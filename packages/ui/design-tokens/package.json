@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./chat.css": "./src/chat.css",
+    "./chrome-side-panel.webp": "./assets/chrome-side-panel.webp",
     "./foundation.css": "./src/foundation.css",
     "./tailwind.css": "./src/tailwind.css"
   },

@@ -151,7 +151,7 @@
     "description": "Composer chat gate before the account has been read"
   },
   "spGateSignedOut": {
-    "message": "Sign in to use AGI Cloud chat.",
+    "message": "Chat beside the page you’re viewing.",
     "description": "Composer chat gate default for the signed-out state"
   },
   "spGateUnavailable": {
@@ -159,7 +159,7 @@
     "description": "Composer chat gate default when no more specific reason is known"
   },
   "spGateSignInToChat": {
-    "message": "Sign in to start chatting in Chrome.",
+    "message": "Chat beside the page you’re viewing.",
     "description": "Composer chat gate while signed out and sign-in is configured"
   },
   "spGateFinishSetup": {
@@ -170,12 +170,16 @@
     "message": "Sign in",
     "description": "Composer chat gate button that opens hosted sign-in"
   },
+  "spGateSignInHeading": {
+    "message": "Sign in to chat",
+    "description": "Heading of the signed-out side panel."
+  },
   "spGateOpenAgi": {
     "message": "Open AGI",
     "description": "Composer chat gate button that opens agiworkforce.com"
   },
   "spGateVerifyFailed": {
-    "message": "We could not verify your AGI Cloud account.",
+    "message": "Couldn’t check your Cloud access.",
     "description": "Composer chat gate after the entitlements read threw"
   },
   "spGateRetry": {
@@ -3809,20 +3813,24 @@
     "message": "Browser actions and limits"
   },
   "welcomeTitle": {
-    "message": "AGI in Chrome",
+    "message": "AGI is ready in Chrome",
     "description": "Heading of the post-install page."
   },
   "welcomeLead": {
-    "message": "Open the side panel beside a page to ask about a passage, compare tabs, or fill in a form. You choose which sites AGI can use.",
+    "message": "Open the side panel to ask about the tab you’re on, compare tabs, or get help on a site you approve.",
     "description": "Intro under the post-install heading."
   },
   "welcomePinTitle": {
-    "message": "Pin AGI to your toolbar",
+    "message": "Pin AGI to the toolbar",
     "description": "Post-install step heading."
   },
-  "welcomePinBody": {
-    "message": "Select the puzzle icon in Chrome's toolbar, then the pin next to AGI. One click then opens the side panel on any page.",
-    "description": "Post-install pin instructions."
+  "welcomePinStepExtensions": {
+    "message": "Open Extensions in Chrome’s toolbar.",
+    "description": "First step to pin the extension."
+  },
+  "welcomePinStepSelect": {
+    "message": "Select the pin next to AGI Extension.",
+    "description": "Second step to pin the extension."
   },
   "welcomeSignInAction": {
     "message": "Sign in",
@@ -3873,8 +3881,44 @@
     "description": "Post-install error when the panel could not be opened."
   },
   "welcomeSettings": {
-    "message": "Open settings",
+    "message": "Settings",
     "description": "Post-install link to the Options page."
+  },
+  "welcomeSettingsFailed": {
+    "message": "Chrome couldn’t open Settings. Try again or use the extension menu.",
+    "description": "Post-install error when Chrome refuses to open the Options page."
+  },
+  "welcomeExampleTitle": {
+    "message": "Try your first prompt",
+    "description": "Heading above the copyable example in extension setup."
+  },
+  "welcomeExampleInstruction": {
+    "message": "Switch to a webpage and attach it in the side panel before using this prompt.",
+    "description": "Instructions for trying the example prompt on another tab."
+  },
+  "welcomeExamplePrompt": {
+    "message": "Summarize the main points on this page.",
+    "description": "An example prompt the user can copy to the clipboard."
+  },
+  "welcomeCopyPrompt": {
+    "message": "Copy prompt",
+    "description": "Button that copies the first-run example."
+  },
+  "welcomeCopyFailed": {
+    "message": "Chrome couldn’t copy the prompt. You can select and copy it here.",
+    "description": "Feedback when the clipboard is unavailable."
+  },
+  "welcomeCopied": {
+    "message": "Prompt copied.",
+    "description": "Feedback after copying the example prompt."
+  },
+  "welcomePreviewAlt": {
+    "message": "A travel policy is open in Chrome. The pinned AGI extension answers a question in the browser’s side panel on the right.",
+    "description": "Alternative text for the extension product screenshot."
+  },
+  "welcomePreviewCaption": {
+    "message": "AGI answering from the open tab in a 1280 × 800 Chrome window, with a 360 px side panel",
+    "description": "Caption below the extension product screenshot."
   },
   "obPinTitle": {
     "message": "Pin AGI to keep it in your toolbar",
@@ -3983,11 +4027,11 @@
     "description": "Post-install prompt-injection warning."
   },
   "welcomeLearnMore": {
-    "message": "Learn more",
+    "message": "Security guidance",
     "description": "Link to the security page."
   },
   "welcomeReady": {
-    "message": "The side panel is open. You can close this tab.",
+    "message": "The side panel is open. Switch to a webpage to get started.",
     "description": "Post-install status after the panel opened."
   },
   "obReviewText": {
@@ -4016,6 +4060,26 @@
       }
     }
   },
+  "obTourOpenShortcut": {
+    "message": "Press $SHORTCUT$ to open AGI.",
+    "description": "In-panel tour step two when only the panel shortcut is bound.",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+K"
+      }
+    }
+  },
+  "obTourCaptureShortcut": {
+    "message": "Press $SHORTCUT$ to send a page screenshot to Desktop.",
+    "description": "In-panel tour step two when only the capture shortcut is bound.",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+Y"
+      }
+    }
+  },
   "obTourShortcutsUnset": {
     "message": "Set keyboard shortcuts for AGI on the Chrome shortcuts page.",
     "description": "In-panel tour step two when no shortcut is bound."
@@ -4025,8 +4089,12 @@
     "description": "Button that moves to the next in-panel tour step."
   },
   "obTourFinish": {
-    "message": "Let's go",
+    "message": "Done",
     "description": "Button that finishes the in-panel tour."
+  },
+  "obTourSkip": {
+    "message": "Skip tour",
+    "description": "Button that skips the optional in-panel tour."
   },
   "obTourLabel": {
     "message": "Getting started with AGI",

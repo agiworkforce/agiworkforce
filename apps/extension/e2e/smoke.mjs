@@ -38,22 +38,44 @@ async function captureScreenshot(page, filename, options = {}) {
   console.log(`[screenshot] ${outputPath}`);
 }
 
-async function measureComposerContrast(page) {
-  await page.waitForFunction(() => {
-    const button = document.querySelector('.sp-attach-btn');
-    if (!button) return false;
-    const probe = document.createElement('span');
-    probe.style.color = getComputedStyle(button).getPropertyValue('--agi-ext-text-muted');
-    document.body.append(probe);
-    const expected = getComputedStyle(probe).color;
-    probe.remove();
-    return getComputedStyle(button).color === expected;
-  });
-  return page.evaluate(() => {
+async function measureComposerContrast(page, signedOut = false) {
+  const targets = signedOut
+    ? [
+        ['#sp-cloud-gate-message', 'Cloud access message', undefined, 4.5],
+        ['#sp-cloud-gate-action', 'Cloud access action', undefined, 4.5],
+      ]
+    : [
+        ['#sp-input', 'placeholder', '::placeholder', 4.5],
+        ['.sp-attach-btn', 'attachment icon', undefined, 3],
+      ];
+  await Promise.all(
+    targets.map(([selector]) => page.locator(selector).waitFor({ state: 'visible' })),
+  );
+  return page.evaluate(async (targets) => {
+    const elements = targets.map(([selector]) => {
+      const element = document.querySelector(selector);
+      if (!element) throw new Error(`Contrast target disappeared: ${selector}`);
+      return element;
+    });
+    await Promise.allSettled(
+      elements.flatMap((element) =>
+        element
+          .getAnimations()
+          .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+          .map((animation) => animation.finished),
+      ),
+    );
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Could not normalize colors for the contrast check');
     const color = (value) => {
-      const channels = value.match(/[\d.]+/g)?.map(Number);
-      if (!channels || channels.length < 3) throw new Error(`Unsupported CSS color ${value}`);
-      return [channels[0], channels[1], channels[2], channels[3] ?? 1];
+      if (!CSS.supports('color', value)) throw new Error(`Unsupported CSS color ${value}`);
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, alpha] = context.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, alpha / 255];
     };
     const blend = (foreground, background, alpha = foreground[3]) =>
       foreground.slice(0, 3).map((channel, i) => channel * alpha + background[i] * (1 - alpha));
@@ -63,13 +85,8 @@ async function measureComposerContrast(page) {
         const linear = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
         return sum + linear * [0.2126, 0.7152, 0.0722][i];
       }, 0);
-    return [
-      ['#sp-input', 'placeholder', '::placeholder', 4.5],
-      ['#sp-cloud-gate-action', 'sign-in action', undefined, 4.5],
-      ['.sp-attach-btn', 'disabled attachment icon', undefined, 3],
-    ].map(([selector, label, pseudo, minimum]) => {
-      const element = document.querySelector(selector);
-      if (!element) throw new Error(`Contrast target missing: ${selector}`);
+    return targets.map(([, label, pseudo, minimum], index) => {
+      const element = elements[index];
       const chain = [];
       for (let node = element; node; node = node.parentElement) chain.unshift(node);
       const background = chain.reduce(
@@ -85,7 +102,157 @@ async function measureComposerContrast(page) {
       const b = luminance(background);
       return { label, minimum, contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
     });
+  }, targets);
+}
+
+async function openCloudComposerFixture(context, extensionId, unavailable = false) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.setViewportSize({ width: 400, height: 800 });
+  const origin = `chrome-extension://${extensionId}`;
+  const owner = { accountId: 'composer-smoke-account', authIncarnation: 'composer-smoke-session' };
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const token = [
+    encode({ alg: 'none', typ: 'JWT' }),
+    encode({
+      sub: owner.accountId,
+      sid: owner.authIncarnation,
+      azp: origin,
+      exp: Date.now() / 1000 + 600,
+    }),
+    'fixture',
+  ].join('.');
+
+  // Authenticate this panel only. Never send the fixture token or a test chat to the gateway.
+  await page.route(/^https?:\/\//u, async (route) => {
+    const request = route.request();
+    const { authorization } = await request.allHeaders();
+    if (authorization !== `Bearer ${token}`) return route.continue();
+    if (request.method() !== 'GET') return route.abort();
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === '/api/llm/v1/models') {
+      return unavailable
+        ? route.fulfill({ status: 503, json: { error: { code: 'service_unavailable' } } })
+        : route.fulfill({
+            json: {
+              data: [{ id: 'auto' }],
+              x_agi_workforce: { user_tier: 'pro', allowed_auto_modes: [] },
+            },
+          });
+    }
+    if (pathname === '/api/usage') {
+      return route.fulfill({
+        json: {
+          plan_tier: 'pro',
+          subscription_status: 'active',
+          has_usage_remaining: true,
+          usage_percentage: 0,
+          usage_reset_at: null,
+          period_start: null,
+          period_end: null,
+          session_usage_percentage: 0,
+          session_reset_at: null,
+          weekly_usage_percentage: 0,
+          weekly_reset_at: null,
+          flagship_weekly_usage_percentage: 0,
+          flagship_weekly_reset_at: null,
+        },
+      });
+    }
+    return route.fulfill({ status: 404, json: {} });
   });
+  await page.addInitScript(
+    ({ origin, token, owner }) => {
+      if (location.origin !== origin || location.pathname !== '/src/side_panel.html') return;
+      const runtime = chrome.runtime;
+      const original = runtime.sendMessage.bind(runtime);
+      runtime.sendMessage = (message, ...rest) => {
+        if (message?.type === 'GET_CLOUD_AUTH_TOKEN')
+          return Promise.resolve({ success: true, token, owner });
+        if (message?.type === 'CHAT_MESSAGE') {
+          globalThis.__agiSmokeUnexpectedChat = true;
+          const callback = rest.find((argument) => typeof argument === 'function');
+          const response = { success: false, error: 'Unexpected chat in the composer UI fixture' };
+          if (callback) return callback(response);
+          return Promise.resolve(response);
+        }
+        return original(message, ...rest);
+      };
+    },
+    { origin, token, owner },
+  );
+  await page.goto(`${origin}/src/side_panel.html`, { waitUntil: 'domcontentloaded' });
+  return page;
+}
+
+async function checkCompactCloudGate(page, actionLabel) {
+  const gate = page.getByRole('region', { name: 'AGI Cloud access', exact: true });
+  const action = gate.getByRole('button', { name: actionLabel, exact: true });
+  await action.waitFor({ state: 'visible' });
+  const layout = await gate.evaluate((region) => {
+    const box = region.getBoundingClientRect();
+    const action = region.querySelector('#sp-cloud-gate-action');
+    const actionBox = action.getBoundingClientRect();
+    const messageBox = region.querySelector('#sp-cloud-gate-message').getBoundingClientRect();
+    const title = region.querySelector('#sp-cloud-gate-title');
+    const signIn = region.hasAttribute('data-sign-in');
+    const actionStyle = getComputedStyle(action);
+    const composer = document.getElementById('sp-composer-shell');
+    return {
+      compact: region.hasAttribute('data-inline-recovery') && box.height <= (signIn ? 184 : 92),
+      signIn,
+      titleVisible: title.getBoundingClientRect().height > 0,
+      upperPanel:
+        box.top < innerHeight / 2 &&
+        document.getElementById('sp-empty-icon').getBoundingClientRect().height === 0,
+      composerHidden: composer.hidden && composer.getBoundingClientRect().height === 0,
+      inputDisabled: document.getElementById('sp-input').disabled,
+      inBounds: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight + 1,
+      actionFits:
+        actionBox.width >= 80 &&
+        actionBox.height >= 44 &&
+        parseFloat(actionStyle.paddingInlineStart) >= 12 &&
+        parseFloat(actionStyle.paddingInlineEnd) >= 12 &&
+        (signIn ? actionBox.top >= messageBox.bottom : actionBox.left >= messageBox.right) &&
+        actionBox.right <= box.right + 1 &&
+        actionBox.top >= box.top &&
+        actionBox.bottom <= box.bottom + 1,
+      actionCount: region.querySelectorAll('button:not([hidden])').length,
+      scrollWidth: document.documentElement.scrollWidth,
+      width: innerWidth,
+    };
+  });
+  const signIn = actionLabel === 'Sign in';
+  if (signIn) await gate.getByRole('heading', { name: 'Sign in to chat', exact: true }).waitFor();
+  if (
+    !layout.compact ||
+    layout.signIn !== signIn ||
+    layout.titleVisible !== signIn ||
+    (signIn && !layout.upperPanel) ||
+    !layout.composerHidden ||
+    !layout.inputDisabled ||
+    !layout.inBounds ||
+    !layout.actionFits ||
+    layout.actionCount !== 1 ||
+    layout.scrollWidth > layout.width + 1
+  )
+    fail(`${actionLabel} gate is not compact at ${layout.width}px: ${JSON.stringify(layout)}`);
+
+  await gate.locator('#sp-cloud-gate-message').click();
+  let focusReached = false;
+  for (let step = 0; step < 16 && !focusReached; step += 1) {
+    await page.keyboard.press('Tab');
+    const focus = await action.evaluate((button) => ({
+      reached: document.activeElement === button && button.matches(':focus-visible'),
+      hiddenComposerFocused: Boolean(document.activeElement?.closest('#sp-composer-shell')),
+    }));
+    if (focus.hiddenComposerFocused) fail(`${actionLabel} gate let Tab into the hidden composer`);
+    focusReached = focus.reached;
+  }
+  if (!focusReached) fail(`${actionLabel} gate did not receive visible keyboard focus`);
+  console.log(
+    `[Cloud gate] ${actionLabel} ${layout.width}px compact=${layout.compact} focus=${focusReached}`,
+  );
 }
 
 const extensionBundle = resolveExtensionDirectory(extensionRoot, requestedPackage, {
@@ -765,7 +932,64 @@ try {
       () => document.getElementById('sp-onboarding-prompt')?.classList.contains('visible') ?? false,
     );
     if (closed) fail('onboarding: review prompt stayed visible after Review');
-    console.log('\n[onboarding] reviewPrompt=note welcomePage=opened promptClosed=ok');
+    const start = welcomePage.getByRole('button', { name: 'Open side panel', exact: true });
+    await welcomePage.getByRole('heading', { name: 'AGI is ready in Chrome', level: 1 }).waitFor();
+    const capture = welcomePage.getByRole('img', { name: /pinned AGI extension/i });
+    await capture.waitFor();
+    const naturalSize = await capture.evaluate(async (image) => {
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    });
+    if (naturalSize[0] !== 2560 || naturalSize[1] !== 1600) {
+      fail(`onboarding: the native Chrome capture was replaced (${naturalSize.join(' × ')})`);
+    }
+    await welcomePage.bringToFront();
+    for (const colorScheme of ['light', 'dark']) {
+      await welcomePage.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      for (const width of [1440, 1024, 390, 320]) {
+        await welcomePage.setViewportSize({ width, height: 900 });
+        const layout = await welcomePage.evaluate(async () => {
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+          const browser = document.querySelector('.wl-preview > img')?.getBoundingClientRect();
+          return {
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+            mainWidth: document.querySelector('main')?.getBoundingClientRect().width ?? 0,
+            mainCount: document.querySelectorAll('main').length,
+            ratio: browser ? (browser.width - 2) / (browser.height - 2) : 0,
+          };
+        });
+        if (
+          layout.mainCount !== 1 ||
+          layout.overflow > 0 ||
+          Math.abs(layout.ratio - 1.6) > 0.01 ||
+          (width === 1440 && layout.mainWidth < width * 0.85)
+        ) {
+          fail(`onboarding: welcome layout at ${width}px: ${JSON.stringify(layout)}`);
+        }
+        await captureScreenshot(
+          welcomePage,
+          `agi-chrome-exact-welcome-${width}-${colorScheme}.png`,
+          {
+            fullPage: true,
+          },
+        );
+      }
+    }
+    const dataDisclosure = welcomePage
+      .locator('summary')
+      .filter({ hasText: 'How AGI handles your data' })
+      .first();
+    await dataDisclosure.press('Enter');
+    await welcomePage.getByRole('link', { name: 'Security guidance' }).waitFor();
+    await start.click();
+    await welcomePage
+      .getByText('The side panel is open. Switch to a webpage to get started.')
+      .waitFor();
+    console.log(
+      '\n[onboarding] reviewPrompt=note welcomePage=opened layout=ok disclosure=keyboard sidePanel=opened',
+    );
     await welcomePage.close();
     await page.close();
   }
@@ -816,15 +1040,6 @@ try {
         `chat surface: secondary controls should stay behind menus, but these are visible: ${visibleSecondaryChrome.join(', ')}`,
       );
     }
-    const emptyStateVisible = await page.evaluate(() =>
-      ['sp-empty-icon'].every((id) => {
-        const element = document.getElementById(id);
-        if (!element) return false;
-        const style = getComputedStyle(element);
-        return style.display !== 'none' && style.visibility !== 'hidden';
-      }),
-    );
-    if (!emptyStateVisible) fail('chat surface: the empty-state glyph is not visible');
     const composerPlaceholder = await page.getAttribute('#sp-input', 'placeholder');
     if (composerPlaceholder !== 'Sign in to chat') {
       fail(`chat surface: signed-out composer placeholder was "${composerPlaceholder}"`);
@@ -839,6 +1054,10 @@ try {
           getComputedStyle(gate).display !== 'none' &&
           getComputedStyle(gate).visibility !== 'hidden',
         inputDisabled: input instanceof HTMLTextAreaElement && input.disabled,
+        modelSelectorHidden: !document
+          .getElementById('sp-model-selector-btn')
+          ?.getBoundingClientRect().height,
+        modelGuide: document.querySelector('#sp-model-dropdown .sp-menu-note')?.textContent,
       };
     });
     if (!signedOutGate.gateVisible || !signedOutGate.inputDisabled) {
@@ -846,10 +1065,15 @@ try {
         `signed-out chat: expected an actionable sign-in gate and disabled composer, got ${JSON.stringify(signedOutGate)}`,
       );
     }
+    if (!signedOutGate.modelSelectorHidden || signedOutGate.modelGuide !== 'Sign in for models') {
+      fail(
+        `model picker: signed-out state advertised unusable controls ${JSON.stringify(signedOutGate)}`,
+      );
+    }
 
     for (const colorScheme of ['dark', 'light']) {
       await page.emulateMedia({ colorScheme });
-      const contrast = await measureComposerContrast(page);
+      const contrast = await measureComposerContrast(page, true);
       for (const item of contrast) {
         if (item.contrast < item.minimum) {
           fail(
@@ -858,83 +1082,13 @@ try {
         }
       }
       console.log(`[contrast ${colorScheme}] ${JSON.stringify(contrast)}`);
-      for (const width of [320, 390, 500]) {
+      for (const width of [320, 360, 390, 500]) {
         await page.setViewportSize({ width, height: 800 });
-        await page.waitForTimeout(75);
-        const layout = await page.evaluate(() => {
-          const selectors = [
-            '#sp-header',
-            '#sp-model-selector-btn',
-            '#sp-cloud-gate',
-            '#sp-composer-shell',
-          ];
-          return {
-            viewportWidth: innerWidth,
-            scrollWidth: document.documentElement.scrollWidth,
-            boxes: selectors.map((selector) => {
-              const element = document.querySelector(selector);
-              const rect = element?.getBoundingClientRect();
-              return {
-                selector,
-                visible: Boolean(rect && rect.width > 0 && rect.height > 0),
-                left: rect?.left ?? -1,
-                right: rect?.right ?? -1,
-              };
-            }),
-          };
-        });
-        const escaped = layout.boxes.filter(
-          (box) => !box.visible || box.left < -1 || box.right > layout.viewportWidth + 1,
-        );
-        if (layout.scrollWidth > layout.viewportWidth + 1 || escaped.length > 0) {
-          fail(
-            `responsive ${colorScheme}/${width}: overflow ${JSON.stringify({ layout, escaped })}`,
-          );
-        }
+        await checkCompactCloudGate(page, 'Sign in');
         await captureScreenshot(
           page,
           `agi-chrome-side-panel-${colorScheme}-${width}-signed-out.png`,
         );
-
-        for (const menu of [
-          {
-            button: '#sp-model-selector-btn',
-            popup: '#sp-model-dropdown',
-            filename: 'model-menu',
-          },
-          {
-            button: '#sp-autonomy-chip',
-            popup: '#sp-autonomy-popover',
-            filename: 'approval-menu',
-          },
-        ]) {
-          await page.click(menu.button);
-          await page.waitForFunction(
-            (selector) => document.querySelector(selector)?.classList.contains('open') === true,
-            menu.popup,
-          );
-          const menuBounds = await page.locator(menu.popup).boundingBox();
-          if (
-            !menuBounds ||
-            menuBounds.x < -1 ||
-            menuBounds.x + menuBounds.width > width + 1 ||
-            menuBounds.y < -1 ||
-            menuBounds.y + menuBounds.height > 801
-          ) {
-            fail(
-              `responsive ${colorScheme}/${width}: ${menu.popup} escaped viewport ${JSON.stringify(menuBounds)}`,
-            );
-          }
-          await captureScreenshot(
-            page,
-            `agi-chrome-side-panel-${colorScheme}-${width}-${menu.filename}.png`,
-          );
-          await page.keyboard.press('Escape');
-          await page.waitForFunction(
-            (selector) => document.querySelector(selector)?.classList.contains('open') !== true,
-            menu.popup,
-          );
-        }
       }
     }
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -942,10 +1096,10 @@ try {
     if (screenshotDirectory) {
       await page.waitForFunction(
         () => {
-          const message = document.getElementById('sp-cloud-gate-message')?.textContent ?? '';
+          const heading = document.getElementById('sp-cloud-gate-title')?.textContent ?? '';
           const action = document.getElementById('sp-cloud-gate-action');
           return (
-            message.startsWith('Sign in') && action?.textContent === 'Sign in' && !action.hidden
+            heading === 'Sign in to chat' && action?.textContent === 'Sign in' && !action.hidden
           );
         },
         undefined,
@@ -979,7 +1133,60 @@ try {
       fail(`auth bridge: extension-owned side panel was rejected by policy`);
     }
 
-    const composerMetrics = await page.evaluate(() => {
+    await captureScreenshot(page, 'agi-chrome-exact-side-panel-signed-out-local.png');
+    const unavailablePage = await openCloudComposerFixture(context, extId, true);
+    for (const width of [320, 360, 500]) {
+      await unavailablePage.setViewportSize({ width, height: 800 });
+      await checkCompactCloudGate(unavailablePage, 'Retry');
+    }
+    await captureScreenshot(unavailablePage, 'agi-chrome-exact-side-panel-cloud-retry.png');
+    await unavailablePage.close();
+
+    const composerPage = await openCloudComposerFixture(context, extId);
+    composerPage.on('pageerror', (error) => errors.push('pageerror: ' + error.message));
+    await composerPage.waitForSelector('#sp-input:enabled');
+    for (const colorScheme of ['dark', 'light']) {
+      await composerPage.emulateMedia({ colorScheme });
+      for (const item of await measureComposerContrast(composerPage)) {
+        if (item.contrast < item.minimum) {
+          fail(
+            `composer contrast ${colorScheme}: ${item.label} ${item.contrast.toFixed(2)}:1 < ${item.minimum}:1`,
+          );
+        }
+      }
+      for (const width of [320, 390, 500]) {
+        await composerPage.setViewportSize({ width, height: 800 });
+        for (const [button, popup, filename] of [
+          ['#sp-model-selector-btn', '#sp-model-dropdown', 'model-menu'],
+          ['#sp-autonomy-chip', '#sp-autonomy-popover', 'approval-menu'],
+        ]) {
+          await composerPage.click(button);
+          await composerPage.waitForSelector(`${popup}.open`);
+          const box = await composerPage.locator(popup).boundingBox();
+          if (
+            !box ||
+            box.x < -1 ||
+            box.x + box.width > width + 1 ||
+            box.y < -1 ||
+            box.y + box.height > 801
+          ) {
+            fail(
+              `responsive ${colorScheme}/${width}: ${popup} escaped viewport ${JSON.stringify(box)}`,
+            );
+          }
+          await captureScreenshot(
+            composerPage,
+            `agi-chrome-side-panel-${colorScheme}-${width}-${filename}.png`,
+          );
+          await composerPage.keyboard.press('Escape');
+          await composerPage.waitForSelector(`${popup}.open`, { state: 'hidden' });
+        }
+      }
+    }
+    await composerPage.emulateMedia({ colorScheme: 'dark' });
+    await composerPage.setViewportSize({ width: 400, height: 800 });
+
+    const composerMetrics = await composerPage.evaluate(() => {
       const shell = document.getElementById('sp-composer-shell');
       const history = document.getElementById('sp-history-btn');
       const input = document.getElementById('sp-input');
@@ -1037,14 +1244,8 @@ try {
         `chat surface: expected readable input, contained toolbar controls and visible history, got ${JSON.stringify(composerMetrics)}`,
       );
     }
-    await captureScreenshot(page, 'agi-chrome-exact-side-panel-signed-out-local.png');
-
-    await page.evaluate(() => {
-      const input = document.getElementById('sp-input');
-      if (input instanceof HTMLTextAreaElement) input.disabled = false;
-    });
     const composerFocus = () =>
-      page.locator('#sp-composer-shell').evaluate(async (shell) => {
+      composerPage.locator('#sp-composer-shell').evaluate(async (shell) => {
         await Promise.allSettled(shell.getAnimations().map((animation) => animation.finished));
         const card = getComputedStyle(shell);
         const input = getComputedStyle(document.getElementById('sp-input'));
@@ -1055,17 +1256,17 @@ try {
           innerOutline: input.outlineStyle,
         };
       });
-    await page.locator('#sp-input').blur();
+    await composerPage.locator('#sp-input').blur();
     const restingFocusStyles = await composerFocus();
-    await page.locator('#sp-input').click();
+    await composerPage.locator('#sp-input').click();
     const pointerFocusStyles = await composerFocus();
     if (JSON.stringify(pointerFocusStyles) !== JSON.stringify(restingFocusStyles))
       fail(
         `composer: clicking the draft field changed its chrome from ${JSON.stringify(restingFocusStyles)} to ${JSON.stringify(pointerFocusStyles)}`,
       );
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    if (!(await page.locator('#sp-input').evaluate((el) => el === document.activeElement)))
+    await composerPage.keyboard.press('Shift+Tab');
+    await composerPage.keyboard.press('Tab');
+    if (!(await composerPage.locator('#sp-input').evaluate((el) => el === document.activeElement)))
       fail('composer: Tab did not return focus to the draft field');
     const keyboardFocusStyles = await composerFocus();
     if (keyboardFocusStyles.outerOutline !== 'solid' || keyboardFocusStyles.innerOutline !== 'none')
@@ -1074,15 +1275,15 @@ try {
       console.log('[composer] stable pointer focus and a single keyboard outline');
 
     const composerHeight = () =>
-      page.locator('#sp-composer-shell').evaluate((el) => el.clientHeight);
+      composerPage.locator('#sp-composer-shell').evaluate((el) => el.clientHeight);
     const emptyHeight = await composerHeight();
-    await page.fill('#sp-input', 'A wrapped draft in the Chrome side panel. '.repeat(20));
+    await composerPage.fill('#sp-input', 'A wrapped draft in the Chrome side panel. '.repeat(20));
     if ((await composerHeight()) <= emptyHeight) fail('composer: wrapped draft did not grow');
-    await page.fill('#sp-input', '');
+    await composerPage.fill('#sp-input', '');
     if ((await composerHeight()) !== emptyHeight)
       fail('composer: clearing did not restore its empty height');
-    await page.fill('#sp-input', 'hello from the smoke');
-    const typed = await page.inputValue('#sp-input');
+    await composerPage.fill('#sp-input', 'hello from the smoke');
+    const typed = await composerPage.inputValue('#sp-input');
     if (typed !== 'hello from the smoke')
       fail(`composer: input did not accept text (got "${typed}")`);
 
@@ -1155,22 +1356,23 @@ try {
     const moreOutside = await page.evaluate(() => document.getElementById('sp-more-menu')?.hidden);
     if (!moreOutside) fail('more menu: an outside click did not dismiss it');
 
-    await page.click('#sp-model-selector-btn');
-    await page.waitForTimeout(300);
-    const modelOpen = await page.evaluate(() => {
+    await composerPage.click('#sp-model-selector-btn');
+    await composerPage.waitForTimeout(300);
+    const modelOpen = await composerPage.evaluate(() => {
       const d = document.getElementById('sp-model-dropdown');
       return !!d && (d.classList.contains('open') || getComputedStyle(d).display !== 'none');
     });
     if (!modelOpen) fail('model picker: selector button did not open the model dropdown');
-    const signedOutModelLabel = await page
-      .locator('#sp-model-dropdown .sp-menu-note')
-      .textContent();
-    if (signedOutModelLabel !== 'Sign in for models') {
-      fail(`model picker: expected an honest signed-out label, got "${signedOutModelLabel}"`);
+    if (
+      (await composerPage.locator('#sp-model-dropdown').textContent())?.includes(
+        'Sign in for models',
+      )
+    ) {
+      fail('model picker: the admitted fixture still asks its owner to sign in');
     }
-    await page.click('#sp-model-selector-btn');
+    await composerPage.click('#sp-model-selector-btn');
 
-    const composerModes = await page.evaluate(() => {
+    const composerModes = await composerPage.evaluate(() => {
       const input = document.getElementById('sp-input');
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1187,7 +1389,7 @@ try {
       fail(`composer modes: unexpected controls ${JSON.stringify(composerModes)}`);
     }
 
-    const removedViews = await page.evaluate(() =>
+    const removedViews = await composerPage.evaluate(() =>
       [
         'sp-tab-workflows',
         'sp-workflows',
@@ -1200,7 +1402,7 @@ try {
       fail(`panel chrome: views that moved to Options are still built: ${removedViews.join(', ')}`);
     }
 
-    const slashOpened = await page.evaluate(() => {
+    const slashOpened = await composerPage.evaluate(() => {
       const input = document.getElementById('sp-input');
       if (!input) return null;
       input.value = '/su';
@@ -1229,10 +1431,10 @@ try {
         new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true, cancelable: true })
       );`;
 
-    const messagesBefore = await page.evaluate(
+    const messagesBefore = await composerPage.evaluate(
       () => document.querySelectorAll('#sp-messages > *').length,
     );
-    const slashAfter = await page.evaluate(`(() => {${press('Enter')}
+    const slashAfter = await composerPage.evaluate(`(() => {${press('Enter')}
       return {
         value: document.getElementById('sp-input').value,
         menuVisible: document.getElementById('sp-slash-menu').classList.contains('visible'),
@@ -1246,7 +1448,7 @@ try {
       fail('slash menu: Enter sent the raw fragment instead of completing the command');
     }
 
-    const slashArrow = await page.evaluate(`(() => {
+    const slashArrow = await composerPage.evaluate(`(() => {
       const input = document.getElementById('sp-input');
       input.value = '/t';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1259,7 +1461,7 @@ try {
       fail(`slash menu: ArrowDown did not move selection ${JSON.stringify(slashArrow)}`);
     }
 
-    const slashEscape = await page.evaluate(`(() => {${press('Escape')}
+    const slashEscape = await composerPage.evaluate(`(() => {${press('Escape')}
       return {
         closed: !document.getElementById('sp-slash-menu').classList.contains('visible'),
         value: document.getElementById('sp-input').value,
@@ -1268,7 +1470,7 @@ try {
     if (!slashEscape.closed || slashEscape.value !== '/t') {
       fail(`slash menu: Escape behaviour wrong ${JSON.stringify(slashEscape)}`);
     }
-    await page.evaluate(() => {
+    await composerPage.evaluate(() => {
       const input = document.getElementById('sp-input');
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1276,6 +1478,11 @@ try {
     console.log(
       `\n[slash-menu] opened=${slashOpened.names[0]} enterCompleted="${slashAfter.value.trim()}" arrowNav=ok escapeDismissed=${slashEscape.closed} noStrayMessage=true`,
     );
+
+    if (await composerPage.evaluate(() => globalThis.__agiSmokeUnexpectedChat === true)) {
+      fail('composer: emitted a cloud chat request during local interaction checks');
+    }
+    await composerPage.close();
 
     const pageExceptions = errors.filter((e) => e.startsWith('pageerror:'));
     if (pageExceptions.length)
