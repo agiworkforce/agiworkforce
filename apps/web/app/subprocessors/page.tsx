@@ -95,7 +95,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Model providers (Cloud)',
     purpose:
-      'Inference for Cloud chat: Anthropic, OpenAI, Google and xAI. Your prompt and any attached content are sent to the provider serving the model you select; for the Free plan’s default model AGI chooses the provider, OpenAI or Alibaba, as the Qwen row below says, and for the support assistant AGI chooses the model, as the Cheaper Inference row below says. DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today, because their operators are in a country on our exclusion list. Their models reach you through OpenRouter, as that row says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
+      'Inference for Cloud chat: Anthropic, OpenAI, Google and xAI. Your prompt and any attached content are sent to the provider serving the model you select; for the Free plan’s default model AGI chooses the provider, OpenAI or Alibaba, as the Qwen row below says, and for the support assistant AGI chooses an OpenAI model. DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today, because their operators are in a country on our exclusion list. Their models reach you through OpenRouter, as that row says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
     region: 'United States and other regions, per provider',
     registryProviderIds: [
       'anthropic',
@@ -133,14 +133,14 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Cheaper Inference (operated by Keak)',
     purpose:
-      'An inference gateway that can serve a Cloud chat request. Your prompt and any attached content go to api.cheaperinference.com, which forwards them to the provider serving the model. A request reaches it only when an operator has turned gateway routing on, has configured this gateway’s endpoint and key, and this is the cheapest admissible route for the model you picked, so it is neither every request nor every model. The support assistant on the help and support pages is the one case where you pick no model: AGI chooses a fast model for it, and while gateway routing is on that route runs through this gateway, including for a visitor who is not signed in. What it sends is your question, the help-article excerpts it found for it and, if you are signed in, a short list of facts about your account: your plan and subscription status, how much of your usage allowance is used, which connectors are connected, how many API keys you hold and whether your email is verified. It does not send your chats or files. Keak states that Cheaper Inference does not store prompt or response bodies in its application database, that temporary uploads expire after an hour, and that it does not use customer prompt or response bodies to train Keak models; its operational logs are kept up to 12 months and its account and billing records for the agreement term plus seven years (checked 2026-09-06). What is kept beyond the gateway is the practice of whichever provider serves the request.',
+      'An inference gateway AGI has configured for Cloud chat. Its routes are marked experimental, and Cloud refuses experimental routes, so it receives nothing from Cloud today. Keak’s current terms say Cheaper Inference retains request content by default (read 29 November 2026).',
     region: 'United States, Canada, Europe and other countries where Keak operates',
     registryProviderIds: ['cheaperinference', 'cheaperinference_anthropic'],
   },
   {
     name: 'Experiential Labs (operated by Resolute Labs AI, Inc.)',
     purpose:
-      'An inference gateway that can serve a Cloud chat request when gateway routing and its credential are configured, and the free-only promotional route when you explicitly select an eligible free Experiential Labs model. Your prompt, attachments and response pass through api.experientiallabs.ai and the upstream provider that serves the request. On the Experiential Labs Free organization plan, prompt and response capture is on by default; its platform privacy policy says captured content is retained for up to 30 days and may be used to develop, evaluate and improve its services and hosted models. Its no-training routing setting restricts upstream providers but does not turn off platform capture. Private mode, which turns capture off and deletes captured content, requires an eligible paid or grandfathered organization. Request metadata is retained for billing. Verified against https://platform.experientiallabs.ai/privacy and https://platform.experientiallabs.ai/docs/data-controls on 2026-09-22. The serving upstream has its own retention policy. It publishes no processing region commitment, so we do not claim one.',
+      'An inference gateway AGI has configured for Cloud chat. Its routes are marked experimental, and Cloud refuses experimental routes, so it receives nothing from Cloud today. The free Experiential Labs models AGI offered were removed on 27 November 2026.',
     region: 'Not published by the operator',
     registryProviderIds: ['experientiallabs', 'experientiallabs_anthropic'],
   },
@@ -222,6 +222,11 @@ function subRows(): LedgerRow[] {
 }
 
 const CORRECTIONS = [
+  {
+    title:
+      'Two gateways were described as carrying requests they no longer carry, found on 29 November 2026',
+    body: 'Cheaper Inference and Experiential Labs were described as serving Cloud chat, and Cheaper Inference as carrying the support assistant. Both gateways’ routes are marked experimental, and Cloud refuses experimental routes, so neither receives anything from Cloud. The support assistant uses an OpenAI model. Both rows stay, because the integrations are configured, and now say they receive nothing.',
+  },
   {
     title: 'The OpenRouter entry was wider than the code, found on 29 November 2026',
     body: 'It said every catalogued chat model could fail over to OpenRouter, and that Qwen and Zhipu went through it only when we held no key of our own. Neither is true now. Cloud refuses an OpenRouter route that does not name the hosts allowed to serve it, and the routes it keeps are held to the developer’s own service or to the hosts the row names. DeepSeek, Moonshot and Zhipu receive nothing from Cloud on their own services today, and the rows above now say so. The entry also left out Seedance video generation, which goes through OpenRouter on a route with no named host; the row now names it.',

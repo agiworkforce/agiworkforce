@@ -993,3 +993,49 @@ describe('where the pages say OpenRouter carries a Cloud request', () => {
     },
   );
 });
+
+describe('the two gateways whose routes are experimental', () => {
+  const registry = JSON.parse(
+    readFileSync(
+      path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
+      'utf8',
+    ),
+  ) as { routes: Record<string, { provider: string; commercialStatus: string }> };
+  const GATEWAYS = [
+    'cheaperinference',
+    'cheaperinference_anthropic',
+    'experientiallabs',
+    'experientiallabs_anthropic',
+  ];
+
+  it('marks every route of both gateways experimental, which Cloud refuses', () => {
+    const routes = Object.values(registry.routes).filter((route) =>
+      GATEWAYS.includes(route.provider),
+    );
+    expect(routes.length).toBeGreaterThan(0);
+    for (const route of routes) expect(route.commercialStatus).toBe('experimental_only');
+    expect(read('lib/services/aggregator-routing.ts')).toContain(
+      'if (trustMode === MANAGED_CLOUD_TRUST_MODE) return false;',
+    );
+    expect(
+      readFileSync(path.join(WEB_ROOT, '..', '..', 'packages/ai/routing/src/auto.ts'), 'utf8'),
+    ).toContain('is ${route.commercialStatus} and cannot serve managed traffic');
+  });
+
+  it('says each receives nothing from Cloud, and that the support assistant uses an OpenAI model', () => {
+    expect(read('lib/support/agent/answer/model-route.ts')).toContain(
+      "export const SUPPORT_MODEL_FAMILY: ModelFamilySlot = 'openai/gpt-fast';",
+    );
+    const page = prose('app/subprocessors/page.tsx');
+    for (const name of [
+      "name: 'Cheaper Inference (operated by Keak)',",
+      "name: 'Experiential Labs",
+    ]) {
+      const row = page.slice(page.indexOf(name), page.indexOf('region:', page.indexOf(name)));
+      expect(row, name).toContain('so it receives nothing from Cloud today.');
+    }
+    expect(page).toContain('for the support assistant AGI chooses an OpenAI model.');
+    expect(page).not.toMatch(/that route runs through this gateway/iu);
+    expect(prose('app/privacy/page.tsx')).not.toMatch(/Experiential Labs promotional routes/iu);
+  });
+});
