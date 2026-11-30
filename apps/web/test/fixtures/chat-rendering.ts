@@ -1,3 +1,5 @@
+import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
+import { INTERACTIVE_CARD_SCHEMA_VERSION, type StockQuoteChart } from '@agiworkforce/types';
 import { LUNA_QA_MATH_MARKDOWN } from './luna-math';
 
 const fence = (language: string, source: string) => `\`\`\`${language}\n${source}\n\`\`\``;
@@ -63,6 +65,56 @@ checks: Tools | Web search | Code generation
 slider: Monthly budget | 0 | 100 | 25 | credits
 date: Target date | 2026-11-15
 submit: Apply`;
+
+export const QA_FRACTIONAL_SLIDERS = [
+  fence('slider', 'label: Adjustment\nmin: -0.5\nmax: 1.5\nvalue: 0.25\nprefix: $'),
+  fence('form', 'title: Estimate\nslider: Amount | 0 | 1 | 0.25 | USD\nsubmit: Apply'),
+].join('\n\n');
+
+const QA_STOCK_DAY: StockQuoteChart = {
+  range: '1D',
+  timeZone: 'America/New_York',
+  points: [
+    [1795617000, 144],
+    [1795640400, 149.3],
+  ],
+};
+
+export const QA_STOCK_WEEK: StockQuoteChart = {
+  ...QA_STOCK_DAY,
+  range: '5D',
+  points: [
+    [1795381200, 142.25],
+    [1795467600, 146.5],
+    [1795640400, 149.3],
+  ],
+};
+
+export const QA_STOCK_CARD = parseInteractiveCardDelta({
+  card: {
+    schemaVersion: INTERACTIVE_CARD_SCHEMA_VERSION,
+    cardId: 'stock-quote-fixture',
+    kind: 'stock-quote.v1',
+    createdAt: '2026-11-25T21:00:00Z',
+    fallback: { headline: 'TEST stock quote', text: 'Sample prices for the chart fixture.' },
+    producedBy: { toolCallId: 'stock-quote-fixture', toolName: 'get_stock_quote' },
+    body: {
+      symbol: 'TEST',
+      name: 'Test Corporation',
+      currency: 'USD',
+      price: 149.3,
+      change: 5.3,
+      changePercent: 3.68,
+      asOf: '2026-11-25T21:00:00Z',
+      session: 'closed',
+      previousClose: 144,
+      chart: QA_STOCK_DAY,
+      stats: [],
+      sample: true,
+      source: { name: 'Chart fixture', url: 'https://example.invalid' },
+    },
+  },
+});
 
 export const QA_DIAGRAMS = [
   'flowchart LR\n  U[User] --> M[Model] --> P[Parser] --> R[Renderer]',

@@ -338,7 +338,7 @@ function defaultStoreEffort(r: ModelReasoning): Effort {
 }
 
 /**
- * True for models that burn plan usage fastest; drives the usage-rate tooltip.
+ * Drives the plan usage warning for the catalog's premium models.
  * Uses the catalog tier the picker's Pro badge uses, so the two cannot disagree.
  */
 function isHighUsageRateModel(model: AIModel): boolean {
@@ -728,14 +728,18 @@ function ModelRow({
   ]
     .filter(Boolean)
     .join(' - ');
-  const capabilityDescriptionId = useId();
-  const capabilityDescription = marks.map((mark) => mark.label).join(', ');
-
-  const tooltipText = degraded
-    ? degraded.reason
-    : isHighUsageRateModel(model)
-      ? `${model.name} consumes usage limits faster than other models`
-      : null;
+  const descriptionId = useId();
+  const showUsageWarning = !degraded && !isHardDisabled && isHighUsageRateModel(model);
+  const description = [
+    marks.map((mark) => mark.label).join(', '),
+    showUsageWarning && 'Can use plan limits faster than other models.',
+  ]
+    .filter(Boolean)
+    .join('. ');
+  const usageLabel = showUsageWarning ? (
+    <span className="text-[var(--chat-warning-fg)]">Higher usage</span>
+  ) : null;
+  const hasPriorityGuidance = Boolean(deprecationWarning || promotionLabel);
 
   const textBlock = (
     <span className="min-w-0 flex-1">
@@ -751,7 +755,21 @@ function ModelRow({
       >
         {model.name}
       </span>
-      <span className={PICKER_ROW_GUIDANCE_CLASS}>{guidance}</span>
+      <span className={PICKER_ROW_GUIDANCE_CLASS}>
+        {usageLabel && !hasPriorityGuidance && (
+          <>
+            {usageLabel}
+            {' · '}
+          </>
+        )}
+        {guidance}
+        {usageLabel && hasPriorityGuidance && (
+          <>
+            {' · '}
+            {usageLabel}
+          </>
+        )}
+      </span>
     </span>
   );
 
@@ -773,20 +791,20 @@ function ModelRow({
       onClick={isLocked ? handleLockedClick : onSelect}
       aria-pressed={isSelected && !isLocked}
       aria-label={ariaLabel}
-      aria-describedby={capabilityDescription ? capabilityDescriptionId : undefined}
+      aria-describedby={description ? descriptionId : undefined}
       title={isComingSoon ? lockReason : undefined}
     >
       <ProviderLogo providerKey={model.providerKey} size={PICKER_ICON_SIZE} />
-      {capabilityDescription && (
-        <span id={capabilityDescriptionId} className="sr-only">
-          {capabilityDescription}
+      {description && (
+        <span id={descriptionId} className="sr-only">
+          {description}
         </span>
       )}
-      {tooltipText ? (
+      {degraded ? (
         <Tooltip>
           <TooltipTrigger asChild>{textBlock}</TooltipTrigger>
           <TooltipContent side="left" sideOffset={8}>
-            {tooltipText}
+            {degraded.reason}
           </TooltipContent>
         </Tooltip>
       ) : (

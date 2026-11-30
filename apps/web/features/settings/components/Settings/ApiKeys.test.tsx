@@ -164,14 +164,24 @@ describe('ApiKeysManager', () => {
     expect(screen.getByText('Run inference')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'New Key' }));
 
-    const modelsScope = screen.getByRole('checkbox', { name: /Read model catalog/ });
-    const inferenceScope = screen.getByRole('checkbox', { name: /Run inference/ });
-    const usageScope = screen.getByRole('checkbox', { name: /Read usage/ });
+    const scopes = screen.getByRole('group', { name: 'Scopes' });
+    expect(scopes).toHaveAccessibleDescription(
+      'Choose only the public API capabilities this key needs.',
+    );
+    const modelsScope = within(scopes).getByRole('checkbox', { name: /Read model catalog/ });
+    const inferenceScope = within(scopes).getByRole('checkbox', { name: /Run inference/ });
+    const usageScope = within(scopes).getByRole('checkbox', { name: /Read usage/ });
     expect(modelsScope).toBeChecked();
     expect(inferenceScope).toBeChecked();
     expect(usageScope).not.toBeChecked();
 
     await user.click(modelsScope);
+    await user.click(inferenceScope);
+    await waitFor(() => {
+      expect(scopes).toHaveAttribute('aria-invalid', 'true');
+      expect(scopes).toHaveAccessibleDescription(/Select at least one scope/);
+    });
+    await user.click(inferenceScope);
     await user.type(screen.getByPlaceholderText('e.g., Production API'), 'VS Code');
     const generateButton = screen.getByRole('button', { name: 'Generate Key' });
     await waitFor(() => expect(generateButton).toBeEnabled());

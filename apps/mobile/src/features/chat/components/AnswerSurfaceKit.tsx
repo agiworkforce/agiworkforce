@@ -243,10 +243,17 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function roundSliderValue(value: number, step: number): number {
+  const scale = 1 / step;
+  const scaled = value * scale;
+  return Number.isFinite(scaled) ? Math.round(scaled) / scale : value;
+}
+
 export function SliderControl({
   label,
   min,
   max,
+  step,
   value,
   onChange,
   colors,
@@ -256,6 +263,7 @@ export function SliderControl({
   label: string;
   min: number;
   max: number;
+  step: number;
   value: number;
   onChange: (value: number) => void;
   colors: ColorScheme;
@@ -263,14 +271,18 @@ export function SliderControl({
   valueText?: string;
 }) {
   const [width, setWidth] = useState(0);
-  const latest = useRef({ width, min, max, onChange, disabled, grantX: 0 });
-  latest.current = { ...latest.current, width, min, max, onChange, disabled };
+  const latest = useRef({ width, min, max, step, onChange, disabled, grantX: 0 });
+  latest.current = { ...latest.current, width, min, max, step, onChange, disabled };
 
   const valueAt = (x: number): number => {
     const state = latest.current;
     if (state.width <= 0) return state.min;
     const fraction = clamp(x / state.width, 0, 1);
-    return Math.round(state.min + fraction * (state.max - state.min));
+    return clamp(
+      roundSliderValue(state.min + fraction * (state.max - state.min), state.step),
+      state.min,
+      state.max,
+    );
   };
 
   const responder = useRef(
@@ -290,7 +302,7 @@ export function SliderControl({
 
   const span = max - min;
   const fraction = span > 0 ? clamp((value - min) / span, 0, 1) : 0;
-  const step = Math.max(1, Math.round(span / ACCESSIBLE_SLIDER_STEPS));
+  const accessibleStep = step < 1 ? step : Math.max(1, Math.round(span / ACCESSIBLE_SLIDER_STEPS));
 
   return (
     <View
@@ -302,8 +314,9 @@ export function SliderControl({
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => {
         if (disabled) return;
-        const delta = event.nativeEvent.actionName === 'increment' ? step : -step;
-        onChange(clamp(value + delta, min, max));
+        const delta =
+          event.nativeEvent.actionName === 'increment' ? accessibleStep : -accessibleStep;
+        onChange(clamp(roundSliderValue(value + delta, step), min, max));
       }}
       onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
       style={{ height: MIN_TARGET, justifyContent: 'center', opacity: disabled ? 0.5 : 1 }}
