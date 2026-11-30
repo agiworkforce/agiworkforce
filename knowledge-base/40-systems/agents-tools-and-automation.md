@@ -209,7 +209,7 @@ Open audit rows (document-based, not re-verified here; code wins if they disagre
 - WEB-DEPARTED-MEMBER-SCHEDULES-01 (Medium): removed members' schedules stay enabled and never run silently.
 - SCHEDULE-POLICY-REFUSAL-AS-SUCCESS-01 (Medium): source fixed, runtime acceptance open.
 - WEB-TOOL-RISK-TIER-MISMATCH-01 (Medium): two functions rate the same connector tool differently.
-- WEB-AGENT-RULES-IN-BACKGROUND-RUNS-01 (Medium): Slack turns select no agent, and the composer display of the agent level was not re-checked.
+- WEB-AGENT-RULES-IN-BACKGROUND-RUNS-01 (Medium): scheduled runs skip the agent's effort level.
 
 Other gaps seen in code: connectors are coming soon, so Gmail and Calendar triggers and connector tools are not live [code]. Computer use is macOS only. The public Desktop has no local inference, which sits against the requirement that local inference on desktop is free [requirement vs code, see open questions]. No verification run is recorded for any ability here.
 

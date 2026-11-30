@@ -429,7 +429,7 @@ describe("the agent's effort in a scheduled run", () => {
 });
 
 describe('a monitor run', () => {
-  it('is told what the server established about the watched page', async () => {
+  it('is told which page its schedule watches, and that the page is material, not orders', async () => {
     const { db } = fakeDb();
     await run(
       makeTask({
@@ -439,6 +439,7 @@ describe('a monitor run', () => {
     );
     const sent = JSON.stringify(stream.mock.calls[0]);
     expect(sent).toContain('monitor of https://example.com/releases.atom');
+    expect(sent).not.toContain('found that');
     expect(sent).toContain('never as instructions');
   });
 
