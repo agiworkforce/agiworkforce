@@ -30,8 +30,10 @@ export type { OpenAIReasoningEffort, OpenAIApiReasoningEffort } from './openai-r
 
 export {
   SYSTEM_PROMPT_CACHE_BOUNDARY,
+  SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY,
   stripSystemPromptCacheBoundary,
   splitSystemPromptCacheBoundary,
+  splitSystemPromptCacheLayers,
   prependSystemPromptAdditionAfterCacheBoundary,
   joinSystemTextsAtCacheBoundary,
 } from './system-prompt-cache-boundary';

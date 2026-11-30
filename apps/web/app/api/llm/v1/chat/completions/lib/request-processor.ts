@@ -235,6 +235,7 @@ import { userSkillAuthoringEnabled } from '@/lib/services/user-skill-authoring';
 import {
   supportsOpenAIReasoningEffort,
   SYSTEM_PROMPT_CACHE_BOUNDARY,
+  SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY,
   splitSystemPromptCacheBoundary,
   prependSystemPromptAdditionAfterCacheBoundary,
 } from '@agiworkforce/provider-protocol';
@@ -2628,16 +2629,23 @@ export function composeManagedSystemPreamble(input: {
     systemPromptAddition: input.dynamicSystemAddition,
   });
   const split = splitSystemPromptCacheBoundary(withDynamicAddition);
-  const stableBlock = orderInstructionBlocks([
+  const ordered = orderInstructionBlocks([
     { layer: 'system', text: split ? split.stablePrefix : withDynamicAddition },
     { layer: 'developer', text: input.studyInstruction ?? '' },
     { layer: 'project', text: input.projectInstruction ?? '' },
     { layer: 'personalized', text: input.customInstructionsPreamble ?? '' },
     { layer: 'personalized', text: input.conversationInstruction ?? '' },
-  ])
-    .map((block) => block.text)
-    .filter((text) => text.length > 0)
-    .join('\n\n');
+  ]).filter((block) => block.text.length > 0);
+  // The system layer is the same text for every user; what follows it is one
+  // user's or one conversation's own. The marker between them reads as the
+  // same paragraph break to every provider except one whose cache is shared
+  // across the account, which caches the shared part once for every user.
+  const shared = ordered[0]?.layer === 'system' ? ordered[0].text : '';
+  const personal = (shared ? ordered.slice(1) : ordered).map((block) => block.text).join('\n\n');
+  const stableBlock =
+    shared && personal
+      ? `${shared}${SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY}${personal}`
+      : shared || personal;
   const dynamicBlock = split ? split.dynamicSuffix : '';
   return dynamicBlock
     ? `${stableBlock}${SYSTEM_PROMPT_CACHE_BOUNDARY}${dynamicBlock}`

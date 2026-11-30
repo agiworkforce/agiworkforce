@@ -5,7 +5,12 @@ import {
   planAnthropicCacheBreakpoints,
   resolveAnthropicPayloadPolicy,
 } from '../anthropic-payload-policy';
-import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '../system-prompt-cache-boundary';
+import {
+  SYSTEM_PROMPT_CACHE_BOUNDARY,
+  SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY,
+  splitSystemPromptCacheBoundary,
+  stripSystemPromptCacheBoundary,
+} from '../system-prompt-cache-boundary';
 import { formatTurnContext } from '../turn-context';
 
 const TOOLS = [{ name: 'browser_read_page', input_schema: { type: 'object' } }];
@@ -474,5 +479,41 @@ describe('Anthropic cache breakpoint placement', () => {
       [sent.length - 1, 0],
     ]);
     expect(breakpointTtls(params)).toEqual(['5m', '5m', '5m']);
+  });
+});
+
+describe('the system text every user shares', () => {
+  const HOUR = { type: 'ephemeral', ttl: '1h' } as const;
+  const SYSTEM_TEXT = `global rules${SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY}my own instructions${SYSTEM_PROMPT_CACHE_BOUNDARY}skills for this turn`;
+
+  it('gets its own block and the marker the toolset had, so every user reads it', () => {
+    const params: Record<string, unknown> = {
+      tools: [{ name: 'a', input_schema: { type: 'object' } }],
+      system: [{ type: 'text', text: SYSTEM_TEXT }],
+      messages: [{ role: 'user', content: 'q' }],
+    };
+    applyAnthropicPayloadPolicyToParams(params, {
+      allowsServiceTier: false,
+      cacheControl: HOUR,
+      serviceTier: undefined,
+    });
+
+    expect(params['system']).toEqual([
+      { type: 'text', text: 'global rules', cache_control: HOUR },
+      { type: 'text', text: 'my own instructions', cache_control: HOUR },
+      { type: 'text', text: 'skills for this turn' },
+    ]);
+    const tools = params['tools'] as Array<Record<string, unknown>>;
+    expect(tools[0]?.['cache_control']).toBeUndefined();
+  });
+
+  it('reads as a plain paragraph break to every other provider', () => {
+    expect(stripSystemPromptCacheBoundary(SYSTEM_TEXT)).toBe(
+      'global rules\n\nmy own instructions\n\nskills for this turn',
+    );
+    expect(splitSystemPromptCacheBoundary(SYSTEM_TEXT)).toEqual({
+      stablePrefix: 'global rules\n\nmy own instructions',
+      dynamicSuffix: 'skills for this turn',
+    });
   });
 });
