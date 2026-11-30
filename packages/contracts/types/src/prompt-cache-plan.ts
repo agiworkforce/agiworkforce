@@ -48,6 +48,12 @@ export interface PromptCacheScope {
    * Absent where the surface could not tell; the adapter keeps its default.
    */
   recentSessions?: { personal?: number; shared?: number };
+  /**
+   * The client sends each replayed reply's own effort, so a provider that
+   * changes effort by message can rebuild earlier changes in place. A client
+   * that does not would drop them from the history on its next turn.
+   */
+  repliesRecordEffort?: boolean;
 }
 
 /**

@@ -112,6 +112,7 @@ const PromptCacheScopeSchema = z
       })
       .strict()
       .optional(),
+    repliesRecordEffort: z.boolean().optional(),
   })
   .strict();
 const promptCacheScopeSchemaCoversScope: SameKeys<

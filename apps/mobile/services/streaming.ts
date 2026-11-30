@@ -106,6 +106,8 @@ export interface ChatWireMessage {
   content: string | Array<{ type: string; text?: string; image_url?: { url: string } }>;
   tool_calls?: unknown[];
   tool_call_id?: string;
+  /** On an assistant reply: the effort it ran at (`replayedReplyEffort`). */
+  effort?: Effort;
 }
 
 export interface StreamToolCallFragment {
@@ -682,7 +684,7 @@ async function attemptStream(
         }),
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withReplayedEffortDeclared(payload, path)),
       signal,
     },
     { stream: true },
@@ -911,6 +913,18 @@ function isNetworkError(err: unknown): boolean {
     return false;
   }
   return false;
+}
+
+/**
+ * The managed chat route learns that this client resends each reply's applied
+ * effort (`wireHistory`), so a provider that changes effort by message may
+ * rebuild those changes in place.
+ */
+export function withReplayedEffortDeclared<T extends object>(
+  payload: T,
+  path: string,
+): T & { replays_reply_effort?: true } {
+  return path === COMPLETIONS_PATH ? { ...payload, replays_reply_effort: true } : payload;
 }
 
 function withPickerSpeed(body: InitialStreamRequest): InitialStreamRequest {
