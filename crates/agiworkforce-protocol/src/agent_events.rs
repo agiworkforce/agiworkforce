@@ -359,6 +359,11 @@ pub struct AgentEventUsage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cache_write_1h_tokens: Option<u32>,
+    /// Subset of `cache_write_tokens` written with OpenAI's 12-hour lifetime,
+    /// billed at its own rate; disjoint from `cache_write_1h_tokens`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cache_write_12h_tokens: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub reasoning_tokens: Option<u32>,
@@ -922,6 +927,7 @@ mod tests {
             cache_read_tokens: None,
             cache_write_tokens: None,
             cache_write_1h_tokens: None,
+            cache_write_12h_tokens: None,
             reasoning_tokens: None,
         })));
         assert_round_trips(&sample_envelope(AgentEvent::Usage(AgentEventUsage {
@@ -930,6 +936,7 @@ mod tests {
             cache_read_tokens: Some(90),
             cache_write_tokens: Some(30),
             cache_write_1h_tokens: Some(10),
+            cache_write_12h_tokens: Some(8),
             reasoning_tokens: Some(12),
         })));
     }

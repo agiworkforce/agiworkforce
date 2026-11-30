@@ -4970,6 +4970,8 @@ export async function* runToolLoop(
         thinkingBlocks: [],
         text: '',
         usage: stepUsage,
+        // Grounding is priced against Google's free pool by recordGroundingSpend.
+        searchSettledApartFor: GOOGLE_GROUNDING_PROVIDER,
       };
       const executeProviderStep = async (): Promise<ToolLoopProviderStepResult> => {
         try {

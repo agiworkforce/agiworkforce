@@ -581,6 +581,7 @@ interface CloudAgentExecutionUsageRow extends Record<string, unknown> {
   cache_read_tokens: number | string;
   cache_write_tokens: number | string;
   cache_write_1h_tokens: number | string;
+  cache_write_12h_tokens: number | string;
   reasoning_tokens: number | string;
   provider_usage_receipts: unknown;
   tool_spend_microusd: number | string;
@@ -593,6 +594,7 @@ const ProviderUsageObservationSchema = z
     cacheReadTokens: z.number().nonnegative(),
     cacheWriteTokens: z.number().nonnegative(),
     cacheWrite1hTokens: z.number().nonnegative(),
+    cacheWrite12hTokens: z.number().nonnegative().optional(),
     reasoningTokens: z.number().nonnegative(),
     provider: z.string().min(1).optional(),
     model: z.string().min(1).optional(),
@@ -618,6 +620,7 @@ const ProviderUsageReceiptSchema = z
     cacheReadTokens: z.number().nonnegative().default(0),
     cacheWriteTokens: z.number().nonnegative().default(0),
     cacheWrite1hTokens: z.number().nonnegative().default(0),
+    cacheWrite12hTokens: z.number().nonnegative().optional(),
     reasoningTokens: z.number().nonnegative().default(0),
     provider: z.string().min(1).optional(),
     model: z.string().min(1).optional(),
@@ -655,6 +658,9 @@ async function readCloudAgentUsage(
             coalesce(sum(case when jsonb_typeof(usage->'cacheWrite1hTokens') = 'number'
               then (usage->>'cacheWrite1hTokens')::bigint else 0 end), 0)::bigint
               as cache_write_1h_tokens,
+            coalesce(sum(case when jsonb_typeof(usage->'cacheWrite12hTokens') = 'number'
+              then (usage->>'cacheWrite12hTokens')::bigint else 0 end), 0)::bigint
+              as cache_write_12h_tokens,
             coalesce(sum(case when jsonb_typeof(usage->'reasoningTokens') = 'number'
               then (usage->>'reasoningTokens')::bigint else 0 end), 0)::bigint as reasoning_tokens,
             coalesce(jsonb_agg(usage order by created_at, operation_key), '[]'::jsonb)
@@ -687,6 +693,9 @@ async function readCloudAgentUsage(
         cacheReadTokens: receipt.cacheReadTokens,
         cacheWriteTokens: receipt.cacheWriteTokens,
         cacheWrite1hTokens: receipt.cacheWrite1hTokens,
+        ...(receipt.cacheWrite12hTokens
+          ? { cacheWrite12hTokens: receipt.cacheWrite12hTokens }
+          : {}),
         reasoningTokens: receipt.reasoningTokens,
         ...(receipt.provider ? { provider: receipt.provider } : {}),
         ...(receipt.model ? { model: receipt.model } : {}),
@@ -718,6 +727,9 @@ async function readCloudAgentUsage(
     cacheReadTokens: counter.parse(row.cache_read_tokens),
     cacheWriteTokens: counter.parse(row.cache_write_tokens),
     cacheWrite1hTokens: counter.parse(row.cache_write_1h_tokens),
+    ...(counter.parse(row.cache_write_12h_tokens ?? 0) > 0
+      ? { cacheWrite12hTokens: counter.parse(row.cache_write_12h_tokens) }
+      : {}),
     reasoningTokens: counter.parse(row.reasoning_tokens),
     ...(providerCallObservations.length > 0 ? { providerCallObservations } : {}),
     ...(recordedCosts.length > 0

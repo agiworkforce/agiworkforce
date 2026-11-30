@@ -85,6 +85,7 @@ interface StreamBillingUsage {
   cacheReadInputTokens?: number;
   cacheCreationInputTokens?: number;
   cacheCreation1hInputTokens?: number;
+  cacheCreation12hInputTokens?: number;
   providerReportedCostUsd?: number;
   webSearchRequests?: number;
   webFetchRequests?: number;
@@ -102,6 +103,7 @@ function streamBillingUsage(usage: UsageAccumulator, streamStartedAt: number): S
     cacheReadInputTokens: usage.cacheReadInputTokens,
     cacheCreationInputTokens: usage.cacheCreationInputTokens,
     cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
+    cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens,
     providerReportedCostUsd: usage.providerReportedCostUsd,
     webSearchRequests: usage.webSearchRequests,
     webFetchRequests: usage.webFetchRequests,
@@ -255,6 +257,7 @@ export async function settleStreamBilling(input: {
       cacheReadInputTokens: usage.cacheReadInputTokens,
       cacheCreationInputTokens: usage.cacheCreationInputTokens,
       cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
+      cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens,
       speed: usage.speed,
     };
     await settleFreeTrialRequest({
@@ -335,6 +338,7 @@ export async function settleStreamBilling(input: {
             cacheReadInputTokens: produced.cacheReadInputTokens || undefined,
             cacheCreationInputTokens: produced.cacheCreationInputTokens || undefined,
             cacheCreation1hInputTokens: produced.cacheCreation1hInputTokens || undefined,
+            cacheCreation12hInputTokens: produced.cacheCreation12hInputTokens || undefined,
             speed: produced.speed,
           },
           undefined,
@@ -350,6 +354,7 @@ export async function settleStreamBilling(input: {
       cacheReadInputTokens: usage.cacheReadInputTokens || undefined,
       cacheCreationInputTokens: usage.cacheCreationInputTokens || undefined,
       cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens || undefined,
+      cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens || undefined,
       speed: usage.speed,
     };
     const estimateCostMicrousd = LLMCostCalculator.calculateCostMicrousd(
@@ -413,6 +418,7 @@ export async function settleStreamBilling(input: {
         cacheReadTokens: usage.cacheReadInputTokens,
         cacheWriteTokens: usage.cacheCreationInputTokens,
         cacheWrite1hTokens: usage.cacheCreation1hInputTokens,
+        cacheWrite12hTokens: usage.cacheCreation12hInputTokens,
         ...(usage.speed === 'fast' ? { speed: 'fast' as const } : {}),
         ...(usage.webSearchRequests ? { webSearchRequests: usage.webSearchRequests } : {}),
         ...(usage.webFetchRequests ? { webFetchRequests: usage.webFetchRequests } : {}),
@@ -1024,6 +1030,7 @@ export async function buildAdapterStreamResponse(
           cacheReadInputTokens: usage.cacheReadInputTokens,
           cacheCreationInputTokens: usage.cacheCreationInputTokens,
           cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
+          cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens,
         };
         logger.info(
           {

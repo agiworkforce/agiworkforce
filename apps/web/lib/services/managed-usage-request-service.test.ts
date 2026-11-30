@@ -21,6 +21,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@/lib/services/cogs-ledger-service', () => ({
   recordSettledProviderCost: (...args: unknown[]) => recordSettledProviderCost(...args),
+  supersedeRecoveryCostEstimates: vi.fn(async () => undefined),
   getOrganizationMonthToDateSpendCents: vi.fn(async () => 0),
 }));
 

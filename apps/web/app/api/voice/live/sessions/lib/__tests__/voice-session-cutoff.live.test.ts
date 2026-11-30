@@ -81,6 +81,8 @@ let control: DatabaseAdapter;
 interface SimulatedSession {
   startedAtMs: number;
   closedAtMs: number | null;
+  /** The active and standby split GPT-Live reports apart, when the case sets one. */
+  split?: { activeSeconds: number; standbySeconds: number };
 }
 const provider = {
   sessions: new Map<string, SimulatedSession>(),
@@ -163,7 +165,15 @@ function startProvider(): Promise<void> {
           JSON.stringify({
             type: 'session.closed',
             reason: 'client_requested',
-            usage: { seconds: provider.billedSeconds(id) },
+            usage: {
+              seconds: provider.billedSeconds(id),
+              ...(session.split
+                ? {
+                    active_seconds: session.split.activeSeconds,
+                    standby_seconds: session.split.standbySeconds,
+                  }
+                : {}),
+            },
           }),
         );
       }
@@ -443,6 +453,50 @@ describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL'
     expect(summary).toMatchObject({ providerEnded: 1, settled: 1, pending: 0 });
     expect(provider.sessions.get(fixture.providerSessionId)?.closedAtMs).not.toBeNull();
     expect((await sessionRow(fixture.voiceSessionId))['provider_end_result']).toBe('closed');
+  });
+
+  it('records the provider active and standby split beside the metered seconds, charging as before', async () => {
+    const fixture = await startSession({ ageSeconds: 40, fundedSeconds: LIVE_VOICE_BLOCK_SECONDS });
+    // As E2E-92 saw it: a blended figure well under the session's span.
+    provider.sessions.get(fixture.providerSessionId)!.split = {
+      activeSeconds: 21.4,
+      standbySeconds: 6.25,
+    };
+    await control.execute(
+      `update public.voice_sessions
+          set status = 'closed', close_reason = 'close_requested', closed_at = now()
+        where id = $1`,
+      [fixture.voiceSessionId],
+    );
+
+    const summary = await reconcile(fixture.userId);
+    expect(summary).toMatchObject({ providerEnded: 1, settled: 1, pending: 0 });
+
+    const [row] = await control.query<{ active: string | null; standby: string | null }>(
+      `select provider_active_seconds::text as active, provider_standby_seconds::text as standby
+         from public.voice_sessions where id = $1`,
+      [fixture.voiceSessionId],
+    );
+    expect(row).toEqual({ active: '21.400', standby: '6.250' });
+
+    const [settlement] = await control.query<{
+      metadata: Record<string, unknown>;
+      charged: string;
+    }>(
+      `select metadata, customer_canonical_microusd::text as charged
+         from public.provider_cost_events
+        where user_id = $1 and source_ref like 'managed_usage:%'`,
+      [fixture.userId],
+    );
+    expect(settlement?.metadata).toMatchObject({
+      billedSeconds: expect.any(Number),
+      providerUsageSeconds: expect.any(Number),
+      providerActiveSeconds: 21.4,
+      providerStandbySeconds: 6.25,
+    });
+    // The charge still follows the metered seconds; the split is evidence only.
+    const billed = Number((await sessionRow(fixture.voiceSessionId))['billed_seconds']);
+    expect(Number(settlement?.charged)).toBe(liveSessionChargeMicrousd(billed, LIVE_MODEL));
   });
 
   it('ends a silent session at the provider once its lease lapses, billing it to its last check-in', async () => {

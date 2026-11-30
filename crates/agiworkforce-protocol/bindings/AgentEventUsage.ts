@@ -11,5 +11,10 @@ export type AgentEventUsage = {
    * this is a separate field rather than a flag on `cache_write_tokens`.
    */
   cacheWrite1hTokens?: number;
+  /**
+   * Subset of `cache_write_tokens` written with OpenAI's 12-hour lifetime,
+   * billed at its own rate; disjoint from `cache_write_1h_tokens`.
+   */
+  cacheWrite12hTokens?: number;
   reasoningTokens?: number;
 };

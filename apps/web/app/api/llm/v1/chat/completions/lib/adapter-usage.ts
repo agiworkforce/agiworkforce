@@ -9,6 +9,8 @@ export interface UsageAccumulator {
   cacheReadInputTokens?: number;
   cacheCreationInputTokens?: number;
   cacheCreation1hInputTokens?: number;
+  /** The part of `cacheCreationInputTokens` written with OpenAI's 12-hour lifetime. */
+  cacheCreation12hInputTokens?: number;
   providerReportedCostUsd?: number;
   webSearchRequests?: number;
   webFetchRequests?: number;
@@ -42,6 +44,9 @@ export function ingestUsageChunk(acc: UsageAccumulator, chunk: StreamChunk): voi
   }
   if (chunk.cacheWrite1hTokens !== undefined) {
     acc.cacheCreation1hInputTokens = chunk.cacheWrite1hTokens;
+  }
+  if (chunk.cacheWrite12hTokens !== undefined) {
+    acc.cacheCreation12hInputTokens = chunk.cacheWrite12hTokens;
   }
   if (chunk.reasoningTokens !== undefined) {
     acc.reasoningOutputTokens = chunk.reasoningTokens;

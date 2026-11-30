@@ -253,6 +253,8 @@ export async function* translateGeminiStream(
     position: number;
   }> = [];
   const citationSpans = new Map<string, GeminiGroundingCitationSpan>();
+  // Grounding metadata can repeat across a stream's chunks; a query is one search.
+  const groundingQueries = new Set<string>();
   let answerText = '';
   let parseFailed = false;
 
@@ -309,6 +311,9 @@ export async function* translateGeminiStream(
       }
     }
 
+    for (const query of candidate.groundingMetadata?.webSearchQueries ?? []) {
+      if (typeof query === 'string' && query.trim().length > 0) groundingQueries.add(query.trim());
+    }
     const groundingChunks = candidate.groundingMetadata?.groundingChunks;
     if (Array.isArray(groundingChunks) && groundingChunks.length > 0) {
       const positionOfChunk: Array<number | undefined> = [];
@@ -404,6 +409,7 @@ export async function* translateGeminiStream(
       ...(lastUsage.thoughtsTokenCount !== undefined
         ? { reasoningTokens: lastUsage.thoughtsTokenCount }
         : {}),
+      ...(groundingQueries.size > 0 ? { webSearchRequests: groundingQueries.size } : {}),
     };
     yield usageChunk;
   }

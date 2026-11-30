@@ -72,6 +72,12 @@ export interface ToolLoopStepSink {
   providerErrorClassification?: StreamChunkErrorClassification;
   usage?: ObservedProviderUsage;
   providerTrace?: ProviderStreamShape;
+  /**
+   * A provider whose hosted searches the caller settles in rows of their own
+   * (the chat tool loop's Google grounding pool). Its search count is left out
+   * of `usage`, so the turn's row does not price the same searches again.
+   */
+  searchSettledApartFor?: string;
 }
 
 export interface ProviderStreamShape {
@@ -229,6 +235,7 @@ export function chunksToOpenAiSse(
     cacheReadTokens: 0,
     cacheWriteTokens: 0,
     cacheWrite1hTokens: 0,
+    cacheWrite12hTokens: 0,
     reasoningTokens: 0,
     webSearchRequests: 0,
     webFetchRequests: 0,
@@ -256,9 +263,12 @@ export function chunksToOpenAiSse(
         cacheReadTokens: streamUsage.cacheReadTokens,
         cacheWrite5mTokens: Math.max(
           0,
-          streamUsage.cacheWriteTokens - streamUsage.cacheWrite1hTokens,
+          streamUsage.cacheWriteTokens -
+            streamUsage.cacheWrite1hTokens -
+            streamUsage.cacheWrite12hTokens,
         ),
         cacheWrite1hTokens: streamUsage.cacheWrite1hTokens,
+        cacheWrite12hTokens: streamUsage.cacheWrite12hTokens,
         reasoningTokens: streamUsage.reasoningTokens,
         reasoningTokensEstimated: reasoningTokensEstimated > 0,
         systemBreakpointTtl: pricing?.promptCacheTtls?.system,
@@ -267,10 +277,14 @@ export function chunksToOpenAiSse(
       'Provider call prompt cache usage',
     );
     if (!sink?.usage) return;
+    const searchSettledApart =
+      sink.searchSettledApartFor !== undefined &&
+      normalizeProviderId(pricing?.provider ?? '') === sink.searchSettledApartFor;
     accumulateObservedProviderUsage(
       sink.usage,
       {
         ...streamUsage,
+        ...(searchSettledApart ? { webSearchRequests: 0 } : {}),
         tokenSource: 'provider_reported',
         ...(upstreamProvider ? { upstreamProvider } : {}),
         ...(providerReportedCostUsd !== undefined ? { providerReportedCostUsd } : {}),
@@ -328,6 +342,10 @@ export function chunksToOpenAiSse(
             streamUsage.cacheWrite1hTokens = Math.max(
               streamUsage.cacheWrite1hTokens,
               chunk.cacheWrite1hTokens ?? 0,
+            );
+            streamUsage.cacheWrite12hTokens = Math.max(
+              streamUsage.cacheWrite12hTokens,
+              chunk.cacheWrite12hTokens ?? 0,
             );
             streamUsage.reasoningTokens = Math.max(
               streamUsage.reasoningTokens,
