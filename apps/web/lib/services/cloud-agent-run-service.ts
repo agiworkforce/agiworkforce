@@ -2179,10 +2179,13 @@ export async function claimCloudAgentApprovalCheckpoint(
       claimedRows,
       new CloudAgentApprovalCheckpointConflictError(),
     );
+    // A run being stopped (its agent deleted, or Stop pressed) is not resumed by
+    // an approval still parked on it; the transaction rolls the claim back.
     const resumedRuns = await tx.query<CloudAgentRunRow>(
       `update public.cloud_agent_runs
           set state = 'running', completed_at = null, updated_at = now()
         where id = $1 and user_id = $2 and ${RUN_HAS_NOT_ENDED}
+          and cancellation_requested_at is null
         returning *`,
       [input.runId, input.userId, TERMINAL_STATE_VALUES],
     );
