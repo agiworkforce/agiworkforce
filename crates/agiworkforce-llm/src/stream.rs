@@ -675,10 +675,10 @@ where
                                 // message_delta usage is cumulative: after a
                                 // server tool samples again it counts the
                                 // input of every pass, not only the first.
-                                let delta_input = u
-                                    .get("input_tokens")
-                                    .and_then(serde_json::Value::as_u64)
-                                    .unwrap_or(0) as u32;
+                                let delta_input =
+                                    u.get("input_tokens")
+                                        .and_then(serde_json::Value::as_u64)
+                                        .unwrap_or(0) as u32;
                                 if delta_input > usage.input_tokens {
                                     usage.input_tokens = delta_input;
                                 }
