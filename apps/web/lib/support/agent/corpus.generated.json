@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 46,
-  "chunkCount": 263,
+  "chunkCount": 264,
   "documents": [
     {
       "id": "account-security",
@@ -328,14 +328,14 @@
           "ordinal": 1,
           "heading": "Upgrading",
           "headingPath": "Plans, upgrading, and cancelling › Upgrading",
-          "text": "**Upgrade plan** lists the plans available to you. On the {{PLAN.free}} plan\nchoosing one goes to checkout when paid upgrades are open to your account; while\nthey are not, it opens the upgrade waitlist instead: join the waitlist, or enter an\naccess code to continue to checkout. Your place on a plan's waitlist is kept with\nyour account, so the website and the desktop app show it wherever you sign in.\nWhen paid upgrades open, everyone on a waitlist gets a notice in Notifications,\nand the confirmation you see after joining says whether we also email you.\nJoining does not start a subscription, and when upgrades open for your account,\nchoosing the plan again takes you to checkout. Once an account has redeemed an\naccess code, choosing a plan opens checkout directly. While upgrades are not\nopen, checkout is refused to an account that has not redeemed a code. On a plan\nyou already pay for the access step does not apply, and an upgrade shows what it\nwill cost and waits for you to confirm before anything is charged.\n\nAn upgrade takes effect straight away and starts a new billing period that day:\nyou pay the new plan's price, minus a credit for the unused time on your current\nplan, and your renewal date moves to the day you upgrade. Adding seats to a\n{{PLAN.team}} plan keeps the renewal date and charges only for the rest of the\ncurrent period.\n\nLocal mode and BYOK are free and need no plan at all. Managed cloud plans differ\nin usage capacity and in which features they include: projects, concurrent\nresponses, sandboxes and scheduled tasks all scale with the plan, as do custom\nMCP connections and connector tools. The pricing page carries the current\nprices, regional prices and per-plan limits, and adds the connector limits once\nconnectors are open. {{AVAILABILITY.connectors}}"
+          "text": "**Upgrade plan** lists the plans available to you. On the {{PLAN.free}} plan\nchoosing one goes to checkout when paid upgrades are open to your account; while\nthey are not, it opens the upgrade waitlist instead: join the waitlist, or enter an\naccess code to continue to checkout. Your place on a plan's waitlist is kept with\nyour account, so the website and the desktop app show it wherever you sign in.\nWhen paid upgrades open, everyone on a waitlist gets a notice in Notifications,\nand the confirmation you see after joining says whether we also email you.\nJoining does not start a subscription, and when upgrades open for your account,\nchoosing the plan again takes you to checkout. Once an account has redeemed an\naccess code, choosing a plan opens checkout directly. While upgrades are not\nopen, checkout is refused to an account that has not redeemed a code. On a plan\nyou already pay for the access step does not apply, and an upgrade shows what it\nwill cost and waits for you to confirm before anything is charged.\n\nAn upgrade takes effect straight away and starts a new billing period that day:\nyou pay the new plan's price, minus a credit for the unused time on your current\nplan, and your renewal date moves to the day you upgrade. Adding seats to a\n{{PLAN.team}} plan keeps the renewal date and charges only for the rest of the\ncurrent period.\n\nLocal mode and BYOK are free and need no plan at all. Managed cloud plans differ\nin usage capacity and in which features they include: projects, concurrent\nresponses, sandboxes and scheduled tasks all scale with the plan, as do custom\nMCP connections and connector tools. The pricing page carries the current\nprices and per-plan limits, and adds the connector limits once connectors are\nopen. {{AVAILABILITY.connectors}}"
         },
         {
           "id": "billing-and-plans#2",
           "ordinal": 2,
           "heading": "Team seat types",
           "headingPath": "Plans, upgrading, and cancelling › Team seat types",
-          "text": "A {{PLAN.team}} plan sells two seat types on one subscription, Standard and\nPremium, and one team can hold both. A Premium seat carries the usage limits and\nmodel access of {{PLAN.max}}, which is five times the usage of a Standard seat,\nand keeps every {{PLAN.team}} feature.\n\nSeat types are set in Settings, Team. An owner or admin can assign a Premium\nseat the team already pays for and has not assigned, at no extra charge. Only\nthe workspace owner can make a change that alters the bill. Moving a member to\nPremium when no paid Premium seat is free charges the difference for the rest of\nthe current period straight away and keeps the renewal date. Moving a member\nback to Standard bills the Standard price from the next renewal: the current\nperiod is not refunded, and the member keeps Premium usage until it ends.\n\nPremium seats are priced in US dollars only. The pricing page carries the price\nof each seat type."
+          "text": "A {{PLAN.team}} plan sells two seat types on one subscription, Standard and\nPremium, and one team can hold both. A Premium seat carries the usage limits and\nmodel access of {{PLAN.max}}, which is five times the usage of a Standard seat,\nand keeps every {{PLAN.team}} feature.\n\nSeat types are set in Settings, Team. An owner or admin can assign a Premium\nseat the team already pays for and has not assigned, at no extra charge. Only\nthe workspace owner can make a change that alters the bill. Moving a member to\nPremium when no paid Premium seat is free charges the difference for the rest of\nthe current period straight away and keeps the renewal date. Moving a member\nback to Standard bills the Standard price from the next renewal: the current\nperiod is not refunded, and the member keeps Premium usage until it ends.\n\nEvery plan and seat type is priced in US dollars, before tax. Checkout adds the\ntax your billing address owes and, where Stripe offers it, shows the total in\nyour local currency. The pricing page carries the price of each seat type."
         },
         {
           "id": "billing-and-plans#3",
@@ -831,7 +831,7 @@
         "safety"
       ],
       "description": "Who to contact in an emergency and how AGI responds to a message about self-harm.",
-      "updated": "2026-11-16",
+      "updated": "2026-11-28",
       "source": "content/support/crisis-resources.md",
       "onPhone": true,
       "chunks": [
@@ -854,18 +854,25 @@
           "ordinal": 2,
           "heading": "What AGI does when a message is about self-harm",
           "headingPath": "Crisis and self-harm resources › What AGI does when a message is about self-harm",
-          "text": "Very little, and you should know that before you rely on it.\n\n- Apart from the Reduce sensitive content check below, AGI does not scan chats\n  for messages about suicide or self-harm, and a message about self-harm alerts\n  no person at AGI.\n- AGI adds no crisis banner or pop-up to a chat, and the only crisis note it\n  adds is in the phone refusal described below.\n- In Managed Cloud and with your own provider key, the model you picked answers\n  under its provider's own safety rules. What it says, and whether it mentions\n  a helpline, differs from one model to another.\n- In Local mode in the AGI Mobile app, a small model runs on your phone, and AGI\n  does not add an instruction about self-harm to what it sends that model. What\n  it says depends on how the model was trained, and a small model can get this\n  wrong.\n\nOne setting touches this subject. **Reduce sensitive content**, in Settings under\nSafety, is off unless you turn it on. When it is on, AGI refuses a short list of\nexplicit or harmful how-to prompts before they reach a Managed Cloud model, and\nrequests for a method, means or dose of suicide or self-harm are on that list.\nA message about how you feel, or a request for help for yourself or someone\nelse, is not refused. On the web, the refusal says the content is unavailable\nwhile the setting is on. It shows no helpline. In the AGI Mobile app the same\ncheck runs on the phone before a chat message you type or dictate reaches any\nmodel, in Local mode as well, and when it refuses a request about suicide or\nself-harm, the pop-up that says so adds a note that points to a crisis line and\nyour local emergency number. A phone in minor-safe mode runs the check whether\nor not the setting is on."
+          "text": "Very little, and you should know that before you rely on it.\n\n- Apart from the Reduce sensitive content check below, AGI does not scan chats\n  for messages about suicide or self-harm, and a message about self-harm alerts\n  no person at AGI.\n- AGI adds no crisis banner or pop-up to a chat, and the only crisis note it\n  adds is in the phone refusal described below.\n- In Managed Cloud, AGI's chat instructions tell the model to respond to how\n  you are, to give no method, means or dose, and to say that a crisis line or\n  your local emergency number can help now. The model also answers under its\n  provider's own safety rules, so what it says differs from one model to\n  another.\n- With your own provider key, the model you picked answers under its\n  provider's own safety rules. What it says, and whether it mentions a\n  helpline, differs from one model to another.\n- In Local mode in the AGI Mobile app, a small model runs on your phone, and AGI\n  does not add an instruction about self-harm to what it sends that model. What\n  it says depends on how the model was trained, and a small model can get this\n  wrong."
         },
         {
           "id": "crisis-resources#3",
           "ordinal": 3,
+          "heading": "The Reduce sensitive content setting",
+          "headingPath": "Crisis and self-harm resources › The Reduce sensitive content setting",
+          "text": "One setting touches this subject. **Reduce sensitive content**, in Settings under\nSafety, is off unless you turn it on. When it is on, AGI refuses a short list of\nexplicit or harmful how-to prompts before they reach a Managed Cloud model, and\nrequests for a method, means or dose of suicide or self-harm are on that list.\nA message about how you feel, or a request for help for yourself or someone\nelse, is not refused. On the web, the refusal says the content is unavailable\nwhile the setting is on. It shows no helpline. In the AGI Mobile app the same\ncheck runs on the phone before a chat message you type or dictate reaches any\nmodel, in Local mode as well, and when it refuses a request about suicide or\nself-harm, the pop-up that says so adds a note that points to a crisis line and\nyour local emergency number. A phone in minor-safe mode runs the check whether\nor not the setting is on."
+        },
+        {
+          "id": "crisis-resources#4",
+          "ordinal": 4,
           "heading": "What the rules say",
           "headingPath": "Crisis and self-harm resources › What the rules say",
           "text": "The [acceptable use policy](https://agiworkforce.com/acceptable-use) does not\nallow using AGI to encourage, instruct or glorify suicide, self-harm or\ndisordered eating. Asking for help and talking about how you feel are allowed."
         },
         {
-          "id": "crisis-resources#4",
-          "ordinal": 4,
+          "id": "crisis-resources#5",
+          "ordinal": 5,
           "heading": "Not medical advice",
           "headingPath": "Crisis and self-harm resources › Not medical advice",
           "text": "Nothing a model writes is medical or mental-health advice. The\n[disclaimer](https://agiworkforce.com/disclaimer) explains the limits of model\noutput. For a decision about your health, talk to a qualified professional."
@@ -1952,7 +1959,7 @@
           "ordinal": 2,
           "heading": "Thinking and effort",
           "headingPath": "Pick a model, and control how hard it thinks › Thinking and effort",
-          "text": "How reasoning is controlled depends on the model. Some have no reasoning\ncontrol, some always reason, some expose an on/off **Extended thinking**\nswitch, and some a set of effort levels. The control under the composer says\nwhich applies: \"Always on for this model\", \"Extended thinking is off for this\nmodel\", or an effort picker whose hint is \"Higher effort thinks longer before it\nanswers.\""
+          "text": "How reasoning is controlled depends on the model. Some have no reasoning\ncontrol, some always reason, some expose an on/off **Extended thinking**\nswitch, and some a set of effort levels. The control under the composer says\nwhich applies: \"Always on for this model\", \"Extended thinking is off for this\nmodel\", or an effort slider whose description line says what the selected level\ndoes, such as \"Reasoning and speed in balance.\""
         },
         {
           "id": "models-and-reasoning#3",
