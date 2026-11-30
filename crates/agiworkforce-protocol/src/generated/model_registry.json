@@ -9937,40 +9937,6 @@
       "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
-    "vercel_gateway/claude-haiku-5-5": {
-      "modelKey": "claude-haiku-5-5",
-      "provider": "vercel_gateway",
-      "providerModelId": "anthropic/claude-haiku-5.5",
-      "harnessId": "vercel_gateway/chat-completions",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "gateway_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "provider_default",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 0.1,
-        "outputPerMillion": 0.5,
-        "cacheReadPerMillion": 0.01,
-        "cacheWritePerMillion": 0.125
-      },
-      "upstreamPin": {
-        "endpoints": ["anthropic"],
-        "operatorJurisdiction": "US",
-        "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-5.5/endpoints",
-        "verifiedOn": "2026-11-30"
-      },
-      "developer": "anthropic",
-      "operator": "anthropic",
-      "gateway": "vercel_gateway",
-      "downstream": { "mode": "pinned", "operators": ["anthropic"] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
     "google/gemini-embedding-2": {
       "modelKey": "gemini-embedding-2",
       "provider": "google",
@@ -32336,6 +32302,13 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "cached_write_12h is carried through the compiler and the schema. It is read from costOverride (and the synced fields), kept in canonical order, normalized in dated windows, input-length tiers and post-promotion prices, published as cacheWrite12hPerMillion in registry pricing and route price sheets, and listed in the three schema blocks. The four OpenAI rows that held it at the top of the row (gpt-6.2-astra $20, gpt-6.2-sol $5, gpt-6.1-terra $2.50, gpt-6-luna $0.25, each 2.5x input per https://developers.openai.com/api/docs/guides/prompt-caching, read 2026-11-29) now declare it in costOverride, and each long-prompt tier declares 2.5x its own input rate. The web cost calculator reads the sheet or catalog value and the temporary ratio helper is deleted; its public function signatures are unchanged. No live call was made."
+    },
+    {
+      "id": "verification/2026-11-30/124",
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "The Vercel route for claude-haiku-5-5 added earlier today is removed again. Vercel does list the model (https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-5.5/endpoints, read 2026-11-30), but Haiku holds a Free plan slot, and the published-safety claims test requires every managed route of a Free slot to record a training posture with its sources; the route carried none, and the posture of Vercel's anthropic endpoint is not recorded anywhere. It stays off until the owner has the training posture reviewed. No live call was made."
     }
   ],
   "retiredModels": {

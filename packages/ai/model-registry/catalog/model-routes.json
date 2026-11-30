@@ -1185,27 +1185,6 @@
             ],
             "verifiedOn": "2026-11-29"
           }
-        },
-        {
-          "provider": "vercel_gateway",
-          "harnessId": "vercel_gateway/chat-completions",
-          "upstreamModelId": "anthropic/claude-haiku-5.5",
-          "cacheClass": "gateway_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "dataRetention": "provider_default",
-          "pricing": {
-            "inputPerMillion": 0.1,
-            "outputPerMillion": 0.5,
-            "cacheReadPerMillion": 0.01,
-            "cacheWritePerMillion": 0.125
-          },
-          "pricingNote": "Pinned with Vercel only to anthropic, Anthropic's own endpoint (headquarters US) per https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-5.5/endpoints, read 2026-11-30, at the listed 0.1/0.5/0.01/0.125; the listing also prices bedrock, claudeaws and vertexAnthropic identically and none is allowed. Above 100,000 input tokens the listing bills a higher tier, 0.5/2.5/0.05/0.625, equal to the direct route's; a route sheet carries no tiers, so this sheet states the base rate. No inferenceRegion is sent. The route declares provider_default retention and a zero-retention workspace is never sent here, although the listing marks the anthropic endpoint as having zero data retention; that is not relied on. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
-          "upstreamPin": {
-            "endpoints": ["anthropic"],
-            "operatorJurisdiction": "US",
-            "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-5.5/endpoints",
-            "verifiedOn": "2026-11-30"
-          }
         }
       ]
     },
