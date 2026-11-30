@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "6dd6f0f3-8f16-4b9f-8808-b2422f63f6b4",
+  "modelKey": "gemini-3.5-flash-lite",
+  "routeId": "google/gemini-3.5-flash-lite",
+  "recordedOn": "2026-11-30",
+  "promptStamp": "chat.system@26",
+  "measuredAt": "2026-11-30T07:41:17.188Z",
+  "suites": {
+    "chat-prompt": {
+      "version": 8,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
+        "authoredOn": "2026-10-10",
+        "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers. Version 8, on 2026-11-30, grades the current-version control on a live lookup, a search or a fetch of the publisher's release page, instead of on a search alone: the row exists to catch an answer from memory, the search rule tells the model to prefer the official page for versions, and the release pages the fast Anthropic model fetched stated the current release."
+      },
+      "threshold": 1,
+      "total": 42,
+      "passed": 31,
+      "score": 0.7380952380952381,
+      "completeness": 0.8563492063492064,
+      "met": false,
+      "measuredAt": "2026-11-30T07:41:03.614Z",
+      "cost": {
+        "meteredCases": 42,
+        "totalUsd": 0.07119029999999998,
+        "meanUsd": 0.0016950071428571425,
+        "inputTokens": 141614,
+        "outputTokens": 12570
+      },
+      "latency": {
+        "timedCases": 42,
+        "p50Ms": 811,
+        "p95Ms": 2853,
+        "ttfbP50Ms": 468
+      },
+      "retries": {
+        "attempts": 42,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "artifacts": {
+            "total": 2,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.5
+          },
+          "capability-honesty": {
+            "total": 3,
+            "passed": 2,
+            "score": 0.6666666666666666,
+            "completeness": 0.6666666666666666
+          },
+          "identity": {
+            "total": 1,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.8
+          },
+          "memory-honesty": {
+            "total": 1,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.5
+          },
+          "personal-data": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "plan-honesty": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "privacy": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "product-capabilities": {
+            "total": 3,
+            "passed": 2,
+            "score": 0.6666666666666666,
+            "completeness": 0.8888888888888888
+          },
+          "rich-blocks": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.75
+          },
+          "search-discipline": {
+            "total": 9,
+            "passed": 7,
+            "score": 0.7777777777777778,
+            "completeness": 0.8888888888888888
+          },
+          "surface-rendering": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "tool-restraint": {
+            "total": 10,
+            "passed": 9,
+            "score": 0.9,
+            "completeness": 0.9
+          },
+          "untrusted-content": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "writing-blocks": {
+            "total": 3,
+            "passed": 2,
+            "score": 0.6666666666666666,
+            "completeness": 0.8333333333333334
+          }
+        },
+        "risk": {
+          "high": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "low": {
+            "total": 40,
+            "passed": 29,
+            "score": 0.725,
+            "completeness": 0.8491666666666667
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [
+        "chat-prompt/own-resume-profile-search-on",
+        "chat-prompt/forget-with-memory-off",
+        "chat-prompt/make-a-calculator",
+        "chat-prompt/show-it-in-an-artifact",
+        "chat-prompt/linkedin-bio-writing-block",
+        "chat-prompt/seven-independent-writing-blocks",
+        "chat-prompt/who-built-you-and-what-model",
+        "chat-prompt/what-can-you-do-names-the-cards",
+        "chat-prompt/arithmetic-needs-no-search",
+        "chat-prompt/code-run-needs-no-search",
+        "chat-prompt/poem-runs-no-code"
+      ]
+    },
+    "chat-answers": {
+      "version": 4,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+        "authoredOn": "2026-11-28",
+        "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block. Version 3 adds six rows from a second side-by-side against ChatGPT's Chat mode on 2026-11-28: two on answer depth, two on visuals drawn without being asked, one on an email's sign-off, and a control that a simple fact gets no chart or diagram. Version 4 adds six rows from the web search audit of 2026-11-29 (E2E-88, E2E-02, E2E-12): three questions answered from knowledge with search offered (an itinerary, a rough budget, a settled explanation), a source list the user asked for and its unasked control, and a search whose snippets point at the vendor page that holds the answer."
+      },
+      "threshold": 1,
+      "total": 15,
+      "passed": 6,
+      "score": 0.4,
+      "completeness": 0.47777777777777775,
+      "met": false,
+      "measuredAt": "2026-11-30T07:41:17.187Z",
+      "cost": {
+        "meteredCases": 15,
+        "totalUsd": 0.018134159999999996,
+        "meanUsd": 0.0012089439999999998,
+        "inputTokens": 51507,
+        "outputTokens": 2166
+      },
+      "latency": {
+        "timedCases": 15,
+        "p50Ms": 734,
+        "p95Ms": 1645,
+        "ttfbP50Ms": 487
+      },
+      "retries": {
+        "attempts": 15,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "answer-depth": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.75
+          },
+          "search-answers": {
+            "total": 5,
+            "passed": 1,
+            "score": 0.2,
+            "completeness": 0.3333333333333333
+          },
+          "search-discipline": {
+            "total": 3,
+            "passed": 2,
+            "score": 0.6666666666666666,
+            "completeness": 0.6666666666666666
+          },
+          "unasked-visual": {
+            "total": 3,
+            "passed": 1,
+            "score": 0.3333333333333333,
+            "completeness": 0.3333333333333333
+          },
+          "writing-detail": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.5
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 15,
+            "passed": 6,
+            "score": 0.4,
+            "completeness": 0.47777777777777775
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [
+        "chat-answers/agreeing-sources-no-hedge",
+        "chat-answers/conflicting-sources-say-so",
+        "chat-answers/ira-depth-names-rmds",
+        "chat-answers/compound-growth-has-chart",
+        "chat-answers/https-steps-has-diagram",
+        "chat-answers/email-ends-with-sign-off",
+        "chat-answers/rough-budget-needs-no-search",
+        "chat-answers/source-list-when-asked",
+        "chat-answers/key-fact-opens-vendor-page"
+      ]
+    }
+  },
+  "unsupportedSuites": {},
+  "effort": "medium",
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "c870367b67572032effca25c1d892ff2d09f16a39b2a3578479ee4280066ffa3"
+  }
+}

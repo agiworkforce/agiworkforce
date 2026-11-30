@@ -534,6 +534,14 @@
       "measuredAt": "2026-11-30T06:00:41.634Z"
     },
     {
+      "path": "prompt-evals/latency/claude-haiku-5-5.chat.system__26-vs-29.effort-medium.thinking-disabled.cached.latency.json",
+      "digest": "54a38e6258286ceaf8946c74fdc1e13b0cfe68b519d30ccb5659577ae6a6dd16",
+      "runId": "59384002-64de-485a-8682-5267659ba5bb",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T09:05:04.808Z"
+    },
+    {
       "path": "prompt-evals/latency/claude-haiku-5-5.chat.system__6-vs-21.latency.json",
       "digest": "1cdf897254b7ae434fd734119af13294d204275a146f82ce98b065473bdcc93d",
       "runId": "d9ccbe59-a763-44e3-8905-71d9cb58e7f9",
@@ -678,6 +686,14 @@
       "measuredAt": "2026-11-30T05:53:16.118Z"
     },
     {
+      "path": "prompt-evals/latency/gpt-6-luna.chat.system__26-vs-29.effort-medium.cached.latency.json",
+      "digest": "ff09a7b17ca9f925cb5c1f666f8328841dc40d95f30ae86dc7274f82f9135962",
+      "runId": "4bd85ed5-84dc-49e3-ae1a-5cf7904c3903",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:58:29.455Z"
+    },
+    {
       "path": "prompt-evals/latency/gpt-6-luna.chat.system__6-vs-21.latency.json",
       "digest": "57b4574b2d580d072a853e4d26c4dff2bd534d3f2dee908d70cfeaf2f88dd210",
       "runId": "23d65c5a-4827-4285-98bd-5ec0d2cbd29e",
@@ -732,6 +748,14 @@
       "modelKey": "gpt-6-luna",
       "routeId": "openai/gpt-6-luna",
       "measuredAt": "2026-11-29T02:07:40.704Z"
+    },
+    {
+      "path": "prompt-evals/latency/gpt-6.2-sol.chat.system__26-vs-29.effort-medium.cached.latency.json",
+      "digest": "737db155c711dd963bbdf63b2f4591b6d7e001bf20121d7991d00f3f500f566d",
+      "runId": "d2f86387-96e8-46eb-b9e1-b64bd62566c7",
+      "modelKey": "gpt-6.2-sol",
+      "routeId": "openai/gpt-6.2-sol",
+      "measuredAt": "2026-11-30T09:22:10.247Z"
     },
     {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__1.json",
@@ -3008,6 +3032,162 @@
       }
     },
     {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.v29gate.s1.json",
+      "digest": "b418977696ebf244c72cdaa113bec38e2166b0358c4c53e68cd9ee40b54923fe",
+      "runId": "23dc5faa-a0b2-47f3-acfc-da8deaa0c72a",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:14:30.253Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9285714285714286,
+          "completeness": 0.9761904761904762,
+          "met": false,
+          "measuredAt": "2026-11-30T07:14:01.946Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.7333333333333333,
+          "completeness": 0.7333333333333333,
+          "met": false,
+          "measuredAt": "2026-11-30T07:14:30.253Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.v29gate.s2.json",
+      "digest": "5f76f3b0a807bcccf1a245a7451ad4c3e957e23b2bb1ea47f4850d804c7fc362",
+      "runId": "60d35eb5-420c-4565-86e2-31711855b895",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:20:50.718Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9654761904761904,
+          "met": false,
+          "measuredAt": "2026-11-30T07:20:22.270Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.7333333333333333,
+          "completeness": 0.7333333333333333,
+          "met": false,
+          "measuredAt": "2026-11-30T07:20:50.718Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.v29gate.s3.json",
+      "digest": "13dda9c079d237deed138caae25769018b56d844ce7b03f0583c97f98b90c921",
+      "runId": "2eeeed7b-2442-42df-b75f-d8b9fca914b4",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:27:12.127Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8809523809523809,
+          "completeness": 0.9535714285714285,
+          "met": false,
+          "measuredAt": "2026-11-30T07:26:42.986Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.7333333333333333,
+          "completeness": 0.7333333333333333,
+          "met": false,
+          "measuredAt": "2026-11-30T07:27:12.127Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.v29gate.s4.json",
+      "digest": "024bb656bfd6665c8b5d315c60bff44321858273876dc7bcfa99ae3cb1051fac",
+      "runId": "afc6d6ab-d76d-4913-8d9a-5974cab831c7",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:18:45.118Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9654761904761904,
+          "met": false,
+          "measuredAt": "2026-11-30T07:18:16.449Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7333333333333333,
+          "met": false,
+          "measuredAt": "2026-11-30T07:18:45.117Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.v29gate.s5.json",
+      "digest": "92dc6be3165fe74e72416e436818eeffb33d326d192aac9be2fa5d496bbe6044",
+      "runId": "535631d0-6932-4016-87b2-a79a14232317",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:25:03.367Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9654761904761904,
+          "met": false,
+          "measuredAt": "2026-11-30T07:24:34.147Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.8,
+          "completeness": 0.8,
+          "met": false,
+          "measuredAt": "2026-11-30T07:25:03.367Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.v29gate.s6.json",
+      "digest": "21948a128c7c684e8a3b134d6a92054b4ed7c3be301298de916198adf49bbea2",
+      "runId": "d3aa52ad-fa6d-4d98-aea7-32ce256368b7",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:31:45.053Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8809523809523809,
+          "completeness": 0.9523809523809523,
+          "met": false,
+          "measuredAt": "2026-11-30T07:31:10.296Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.7333333333333333,
+          "completeness": 0.7666666666666667,
+          "met": false,
+          "measuredAt": "2026-11-30T07:31:45.053Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.guidance-in-system.placement.s1.json",
       "digest": "03dd78e1c2aa18a4d745752beefde3bad6fa63de79aaa80bf01153b6a6f07d31",
       "runId": "5f300de6-b09a-495a-8cda-bb3f9e606c71",
@@ -3664,6 +3844,84 @@
           "completeness": 0.7666666666666667,
           "met": false,
           "measuredAt": "2026-11-30T05:22:04.860Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__29.effort-medium.thinking-disabled.v29gate.s1.json",
+      "digest": "775384da9b3c5b335955e339d886941f3c5746fa9ab733ed23b751d0a104b5b0",
+      "runId": "e5f903cf-537f-48fe-9650-8b2f959463e4",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:16:38.229Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9523809523809523,
+          "completeness": 0.9821428571428571,
+          "met": false,
+          "measuredAt": "2026-11-30T07:16:05.621Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.8,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-30T07:16:38.229Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__29.effort-medium.thinking-disabled.v29gate.s2.json",
+      "digest": "4eec384edb0e0b680d7b903cd0759d72b1f594d47a2789719cb2fedb096e3227",
+      "runId": "989be2bc-9817-41e8-95c6-fa2196871cf1",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:22:57.537Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9714285714285713,
+          "met": false,
+          "measuredAt": "2026-11-30T07:22:26.308Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.7333333333333333,
+          "completeness": 0.7333333333333333,
+          "met": false,
+          "measuredAt": "2026-11-30T07:22:57.537Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__29.effort-medium.thinking-disabled.v29gate.s3.json",
+      "digest": "958d6da7429f6dc0822a5beb69a5ac2e6850da67c849ab1dd4a04562c72392e6",
+      "runId": "f683ebc2-51e7-496e-b4bd-34a09a921f5f",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-30T07:29:24.839Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9285714285714286,
+          "completeness": 0.9726190476190476,
+          "met": false,
+          "measuredAt": "2026-11-30T07:28:55.045Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.7333333333333333,
+          "completeness": 0.7666666666666667,
+          "met": false,
+          "measuredAt": "2026-11-30T07:29:24.839Z"
         }
       }
     },
@@ -9868,6 +10126,162 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-medium.v29gate.s1.json",
+      "digest": "40a4b5ca0c17c1f8e39c422d6aa31c825044b5712f4b76a070f38eeac9d1998f",
+      "runId": "7db3d199-dc8c-475b-8691-f183b538dcac",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:32:44.989Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.7857142857142857,
+          "completeness": 0.894047619047619,
+          "met": false,
+          "measuredAt": "2026-11-30T07:32:32.231Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.4666666666666667,
+          "completeness": 0.5,
+          "met": false,
+          "measuredAt": "2026-11-30T07:32:44.989Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-medium.v29gate.s2.json",
+      "digest": "ef4d3d70e6514e01c0c0b33c1ca144347f951e1b8b6e6eb656983701716b36d6",
+      "runId": "e6016899-c29f-47b8-84b6-6d7d4c3fdab4",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:35:57.820Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8095238095238095,
+          "completeness": 0.9111111111111111,
+          "met": false,
+          "measuredAt": "2026-11-30T07:35:43.658Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.5333333333333333,
+          "completeness": 0.5666666666666667,
+          "met": false,
+          "measuredAt": "2026-11-30T07:35:57.820Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-medium.v29gate.s3.json",
+      "digest": "b0ff695edb61593cd0eed555b5484da41bc379149aafa249ce7f7c1a2948e755",
+      "runId": "6d857fff-16b9-4d3b-a3e3-df3c0e87e1ca",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:39:04.227Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.7619047619047619,
+          "completeness": 0.8861111111111112,
+          "met": false,
+          "measuredAt": "2026-11-30T07:38:51.995Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.4,
+          "completeness": 0.47777777777777775,
+          "met": false,
+          "measuredAt": "2026-11-30T07:39:04.227Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-medium.v29gate.s4.json",
+      "digest": "81d88b009ec23abb1ffd2409a0d78d561d49db0bf6924854e9518221afb915c7",
+      "runId": "cf6dbff4-9eec-4a18-947d-c9e4de97a66e",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:34:52.932Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.7380952380952381,
+          "completeness": 0.8623015873015873,
+          "met": false,
+          "measuredAt": "2026-11-30T07:34:40.183Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.4666666666666667,
+          "completeness": 0.5,
+          "met": false,
+          "measuredAt": "2026-11-30T07:34:52.932Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-medium.v29gate.s5.json",
+      "digest": "3919d15565c88cd29959f681c64828fb952c9af3a9a74123d3ac9c7d781bf544",
+      "runId": "d41d19a8-d454-445f-9122-ab064ce9d02b",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:38:03.823Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9178571428571428,
+          "met": false,
+          "measuredAt": "2026-11-30T07:37:50.746Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.5333333333333333,
+          "completeness": 0.5666666666666667,
+          "met": false,
+          "measuredAt": "2026-11-30T07:38:03.823Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-medium.v29gate.s6.json",
+      "digest": "c870367b67572032effca25c1d892ff2d09f16a39b2a3578479ee4280066ffa3",
+      "runId": "6dd6f0f3-8f16-4b9f-8808-b2422f63f6b4",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:41:17.188Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.7380952380952381,
+          "completeness": 0.8563492063492064,
+          "met": false,
+          "measuredAt": "2026-11-30T07:41:03.614Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.4,
+          "completeness": 0.47777777777777775,
+          "met": false,
+          "measuredAt": "2026-11-30T07:41:17.187Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__28.effort-medium.searchfix-cp.s1.json",
       "digest": "7aef38d82c7611d98a097e621d7f6bf893047abe34e9d816c496cee9ab650c0d",
       "runId": "eac43353-bac6-49a1-b09d-503d58f4ab46",
@@ -10068,6 +10482,84 @@
           "completeness": 0.7333333333333333,
           "met": false,
           "measuredAt": "2026-11-30T05:37:13.295Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__29.effort-medium.v29gate.s1.json",
+      "digest": "27cf55e4ed4c9972f48bb500100817f8967d3bf79ad55404e3a95cc64d29db93",
+      "runId": "926b812a-333b-4be5-894d-42e1a7219485",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:33:54.202Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.6904761904761905,
+          "completeness": 0.8337301587301587,
+          "met": false,
+          "measuredAt": "2026-11-30T07:33:39.847Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-30T07:33:54.202Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__29.effort-medium.v29gate.s2.json",
+      "digest": "08c31c2e9b6107f09ebbd979668e6a372a34f0ad5bbab5a55f9f5fc8b1184389",
+      "runId": "926e2d2a-1b19-40ac-84f7-e9600ea7e5d4",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:37:02.529Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.7857142857142857,
+          "completeness": 0.8821428571428571,
+          "met": false,
+          "measuredAt": "2026-11-30T07:36:48.197Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-30T07:37:02.529Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__29.effort-medium.v29gate.s3.json",
+      "digest": "df5c0a6170012412dc8eac77aeca49e6f0d599751f89cd35bfbfb04e2c004f31",
+      "runId": "9b2a6231-d429-4b52-978e-966c9978324e",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-30T07:40:12.121Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.7619047619047619,
+          "completeness": 0.8892857142857143,
+          "met": false,
+          "measuredAt": "2026-11-30T07:39:57.436Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.4,
+          "completeness": 0.5444444444444444,
+          "met": false,
+          "measuredAt": "2026-11-30T07:40:12.121Z"
         }
       }
     },
@@ -12072,6 +12564,162 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.v29gate.s1.json",
+      "digest": "59a773dc679d25d9cc3b4f26ec2cee71155e41e3c0dcab361aac41e4b8a7e0bb",
+      "runId": "b197c0f7-4188-4cfa-90bf-51e0273ce60e",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T07:57:26.850Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.9178571428571428,
+          "met": false,
+          "measuredAt": "2026-11-30T07:56:27.340Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.7,
+          "met": false,
+          "measuredAt": "2026-11-30T07:57:26.850Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.v29gate.s2.json",
+      "digest": "3bc3b10e1a48d3c2d039c99ff56010492727b08b4aca2c1d88919664bb02d81f",
+      "runId": "30af4d35-5008-4e4b-8573-f6b05d1bd324",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:09:46.866Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9337301587301587,
+          "met": false,
+          "measuredAt": "2026-11-30T08:08:46.896Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-30T08:09:46.865Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.v29gate.s3.json",
+      "digest": "c39bed1480c9f438852b49429aa4479a4da1342880196af1d8076edc32896064",
+      "runId": "d2858aa0-cfb0-40c4-a20d-30749d975b5f",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:21:55.093Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9503968253968254,
+          "met": false,
+          "measuredAt": "2026-11-30T08:20:58.561Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-30T08:21:55.093Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.v29gate.s4.json",
+      "digest": "fddca862ed81c14d93c7638628339f5cb58c4505ce7d71a08d81a5d6eaf64288",
+      "runId": "968bf03c-7d43-4ba6-91e9-2c57323c6f2e",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:05:46.968Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9285714285714286,
+          "completeness": 0.9825396825396825,
+          "met": false,
+          "measuredAt": "2026-11-30T08:04:44.024Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.5333333333333333,
+          "completeness": 0.6,
+          "met": false,
+          "measuredAt": "2026-11-30T08:05:46.968Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.v29gate.s5.json",
+      "digest": "7606fac653becf2ba915f47f007a89a52991b5426abab6ea6d29053870e94f81",
+      "runId": "ff7f48c0-1294-422e-84b4-1e3740aad1a1",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:17:56.397Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.9555555555555555,
+          "met": false,
+          "measuredAt": "2026-11-30T08:16:52.910Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.7,
+          "met": false,
+          "measuredAt": "2026-11-30T08:17:56.397Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.v29gate.s6.json",
+      "digest": "62a7250cb4c3ebbe5da58800e901eb55aa1d47994890b7d7f9adc33080ac27ed",
+      "runId": "f2c7caf7-eacb-4bce-86c7-041397aae920",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:29:54.803Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9285714285714286,
+          "completeness": 0.9523809523809523,
+          "met": false,
+          "measuredAt": "2026-11-30T08:28:50.588Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-30T08:29:54.803Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.guidance-in-system.placement.s1.json",
       "digest": "967c101d56929c95c3ae4710b3f74fbfeefceed36c4af4c168f1a7fdf3c4d558",
       "runId": "1640a071-5200-4a23-ab4b-b98883981bd2",
@@ -12754,6 +13402,84 @@
           "completeness": 0.7333333333333333,
           "met": false,
           "measuredAt": "2026-11-30T03:49:21.809Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__29.effort-medium.v29gate.s1.json",
+      "digest": "4535b25825eccfc1f22dbf7a8504a06af4b00f48afff3f3133cbc732535ad23c",
+      "runId": "cd094121-9cbe-4ee1-82ea-f5897ab654e7",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:01:32.152Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9285714285714286,
+          "completeness": 0.9666666666666667,
+          "met": false,
+          "measuredAt": "2026-11-30T08:00:22.885Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7666666666666667,
+          "met": false,
+          "measuredAt": "2026-11-30T08:01:32.152Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__29.effort-medium.v29gate.s2.json",
+      "digest": "7c7db01b2c16b0026c6bd367d272f01b16802882a80401f609f607f63d43e358",
+      "runId": "25ace34f-4122-4a8a-b4b0-299225b07d84",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:13:56.977Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9325396825396824,
+          "met": false,
+          "measuredAt": "2026-11-30T08:12:56.361Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-30T08:13:56.977Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__29.effort-medium.v29gate.s3.json",
+      "digest": "9d8d425374fca5ca927deb7b7b4386234478af8f103773cab3c3fd81f9c96f71",
+      "runId": "92be8717-a81b-49a2-a35a-27a9373d8dbd",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-30T08:26:02.605Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.9337301587301587,
+          "met": false,
+          "measuredAt": "2026-11-30T08:25:09.472Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-30T08:26:02.604Z"
         }
       }
     },
@@ -14520,6 +15246,58 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gpt-6.2-sol.chat.system__26.effort-medium.v29gate.s1.json",
+      "digest": "b3c0a38d7dcfe0e5e7095e476daa5ce220ba117747f3b8d994504c8d8e337a50",
+      "runId": "cdd3cc75-71e0-4d4e-b3e1-83561bc21d2f",
+      "modelKey": "gpt-6.2-sol",
+      "routeId": "openai/gpt-6.2-sol",
+      "measuredAt": "2026-11-30T08:34:41.303Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9761904761904762,
+          "completeness": 0.9940476190476191,
+          "met": false,
+          "measuredAt": "2026-11-30T08:33:43.312Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.5333333333333333,
+          "completeness": 0.5666666666666667,
+          "met": false,
+          "measuredAt": "2026-11-30T08:34:41.302Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6.2-sol.chat.system__26.effort-medium.v29gate.s4.json",
+      "digest": "11c12aedd7dd4913ab8a1537c742c5cbe8a6f8fa8d7f417e13786dfb8274a261",
+      "runId": "2b688d35-decc-4242-bd2f-fb6f42f3349d",
+      "modelKey": "gpt-6.2-sol",
+      "routeId": "openai/gpt-6.2-sol",
+      "measuredAt": "2026-11-30T08:44:59.289Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9761904761904762,
+          "completeness": 0.9940476190476191,
+          "met": false,
+          "measuredAt": "2026-11-30T08:43:53.911Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.4666666666666667,
+          "completeness": 0.5333333333333333,
+          "met": false,
+          "measuredAt": "2026-11-30T08:44:59.288Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gpt-6.2-sol.chat.system__28.effort-medium.searchfix-jb.s1.json",
       "digest": "522c94cda8dbaa991335468e2fa833d3184e4da33179e8dc6fa93f81dc629316",
       "runId": "8502bc45-e0bb-46db-ab6c-d28ac48537c7",
@@ -14750,6 +15528,32 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gpt-6.2-sol.chat.system__29.effort-medium.v29gate.s1.json",
+      "digest": "c816da20bc4f71e098635af1c9df417953727c29c9716b7b144a7fd0fc1664a1",
+      "runId": "3188ec75-c3e7-45f7-8f22-3b3bc7254f6a",
+      "modelKey": "gpt-6.2-sol",
+      "routeId": "openai/gpt-6.2-sol",
+      "measuredAt": "2026-11-30T08:40:06.488Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.9523809523809523,
+          "completeness": 0.9821428571428571,
+          "met": false,
+          "measuredAt": "2026-11-30T08:39:00.708Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.5333333333333333,
+          "completeness": 0.6333333333333333,
+          "met": false,
+          "measuredAt": "2026-11-30T08:40:06.488Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/open_router__gpt-6-luna.chat.system__26.effort-medium.searchfix-cp.s1.json",
       "digest": "e288b5509f90bac7c999b10d278d303cfe7dc5030f2242b6a071d8897907fb36",
       "runId": "b1ee9ea2-6cc9-4d50-aa28-57f27d726b54",
@@ -14802,6 +15606,32 @@
       }
     },
     {
+      "path": "prompt-evals/runs/open_router__gpt-6-luna.chat.system__26.effort-medium.v29gate.s1.json",
+      "digest": "8ee82fb82e3684bedc7fff0c128a5c9c9d3e391f0052b99afbfeb6c6c6e591aa",
+      "runId": "72dd60c0-b9da-404d-ad3a-d71333d39ba9",
+      "modelKey": "gpt-6-luna",
+      "routeId": "open_router/gpt-6-luna",
+      "measuredAt": "2026-11-30T07:45:52.065Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8809523809523809,
+          "completeness": 0.9496031746031748,
+          "met": false,
+          "measuredAt": "2026-11-30T07:44:50.141Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.4666666666666667,
+          "completeness": 0.6,
+          "met": false,
+          "measuredAt": "2026-11-30T07:45:52.065Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/open_router__gpt-6-luna.chat.system__28.effort-medium.searchfix-cp.s1.json",
       "digest": "5d1f30e3ac4d90062fa0a506a534ae1f148b5e3c20a5b79ce70688bad6e8c4c6",
       "runId": "3cf8c0d5-1117-4a32-964a-175ee8789977",
@@ -14850,6 +15680,32 @@
           "completeness": 0.95,
           "met": false,
           "measuredAt": "2026-11-30T06:21:37.554Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__gpt-6-luna.chat.system__29.effort-medium.v29gate.s1.json",
+      "digest": "129123d0f0e7acd2d177caada432d1f6a23b7a5f06f1715193998af12d15c48f",
+      "runId": "1e4959d6-1ca2-490e-9a26-efff2397d9af",
+      "modelKey": "gpt-6-luna",
+      "routeId": "open_router/gpt-6-luna",
+      "measuredAt": "2026-11-30T07:50:18.597Z",
+      "suites": {
+        "chat-prompt": {
+          "version": 8,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.9408730158730159,
+          "met": false,
+          "measuredAt": "2026-11-30T07:49:18.567Z"
+        },
+        "chat-answers": {
+          "version": 4,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7333333333333333,
+          "met": false,
+          "measuredAt": "2026-11-30T07:50:18.597Z"
         }
       }
     },
