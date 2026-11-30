@@ -671,6 +671,7 @@ async function runCloudAgentWorkflowInvocation(
   const stopRequested = async (): Promise<boolean> => {
     const stop = await cloudAgentWorkflowStopRequested(db, {
       userId: input.userId,
+      organizationId: input.processed.organizationId ?? null,
       runId: input.runId,
       workflowRunId,
     });

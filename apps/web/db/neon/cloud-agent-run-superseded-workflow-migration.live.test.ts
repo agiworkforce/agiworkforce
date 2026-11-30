@@ -69,11 +69,17 @@ describe.skipIf(!connectionString)('a replaced durable workflow is told to stop 
       await import('@/lib/services/cloud-agent-run-service');
     await withRun(async (tx, runId) => {
       const ask = (workflowRunId: string | null) =>
-        cloudAgentWorkflowStopRequested(tx, { userId: USER, runId, workflowRunId });
+        cloudAgentWorkflowStopRequested(tx, {
+          userId: USER,
+          organizationId: null,
+          runId,
+          workflowRunId,
+        });
       expect(await ask('wrun_durable')).toBeNull();
 
       await supersedeCloudAgentWorkflow(tx, {
         userId: USER,
+        organizationId: null,
         runId,
         workflowRunId: 'wrun_durable',
       });

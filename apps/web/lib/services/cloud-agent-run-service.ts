@@ -1219,15 +1219,20 @@ export type CloudAgentWorkflowStop = 'cancelled' | 'superseded';
  */
 export async function cloudAgentWorkflowStopRequested(
   db: DatabaseAdapter,
-  input: { userId: string; runId: string; workflowRunId: string | null },
+  input: {
+    userId: string;
+    organizationId: string | null;
+    runId: string;
+    workflowRunId: string | null;
+  },
 ): Promise<CloudAgentWorkflowStop | null> {
   const rows = await db.query<{ cancellation_requested: boolean; superseded: boolean }>(
     `select cancellation_requested_at is not null as cancellation_requested,
             ($3::text is not null and superseded_workflow_run_id = $3) as superseded
        from public.cloud_agent_runs
-      where id = $1 and user_id = $2
+      where id = $1 and user_id = $2 and organization_id is not distinct from $4::uuid
       limit 1`,
-    [input.runId, input.userId, input.workflowRunId],
+    [input.runId, input.userId, input.workflowRunId, input.organizationId],
   );
   const row = rows[0];
   if (!row) throw new CloudAgentRunNotFoundError();

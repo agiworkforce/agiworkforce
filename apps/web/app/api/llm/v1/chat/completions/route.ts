@@ -676,7 +676,12 @@ async function dispatchChatCompletions(
           );
           if (
             !live &&
-            !(await handOverStalledCloudAgentWorkflow(runDb, { userId, runId: run.id, workflow }))
+            !(await handOverStalledCloudAgentWorkflow(runDb, {
+              userId,
+              organizationId: processed.organizationId ?? null,
+              runId: run.id,
+              workflow,
+            }))
           ) {
             // The durable research run could not be told to stop; follow it.
             live = await claimLiveDurableStream(workflow.readable);
@@ -1009,7 +1014,12 @@ async function dispatchChatCompletions(
             // turn runs twice and settles twice. A workflow cancel does not
             // stop a step that is already running; the supersede mark does.
             const handOver = () =>
-              handOverStalledCloudAgentWorkflow(runDb, { userId, runId: run.id, workflow });
+              handOverStalledCloudAgentWorkflow(runDb, {
+                userId,
+                organizationId: processed.organizationId ?? null,
+                runId: run.id,
+                workflow,
+              });
             const handedOver = durableBudgetApplies
               ? await timePhase(CHAT_TURN_PHASE.durableBudgetFallback, handOver)
               : await handOver();
