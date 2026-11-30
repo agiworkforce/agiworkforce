@@ -887,6 +887,7 @@ export async function supersedeRecoveryCostEstimates(input: {
               provider_cost_cents = 0,
               provider_estimated_cost_microusd = 0,
               customer_canonical_microusd = 0,
+              updated_at = now(),
               metadata = metadata || jsonb_build_object(
                 'supersededBy', 'late_finalization',
                 'supersededEstimateMicrousd', provider_estimated_cost_microusd

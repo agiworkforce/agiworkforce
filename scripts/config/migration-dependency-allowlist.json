@@ -140,6 +140,26 @@
       "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
       "migration": 450,
       "reason": "Live voice sessions store the provider's reported active and standby seconds on voice_sessions. Apply 0450 before this code reaches production, or every voice session read and provider end fails on the missing columns."
+    },
+    {
+      "file": "apps/web/lib/services/cogs-ledger-service.ts",
+      "migration": 451,
+      "reason": "Superseding a recovery estimate sets provider_cost_events.updated_at in place. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. Without it the supersede statement fails on the missing column and the estimate stays counted next to the turn's measured cost."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 451,
+      "reason": "Names provider_cost_events for erasure and sets updated_at on other tables only; it never reads or writes provider_cost_events.updated_at. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. It is listed because the guard matches the table name and the column name in one file."
+    },
+    {
+      "file": "apps/web/lib/services/infrastructure-allocation-service.ts",
+      "migration": 451,
+      "reason": "Reads provider_cost_events for allocation and uses updated_at of other tables only; it never touches provider_cost_events.updated_at. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. It is listed because the guard matches the table name and the column name in one file."
+    },
+    {
+      "file": "apps/web/lib/services/prompt-cache-reuse.ts",
+      "migration": 451,
+      "reason": "Reads provider_cost_events occurred_at and filters web_conversations by updated_at; it never touches provider_cost_events.updated_at. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. It is listed because the guard matches the table name and the column name in one file."
     }
   ]
 }
