@@ -63,6 +63,9 @@ const accounts = vi.hoisted(() => ({
 }));
 vi.mock('@/features/admin/services/founder-accounts', () => accounts);
 
+const kpis = vi.hoisted(() => ({ readFounderKpis: vi.fn() }));
+vi.mock('@/features/admin/services/founder-kpis', () => kpis);
+
 import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
 
 process.env[PLATFORM_ADMIN_ENV_VAR] = 'operator_1';
@@ -251,5 +254,27 @@ describe('banked resets', () => {
       outcome: 'denied',
       detail: { targetUserId: 'user_1', status: 'refused', reason: 'no_reset' },
     });
+  });
+});
+
+describe('founder KPI row', () => {
+  it('answers view=kpis with the KPI reader and no user data access event', async () => {
+    const row = { windowDays: 30, signups: { state: 'empty' } };
+    kpis.readFounderKpis.mockResolvedValue(row);
+    audits.length = 0;
+
+    const response = await GET(get('view=kpis'));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ kpis: row });
+    expect(kpis.readFounderKpis).toHaveBeenCalledTimes(1);
+    expect(audits).toEqual([]);
+  });
+
+  it('refuses view=kpis to a non-admin with 404', async () => {
+    auth.getClerkAuthUser.mockResolvedValueOnce({ userId: 'someone_else' });
+    const response = await GET(get('view=kpis'));
+    expect(response.status).toBe(404);
+    expect(kpis.readFounderKpis).not.toHaveBeenCalled();
   });
 });

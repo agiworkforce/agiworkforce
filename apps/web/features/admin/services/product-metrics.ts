@@ -68,6 +68,19 @@ async function activeUsers(db: DatabaseAdapter, from: Date, to: Date): Promise<n
   return toNumber(rows[0]?.users);
 }
 
+/** Distinct accounts with any product event in the day, 7 days and 30 days ending at `to`. */
+export async function readActiveAccounts(
+  to: Date,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<{ daily: number; weekly: number; monthly: number }> {
+  const [daily, weekly, monthly] = await Promise.all([
+    activeUsers(db, new Date(to.getTime() - MS_PER_DAY), to),
+    activeUsers(db, new Date(to.getTime() - 7 * MS_PER_DAY), to),
+    activeUsers(db, new Date(to.getTime() - 30 * MS_PER_DAY), to),
+  ]);
+  return { daily, weekly, monthly };
+}
+
 /**
  * A cohort is the accounts created on one day, and the day is chosen so the
  * window it is measured over has already closed: measuring D30 against a cohort
@@ -134,6 +147,20 @@ const PLAN_MIX_QUERY = `select plan_tier, count(*) as subscribers
   from public.subscriptions
  where status = any($1::text[]) and plan_tier <> 'free'
  group by plan_tier`;
+
+/** Entitled subscriptions on a paid plan, by plan, largest first. */
+export async function readPaidPlanMix(
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<Array<{ plan: string; count: number }>> {
+  const rows = await db.query<{ plan_tier: string | null; subscribers: string | number }>(
+    PLAN_MIX_QUERY,
+    [ACTIVE_SUBSCRIPTION_STATUSES],
+  );
+  return rows
+    .filter((row): row is { plan_tier: string; subscribers: string | number } => !!row.plan_tier)
+    .map((row) => ({ plan: row.plan_tier, count: toNumber(row.subscribers) }))
+    .sort((a, b) => b.count - a.count || a.plan.localeCompare(b.plan));
+}
 
 const PLAN_CHANGE_QUERY = `select
     properties ->> 'planTier' as plan_tier,

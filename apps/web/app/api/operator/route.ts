@@ -32,6 +32,7 @@ import {
   grantBonusCredits,
 } from '@/features/admin/services/operator-metrics';
 import { readOperatorCosts } from '@/features/admin/services/operator-cost-metrics';
+import { readFounderKpis } from '@/features/admin/services/founder-kpis';
 import {
   ingestBudgetForMaxDuration,
   ingestConnectorDirectory,
@@ -127,6 +128,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     if (view === 'users') {
       return NextResponse.json({ users: await readRecentUsers(100) });
+    }
+    if (view === 'kpis') {
+      return NextResponse.json({ kpis: await readFounderKpis() });
     }
     if (view === 'costs') {
       return NextResponse.json({ costs: await readOperatorCosts() });
