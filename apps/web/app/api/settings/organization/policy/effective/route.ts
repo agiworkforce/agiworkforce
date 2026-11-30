@@ -3,6 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   EFFECTIVE_WORKSPACE_POLICY_SCHEMA_VERSION,
+  type EffectiveWorkspacePolicy,
   type EffectiveWorkspacePolicyResponse,
 } from '@agiworkforce/types';
 
@@ -14,6 +15,21 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveEffectiveWorkspaceControls } from '@/lib/services/organization-policy-gate';
 
 export const runtime = 'nodejs';
+
+/**
+ * Every member's client reads this, and route restrictions (operators,
+ * gateways, processing and storage locations) are enforced on the server for
+ * managed traffic, so they are left out: ordinary members never see regions.
+ * Administrators read them through the policy route.
+ */
+function memberVisibleControls(controls: EffectiveWorkspacePolicy): EffectiveWorkspacePolicy {
+  const { inference: _serverEnforced, ...visible } = controls;
+  if (!Array.isArray(controls.blockingRules)) return visible;
+  return {
+    ...visible,
+    blockingRules: controls.blockingRules.filter((rule) => rule.control !== 'inference'),
+  };
+}
 
 async function handleGet(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'settings-org');
@@ -37,7 +53,7 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
         organizationId: effective.organizationId,
         governed: true,
         revision: effective.revision,
-        controls: effective.controls,
+        controls: memberVisibleControls(effective.controls),
         code: {
           ...effective.code,
           // Older clients ignore the restriction discriminator but understand the MCP switch.

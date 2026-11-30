@@ -6,6 +6,11 @@ import type { ModelAccessDecision } from '@/lib/services/model-policy-evaluator'
 import { logger } from '@/lib/logger';
 
 import { readKillSwitchGate } from './capability-gate';
+import {
+  readMandatoryRestrictions,
+  type MandatoryRestrictionRead,
+  type MandatoryRestrictionSet,
+} from './mandatory-restrictions';
 import { evaluateFlags, type FlagSubject } from './evaluate-flags';
 import {
   UnreadableFlagDefinitionsError,
@@ -27,6 +32,10 @@ export interface InferenceSwitchedOff {
   modelKeys: readonly string[];
   providers: readonly string[];
   routeIds: readonly string[];
+  /** Mandatory restrictions by route dimension; absent on a turn serialised before them. */
+  developers?: readonly string[];
+  operators?: readonly string[];
+  gateways?: readonly string[];
 }
 
 export type InferenceKillSwitchRead =
@@ -80,6 +89,43 @@ function isInferenceSwitchKey(key: string): boolean {
 export async function readInferenceKillSwitches(
   subject: FlagSubject,
   nowMs: number = Date.now(),
+  mandatory: () => Promise<MandatoryRestrictionRead> = readMandatoryRestrictions,
+): Promise<InferenceKillSwitchRead> {
+  const [switches, restrictions] = await Promise.all([
+    readFlagSwitches(subject, nowMs),
+    mandatory(),
+  ]);
+  if (switches.status === 'unverifiable' || restrictions.status === 'unverifiable') {
+    return { status: 'unverifiable' };
+  }
+  return { status: 'read', switchedOff: withMandatory(switches.switchedOff, restrictions.set) };
+}
+
+/**
+ * The flag switches plus every mandatory restriction, which no override can
+ * reopen and no deploy rollback can remove (see `mandatory-restrictions.ts`).
+ */
+export function withMandatory(
+  switchedOff: InferenceSwitchedOff,
+  set: MandatoryRestrictionSet,
+): InferenceSwitchedOff {
+  const of = (kind: string) => set.subjects.filter((s) => s.kind === kind).map((s) => s.id);
+  const union = (base: readonly string[] | undefined, extra: readonly string[]) => [
+    ...new Set([...(base ?? []), ...extra]),
+  ];
+  return {
+    modelKeys: union(switchedOff.modelKeys, of('model')),
+    providers: [...switchedOff.providers],
+    routeIds: union(switchedOff.routeIds, of('route')),
+    developers: union(switchedOff.developers, of('developer')),
+    operators: union(switchedOff.operators, of('operator')),
+    gateways: union(switchedOff.gateways, of('gateway')),
+  };
+}
+
+async function readFlagSwitches(
+  subject: FlagSubject,
+  nowMs: number,
 ): Promise<InferenceKillSwitchRead> {
   try {
     const gate = await readKillSwitchGate(subject, nowMs, { failClosed: true });
@@ -172,6 +218,9 @@ export function rereadInferenceKillSwitches(
     modelKeys: [...new Set([...base.modelKeys, ...global.modelKeys])],
     providers: [...new Set([...base.providers, ...global.providers])],
     routeIds: [...new Set([...base.routeIds, ...global.routeIds])],
+    ...(base.developers ? { developers: [...base.developers] } : {}),
+    ...(base.operators ? { operators: [...base.operators] } : {}),
+    ...(base.gateways ? { gateways: [...base.gateways] } : {}),
   };
 }
 
@@ -180,6 +229,9 @@ export function switchedOffForRouting(switchedOff: InferenceSwitchedOff): Switch
     modelKeys: new Set(switchedOff.modelKeys),
     providers: new Set(switchedOff.providers),
     routeIds: new Set(switchedOff.routeIds),
+    developers: new Set(switchedOff.developers ?? []),
+    operators: new Set(switchedOff.operators ?? []),
+    gateways: new Set(switchedOff.gateways ?? []),
   };
 }
 

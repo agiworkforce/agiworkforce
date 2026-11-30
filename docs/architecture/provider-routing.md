@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 This matrix is the product contract for routing and UI labels. It records what AGI may claim in Local/BYOK/Managed modes. Provider SDK details can change; surfaces must read capability metadata instead of hardcoding provider assumptions.
 
@@ -57,6 +57,34 @@ is never held by it. `commercialStatus` means commercial terms only. The
 endpoints model vendors run from a country of concern are refused by their
 recorded `operatorJurisdiction` (the legal exclusion) or a qualification hold
 (`qwen`, `legal_pending`), not by a list in the web app.
+
+An organisation restricts routes on those same dimensions, never on one
+"provider" or "region" rule. The `inference` block of the workspace controls
+(`packages/contracts/types/src/enterprise/workspace-controls.ts`) holds allow and
+block lists for developers, operators and gateways and allow-lists for
+processing and storage locations, at the workspace and at each role, group,
+project, device and person override; allow-lists intersect and block lists
+union, so a lower layer only tightens, and an empty allow-list allows nothing
+(`allowedGateways: []` is direct connections only). `readRouteAccessPolicy`
+merges it with the workspace model policy into one admission input, and
+`evaluateRouteAccess` (`packages/ai/routing/src/model-policy.ts`, mirrored by
+`evaluate_route_access` in the registry crate and pinned by
+`route-access-conformance.json`) is the only evaluator: a model block wins; then
+operator (own or any pinned downstream), gateway, unknown-operator and location
+rules, which no model allow overrides; then developer rules, which an explicit
+model allow excepts; then the allow-lists. An unknown operator or unpublished
+location is refused under any rule on it. A pick a restriction forbids is
+refused with the blocking dimension (`routeAccessRefusalFor`), never
+substituted. Members' clients are never sent the block; it is enforced on the
+server for managed traffic (the CLI and desktop have no policy source yet,
+`POLICY-CLIENT-ROUTE-POLICY-01`).
+
+What the catalog holds closed survives a rollback: every unqualified or blocked
+route is promoted into `mandatory_inference_restrictions` the first time an
+instance runs that catalog, the kill-switch read unions the active rows (routes,
+models, developers, operators, gateways) with the flag switches, and a row is
+lifted only by an audited platform-admin action under a new, monotonic revision
+(`/api/admin/feature-flags/mandatory-restrictions`).
 
 A canonical model (`models.curation.json`) has one developer, resolved from
 `catalog/developers.json`, and one or more serving routes compiled from

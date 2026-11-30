@@ -72,6 +72,9 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   // above pin decisions: the pin belongs to that route and model, so the test has to name them.
   'packages/ai/model-registry/tests/route-dimensions.test.mjs',
   'packages/ai/model-registry/tests/model-routes.test.mjs',
+  // Same generator, cross-language: every route's answer under named workspace
+  // route policies, replayed by the crate's route_access_conformance.rs.
+  'packages/ai/routing/src/__tests__/fixtures/route-access-conformance.json',
   'crates/agiworkforce-model-registry/src/generated/model_registry.json',
   'crates/agiworkforce-model-registry/src/generated/model_registry.rs',
   'crates/agiworkforce-protocol/src/generated/model_registry.json',
