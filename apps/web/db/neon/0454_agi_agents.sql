@@ -1,6 +1,10 @@
 -- =============================================================================
 -- Migration 0454: AGI Agents phase 1, the assistant, its thread and what binds to an agent
 --
+-- destructive: the delete trigger removes an agent's schedules, share links and publications of
+-- its thread conversations, and sets those conversations to Recently deleted, only when the agent
+-- itself is deleted, which names that loss; nothing existing is removed when the migration runs.
+--
 -- NOT YET APPLIED : draft only, pending explicit approval before running.
 --
 -- Why    : an agent was a reusable prompt a person opened in a chat. Phase 1
@@ -22,11 +26,13 @@
 --          builder (notify_level, memory_enabled, uses_account_memory), under
 --          row-level security for its user. cloud_agent_runs, user_memories and
 --          notifications gain agent_id, set null when the agent is deleted.
---          A BEFORE DELETE trigger on user_agents tombstones every person's
---          memory for the agent first, as the definer and so past row-level
---          security, so no way of deleting an agent (the owner, a workspace
---          going, account erasure) leaves its memory readable as account
---          memory. notifications_target_check keeps every kind it accepted and
+--          A BEFORE DELETE trigger on user_agents, run as the definer and so
+--          past row-level security, tombstones every person's memory for the
+--          agent, deletes its schedules and moves every person's thread to
+--          Recently deleted, so no way of deleting an agent (the owner, a
+--          workspace going, account erasure) leaves its memory readable as
+--          account memory, its schedules firing or its thread readable as a
+--          plain chat. notifications_target_check keeps every kind it accepted and
 --          adds agent.
 --
 -- Empty  : every existing agent becomes a specialist in the cloud with no
@@ -152,13 +158,27 @@ create index if not exists idx_user_memories_agent
   on public.user_memories (agent_id, user_id, updated_at desc)
   where agent_id is not null;
 
--- Deleting an agent sets user_memories.agent_id null on every row that names it,
--- which would turn each person's agent memory into account memory. This trigger
--- tombstones those rows first, for every person: a member's rows are invisible
--- to the owner's row-level security, so it runs as the definer. The assignments
--- are exactly DELETED_MEMORY_ASSIGNMENTS in managed-memory-context-service.ts
--- (a test fails if they differ), so the tombstone keeps syncing to other devices.
-create or replace function public.tombstone_deleted_agent_memories()
+-- Deleting an agent is the one moment its data must leave with it, for every
+-- person who used it, and a member's rows are invisible to the owner's
+-- row-level security, so this runs as the definer in a BEFORE DELETE trigger:
+-- no way of deleting an agent (the owner, a workspace going, account erasure)
+-- skips it. In order:
+--   1. Memory. user_memories.agent_id is set null by the foreign key, which
+--      would turn each person's agent memory into account memory, so the rows
+--      are tombstoned first with exactly DELETED_MEMORY_ASSIGNMENTS in
+--      managed-memory-context-service.ts (a test fails if they differ), and
+--      the tombstone keeps syncing to other devices.
+--   2. Routines. scheduled_tasks.agent_id is set null by the foreign key, which
+--      would leave the agent's schedules firing as plain account schedules, so
+--      they are deleted the way deleteSchedule does: shares revoked, then the
+--      row (its runs and triggers cascade).
+--   3. Threads. web_conversations.agent_id is set null, which would turn every
+--      person's thread into an ordinary chat that past-chat recall can read,
+--      so each thread conversation moves to Recently deleted the way
+--      DELETE /api/chat/conversations/[id] does it (deleted_at, the cached
+--      summary cleared, shares and publications of it revoked). Side chats
+--      that merely carry the agent stay as kept chats.
+create or replace function public.clean_up_deleted_agent()
 returns trigger
 language plpgsql
 volatile
@@ -170,19 +190,48 @@ begin
      set is_deleted = true, content = '', category = null, import_key = null, updated_at = now()
    where agent_id = old.id
      and is_deleted = false;
+
+  update public.scheduled_task_shares
+     set revoked_at = now()
+   where revoked_at is null
+     and task_id in (select task.id from public.scheduled_tasks task where task.agent_id = old.id);
+  delete from public.scheduled_tasks
+   where agent_id = old.id;
+
+  delete from public.shared_sessions
+   where conversation_id in (
+     select thread.conversation_id from public.user_agent_threads thread
+      where thread.agent_id = old.id
+   );
+  delete from public.published_artifacts
+   where conversation_id in (
+     select thread.conversation_id from public.user_agent_threads thread
+      where thread.agent_id = old.id
+   );
+  update public.web_conversations
+     set deleted_at = now(),
+         updated_at = now(),
+         compaction_summary = null,
+         compaction_summary_through_message_id = null,
+         compaction_summary_digest = null
+   where id in (
+     select thread.conversation_id from public.user_agent_threads thread
+      where thread.agent_id = old.id
+   )
+     and deleted_at is null;
   return old;
 end;
 $$;
 
-revoke all on function public.tombstone_deleted_agent_memories() from public;
+revoke all on function public.clean_up_deleted_agent() from public;
 
-drop trigger if exists user_agents_tombstone_memories on public.user_agents;
-create trigger user_agents_tombstone_memories
+drop trigger if exists user_agents_clean_up on public.user_agents;
+create trigger user_agents_clean_up
   before delete on public.user_agents
-  for each row execute function public.tombstone_deleted_agent_memories();
+  for each row execute function public.clean_up_deleted_agent();
 
 comment on column public.user_memories.agent_id is
-  'Null is account memory. Non-null confines the memory to that agent and its person; deleting the agent tombstones these rows first (trigger user_agents_tombstone_memories), so none becomes account memory.';
+  'Null is account memory. Non-null confines the memory to that agent and its person; deleting the agent tombstones these rows first (trigger user_agents_clean_up), so none becomes account memory.';
 
 alter table public.notifications
   add column if not exists agent_id uuid references public.user_agents(id) on delete set null;
