@@ -104,6 +104,7 @@ const cloudModules = [
   'waitlist',
   'localized-pricing',
   'workspaces',
+  'agent-presence',
   'agents',
   'developer-console',
   'agent-drafts',

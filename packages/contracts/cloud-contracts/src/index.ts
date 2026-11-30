@@ -110,6 +110,7 @@ export * from './waitlist';
 export * from './localized-pricing';
 
 export * from './workspaces';
+export * from './agent-presence';
 export * from './agents';
 export * from './developer-console';
 export * from './agent-drafts';

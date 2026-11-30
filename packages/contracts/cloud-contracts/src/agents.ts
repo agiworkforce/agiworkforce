@@ -1,16 +1,20 @@
 import { z } from 'zod';
 import {
+  TOOL_APPROVAL_POLICIES,
   getModelEffortOptions,
   getModelMetadataById,
   isAutoModeModelId,
   type Effort,
 } from '@agiworkforce/types';
+import { AgentPresenceSchema } from './agent-presence';
 
 export const MANAGED_CLOUD_AGENTS_PATH = '/api/custom-agents';
 
 export const AGENT_STATUSES = ['active', 'paused', 'retired'] as const;
 export const AGENT_VISIBILITIES = ['private', 'people', 'workspace'] as const;
 export const AGENT_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+export const AGENT_KINDS = ['assistant', 'specialist'] as const;
+export const AGENT_ENVIRONMENTS = ['cloud', 'computer'] as const;
 
 export const AGENT_NAME_MAX_CHARS = 80;
 export const AGENT_DESCRIPTION_MAX_CHARS = 300;
@@ -41,6 +45,14 @@ export type AgentVisibility = z.infer<typeof AgentVisibilitySchema>;
 
 export const AgentEffortSchema = z.enum(AGENT_EFFORTS);
 export type AgentEffort = z.infer<typeof AgentEffortSchema>;
+
+export const AgentKindSchema = z.enum(AGENT_KINDS);
+export type AgentKind = z.infer<typeof AgentKindSchema>;
+
+export const AgentEnvironmentSchema = z.enum(AGENT_ENVIRONMENTS);
+export type AgentEnvironment = z.infer<typeof AgentEnvironmentSchema>;
+
+export const AgentApprovalPolicySchema = z.enum(TOOL_APPROVAL_POLICIES);
 
 const EFFORT_RANK: readonly Effort[] = ['none', 'minimal', ...AGENT_EFFORTS];
 
@@ -113,6 +125,9 @@ export const AgentConfigSchema = z.object({
     .max(AGENT_MONTHLY_CREDIT_LIMIT_MAX)
     .nullable()
     .default(null),
+  // Absent and null both mean the agent sets no level of its own, so a config
+  // published before this field existed parses unchanged and is not "edited".
+  approvalPolicy: AgentApprovalPolicySchema.nullable().optional(),
 });
 export type AgentConfig = z.infer<typeof AgentConfigSchema>;
 
@@ -132,6 +147,11 @@ export const ManagedCloudAgentSchema = AgentConfigSchema.extend({
   organizationId: z.string().uuid().nullable(),
   status: AgentStatusSchema,
   visibility: AgentVisibilitySchema,
+  kind: AgentKindSchema.optional(),
+  templateId: IdentifierSchema.nullable().optional(),
+  environment: AgentEnvironmentSchema.optional(),
+  threadConversationId: z.string().uuid().nullable().optional(),
+  presence: AgentPresenceSchema.optional(),
   publishedVersion: z.number().int().min(1).nullable(),
   hasUnpublishedChanges: z.boolean(),
   pausedAt: z.string().nullable(),
