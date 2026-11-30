@@ -1741,9 +1741,12 @@ that needs only an email and a password.
    shows "Billing: Included with your account", and, once the change in 4.2
    item 2 is deployed, Delete Account schedules the deletion instead of
    refusing it. Apple says the demo account "must not expire": give the row no
-   end date. How the server treats a granted plan whose period end has passed
-   is unverified. Ask Claude to prepare the statement against the production
-   database; running it is yours.
+   end date. A November 22 Android version 13 test reached Cloud chat and got
+   `billing_period_not_renewed`; that test did not identify the account as the
+   Play review account. The active manual-grant rollover is covered by
+   `apps/web/lib/services/subscription-service.usage-period.test.ts`. Verify the
+   deployed behavior with the actual review account in step 5. Ask Claude to
+   prepare the statement against the production database; running it is yours.
 
    What the reviewer sees depends on the plan (`BILLING_PLAN_CAPABILITY_TIERS`
    in `packages/contracts/types/src/billing-catalog.ts`):
@@ -1936,6 +1939,23 @@ speech; the 16 KB page-size Android 15 image; and a tablet or foldable image at
 First, on either platform: the JavaScript bundle must build. `expo start` or
 `expo export` has to get past the Tailwind configuration that NativeWind loads;
 that load was checked only in plain Node on 2026-11-15.
+
+Cold-launch the exact Android App Bundle before uploading it. Use a booted,
+disposable emulator with a clean AGI Mobile install state. With Android
+Platform-Tools, Bundletool, a JDK and Python 3 on PATH, run from the repository
+root using the absolute AAB path and its expected Play version code:
+
+```bash
+pnpm --filter @agiworkforce/mobile release:android:smoke \
+  --aab "$PWD/release-candidate.aab" --serial emulator-5554 --version-code 14
+```
+
+The command verifies the AAB identity and installed launcher, then requires a
+visible, enabled onboarding control. It prints the temporary evidence directory
+with the AAB SHA-256, emulator configuration, screenshot, view hierarchy and
+logcat. It refuses to overwrite an existing app installation. The APK splits
+use a test key. Complete the real-phone check from Play Internal testing in
+section 11.4 to verify Play delivery and signing.
 
 - **Names.** The launcher label reads "AGI Mobile", not "Mobile". In another
   app (for example Chrome), select text and open the selection menu: the entry
