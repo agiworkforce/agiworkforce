@@ -330,6 +330,7 @@ const rlsMocks = vi.hoisted(() => ({
 
 const workflowRouteMocks = vi.hoisted(() => ({
   start: vi.fn(),
+  supersede: vi.fn(async () => undefined),
   transition: vi.fn(async () => undefined),
   createRun: vi.fn(),
   findActive: vi.fn(),
@@ -363,6 +364,12 @@ vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
 vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
   startCloudAgentWorkflowExecution: workflowRouteMocks.start,
+}));
+
+// The handover writes the supersede mark to the run ledger, which the fake database cannot answer.
+vi.mock('@/lib/services/cloud-agent-execution-service', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModule2>()),
+  supersedeCloudAgentWorkflow: workflowRouteMocks.supersede,
 }));
 
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
@@ -973,6 +980,8 @@ describe('Managed Web AGI Work dispatch', () => {
     // Exactly one durable attempt, exactly one cancel: the turn is served once.
     expect(workflowRouteMocks.start).toHaveBeenCalledTimes(1);
     expect(slow.cancel).toHaveBeenCalledTimes(1);
+    // The durable run is told the turn is no longer its own before the inline turn starts.
+    expect(workflowRouteMocks.supersede).toHaveBeenCalledTimes(1);
     // A page that reloads must not end a turn that lost the durable transport,
     // so the request is held open until the turn settles.
     expect(nextServerMocks.after).toHaveBeenCalledWith(expect.any(Promise));
@@ -1294,4 +1303,5 @@ type RetainedMockModule3 = typeof import('@/lib/cors');
 type RetainedMockModule4 = typeof import('@shared/utils/env');
 
 type ImportedModule1 = typeof import('@/lib/workflows/start-cloud-agent-workflow');
+type ImportedModule2 = typeof import('@/lib/services/cloud-agent-execution-service');
 type ImportedModule0 = typeof import('@/lib/services/llm-cost-calculator');
