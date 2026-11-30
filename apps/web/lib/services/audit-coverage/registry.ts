@@ -116,6 +116,12 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'usage/discrepancy/route.ts', reason: 'dedicated_record' },
   { route: 'voice/transcribe/route.ts', reason: 'dedicated_record' },
   { route: 'voice/live/sessions/[sessionId]/settings/route.ts', reason: 'own_content' },
+  // Closing settles the session and extending funds its next block; each writes
+  // the managed usage request and cost ledger rows that record it.
+  { route: 'voice/live/sessions/[sessionId]/close/route.ts', reason: 'dedicated_record' },
+  { route: 'voice/live/sessions/[sessionId]/extend/route.ts', reason: 'dedicated_record' },
+  { route: 'media/image/retry/route.ts', reason: 'own_content' },
+  { route: 'projects/[id]/memory/edit/route.ts', reason: 'own_content' },
   { route: 'waitlist/public/route.ts', reason: 'pre_account' },
   { route: 'waitlist/route.ts', reason: 'pre_account' },
   { route: 'web-push/route.ts', reason: 'no_governed_state' },
@@ -212,10 +218,6 @@ export const ROUTE_HANDLER_DELEGATES: readonly RouteHandlerDelegate[] = [
     handler: 'app/api/llm/v1/chat/completions/lib/tool-result-resume.ts',
   },
   { route: 'models/free-quota/completions/route.ts', handler: 'lib/server/free-quota-turn.ts' },
-  {
-    route: 'voice/live/sessions/[sessionId]/close/route.ts',
-    handler: 'app/api/voice/live/sessions/lib/voice-session-settlement.ts',
-  },
 ];
 
 export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = [
@@ -350,6 +352,14 @@ export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = 
     eventTypes: ['provider_egress_refused'],
   },
   { route: 'webhooks/slack-interactions/route.ts', eventTypes: ['tool_approval_decided'] },
+  {
+    route: 'code/sessions/[sessionId]/agent/approvals/route.ts',
+    eventTypes: ['tool_approval_decided'],
+  },
+  {
+    route: 'code/sessions/[sessionId]/provider-proxy/[...path]/route.ts',
+    eventTypes: ['provider_egress_refused'],
+  },
   { route: 'settings/spend-limit/route.ts', eventTypes: ['spend_limit_changed'] },
   { route: 'artifacts/publish/[token]/viewers/route.ts', eventTypes: ['share_link_updated'] },
   { route: 'artifacts/publish/route.ts', eventTypes: ['share_link_updated'] },
