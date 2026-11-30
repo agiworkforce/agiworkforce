@@ -45,6 +45,7 @@ function verdict(
       toolApprovalPolicy,
       unattended: false,
       deviceHostPresent: false,
+      cloudHostPresent: false,
       untrustedContentInContext: trust.untrusted,
       sensitiveSourceAvailable: trust.sensitive,
     },

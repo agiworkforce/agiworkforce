@@ -2502,6 +2502,7 @@ export async function claimCloudAgentInputCheckpoint(
       `update public.cloud_agent_runs
           set state = 'running', completed_at = null, updated_at = now()
         where id = $1 and user_id = $2 and ${RUN_HAS_NOT_ENDED}
+          and cancellation_requested_at is null
         returning *`,
       [input.runId, input.userId, TERMINAL_STATE_VALUES],
     );
@@ -2877,6 +2878,7 @@ async function claimDeviceCheckpoint(
       `update public.cloud_agent_runs
           set state = 'running', completed_at = null, updated_at = now()
         where id = $1 and user_id = $2 and ${RUN_HAS_NOT_ENDED}
+          and cancellation_requested_at is null
         returning *`,
       [input.runId, input.userId, TERMINAL_STATE_VALUES],
     );
