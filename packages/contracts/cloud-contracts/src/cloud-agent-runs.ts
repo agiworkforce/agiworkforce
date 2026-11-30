@@ -1,6 +1,7 @@
 import type { AgentEventEnvelope, AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
 import { AgentEventEnvelopeSchema, AgentTaskStateSchema } from './agent-events';
+import { ToolApprovalActionHashSchema } from './tool-approval-action-hash';
 
 export const MANAGED_CLOUD_AGENT_RUNS_BASE_PATH = '/api/llm/v1/chat/completions/runs';
 export const MANAGED_CLOUD_AGENT_RUN_ID_HEADER = 'X-AGI-Agent-Run-Id';
@@ -30,6 +31,8 @@ export const CloudAgentPendingApprovalSchema = z.object({
         toolCallId: z.string().min(1).max(256),
         name: z.string().min(1).max(512),
         argsPreview: z.string().max(MAX_CLOUD_AGENT_PENDING_APPROVAL_ARGS_PREVIEW_LENGTH),
+        /** Names this exact action; an approval of an agent-bound run sends it back. */
+        actionHash: ToolApprovalActionHashSchema.optional(),
       }),
     )
     .min(1)

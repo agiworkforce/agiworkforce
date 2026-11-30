@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ToolApprovalActionHashSchema } from './tool-approval-action-hash';
 import { MAX_JSON_NESTING_DEPTH, withinJsonBounds } from './bounded-json';
 import { MAX_HOSTED_TOOL_CALLS_PER_STEP, TOOL_CALL_ID_MAX_LENGTH } from './tool-call-limits';
 import {
@@ -31,9 +32,7 @@ export function isApprovingToolDecision(decision: ToolApprovalDecisionValue): bo
   return decision !== 'rejected';
 }
 
-// SHA-256 over the paused checkpoint and the exact call (name and arguments),
-// sent with the approval request and returned with the decision.
-export const ToolApprovalActionHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
+export { ToolApprovalActionHashSchema } from './tool-approval-action-hash';
 
 export const ToolApprovalDecisionSchema = z.object({
   tool_call_id: z.string().min(1).max(TOOL_CALL_ID_MAX_LENGTH),
