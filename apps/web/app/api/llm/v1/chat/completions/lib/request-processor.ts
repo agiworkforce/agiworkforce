@@ -546,6 +546,7 @@ import {
   memoizeAsync,
   selectedSkillRequirementFailure,
   SkillCatalogUnavailableError,
+  skillRequiredTools,
   type SkillInstallOverrides,
 } from '@/lib/services/skill-catalog-service';
 import { getSkillInstallOverrides } from '@/lib/services/skill-install-service';
@@ -1030,7 +1031,7 @@ const RE_DATA_EXECUTION_SUBJECT = /\b(data|dataset|csv|spreadsheet|table|statist
 const RE_OFFICE_CREATION_ACTION =
   /\b(create|generate|make|prepare|produce|export|build|update|edit|modify|change|revise|add|insert|append|remove|fix|correct|convert|reformat|put|save|write|give|turn|compile|organi[sz]e|draft|fill|format|send)\b/i;
 const RE_OFFICE_CREATION_ARTIFACT =
-  /\.(docx|pptx|xlsx|pdf|csv)\b|\b(word document|powerpoint|slide deck|presentation|office file|excel|spreadsheet|workbook|pdf|csv)\b/i;
+  /\.(docx|pptx|xlsx|pdf|csv)\b|\b(docx|pptx|xlsx|word document|powerpoint|slide deck|presentation|office file|excel|spreadsheet|workbook|pdf|csv)\b/i;
 // "Word" names the app only when capitalised before a document noun ("a one-page Word
 // summary"); a lowercase "one-word summary" asks for no file.
 const RE_OFFICE_CREATION_WORD_FILE =
@@ -1232,6 +1233,8 @@ export type ImplicitManagedSkillOffer = {
   indexText: string;
   preloaded: string[];
   turnMessage: ChatCompletionRequest['messages'][number] | null;
+  /** An indexed skill declares create_office_file, so the index can lead to a file. */
+  indexNeedsOfficeFileTool: boolean;
 };
 
 const NO_IMPLICIT_SKILL_OFFER: ImplicitManagedSkillOffer = {
@@ -1239,6 +1242,7 @@ const NO_IMPLICIT_SKILL_OFFER: ImplicitManagedSkillOffer = {
   indexText: '',
   preloaded: [],
   turnMessage: null,
+  indexNeedsOfficeFileTool: false,
 };
 
 /**
@@ -1291,6 +1295,9 @@ export async function applyImplicitManagedSkillOffer(
     indexText: index.text,
     preloaded: preloaded.map((entry) => entry.skill.name),
     turnMessage,
+    indexNeedsOfficeFileTool: index.listed.some((skill) =>
+      skillRequiredTools(skill).includes(MANAGED_OFFICE_FILE_TOOL_NAME),
+    ),
   };
 }
 
@@ -1505,6 +1512,49 @@ export function applyManagedOfficeFileCreation(
       ? createTextFileToolDefinition()
       : createManagedOfficeFileToolDefinition(request.office_format, attachments),
   ];
+}
+
+/**
+ * Puts create_office_file on a turn whose wording did not ask for a file but
+ * whose skills can lead to one: "a pitch deck for Q3" names no format the
+ * office intent reads, yet the model loads the presentation skill, and that
+ * skill fails closed unless the tool is on the turn. The tool loop keeps the
+ * tool out of the model's list until a skill that requires it loads
+ * (`ProcessedRequest.officeFileToolDeferred`), so a turn that makes no file
+ * pays nothing for it. Returns the tools, with the office tool when added.
+ */
+export function withDiscoverableOfficeFileTool(
+  request: Pick<ChatCompletionRequest, 'office_creation' | 'stream'>,
+  tools: readonly unknown[] | undefined,
+  params: {
+    /** A skill on this turn's index or the selected skill declares the tool. */
+    skillNeedsOfficeFileTool: boolean;
+    toolsCapable: boolean;
+    textFilesOnly: boolean;
+    attachments: readonly TurnAttachment[];
+  },
+): { tools: unknown[] | undefined; added: boolean } {
+  const current = tools ? [...tools] : undefined;
+  if (
+    request.office_creation !== undefined ||
+    request.stream !== true ||
+    !params.toolsCapable ||
+    !params.skillNeedsOfficeFileTool ||
+    // Free plans get no paid format skill, so nothing there can discover the tool.
+    params.textFilesOnly ||
+    !current?.some((tool) => functionToolNameOf(tool) === SKILL_TOOL_NAME) ||
+    current.some((tool) => functionToolNameOf(tool) === MANAGED_OFFICE_FILE_TOOL_NAME)
+  ) {
+    return { tools: current, added: false };
+  }
+  return {
+    tools: [...current, createManagedOfficeFileToolDefinition(undefined, params.attachments)],
+    added: true,
+  };
+}
+
+function functionToolNameOf(tool: unknown): unknown {
+  return (tool as { function?: { name?: unknown } } | null)?.function?.name;
 }
 
 export function offeredFileFormats(textFilesOnly: boolean): string {
@@ -2179,6 +2229,12 @@ export type ProcessedRequest = {
    * checkpoint and continuation of the turn.
    */
   largeFileTurn?: LargeFileTurn;
+  /**
+   * create_office_file is on the turn only so a skill that requires it can
+   * load (`withDiscoverableOfficeFileTool`): the tool loop leaves it out of
+   * the model's tool list until such a skill loads.
+   */
+  officeFileToolDeferred?: boolean;
   /**
    * Whether this turn is a place question, and how the places tool was
    * arranged. The tool loop reads it to release the forced choice after the
@@ -6395,6 +6451,18 @@ async function processAdmittedRequest(
       textFilesOnly: textFilesOnlyTurn,
     });
   }
+  const selectedSkillDiscovery = withDiscoverableOfficeFileTool(chatRequest, chatRequest.tools, {
+    skillNeedsOfficeFileTool:
+      selectedSkill !== null &&
+      skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME),
+    toolsCapable: resolvedModelCaps?.tools !== false,
+    textFilesOnly: textFilesOnlyTurn,
+    attachments: turnAttachments,
+  });
+  if (selectedSkillDiscovery.added) {
+    chatRequest.tools = selectedSkillDiscovery.tools as ChatCompletionRequest['tools'];
+  }
+  let officeFileToolDeferred = selectedSkillDiscovery.added;
 
   const skillRequirement = selectedSkillRequirementFailure(
     selectedSkill,
@@ -7495,6 +7563,16 @@ async function processAdmittedRequest(
   }
   if (turnToolProhibition?.allTools) resolvedTools = undefined;
   resolvedTools = attachSkillIndexToToolTurn(skillOffer, internalMessages, resolvedTools);
+  if (!officeFileToolDeferred) {
+    const indexDiscovery = withDiscoverableOfficeFileTool(chatRequest, resolvedTools, {
+      skillNeedsOfficeFileTool: skillOffer.indexNeedsOfficeFileTool,
+      toolsCapable: resolvedModelCaps?.tools !== false,
+      textFilesOnly: textFilesOnlyTurn,
+      attachments: turnAttachments,
+    });
+    resolvedTools = indexDiscovery.tools;
+    officeFileToolDeferred = indexDiscovery.added;
+  }
 
   let largeFileTurn: LargeFileTurn | undefined;
   if (largeFiles.length > 0) {
@@ -8090,6 +8168,7 @@ async function processAdmittedRequest(
     turnAttachments,
     truncatedAttachments,
     ...(largeFileTurn ? { largeFileTurn } : {}),
+    ...(officeFileToolDeferred ? { officeFileToolDeferred: true } : {}),
     placesRequirement,
     placesEnforcement,
     classifierConfidence: classifierResult.confidence,

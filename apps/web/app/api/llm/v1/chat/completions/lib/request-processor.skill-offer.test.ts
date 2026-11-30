@@ -838,3 +838,87 @@ describe('directory skills on the implicit offer path', () => {
     );
   });
 });
+
+describe('a deck asked for without naming a file format (E2E-14)', () => {
+  const PRESENTATION = {
+    ...catalogSkill('presentation-creation', 'Make slides, a deck, pitch or presentation.'),
+    metadata: { requires: { tools: [OFFICE_TOOL_NAME] } },
+  };
+  // Any tool that runs the loop carries the skill index; reading a page is one.
+  const LOOP_TURN = { web_fetch: true } as const;
+
+  beforeEach(() => {
+    mocks.managedSkillCatalog.mockResolvedValue([...CATALOG, PRESENTATION]);
+  });
+
+  it.each([
+    ['deck-plain', 'Make a deck about our Q3 results.'],
+    ['deck-pitch', 'Build a pitch deck for my bakery.'],
+    ['deck-board', 'board update deck for Q3'],
+    ['deck-slides', 'Turn these notes into slides: revenue up 12%, churn down 3%.'],
+  ])('puts create_office_file on the turn, deferred (%s: %j)', async (key, prompt) => {
+    const result = await processRequest(chatRequestFor(key, prompt, LOOP_TURN), auth());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.chatRequest.office_creation).toBeUndefined();
+    expect(toolNames(result.llmRequest.tools)).toEqual(
+      expect.arrayContaining([OFFICE_TOOL_NAME, SKILL_TOOL_NAME]),
+    );
+    expect(skillIndexOf(result.llmRequest.messages)).toContain('- presentation-creation: ');
+    expect(result.officeFileToolDeferred).toBe(true);
+  });
+
+  it('offers the tool outright when the prompt names .pptx', async () => {
+    const result = await processRequest(
+      chatRequestFor('deck-pptx', 'Make a pptx of the launch plan.', LOOP_TURN),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.chatRequest.office_creation).toBe(true);
+    expect(toolNames(result.llmRequest.tools)).toContain(OFFICE_TOOL_NAME);
+    expect(result.officeFileToolDeferred).toBeUndefined();
+  });
+
+  it('adds nothing to a turn whose tools do not run the loop', async () => {
+    const result = await processRequest(
+      chatRequestFor('deck-no-loop', 'Make a deck about our Q3 results.'),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(toolNames(result.llmRequest.tools)).not.toContain(OFFICE_TOOL_NAME);
+    expect(result.officeFileToolDeferred).toBeUndefined();
+  });
+
+  it('respects a caller that turned office files off', async () => {
+    const result = await processRequest(
+      chatRequestFor('deck-off', 'Make a deck about our Q3 results.', {
+        ...LOOP_TURN,
+        office_creation: false,
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(toolNames(result.llmRequest.tools)).not.toContain(OFFICE_TOOL_NAME);
+  });
+
+  it('lets a selected deck skill load without the person naming a format', async () => {
+    const result = await processRequest(
+      chatRequestFor('deck-selected', 'board update deck for Q3', {
+        skill_name: 'presentation-creation',
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(toolNames(result.llmRequest.tools)).toContain(OFFICE_TOOL_NAME);
+    expect(result.officeFileToolDeferred).toBe(true);
+  });
+});
