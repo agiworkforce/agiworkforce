@@ -863,6 +863,46 @@ export function getServedRouteIdFromCostEventMetadata(
     : null;
 }
 
+/**
+ * A turn that finishes after lease recovery replaces the cost rows recovery
+ * estimated for it (0449, metadata.recoveryEstimate) with what it measured.
+ * The estimates are kept, zeroed and renamed ':superseded', so the canonical
+ * reference is free for the measured row and the turn is counted once.
+ */
+export async function supersedeRecoveryCostEstimates(input: {
+  userId: string;
+  sourceRefs: readonly string[];
+  db?: DatabaseAdapter;
+}): Promise<void> {
+  const db = input.db ?? getNeonDb();
+  try {
+    await db.execute(
+      `update public.provider_cost_events
+          set source_ref = source_ref || ':superseded',
+              provider_cost_cents = 0,
+              provider_estimated_cost_microusd = 0,
+              customer_canonical_microusd = 0,
+              metadata = metadata || jsonb_build_object(
+                'supersededBy', 'late_finalization',
+                'supersededEstimateMicrousd', provider_estimated_cost_microusd
+              )
+        where user_id = $1
+          and source_ref = any($2::text[])
+          and metadata->>'recoveryEstimate' = 'true'`,
+      [input.userId, [...input.sourceRefs]],
+    );
+  } catch (error) {
+    logger.error(
+      {
+        event: 'cogs_recovery_estimate_not_superseded',
+        error: error instanceof Error ? error.message : String(error),
+        sourceRefs: input.sourceRefs,
+      },
+      'Recovery cost estimates could not be superseded; the measured row may be skipped',
+    );
+  }
+}
+
 export async function recordSettledProviderCost(
   input: CostEventAttribution & {
     userId: string;

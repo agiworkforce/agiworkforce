@@ -23,7 +23,10 @@ import {
 } from '@/lib/server/plan-spend-breaker';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
-import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
+import {
+  recordSettledProviderCost,
+  supersedeRecoveryCostEstimates,
+} from '@/lib/services/cogs-ledger-service';
 import { normalizeUsageAttribution, type UsageAttribution } from '@/lib/billing/usage-attribution';
 import {
   CreditService,
@@ -1568,6 +1571,16 @@ export async function finalizeManagedUsageRequest(
     (operationResult === 'already_finalized' && requestStatus === 'outcome_unknown');
 
   if (settledTaskOutcome !== null && recordsProviderCost) {
+    if (operationResult === 'already_finalized') {
+      const canonicalRef = `managed_usage:${input.userId}:${input.idempotencyKey}:${input.requestHash}`;
+      await supersedeRecoveryCostEstimates({
+        userId: input.userId,
+        sourceRefs: [
+          canonicalRef,
+          `${ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX}${input.userId}:${input.idempotencyKey}:${input.requestHash}:lease_recovery`,
+        ],
+      });
+    }
     const providerEstimatedMicrousd =
       providerSuppliedMicrousd === undefined ? settledCostMicrousd : providerCostMicrousd;
     const collection = collectedCharge({
