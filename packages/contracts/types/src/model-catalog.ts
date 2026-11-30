@@ -725,6 +725,14 @@ export interface ModelMetadata {
   requiresEnvironment?: 'e2b' | 'local-runtime';
   reasoning?: ModelReasoning;
   promptCacheMinimumTokens?: number;
+  /**
+   * Anthropic documents prompt caching as eligible for zero data retention on
+   * its own API for every model except its Covered Models, which require 30-day
+   * retention and are not available under zero retention at all. Declared on
+   * every Anthropic row, so a model added without it fails the registry test
+   * rather than inheriting a default.
+   */
+  zeroRetentionPromptCache?: boolean;
   providerCompatibility?: {
     nativeWebFetch?: boolean;
     /**
