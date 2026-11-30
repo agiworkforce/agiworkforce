@@ -3249,6 +3249,7 @@
 {"path":"apps/web/db/neon/0451_provider_cost_events_updated_at.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/0452_route_restrictions_drop_stored_defaults.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/0453_mandatory_inference_restrictions.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
+{"path":"apps/web/db/neon/0454_agi_agents.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/account-security-recovery-batch-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:crypto","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/account-security-undo-cleanup-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/active-workspace-content-scope-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
@@ -3257,6 +3258,8 @@
 {"path":"apps/web/db/neon/admin-write-idempotency-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/agent-reasoning-effort-migration.test.ts","unit":"apps/web","role":"test","imports":["packages/contracts/cloud-contracts","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/agent-web-domain-rules-migration.test.ts","unit":"apps/web","role":"test","imports":["packages/contracts/cloud-contracts","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
+{"path":"apps/web/db/neon/agi-agents-migration.live.test.ts","unit":"apps/web","role":"test","imports":["packages/platform/data-layer","spec:vitest"],"lanes":["database-compliance"]}
+{"path":"apps/web/db/neon/agi-agents-migration.test.ts","unit":"apps/web","role":"test","imports":["packages/contracts/cloud-contracts","packages/contracts/types","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/artifact-runtime-usage-cap-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/audit-log-immutability-migration.test.ts","unit":"apps/web","role":"test","imports":["scripts/check-neon-migrations.mjs","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/background-jobs-migration.test.ts","unit":"apps/web","role":"test","imports":["apps/web/lib/jobs/job-queues.ts","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
@@ -3656,6 +3659,7 @@
 {"path":"apps/web/db/neon/down/0451_provider_cost_events_updated_at.down.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/down/0452_route_restrictions_drop_stored_defaults.down.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/down/0453_mandatory_inference_restrictions.down.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
+{"path":"apps/web/db/neon/down/0454_agi_agents.down.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/down/README.md","unit":"apps/web","role":"doc","lanes":["database-compliance"],"unparsed":"notCode"}
 {"path":"apps/web/db/neon/dpdp-consent-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/durable-video-generation-jobs-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
