@@ -191,6 +191,45 @@ describe('Anthropic cache breakpoints on the finished wire payload', () => {
   });
 });
 
+describe('cache lifetimes chosen from recent sessions', () => {
+  const ttls = (body: Record<string, unknown>) =>
+    cacheControls(body).map((control) => (control as { ttl?: string }).ttl ?? '5m');
+
+  it('writes everything for five minutes when nobody came back', async () => {
+    const { bodies } = await sentBodies(
+      conversation({
+        promptCache: { userId: 'u1', recentSessions: { personal: 1, shared: 1 } },
+      }),
+      [okResponse],
+    );
+    expect(ttls(bodies[0]!)).toEqual(['5m', '5m', '5m', '5m']);
+  });
+
+  it("holds a returning user's prefix for an hour, the shared prefix with it", async () => {
+    const { bodies } = await sentBodies(
+      conversation({
+        promptCache: { userId: 'u1', recentSessions: { personal: 3, shared: 1 } },
+      }),
+      [okResponse],
+    );
+    expect(ttls(bodies[0]!)).toEqual(['1h', '1h', '5m', '5m']);
+  });
+
+  it('never holds a Temporary Chat for an hour', async () => {
+    const { bodies } = await sentBodies(
+      conversation({
+        promptCache: {
+          userId: 'u1',
+          privacyClass: 'temporary',
+          recentSessions: { personal: 9, shared: 9 },
+        },
+      }),
+      [okResponse],
+    );
+    expect(ttls(bodies[0]!)).not.toContain('1h');
+  });
+});
+
 describe('tool call replay', () => {
   it('serializes a replayed tool input the same way whatever order its keys arrived in', () => {
     const turn = (input: Record<string, unknown>): ChatRequest => ({

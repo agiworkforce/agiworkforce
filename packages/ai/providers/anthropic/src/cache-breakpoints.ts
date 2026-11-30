@@ -48,8 +48,12 @@ export function finalizeAnthropicCacheBreakpoints(
   payload: Record<string, unknown>,
   plan: PromptCachePlan,
   reuse: 'conversation' | 'single_use' | undefined,
+  lifetimesChosen = false,
 ): void {
   const writes = plan.cacheable && reuse !== 'single_use';
+  // Lifetimes chosen per layer from observed reuse stand; otherwise only a
+  // turn whose toolset earns long retention keeps an hour-long write.
+  const longAllowed = lifetimesChosen || plan.retention === 'long';
   let kept = 0;
   let sawFiveMinute = false;
   for (const block of cacheableSlots(payload)) {
@@ -59,7 +63,7 @@ export function finalizeAnthropicCacheBreakpoints(
       delete block.cache_control;
       continue;
     }
-    const hourLong = isHourLong(control) && plan.retention === 'long' && !sawFiveMinute;
+    const hourLong = isHourLong(control) && longAllowed && !sawFiveMinute;
     block.cache_control = hourLong ? { type: control.type, ttl: '1h' } : { type: control.type };
     if (!hourLong) sawFiveMinute = true;
     kept += 1;

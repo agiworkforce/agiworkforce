@@ -551,6 +551,7 @@ export function translateChatRequest(
     translated as unknown as Record<string, unknown>,
     anthropicPromptCachePlan(req, options),
     req.promptCache?.reuse,
+    req.promptCache?.recentSessions !== undefined,
   );
   return translated;
 }
