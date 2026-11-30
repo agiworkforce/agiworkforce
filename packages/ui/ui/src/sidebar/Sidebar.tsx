@@ -211,6 +211,9 @@ export function Sidebar(props: SidebarProps) {
   } = props;
 
   const { t } = useUiTranslation('chat');
+  const usageLabel = t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', {
+    percent: Math.round(budgetPercent),
+  });
   const { t: tCommon } = useUiTranslation('common');
   const codeLabel = t('sidebar.codeAction', 'Code');
 
@@ -1206,23 +1209,26 @@ export function Sidebar(props: SidebarProps) {
             <button
               type="button"
               onClick={onOpenUsage}
-              title={t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', {
-                percent: Math.round(budgetPercent),
-              })}
-              aria-label={t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', {
-                percent: Math.round(budgetPercent),
-              })}
+              title={usageLabel}
+              aria-label={usageLabel}
               className={cn(
-                'group flex min-h-6 w-full items-center gap-2 rounded-md px-1 py-1 transition-colors hover:bg-accent pointer-coarse:min-h-11',
+                'group flex min-h-6 w-full flex-col gap-1 rounded-md px-1 py-1 text-start transition-colors hover:bg-accent pointer-coarse:min-h-11',
                 FOCUS_RING,
               )}
             >
+              <span
+                data-testid="sidebar-usage-label"
+                aria-hidden="true"
+                className="w-full truncate text-caption tabular-nums text-muted-foreground"
+              >
+                {usageLabel}
+              </span>
               {/* `--muted` is 1.03:1 against the light sidebar, so at 0% the meter
                   rendered as nothing at all. The border token is the lightest
                   value in the palette that still reads as a track. */}
               <div
                 aria-hidden="true"
-                className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--chat-border-strong)]"
+                className="h-1 w-full overflow-hidden rounded-full bg-[var(--chat-border-strong)]"
               >
                 <div
                   className={cn(
@@ -1236,12 +1242,6 @@ export function Sidebar(props: SidebarProps) {
                   style={{ width: `${Math.min(Math.max(budgetPercent, 0), 100)}%` }}
                 />
               </div>
-              <span
-                aria-hidden="true"
-                className="shrink-0 text-caption tabular-nums text-muted-foreground"
-              >
-                {Math.round(budgetPercent)}%
-              </span>
             </button>
           )}
           <div className="flex items-center gap-1.5 overflow-hidden">
