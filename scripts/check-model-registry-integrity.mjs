@@ -83,11 +83,14 @@ export function collectViolations(registry, schema) {
   const governance = registry.governance ?? {};
   const retired = registry.retiredModels ?? {};
 
-  const residencyRegions = new Set(
-    Object.values(governance).flatMap((record) =>
-      Array.isArray(record?.residencyRegions) ? record.residencyRegions : [],
-    ),
-  );
+  // Residency is a provider fact: the model record no longer carries a region list, so the
+  // check reads the governance record. `null` is the registry's way of saying the provider
+  // publishes no region list, which is an evidence gap the router admits rather than a claim.
+  for (const [provider, record] of Object.entries(governance)) {
+    if (record?.residencyRegions !== null && !Array.isArray(record?.residencyRegions)) {
+      fail('provider residency', provider, 'residencyRegions is neither a list nor unpublished');
+    }
+  }
 
   const liveRoutedModels = new Set();
   for (const route of Object.values(routes)) {
@@ -143,18 +146,6 @@ export function collectViolations(registry, schema) {
         contextUnpublished.source.startsWith(SOURCE_URL_PREFIX);
       if (!(typeof contextTokens === 'number' && contextTokens > 0) && !unpublishedWhileNotLive) {
         fail('model limits', modelKey, `kind ${identity.kind} declares no positive contextTokens`);
-      }
-    }
-
-    // `null` is the registry's way of saying the provider publishes no region
-    // list, which is an evidence gap the router admits rather than a claim.
-    if (model?.residencyRegions !== null && !Array.isArray(model?.residencyRegions)) {
-      fail('model residency', modelKey, 'residencyRegions is neither a list nor unpublished');
-    } else if (Array.isArray(model.residencyRegions)) {
-      for (const region of model.residencyRegions) {
-        if (!residencyRegions.has(region)) {
-          fail('model residency', modelKey, `region ${region} is published by no provider`);
-        }
       }
     }
 
