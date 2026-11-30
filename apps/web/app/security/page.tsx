@@ -200,7 +200,7 @@ const ACCESS: { label: string; value: string }[] = [
   {
     label: 'Whether support can read around encryption',
     value:
-      'A workspace holding its own key in its own KMS is unreadable to us without that KMS answering. A workspace on our platform key used to be the gap, because we hold that key: resolving any workspace’s keys as a support principal now passes the same grant check, for both kinds, and a deployment with no grant check wired refuses support resolution outright rather than falling back to the platform key.',
+      'A workspace can enrol its own key, held in its own KMS. Today that key seals one thing: the signing secret for the workspace’s audit stream to its SIEM. Chats, files and other stored data are not under that key. Resolving any workspace’s keys as a support principal, its own key or our platform key, passes the same grant check. A deployment with no grant check wired refuses support resolution outright rather than falling back to the platform key.',
   },
 ];
 
