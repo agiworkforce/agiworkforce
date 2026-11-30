@@ -155,9 +155,9 @@ export {
 } from './queue/sendQueue';
 export type { GetSendQueueOptions } from './queue/sendQueue';
 export { useFollowUpStore, resolveFollowUpState } from './queue/followUps';
-export type { FollowUp, FollowUpQueueMode, FollowUpState } from './queue/followUps';
+export type { AgentRedirect, FollowUp, FollowUpQueueMode, FollowUpState } from './queue/followUps';
 export { FollowUpQueue } from './components/FollowUpQueue';
-export type { FollowUpQueueProps, FollowUpRedirect } from './components/FollowUpQueue';
+export type { FollowUpQueueProps } from './components/FollowUpQueue';
 export { AgentStatusPill, agentStatusText } from './components/agents/AgentStatusPill';
 export type { AgentStatus, AgentStatusPillProps } from './components/agents/AgentStatusPill';
 export { AgentHeaderControls } from './components/agents/AgentHeaderControls';
