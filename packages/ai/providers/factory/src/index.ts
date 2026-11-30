@@ -56,6 +56,7 @@ import type { ModelInfo, Provider, ProviderAdapter } from '@agiworkforce/types';
 
 export {
   createGatewayAdapter,
+  type GatewayAdapterOptions,
   type GatewayDefinition,
   type GatewayEndpointDefinition,
   type GatewayEnvSource,
