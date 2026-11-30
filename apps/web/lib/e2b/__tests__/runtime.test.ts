@@ -1209,7 +1209,7 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     listedSandboxes = [
       ...liveSandboxesFor('user-home', getPlanMaxSandboxes('pro') - 2, 'running'),
       {
-        metadata: { userId: 'user-home', agentHome: 'user-home' },
+        metadata: { userId: 'user-home', agentHome: 'agent-1' },
         sandboxId: 'sbx-home',
         startedAt: new Date(1),
         state: 'paused',

@@ -77,11 +77,25 @@ export function managedCloudE2BSessionScope(
 }
 
 /**
- * Sandbox metadata naming the user whose agent home this is. The reclaim sweep
+ * Sandbox metadata naming the agent whose home this is (beside `userId`, the
+ * person it belongs to). The reclaim sweep
  * and the coldest-paused eviction both read it, so a home is never taken as an
  * idle cache: it is the user's computer, kept paused between uses.
  */
 export const AGENT_HOME_METADATA_KEY = 'agentHome';
+
+/**
+ * One cloud computer per person and agent: an agent is a boundary, so two of a
+ * person's agents never share a home, and two people using one shared agent
+ * each get their own.
+ */
+export function managedCloudAgentHomeScope(userId: string, agentId: string): E2BSessionScope {
+  return {
+    tenantId: MANAGED_CLOUD_E2B_TENANT_ID,
+    userId,
+    resource: { kind: 'agent_home', id: agentId },
+  };
+}
 
 export function managedCloudChatRunE2BSessionScope(userId: string, runId: string): E2BSessionScope {
   return {
@@ -165,7 +179,13 @@ export async function saveE2BSession(scope: E2BSessionScope, session: E2BSession
   const store = getKeyValueStore();
   if (!store) return;
   try {
-    await store.set(sessionKey(scope), session, { ttlSeconds: SESSION_TTL_SECONDS });
+    // An agent home outlives any one conversation, so its mapping does not
+    // expire: an expired mapping would orphan the person's paused computer.
+    await store.set(
+      sessionKey(scope),
+      session,
+      scope.resource?.kind === 'agent_home' ? {} : { ttlSeconds: SESSION_TTL_SECONDS },
+    );
   } catch (err) {
     logger.warn({ err, ...scopeLog(scope) }, '[e2b] session-store save failed');
   }
