@@ -1,7 +1,6 @@
-import { CONTEXT_POLICY_SNAPSHOT_KEY } from '@/lib/services/context-policy-snapshot';
 import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/context-policy-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<TypesModule>()),
   connectorsReleased: () => true,
@@ -200,24 +199,6 @@ function makeRequest(body: unknown): NextRequest {
     },
     body: JSON.stringify(body),
   });
-}
-
-function resumeBody(toolCallId = 'call_1') {
-  return {
-    run_id: RUN_ID,
-    tool_approvals: [{ tool_call_id: toolCallId, decision: 'approved' }],
-  };
-}
-
-const freeTrialReservation = {
-  userId: 'user-1',
-  requestId: 'resume-request-1',
-  reservedMicrousd: 5_000_000,
-};
-
-function freeProcessedRequest() {
-  const { managedUsage: _managedUsage, ...processed } = processedRequest();
-  return { ...processed, subscriptionTier: 'free', freeTrial: freeTrialReservation };
 }
 
 function processedRequest() {
