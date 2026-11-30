@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { VOICE_MICROPHONE } from '@agiworkforce/unified-chat';
+
 import { VoiceComposer } from './VoiceComposer';
 
 const DEVICE = 'Built-in Microphone';
@@ -26,10 +28,10 @@ function renderComposer(overrides: Partial<Parameters<typeof VoiceComposer>[0]> 
 }
 
 describe('VoiceComposer', () => {
-  it('carries the panel, the field, the microphone and the way out, and nothing else', () => {
+  it('carries the add menu, the field, the microphone and the way out, and nothing else', () => {
     renderComposer();
 
-    expect(screen.getByLabelText('Open this chat panel')).toBeInTheDocument();
+    expect(screen.getByLabelText('Add photos and files')).toBeInTheDocument();
     expect(screen.getByTestId('voice-composer-field')).toHaveAttribute('placeholder', 'Type');
     expect(screen.getByTestId('voice-mute-toggle')).toBeInTheDocument();
     expect(screen.getByTestId('voice-exit-button')).toBeInTheDocument();
@@ -80,6 +82,49 @@ describe('VoiceComposer', () => {
     await user.click(screen.getByTestId('voice-composer-field'));
     await user.keyboard(' ');
     expect(typed.onToggleMute).not.toHaveBeenCalled();
+  });
+
+  it('offers Send only once there is typed text, and sends with it', async () => {
+    const user = userEvent.setup();
+    renderComposer();
+    expect(screen.queryByRole('button', { name: /send/i })).toBeNull();
+
+    const props = renderComposer({ value: 'What is the weather?' });
+    const sends = screen.getAllByRole('button', { name: /send/i });
+    await user.click(sends[sends.length - 1]!);
+    expect(props.onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the model selector it is given inside the composer', () => {
+    renderComposer({ modelSelector: <button type="button">Picked model</button> });
+    expect(screen.getByTestId('voice-model-selector')).toHaveTextContent('Picked model');
+  });
+
+  it('does not offer to turn off a microphone the call never got', async () => {
+    const user = userEvent.setup();
+    const props = renderComposer({ microphone: VOICE_MICROPHONE.unavailable });
+
+    const toggle = screen.getByTestId('voice-mute-toggle');
+    expect(toggle).toHaveAccessibleName('Microphone not available');
+    expect(toggle).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByLabelText('Turn off microphone')).toBeNull();
+    await user.click(toggle);
+    await user.click(screen.getByTestId('voice-composer-field'));
+    await user.keyboard(' ');
+    expect(props.onToggleMute).not.toHaveBeenCalled();
+  });
+
+  it('labels the way out as End', () => {
+    renderComposer();
+    expect(screen.getByTestId('voice-exit-button')).toHaveTextContent('End');
+  });
+
+  it('leaves Escape inside the model selector to the selector', async () => {
+    const user = userEvent.setup();
+    const props = renderComposer({ modelSelector: <input aria-label="Search models" /> });
+    await user.click(screen.getByLabelText('Search models'));
+    await user.keyboard('{Escape}');
+    expect(props.onExit).not.toHaveBeenCalled();
   });
 
   it('exits on Escape and on the round close control', async () => {

@@ -22,6 +22,7 @@ import {
   voiceCallClockRunning,
   voiceCallElapsedMs,
   voiceSessionReducer,
+  VOICE_MICROPHONE,
   VOICE_SESSION_EVENT,
   VOICE_SESSION_STATUS,
   type VoiceSessionEvent,
@@ -207,6 +208,24 @@ describe('voiceSessionReducer', () => {
     expect(voiceSessionReducer(failed, { type: VOICE_SESSION_EVENT.exit })).toEqual(
       INITIAL_VOICE_SESSION_STATE,
     );
+  });
+
+  it('records that a start without a microphone has none to turn off', () => {
+    const failed = run([
+      ENTER,
+      { type: VOICE_SESSION_EVENT.fail, message: 'denied', microphoneUnavailable: true },
+    ]);
+    expect(failed.microphone).toBe(VOICE_MICROPHONE.unavailable);
+    expect(run([{ type: VOICE_SESSION_EVENT.retry }], failed).microphone).toBe(
+      VOICE_MICROPHONE.pending,
+    );
+  });
+
+  it('holds the microphone from ready through a later failure that is not about it', () => {
+    const live = run([ENTER, READY_LIVE]);
+    expect(live.microphone).toBe(VOICE_MICROPHONE.live);
+    const dropped = run([{ type: VOICE_SESSION_EVENT.fail, message: 'lost' }], live);
+    expect(dropped.microphone).toBe(VOICE_MICROPHONE.live);
   });
 
   it('exits from every active status', () => {

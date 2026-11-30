@@ -79,6 +79,8 @@ export type { LiveTranscriptTurn as VoiceTranscriptTurn };
 export interface UseVoiceSessionOptions {
   managed: boolean;
   turnActive: boolean;
+  /** Lets a typed turn's written answer be spoken once the chat finishes it. */
+  latestReply?: VoiceLatestReply | null | undefined;
   conversationId: string | null;
   onSend: (text: string) => boolean;
   onStartWorkTask?: (goal: string, conversationId: string, authority: RequestAuthority) => boolean;
@@ -174,6 +176,22 @@ const UNRECOVERABLE_START_CODES = new Set([
   'microphone_in_use',
   'unsupported',
 ]);
+
+/** Start failures that leave the call without a microphone at all. */
+const NO_MICROPHONE_CODES = new Set([
+  'microphone_denied',
+  'microphone_unavailable',
+  'microphone_in_use',
+  'microphone_failed',
+  'unsupported',
+]);
+
+/** The chat's newest assistant reply, which a typed turn in voice waits for. */
+export interface VoiceLatestReply {
+  id: string;
+  text: string;
+  streaming: boolean;
+}
 
 const voiceLevel: VoiceOrbLevelSource = {
   get current() {
@@ -682,9 +700,6 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
             reportClientFailure({ failure: 'voice_provider_error', detail: 'rejected' });
             showVoiceNotice(LIVE_SESSION_MESSAGE.providerError);
           },
-          onSources: (sources) => {
-            if (current()) store.setSources(sources);
-          },
           onPlaybackBlocked: () => {
             if (!current()) return;
             reportClientFailure({ failure: 'voice_audio_blocked', detail: 'permission_denied' });
@@ -739,7 +754,12 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
         (!(error instanceof LiveVoiceSessionError) || !UNRECOVERABLE_START_CODES.has(error.code));
       if (!(reconnectState.active && recoverable && scheduleVoiceReconnect())) stopVoiceReconnect();
       store.setUsageLimited(usageLimited);
-      store.dispatch({ type: VOICE_SESSION_EVENT.fail, message });
+      store.dispatch({
+        type: VOICE_SESSION_EVENT.fail,
+        message,
+        microphoneUnavailable:
+          error instanceof LiveVoiceSessionError && NO_MICROPHONE_CODES.has(error.code),
+      });
       throw error;
     });
   controller.starting = operation;
@@ -749,6 +769,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
 export function useVoiceSession({
   managed,
   turnActive,
+  latestReply = null,
   conversationId,
   onSend,
   onStartWorkTask,
@@ -757,6 +778,9 @@ export function useVoiceSession({
   onTranscript,
   onCaption,
 }: UseVoiceSessionOptions): VoiceSessionController {
+  const typedTurnRef = useRef<{ question: string; after: string | null } | null>(null);
+  const latestReplyRef = useRef(latestReply);
+  latestReplyRef.current = latestReply;
   const state = useVoiceSessionStore((store) => store.session);
   const voice = useVoiceSessionStore((store) => store.voice);
   const language = useVoiceSessionStore((store) => store.language);
@@ -918,6 +942,16 @@ export function useVoiceSession({
     return undefined;
   }, [status, voice, language, pace]);
 
+  // A typed turn is an ordinary chat turn; once its written answer is complete
+  // the live call says it aloud, as ChatGPT's voice answers its Type box.
+  useEffect(() => {
+    const typed = typedTurnRef.current;
+    if (!typed || turnActive || !latestReply || latestReply.streaming) return;
+    if (latestReply.id === typed.after || !latestReply.text.trim()) return;
+    typedTurnRef.current = null;
+    controller.session?.speakTypedReply(typed.question, latestReply.text);
+  }, [latestReply, turnActive]);
+
   useEffect(() => {
     if (status !== VOICE_SESSION_STATUS.streaming || turnActive) return undefined;
     dispatch({ type: VOICE_SESSION_EVENT.replyComplete, spoken: false });
@@ -1035,7 +1069,9 @@ export function useVoiceSession({
       const trimmed = text.trim();
       if (!trimmed) return;
       dispatch({ type: VOICE_SESSION_EVENT.typedSubmit });
+      typedTurnRef.current = { question: trimmed, after: latestReplyRef.current?.id ?? null };
       if (!onSend(trimmed)) {
+        typedTurnRef.current = null;
         dispatch({ type: VOICE_SESSION_EVENT.fail, message: VOICE_SESSION_MESSAGE.sendFailed });
       }
     },
