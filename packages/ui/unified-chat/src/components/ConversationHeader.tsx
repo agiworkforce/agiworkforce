@@ -12,6 +12,7 @@ import {
 import type { AgentPresence } from '@agiworkforce/cloud-contracts';
 import { useUiTranslation } from '@agiworkforce/ui';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
+import { cn } from '../lib/utils';
 import { useChatStore } from '../stores/chatStore';
 import { AgentHeaderControls } from './agents/AgentHeaderControls';
 import { AgentStatusPill } from './agents/AgentStatusPill';
@@ -119,13 +120,7 @@ export function ConversationHeader({
           className="min-w-0 flex-1 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-input-bg)] px-2 py-1 text-sm text-[var(--chat-fg)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)]"
         />
       ) : (
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
-          {agent?.avatar}
-          <h1 title={title} className="min-w-0 truncate text-h5 text-[var(--chat-fg)]">
-            {title}
-          </h1>
-          {agent ? <AgentStatusPill status={agent.presence} /> : null}
-        </div>
+        <ConversationTitle title={title} agent={agent} />
       )}
 
       <div className="flex flex-shrink-0 items-center gap-1">
@@ -157,6 +152,7 @@ export function ConversationHeader({
                 onClick={agent.onTogglePanel}
                 icon={PanelRight}
                 pressed={agent.panelOpen ?? false}
+                className="pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
               />
             ) : null}
             {!agent && temporaryChat && (temporaryChat.canToggle || temporaryChat.active) ? (
@@ -219,6 +215,25 @@ export function ConversationHeader({
   );
 }
 
+function ConversationTitle({ title, agent }: { title: string; agent?: ConversationHeaderAgent }) {
+  if (!agent) {
+    return (
+      <h1 title={title} className="min-w-0 flex-1 truncate text-h5 text-[var(--chat-fg)]">
+        {title}
+      </h1>
+    );
+  }
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+      {agent.avatar}
+      <h1 title={title} className="min-w-0 truncate text-h5 text-[var(--chat-fg)]">
+        {title}
+      </h1>
+      <AgentStatusPill status={agent.presence} />
+    </div>
+  );
+}
+
 function HeaderAction({
   label,
   onClick,
@@ -226,6 +241,7 @@ function HeaderAction({
   pressed,
   badge,
   disabled,
+  className,
 }: {
   label: string;
   onClick: () => void;
@@ -233,6 +249,7 @@ function HeaderAction({
   pressed?: boolean;
   badge?: number;
   disabled?: boolean;
+  className?: string;
 }) {
   return (
     <button
@@ -242,7 +259,10 @@ function HeaderAction({
       title={label}
       aria-label={label}
       {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}
-      className="inline-flex items-center gap-1 rounded-compact p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-fg)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)] disabled:cursor-default disabled:hover:bg-transparent aria-pressed:text-[var(--chat-fg)]"
+      className={cn(
+        'inline-flex items-center gap-1 rounded-compact p-1.5 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-fg)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)] disabled:cursor-default disabled:hover:bg-transparent aria-pressed:text-[var(--chat-fg)]',
+        className,
+      )}
     >
       <Icon className="h-4 w-4" aria-hidden />
       {badge === undefined ? null : (
