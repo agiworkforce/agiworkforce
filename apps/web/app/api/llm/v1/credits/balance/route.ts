@@ -10,9 +10,11 @@ import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution'
 import { getCorsHeaders } from '@/lib/cors';
 import { logger } from '@/lib/logger';
 import { toPublicUsagePercentage } from '@/lib/server/managed-usage-policy';
+import { unrecognizedPlanGatewayResponse } from '@/lib/billing/unrecognized-plan';
 import {
   creditsFromCents,
   isFreeBillingPlanTier,
+  isUnrecognizedBillingPlanError,
   type ManagedUsageBalanceResponse,
   seatTypeField,
   wirePlanOf,
@@ -44,6 +46,16 @@ async function handleGetBalance(request: NextRequest) {
   const subscription = entitlement?.subscription ?? null;
   const balance = balanceResult.status === 'fulfilled' ? balanceResult.value : null;
 
+  if (
+    entitlementResult.status === 'rejected' &&
+    isUnrecognizedBillingPlanError(entitlementResult.reason)
+  ) {
+    const refusal = unrecognizedPlanGatewayResponse(entitlementResult.reason, { userId });
+    for (const [name, value] of Object.entries(getCorsHeaders(request))) {
+      refusal.headers.set(name, value);
+    }
+    return refusal;
+  }
   if (entitlementResult.status === 'rejected') {
     logger.error(
       { error: entitlementResult.reason, userId: userId },

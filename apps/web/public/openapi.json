@@ -2897,12 +2897,32 @@
               }
             }
           },
+          "409": {
+            "description": "The account's stored plan is not one the billing catalog names (`billing_plan_unrecognized`); contact support",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limited",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The plan could not be read right now (`entitlement_unavailable`); retry after the `Retry-After` interval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
