@@ -116,14 +116,14 @@ describe('every managed reservation passes the one admission check', () => {
 describe('reserveManagedUsageRequest, the funding organization cap', () => {
   const ORGANIZATION_ID = '22222222-2222-4222-8222-222222222222';
 
-  function input(organizationId: string | null) {
+  function input(organizationId: string | null, decision = 'acquired') {
     const query = vi.fn(async (sql: string) =>
       sql.includes('reserve_managed_usage_request_with_limits_microusd')
         ? [
             {
-              reservation_decision: 'acquired',
-              request_status: 'reserved',
-              lease_token: 'lease-1',
+              reservation_decision: decision,
+              request_status: decision === 'acquired' ? 'reserved' : null,
+              lease_token: decision === 'acquired' ? 'lease-1' : null,
               estimated_cost_microusd: 1_000_000,
             },
           ]
@@ -152,26 +152,30 @@ describe('reserveManagedUsageRequest, the funding organization cap', () => {
     mocks.monthToDateSpend.mockResolvedValue(50_000);
   });
 
-  it('refuses a turn sent without a workspace once the funding organization is at its cap', async () => {
+  // ea02ad5eac: the 0437 reservation hook alone decides the organization cap,
+  // under the organization lock at the billed price; the application no longer
+  // reads the policy first. organization-spend-ceiling.live.test.ts covers the
+  // hook ("enforces the workspace policy cap at reservation, at the billed price").
+  it('answers the hook declining for the organization cap with the workspace cap refusal', async () => {
     mocks.fundingOrganization.mockResolvedValue(ORGANIZATION_ID);
-    const { query, request } = input(null);
+    const { query, request } = input(null, 'organization_spend_cap');
 
     await expect(reserveManagedUsageRequest(request)).rejects.toMatchObject({
       status: 402,
       code: 'organization_spend_cap_reached',
     });
-    expect(mocks.readOrganizationPolicy).toHaveBeenCalledWith(expect.anything(), ORGANIZATION_ID);
-    expect(query.mock.calls.some(([sql]) => String(sql).includes('reserve_managed'))).toBe(false);
+    expect(query.mock.calls.some(([sql]) => String(sql).includes('reserve_managed'))).toBe(true);
+    expect(mocks.readOrganizationPolicy).not.toHaveBeenCalled();
   });
 
-  it('refuses a turn scoped to the capped workspace the same way', async () => {
-    const { query, request } = input(ORGANIZATION_ID);
+  it('leaves the cap to the hook rather than pre-reading the workspace policy', async () => {
+    const { request } = input(ORGANIZATION_ID);
 
-    await expect(reserveManagedUsageRequest(request)).rejects.toMatchObject({
-      code: 'organization_spend_cap_reached',
+    await expect(reserveManagedUsageRequest(request)).resolves.toMatchObject({
+      leaseToken: 'lease-1',
     });
-    expect(mocks.fundingOrganization).not.toHaveBeenCalled();
-    expect(query.mock.calls.some(([sql]) => String(sql).includes('reserve_managed'))).toBe(false);
+    expect(mocks.readOrganizationPolicy).not.toHaveBeenCalled();
+    expect(mocks.monthToDateSpend).not.toHaveBeenCalled();
   });
 
   it('reserves for an account no organization funds', async () => {
