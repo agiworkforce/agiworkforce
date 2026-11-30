@@ -357,6 +357,60 @@ approvals inbox and the mobile card still shorten long values.
 wider class of actions spec section 5.5 adds to the critical tier, and hash
 binding on the schedule and Slack approval paths are listed under the same row.
 
+#### 1.1e Cloud computer safety plane
+
+The agent's cloud computer (the agent home, `docs/specs/cloud-computer-agent/README.md`) is
+locked down from the server, and each screen step is read against the page in front before
+it runs.
+
+**In the home.** On every wake the server installs and runs the lockdown in
+`lib/e2b/agent-home-lockdown.ts` as root and refuses the wake when any of its checks fails.
+An nftables rule refuses every user but root the loopback, private, link-local,
+carrier-grade and multicast ranges, the cloud metadata address 169.254.169.254 among them.
+E2B's own `denyOut` is a second layer: on 2026-11-30 it let the agent user reach the metadata
+service, which the provider answers inside the machine. The X server runs as root and admits
+only holders of its cookie, root and the `browser` user, so the `agent` shell cannot read the
+screen or the keys the person types during a take-over. Screen steps run as root. System
+paths lose world-write on every wake and files the agent or browser user planted in them are
+moved aside; before this, `/usr/local/bin` sat writable ahead of `/usr/bin` on root's path.
+Chrome runs as `browser` under a page probe that holds the DevTools protocol on a pipe and
+never on a TCP port. Its managed policy blocks `file://`, browser-internal pages (the DevTools
+window among them), `localhost` and the metadata address, and turns off the password manager,
+card and address autofill and downloads.
+
+**Screen steps.** A click, drag, keystroke, typed text or navigation is read by the page probe
+and classed (`lib/device-steps/cloud-host-safety.ts`); the class, the person's rules and the
+turn's approval level choose among ranks 2 to 5 of the table above. A password, one-time code
+or card field, a CAPTCHA, or a page still holding a password the person typed hands the
+computer to the person, and the step never runs. Submitting a form, sending or posting,
+paying or ordering, changing an account or accepting terms, and a page the probe could not
+read ask through the approval card, which shows the page's origin, the control's label as the
+page's own words, and where its form goes. At Ask every time, ordinary clicks and typing ask
+too. A navigation to a local, private, metadata or single-label address, or to a site the
+workspace's site rules deny, is refused without waking the computer. The executor reads the
+page again just before it acts, and an approved step runs only while the page still reads as
+the class it was approved as.
+
+**Rules.** The person's rules for an agent's computer (`user_agent_threads.computer_rules`,
+migration 0455) set ordinary input, form submission, sending, purchasing or account changes
+to ask, take over or never. A rule only tightens the default, and only the person's own
+`PUT /api/custom-agents/[id]/computer/rules` writes one. A rule of never refuses the step in
+attended and unattended runs alike. A turn whose rules cannot be read runs without the
+computer.
+
+**Credentials.** The private credential form (`/api/custom-agents/[id]/computer/credential`)
+types only while the person holds control, and only into a focused password, code or
+sign-in name field on the origin the person was shown. The value travels in the request body
+to a root-only file in the home, is typed by root and deleted, and is never put in a command
+line, a log, the database or the conversation.
+
+**Limits.** The page writes the DOM the probe reads, so the classes hold for honest pages and
+are a hurdle for hostile ones: a form submission asks whatever its label says, password, card
+and CAPTCHA fields are recognised by type and attributes, and labels are matched in English.
+Typing into Chrome's own address bar meets Chrome's policy but not the workspace's site rules.
+Approvals answered through a schedule or Slack carry no page class, so the step they approve
+is refused at the re-check and asked again. A model review of screen steps is not built.
+
 ---
 
 ### 1.2 What Managed Cloud can actually connect

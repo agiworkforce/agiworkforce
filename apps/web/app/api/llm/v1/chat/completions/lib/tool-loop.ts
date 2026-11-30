@@ -9209,11 +9209,24 @@ export async function* runToolLoop(
           : undefined;
         for (const { tc, gate } of approvalCalls) {
           const review = toolApprovalReview(tc.qualifiedName, gate);
+          const cloudAssessment = cloudAssessments.get(tc.id);
           approvalChunks.push(
             encoder.encode(
               toolApprovalRequestEvent(tc.id, tc.qualifiedName, tc.args, responseModel, review, {
                 action_hash: toolApprovalActionHash(approvalPause, tc),
-                reason: toolApprovalRequestReason(gate.reason, review.risk_tier),
+                reason: cloudAssessment
+                  ? 'cloud_computer_action'
+                  : toolApprovalRequestReason(gate.reason, review.risk_tier),
+                ...(cloudAssessment
+                  ? {
+                      cloud_computer: {
+                        action: cloudAssessment.actionClass,
+                        origin: cloudAssessment.target?.origin ?? null,
+                        text: cloudAssessment.target?.text ?? null,
+                        form_action_origin: cloudAssessment.target?.formActionOrigin ?? null,
+                      },
+                    }
+                  : {}),
                 ...(approvalExpiresAt ? { expires_at: approvalExpiresAt } : {}),
                 ...(approvalAgent ? { agent: approvalAgent } : {}),
               }),

@@ -14,6 +14,7 @@ import {
   toolApprovalActionView,
   toolApprovalRawParameters,
   toolApprovalReasonText,
+  cloudComputerApprovalLines,
   toolApprovalScopeConfirmation,
   type ToolApprovalRequestContext,
   type ToolApprovalReview,
@@ -117,6 +118,15 @@ export function ToolApprovalCard({
         <p className="mt-1 text-xs text-muted-foreground">
           {toolApprovalReasonText(request.reason, agentName)}
         </p>
+      ) : null}
+      {request?.cloudComputer ? (
+        <ul aria-label="What this step acts on" className="mt-3 space-y-1 text-xs">
+          {cloudComputerApprovalLines(request.cloudComputer).map((line) => (
+            <li key={line} className="break-words text-foreground">
+              {line}
+            </li>
+          ))}
+        </ul>
       ) : null}
       {effective.destructive ? (
         <p className="mt-1 text-xs text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>

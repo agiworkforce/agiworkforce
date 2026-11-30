@@ -167,6 +167,31 @@ describe.skipIf(!live)('the in-home lockdown on a real agent home', () => {
     expect(read.facts.focused?.form?.hasPassword).toBe(true);
   }, 90_000);
 
+  it('types a credential from the private form into the focused field, where the agent cannot read it', async () => {
+    const { inspectCloudHostPage } = await import('@/lib/device-steps/cloud-host-inspect');
+    const { typeCredentialIntoAgentHome } = await import('../agent-home-credential');
+    const { classifyCloudHostScreenStep } = await import('@/lib/device-steps/cloud-host-safety');
+    const secret = `seeded-${Date.now()}`;
+    const before = await inspectCloudHostPage(sandbox, null);
+    expect(before.ok && before.facts.focused?.type).toBe('password');
+    if (!before.ok) return;
+
+    expect(
+      await typeCredentialIntoAgentHome(sandbox, { origin: before.facts.origin, value: secret }),
+    ).toEqual({ ok: true });
+
+    const after = await inspectCloudHostPage(sandbox, null);
+    expect(after.ok && after.facts.filledPassword).toBe(true);
+    if (!after.ok) return;
+    expect(
+      classifyCloudHostScreenStep({ tool: 'device_click', x: 10, y: 10 }, after.facts).actionClass,
+    ).toBe('credential');
+    const leftovers = await run(
+      `ls /root/.agi-credential-* 2>/dev/null | wc -l; runuser -u agent -- grep -rl -- '${secret}' /tmp /home/agent /var/log 2>/dev/null | wc -l`,
+    );
+    expect(leftovers.stdout.trim().split('\n')).toEqual(['0', '0']);
+  }, 90_000);
+
   it('reads the button under a screen point and its form', async () => {
     const { inspectCloudHostPage } = await import('@/lib/device-steps/cloud-host-inspect');
     await open(`${pageBase}/checkout.html`);

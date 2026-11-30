@@ -1543,6 +1543,7 @@ const userAgentThreadExportSchema = z.object({
   notify_level: z.string(),
   memory_enabled: z.boolean(),
   uses_account_memory: z.boolean(),
+  computer_rules: z.record(z.string(), z.string()),
   last_seen_at: nullableTimestampSchema,
   created_at: timestampSchema,
   updated_at: timestampSchema,
@@ -2324,7 +2325,7 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     section: 'user_agent_threads',
     table: 'user_agent_threads',
     sql: `select agent_id, conversation_id, notify_level, memory_enabled, uses_account_memory,
-                 last_seen_at, created_at, updated_at
+                 computer_rules, last_seen_at, created_at, updated_at
           from user_agent_threads
           where user_id = $1
           order by created_at asc`,
