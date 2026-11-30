@@ -1,6 +1,6 @@
 # Founder console
 
-Status: Plan approved 2026-11-30; phase 1 in progress, part of phase 2 built early
+Status: Plan approved 2026-11-30; phase 1 built, phase 2 partly built (see Status)
 Owner: Web platform (admin) with security review
 Last updated: 2026-11-30
 
@@ -89,9 +89,9 @@ Reused means the route and the panel both exist today; new means this plan build
 | `SOFT_DELETED_RESOURCE_PURGE_ENABLED` | runtime lever with typed phrase (built) | env `false` pins it off; an unreadable store keeps it off                  |
 | `STRIPE_CHECKOUT_ENABLED` (server)    | runtime lever (built)                   | covers checkout, top-up and auto-reload                                    |
 | `SUPPORT_AGENT_ENABLED`               | runtime lever (built)                   |                                                                            |
-| `AGI_MANAGED_COMPUTE_PRIVATE_BETA`    | phase 2                                 | 59 synchronous call sites; capability and provider kill switches meanwhile |
-| `MOBILE_IAP_ENABLED`                  | phase 2                                 | read synchronously by the catalogue; `in_app_purchase` kill switch exists  |
-| `AGI_SUPPORT_LIVE_HANDOFF_ENABLED`    | phase 2                                 | read once into the handoff config                                          |
+| `AGI_MANAGED_COMPUTE_PRIVATE_BETA`    | phase 2, not built                      | 59 synchronous call sites; capability and provider kill switches meanwhile |
+| `MOBILE_IAP_ENABLED`                  | phase 2, not built                      | read synchronously by the catalogue; `in_app_purchase` kill switch exists  |
+| `AGI_SUPPORT_LIVE_HANDOFF_ENABLED`    | phase 2, not built                      | read once into the handoff config                                          |
 | `AGI_BILLING_WAITLIST_OPEN`           | already runtime through upgrade access  |                                                                            |
 
 ## What cannot be a dashboard control, and why
@@ -152,16 +152,65 @@ These are security controls, so a runtime control may only tighten them (phase 2
   numbers the KPI row shows; the console has no horizontal scroll at 320 and every control has a
   44 pixel target on a touch screen.
 
+## Runtime model family and plan limit overrides (owner-accepted, not built)
+
+The read path this needs, and why it is not built yet:
+
+- **Read path.** One validated in-process overlay owned by the registry seam, fed by `apps/web`
+  from the store on a bounded refresh (a TTL off the request path, at most one read in flight).
+  The routing and limit readers stay synchronous and read the snapshot. Every override is
+  re-validated on read against the compiled catalog: an unknown model, a model outside the
+  family, or an unreadable store resolves to the compiled value, so the compiled catalog stays the
+  default and the ceiling. The console states the propagation delay (one TTL).
+- **Blocked on the catalog (owner decision).** The compiled catalog keeps one model per family:
+  for all 28 family slots the only member is the active model, and no `previousModelKey` is in the
+  catalog (checked 2026-11-30 by family name and by `apiModelIdPattern`). A promote or rollback
+  that may only name a compiled member therefore has nothing to choose. Either the catalog keeps
+  the previous generation of a family compiled, or this control is dropped.
+- **Blocked on the store shape (owner decision).** Flag variants cannot hold a model key (dots)
+  and flag keys cannot hold a family slot (`/`); plan limits are numbers. Storing either in
+  `feature_flag_definitions` means encoding around its own validation, and a separate table is a
+  second owner of runtime configuration, which this plan rejected. The owner picks one, and for
+  plan limits whether an override may only lower a limit (the compiled value as ceiling) or may
+  also raise one, which spends money; then the enforced and displayed limits must agree across
+  surfaces (`audit/ledger/feature-surface-map.json`).
+
 ## Status
 
-Built early, committed and tested (phase 2 work, server side only, no page yet): the platform
-lever store and `admin/platform-levers` route with audit, last change and rollback; the purge,
-checkout and support agent levers wired to their consumers; typed phrases the server checks on
-kill switches and on restriction lifts.
+Phase 1, committed: one console at `/admin` with `/operator` folded in; the feedback inbox with
+status, admin-gated screenshots, ticket creation and audited views (migration 0455; 0454 belongs
+to another branch, so the migration sequence check passes only once that one merges); staff
+ticket status, escalation and account links; account lookup with usage reset, credits, banked
+resets, per-account upgrade access, refunds, suspend and restore, and support access.
 
-Phase 1, in this branch: one console at `/admin` with `/operator` folded in; the feedback inbox
-with status, admin-gated screenshots, ticket creation and audited views (migration 0455 adds the
-triage columns; 0454 belongs to another branch, so the migration check passes only once that one
-merges); staff ticket status changes, escalation and account links from a ticket; account lookup
-with usage reset, credits, banked resets (give and use), per-account upgrade access, refunds,
-suspend and restore, and support access. The KPI reader is drafted for phase 2 and not committed.
+Phase 2, committed and seen working on the local build against the local database:
+
+- The KPI row on Today: accounts, active accounts, paid plans by plan, the upgrade waitlist,
+  revenue and margin, provider cost and credits used, tool error rate and queued jobs. Each
+  number is a value, "nothing to measure" or "could not be read"; accounts, active accounts, paid
+  plans, the waitlist, provider cost and the tool population matched a direct SQL query.
+- Controls: platform levers (with the env pin, last change and rollback; the purge behind its
+  phrase), kill switches (behind the phrase naming the subject, with last change and rollback of
+  a recent change), mandatory restrictions (lift behind its phrase), stale flag clean-up, data
+  region completion, release note announcements and the Free program (cohort, size, end,
+  disabled providers and features; the provisional allowance and outside-cohort mode stay
+  unwritten, pending the owner). Operated end to end: the purge lever, the support agent lever,
+  a capability kill switch and the Free program cohort size, each with its audit row, its
+  last-changed line and a working rollback; checkout pinned by `STRIPE_CHECKOUT_ENABLED=false`
+  shows the pin and the server refuses with 409.
+- Platform levers are written only through their own route: the generic flag writes and the
+  stale clean-up refuse them.
+- The workspace spend limit carries micro-dollars (migration 0456, the expand step; dropping
+  `monthly_cap_cents` is a later contract migration).
+
+Not built in phase 2:
+
+- Model family promote and rollback and plan limit overrides: blocked on the two owner decisions
+  above.
+- `AGI_MANAGED_COMPUTE_PRIVATE_BETA`, `MOBILE_IAP_ENABLED` and `AGI_SUPPORT_LIVE_HANDOFF_ENABLED`
+  as runtime levers: their readers are synchronous; they need the same snapshot read path.
+- Tighten-only security levers. `ACCOUNT_STATUS_FAIL_OPEN` is read only after the account-status
+  database read failed, when the store is unreachable too, so a stored tightening cannot be read
+  at the moment it matters; bot protection is partly a `NEXT_PUBLIC_*` value fixed at build; the
+  rest need a declared tight side per lever and, for the admin list, a refusal to remove the
+  actor or the last admin.
