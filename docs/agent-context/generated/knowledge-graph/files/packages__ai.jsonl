@@ -15,7 +15,7 @@
 {"path":"packages/ai/model-registry/catalog/model-families.json","unit":"packages/ai/model-registry","role":"config","unparsed":"notCode"}
 {"path":"packages/ai/model-registry/catalog/model-routes.json","unit":"packages/ai/model-registry","role":"config","unparsed":"notCode"}
 {"path":"packages/ai/model-registry/catalog/models.curation.json","unit":"packages/ai/model-registry","role":"config","unparsed":"notCode"}
-{"path":"packages/ai/model-registry/catalog/models.openrouter-synced.json","unit":"packages/ai/model-registry","role":"config","unparsed":"oversize"}
+{"path":"packages/ai/model-registry/catalog/models.openrouter-synced.json","unit":"packages/ai/model-registry","role":"config","unparsed":"notCode"}
 {"path":"packages/ai/model-registry/catalog/models.synced.json","unit":"packages/ai/model-registry","role":"config","unparsed":"notCode"}
 {"path":"packages/ai/model-registry/catalog/probes.json","unit":"packages/ai/model-registry","role":"config","unparsed":"notCode"}
 {"path":"packages/ai/model-registry/catalog/provider-compute-pricing.json","unit":"packages/ai/model-registry","role":"config","unparsed":"notCode"}
@@ -52,6 +52,7 @@
 {"path":"packages/ai/model-registry/tests/model-routes.test.mjs","unit":"packages/ai/model-registry","role":"test","imports":["spec:node:assert/strict","spec:node:fs","spec:node:path","spec:node:test","spec:node:url"]}
 {"path":"packages/ai/model-registry/tests/pricing-schedule.test.mjs","unit":"packages/ai/model-registry","role":"test","imports":["packages/ai/model-registry/scripts/compile.mjs","spec:node:assert/strict","spec:node:test"]}
 {"path":"packages/ai/model-registry/tests/prompt-cache-12h-write.test.mjs","unit":"packages/ai/model-registry","role":"test","imports":["spec:node:assert/strict","spec:node:fs","spec:node:path","spec:node:test","spec:node:url"]}
+{"path":"packages/ai/model-registry/tests/prompt-cache-effort-updates.test.mjs","unit":"packages/ai/model-registry","role":"test","imports":["spec:node:assert/strict","spec:node:fs","spec:node:path","spec:node:test","spec:node:url"]}
 {"path":"packages/ai/model-registry/tests/prompt-cache-zero-retention.test.mjs","unit":"packages/ai/model-registry","role":"test","imports":["spec:node:assert/strict","spec:node:fs","spec:node:path","spec:node:test","spec:node:url"]}
 {"path":"packages/ai/model-registry/tests/provider-offerings.test.mjs","unit":"packages/ai/model-registry","role":"test","imports":["packages/ai/model-registry/scripts/compile.mjs","spec:node:assert/strict","spec:node:fs","spec:node:path","spec:node:test","spec:node:url"]}
 {"path":"packages/ai/model-registry/tests/registry-contract.test.mjs","unit":"packages/ai/model-registry","role":"test","exports":["HarnessId","ModelKey","ProviderId"],"imports":["spec:node:assert/strict","spec:node:fs","spec:node:path","spec:node:test","spec:node:url"]}
@@ -395,7 +396,7 @@
 {"path":"packages/ai/routing/src/__tests__/everyday-routing.test.ts","unit":"packages/ai/routing","role":"test","imports":["packages/ai/model-registry","packages/ai/routing/src/auto.ts","packages/ai/routing/src/types.ts","packages/contracts/types","spec:vitest"],"lanes":["provider-routing"]}
 {"path":"packages/ai/routing/src/__tests__/fallback-plan.test.ts","unit":"packages/ai/routing","role":"test","imports":["packages/ai/model-registry","packages/ai/routing/src/auto.ts","packages/ai/routing/src/runtime-state.ts","spec:vitest"],"lanes":["provider-routing"]}
 {"path":"packages/ai/routing/src/__tests__/fixtures/auto-route-canary.json","unit":"packages/ai/routing","role":"test","lanes":["provider-routing"],"unparsed":"notCode"}
-{"path":"packages/ai/routing/src/__tests__/fixtures/auto-route-conformance.json","unit":"packages/ai/routing","role":"test","lanes":["provider-routing"],"unparsed":"oversize"}
+{"path":"packages/ai/routing/src/__tests__/fixtures/auto-route-conformance.json","unit":"packages/ai/routing","role":"test","lanes":["provider-routing"],"unparsed":"notCode"}
 {"path":"packages/ai/routing/src/__tests__/fixtures/auto-route-no-training.json","unit":"packages/ai/routing","role":"test","lanes":["provider-routing"],"unparsed":"notCode"}
 {"path":"packages/ai/routing/src/__tests__/fixtures/auto-route-observed-health.json","unit":"packages/ai/routing","role":"test","lanes":["provider-routing"],"unparsed":"notCode"}
 {"path":"packages/ai/routing/src/__tests__/fixtures/auto-route-policy.json","unit":"packages/ai/routing","role":"test","lanes":["provider-routing"],"unparsed":"notCode"}
