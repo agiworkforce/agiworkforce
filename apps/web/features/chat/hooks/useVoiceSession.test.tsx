@@ -19,6 +19,7 @@ const live = vi.hoisted(() => ({
   updateSettings: vi.fn(async () => undefined),
   cancelBackendWork: vi.fn(),
   resumePlayback: vi.fn(async () => true),
+  speakTypedReply: vi.fn(() => true),
   backendUsage: null as null | Record<string, number>,
 }));
 
@@ -78,6 +79,7 @@ function fakeSession() {
     updateSettings: live.updateSettings,
     cancelBackendWork: live.cancelBackendWork,
     resumePlayback: live.resumePlayback,
+    speakTypedReply: live.speakTypedReply,
     get backendUsage() {
       return live.backendUsage;
     },
@@ -561,6 +563,56 @@ describe('useVoiceSession', () => {
     });
     await waitFor(() => expect(useVoiceSessionStore.getState().playbackBlocked).toBe(false));
     expect(live.resumePlayback).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a typed turn as a chat turn and speaks its written answer once it is complete', async () => {
+    const onSend = vi.fn().mockReturnValue(true);
+    type Props = { reply: { id: string; text: string; streaming: boolean } | null; busy: boolean };
+    const view = renderHook(
+      ({ reply, busy }: Props) =>
+        useVoiceSession({
+          managed: true,
+          turnActive: busy,
+          latestReply: reply,
+          conversationId: 'conv-1',
+          onSend,
+          onEnsureConversation: vi.fn(async () => 'conv-1'),
+          onTranscript: vi.fn(),
+        }),
+      {
+        initialProps: {
+          reply: { id: 'a0', text: 'Earlier answer.', streaming: false },
+          busy: false,
+        },
+      },
+    );
+    await enterAndStart(view.result);
+    live.speakTypedReply.mockClear();
+
+    act(() => view.result.current.submitTyped('  Paris weather?  '));
+    expect(onSend).toHaveBeenCalledWith('Paris weather?');
+    expect(live.speakTypedReply).not.toHaveBeenCalled();
+
+    view.rerender({ reply: { id: 'a1', text: 'Cloudy', streaming: true }, busy: true });
+    expect(live.speakTypedReply).not.toHaveBeenCalled();
+    view.rerender({ reply: { id: 'a1', text: 'Cloudy, 14°C.', streaming: false }, busy: false });
+    expect(live.speakTypedReply).toHaveBeenCalledTimes(1);
+    expect(live.speakTypedReply).toHaveBeenCalledWith('Paris weather?', 'Cloudy, 14°C.');
+
+    view.rerender({ reply: { id: 'a1', text: 'Cloudy, 14°C.', streaming: false }, busy: false });
+    expect(live.speakTypedReply).toHaveBeenCalledTimes(1);
+  });
+
+  it('records that a refused microphone leaves the call without one', async () => {
+    live.start.mockRejectedValueOnce(
+      new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneDenied, 'microphone_denied'),
+    );
+    const { result } = mount();
+    await act(async () => {
+      result.current.enter();
+    });
+    await waitFor(() => expect(result.current.state.status).toBe(VOICE_SESSION_STATUS.error));
+    expect(result.current.state.microphone).toBe('unavailable');
   });
 
   it('shows the permission failure and reconnects on retry', async () => {

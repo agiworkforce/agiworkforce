@@ -278,6 +278,8 @@ import {
 } from '@shared/components/layout/account-identity';
 import { GlobalSearchDialog } from '../components/dialogs/GlobalSearchDialog';
 import { ComposerFeedbackDialog } from '../components/Composer/ComposerFeedbackDialog';
+import { ComposerFooter } from '../components/Composer/ComposerFooter';
+import { liveVoiceTurnMetadata } from '../lib/live-voice-turn-record';
 import { KeyboardShortcutsDialog } from '../components/dialogs/KeyboardShortcutsDialog';
 import { EnhancedExportDialog } from '../components/dialogs/EnhancedExportDialog';
 import { printConversation } from '../lib/print-conversation';
@@ -5210,7 +5212,12 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   );
 
   useEffect(() => {
-    if (!displayedConversationId || displayedMessages.length !== 2) return;
+    if (!displayedConversationId) return;
+    // The first exchange: the first user message and one reply after it. A
+    // voice call may open with the assistant's greeting, so the user's first
+    // message is not always the first row.
+    const firstUserIndex = displayedMessages.findIndex((message) => message.role === 'user');
+    if (firstUserIndex < 0 || displayedMessages.length !== firstUserIndex + 2) return;
     const conversationId = displayedConversationId;
     if (autoTitledConversationsRef.current.has(conversationId)) return;
     const convo = conversations.find((c) => c.id === conversationId);
@@ -5218,8 +5225,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     if (!convo || (!AUTO_TITLE_PLACEHOLDERS.has(convo.title) && convo.title !== provisionalTitle)) {
       return;
     }
-    const firstUser = displayedMessages[0];
-    if (!firstUser || firstUser.role !== 'user') return;
+    const firstUser = displayedMessages[firstUserIndex];
+    if (!firstUser) return;
     const placeholderTitle = convo.title === provisionalTitle ? NEW_CHAT_TITLE : convo.title;
     const titleStaysOnDevice =
       Boolean(convo.isTemporary) ||
@@ -7037,10 +7044,27 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const handleVoiceTranscript = useCallback(
     (conversationId: string, turn: VoiceTranscriptTurn, authority: RequestAuthority) => {
       if (!authority.isCurrent()) return;
+      // A caption is speech the transcript does not keep: an acknowledgement
+      // while the backend works, or the spoken form of a typed turn's answer.
+      // Words that streamed in before the turn was known to be one leave again.
+      if (turn.kind === 'caption') {
+        if (voiceTranscriptIdsRef.current.delete(turn.turnId)) {
+          deleteMessage(turn.turnId, conversationId);
+        }
+        return;
+      }
+      const written = turn.final && turn.work?.answer ? turn.work.answer : turn.text;
+      const metadata =
+        turn.final && turn.work ? liveVoiceTurnMetadata(turn.work, turn.text) : undefined;
+      const hasMetadata = metadata !== undefined && Object.keys(metadata).length > 0;
       if (voiceTranscriptIdsRef.current.has(turn.turnId)) {
         updateMessage(
           turn.turnId,
-          { content: turn.text, isStreaming: !turn.final },
+          {
+            content: written,
+            isStreaming: !turn.final,
+            ...(hasMetadata ? { metadata } : {}),
+          },
           conversationId,
         );
       } else {
@@ -7049,9 +7073,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           {
             id: turn.turnId,
             role: turn.role,
-            content: turn.text,
+            content: written,
             createdAt: new Date().toISOString(),
             isStreaming: !turn.final,
+            ...(hasMetadata ? { metadata } : {}),
           },
           conversationId,
         );
@@ -7064,7 +7089,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           body: JSON.stringify({
             id: turn.turnId,
             role: turn.role,
-            content: turn.text,
+            content: written,
+            ...(hasMetadata ? { metadata } : {}),
             skipLlm: true,
           }),
         })
@@ -7079,7 +7105,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           });
         });
     },
-    [addMessage, updateMessage],
+    [addMessage, deleteMessage, updateMessage],
   );
 
   const voiceActivity = useMemo(() => {
@@ -7136,9 +7162,39 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       ? { choice: routingProfile, onChange: setRoutingProfile }
       : undefined;
 
+  // The reply a typed voice turn waits for: the newest chat answer, never a
+  // transcript turn the call itself wrote, and never a failed turn.
+  const latestChatReply = displayedMessages.findLast(
+    (message) =>
+      message.role === 'assistant' &&
+      Boolean(message.id) &&
+      !voiceTranscriptIdsRef.current.has(message.id),
+  );
+  const voiceLatestReply =
+    latestChatReply?.id && !latestChatReply.metadata?.errorCode
+      ? {
+          id: latestChatReply.id,
+          text: typeof latestChatReply.content === 'string' ? latestChatReply.content : '',
+          streaming: Boolean(latestChatReply.isStreaming),
+        }
+      : null;
   const voiceSurfaceProps = {
     managed: voiceManaged,
     turnActive: isLoading || isStreaming,
+    latestReply: voiceLatestReply,
+    modelSelector: (
+      <ComposerFooter
+        conversationId={displayedConversationId}
+        inline
+        className="min-w-0 shrink"
+        showModelSelector
+        showStyleSelector={false}
+        lockModelSelector={false}
+        onUpgradeRequest={handleOpenUpgradeDialog}
+        onModelChange={handleConversationModelChange}
+        fastModeDisabledByWorkspace={fastModeDisabledByWorkspace}
+      />
+    ),
     conversationId: displayedConversationId ?? null,
     onSend: handleVoiceSend,
     onStartWorkTask: handleVoiceStartWorkTask,
@@ -7765,7 +7821,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               in the title menu; they keep their own state and labels, so
               nothing is lost but the width.
             */}
-              <div className="flex shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:hidden">
+              {/* Voice keeps its own approvals and sources inline, so the panel
+                  toggles mean nothing there; only Share stays, as in ChatGPT. */}
+              <div
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:hidden',
+                  voiceModeActive && 'hidden',
+                )}
+              >
                 {hasMessages && (
                   <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
                 )}
@@ -7806,7 +7869,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               </div>
 
               <div className="hidden shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:flex">
-                {hasMessages && (
+                {hasMessages && !voiceModeActive && (
                   <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
                 )}
                 {hasMessages && !temporaryChatActive && (
@@ -7821,7 +7884,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     <span className="hidden text-xs @min-[52rem]:inline">{t('common:share')}</span>
                   </Button>
                 )}
-                {hasMessages && showWorkSession && (
+                {!voiceModeActive && hasMessages && showWorkSession && (
                   <WorkSessionToggleButton
                     messages={displayedMessages}
                     open={workSessionPanelOpen}
@@ -7829,19 +7892,23 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     agiWork={isAgiWorkConversation}
                   />
                 )}
-                <ResearchToggleButton onToggle={() => toggleSecondaryPanel('research')} />
-                {conversationProject ? (
+                {!voiceModeActive && (
+                  <ResearchToggleButton onToggle={() => toggleSecondaryPanel('research')} />
+                )}
+                {!voiceModeActive && conversationProject ? (
                   <ProjectSourcesToggleButton
                     open={projectSourcesOpen}
                     onToggle={() => toggleSecondaryPanel('sources')}
                   />
                 ) : null}
-                <OutputsPopoverButton
-                  messages={displayedMessages}
-                  fallback={
-                    <ArtifactsToggleButton onToggle={() => toggleSecondaryPanel('artifacts')} />
-                  }
-                />
+                {!voiceModeActive && (
+                  <OutputsPopoverButton
+                    messages={displayedMessages}
+                    fallback={
+                      <ArtifactsToggleButton onToggle={() => toggleSecondaryPanel('artifacts')} />
+                    }
+                  />
+                )}
                 {isWebsiteFreeTrial && (
                   <button
                     type="button"
@@ -7945,7 +8012,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               className={cn(
                 'flex min-h-0 flex-1 flex-col',
                 isEmptyChat &&
-                  'items-center justify-center-safe gap-6 overflow-y-auto overscroll-contain [scrollbar-width:thin]',
+                  'items-center gap-6 overflow-y-auto overscroll-contain [scrollbar-width:thin]',
+                // Voice keeps ChatGPT's order: captions, the orb, then the
+                // composer on the bottom edge, never a block floating mid-screen.
+                isEmptyChat && (voiceModeActive ? 'justify-end pb-4' : 'justify-center-safe'),
                 isEmptyChat &&
                   !voiceModeActive &&
                   'max-md:pb-[env(safe-area-inset-bottom,0px)] max-md:[&>*]:mt-auto',
@@ -8053,7 +8123,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     {isEmptyChat && isNarrowViewport && (
                       <div className="mb-3 empty:hidden">{emptyStateExtras}</div>
                     )}
-                    {voiceModeActive ? renderUsageBanner(false) : null}
                     {unavailableModelNotice}
                     <AgiWorkAutonomyNotice
                       active={composerToggles?.workMode === AGI_WORK_MODE || isAgiWorkConversation}
