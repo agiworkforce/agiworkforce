@@ -9,6 +9,8 @@ export const SESSION_RECOVERY_STORAGE_KEY = 'agi.session-recovery-attempt';
 export const SESSION_RECOVERY_WINDOW_MS = 30_000;
 export const SESSION_RECOVERY_BUDGET_WINDOW_MS = 10 * 60_000;
 export const SESSION_RECOVERY_BUDGET = 2;
+export const CLERK_LOAD_TIMEOUT_MS = 10_000;
+const CLERK_POLL_MS = 100;
 
 interface RecoveryAttempt {
   path: string;
@@ -53,15 +55,53 @@ function claimRecoveryAttempt(path: string, now: number, skipWindow: boolean): C
 }
 
 interface ClerkSessionHandle {
+  loaded?: boolean;
   session?: { getToken: (options?: { skipCache?: boolean }) => Promise<string | null> } | null;
 }
 
 type SessionStatus = 'valid' | 'gone' | 'unknown';
 
+function currentClerk(): ClerkSessionHandle | undefined {
+  return (window as unknown as { Clerk?: ClerkSessionHandle }).Clerk;
+}
+
+// The identity client loads in a tab that has the user's attention first: a tab opened in the
+// background or an unfocused window leaves it unloaded, which says nothing about the session.
+// Time spent there does not count against the wait.
+function documentHasAttention(): boolean {
+  return document.visibilityState !== 'hidden' && document.hasFocus();
+}
+
+function waitUntil(
+  ready: () => boolean,
+  isCancelled: () => boolean,
+  needsAttention: boolean,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    let attentive = 0;
+    const tick = (): void => {
+      if (ready()) return resolve(true);
+      if (isCancelled()) return resolve(false);
+      if (!needsAttention || documentHasAttention()) attentive += CLERK_POLL_MS;
+      if (attentive >= CLERK_LOAD_TIMEOUT_MS) return resolve(false);
+      setTimeout(tick, CLERK_POLL_MS);
+    };
+    tick();
+  });
+}
+
+const clerkIsLoaded = (): boolean => {
+  const clerk = currentClerk();
+  return clerk !== undefined && clerk.loaded !== false;
+};
+
 // 'valid' needs the identity client loaded, a signed-in session and a refresh
 // that returned a token; no client, or a refresh that threw, proves nothing.
-async function readSessionStatus(): Promise<SessionStatus> {
-  const clerk = (window as unknown as { Clerk?: ClerkSessionHandle }).Clerk;
+// A client that has not finished loading has no session yet, so 'gone' waits for it.
+async function readSessionStatus(isCancelled: () => boolean): Promise<SessionStatus> {
+  if (currentClerk() === undefined) return 'unknown';
+  if (!(await waitUntil(clerkIsLoaded, isCancelled, true))) return 'unknown';
+  const clerk = currentClerk();
   if (!clerk) return 'unknown';
   try {
     if (!clerk.session) return 'gone';
@@ -90,9 +130,10 @@ export function SessionRecovery({ returnPath }: { returnPath: string | null }) {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const attempt = async (): Promise<void> => {
+    const isCancelled = (): boolean => cancelled;
+    const attempt = async (waitedForClient = false): Promise<void> => {
       if (cancelled) return;
-      const status = await readSessionStatus();
+      const status = await readSessionStatus(isCancelled);
       if (status === 'gone') {
         if (!cancelled) setExpired(true);
         return;
@@ -101,8 +142,15 @@ export function SessionRecovery({ returnPath }: { returnPath: string | null }) {
       if (cancelled) return;
       const claim = claimRecoveryAttempt(returnPath, Date.now(), status === 'valid');
       if (claim.kind === 'claimed') window.location.replace(returnPath);
-      else if (claim.kind === 'wait') timer = setTimeout(() => void attempt(), claim.ms);
-      else setExpired(true);
+      else if (claim.kind === 'wait') {
+        // A fresh tab reaches this page before the identity client exists, so the window is
+        // only sat out once the client has had the chance to say the session is valid or gone.
+        if (status === 'unknown' && currentClerk() === undefined && !waitedForClient) {
+          await waitUntil(() => currentClerk() !== undefined, isCancelled, false);
+          return attempt(true);
+        }
+        timer = setTimeout(() => void attempt(), claim.ms);
+      } else setExpired(true);
     };
     void attempt();
 
