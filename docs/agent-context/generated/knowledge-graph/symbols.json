@@ -27772,6 +27772,9 @@
     "collectResponse": [
       "tools/evals/src/provider.ts"
     ],
+    "CollectResponseOptions": [
+      "tools/evals/src/provider.ts"
+    ],
     "collectRouteLiterals": [
       "scripts/check-surface-invariants.mjs"
     ],

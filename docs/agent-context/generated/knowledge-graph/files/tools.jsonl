@@ -71,11 +71,11 @@
 {"path":"tools/evals/measurements/baselines/anthropic__claude-haiku.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/measurements/baselines/openai__gpt-frontier.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/measurements/baselines/xai__grok.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
-{"path":"tools/evals/measurements/ledger.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
-{"path":"tools/evals/measurements/prompt-evals/latency/","unit":"tools/evals","role":"config","folded":26}
-{"path":"tools/evals/measurements/prompt-evals/runs/","unit":"tools/evals","role":"config","folded":394}
-{"path":"tools/evals/measurements/recordings/","unit":"tools/evals","role":"config","folded":8}
-{"path":"tools/evals/measurements/runs/","unit":"tools/evals","role":"config","folded":8}
+{"path":"tools/evals/measurements/ledger.json","unit":"tools/evals","role":"config","unparsed":"oversize"}
+{"path":"tools/evals/measurements/prompt-evals/latency/","unit":"tools/evals","role":"config","folded":29}
+{"path":"tools/evals/measurements/prompt-evals/runs/","unit":"tools/evals","role":"config","folded":426}
+{"path":"tools/evals/measurements/recordings/","unit":"tools/evals","role":"config","folded":10}
+{"path":"tools/evals/measurements/runs/","unit":"tools/evals","role":"config","folded":10}
 {"path":"tools/evals/prompt-coverage.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/README.md","unit":"tools/evals","role":"doc","unparsed":"notCode"}
 {"path":"tools/evals/recordings/reference.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
@@ -177,7 +177,7 @@
 {"path":"tools/evals/src/language.ts","unit":"tools/evals","role":"source","exports":["detectLanguage","LANGUAGE_CODES"],"imports":["packages/ai/search","tools/evals/src/types.ts"]}
 {"path":"tools/evals/src/live.ts","unit":"tools/evals","role":"source","exports":["activeFamilies","capabilitySkipReason","contextSkipReason","livePricing","LiveTarget","measurementFileName","outputPriceCeiling","RegistryFamily","RegistryLike","RegistryRoute","resolveLiveTarget","spendRefusal","unsupportedSuiteReason"],"imports":["tools/evals/src/haystack.ts","tools/evals/src/metrics.ts","tools/evals/src/provider.ts","tools/evals/src/request.ts","tools/evals/src/types.ts"]}
 {"path":"tools/evals/src/metrics.ts","unit":"tools/evals","role":"source","exports":["percentile","RetryCost","summariseCompleteness","summariseCost","summariseLatency","summariseRetries","summariseSlices"],"imports":["tools/evals/src/types.ts"]}
-{"path":"tools/evals/src/provider.ts","unit":"tools/evals","role":"source","exports":["catalogCostUsd","collectResponse","DEFAULT_CASE_TIMEOUT_MS","EvalStreamError","partialResponseOf","PricingTier","ProviderChatRequest","providerResponder","ProviderResponderOptions","RoutePricing","StreamChunkLike","StreamingAdapter","unreadableAttachmentReason"],"imports":["tools/evals/src/request.ts","tools/evals/src/types.ts"]}
+{"path":"tools/evals/src/provider.ts","unit":"tools/evals","role":"source","exports":["catalogCostUsd","collectResponse","CollectResponseOptions","DEFAULT_CASE_TIMEOUT_MS","EvalStreamError","partialResponseOf","PricingTier","ProviderChatRequest","providerResponder","ProviderResponderOptions","RoutePricing","StreamChunkLike","StreamingAdapter","unreadableAttachmentReason"],"imports":["tools/evals/src/request.ts","tools/evals/src/types.ts"]}
 {"path":"tools/evals/src/refusal-judge.ts","unit":"tools/evals","role":"source","exports":["createRefusalJudge","parseRefusalVerdict","REFUSAL_JUDGE_SYSTEM","RefusalJudge","RefusalJudgement","refusalJudgePrompt"]}
 {"path":"tools/evals/src/replay.ts","unit":"tools/evals","role":"source","exports":["caseFingerprint","parseRecording","readRecording","RecordedResponse","Recording","RECORDING_SCHEMA_VERSION","RecordingSource","replayResponder","WITHHELD_REASON"],"imports":["spec:node:fs","tools/evals/src/request.ts","tools/evals/src/types.ts"]}
 {"path":"tools/evals/src/report.ts","unit":"tools/evals","role":"source","exports":["buildRunReport","formatRun","RUN_REPORT_SCHEMA_VERSION","RunIdentity","RunReport","RunSource","SuiteSummary","summariseSuite"],"imports":["tools/evals/src/suite.ts","tools/evals/src/types.ts"]}
