@@ -138,14 +138,16 @@ const EXPLICIT_REMEMBER_PATTERNS: readonly RegExp[] = [
 
 // How long to keep it is part of the command, not the fact: "Remember this for
 // future chats: I drink oolong" stores "I drink oolong".
-const MEMORY_SCOPE_PHRASE =
-  '(?:(?:for|in|across|during)\\s+(?:all\\s+|any\\s+|my\\s+|our\\s+)?(?:future|later|next|other|new|every|upcoming)\\s+(?:chats?|conversations?|sessions?|threads?|time)|for\\s+(?:later|next\\s+time|the\\s+future|good)|from\\s+now\\s+on|going\\s+forward|permanently|forever|long[- ]term)(?![\\p{L}\\p{N}])';
+const CHAT_SCOPE_PHRASE =
+  '(?:(?:for|in|across|during)\\s+(?:all\\s+|any\\s+|my\\s+|our\\s+)?(?:future|later|next|other|new|every|upcoming)\\s+(?:chats?|conversations?|sessions?|threads?))(?![\\p{L}\\p{N}])';
+const MEMORY_SCOPE_PHRASE = `(?:${CHAT_SCOPE_PHRASE}|(?:(?:for|in)\\s+(?:the\\s+)?(?:future|later|next\\s+time|good)|from\\s+now\\s+on|going\\s+forward|permanently|forever|long[- ]term)(?![\\p{L}\\p{N}]))`;
 const FRAMING_PUNCTUATION = '[:,;.\\-]';
 const LEADING_REMEMBER_FRAMING = new RegExp(
   `^(?:(?:this|that|it)\\s*(?:${MEMORY_SCOPE_PHRASE})?\\s*${FRAMING_PUNCTUATION}+|(?:this|that|it)\\s+${MEMORY_SCOPE_PHRASE}|${MEMORY_SCOPE_PHRASE}|${FRAMING_PUNCTUATION}+)\\s*${FRAMING_PUNCTUATION}*\\s*(?:that\\s+)?`,
   'iu',
 );
-const TRAILING_REMEMBER_SCOPE = new RegExp(`[\\s,;]*\\b${MEMORY_SCOPE_PHRASE}$`, 'iu');
+// Only a chat scope is stripped from the end: "I prefer investing long-term" keeps its last word.
+const TRAILING_REMEMBER_SCOPE = new RegExp(`[\\s,;]*\\b${CHAT_SCOPE_PHRASE}$`, 'iu');
 
 function rememberedFact(subject: string): string {
   const unframed = cleanMemoryClause(subject.replace(LEADING_REMEMBER_FRAMING, ''));

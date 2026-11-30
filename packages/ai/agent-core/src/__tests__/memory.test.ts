@@ -110,6 +110,8 @@ describe('parseExplicitMemoryCommand', () => {
       ["Remember it's my partner's birthday on 3 May", "it's my partner's birthday on 3 May"],
       ['Remember this is my work laptop', 'this is my work laptop'],
       ['Remember forevermore is my favourite word', 'forevermore is my favourite word'],
+      ['Remember I prefer investing long-term', 'I prefer investing long-term'],
+      ['Remember going forward: answers in metric', 'answers in metric'],
     ] as const) {
       expect(parseExplicitMemoryCommand(utterance)).toMatchObject({ kind: 'remember', subject });
     }
