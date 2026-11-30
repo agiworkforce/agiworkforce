@@ -90,4 +90,52 @@ describe.skipIf(!connectionString)('a replaced durable workflow is told to stop 
       expect(row?.workflow_run_id).toBeNull();
     });
   });
+
+  it('stops billing a provider attempt once it is marked absorbed (item 7)', async () => {
+    const { getCloudAgentExecutionUsage, markCloudAgentProviderOperationAbsorbed } =
+      await import('@/lib/services/cloud-agent-execution-service');
+    await withRun(async (tx, runId) => {
+      for (const [key, status, tokens] of [
+        ['provider:1', 'failed', 5_000],
+        ['provider:1:1', 'completed', 1_200],
+      ] as const) {
+        await tx.execute(
+          `insert into public.cloud_agent_execution_operations
+             (run_id, user_id, operation_key, operation_kind, input_hash, retry_safety, status,
+              usage, result, completed_at)
+           values ($1, $2, $3, 'provider', $4, 'unsafe', $5, $6::jsonb,
+                   case when $5 = 'completed' then '{}'::jsonb end,
+                   case when $5 = 'completed' then now() end)`,
+          [
+            runId,
+            USER,
+            key,
+            'e'.repeat(64),
+            status,
+            JSON.stringify({
+              billingIdempotencyKey: 'turn-absorbed-key',
+              providerCalls: 1,
+              inputTokens: tokens,
+              outputTokens: 10,
+            }),
+          ],
+        );
+      }
+      const billed = () =>
+        getCloudAgentExecutionUsage(tx, {
+          userId: USER,
+          runId,
+          billingIdempotencyKey: 'turn-absorbed-key',
+        });
+      expect((await billed()).inputTokens).toBe(6_200);
+
+      await markCloudAgentProviderOperationAbsorbed(tx, {
+        userId: USER,
+        runId,
+        operationKey: 'provider:1',
+      });
+
+      expect(await billed()).toMatchObject({ providerCalls: 1, inputTokens: 1_200 });
+    });
+  });
 });

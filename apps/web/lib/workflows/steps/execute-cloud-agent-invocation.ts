@@ -70,6 +70,7 @@ import {
   takeCloudAgentRunSteers,
 } from '@/lib/services/cloud-agent-run-service';
 import { createCloudAgentEventJournal } from '@/lib/services/cloud-agent-event-journal';
+import { markCloudAgentProviderOperationAbsorbed } from '@/lib/services/cloud-agent-execution-service';
 import { recordCloudAgentRunAlive } from '@/lib/services/cloud-agent-run-liveness';
 import {
   CLOUD_AGENT_RESEARCH_HANDOFF_AFTER_MS,
@@ -763,6 +764,12 @@ async function runCloudAgentWorkflowInvocation(
       },
       shouldPropagateExecutionError: (error) =>
         error instanceof FatalError || error instanceof RetryableError,
+      onProviderAttemptAbsorbed: (operationKey) =>
+        markCloudAgentProviderOperationAbsorbed(db, {
+          userId: input.userId,
+          runId: input.runId,
+          operationKey,
+        }),
       providerExecutor: ({ operationKey, step, request, execute, failureUsage }) =>
         executeCloudAgentOperation<ToolLoopProviderStepResult>(db, {
           userId: input.userId,
