@@ -22,6 +22,7 @@ import {
 } from '@features/chat/hooks/use-voice-session';
 import { LIVE_VOICES } from '@features/chat/lib/live-voices';
 import { useVoiceSessionStore } from '@features/chat/stores/voice-session-store';
+import { useModelStore } from '@shared/stores/model-store';
 import { formatVoiceCallTime, VOICE_SESSION_STATUS } from '@agiworkforce/unified-chat';
 import { liveVoiceOutputRef } from '@features/chat/hooks/use-voice-session';
 import { useDesktopHost } from '@/features/desktop-host/lib/host';
@@ -37,6 +38,7 @@ import { voiceStatusAnnouncement } from './voice-announcements';
 import { appendVoiceCaption, type VoiceCaptionLine } from './voice-captions';
 import { VoiceOrb } from './VoiceOrb';
 import { VoiceSettingsModal, type VoiceChatIntelligence } from './VoiceSettingsModal';
+import { voiceBackendNote } from './voice-backend-note';
 
 const LABEL = {
   sending: 'Sending',
@@ -204,6 +206,9 @@ export function VoiceModeSurface({
   const toggleFocusMode = useVoiceSessionStore((store) => store.toggleFocusMode);
   const dockOpen = useVoiceSessionStore((store) => store.dockOpen);
   const setDockOpen = useVoiceSessionStore((store) => store.setDockOpen);
+  const backendModel = useVoiceSessionStore((store) => store.backendModel);
+  const pickedModelId = useModelStore((store) => store.selectedModelId);
+  const backendNote = voiceBackendNote(pickedModelId, backendModel);
   const settingsOpen = useVoiceSessionStore((store) => store.settingsOpen);
   const setSettingsOpen = useVoiceSessionStore((store) => store.setSettingsOpen);
   const language = useVoiceSessionStore((store) => store.language);
@@ -618,6 +623,15 @@ export function VoiceModeSurface({
             </div>
           ) : null}
         </div>
+      ) : null}
+
+      {backendNote ? (
+        <p
+          data-testid="voice-backend-note"
+          className="mx-auto w-full max-w-3xl truncate px-3 text-center text-xs text-[var(--chat-text-muted)]"
+        >
+          {backendNote}
+        </p>
       ) : null}
 
       <VoiceComposer
