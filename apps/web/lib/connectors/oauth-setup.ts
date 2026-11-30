@@ -40,7 +40,7 @@ const GITHUB_CONNECTOR_ID = 'github';
 const OAUTH2_SCHEME = 'oauth2';
 
 function notSetUpMessage(displayName: string): string {
-  return `Connecting ${displayName} isn't available here yet.`;
+  return `Connecting ${displayName} needs setup by the operator of this deployment.`;
 }
 
 function requirement(
