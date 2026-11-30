@@ -2,6 +2,8 @@
 // or two workspaces served through one upstream account share a cache namespace.
 // No Node builtins: the types barrel is imported by browser code; adapters hash the material.
 
+import { modelRegistry } from '@agiworkforce/model-registry';
+
 import type { ChatRequest, EphemeralCacheControl, ToolDef } from './provider-adapter';
 
 /**
@@ -187,6 +189,44 @@ export function buildPromptCachePlan(
       segment('sp', stablePrefix),
     ].join('|'),
   };
+}
+
+/**
+ * Route cache classes whose cache is written only where the request marks it:
+ * the provider's own explicit cache, or a gateway's cache in front of one. A
+ * route of either class that sends no marker caches nothing, while routing and
+ * cost ranking count on its cache.
+ */
+const MARKED_CACHE_CLASSES: ReadonlySet<string> = new Set([
+  'provider_explicit_prompt_cache',
+  'gateway_prompt_cache',
+]);
+
+export interface RouteCacheRecord {
+  provider: string;
+  providerModelId: string;
+  cacheClass: string;
+}
+
+/** Every registry route of a provider with the upstream id it sends and its cache class. */
+export function listRouteCacheClasses(provider: string): RouteCacheRecord[] {
+  return Object.values(
+    modelRegistry.routes as unknown as Readonly<Record<string, RouteCacheRecord>>,
+  )
+    .filter((route) => route.provider === provider)
+    .map(({ providerModelId, cacheClass }) => ({ provider, providerModelId, cacheClass }));
+}
+
+/**
+ * Whether the registry route that sends `upstreamModelId` through `provider`
+ * caches only behind request markers. A gateway adapter sees the upstream id,
+ * not the route, so the route is found by both.
+ */
+export function routeCachesOnlyWhenMarked(provider: string, upstreamModelId: string): boolean {
+  return listRouteCacheClasses(provider).some(
+    (route) =>
+      route.providerModelId === upstreamModelId && MARKED_CACHE_CLASSES.has(route.cacheClass),
+  );
 }
 
 export { PROMPT_CACHE_MAX_BREAKPOINTS, PROMPT_CACHE_PLAN_VERSION };

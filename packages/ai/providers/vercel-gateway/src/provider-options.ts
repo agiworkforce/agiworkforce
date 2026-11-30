@@ -1,4 +1,8 @@
-import type { ChatRequest } from '@agiworkforce/types';
+import {
+  buildPromptCachePlan,
+  routeCachesOnlyWhenMarked,
+  type ChatRequest,
+} from '@agiworkforce/types';
 import type { OpenAIChatCompletionCreateParams } from '@agiworkforce/providers-openai';
 
 export type VercelGatewaySortMetric = 'cost' | 'ttft' | 'tps';
@@ -35,6 +39,22 @@ interface VercelGatewayGatewayField {
 }
 
 const VERCEL_GATEWAY_REQUEST_METADATA_KEY = 'vercelGatewayProviderOptions';
+const VERCEL_GATEWAY_ROUTE_PROVIDER = 'vercel_gateway';
+
+/**
+ * The gateway passes a request unmarked, so an upstream whose cache is written
+ * only behind markers (Claude, and others the registry classes that way) caches
+ * nothing unless the request asks for `caching: 'auto'`. Its markers go on the
+ * last message and on the one before the last user message: the first is this
+ * turn's message with its turn context and is never read back, the second is
+ * the history every later turn reads. A turn the cache plan refuses, or a
+ * request nothing repeats, asks for none.
+ */
+export function vercelGatewayCachingFor(req: ChatRequest): VercelGatewayCachingMode | undefined {
+  if (!routeCachesOnlyWhenMarked(VERCEL_GATEWAY_ROUTE_PROVIDER, req.model)) return undefined;
+  if (req.promptCache?.reuse === 'single_use') return undefined;
+  return buildPromptCachePlan(req).cacheable ? 'auto' : undefined;
+}
 
 function isSortMetric(value: unknown): value is VercelGatewaySortMetric {
   return value === 'cost' || value === 'ttft' || value === 'tps';
