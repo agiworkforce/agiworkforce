@@ -726,10 +726,8 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Retention:</strong> kept until you delete them or delete your account, unless your
         organisation has switched on a retention window, in which case that window also applies. A
-        deleted conversation can be restored for 30 days, and after that it cannot be restored.
-        Permanent deletion, with its messages and search index, is done by a daily job. That job
-        runs only once we switch it on, and until it runs the conversation stays in our database,
-        out of your reach.
+        deleted conversation can be restored for 30 days, then a daily job permanently deletes it
+        with its messages and search index.
         <br />
         <strong>Enforced by:</strong> nothing expires a personal conversation automatically. A
         conversation that belongs to an organisation workspace is different:{' '}
