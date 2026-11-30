@@ -16,34 +16,32 @@ function viewOf(holder: 'agent' | 'person', password: string): ComputerView {
   };
 }
 
-function setup() {
+function setup(continuation: ComputerView['continuation'] = 'started') {
   const api: AgentComputerApi = {
     open: vi.fn(async () => viewOf('agent', 'ViewOne23')),
     take: vi.fn(async () => viewOf('person', 'FullOne23')),
-    giveBack: vi.fn(async () => viewOf('agent', 'ViewTwo23')),
+    giveBack: vi.fn(async () => ({ ...viewOf('agent', 'ViewTwo23'), continuation })),
     wake: vi.fn(async () => undefined),
   };
   const connect: ConnectRfb = vi.fn(async (_target, options) => {
     queueMicrotask(options.onConnect);
     return { disconnect: vi.fn(), focus: vi.fn() };
   });
-  const continueRun = vi.fn(async () => 'steered' as const);
   const view = (
     <AgentComputerView
       agentId="0190a000-0000-7000-8000-0000000000a1"
       agentName="Home agent"
       api={() => api}
       connect={connect}
-      continueRun={continueRun}
     />
   );
-  return { api, connect, continueRun, view };
+  return { api, connect, view };
 }
 
 describe('AgentComputerView', () => {
-  it('watches view-only, then takes over and returns control, which resumes the run', async () => {
+  it('watches view-only, then takes over and returns control, and shows that the run resumed', async () => {
     const user = userEvent.setup();
-    const { api, continueRun, view } = setup();
+    const { api, view } = setup();
     render(view);
 
     const take = await screen.findByRole('button', { name: 'Take over' });
@@ -58,12 +56,11 @@ describe('AgentComputerView', () => {
     await user.click(giveBack);
     await screen.findByText('Home agent is carrying on.');
     expect(api.giveBack).toHaveBeenCalledTimes(1);
-    expect(continueRun).toHaveBeenCalledTimes(1);
   });
 
-  it('gives control back and resumes the run when the view is closed while the person holds it', async () => {
+  it('gives control back, which resumes the run on the server, when the view is closed while the person holds it', async () => {
     const user = userEvent.setup();
-    const { api, continueRun, view } = setup();
+    const { api, view } = setup();
     const { unmount } = render(view);
     const take = await screen.findByRole('button', { name: 'Take over' });
     await waitFor(() => expect(take).toBeEnabled());
@@ -73,8 +70,7 @@ describe('AgentComputerView', () => {
     await act(async () => {
       unmount();
     });
-    await waitFor(() => expect(continueRun).toHaveBeenCalledTimes(1));
-    expect(api.giveBack).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(api.giveBack).toHaveBeenCalledTimes(1));
   });
 
   it('releases control from a page hide, in that tick, with a request that outlives the page', async () => {
@@ -90,11 +86,10 @@ describe('AgentComputerView', () => {
     expect(api.giveBack).toHaveBeenCalledWith({ keepalive: true });
   });
 
-  it('tells the person to write to the thread when no run could take the message', async () => {
+  it('tells the person to write to the thread when the server could not resume the run', async () => {
     const user = userEvent.setup();
-    const { view } = setup();
-    const needs = { ...view.props, continueRun: vi.fn(async () => 'needs-message' as const) };
-    render(<AgentComputerView {...needs} />);
+    const { view } = setup('not-started');
+    render(view);
     const take = await screen.findByRole('button', { name: 'Take over' });
     await waitFor(() => expect(take).toBeEnabled());
     await user.click(take);

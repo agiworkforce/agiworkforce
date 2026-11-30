@@ -1,6 +1,6 @@
 # Cloud computer agent
 
-Status: Phase 0 spike done; server built on `fin/agents-wp9a`, not merged
+Status: Phase 0 spike done; server built on `fin/agents-wp9a`, view and take over built on `fin/agents-wp9b`; the continuation after Return is built and not yet seen working
 Owner: Web platform (agent runtime) with security review
 Last updated: 2026-11-30
 
@@ -192,11 +192,37 @@ To try it locally: set `AGI_E2B_AGENT_HOME_TEMPLATE=agi-agent-home`; name the ac
 flag overrides for `computer.agent_home`; give it a Max or Ultra plan; set an agent's `environment`
 to `computer`; open that agent's thread.
 
+## Built on `fin/agents-wp9b` (AGI Agents WP9b)
+
+- **The view** (`apps/web/features/agent-computer/`): a noVNC client (`@novnc/novnc` 1.7.0, MPL-2.0,
+  unmodified and loaded in the browser only; the license is awaiting the owner's review), the
+  controller (take over, return, close, `wake` every 30 seconds while the person holds control, a
+  release that survives a closing page), the computer page at `/chat/computer/[agentId]` and the
+  content of the AgentPanel's Computer tab (`agentComputerTab`, absent unless the agent's
+  environment is `computer`). View passwords live in the connect call only: never in storage, the
+  address, a log or state, and every open, take and return asks the server for a new one.
+- **The continuation** (`apps/web/lib/agents/agent-continuation.ts`, the control route): taking over
+  records the continuation as owed before the lock moves; the return that follows claims it
+  atomically, so a return and a close that race start one turn, and a return when nothing was taken
+  over starts none. The turn starts in the agent's thread through the durable primitive only, with
+  the person's own gates, and an automatic notice in the model's context that is not saved as a
+  message and not the person's words. It stays owed when no turn could be started; the response
+  names what happened (`none`, `started`, `resuming`, `not-started`) and the page shows it.
+  A return to whoever already holds control leaves the epoch alone.
+- **CSP**: `connect-src` allows the sandbox websocket origin (`wss://*.` plus the E2B domain the
+  server already reads) on the `/chat` shell only, because a policy is fixed at document load and
+  soft navigation keeps it.
+- **Not seen working**: the first version of this section's claim, that Return resumes the run,
+  rested on tests against a mock; the server-side start has been run only against mocks too. A
+  production build with noVNC's top-level await, the sandbox socket in a real browser, and the
+  closed-tab release (whose headers may be up to 30 seconds old against a short-lived token) are
+  unverified until the lead runs them.
+
 ## Not built
 
-1. The computer page and noVNC client (WP9b). While the person holds control the page must keep
-   the home awake (`wake`), or it pauses after five idle minutes; Return does not resume the
-   waiting run by itself, so the page sends the continuation.
+1. Seeing the continuation work in the running app (lead, at integration). Control stuck with the
+   person after a crash or a lost network is not recovered yet: the home pauses after five idle
+   minutes and the agent stays blocked until the person returns control.
 2. Calls to `destroyAgentHome` when an agent is deleted, retired or leaves `computer` (the agent
    service), and from account erasure (which today only drops mappings; the reclaim sweep then
    kills the home within its next run).

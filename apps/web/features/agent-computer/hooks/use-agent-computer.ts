@@ -8,13 +8,11 @@ import {
   type AgentComputerController,
   type AgentComputerState,
   type ConnectRfb,
-  type ContinueOutcome,
 } from '../lib/agent-computer-controller';
 
 export interface UseAgentComputerOptions {
   api: () => AgentComputerApi;
   connect: ConnectRfb;
-  continueRun: () => Promise<ContinueOutcome>;
 }
 
 const NOT_OPEN: AgentComputerState = {
@@ -49,7 +47,6 @@ export function useAgentComputer(
     const next = createAgentComputerController({
       api: latest.current.api(),
       connect: (host, connectOptions) => latest.current.connect(host, connectOptions),
-      continueRun: () => latest.current.continueRun(),
     });
     setController(next);
     void next.open(element);

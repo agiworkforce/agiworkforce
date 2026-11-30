@@ -21,6 +21,10 @@ const mocks = vi.hoisted(() => ({
   wake: vi.fn(),
   touch: vi.fn(),
   restart: vi.fn(),
+  markOwed: vi.fn(),
+  claim: vi.fn(),
+  settle: vi.fn(),
+  startContinuation: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -41,6 +45,12 @@ vi.mock('@/lib/e2b/agent-home', () => ({
 vi.mock('@/lib/e2b/agent-home-control', () => ({
   readAgentHomeControl: mocks.readControl,
   setAgentHomeControl: mocks.setControl,
+  markContinuationOwed: mocks.markOwed,
+  claimOwedContinuation: mocks.claim,
+  settleOwedContinuation: mocks.settle,
+}));
+vi.mock('@/lib/agents/agent-continuation', () => ({
+  startAgentContinuation: mocks.startContinuation,
 }));
 vi.mock('@/lib/e2b/agent-home-view', () => ({ restartAgentHomeStream: mocks.restart }));
 
@@ -59,6 +69,13 @@ describe('/api/custom-agents/[id]/computer/control', () => {
     vi.clearAllMocks();
     mocks.openWrite.mockResolvedValue(opened(scopeWithAgent('computer')));
     mocks.openRead.mockResolvedValue(opened(scopeWithAgent('computer')));
+    mocks.readControl.mockResolvedValue({
+      ok: true,
+      control: { holder: 'agent', epoch: 4, sinceMs: 0 },
+    });
+    mocks.markOwed.mockResolvedValue(true);
+    mocks.claim.mockResolvedValue('not-owed');
+    mocks.startContinuation.mockResolvedValue({ started: true, runId: 'run-1' });
     mocks.plan.mockResolvedValue('max');
     mocks.allowed.mockResolvedValue(true);
     mocks.wake.mockResolvedValue({ ok: true, sandbox: { sandboxId: 'sbx' }, created: false });
@@ -89,6 +106,7 @@ describe('/api/custom-agents/[id]/computer/control', () => {
         password: 'fullpass',
         viewOnly: false,
       },
+      continuation: 'none',
     });
   });
 
@@ -99,6 +117,113 @@ describe('/api/custom-agents/[id]/computer/control', () => {
 
     expect(mocks.setControl).toHaveBeenCalledWith(OWNER, AGENT_ID, 'agent');
     expect(body.stream).toMatchObject({ viewOnly: true, password: 'viewpass' });
+  });
+
+  it('records the continuation as owed before the lock moves to the person', async () => {
+    mocks.setControl.mockResolvedValue({ holder: 'person', epoch: 5, sinceMs: 1 });
+    await POST(agentRequest(PATH, 'POST', { action: 'take' }), agentContext());
+    expect(mocks.markOwed).toHaveBeenCalledWith(OWNER, AGENT_ID);
+    expect(mocks.markOwed.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.setControl.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('owes nothing when the lock could not move to the person, and takes nothing over', async () => {
+    mocks.setControl.mockResolvedValue(null);
+    const response = await POST(agentRequest(PATH, 'POST', { action: 'take' }), agentContext());
+    expect(response.status).toBe(503);
+    expect(mocks.settle).toHaveBeenCalledWith(OWNER, AGENT_ID, true);
+  });
+
+  it('refuses a take over it cannot record as owed, before the lock moves', async () => {
+    mocks.markOwed.mockResolvedValue(false);
+    const response = await POST(agentRequest(PATH, 'POST', { action: 'take' }), agentContext());
+    expect(response.status).toBe(503);
+    expect(mocks.setControl).not.toHaveBeenCalled();
+  });
+
+  it('a take over by the person who already holds control owes and changes nothing more', async () => {
+    mocks.readControl.mockResolvedValue({
+      ok: true,
+      control: { holder: 'person', epoch: 5, sinceMs: 1 },
+    });
+    mocks.setControl.mockResolvedValue({ holder: 'person', epoch: 5, sinceMs: 1 });
+    await POST(agentRequest(PATH, 'POST', { action: 'take' }), agentContext());
+    expect(mocks.markOwed).not.toHaveBeenCalled();
+  });
+
+  describe('the continuation after control comes back', () => {
+    function giveBack() {
+      return POST(agentRequest(PATH, 'POST', { action: 'return' }), agentContext());
+    }
+
+    beforeEach(() => {
+      mocks.readControl.mockResolvedValue({
+        ok: true,
+        control: { holder: 'person', epoch: 5, sinceMs: 1 },
+      });
+      mocks.setControl.mockResolvedValue({ holder: 'agent', epoch: 6, sinceMs: 2 });
+    });
+
+    it('starts the turn in the agent thread from the server, with no call from the page', async () => {
+      mocks.claim.mockResolvedValue('owed');
+      const request = agentRequest(PATH, 'POST', { action: 'return' });
+      const response = await POST(request, agentContext());
+      expect((await response.json()) as { continuation: string }).toMatchObject({
+        continuation: 'started',
+      });
+      expect(mocks.startContinuation).toHaveBeenCalledTimes(1);
+      expect(mocks.startContinuation).toHaveBeenCalledWith({ request, agentId: AGENT_ID });
+      expect(mocks.settle).toHaveBeenCalledWith(OWNER, AGENT_ID, true);
+    });
+
+    it('starts it after the lock is released, so the first step is not discarded', async () => {
+      mocks.claim.mockResolvedValue('owed');
+      await giveBack();
+      expect(mocks.setControl.mock.invocationCallOrder[0]!).toBeLessThan(
+        mocks.startContinuation.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it('starts nothing when nothing was taken over, or when it is already started', async () => {
+      mocks.claim.mockResolvedValue('not-owed');
+      expect(((await (await giveBack()).json()) as { continuation: string }).continuation).toBe(
+        'none',
+      );
+      mocks.claim.mockResolvedValue('in-progress');
+      expect(((await (await giveBack()).json()) as { continuation: string }).continuation).toBe(
+        'resuming',
+      );
+      expect(mocks.startContinuation).not.toHaveBeenCalled();
+    });
+
+    it('leaves it owed when the turn could not be started, and says so', async () => {
+      mocks.claim.mockResolvedValue('owed');
+      mocks.startContinuation.mockResolvedValue({ started: false, reason: 'unavailable' });
+      const response = await giveBack();
+      expect(((await response.json()) as { continuation: string }).continuation).toBe(
+        'not-started',
+      );
+      expect(mocks.settle).toHaveBeenCalledWith(OWNER, AGENT_ID, false);
+    });
+
+    it('settles the claim even when starting the turn throws', async () => {
+      mocks.claim.mockResolvedValue('owed');
+      mocks.startContinuation.mockRejectedValue(new Error('boom'));
+      await giveBack().catch(() => undefined);
+      expect(mocks.settle).toHaveBeenCalledWith(OWNER, AGENT_ID, false);
+    });
+
+    it('starts nothing for a take over', async () => {
+      mocks.readControl.mockResolvedValue({
+        ok: true,
+        control: { holder: 'agent', epoch: 5, sinceMs: 1 },
+      });
+      mocks.setControl.mockResolvedValue({ holder: 'person', epoch: 6, sinceMs: 2 });
+      await POST(agentRequest(PATH, 'POST', { action: 'take' }), agentContext());
+      expect(mocks.claim).not.toHaveBeenCalled();
+      expect(mocks.startContinuation).not.toHaveBeenCalled();
+    });
   });
 
   it('enforces the shared control schema before anything moves', async () => {

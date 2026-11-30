@@ -14,7 +14,7 @@ export function agentComputerHref(agentId: string): string {
  */
 export function agentComputerTab(
   agent: Pick<ManagedCloudAgent, 'id' | 'name' | 'environment'>,
-  view: Pick<AgentComputerViewProps, 'continueRun' | 'api' | 'connect'> = {},
+  view: Pick<AgentComputerViewProps, 'api' | 'connect'> = {},
 ): ReactNode | undefined {
   if (agent.environment !== 'computer') return undefined;
   return <AgentComputerView agentId={agent.id} agentName={agent.name} {...view} />;

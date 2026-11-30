@@ -33,10 +33,25 @@ export const AgentComputerStreamSchema = z.object({
 });
 export type AgentComputerStream = z.infer<typeof AgentComputerStreamSchema>;
 
+/**
+ * What the server did about the run waiting for control to come back, in the
+ * answer to a return: `started` and `resuming` mean the agent is carrying on,
+ * `not-started` that it is not and the person must write to it, `none` that
+ * nothing was owed (control was not taken, or the turn already started).
+ */
+export const AgentComputerContinuationSchema = z.enum([
+  'none',
+  'started',
+  'resuming',
+  'not-started',
+]);
+export type AgentComputerContinuation = z.infer<typeof AgentComputerContinuationSchema>;
+
 /** The answer to opening the live view, and to taking or returning control. */
 export const AgentComputerViewResponseSchema = z.object({
   control: AgentComputerControlSchema,
   stream: AgentComputerStreamSchema,
+  continuation: AgentComputerContinuationSchema.optional(),
 });
 export type AgentComputerViewResponse = z.infer<typeof AgentComputerViewResponseSchema>;
 
