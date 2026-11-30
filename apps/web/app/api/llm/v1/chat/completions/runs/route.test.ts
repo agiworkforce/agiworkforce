@@ -107,6 +107,42 @@ describe('GET /api/llm/v1/chat/completions/runs', () => {
     );
   });
 
+  // An agent's thread runs in `chat` mode, so the AGI Work filter would hide
+  // every run of the agent the person is asking about.
+  it('lists the runs of one agent in every work mode, inside the caller own runs', async () => {
+    const agentId = '0190a000-0000-7000-8000-0000000000a1';
+
+    const response = await GET(request(`?agentId=${agentId}&state=running&state=completed`));
+
+    expect(response.status).toBe(200);
+    const input = mocks.listCloudAgentRuns.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(input).toMatchObject({ userId: 'user-owner', agentId });
+    expect(input).not.toHaveProperty('workModes');
+  });
+
+  it('keeps the agent filter when the list is searched', async () => {
+    const agentId = '0190a000-0000-7000-8000-0000000000a1';
+    mocks.searchCloudAgentRuns.mockResolvedValue({ runs: [], next: null });
+
+    await GET(request(`?agentId=${agentId}&q=invoice`));
+
+    expect(mocks.searchCloudAgentRuns).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ agentId, text: 'invoice' }),
+    );
+  });
+
+  it.each(['?agentId=not-an-agent', `?agentId=${'a'.repeat(300)}`, '?agentId='])(
+    'rejects an agent id that is not a uuid before any run is read: %s',
+    async (query) => {
+      const response = await GET(request(query));
+
+      expect(response.status).toBe(400);
+      expect(mocks.listCloudAgentRuns).not.toHaveBeenCalled();
+      expect(mocks.searchCloudAgentRuns).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([
     '?requestId=bad%20key',
     `?requestId=${'x'.repeat(129)}`,
