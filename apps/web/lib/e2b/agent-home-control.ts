@@ -28,6 +28,38 @@ function controlKey(userId: string, agentId: string): string {
   );
 }
 
+function lockKey(userId: string, agentId: string): string {
+  return [
+    'agent-home:control-lock:v1',
+    encodeURIComponent(userId),
+    encodeURIComponent(agentId),
+  ].join(':');
+}
+
+function owedKey(userId: string, agentId: string): string {
+  return [
+    'agent-home:continuation-owed:v1',
+    encodeURIComponent(userId),
+    encodeURIComponent(agentId),
+  ].join(':');
+}
+
+function leaseKey(userId: string, agentId: string): string {
+  return [
+    'agent-home:continuation-lease:v1',
+    encodeURIComponent(userId),
+    encodeURIComponent(agentId),
+  ].join(':');
+}
+
+// A change reads, decides and writes; the lock keeps two of them from doing so
+// at once. It expires on its own, so a crash cannot hold control hostage.
+const CONTROL_LOCK_TTL_SECONDS = 10;
+// An unfinished take-over stays owed for a week, then is forgotten.
+const OWED_TTL_SECONDS = 7 * 24 * 60 * 60;
+// One attempt to start the continuation at a time; a stuck one frees itself.
+const LEASE_TTL_SECONDS = 120;
+
 function isControl(value: unknown): value is AgentHomeControl {
   if (!value || typeof value !== 'object') return false;
   const record = value as Record<string, unknown>;
@@ -68,6 +100,10 @@ export async function readAgentHomeControl(
  * Hands control to `holder` and moves the epoch. Returns the new state, or
  * null when the store cannot record it (the caller then reports the change as
  * not made rather than letting the screen and the lock disagree).
+ *
+ * Handing control to whoever already holds it changes nothing and leaves the
+ * epoch alone: the executor reads a new epoch as "the person took over" and
+ * discards the step in flight, so a repeated return must not look like one.
  */
 export async function setAgentHomeControl(
   userId: string,
@@ -75,17 +111,97 @@ export async function setAgentHomeControl(
   holder: AgentHomeControlHolder,
   nowMs: number = Date.now(),
 ): Promise<AgentHomeControl | null> {
-  const current = await readAgentHomeControl(userId, agentId);
-  if (!current.ok) return null;
   const store = getKeyValueStore();
   if (!store) return null;
-  const next: AgentHomeControl = { holder, epoch: current.control.epoch + 1, sinceMs: nowMs };
+  const lock = lockKey(userId, agentId);
   try {
+    if (
+      !(await store.set(lock, '1', { onlyIfAbsent: true, ttlSeconds: CONTROL_LOCK_TTL_SECONDS }))
+    ) {
+      return null;
+    }
+  } catch (err) {
+    logger.warn({ err, userId, agentId }, '[agent-home] control lock unavailable');
+    return null;
+  }
+  try {
+    const current = await readAgentHomeControl(userId, agentId);
+    if (!current.ok) return null;
+    if (current.control.holder === holder) return current.control;
+    const next: AgentHomeControl = { holder, epoch: current.control.epoch + 1, sinceMs: nowMs };
     await store.set(controlKey(userId, agentId), next);
     return next;
   } catch (err) {
     logger.error({ err, userId, agentId, holder }, '[agent-home] control change not recorded');
     return null;
+  } finally {
+    await store.delete(lock).catch(() => undefined);
+  }
+}
+
+/**
+ * Records that the person took over, so the agent is owed a continuation when
+ * control comes back. Written before the lock moves, and cleared only when a
+ * turn has really been started: a return that fails halfway leaves it owed.
+ */
+export async function markContinuationOwed(userId: string, agentId: string): Promise<boolean> {
+  const store = getKeyValueStore();
+  if (!store) return false;
+  try {
+    await store.set(owedKey(userId, agentId), '1', { ttlSeconds: OWED_TTL_SECONDS });
+    return true;
+  } catch (err) {
+    logger.warn({ err, userId, agentId }, '[agent-home] continuation not recorded as owed');
+    return false;
+  }
+}
+
+export type ContinuationClaim = 'owed' | 'not-owed' | 'in-progress' | 'unavailable';
+
+/**
+ * Claims the right to start the owed continuation. Exactly one caller gets
+ * `owed` however many returns and closes race, because the lease is taken with
+ * set-if-absent; everyone else is told it is in progress, or not owed at all.
+ */
+export async function claimOwedContinuation(
+  userId: string,
+  agentId: string,
+): Promise<ContinuationClaim> {
+  const store = getKeyValueStore();
+  if (!store) return 'unavailable';
+  try {
+    if ((await store.get<unknown>(owedKey(userId, agentId))) === null) return 'not-owed';
+    const leased = await store.set(leaseKey(userId, agentId), '1', {
+      onlyIfAbsent: true,
+      ttlSeconds: LEASE_TTL_SECONDS,
+    });
+    if (!leased) return 'in-progress';
+    // Owed is read again under the lease: a claim that finished between the
+    // read and the lease has cleared it.
+    if ((await store.get<unknown>(owedKey(userId, agentId))) === null) {
+      await store.delete(leaseKey(userId, agentId));
+      return 'not-owed';
+    }
+    return 'owed';
+  } catch (err) {
+    logger.warn({ err, userId, agentId }, '[agent-home] continuation claim unavailable');
+    return 'unavailable';
+  }
+}
+
+/** Ends an attempt: the lease is released, and the debt only when a turn was started. */
+export async function settleOwedContinuation(
+  userId: string,
+  agentId: string,
+  started: boolean,
+): Promise<void> {
+  const store = getKeyValueStore();
+  if (!store) return;
+  try {
+    if (started) await store.delete(owedKey(userId, agentId));
+    await store.delete(leaseKey(userId, agentId));
+  } catch (err) {
+    logger.warn({ err, userId, agentId, started }, '[agent-home] continuation not settled');
   }
 }
 
@@ -93,7 +209,11 @@ export async function clearAgentHomeControl(userId: string, agentId: string): Pr
   const store = getKeyValueStore();
   if (!store) return;
   try {
-    await store.delete(controlKey(userId, agentId));
+    await store.delete(
+      controlKey(userId, agentId),
+      owedKey(userId, agentId),
+      leaseKey(userId, agentId),
+    );
   } catch (err) {
     logger.warn({ err, userId, agentId }, '[agent-home] control record not cleared');
   }

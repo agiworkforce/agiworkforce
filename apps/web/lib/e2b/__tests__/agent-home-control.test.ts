@@ -1,36 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
-const memory = new Map<string, unknown>();
-let storeAvailable = true;
-vi.mock('@/lib/server/key-value', () => ({
-  getKeyValueStore: () =>
-    storeAvailable
-      ? {
-          get: async (key: string) => memory.get(key) ?? null,
-          set: async (key: string, value: unknown) => {
-            memory.set(key, value);
-            return true;
-          },
-          delete: async (key: string) => {
-            memory.delete(key);
-            return 1;
-          },
-        }
-      : null,
-}));
+let store: KeyValueStore | null = null;
+vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: () => store }));
 
 import {
+  claimOwedContinuation,
   clearAgentHomeControl,
+  markContinuationOwed,
   readAgentHomeControl,
   setAgentHomeControl,
+  settleOwedContinuation,
 } from '../agent-home-control';
 
 beforeEach(() => {
-  memory.clear();
-  storeAvailable = true;
+  store = createMemoryKeyValueStore();
 });
 
 describe('the cloud computer control lock', () => {
@@ -48,7 +35,6 @@ describe('the cloud computer control lock', () => {
       sinceMs: 10,
     });
     expect(await setAgentHomeControl('u', 'a', 'agent', 20)).toMatchObject({ epoch: 2 });
-    expect((await readAgentHomeControl('u', 'other-agent')).ok && true).toBe(true);
     const other = await readAgentHomeControl('u', 'other-agent');
     expect(other.ok && other.control.holder).toBe('agent');
     await clearAgentHomeControl('u', 'a');
@@ -56,12 +42,81 @@ describe('the cloud computer control lock', () => {
     expect(cleared.ok && cleared.control.epoch).toBe(0);
   });
 
+  it('leaves the epoch alone when control goes to whoever already holds it', async () => {
+    expect(await setAgentHomeControl('u', 'a', 'agent', 5)).toEqual({
+      holder: 'agent',
+      epoch: 0,
+      sinceMs: 0,
+    });
+    await setAgentHomeControl('u', 'a', 'person', 10);
+    await setAgentHomeControl('u', 'a', 'agent', 20);
+    const again = await setAgentHomeControl('u', 'a', 'agent', 30);
+    expect(again).toEqual({ holder: 'agent', epoch: 2, sinceMs: 20 });
+  });
+
+  it('moves the epoch once when two returns race', async () => {
+    await setAgentHomeControl('u', 'a', 'person', 10);
+    const results = await Promise.all([
+      setAgentHomeControl('u', 'a', 'agent', 20),
+      setAgentHomeControl('u', 'a', 'agent', 21),
+    ]);
+    const read = await readAgentHomeControl('u', 'a');
+    expect(read.ok && read.control.epoch).toBe(2);
+    // The loser either saw the winner's state or was told to try again.
+    for (const result of results) expect(result === null || result.epoch === 2).toBe(true);
+    expect(results.some((result) => result?.epoch === 2)).toBe(true);
+  });
+
   it('reads as unavailable, never as agent control, without a store or with a bad record', async () => {
-    storeAvailable = false;
+    store = null;
     expect(await readAgentHomeControl('u', 'a')).toEqual({ ok: false, reason: 'unavailable' });
     expect(await setAgentHomeControl('u', 'a', 'person')).toBeNull();
-    storeAvailable = true;
-    memory.set('agent-home:control:v1:u:a', { holder: 'someone', epoch: 'x' });
+    store = createMemoryKeyValueStore();
+    await store.set('agent-home:control:v1:u:a', { holder: 'someone', epoch: 'x' });
     expect(await readAgentHomeControl('u', 'a')).toEqual({ ok: false, reason: 'unavailable' });
+  });
+});
+
+describe('the continuation owed after a take over', () => {
+  it('is owed nothing until the person has taken over', async () => {
+    expect(await claimOwedContinuation('u', 'a')).toBe('not-owed');
+  });
+
+  it('is claimed by exactly one caller however many race for it', async () => {
+    await markContinuationOwed('u', 'a');
+    const claims = await Promise.all([
+      claimOwedContinuation('u', 'a'),
+      claimOwedContinuation('u', 'a'),
+      claimOwedContinuation('u', 'a'),
+    ]);
+    expect(claims.filter((claim) => claim === 'owed')).toHaveLength(1);
+    expect(claims.filter((claim) => claim === 'in-progress')).toHaveLength(2);
+  });
+
+  it('is settled once a turn has started, so a later return starts nothing', async () => {
+    await markContinuationOwed('u', 'a');
+    expect(await claimOwedContinuation('u', 'a')).toBe('owed');
+    await settleOwedContinuation('u', 'a', true);
+    expect(await claimOwedContinuation('u', 'a')).toBe('not-owed');
+  });
+
+  it('stays owed when no turn could be started, so a retry can claim it again', async () => {
+    await markContinuationOwed('u', 'a');
+    expect(await claimOwedContinuation('u', 'a')).toBe('owed');
+    await settleOwedContinuation('u', 'a', false);
+    expect(await claimOwedContinuation('u', 'a')).toBe('owed');
+  });
+
+  it('is forgotten when the home is recreated, and is kept per agent', async () => {
+    await markContinuationOwed('u', 'a');
+    expect(await claimOwedContinuation('u', 'other')).toBe('not-owed');
+    await clearAgentHomeControl('u', 'a');
+    expect(await claimOwedContinuation('u', 'a')).toBe('not-owed');
+  });
+
+  it('reports an unreachable store as unavailable, not as nothing owed', async () => {
+    store = null;
+    expect(await claimOwedContinuation('u', 'a')).toBe('unavailable');
+    expect(await markContinuationOwed('u', 'a')).toBe(false);
   });
 });

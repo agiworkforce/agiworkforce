@@ -1,30 +1,17 @@
 'use client';
 
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { Monitor } from 'lucide-react';
 import { Button, Spinner } from '@agiworkforce/ui';
 
-import { createWebCloudTasksClient } from '@/features/tasks/services/cloud-tasks-client';
-
 import { useAgentComputer } from '../hooks/use-agent-computer';
-import type {
-  AgentComputerApi,
-  ConnectRfb,
-  ContinueOutcome,
-} from '../lib/agent-computer-controller';
+import type { AgentComputerApi, ConnectRfb } from '../lib/agent-computer-controller';
 import { createAgentComputerApi } from '../services/agent-computer-client';
-import { continueAgentRun } from '../services/continue-agent-run';
 import { connectNoVnc } from './novnc-rfb';
 
 export interface AgentComputerViewProps {
   agentId: string;
   agentName: string;
-  /**
-   * Resumes the run that waits for control to come back. A host that can start
-   * a turn in the agent's thread passes its own; the default steers a working
-   * run and otherwise asks the person to write to the thread.
-   */
-  continueRun?: () => Promise<ContinueOutcome>;
   /** Replaces the network and the noVNC client; tests only. */
   api?: () => AgentComputerApi;
   connect?: ConnectRfb;
@@ -36,23 +23,14 @@ const NOTICE_CLASS = 'text-sm text-muted-foreground';
 export function AgentComputerView({
   agentId,
   agentName,
-  continueRun,
   api,
   connect = connectNoVnc,
   className,
 }: AgentComputerViewProps) {
   const target = useRef<HTMLDivElement>(null);
-  const defaults = useMemo(
-    () => ({
-      api: () => createAgentComputerApi(agentId),
-      continueRun: () => continueAgentRun(agentId, createWebCloudTasksClient()),
-    }),
-    [agentId],
-  );
   const { state, open, take, giveBack } = useAgentComputer(agentId, target, {
-    api: api ?? defaults.api,
+    api: api ?? (() => createAgentComputerApi(agentId)),
     connect,
-    continueRun: continueRun ?? defaults.continueRun,
   });
 
   const person = state.holder === 'person';
@@ -109,20 +87,12 @@ export function AgentComputerView({
           </div>
         ) : null}
         {state.warning ? <p className={NOTICE_CLASS}>{state.warning}</p> : null}
-        {state.continuation === 'sending' ? (
-          <p role="status" className={NOTICE_CLASS}>{`Telling ${agentName} to carry on.`}</p>
-        ) : null}
         {state.continuation === 'sent' ? (
           <p role="status" className={NOTICE_CLASS}>{`${agentName} is carrying on.`}</p>
         ) : null}
         {state.continuation === 'needs-message' ? (
           <p role="status" className={NOTICE_CLASS}>
-            {`Control is back with ${agentName}. Send it a message in its thread to carry on.`}
-          </p>
-        ) : null}
-        {state.continuation === 'failed' ? (
-          <p role="alert" className="text-sm text-danger">
-            {`Control is back with ${agentName}, but it could not be told to carry on. Send it a message in its thread.`}
+            {`Control is back with ${agentName}, but it could not carry on by itself. Send it a message in its thread.`}
           </p>
         ) : null}
 
