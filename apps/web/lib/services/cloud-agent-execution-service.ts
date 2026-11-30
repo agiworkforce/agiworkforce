@@ -187,6 +187,29 @@ export async function attachCloudAgentWorkflow(
   if (!rows[0]) throw new CloudAgentExecutionConflictError('Cloud agent run is not owned');
 }
 
+/**
+ * The turn is no longer this workflow's: the request-scoped transport is about
+ * to serve it. A workflow cancel does not stop a step that is already running,
+ * so the step reads this mark with its own run id and stops itself. Written
+ * before the request-scoped turn starts, so the two never both run on.
+ */
+export async function supersedeCloudAgentWorkflow(
+  db: DatabaseAdapter,
+  input: { userId: string; runId: string; workflowRunId: string },
+): Promise<void> {
+  const workflowRunId = z.string().min(1).max(255).parse(input.workflowRunId);
+  const rows = await db.query<{ id: string }>(
+    `update public.cloud_agent_runs
+        set superseded_workflow_run_id = $3,
+            workflow_run_id = case when workflow_run_id = $3 then null else workflow_run_id end,
+            updated_at = now()
+      where id = $1 and user_id = $2
+      returning id`,
+    [input.runId, input.userId, workflowRunId],
+  );
+  if (!rows[0]) throw new CloudAgentExecutionConflictError('Cloud agent run is not owned');
+}
+
 function claimFromOperation(operation: CloudAgentExecutionOperation): CloudAgentExecutionClaim {
   if (operation.status === 'completed' && operation.result) {
     return { disposition: 'completed', result: operation.result, usage: operation.usage };

@@ -64,6 +64,8 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   appendCloudAgentEvents: vi.fn(),
   getCloudAgentRun: vi.fn(),
   isCloudAgentRunCancellationRequested: mocks.isCancellationRequested,
+  cloudAgentWorkflowStopRequested: async (...args: unknown[]) =>
+    (await mocks.isCancellationRequested(...(args as []))) ? 'cancelled' : null,
   isCloudAgentRunPauseRequested: vi.fn(async () => false),
   saveCloudAgentPauseCheckpoint: vi.fn(),
   saveCloudAgentApprovalCheckpoint: vi.fn(),
@@ -391,10 +393,12 @@ describe('a cancel reaches the provider call, not only the failover plan', () =>
         expect(toolCalls).toBe(0);
         expect(signal).toBeDefined();
         expect(signal!.aborted).toBe(false);
-        expect(mocks.isCancellationRequested).toHaveBeenCalledWith(db, {
-          userId: input.userId,
-          runId: input.runId,
-        });
+        // The durable step asks with its own workflow run id, so a run handed to
+        // the request-scoped transport stops too (0443).
+        expect(mocks.isCancellationRequested).toHaveBeenCalledWith(
+          db,
+          expect.objectContaining({ userId: input.userId, runId: input.runId }),
+        );
         flag = cancelRequested;
         releaseProvider();
         await expect(invocation).resolves.toEqual({

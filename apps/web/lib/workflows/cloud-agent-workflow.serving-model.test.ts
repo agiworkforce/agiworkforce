@@ -93,6 +93,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule8>()),
   takeCloudAgentRunSteers: vi.fn(async () => []),
   isCloudAgentRunCancellationRequested: vi.fn(async () => false),
+  cloudAgentWorkflowStopRequested: vi.fn(async () => null),
   isCloudAgentRunPauseRequested: vi.fn(async () => false),
 }));
 vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
