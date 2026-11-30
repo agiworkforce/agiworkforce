@@ -21170,6 +21170,9 @@
     "ChromeShareLinkRequest": [
       "apps/extension/src/features/cloud-bridge/shareClient.ts"
     ],
+    "ChromeSidePanelPreview": [
+      "apps/web/app/chrome-extension/ChromeSidePanelPreview.tsx"
+    ],
     "ChromeSurfaceAvailability": [
       "apps/extension/src/features/side-panel/surface-policy.ts"
     ],
@@ -38627,6 +38630,7 @@
       "apps/extension-vscode/vitest.config.ts",
       "apps/extension-vscode/vitest.webview.config.ts",
       "apps/extension/__tests__/webextension-polyfill.mock.ts",
+      "apps/extension/src/assets/images.d.ts",
       "apps/extension/src/env.d.ts",
       "apps/extension/vite.config.ts",
       "apps/extension/vitest.config.ts",
@@ -112683,6 +112687,15 @@
       "apps/web/test/fixtures/chat-rendering.ts"
     ],
     "QA_FORM_SOURCE": [
+      "apps/web/test/fixtures/chat-rendering.ts"
+    ],
+    "QA_FRACTIONAL_SLIDERS": [
+      "apps/web/test/fixtures/chat-rendering.ts"
+    ],
+    "QA_STOCK_CARD": [
+      "apps/web/test/fixtures/chat-rendering.ts"
+    ],
+    "QA_STOCK_WEEK": [
       "apps/web/test/fixtures/chat-rendering.ts"
     ],
     "QA_USER": [

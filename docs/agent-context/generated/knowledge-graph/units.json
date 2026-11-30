@@ -2464,13 +2464,13 @@
       "lanes": [
         "chrome-extension"
       ],
-      "files": 619,
+      "files": 620,
       "roles": {
         "asset": 12,
         "config": 6,
         "doc": 3,
         "other": 31,
-        "source": 244,
+        "source": 245,
         "style": 3,
         "test": 320
       }
@@ -2622,7 +2622,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9081,
+      "files": 9089,
       "roles": {
         "asset": 51,
         "config": 111,
@@ -2630,9 +2630,9 @@
         "generated": 2,
         "migration": 810,
         "other": 36,
-        "source": 3740,
-        "style": 37,
-        "test": 4243
+        "source": 3741,
+        "style": 38,
+        "test": 4249
       }
     },
     {
@@ -4837,6 +4837,7 @@
       "entry": [
         ".",
         "./chat.css",
+        "./chrome-side-panel.webp",
         "./foundation.css",
         "./src/index.ts",
         "./tailwind.css"
@@ -4853,8 +4854,9 @@
         "packages/ui/unified-chat"
       ],
       "lanes": [],
-      "files": 7,
+      "files": 8,
       "roles": {
+        "asset": 1,
         "config": 3,
         "source": 1,
         "style": 3

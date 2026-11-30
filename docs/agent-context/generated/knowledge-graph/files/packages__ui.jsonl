@@ -1,4 +1,5 @@
 {"$generated":"GENERATED FILE, do not edit. Run `node scripts/generate-agent-context-indexes.mjs` after tracked files change; it renders from git ls-files, so a file that is not committed is not in the graph, and `pnpm check:agent-context-indexes` byte-compares this against a fresh render."}
+{"path":"packages/ui/design-tokens/assets/chrome-side-panel.webp","unit":"packages/ui/design-tokens","role":"asset","unparsed":"binary"}
 {"path":"packages/ui/design-tokens/package.json","unit":"packages/ui/design-tokens","role":"config","unparsed":"notCode"}
 {"path":"packages/ui/design-tokens/src/chat.css","unit":"packages/ui/design-tokens","role":"style","unparsed":"notCode"}
 {"path":"packages/ui/design-tokens/src/foundation.css","unit":"packages/ui/design-tokens","role":"style","unparsed":"notCode"}
