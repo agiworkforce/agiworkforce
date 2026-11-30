@@ -350,13 +350,34 @@ describe('call clock', () => {
   });
 
   it('runs while a call is connected and stops while connecting, failed, paused or ended', () => {
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.listening, false)).toBe(true);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.speaking, false)).toBe(true);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.muted, false)).toBe(true);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.listening, true)).toBe(false);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.entering, false)).toBe(false);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.error, false)).toBe(false);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.exited, false)).toBe(false);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.listening, false, true)).toBe(true);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.speaking, false, true)).toBe(true);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.muted, false, true)).toBe(true);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.listening, true, true)).toBe(false);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.entering, false, true)).toBe(false);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.error, false, true)).toBe(false);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.exited, false, true)).toBe(false);
+  });
+
+  it('never runs without a provider session, even after a typed turn leaves the view listening', () => {
+    const failed = run([
+      ENTER,
+      { type: VOICE_SESSION_EVENT.fail, message: 'denied', microphoneUnavailable: true },
+    ]);
+    const afterTyped = run(
+      [
+        { type: VOICE_SESSION_EVENT.typedSubmit },
+        { type: VOICE_SESSION_EVENT.replyComplete, spoken: false },
+      ],
+      failed,
+    );
+    expect(afterTyped.status).not.toBe(VOICE_SESSION_STATUS.error);
+    expect(afterTyped.connected).toBe(false);
+    expect(voiceCallClockRunning(afterTyped.status, false, afterTyped.connected)).toBe(false);
+
+    const live = run([ENTER, READY_LISTENING]);
+    expect(live.connected).toBe(true);
+    expect(run([{ type: VOICE_SESSION_EVENT.fail, message: 'lost' }], live).connected).toBe(false);
   });
 
   it('reads as minutes and seconds, adding hours only once an hour has passed', () => {

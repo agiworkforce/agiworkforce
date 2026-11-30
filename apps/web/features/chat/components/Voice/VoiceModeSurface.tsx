@@ -248,10 +248,9 @@ export function VoiceModeSurface({
     : session.backendBusy
       ? LABEL.working
       : null;
-  const callTime =
-    status !== VOICE_SESSION_STATUS.exited && status !== VOICE_SESSION_STATUS.entering
-      ? formatVoiceCallTime(session.callElapsedMs)
-      : null;
+  // The clock is the call's: it shows only while a provider session runs, so a
+  // refused microphone or a typed turn with no call never reads as call time.
+  const callTime = state.connected ? formatVoiceCallTime(session.callElapsedMs) : null;
   const announcement = voiceStatusAnnouncement({
     status,
     muted,
