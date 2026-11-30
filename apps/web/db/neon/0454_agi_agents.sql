@@ -163,6 +163,11 @@ create index if not exists idx_user_memories_agent
 -- row-level security, so this runs as the definer in a BEFORE DELETE trigger:
 -- no way of deleting an agent (the owner, a workspace going, account erasure)
 -- skips it. In order:
+--   0. Runs. cloud_agent_runs.agent_id is set null by the foreign key, which
+--      would leave a run in flight with no agent and no one to hold it to the
+--      agent's approval level, so every run that has not ended is asked to
+--      stop first: its executor polls the request, and deleteAgent ends the
+--      ones parked on a person (stopActiveAgentRuns).
 --   1. Memory. user_memories.agent_id is set null by the foreign key, which
 --      would turn each person's agent memory into account memory, so the rows
 --      are tombstoned first with exactly DELETED_MEMORY_ASSIGNMENTS in
@@ -186,6 +191,13 @@ security definer
 set search_path = public, pg_temp
 as $$
 begin
+  update public.cloud_agent_runs
+     set cancellation_requested_at = coalesce(cancellation_requested_at, now()), updated_at = now()
+   where agent_id = old.id
+     and state in (
+       'queued', 'planning', 'running', 'resuming', 'awaiting_input', 'awaiting_approval', 'paused'
+     );
+
   update public.user_memories
      set is_deleted = true, content = '', category = null, import_key = null, updated_at = now()
    where agent_id = old.id
