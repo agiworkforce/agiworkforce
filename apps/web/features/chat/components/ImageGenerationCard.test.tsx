@@ -101,6 +101,21 @@ describe('ImageGenerationCard progress', () => {
     });
   });
 
+  it('adds no stop line of its own when the message already says why there is no image', () => {
+    const onRegenerate = vi.fn().mockResolvedValue('/api/files/generated');
+    render(
+      <ImageGenerationCard
+        isGenerating={false}
+        prompt="Draw a star"
+        reasonShown
+        onRegenerate={onRegenerate}
+      />,
+    );
+
+    expect(screen.queryByText(/stopped before a result/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
   it('keeps Retry-After as a countdown on the explicit user retry button', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-10T12:00:00.000Z'));

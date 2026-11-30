@@ -49,6 +49,19 @@ describe('mediaTurn · the managed route, which stamps a tool type', () => {
     ).toEqual({ category: 'image', frame: 'image-card', generating: true, aspectRatio: '3:4' });
   });
 
+  it('reports the stage a pending image is at, and none once there is no stage', () => {
+    const pending = (imageStage?: 'sending' | 'generating' | 'saving') =>
+      mediaTurn({
+        role: 'assistant',
+        content: '',
+        isStreaming: true,
+        metadata: { toolType: 'image-generation', ...(imageStage ? { imageStage } : {}) },
+      });
+
+    expect(pending('generating')).toMatchObject({ stage: 'generating' });
+    expect(pending()).not.toHaveProperty('stage');
+  });
+
   it('reports a pending video with the progress and job the route gave it', () => {
     expect(
       mediaTurn({

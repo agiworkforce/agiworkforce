@@ -9,6 +9,7 @@ import {
   type StockQuoteCardBody,
   type StockQuoteChart,
 } from '@agiworkforce/types';
+import { deployEnvironment } from '@/lib/server/hosting';
 import { createFmpStockProvider } from './fmp-stock-provider';
 import { createSampleStockProvider } from './sample-stock-provider';
 import { thinPoints, type StockQuoteProvider, type StockSnapshot } from './stock-quote-provider';
@@ -27,16 +28,25 @@ export const FMP_DISPLAY_LICENSE_ENV = 'AGI_FMP_DISPLAY_LICENSE';
  * FMP's individual plans forbid showing its data to anyone else, so the key alone never
  * turns the provider on: AGI_FMP_DISPLAY_LICENSE=1 records that a commercial display
  * licence is held and is set only after one is. Without the licence, AGI_STOCK_SAMPLE=1
- * gives made-up sample prices for development and QA, never on a production deployment.
+ * gives made-up sample prices for a local or test run, never on a Vercel production or preview
+ * deployment, and the card says "Sample data".
  * Otherwise there is no provider and the tool is not offered.
  */
+/**
+ * Made-up prices run only where the environment is named development (AGI_DEPLOY_ENV, or
+ * Vercel's VERCEL_ENV). A host that names nothing, or anything else, never gets them.
+ */
+function sampleStockAllowed(env: NodeJS.ProcessEnv): boolean {
+  return deployEnvironment(env) === 'development';
+}
+
 export function resolveStockQuoteProvider(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch,
 ): StockQuoteProvider | null {
   const key = env['FMP_API_KEY'];
   if (key && env[FMP_DISPLAY_LICENSE_ENV] === '1') return createFmpStockProvider(key, fetchImpl);
-  if (env['AGI_STOCK_SAMPLE'] === '1' && env['VERCEL_ENV'] !== 'production') {
+  if (env['AGI_STOCK_SAMPLE'] === '1' && sampleStockAllowed(env)) {
     return createSampleStockProvider();
   }
   return null;
@@ -269,6 +279,7 @@ export function stockFallbackText(body: StockQuoteCardBody): string {
     `${body.name} (${body.symbol}): ${money(body.price, body.currency)} ` +
       `${signed(body.change)} (${signed(body.changePercent)}%)`,
   ];
+  if (body.sample) lines.push('Sample data: made-up prices for testing.');
   if (body.extended) {
     lines.push(
       `${body.extended.session === 'pre' ? 'Pre-market' : 'After hours'}: ` +

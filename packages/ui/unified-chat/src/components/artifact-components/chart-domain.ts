@@ -1,10 +1,8 @@
-const ZERO_BASELINE_MIN_SPREAD = 0.15;
-
 /**
- * The y range of a line chart. A series that moves by a small fraction of its
- * own level (0.89 to 0.91, 150 to 155) is fitted with a little room, because a
- * zero floor would flatten it. Any series that moves by more than that keeps
- * zero as its floor, so growth is never drawn larger than it is.
+ * The y range of a line chart: always fitted to the data with a little room, because a line is
+ * read by its slope and a zero floor would flatten it. Data that is never negative is not padded
+ * below zero. Bars and areas are read by length from zero, so they do not use this (the same rule
+ * holds in managed-workbook-builder.ts and the spreadsheet skill's recalc.py).
  */
 export function lineChartDomain(
   rows: ReadonlyArray<Record<string, unknown>>,
@@ -22,8 +20,7 @@ export function lineChartDomain(
   let hi = Math.max(...values);
   const spread = hi - lo;
   const span = spread || Math.abs(hi) * 0.1 || 1;
-  if (lo >= 0 && spread >= hi * ZERO_BASELINE_MIN_SPREAD) lo = 0;
-  else lo -= span * 0.1;
+  lo = lo >= 0 ? Math.max(0, lo - span * 0.1) : lo - span * 0.1;
   hi += span * 0.1;
   const unit = 10 ** Math.floor(Math.log10(hi - lo));
   const round = (value: number) => Number(value.toPrecision(12));

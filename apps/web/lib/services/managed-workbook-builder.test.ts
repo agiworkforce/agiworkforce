@@ -166,3 +166,60 @@ describe('exactCellNumber', () => {
     expect(exactCellNumber('0012')).toBeUndefined();
   });
 });
+
+describe('the value axis of a chart in a built workbook', () => {
+  async function chartXml(
+    type: 'line' | 'bar' | 'pie',
+    values: number[],
+    columnFormats?: { column: string; format: string }[],
+  ): Promise<string> {
+    const rows: (string | number)[][] = [
+      ['Month', 'Revenue'],
+      ...values.map((value, index): (string | number)[] => [`M${index + 1}`, value]),
+    ];
+    const zip = await JSZip.loadAsync(
+      await buildWorkbook([
+        {
+          name: 'Data',
+          rows,
+          columnFormats,
+          chart: {
+            type,
+            title: 'Revenue',
+            categoryColumn: 'A',
+            valueColumn: 'B',
+            firstRow: 2,
+            lastRow: rows.length,
+          },
+        },
+      ]),
+    );
+    return zip.file('xl/charts/chart1.xml')!.async('string');
+  }
+
+  const minimum = (xml: string): number | null => {
+    const match = /<c:valAx>[\s\S]*?<c:min val="([^"]+)"\/>[\s\S]*?<\/c:valAx>/.exec(xml);
+    return match ? Number(match[1]) : null;
+  };
+
+  it('fits a line to its data even when the series grows by more than a sixth of its top value', async () => {
+    const floor = minimum(await chartXml('line', [1240, 1310, 1180, 1620, 1890, 2140]));
+    expect(floor).not.toBeNull();
+    expect(floor!).toBeGreaterThan(0);
+    expect(floor!).toBeLessThanOrEqual(1180);
+  });
+
+  it('fits a flat-looking line, a rate near one, without dropping below zero', async () => {
+    const floor = minimum(await chartXml('line', [0.888, 0.897, 0.914, 0.911]));
+    expect(floor!).toBeGreaterThan(0.8);
+    expect(minimum(await chartXml('line', [2, 40, 90]))).toBe(0);
+  });
+
+  it('starts a bar chart at zero', async () => {
+    expect(minimum(await chartXml('bar', [1240, 1310, 1180, 1620, 1890, 2140]))).toBe(0);
+  });
+
+  it('leaves a pie chart without a value axis', async () => {
+    expect(await chartXml('pie', [3, 4, 5])).not.toContain('<c:valAx>');
+  });
+});

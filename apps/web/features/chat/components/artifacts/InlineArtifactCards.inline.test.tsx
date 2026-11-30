@@ -8,7 +8,19 @@ type SandboxedIframeModule = typeof import('../SandboxedIframe');
 
 vi.mock('../SandboxedIframe', async (importOriginal) => ({
   ...(await importOriginal<SandboxedIframeModule>()),
-  SandboxedIframe: ({ title }: { title: string }) => <iframe title={title} data-testid="frame" />,
+  SandboxedIframe: ({
+    title,
+    onRuntimeError,
+  }: {
+    title: string;
+    onRuntimeError?: (error: { message: string; line: number; count: number }) => void;
+  }) => (
+    <iframe
+      title={title}
+      data-testid="frame"
+      onClick={() => onRuntimeError?.({ message: 'x is not defined', line: 7, count: 1 })}
+    />
+  ),
 }));
 
 const GAME = {
@@ -42,6 +54,17 @@ describe('InlineArtifactCards', () => {
     expect(screen.getByTestId('inline-interactive-artifact')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Artifacts' })).toBeNull();
     expect(useArtifactsStore.getState().panelOpen).toBe(false);
+  });
+
+  it('says on the inline card that the page hit an error, and keeps the page', async () => {
+    render(<InlineArtifactCards artifacts={[GAME]} />);
+
+    expect(screen.queryByTestId('artifact-runtime-error')).toBeNull();
+    fireEvent.click(await screen.findByTestId('frame'));
+
+    expect(screen.getByTestId('artifact-runtime-error').textContent).toContain('x is not defined');
+    expect(screen.getByTestId('frame')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fix' })).toBeNull();
   });
 
   it('opens the panel on that artifact from the open-in-panel control', () => {

@@ -220,7 +220,7 @@ describe('the Full access notice', () => {
     announceStoredMode(false);
 
     await vi.waitFor(() => expect(notice.classList.contains('visible')).toBe(true));
-    expect(notice.textContent).toContain('Full access is on');
+    expect(notice.textContent).toContain('Full access: AGI acts on approved sites without asking');
   });
 
   it('goes away again when another mode is chosen', async () => {

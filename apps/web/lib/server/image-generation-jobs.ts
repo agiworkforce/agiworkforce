@@ -21,7 +21,8 @@ export type ImageJobStatus = 'queued' | 'processing' | 'completed' | 'failed' | 
 export type ImageJobSourceSurface = 'web' | 'mobile' | 'desktop' | 'cli' | 'chrome';
 
 export interface ImageGenerationPlan {
-  aspectRatio: ManagedMediaImageAspectRatio;
+  /** `auto` lets the image model choose the shape from the prompt, where its catalog offers it. */
+  aspectRatio: ManagedMediaImageAspectRatio | 'auto';
   quality: string;
   complexity?: string;
   legacySize: string;
@@ -146,7 +147,7 @@ function parsePlan(value: unknown): ImageGenerationPlan {
     typeof value === 'string' ? JSON.parse(value) : value
   ) as Partial<ImageGenerationPlan> | null;
   return {
-    aspectRatio: (plan?.aspectRatio ?? '1:1') as ManagedMediaImageAspectRatio,
+    aspectRatio: (plan?.aspectRatio ?? '1:1') as ImageGenerationPlan['aspectRatio'],
     quality: plan?.quality ?? 'standard',
     legacySize: plan?.legacySize ?? '1024x1024',
     ...(plan?.complexity ? { complexity: plan.complexity } : {}),

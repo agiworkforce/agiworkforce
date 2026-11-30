@@ -611,6 +611,7 @@ function renderedMetadataEqual(
     prev?.videoProvider === next?.videoProvider &&
     prev?.videoModel === next?.videoModel &&
     prev?.videoProgress === next?.videoProgress &&
+    prev?.imageStage === next?.imageStage &&
     prev?.videoError === next?.videoError &&
     prev?.model === next?.model &&
     prev?.tokensUsed === next?.tokensUsed &&
