@@ -2442,6 +2442,14 @@ export const UNEXPORTED_USER_TABLES: Readonly<Record<string, string>> = {
     'Remote Control pairing records: the pairing code, the paired device ids and the rotating relay credential. A live credential, not subject content, and the relay deletes each one an hour after it expires.',
   token_credits:
     "The internal credit ledger: allocation, consumption, flagship caps and the microUSD columns behind them. That is this product's cost accounting, not the subject's personal data. What the subject actually did is exported as top_up_purchases and the managed usage summary.",
+  managed_usage_plan_breaker_holds:
+    "The plan spend breaker's open admission holds: what each in-flight turn was allowed to commit against its plan's daily total. Provider cost accounting, not subject content; the subject's own managed usage is exported as the managed usage summary.",
+  managed_usage_plan_daily_accounts:
+    "The plan spend breaker's per-day ledger of what each account could legitimately spend, used to trip the breaker on a plan-wide anomaly. Provider cost accounting, not subject content; the subject's own managed usage is exported as the managed usage summary.",
+  free_usage_external_spend:
+    'What AGI paid a provider for Free live voice, which feeds the global Free budget. Provider cost accounting, not subject content; the voice sessions themselves are exported as voice_sessions.',
+  live_voice_admissions:
+    'The lock that keeps one live voice session talking per account, released when the session ends; admission plumbing, not subject content. The sessions are exported as voice_sessions.',
   managed_usage_requests:
     "Per-turn cost accounting: estimated and actual cost, reservation and settlement state, and a usage blob carrying each provider observation's own cost. Exporting it would hand every requester this product's provider economics. The subject's own managed usage is exported as the managed usage summary.",
   user_two_factor:

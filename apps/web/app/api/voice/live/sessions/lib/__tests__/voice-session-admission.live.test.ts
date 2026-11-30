@@ -26,6 +26,7 @@ vi.mock('server-only', () => ({}));
 const { admitLiveVoiceSession, releaseLiveVoiceAdmission } =
   await import('../voice-session-admission');
 const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
+const { USER_SCOPED_TABLES } = await import('@/lib/server/account-erasure');
 
 const DEVICES = 8;
 const BARRIER_KEY = 7_444_001;
@@ -169,5 +170,39 @@ describe.skipIf(!connectionString)('live voice starts across devices at once', (
     expect((await admit(randomUUID(), conversationIds[1]!)).admitted).toBe(false);
     await releaseLiveVoiceAdmission({ db, userId, voiceSessionId: pending });
     expect((await admit(randomUUID(), conversationIds[1]!)).admitted).toBe(true);
+  });
+
+  it('erases every admission of an account, held or released, with the erasure statement', async () => {
+    const { userId, conversationIds } = await openAccount(2);
+    const db = createClaimedUserScopedDb(control, { userId, organizationId: null });
+    const admit = (voiceSessionId: string, conversationId: string) =>
+      admitLiveVoiceSession({
+        db,
+        userId,
+        voiceSessionId,
+        conversationId,
+        planTier: 'pro',
+        startWindowSeconds: START_WINDOW_SECONDS,
+      });
+    const released = randomUUID();
+    expect((await admit(released, conversationIds[0]!)).admitted).toBe(true);
+    await releaseLiveVoiceAdmission({ db, userId, voiceSessionId: released });
+    expect((await admit(randomUUID(), conversationIds[1]!)).admitted).toBe(true);
+    const count = async () => {
+      const [row] = await control.query<{ rows: string }>(
+        `select count(*) as rows from public.live_voice_admissions where user_id = $1`,
+        [userId],
+      );
+      return Number(row?.rows);
+    };
+    expect(await count()).toBe(2);
+
+    const entry = USER_SCOPED_TABLES.find(({ table }) => table === 'live_voice_admissions');
+    expect(entry).toBeDefined();
+    await control.execute(`delete from public.${entry!.table} where ${entry!.column} = $1`, [
+      userId,
+    ]);
+
+    expect(await count()).toBe(0);
   });
 });
