@@ -7,6 +7,9 @@ type ScanModule2 = typeof import('./chat-attachment-hydration');
 type ScanModule3 = typeof import('@/lib/services/managed-memory-context-service');
 type ScanModule4 = typeof import('@/lib/server/user-identity');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
+type AgentTurnConfigModule = typeof import('@/lib/agents/agent-turn-config');
+type ToolApprovalPolicyModule = typeof import('./tool-approval-policy');
+type CloudHostModule = typeof import('@/lib/device-steps/cloud-host');
 
 const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
 
@@ -24,18 +27,18 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/agents/agent-turn-config', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/agents/agent-turn-config')>()),
+  ...(await importOriginal<AgentTurnConfigModule>()),
   loadAgentTurnConfig: mocks.loadAgentTurn,
   applyAgentTurnConfig: vi.fn(),
 }));
 
 vi.mock('./tool-approval-policy', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./tool-approval-policy')>()),
+  ...(await importOriginal<ToolApprovalPolicyModule>()),
   loadToolApprovalPolicy: mocks.loadApprovalPolicy,
 }));
 
 vi.mock('@/lib/device-steps/cloud-host', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host')>()),
+  ...(await importOriginal<CloudHostModule>()),
   resolveCloudHostForTurn: mocks.resolveCloudHost,
 }));
 
