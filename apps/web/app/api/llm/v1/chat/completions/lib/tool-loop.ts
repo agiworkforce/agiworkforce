@@ -390,6 +390,8 @@ import {
   formatWebSearchResultForModel,
   nativeSearchBudgetExhaustedMessage,
   searchPlanBoundExhaustedMessage,
+  searchRefusalMessage,
+  searchTemporarilyUnavailableMessage,
   searchUnaffordableMessage,
   webSearchBudgetExhaustedMessage,
   WEB_SEARCH_FREE_MAX_RESULTS,
@@ -426,7 +428,10 @@ import {
   addToolSpend,
   accumulateObservedProviderUsage,
   observedManagedUsageChargeMicrousd,
+  createAbsorbedAttemptAccumulator,
   createObservedProviderUsage,
+  providerAttemptWasAbandoned,
+  recordAbandonedProviderAttempt,
   mergeObservedProviderUsage,
   observedTurnCost,
   type ObservedProviderUsage,
@@ -864,6 +869,14 @@ export interface ToolLoopProviderExecution {
 }
 
 // The opening attempt keeps the bare step key so receipts written before rotation existed still replay.
+/** One provider attempt's spend, held apart from the turn's billed usage. */
+interface AttemptSpend {
+  attemptRef: string;
+  servedBy: ProcessedRequest;
+  usage: ObservedProviderUsage;
+  pricing: { provider: string; model: string; routeId: string | null };
+}
+
 export function providerAttemptOperationKey(step: number, attempt: number): string {
   return attempt === 0 ? `provider:${step}` : `provider:${step}:${attempt}`;
 }
@@ -966,6 +979,12 @@ export interface ToolLoopOptions {
   connectorExecutor?: ConnectorToolExecutor;
   usage?: ObservedProviderUsage;
   isCancellationRequested?: () => Promise<boolean>;
+  /**
+   * A provider attempt whose spend was absorbed because another attempt
+   * followed. A transport that bills from its own operation ledger (the
+   * durable step) excludes that operation, so it is never charged as well.
+   */
+  onProviderAttemptAbsorbed?: (operationKey: string) => Promise<void>;
   /** Read at each step boundary; honoured only when `onPauseCheckpoint` can store the pause. */
   isPauseRequested?: () => Promise<boolean>;
   onPauseCheckpoint?: (checkpoint: ToolLoopPauseCheckpoint) => Promise<void>;
@@ -4799,6 +4818,7 @@ export async function* runToolLoop(
 
   let servingProcessed: ProcessedRequest = processed;
   let emptyResponseRotationUsed = false;
+  let artifactRepairAbsorbed = false;
   let freePostToolEmptyRetryUsed = false;
   let freePostToolAvailabilityRetryUsed = false;
   const sameRouteEmptyRetryConfigured =
@@ -4818,7 +4838,29 @@ export async function* runToolLoop(
     let outputLimitRetryTokens: number | undefined;
     let toolChoiceReleased = false;
     let identity = beginOperation({ requestId: operationRequestId, parentTaskId: taskId });
+    // A managed attempt that threw is held here, apart from the billed total:
+    // it is absorbed if another attempt follows, and billed as before only when
+    // the step gives up (BILLING-FAILED-TOOL-TURN-BILLS-PARTIAL-01 is the
+    // owner's call on that remainder).
+    let failedAttempt: AttemptSpend | null = null;
+    const absorbAttempt = async (spend: AttemptSpend | null, nextProcessed: ProcessedRequest) => {
+      const reservation = processed.managedUsage;
+      if (!spend || !reservation) return;
+      const absorbed = createAbsorbedAttemptAccumulator();
+      absorbed.note(
+        spend.attemptRef,
+        nextProcessed === spend.servedBy ? 'attempt_retried' : 'attempt_rotated',
+        spend.usage,
+        spend.pricing,
+      );
+      await absorbed.flush(reservation);
+      await options.onProviderAttemptAbsorbed?.(spend.attemptRef);
+    };
+    const billFailedAttempt = (spend: AttemptSpend | null): void => {
+      if (spend) mergeObservedProviderUsage(observedUsage, spend.usage);
+    };
     for (;;) {
+      failedAttempt = null;
       const attemptProcessed = servingProcessed;
       const attemptRequest: ProcessedRequest['llmRequest'] = {
         ...stepRequest,
@@ -4996,10 +5038,53 @@ export async function* runToolLoop(
               },
             );
           }
-          mergeObservedProviderUsage(observedUsage, stepUsage);
+          if (
+            processed.managedUsage &&
+            stepUsage.providerCalls === 0 &&
+            !stepSink.text.trim() &&
+            providerAttemptWasAbandoned(error, options.signal)
+          ) {
+            await recordAbandonedProviderAttempt({
+              reservation: processed.managedUsage,
+              attemptRef: providerAttemptOperationKey(step, attempt),
+              promptTokens: collectManagedPromptMaterials(attemptRequest).reduce(
+                (sum, material) => sum + estimateTokens(material, attemptRequest.model),
+                0,
+              ),
+              pricing: {
+                provider: attemptProcessed.provider,
+                model: attemptRequest.model,
+                routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+              },
+            });
+          }
+          if (processed.managedUsage) {
+            failedAttempt = {
+              attemptRef: providerAttemptOperationKey(step, attempt),
+              servedBy: attemptProcessed,
+              usage: stepUsage,
+              pricing: {
+                provider: attemptProcessed.provider,
+                model: attemptRequest.model,
+                routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+              },
+            };
+          } else {
+            mergeObservedProviderUsage(observedUsage, stepUsage);
+          }
           throw error;
         }
       };
+      const resultSpend = (result: ToolLoopProviderStepResult): AttemptSpend => ({
+        attemptRef: providerAttemptOperationKey(step, attempt),
+        servedBy: attemptProcessed,
+        usage: result.usage,
+        pricing: {
+          provider: attemptProcessed.provider,
+          model: attemptRequest.model,
+          routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+        },
+      });
       try {
         const result = options.providerExecutor
           ? await options.providerExecutor({
@@ -5075,6 +5160,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] retrying one empty Free continuation after a completed tool call',
           );
+          await absorbAttempt(resultSpend(result), servingProcessed);
           attempt += 1;
           identity = nextOperationAttempt(identity);
           continue;
@@ -5113,6 +5199,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] retrying one pre-answer output-limit stop with a larger response budget',
           );
+          await absorbAttempt(resultSpend(result), servingProcessed);
           attempt += 1;
           identity = nextOperationAttempt(identity);
           continue;
@@ -5131,6 +5218,7 @@ export async function* runToolLoop(
           );
           if (rotated) {
             emptyResponseRotationUsed = true;
+            await absorbAttempt(resultSpend(result), rotated.processed);
             servingProcessed = rotated.processed;
             attempt += 1;
             identity = nextOperationAttempt(identity);
@@ -5151,9 +5239,16 @@ export async function* runToolLoop(
           }) ?? servedRouteId;
         return result;
       } catch (err) {
-        if (options.shouldPropagateExecutionError?.(err)) throw err;
-        if (err instanceof SharedProviderStreamDeadlineError) throw err;
-        if (releasedLinesToClient) throw err;
+        const thrownAttempt = failedAttempt;
+        failedAttempt = null;
+        if (
+          options.shouldPropagateExecutionError?.(err) ||
+          err instanceof SharedProviderStreamDeadlineError ||
+          releasedLinesToClient
+        ) {
+          billFailedAttempt(thrownAttempt);
+          throw err;
+        }
         const classified = classifyError(err);
         recordProviderStepFailure({
           attemptProcessed,
@@ -5185,6 +5280,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider refused a request field; resending once with tool_choice auto',
           );
+          await absorbAttempt(thrownAttempt, servingProcessed);
           attempt += 1;
           identity = nextOperationAttempt(identity);
           continue;
@@ -5209,6 +5305,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] retrying one transient Free continuation after a completed tool call',
           );
+          await absorbAttempt(thrownAttempt, servingProcessed);
           attempt += 1;
           identity = nextOperationAttempt(identity);
           continue;
@@ -5218,10 +5315,12 @@ export async function* runToolLoop(
           sameRouteRetrySafe: step === FIRST_PROVIDER_STEP,
         });
         if (!nextAttempt) {
+          billFailedAttempt(thrownAttempt);
           throw rootQuotaExhaustedError && classified.category !== 'quota_exhausted'
             ? rootQuotaExhaustedError
             : err;
         }
+        await absorbAttempt(thrownAttempt, nextAttempt.processed);
         servingProcessed = nextAttempt.processed;
         attempt += 1;
         identity = nextOperationAttempt(identity);
@@ -5788,11 +5887,18 @@ export async function* runToolLoop(
    * ordinary unavailable-tool result so the turn still answers.
    */
   async function admitSearchCall(
-    callOrdinal: number,
+    callRef: string,
     freeSpend: FreeTrialToolSpend | undefined,
   ): Promise<{ refusal: ToolLoopToolResult } | { admission: SearchAdmission }> {
     const userId = options.userId;
     if (!userId) return { admission: INCLUDED_SEARCH_ADMISSION };
+    // A charge is bought for this run only while the run still wants it: a
+    // stopped run, or a durable twin the request-scoped turn replaced, buys none.
+    if (await shouldStopForCancellation()) {
+      return {
+        refusal: { content: stoppedBeforeCallMessage(WEB_SEARCH_TOOL), isError: true },
+      };
+    }
 
     let decision: SearchBudgetDecision;
     let reserved: Awaited<ReturnType<typeof reserveSearchCharge>>;
@@ -5830,7 +5936,7 @@ export async function* runToolLoop(
         organizationId: processed.organizationId ?? null,
         planTier: processed.subscriptionTier ?? null,
         requestId: processed.requestId,
-        callRef: callOrdinal,
+        callRef,
         feature: PERPLEXITY_SEARCH_FEATURE,
         provider: PERPLEXITY_SEARCH_PROVIDER_ID,
         chargeMicrousd: perplexitySearchChargeMicrousd(),
@@ -5840,13 +5946,21 @@ export async function* runToolLoop(
     } catch (error) {
       logger.warn({ error }, '[tool-loop] search budget not resolved; refusing the call');
       return {
-        refusal: { content: searchUnaffordableMessage(), isError: true, unavailable: true },
+        refusal: {
+          content: searchTemporarilyUnavailableMessage(),
+          isError: true,
+          unavailable: true,
+        },
       };
     }
 
     if (reserved.outcome === 'refused') {
       return {
-        refusal: { content: searchUnaffordableMessage(), isError: true, unavailable: true },
+        refusal: {
+          content: searchRefusalMessage(reserved.error),
+          isError: true,
+          unavailable: true,
+        },
       };
     }
     return { admission: reserved.admission };
@@ -5861,7 +5975,7 @@ export async function* runToolLoop(
   }
 
   async function settleSearchCall(
-    callOrdinal: number,
+    callRef: string,
     admission: SearchAdmission,
     spend: WebSearchSpend,
     freeSpend: FreeTrialToolSpend | undefined,
@@ -5877,7 +5991,8 @@ export async function* runToolLoop(
       billableCalls: spend.billableCalls,
       answered: spend.answered,
       turnRef: turnId,
-      callOrdinal,
+      callRef,
+      ...((await shouldStopForCancellation().catch(() => false)) ? { stopped: true } : {}),
       surface: processed.chatSurface,
       attribution: processed.managedUsage?.attribution,
       db: callerScopedDb({ organizationId: processed.organizationId ?? null }, userId),
@@ -6354,7 +6469,6 @@ export async function* runToolLoop(
           });
         }
       }
-      const searchCallOrdinal = webSearchCallsUsed;
       const callAbort = new AbortController();
       const callSignal = options.signal
         ? AbortSignal.any([options.signal, callAbort.signal])
@@ -6380,7 +6494,7 @@ export async function* runToolLoop(
         const callSpend = freeTrialSpend ? scopeFreeTrialToolSpend(freeTrialSpend) : undefined;
         let searchAdmission: SearchAdmission | null = null;
         if (isWebSearchTool(tc.qualifiedName)) {
-          const admission = await admitSearchCall(searchCallOrdinal, callSpend);
+          const admission = await admitSearchCall(tc.id, callSpend);
           if ('refusal' in admission) {
             toolGovernor.withdraw(tc.qualifiedName, 'budget');
             return admission.refusal;
@@ -6392,7 +6506,7 @@ export async function* runToolLoop(
           const admitted = searchAdmission;
           if (!admitted) return;
           searchAdmission = null;
-          await settleSearchCall(searchCallOrdinal, admitted, searchSpend, callSpend);
+          await settleSearchCall(tc.id, admitted, searchSpend, callSpend);
         };
         try {
           const ran = await runMcpTool(
@@ -7937,7 +8051,25 @@ export async function* runToolLoop(
           yield* emitNarrationDecision(narrationHold.accept(entry));
         }
         providerStep = await stepPromise;
-        mergeObservedProviderUsage(observedUsage, providerStep.usage);
+        // The page-repair step is AGI's own correction, so its spend is
+        // absorbed (E2E-25): at most one per turn, never billed to the account.
+        if (
+          processed.managedUsage &&
+          !artifactRepairAbsorbed &&
+          stepWasArtifactRepair(messages) &&
+          artifactRepairsInTurn(messages) <= MAX_ARTIFACT_REPAIRS_PER_TURN
+        ) {
+          artifactRepairAbsorbed = true;
+          const repairSpend = createAbsorbedAttemptAccumulator();
+          repairSpend.note(`artifact-repair:${step}`, 'artifact_repair', providerStep.usage, {
+            provider: servingProcessed.provider,
+            model: stepRequest.model,
+            routeId: buildServingRouteId(servingProcessed.provider, stepRequest.model),
+          });
+          await repairSpend.flush(processed.managedUsage);
+        } else {
+          mergeObservedProviderUsage(observedUsage, providerStep.usage);
+        }
         if (agiWorkPlan.length > 0) {
           const marker = agiWorkPlanStepMarker(
             providerStep.canonicalText || providerStep.textContent,

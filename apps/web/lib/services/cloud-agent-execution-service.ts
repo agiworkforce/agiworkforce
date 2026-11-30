@@ -187,6 +187,29 @@ export async function attachCloudAgentWorkflow(
   if (!rows[0]) throw new CloudAgentExecutionConflictError('Cloud agent run is not owned');
 }
 
+/**
+ * The turn is no longer this workflow's: the request-scoped transport is about
+ * to serve it. A workflow cancel does not stop a step that is already running,
+ * so the step reads this mark with its own run id and stops itself. Written
+ * before the request-scoped turn starts, so the two never both run on.
+ */
+export async function supersedeCloudAgentWorkflow(
+  db: DatabaseAdapter,
+  input: { userId: string; runId: string; workflowRunId: string },
+): Promise<void> {
+  const workflowRunId = z.string().min(1).max(255).parse(input.workflowRunId);
+  const rows = await db.query<{ id: string }>(
+    `update public.cloud_agent_runs
+        set superseded_workflow_run_id = $3,
+            workflow_run_id = case when workflow_run_id = $3 then null else workflow_run_id end,
+            updated_at = now()
+      where id = $1 and user_id = $2
+      returning id`,
+    [input.runId, input.userId, workflowRunId],
+  );
+  if (!rows[0]) throw new CloudAgentExecutionConflictError('Cloud agent run is not owned');
+}
+
 function claimFromOperation(operation: CloudAgentExecutionOperation): CloudAgentExecutionClaim {
   if (operation.status === 'completed' && operation.result) {
     return { disposition: 'completed', result: operation.result, usage: operation.usage };
@@ -647,6 +670,7 @@ async function readCloudAgentUsage(
       where run_id = $1 and user_id = $2
         and operation_kind = 'provider'
         and (status = 'completed' or (status = 'failed' and usage is not null))
+        and not coalesce((usage->>'absorbed')::boolean, false)
         and ($3::text is null or usage->>'billingIdempotencyKey' = $3)`,
     [input.runId, input.userId, input.billingIdempotencyKey],
   );
@@ -700,6 +724,24 @@ async function readCloudAgentUsage(
       ? { providerCostDollars: recordedCosts.reduce((total, cost) => total + cost, 0) }
       : {}),
   };
+}
+
+/**
+ * A provider attempt the run retried or rotated away from: its spend is booked
+ * as absorbed cost, so the run's billed usage no longer counts it.
+ */
+export async function markCloudAgentProviderOperationAbsorbed(
+  db: DatabaseAdapter,
+  input: { userId: string; runId: string; operationKey: string },
+): Promise<void> {
+  const operationKey = z.string().min(1).max(255).parse(input.operationKey);
+  await db.query(
+    `update public.cloud_agent_execution_operations
+        set usage = usage || '{"absorbed": true}'::jsonb, updated_at = now()
+      where run_id = $1 and user_id = $2 and operation_key = $3
+        and operation_kind = 'provider' and usage is not null`,
+    [input.runId, input.userId, operationKey],
+  );
 }
 
 export async function getCloudAgentExecutionUsage(

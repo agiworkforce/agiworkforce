@@ -178,6 +178,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 vi.mock('@/lib/workflows/start-cloud-agent-workflow', () => ({
   startCloudAgentWorkflowExecution: workflowMocks.start,
+  handOverStalledCloudAgentWorkflow: vi.fn(async () => true),
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),

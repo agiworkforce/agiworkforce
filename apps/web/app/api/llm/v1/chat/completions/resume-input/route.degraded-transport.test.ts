@@ -75,7 +75,9 @@ const transportMocks = vi.hoisted(() => ({
 
 vi.mock('workflow/api', () => ({ start: transportMocks.workflowStart }));
 vi.mock('@/lib/services/cloud-agent-execution-service', () => ({
+  markCloudAgentProviderOperationAbsorbed: vi.fn(async () => undefined),
   attachCloudAgentWorkflow: transportMocks.attach,
+  supersedeCloudAgentWorkflow: vi.fn(async () => undefined),
 }));
 vi.mock('../lib/tool-loop', () => ({
   runToolLoop: transportMocks.runToolLoop,

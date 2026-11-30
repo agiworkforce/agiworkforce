@@ -51,6 +51,7 @@ import {
   USAGE_HREF,
   createManagedUsageErrorBody,
   finalizeManagedUsageRequest,
+  recordAbsorbedManagedUsage,
   fingerprintManagedUsageRequest,
   markManagedUsageProviderStarted,
   parseManagedUsageIdempotencyKey,
@@ -1276,6 +1277,36 @@ describe('managed usage settlement feeds the COGS ledger', () => {
     );
   });
 
+  it('records a stopped turn that was charged as stopped, not delivered (E2E-66)', async () => {
+    recordSettledProviderCost.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'completed',
+        operation_result: 'finalized',
+        settlement_status: 'succeeded',
+        actual_cost_microusd: 60_000,
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_stopped',
+      requestHash: 'e'.repeat(64),
+      leaseToken: 'lease-1',
+      estimatedCostCents: 20,
+      provider: 'openai',
+      model: 'fixture-chat-model',
+      outcome: 'completed',
+      actualCostMicrousd: 60_000,
+      stopped: true,
+    });
+
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({ taskOutcome: 'stopped', customerCanonicalMicrousd: 60_000 }),
+    );
+  });
+
   it('records what a failed turn still cost the company as absorbed, charging the user nothing', async () => {
     recordSettledProviderCost.mockClear();
     const db = fakeDb([
@@ -1286,6 +1317,12 @@ describe('managed usage settlement feeds the COGS ledger', () => {
         actual_cost_microusd: 0,
       },
     ]);
+    const finalized = vi.mocked(db.query).getMockImplementation();
+    vi.mocked(db.query).mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes('book_managed_usage_absorbed_cost_microusd')
+        ? [{ operation_result: 'booked', granted_microusd: 31_250 }]
+        : (finalized?.(sql, params) ?? []),
+    );
 
     await finalizeManagedUsageRequest({
       db,
@@ -1312,6 +1349,61 @@ describe('managed usage settlement feeds the COGS ledger', () => {
         usage: expect.objectContaining({ absorbedReason: 'provider_failed_after_output' }),
       }),
     );
+  });
+
+  it('books absorbed spend against the turn cap and records only what the cap granted', async () => {
+    recordSettledProviderCost.mockClear();
+    const query = vi.fn(async () => [
+      { operation_result: 'capped', granted_microusd: 4_000, cap_microusd: 50_000 },
+    ]);
+    const booking = await recordAbsorbedManagedUsage({
+      reservation: {
+        db: { query } as unknown as DatabaseAdapter,
+        userId: 'user_1',
+        idempotencyKey: 'agi.chat.web.turn_retried',
+        requestHash: 'a'.repeat(64),
+        provider: 'openai',
+        model: 'fixture-chat-model',
+      },
+      attemptRef: 'provider:1:1',
+      reason: 'attempt_retried',
+      providerCostMicrousd: 10_000,
+    });
+
+    expect(booking).toEqual({
+      grantedMicrousd: 4_000,
+      beyondCapMicrousd: 6_000,
+      outcome: 'capped',
+    });
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerEstimatedCostMicrousd: 4_000,
+        customerCanonicalMicrousd: 0,
+        taskOutcome: 'undelivered',
+        sourceRef: `absorbed_managed_usage:user_1:agi.chat.web.turn_retried:${'a'.repeat(64)}:provider:1:1`,
+        usage: expect.objectContaining({
+          absorbedReason: 'attempt_retried',
+          absorbedBeyondCapMicrousd: 6_000,
+        }),
+      }),
+    );
+  });
+
+  it('writes no second row for an attempt already booked', async () => {
+    recordSettledProviderCost.mockClear();
+    const query = vi.fn(async () => [{ operation_result: 'already_booked', granted_microusd: 0 }]);
+    await recordAbsorbedManagedUsage({
+      reservation: {
+        db: { query } as unknown as DatabaseAdapter,
+        userId: 'user_1',
+        idempotencyKey: 'agi.chat.web.turn_retried',
+        requestHash: 'a'.repeat(64),
+      },
+      attemptRef: 'provider:1:1',
+      reason: 'attempt_retried',
+      providerCostMicrousd: 10_000,
+    });
+    expect(recordSettledProviderCost).not.toHaveBeenCalled();
   });
 
   it('records the hold as the charge and the rest as uncollected when settlement above the hold is refused', async () => {

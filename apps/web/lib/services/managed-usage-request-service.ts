@@ -1093,6 +1093,19 @@ async function recordManagedUsageObservedCost(
   );
 }
 
+/**
+ * Records what a single-call turn spent once its provider call has returned,
+ * before finalization: if the turn is lost after the provider billed it, lease
+ * recovery (0431) settles this figure instead of refunding the whole hold.
+ * Multi-step turns record the same figure at each step admission.
+ */
+export function recordManagedUsageSpend(
+  reservation: ManagedUsageRequestReservation,
+  spentMicrousd: number,
+): Promise<void> {
+  return recordManagedUsageObservedCost(reservation, spentMicrousd);
+}
+
 async function transition(
   reservation: ManagedUsageRequestReservation,
   functionName: 'mark_managed_usage_provider_started' | 'mark_managed_usage_client_delivered',
@@ -1194,6 +1207,142 @@ async function settleLateManagedUsage(
 /** Cost-of-goods rows for provider spend the user was not charged for; kept apart from `managed_usage:` reconciliation. */
 export const ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX = 'absorbed_managed_usage:';
 
+/** Why provider spend for a turn was absorbed rather than charged. */
+export type AbsorbedManagedUsageReason =
+  | 'provider_failed'
+  | 'attempt_retried'
+  | 'attempt_rotated'
+  | 'attempt_abandoned'
+  | 'artifact_repair'
+  | 'superseded_execution'
+  | 'process_lost';
+
+export interface AbsorbedManagedUsageInput {
+  /** The turn the spend belongs to; only its identity is used, never its lease. */
+  reservation: Pick<
+    ManagedUsageRequestReservation,
+    | 'db'
+    | 'userId'
+    | 'idempotencyKey'
+    | 'requestHash'
+    | 'provider'
+    | 'model'
+    | 'routeId'
+    | 'attribution'
+  >;
+  /** One provider attempt of the turn, unique within it; booking it twice grants it once. */
+  attemptRef: string;
+  /** An {@link AbsorbedManagedUsageReason}, or the finer reason a failed turn reports. */
+  reason: string;
+  /** What the attempt cost the company, an estimate when the provider reported nothing. */
+  providerCostMicrousd: number;
+  provider?: string;
+  model?: string | null;
+  usage?: Record<string, unknown>;
+  /** Kept for the turn-failure row, whose reference predates attempt references. */
+  sourceRef?: string;
+}
+
+export interface AbsorbedManagedUsageBooking {
+  grantedMicrousd: number;
+  beyondCapMicrousd: number;
+  outcome: string;
+}
+
+/**
+ * Books provider spend AGI pays for and never charges: the turn's hold caps
+ * the total across every process that writes it (0444), and the row records
+ * the booked amount with what the cap left out in its metadata. Never throws:
+ * a turn is not failed by its own cost accounting.
+ */
+export async function recordAbsorbedManagedUsage(
+  input: AbsorbedManagedUsageInput,
+): Promise<AbsorbedManagedUsageBooking | null> {
+  const requested = Math.max(0, Math.round(input.providerCostMicrousd));
+  if (!Number.isFinite(requested) || requested <= 0) return null;
+  const { reservation } = input;
+  let booking: AbsorbedManagedUsageBooking;
+  try {
+    const row = await queryOne(
+      reservation.db,
+      `select * from public.book_managed_usage_absorbed_cost_microusd(
+        $1::text, $2::text, $3::text, $4::text, $5::bigint
+      )`,
+      [
+        reservation.userId,
+        reservation.idempotencyKey,
+        reservation.requestHash,
+        input.attemptRef,
+        requested,
+      ],
+    );
+    const outcome = typeof row['operation_result'] === 'string' ? row['operation_result'] : '';
+    if (outcome === 'already_booked') return { grantedMicrousd: 0, beyondCapMicrousd: 0, outcome };
+    const granted = ledgerAmount(row['granted_microusd']) ?? 0;
+    booking = { grantedMicrousd: granted, beyondCapMicrousd: requested - granted, outcome };
+  } catch (error) {
+    // Without the cap the spend is still the company's; recording it uncapped
+    // keeps it visible rather than losing it.
+    logger.error(
+      {
+        event: 'managed_usage_absorbed_cap_unavailable',
+        error,
+        userId: reservation.userId,
+        idempotencyKey: reservation.idempotencyKey,
+        attemptRef: input.attemptRef,
+        requestedMicrousd: requested,
+      },
+      'Absorbed provider spend could not be booked against its cap; recorded uncapped',
+    );
+    booking = { grantedMicrousd: requested, beyondCapMicrousd: 0, outcome: 'cap_unchecked' };
+  }
+  if (booking.beyondCapMicrousd > 0) {
+    logger.warn(
+      {
+        event: 'managed_usage_absorbed_capped',
+        userId: reservation.userId,
+        idempotencyKey: reservation.idempotencyKey,
+        attemptRef: input.attemptRef,
+        reason: input.reason,
+        grantedMicrousd: booking.grantedMicrousd,
+        beyondCapMicrousd: booking.beyondCapMicrousd,
+      },
+      'Absorbed provider spend for this turn reached its hold; the rest is kept in metadata',
+    );
+  }
+  if (booking.grantedMicrousd <= 0 && booking.beyondCapMicrousd <= 0) return booking;
+  const provider = input.provider ?? reservation.provider ?? 'unknown';
+  const model = input.model ?? reservation.model ?? null;
+  const attribution = Object.fromEntries(
+    Object.entries(normalizeUsageAttribution(reservation.attribution)).filter(([, value]) => value),
+  ) as UsageAttribution;
+  await recordSettledProviderCost({
+    userId: reservation.userId,
+    provider,
+    model,
+    routeId: buildRouteId(provider, model),
+    actualCostCents: ledgerCentsFromMicrousd(booking.grantedMicrousd),
+    providerEstimatedCostMicrousd: booking.grantedMicrousd,
+    customerCanonicalMicrousd: 0,
+    sourceRef:
+      input.sourceRef ??
+      `${ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX}${reservation.userId}:${reservation.idempotencyKey}:${reservation.requestHash}:${input.attemptRef}`,
+    taskOutcome: 'undelivered',
+    taskRef: reservation.requestHash,
+    usage: {
+      ...(input.usage ?? {}),
+      absorbedReason: input.reason,
+      absorbedAttemptRef: input.attemptRef,
+      ...(booking.beyondCapMicrousd > 0
+        ? { absorbedBeyondCapMicrousd: booking.beyondCapMicrousd }
+        : {}),
+      ...attribution,
+    },
+    ...attribution,
+  });
+  return booking;
+}
+
 /**
  * What the ledger actually collected for a completed request. A settlement
  * refused terminally leaves the hold as the charge: a turn that cost more than
@@ -1243,6 +1392,8 @@ export async function finalizeManagedUsageRequest(
      */
     absorbedProviderCostMicrousd?: number;
     absorbedReason?: string;
+    /** The user stopped the turn: what it consumed is charged, and its cost row says stopped, not delivered. */
+    stopped?: boolean;
   },
 ): Promise<ManagedUsageFinalization> {
   const billedMicrousd =
@@ -1326,7 +1477,9 @@ export async function finalizeManagedUsageRequest(
   // attempt cost from what repeating it cost.
   const settledTaskOutcome =
     requestStatus === 'completed'
-      ? 'delivered'
+      ? input.stopped === true
+        ? 'stopped'
+        : 'delivered'
       : requestStatus === 'outcome_unknown'
         ? 'undelivered'
         : null;
@@ -1421,19 +1574,15 @@ export async function finalizeManagedUsageRequest(
 
   const absorbedMicrousd = Math.max(0, Math.round(input.absorbedProviderCostMicrousd ?? 0));
   if (operationResult === 'finalized' && requestStatus === 'released' && absorbedMicrousd > 0) {
-    await recordSettledProviderCost({
-      userId: input.userId,
+    await recordAbsorbedManagedUsage({
+      reservation: input,
+      attemptRef: 'turn-failed',
+      reason: input.absorbedReason ?? 'provider_failed',
+      providerCostMicrousd: absorbedMicrousd,
       provider: servedRoute?.provider ?? input.provider ?? 'unknown',
       model: servedRoute?.model ?? input.model ?? null,
-      routeId: servedRoute?.routeId ?? input.routeId ?? buildRouteId(input.provider, input.model),
-      actualCostCents: ledgerCentsFromMicrousd(absorbedMicrousd),
-      providerEstimatedCostMicrousd: absorbedMicrousd,
-      customerCanonicalMicrousd: 0,
+      usage,
       sourceRef: `${ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX}${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
-      taskOutcome: 'undelivered',
-      taskRef: input.requestHash,
-      usage: { ...usage, absorbedReason: input.absorbedReason ?? 'provider_failed' },
-      ...attribution,
     });
   }
 

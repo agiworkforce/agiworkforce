@@ -21,6 +21,7 @@ import {
   type WebSearchProviderOutcome,
   type WebSearchProviderRequest,
 } from '@/lib/web-search/search-provider';
+import { classifySearchRefusal } from '@/lib/web-search/search-budget';
 import { sourceDeliveryLabel, type SearchSource } from '@agiworkforce/types';
 import { webHostnameOf } from '@agiworkforce/cloud-contracts';
 import {
@@ -580,6 +581,44 @@ export function searchUnaffordableMessage(): string {
     'Answer now from what you already know, say plainly which parts you could not ' +
     'confirm, and tell the user their credit balance is what stopped the search.'
   );
+}
+
+/**
+ * A search refused by a usage limit rather than by the balance. The limit's own
+ * wording comes from the ledger refusal, so the model names the real cause.
+ */
+export function searchLimitReachedMessage(limitMessage: string): string {
+  return (
+    `Web search did not run: ${limitMessage.trim()} No further searches will run. ` +
+    'Answer now from what you already know, say plainly which parts you could not ' +
+    'confirm, and tell the user this usage limit is what stopped the search.'
+  );
+}
+
+/**
+ * A search that could not be admitted for a reason that is not the account's:
+ * billing could not be reached, or the hold could not be placed. Nothing about
+ * credits is known, so the model must not claim any.
+ */
+export function searchTemporarilyUnavailableMessage(): string {
+  return (
+    'Web search is temporarily unavailable, so this search did not run. It is not ' +
+    'a problem with the account or its credits. Answer from the results you already ' +
+    'have and what you know, say plainly which parts you could not confirm, and do ' +
+    'not tell the user they are out of credits or searches.'
+  );
+}
+
+/** What the model is told when a search admission is refused, by the refusal's real cause. */
+export function searchRefusalMessage(error: unknown): string {
+  switch (classifySearchRefusal(error)) {
+    case 'credits':
+      return searchUnaffordableMessage();
+    case 'limit':
+      return searchLimitReachedMessage((error as Error).message);
+    case 'unavailable':
+      return searchTemporarilyUnavailableMessage();
+  }
 }
 
 export function webSearchBudgetExhaustedMessage(limit: number): string {

@@ -451,6 +451,25 @@ describe('settleSearchCall', () => {
     expect(settleCreditsDurably).not.toHaveBeenCalled();
   });
 
+  it('records a call settled after the turn was stopped as stopped, still charged (E2E-66)', async () => {
+    const admission = await reservedAdmission();
+
+    await settleSearchCall({ ...settlement(admission), stopped: true });
+
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: 'completed',
+        actualCostMicrousd: PERPLEXITY_CHARGE_MICROUSD,
+      }),
+    );
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customerCanonicalMicrousd: PERPLEXITY_CHARGE_MICROUSD,
+        taskOutcome: 'stopped',
+      }),
+    );
+  });
+
   it('releases the hold at no charge but still records the vendor spend of a call that failed', async () => {
     const admission = await reservedAdmission();
 
