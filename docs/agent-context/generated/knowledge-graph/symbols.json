@@ -3578,6 +3578,12 @@
     "AGENT_KINDS": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
+    "AGENT_MEMORY_MAX_PAGE_SIZE": [
+      "apps/web/lib/services/agent-memory-service.ts"
+    ],
+    "AGENT_MEMORY_OFF_MESSAGE": [
+      "apps/web/lib/services/memory-commands.ts"
+    ],
     "AGENT_MENTION_PREFIX": [
       "apps/cli/src/mentions.rs"
     ],
@@ -3601,6 +3607,16 @@
     ],
     "AGENT_OUTPUT_EXAMPLES_MAX_CHARS": [
       "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
+    "AGENT_OUTPUTS_DEFAULT_LIMIT": [
+      "apps/web/lib/services/agent-outputs-service.ts"
+    ],
+    "AGENT_OUTPUTS_MAX_LIMIT": [
+      "apps/web/lib/services/agent-outputs-service.ts"
+    ],
+    "AGENT_PANEL_TABS": [
+      "packages/ui/unified-chat/src/components/agents/AgentPanel.tsx",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "agent_path_entries": [
       "apps/cli/src/features/plugins/plugins.rs"
@@ -4283,6 +4299,14 @@
     "AgentHandle": [
       "apps/desktop/src-tauri/src/core/agent/background_agent.rs"
     ],
+    "AgentHeaderControls": [
+      "packages/ui/unified-chat/src/components/agents/AgentHeaderControls.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "AgentHeaderControlsProps": [
+      "packages/ui/unified-chat/src/components/agents/AgentHeaderControls.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
     "agentHref": [
       "apps/web/features/agents/lib/agent-display.ts"
     ],
@@ -4291,6 +4315,9 @@
     ],
     "AgenticLoopStatus": [
       "packages/contracts/types/src/tool-events.ts"
+    ],
+    "AgentIdentity": [
+      "apps/web/lib/services/custom-agent-service.ts"
     ],
     "AgentImportRequest": [
       "packages/contracts/cloud-contracts/src/agents.ts"
@@ -4306,6 +4333,9 @@
     ],
     "AgentKnowledgePanel": [
       "apps/web/features/agents/components/AgentKnowledgePanel.tsx"
+    ],
+    "agentLabelText": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "AgentLifecycleStatus": [
       "packages/contracts/types/src/agent.ts",
@@ -4343,6 +4373,27 @@
     ],
     "AgentMarkdownError": [
       "apps/web/lib/agents/agent-markdown.ts"
+    ],
+    "AgentMemoryChoice": [
+      "apps/web/lib/services/managed-memory-context-service.ts"
+    ],
+    "AgentMemoryDeleteResult": [
+      "apps/web/lib/services/agent-memory-service.ts"
+    ],
+    "AgentMemoryEntry": [
+      "apps/web/lib/services/agent-memory-service.ts"
+    ],
+    "AgentMemoryList": [
+      "apps/web/lib/services/agent-memory-service.ts"
+    ],
+    "AgentMemoryListResponse": [
+      "apps/web/lib/services/agent-memory-service.ts"
+    ],
+    "agentMemoryScope": [
+      "apps/web/lib/services/managed-memory-context-service.ts"
+    ],
+    "AgentMemoryScope": [
+      "apps/web/lib/services/managed-memory-context-service.ts"
     ],
     "AgentMessage": [
       "apps/extension/src/features/computer-use/cloudAgentClient.ts"
@@ -4417,6 +4468,34 @@
       "packages/client/client-runtime/src/context/index.ts",
       "packages/client/client-runtime/src/node.ts"
     ],
+    "AgentPanel": [
+      "packages/ui/unified-chat/src/components/agents/AgentPanel.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "AgentPanelMemoryItem": [
+      "packages/ui/unified-chat/src/components/agents/AgentPanel.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "AgentPanelMemoryProps": [
+      "packages/ui/unified-chat/src/components/agents/AgentPanel.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "AgentPanelOutput": [
+      "packages/ui/unified-chat/src/components/agents/AgentPanel.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "AgentPanelProps": [
+      "packages/ui/unified-chat/src/components/agents/AgentPanel.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "AgentPanelSection": [
+      "packages/ui/unified-chat/src/components/agents/AgentPanel.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "AgentPanelTab": [
+      "packages/ui/unified-chat/src/components/agents/AgentPanel.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
     "AgentPath": [
       "crates/agiworkforce-protocol/src/agent_path.rs",
       "crates/agiworkforce-protocol/src/lib.rs"
@@ -4444,6 +4523,9 @@
     ],
     "AgentPresenceSchema": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentPresenceSubject": [
+      "apps/web/lib/services/cloud-agent-run-service.ts"
     ],
     "agentPresenceText": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
@@ -4496,6 +4578,10 @@
       "crates/agiworkforce-protocol/bindings/AgentReasoningSectionBreakEvent.ts",
       "crates/agiworkforce-protocol/src/protocol.rs",
       "packages/contracts/types/src/generated/protocol/AgentReasoningSectionBreakEvent.ts"
+    ],
+    "AgentRedirect": [
+      "packages/ui/unified-chat/src/index.ts",
+      "packages/ui/unified-chat/src/queue/followUps.ts"
     ],
     "agentRequest": [
       "apps/web/app/api/custom-agents/__tests__/agent-route-kit.ts"
@@ -4663,7 +4749,9 @@
       "crates/agiworkforce-protocol/bindings/AgentStatus.ts",
       "crates/agiworkforce-protocol/src/protocol.rs",
       "packages/contracts/cloud-contracts/src/agents.ts",
-      "packages/contracts/types/src/generated/protocol/AgentStatus.ts"
+      "packages/contracts/types/src/generated/protocol/AgentStatus.ts",
+      "packages/ui/unified-chat/src/components/agents/AgentStatusPill.tsx",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "AgentStatusMonitor": [
       "apps/desktop/src/features/agent-status-monitor/index.tsx"
@@ -4671,6 +4759,14 @@
     "AgentStatusPayload": [
       "apps/desktop/src/stores/chat/agentStore.ts",
       "apps/desktop/src/stores/unifiedChatStore.ts"
+    ],
+    "AgentStatusPill": [
+      "packages/ui/unified-chat/src/components/agents/AgentStatusPill.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "AgentStatusPillProps": [
+      "packages/ui/unified-chat/src/components/agents/AgentStatusPill.tsx",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "AgentStatusRequest": [
       "packages/contracts/cloud-contracts/src/agents.ts"
@@ -4680,6 +4776,10 @@
     ],
     "AgentStatusSchema": [
       "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
+    "agentStatusText": [
+      "packages/ui/unified-chat/src/components/agents/AgentStatusPill.tsx",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "agentStepLabel": [
       "apps/web/lib/services/cloud-code-session-service.ts"
@@ -4730,13 +4830,19 @@
       "packages/contracts/types/src/cross-device.ts"
     ],
     "AgentThreadCard": [
-      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+      "packages/contracts/cloud-contracts/src/agent-presence.ts",
+      "packages/ui/unified-chat/src/components/agents/AgentThreadCard.tsx",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "AgentThreadCardKind": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "AgentThreadCardKindSchema": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadCardProps": [
+      "packages/ui/unified-chat/src/components/agents/AgentThreadCard.tsx",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "AgentThreadCardSchema": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
@@ -4776,6 +4882,12 @@
     ],
     "AgentTransferRequestSchema": [
       "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
+    "agentTurn": [
+      "apps/web/lib/agents/__tests__/agent-fixtures.ts"
+    ],
+    "AgentTurnApprovalLevel": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
     ],
     "AgentTurnConfig": [
       "apps/web/lib/agents/agent-turn-config.ts"
@@ -9745,6 +9857,9 @@
     ],
     "asks_before_powershell": [
       "apps/cli/src/permissions.rs"
+    ],
+    "asksForAccountMemory": [
+      "apps/web/lib/services/memory-commands.ts"
     ],
     "asksForItinerary": [
       "apps/web/lib/places/itinerary-tool.ts"
@@ -33728,6 +33843,12 @@
       "apps/mobile/src/features/conversation-actions/index.ts",
       "apps/mobile/src/features/conversation-actions/useConversationActions.ts"
     ],
+    "conversationAgentMemory": [
+      "apps/web/lib/services/managed-memory-context-service.ts"
+    ],
+    "ConversationAgentMemory": [
+      "apps/web/lib/services/managed-memory-context-service.ts"
+    ],
     "conversationAsMarkdown": [
       "apps/web/features/chat/lib/conversation-markdown.ts"
     ],
@@ -33804,6 +33925,10 @@
       "apps/extension/src/features/background/conversation-history.ts"
     ],
     "ConversationHeader": [
+      "packages/ui/unified-chat/src/components/ConversationHeader.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "ConversationHeaderAgent": [
       "packages/ui/unified-chat/src/components/ConversationHeader.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
@@ -35101,6 +35226,9 @@
     ],
     "createArtifactsZip": [
       "apps/web/features/chat/utils/downloadArtifacts.ts"
+    ],
+    "createAssistant": [
+      "apps/web/lib/services/custom-agent-service.ts"
     ],
     "createAuditEvent": [
       "packages/contracts/types/src/audit.ts"
@@ -38510,6 +38638,9 @@
     "decodeCharacterReference": [
       "packages/ui/unified-chat/src/components/markdown/htmlEntities.ts"
     ],
+    "decodeCloudAgentRunCursor": [
+      "apps/web/lib/services/cloud-agent-run-cursor.ts"
+    ],
     "decodeCompositeToolName": [
       "apps/desktop/src/lib/toolNameEncoding.ts"
     ],
@@ -40249,6 +40380,7 @@
       "apps/web/app/api/connectors/permissions/route.ts",
       "apps/web/app/api/connectors/route.ts",
       "apps/web/app/api/custom-agents/[id]/files/[fileId]/route.ts",
+      "apps/web/app/api/custom-agents/[id]/memory/route.ts",
       "apps/web/app/api/custom-agents/[id]/route.ts",
       "apps/web/app/api/developers/projects/[projectId]/route.ts",
       "apps/web/app/api/developers/prompts/[promptId]/cases/[caseId]/route.ts",
@@ -40439,6 +40571,12 @@
     "deleteAgentFile": [
       "apps/mobile/src/features/agents/service.ts",
       "apps/web/lib/services/custom-agent-service.ts"
+    ],
+    "deleteAgentMemory": [
+      "apps/web/lib/services/agent-memory-service.ts"
+    ],
+    "deleteAllAgentMemories": [
+      "apps/web/lib/services/agent-memory-service.ts"
     ],
     "deleteAllArchivedConversations": [
       "apps/mobile/src/features/archived-chats/index.ts",
@@ -49065,6 +49203,9 @@
     ],
     "encodeCapabilityObservation": [
       "packages/ai/routing/src/capability-health.ts"
+    ],
+    "encodeCloudAgentRunCursor": [
+      "apps/web/lib/services/cloud-agent-run-cursor.ts"
     ],
     "encodeCloudTaskHandoffQuery": [
       "packages/contracts/types/src/cloud-task-handoff-uri.ts"
@@ -59839,8 +59980,12 @@
       "apps/web/app/api/custom-agents/[id]/activity/route.ts",
       "apps/web/app/api/custom-agents/[id]/export/route.ts",
       "apps/web/app/api/custom-agents/[id]/files/route.ts",
+      "apps/web/app/api/custom-agents/[id]/memory/route.ts",
+      "apps/web/app/api/custom-agents/[id]/outputs/route.ts",
       "apps/web/app/api/custom-agents/[id]/route.ts",
+      "apps/web/app/api/custom-agents/[id]/runs/route.ts",
       "apps/web/app/api/custom-agents/[id]/share/route.ts",
+      "apps/web/app/api/custom-agents/[id]/thread/route.ts",
       "apps/web/app/api/custom-agents/[id]/usage/route.ts",
       "apps/web/app/api/custom-agents/[id]/versions/route.ts",
       "apps/web/app/api/custom-agents/route.ts",
@@ -61720,6 +61865,9 @@
     ],
     "getOptionalEnv": [
       "apps/web/shared/utils/env.ts"
+    ],
+    "getOrCreateAgentThread": [
+      "apps/web/lib/services/custom-agent-service.ts"
     ],
     "getOrCreateAnonSession": [
       "apps/web/lib/csrf.ts"
@@ -77496,6 +77644,12 @@
       "apps/mobile/src/features/agents/service.ts",
       "apps/web/lib/services/custom-agent-service.ts"
     ],
+    "listAgentMemories": [
+      "apps/web/lib/services/agent-memory-service.ts"
+    ],
+    "listAgentOutputs": [
+      "apps/web/lib/services/agent-outputs-service.ts"
+    ],
     "listAgentRows": [
       "apps/web/lib/services/custom-agent-service.ts"
     ],
@@ -77504,6 +77658,9 @@
     ],
     "ListAgentsResponse": [
       "apps/desktop/src-tauri/src/sys/commands/background_agents.rs"
+    ],
+    "listAgentThreadConversationIds": [
+      "apps/web/lib/services/custom-agent-service.ts"
     ],
     "listAgentVersions": [
       "apps/mobile/src/features/agents/service.ts",
@@ -77589,6 +77746,9 @@
       "apps/extension/src/features/cloud-bridge/schedulesClient.ts"
     ],
     "listCloudAgentRuns": [
+      "apps/web/lib/services/cloud-agent-run-service.ts"
+    ],
+    "listCloudAgentRunsForAgent": [
       "apps/web/lib/services/cloud-agent-run-service.ts"
     ],
     "listCloudApiKeys": [
@@ -79870,6 +80030,9 @@
     ],
     "loadRetrievalSourceText": [
       "apps/web/lib/services/retrieval-index-service.ts"
+    ],
+    "loadRunTaskToolGrants": [
+      "apps/web/lib/services/cloud-agent-run-task-grants.ts"
     ],
     "loadScheduledSitePolicyInput": [
       "apps/extension/src/features/site-policy/store.ts"
@@ -84005,7 +84168,13 @@
     "ManagedCloudSlackPendingApprovalSchema": [
       "packages/contracts/cloud-contracts/src/slack.ts"
     ],
+    "ManagedCloudSlackRunApproval": [
+      "packages/contracts/cloud-contracts/src/slack.ts"
+    ],
     "managedCloudSlackRunApprovalPath": [
+      "packages/contracts/cloud-contracts/src/slack.ts"
+    ],
+    "ManagedCloudSlackRunApprovalSchema": [
       "packages/contracts/cloud-contracts/src/slack.ts"
     ],
     "ManagedCloudSlackRunDecision": [
@@ -86880,6 +87049,9 @@
     ],
     "MAX_RUN_GUIDANCE_CHARS": [
       "apps/extension/src/features/computer-use/agentLoop.ts"
+    ],
+    "MAX_RUN_TASK_TOOL_GRANTS": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
     ],
     "MAX_SAME_PROVIDER_RETRIES_FOR_GROUNDED_REQUEST": [
       "packages/ai/provider-runtime/src/index.ts",
@@ -102505,6 +102677,7 @@
       "apps/web/app/api/code/sessions/[sessionId]/route.ts",
       "apps/web/app/api/connectors/bank-accounts/items/[itemId]/route.ts",
       "apps/web/app/api/custom-agents/[id]/route.ts",
+      "apps/web/app/api/custom-agents/[id]/thread/route.ts",
       "apps/web/app/api/developers/projects/[projectId]/route.ts",
       "apps/web/app/api/developers/prompts/[promptId]/route.ts",
       "apps/web/app/api/developers/prompts/[promptId]/runs/[runId]/results/[resultId]/route.ts",
@@ -107454,7 +107627,9 @@
       "apps/web/app/api/custom-agents/[id]/publish/route.ts",
       "apps/web/app/api/custom-agents/[id]/restore/route.ts",
       "apps/web/app/api/custom-agents/[id]/status/route.ts",
+      "apps/web/app/api/custom-agents/[id]/thread/route.ts",
       "apps/web/app/api/custom-agents/[id]/transfer/route.ts",
+      "apps/web/app/api/custom-agents/assistant/route.ts",
       "apps/web/app/api/custom-agents/import/route.ts",
       "apps/web/app/api/custom-agents/route.ts",
       "apps/web/app/api/developers/projects/route.ts",
@@ -113982,10 +114157,25 @@
     "readAgentId": [
       "apps/web/lib/agents/agent-route.ts"
     ],
+    "readAgentMemoryChoice": [
+      "apps/web/lib/services/managed-memory-context-service.ts"
+    ],
     "readAgentMonthSpendMicrousd": [
       "apps/web/lib/services/custom-agent-service.ts"
     ],
+    "readAgentPresence": [
+      "apps/web/lib/services/cloud-agent-run-service.ts"
+    ],
+    "readAgentPresences": [
+      "apps/web/lib/services/cloud-agent-run-service.ts"
+    ],
     "readAgentRow": [
+      "apps/web/lib/services/custom-agent-service.ts"
+    ],
+    "readAgentThread": [
+      "apps/web/lib/services/custom-agent-service.ts"
+    ],
+    "readAgentThreadSettings": [
       "apps/web/lib/services/custom-agent-service.ts"
     ],
     "readAgentUsage": [
@@ -129168,6 +129358,12 @@
     "runSupportClaimsCheck": [
       "scripts/check-support-claims.mjs"
     ],
+    "runTaskGrantEligible": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
+    ],
+    "RunTaskGrantRefusedError": [
+      "apps/web/lib/services/cloud-agent-run-task-grants.ts"
+    ],
     "runThreadSummary": [
       "apps/web/features/code/local-summaries.ts"
     ],
@@ -129324,14 +129520,19 @@
       "apps/web/app/api/custom-agents/[id]/export/route.ts",
       "apps/web/app/api/custom-agents/[id]/files/[fileId]/route.ts",
       "apps/web/app/api/custom-agents/[id]/files/route.ts",
+      "apps/web/app/api/custom-agents/[id]/memory/route.ts",
+      "apps/web/app/api/custom-agents/[id]/outputs/route.ts",
       "apps/web/app/api/custom-agents/[id]/publish/route.ts",
       "apps/web/app/api/custom-agents/[id]/restore/route.ts",
       "apps/web/app/api/custom-agents/[id]/route.ts",
+      "apps/web/app/api/custom-agents/[id]/runs/route.ts",
       "apps/web/app/api/custom-agents/[id]/share/route.ts",
       "apps/web/app/api/custom-agents/[id]/status/route.ts",
+      "apps/web/app/api/custom-agents/[id]/thread/route.ts",
       "apps/web/app/api/custom-agents/[id]/transfer/route.ts",
       "apps/web/app/api/custom-agents/[id]/usage/route.ts",
       "apps/web/app/api/custom-agents/[id]/versions/route.ts",
+      "apps/web/app/api/custom-agents/assistant/route.ts",
       "apps/web/app/api/custom-agents/import/route.ts",
       "apps/web/app/api/custom-agents/route.ts",
       "apps/web/app/api/developers/prompts/[promptId]/cases/[caseId]/route.ts",
@@ -130810,6 +131011,9 @@
     ],
     "SaveResearchReportInput": [
       "apps/web/lib/services/research-report-service.ts"
+    ],
+    "saveRunTaskToolGrants": [
+      "apps/web/lib/services/cloud-agent-run-task-grants.ts"
     ],
     "saveScheduledTasks": [
       "apps/extension/src/features/background/tasks.ts"
@@ -143976,6 +144180,9 @@
     "stop_terminal": [
       "apps/cli/src/terminals.rs"
     ],
+    "stopActiveAgentRuns": [
+      "apps/web/lib/agents/agent-stop.ts"
+    ],
     "stopAgentsPrompt": [
       "apps/desktop/electron/quitGuard.ts"
     ],
@@ -148273,6 +148480,9 @@
     "TasksBoard": [
       "packages/ui/unified-chat/src/components/tasks/TasksBoard.tsx"
     ],
+    "TasksBoardAgent": [
+      "packages/ui/unified-chat/src/components/tasks/TasksBoard.tsx"
+    ],
     "TasksBoardProps": [
       "packages/ui/unified-chat/src/components/tasks/TasksBoard.tsx"
     ],
@@ -151461,6 +151671,12 @@
     "TOOL_APPROVAL_SESSION_SCOPE_NOTE": [
       "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
     ],
+    "TOOL_APPROVAL_TASK_DECISION": [
+      "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
+    ],
+    "TOOL_APPROVAL_TASK_SCOPE_LABEL": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
+    ],
     "TOOL_ARTIFACT_KINDS": [
       "packages/contracts/types/src/tool-primitive.ts"
     ],
@@ -151730,6 +151946,9 @@
     "ToolApprovalActionCheck": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
     ],
+    "ToolApprovalActionDetails": [
+      "apps/web/features/chat/components/approvals/ToolApprovalActionDetails.tsx"
+    ],
     "toolApprovalActionHash": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
     ],
@@ -151932,6 +152151,9 @@
     "ToolApprovalSyncStatus": [
       "apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts",
       "apps/mobile/src/features/settings/tool-approvals/useToolApprovalPolicySync.ts"
+    ],
+    "toolApprovalTaskScopeConfirmation": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
     ],
     "ToolApprovalToolRow": [
       "apps/web/lib/tool-approval-view.ts"
@@ -154802,6 +155024,9 @@
       "packages/ui/unified-chat/src/components/TurnTodoPanel.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
+    "turnToolApprovalPolicy": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
+    ],
     "turnToolCapMessage": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-turn-governor.ts"
     ],
@@ -156243,6 +156468,9 @@
     "updateAgentShare": [
       "apps/mobile/src/features/agents/service.ts"
     ],
+    "updateAgentThreadSettings": [
+      "apps/web/lib/services/custom-agent-service.ts"
+    ],
     "updateArtifactComment": [
       "apps/web/lib/services/artifact-comment-service.ts"
     ],
@@ -156857,6 +157085,9 @@
     ],
     "UPLOAD_NOT_AN_ARCHIVE_MESSAGE": [
       "apps/web/features/plugins/server/directory/constants.ts"
+    ],
+    "UPLOAD_ORIGINS": [
+      "apps/web/lib/server/media-assets.ts"
     ],
     "upload_pending": [
       "apps/cli/src/crash_reports.rs"
@@ -165098,6 +165329,9 @@
     "without_redirects": [
       "apps/desktop/src-tauri/src/sys/security/egress_policy.rs"
     ],
+    "withoutAccountMemoryScope": [
+      "apps/web/lib/services/memory-commands.ts"
+    ],
     "withoutAnswerUiTool": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop-routing.ts"
     ],
@@ -165294,6 +165528,9 @@
     "withRetry": [
       "packages/ai/provider-runtime/src/index.ts",
       "packages/ai/provider-runtime/src/retry.ts"
+    ],
+    "withRunTaskToolGrants": [
+      "apps/web/lib/services/cloud-agent-run-task-grants.ts"
     ],
     "withScim": [
       "apps/web/lib/server/scim/scim-route.ts"
