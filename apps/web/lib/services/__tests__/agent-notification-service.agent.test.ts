@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   settings: vi.fn(),
 }));
 
+type ProductAnalyticsModule = typeof import('@/lib/server/product-analytics');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -25,7 +27,7 @@ vi.mock('../custom-agent-service', () => ({
   readAgentThreadSettings: (...args: unknown[]) => mocks.settings(...args),
 }));
 vi.mock('@/lib/server/product-analytics', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/product-analytics')>()),
+  ...(await importOriginal<ProductAnalyticsModule>()),
   trackProductAnalyticsEvent: vi.fn(),
 }));
 

@@ -202,6 +202,7 @@ async function loadAgentRunContext(
          from public.cloud_agent_runs as runs
          left join public.web_conversations as conversation
            on conversation.id = runs.conversation_id
+          and conversation.organization_id is not distinct from runs.organization_id
           and conversation.deleted_at is null
         where runs.id = $1 and runs.user_id = $2
         limit 1`,

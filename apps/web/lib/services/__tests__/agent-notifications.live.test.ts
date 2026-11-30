@@ -5,9 +5,11 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 
 const sendPush = vi.hoisted(() => vi.fn());
 
+type ProductAnalyticsModule = typeof import('@/lib/server/product-analytics');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/product-analytics', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/product-analytics')>()),
+  ...(await importOriginal<ProductAnalyticsModule>()),
   trackProductAnalyticsEvent: vi.fn(),
 }));
 vi.mock('../push-notification-service', () => ({
