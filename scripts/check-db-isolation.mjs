@@ -916,6 +916,24 @@ const ALLOWLIST = [
       "single user's data",
   },
   {
+    match: /lib\/early-access\/free-program-admin\.ts$/,
+    tables: ['free_usage_controls', 'early_access_cohort_members'],
+    reason:
+      'only imported by app/api/admin/free-program/route.ts, which calls requirePlatformAdmin() ' +
+      'before every read and write. free_usage_controls is the single platform-wide Free ' +
+      "program row (id is always true), not any one account's data, and the cohort is only " +
+      'counted, never listed.',
+  },
+  {
+    match: /lib\/services\/product-update-notification-service\.ts$/,
+    tables: ['background_jobs'],
+    functions: ['listAnnounceableReleases'],
+    reason:
+      'only reached from app/api/admin/product-updates/route.ts behind requirePlatformAdmin(); ' +
+      'it reads whether the platform-wide announcement job for each release note exists, by job ' +
+      'kind and idempotency key, never a job a user owns.',
+  },
+  {
     match: /features\/admin\/services\/founder-feedback\.ts$/,
     tables: ['feedback'],
     reason:

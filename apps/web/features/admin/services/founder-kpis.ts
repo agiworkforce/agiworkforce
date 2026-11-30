@@ -55,7 +55,11 @@ function value<T>(found: T): Kpi<T> {
   return { state: 'value', value: found };
 }
 
-/** The numbers checked every day, each read independently so one failure blanks only itself. */
+/**
+ * The numbers checked every day, each read independently. A failed read blanks
+ * its own number, and a failed account count also blanks active accounts and
+ * paid plans, whose population it is.
+ */
 export async function readFounderKpis(now: Date = new Date()): Promise<FounderKpis> {
   const from = new Date(now.getTime() - FOUNDER_KPI_WINDOW_DAYS * MS_PER_DAY);
   const [overview, active, planMix, economics, service, waitlist] = await Promise.all([

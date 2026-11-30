@@ -32,7 +32,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const lastChanges = vi.hoisted(() => ({ read: vi.fn(async (..._args: unknown[]) => new Map()) }));
-vi.mock('@/lib/server/audit-last-change', () => ({
+vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   readLastAuditedChanges: (...args: unknown[]) => lastChanges.read(...args),
 }));
 

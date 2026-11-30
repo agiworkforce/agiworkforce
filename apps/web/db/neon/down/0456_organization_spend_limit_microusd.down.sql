@@ -7,6 +7,9 @@
 
 begin;
 
+drop trigger if exists organization_spend_limits_sync_cap on public.organization_spend_limits;
+drop function if exists public.organization_spend_limits_sync_cap();
+
 update public.organization_spend_limits
    set monthly_cap_cents = ceil(monthly_cap_microusd / 10000.0)::integer
  where monthly_cap_microusd is not null;

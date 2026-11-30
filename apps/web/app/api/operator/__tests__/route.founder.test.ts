@@ -8,8 +8,14 @@ vi.mock('@/lib/logger', () => ({
   shouldUsePrettyLogTransport: vi.fn(),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  withRateLimit: vi.fn(async () => null),
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  requireCsrfToken: vi.fn(async () => null),
+}));
 vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn(async () => ({ userId: 'operator_1' })) }));
 const auth = vi.hoisted(() => ({
   getClerkAuthUser: vi.fn(async () => ({ userId: 'operator_1' })),
@@ -64,7 +70,10 @@ const accounts = vi.hoisted(() => ({
 vi.mock('@/features/admin/services/founder-accounts', () => accounts);
 
 const kpis = vi.hoisted(() => ({ readFounderKpis: vi.fn() }));
-vi.mock('@/features/admin/services/founder-kpis', () => kpis);
+vi.mock('@/features/admin/services/founder-kpis', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ...kpis,
+}));
 
 import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
 

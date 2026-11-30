@@ -4,12 +4,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
-import type { FreeProgramSettings, FreeProgramView } from '@/lib/early-access/free-program-admin';
+import type { FreeProgramView } from '@/lib/early-access/free-program-admin';
+import {
+  refusesFreeRequests,
+  type FreeProgramSettings,
+} from '@/lib/early-access/free-program-change';
 import {
   FREE_USAGE_FEATURES,
   type FreeUsageFeature,
 } from '@/lib/early-access/free-usage-constants';
 import { formatDateTime } from '../lib/operator-format';
+import { FREE_PROGRAM_PAUSE_PHRASE } from '../lib/operator-actions';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { adminMutate } from './admin-mutate';
 
@@ -21,7 +26,7 @@ const FIELD_CLASS =
 function describeSettings(settings: Partial<FreeProgramSettings>): string {
   const parts: string[] = [];
   if (settings.cohortEnabled !== undefined)
-    parts.push(settings.cohortEnabled ? 'cohort open' : 'cohort closed');
+    parts.push(settings.cohortEnabled ? 'cohort on' : 'cohort paused for every member');
   if (settings.cohortMaxAccounts !== undefined)
     parts.push(`at most ${settings.cohortMaxAccounts} accounts`);
   if (settings.cohortEndsAt !== undefined)
@@ -41,6 +46,7 @@ export default function FreeProgramPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [typed, setTyped] = useState('');
   const { confirm, dialog } = useConfirmAction();
 
   const show = useCallback((view: FreeProgramView) => {
@@ -74,6 +80,7 @@ export default function FreeProgramPanel() {
         setNotice(null);
         try {
           show((await adminMutate<{ program: FreeProgramView }>(ENDPOINT, 'POST', body)).program);
+          setTyped('');
           setNotice('The Free program is updated.');
         } catch (e) {
           setError(toUserMessage(e, 'The Free program did not change.'));
@@ -92,6 +99,11 @@ export default function FreeProgramPanel() {
           .filter(Boolean),
       }
     : null;
+
+  const needsPhrase = program && proposed ? refusesFreeRequests(program.settings, proposed) : false;
+  const rollbackNeedsPhrase = program?.rollback
+    ? refusesFreeRequests(program.settings, program.rollback)
+    : false;
 
   const toggleFeature = (feature: FreeUsageFeature) =>
     setDraft((prev) =>
@@ -137,7 +149,8 @@ export default function FreeProgramPanel() {
               checked={draft.cohortEnabled}
               onChange={(event) => setDraft({ ...draft, cohortEnabled: event.target.checked })}
             />
-            Cohort open to new accounts
+            Early-access cohort on. Off pauses early-access usage for every member, not only new
+            accounts.
           </label>
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -192,15 +205,31 @@ export default function FreeProgramPanel() {
               </label>
             ))}
           </fieldset>
+          {needsPhrase || rollbackNeedsPhrase ? (
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+              Type {FREE_PROGRAM_PAUSE_PHRASE} to confirm
+              <input
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
+                placeholder={FREE_PROGRAM_PAUSE_PHRASE}
+                autoComplete="off"
+                className={`${FIELD_CLASS} max-w-sm`}
+              />
+            </label>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || (needsPhrase && typed.trim() !== FREE_PROGRAM_PAUSE_PHRASE)}
               onClick={() =>
                 send(
-                  { action: 'set', settings: proposed },
+                  {
+                    action: 'set',
+                    settings: proposed,
+                    ...(needsPhrase ? { confirm: typed.trim() } : {}),
+                  },
                   'Change the Free program?',
-                  `New setting: ${describeSettings(proposed)}. Closing the cohort or switching a provider or feature off refuses Free requests that reach it.`,
+                  `New setting: ${describeSettings(proposed)}. ${needsPhrase ? 'Free requests this pauses are refused from the next request, including for cohort members.' : 'A smaller cohort only stops new enrolments; current members keep their access.'}`,
                   'Save',
                 )
               }
@@ -211,10 +240,15 @@ export default function FreeProgramPanel() {
             {program.rollback ? (
               <button
                 type="button"
-                disabled={busy}
+                disabled={
+                  busy || (rollbackNeedsPhrase && typed.trim() !== FREE_PROGRAM_PAUSE_PHRASE)
+                }
                 onClick={() =>
                   send(
-                    { action: 'rollback' },
+                    {
+                      action: 'rollback',
+                      ...(rollbackNeedsPhrase ? { confirm: typed.trim() } : {}),
+                    },
                     'Roll the Free program back?',
                     `Restores ${describeSettings(program.rollback ?? {})}.`,
                     'Roll back',

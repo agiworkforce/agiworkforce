@@ -14,14 +14,27 @@ const mocks = vi.hoisted(() => ({
   waitlist: vi.fn(),
 }));
 
-vi.mock('./operator-metrics', () => ({ readOperatorOverview: mocks.overview }));
-vi.mock('./product-metrics', () => ({
+vi.mock('./operator-metrics', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  readOperatorOverview: mocks.overview,
+}));
+vi.mock('./product-metrics', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   readActiveAccounts: mocks.activeAccounts,
   readPaidPlanMix: mocks.paidPlanMix,
 }));
-vi.mock('./economics-summary', () => ({ readEconomicsSummary: mocks.economics }));
-vi.mock('./service-health-metrics', () => ({ readServiceHealth: mocks.service }));
-vi.mock('./operator-waitlist', () => ({ readUpgradeWaitlistDemand: mocks.waitlist }));
+vi.mock('./economics-summary', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  readEconomicsSummary: mocks.economics,
+}));
+vi.mock('./service-health-metrics', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  readServiceHealth: mocks.service,
+}));
+vi.mock('./operator-waitlist', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  readUpgradeWaitlistDemand: mocks.waitlist,
+}));
 
 import { readFounderKpis } from './founder-kpis';
 
