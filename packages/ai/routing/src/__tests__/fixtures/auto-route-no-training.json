@@ -280,7 +280,7 @@
   "no_training_explicit|gemini-4-argon|managed_cloud": "selected;gemini-4-argon;google/gemini-4-argon;explicit;~;~;",
   "no_training_explicit|gemini-embedding-2|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|gemini-nano-banana-2.1|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
-  "no_training_explicit|gemini-omni-1.1-flash|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
+  "no_training_explicit|gemini-omni-1.2-flash|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|glm-5.3|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|glm-5.3-flash|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|gpt-4o-mini-transcribe|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
