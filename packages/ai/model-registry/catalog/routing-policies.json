@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 61,
+    "policyVersion": 62,
     "records": [
       {
         "version": 1,
@@ -563,6 +563,14 @@
         "channel": "internal",
         "effectiveOn": "2026-11-29",
         "reason": "chat.system@26 with the search and citation sections rewritten from the web search audit of 2026-11-29 (E2E-88, E2E-02, E2E-12): search runs when the answer depends on something the model does not reliably know, such as current prices, timetables or availability someone will act on, a current version or holder, an unfamiliar entity, or an explicit ask, while a plan, itinerary, rough budget, list, explanation, comparison of well-known options, advice or writing is answered from knowledge with typical figures marked approximate; a result that names the page holding a key fact is opened instead of searched again; primary publishers and final figures are preferred, and search and citation follow the user's language; a claim is numbered only with a source that states it; and a Sources list with full URLs ends the answer when the user asks for one. Every other section renders as chat.system@26. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 62,
+        "artifact": "prompt",
+        "id": "chat.system@29",
+        "channel": "internal",
+        "effectiveOn": "2026-11-30",
+        "reason": "chat.system@28 with two sentences changed from its gate: the citation rule keeps only that a sentence carries the number of a source that states it, without the clause on what the model knows itself, which made the Google flash-lite model send a requested JSON object with its explanation unfenced in 8 of 20 samples against none under chat.system@26; and the planning sentence counts page reads with searches against the turn's limit, which each search result counts down, and answers once the question is answered, after research turns under chat.system@28 spent the whole search and page-read allowance in 4 of 6 turns. Every other section renders as chat.system@28. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
