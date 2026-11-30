@@ -6660,7 +6660,7 @@ const ChatComposerNewComponent = ({
                     setExplicitImageModel(IMAGE_MODEL_AUTOMATIC);
                     setImageModelId(IMAGE_MODEL_AUTOMATIC);
                   }}
-                  className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
+                  className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium sm:text-sm text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
                   aria-label="Exit image generation mode"
                   title="Click to exit image generation mode"
                 >
@@ -6680,7 +6680,7 @@ const ChatComposerNewComponent = ({
                         setShowImageStyleMenu(false);
                         setShowImageModelMenu(false);
                       }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
                       aria-label={`Select aspect ratio: ${imageAspectLabel}`}
                       title={`Aspect ratio: ${imageAspectLabel}`}
                     >
@@ -6732,7 +6732,7 @@ const ChatComposerNewComponent = ({
                       setShowImageAspectMenu(false);
                       setShowImageModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
                     aria-label="Add a style to the prompt"
                     title="Add a style to the prompt"
                   >
@@ -6780,7 +6780,7 @@ const ChatComposerNewComponent = ({
                         setShowImageAspectMenu(false);
                         setShowImageModelMenu(false);
                       }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
                       aria-label={`What to do with the attached image: ${imageOperationLabel}`}
                       title={`Attached image: ${imageOperationLabel}`}
                     >
@@ -6852,7 +6852,7 @@ const ChatComposerNewComponent = ({
                     aria-pressed={imageTransparentBackground}
                     onClick={() => setImageTransparentBackground((current) => !current)}
                     className={cn(
-                      'flex h-8 items-center rounded-full border px-2.5 text-xs font-medium transition-all',
+                      'flex h-8 items-center rounded-full border px-2.5 text-xs font-medium sm:text-sm transition-all',
                       imageTransparentBackground
                         ? 'border-primary/30 bg-primary/15 text-primary'
                         : 'border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -6934,7 +6934,7 @@ const ChatComposerNewComponent = ({
                   setShowVideoAspectMenu(false);
                   setShowVideoQualityMenu(false);
                 }}
-                className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
+                className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium sm:text-sm text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
                 aria-label="Exit video generation mode"
                 title="Click to exit video generation mode"
               >
@@ -7020,7 +7020,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoQualityMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
                     aria-label="Select video aspect ratio"
                   >
                     {effectiveVideoAspectRatio}
@@ -7073,7 +7073,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoAspectMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
                     aria-label="Select video quality"
                   >
                     {videoQualityOptions.find((o) => o.id === effectiveVideoResolution)?.label ??
@@ -7127,7 +7127,7 @@ const ChatComposerNewComponent = ({
                       setShowVideoAspectMenu(false);
                       setShowVideoModelMenu(false);
                     }}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
                     aria-label="Select video length"
                   >
                     {effectiveVideoDurationSecs}s
@@ -7189,7 +7189,7 @@ const ChatComposerNewComponent = ({
                 ref={videoModelTriggerRef}
                 type="button"
                 onClick={() => setShowVideoModelMenu((p) => !p)}
-                className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium sm:text-sm text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
                 aria-label="Select video model"
               >
                 {/* Same contract as the image label: the catalog is the only
