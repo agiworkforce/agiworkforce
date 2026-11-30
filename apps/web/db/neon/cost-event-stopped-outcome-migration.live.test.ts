@@ -52,7 +52,12 @@ async function withRows(
       await tx.execute(`insert into public.profiles (id) values ($1) on conflict do nothing`, [
         USER,
       ]);
-      const start = new Date(Date.now() - 60_000);
+      // The readers sum the whole database over a window; start at this transaction so rows
+      // other committed cases left a moment ago stay outside it.
+      const [clock] = await tx.query<{ started: Date | string }>(
+        `select transaction_timestamp() as started`,
+      );
+      const start = new Date(clock?.started ?? Date.now());
       for (const row of rows) {
         await recordSettledProviderCost({
           userId: USER,
