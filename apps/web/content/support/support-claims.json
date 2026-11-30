@@ -7164,7 +7164,7 @@
     {
       "id": "crisis-reduce-sensitive-content-refuses-methods",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "When it is on, AGI refuses a short list of explicit or harmful how-to prompts before they reach a Managed Cloud model, and requests for a method, means or dose of suicide or self-harm are on that list.",
       "implementation": [
@@ -7187,7 +7187,7 @@
     {
       "id": "crisis-reduce-sensitive-content-lets-help-through",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "A message about how you feel, or a request for help for yourself or someone else, is not refused.",
       "implementation": ["packages/contracts/types/src/content-safety.ts"],
@@ -7230,7 +7230,7 @@
     {
       "id": "crisis-phone-refusal-adds-helpline",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "In the AGI Mobile app the same check runs on the phone before a chat message you type or dictate reaches any model, in Local mode as well, and when it refuses a request about suicide or self-harm, the pop-up that says so adds a note that points to a crisis line and your local emergency number.",
       "implementation": [
