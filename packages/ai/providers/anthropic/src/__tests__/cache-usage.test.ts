@@ -128,4 +128,45 @@ describe('translateAnthropicStream, 1h/5m cache-write split', () => {
     expect(usage.cacheWrite1hTokens).toBeUndefined();
     expect(usage.cacheReadTokens).toBeUndefined();
   });
+
+  it('bills the cumulative message_delta counts a server tool adds, as five-minute writes', async () => {
+    const events: Event[] = [
+      {
+        type: 'message_start',
+        message: {
+          id: 'msg_d',
+          type: 'message',
+          role: 'assistant',
+          content: [],
+          model: ANTHROPIC_PREMIUM_MODEL_ID,
+          stop_reason: null,
+          stop_sequence: null,
+          usage: {
+            input_tokens: 40,
+            output_tokens: 0,
+            cache_creation_input_tokens: 900,
+            cache_read_input_tokens: 2000,
+            cache_creation: { ephemeral_1h_input_tokens: 600, ephemeral_5m_input_tokens: 300 },
+          },
+        },
+      } as unknown as Event,
+      {
+        type: 'message_delta',
+        delta: { stop_reason: 'end_turn', stop_sequence: null },
+        usage: {
+          output_tokens: 80,
+          input_tokens: 75,
+          cache_creation_input_tokens: 4100,
+          cache_read_input_tokens: 2900,
+          server_tool_use: { web_search_requests: 1 },
+        },
+      } as unknown as Event,
+    ];
+
+    const usage = findUsageChunk(await collect(translateAnthropicStream(fromArray(events))));
+    expect(usage.inputTokens).toBe(75);
+    expect(usage.cacheReadTokens).toBe(2900);
+    expect(usage.cacheWriteTokens).toBe(4100);
+    expect(usage.cacheWrite1hTokens).toBe(600);
+  });
 });
