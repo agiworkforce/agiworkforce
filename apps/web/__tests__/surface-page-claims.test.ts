@@ -508,7 +508,6 @@ describe('a notify action lands on the form that takes the address', () => {
   const NOTIFY_PAGES = [
     'app/mobile/page.tsx',
     'app/vscode-extension/page.tsx',
-    'app/chrome-extension/page.tsx',
     'app/get-started/page.tsx',
   ];
 
@@ -536,16 +535,9 @@ describe('a notify action lands on the form that takes the address', () => {
   });
 
   it('says what Get notified does wherever the closing section offers it first', () => {
-    for (const file of ['app/vscode-extension/page.tsx', 'app/chrome-extension/page.tsx']) {
-      expect(collapsed(file), file).toMatch(
-        /\$\{NOTIFY_CTA\.label\} takes you to the form on the download page, where you leave an email/u,
-      );
-    }
-    const chrome = collapsed('app/chrome-extension/page.tsx');
-    expect(chrome).toMatch(
-      /The extension itself is \$\{SURFACE_STATUS\.chrome\.toLowerCase\(\)\}\./u,
+    expect(collapsed('app/vscode-extension/page.tsx')).toMatch(
+      /\$\{NOTIFY_CTA\.label\} takes you to the form on the download page, where you leave an email/u,
     );
-    expect(chrome).not.toMatch(/no waitlist\.["`]\}? ctas=/u);
   });
 
   it('points every Get notified control at that form rather than the top of /download', () => {
@@ -566,14 +558,12 @@ describe('a notify action lands on the form that takes the address', () => {
   });
 
   it('gives the notify-list surfaces a notify action first, not the Enterprise enquiry', () => {
-    for (const file of ['app/vscode-extension/page.tsx', 'app/chrome-extension/page.tsx']) {
-      const page = collapsed(file);
-      expect(page, file).toMatch(
-        /<Link href=\{NOTIFY_CTA\.href\} className="agi-fl-cta agi-fl-cta--primary">/u,
-      );
-      expect(page, file).toMatch(/ctas=\{\[ NOTIFY_CTA,/u);
-    }
-    expect(collapsed('app/vscode-extension/page.tsx')).not.toMatch(/Ask to be notified/u);
+    const vscode = collapsed('app/vscode-extension/page.tsx');
+    expect(vscode).toMatch(
+      /<Link href=\{NOTIFY_CTA\.href\} className="agi-fl-cta agi-fl-cta--primary">/u,
+    );
+    expect(vscode).toMatch(/ctas=\{\[ NOTIFY_CTA,/u);
+    expect(vscode).not.toMatch(/Ask to be notified/u);
   });
 
   it('never tells a reader to request a preview no control offers', () => {
@@ -581,7 +571,7 @@ describe('a notify action lands on the form that takes the address', () => {
   });
 });
 
-describe('unreleased surface pages take their status label from the registry', () => {
+describe('surface pages take their status label from the registry', () => {
   it('reads SURFACE_STATUS in the hero and the closing section', () => {
     for (const [file, surface] of [
       ['app/vscode-extension/page.tsx', 'vscode'],
@@ -592,6 +582,15 @@ describe('unreleased surface pages take their status label from the registry', (
       expect(page, file).toContain(`eyebrow={SURFACE_STATUS.${surface}}`);
       expect(page, file).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
     }
+  });
+
+  it('uses the Chrome Store install action in the hero and closing section', () => {
+    const chrome = collapsed('app/chrome-extension/page.tsx');
+    expect(chrome).toContain("const chromeCta = surfaceCta('chrome');");
+    expect(chrome).toContain('href={chromeCta.href}');
+    expect(chrome).toContain('{chromeCta.label}');
+    expect(chrome).toMatch(/ctas=\{\[ chromeCta,/u);
+    expect(chrome).not.toContain('NOTIFY_CTA');
   });
 
   it('heads no closing section with the launch-date label beside a registry status', () => {

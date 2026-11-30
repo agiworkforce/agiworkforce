@@ -6,7 +6,9 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import { FinalCta } from '@/features/marketing/components/SurfaceSections';
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
 import { Reveal } from '@/features/marketing/components/Reveal';
-import { NOTIFY_CTA, SURFACE_STATUS } from '../../lib/marketing-constants';
+import { SURFACE_STATUS, surfaceCta } from '@/lib/surface-status';
+
+const chromeCta = surfaceCta('chrome');
 
 export const metadata = buildMetadata({
   title: 'Extension | Browser Context, Desktop Bridge',
@@ -126,8 +128,8 @@ export default function ChromeExtensionPage() {
                 Extension
               </h1>
               <div className="agi-fl-cta-row">
-                <Link href={NOTIFY_CTA.href} className="agi-fl-cta agi-fl-cta--primary">
-                  {NOTIFY_CTA.label}
+                <Link href={chromeCta.href} className="agi-fl-cta agi-fl-cta--primary">
+                  {chromeCta.label}
                 </Link>
                 <Link href="/desktop" className="agi-fl-cta agi-fl-cta--secondary">
                   See Desktop
@@ -221,9 +223,9 @@ export default function ChromeExtensionPage() {
         <FinalCta
           eyebrow={SURFACE_STATUS.chrome}
           title="Put AGI beside the page."
-          body={`The panel answers from Cloud, and computer use posts the conversation, its screenshots, and any console messages and request records it read to that same gateway. Pair Desktop when you want a local road for selections and captures. Cloud is in public alpha and open by default on the web: sign in and start, no waitlist. The extension itself is ${SURFACE_STATUS.chrome.toLowerCase()}. ${NOTIFY_CTA.label} takes you to the form on the download page, where you leave an email to hear when it is ready to install.`}
+          body="The panel answers from Cloud, and computer use posts the conversation, its screenshots, and any console messages and request records it read to that same gateway. Pair Desktop when you want a local road for selections and captures. Install from the Chrome Web Store and sign in to your AGI account."
           ctas={[
-            NOTIFY_CTA,
+            chromeCta,
             { href: '/desktop', label: 'See Desktop' },
             { href: '/get-started', label: 'Get Started' },
           ]}

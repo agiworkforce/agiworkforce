@@ -48,6 +48,8 @@ import {
 import { openItineraryRoute } from './cards/mapHandoff';
 import { PlacesCard } from './cards/PlacesCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
+import { QuizCard } from './cards/QuizCard';
+import { StockQuoteCard } from './cards/StockQuoteCard';
 import { McpAppCard } from './cards/McpAppCard';
 import { TranslationCard } from './cards/TranslationCard';
 import { CurrencyCard } from './cards/CurrencyCard';
@@ -984,6 +986,18 @@ export function InteractiveCardBlock({
         }
         if (card.recognized && card.kind === 'product-comparison.v1') {
           return <ProductComparisonCard key={card.cardId} body={card.body} />;
+        }
+        if (card.recognized && card.kind === 'quiz.v1') {
+          return <QuizCard key={card.cardId} body={card.body} />;
+        }
+        if (card.recognized && card.kind === 'stock-quote.v1') {
+          return (
+            <StockQuoteCard
+              key={card.cardId}
+              body={card.body}
+              canLoadFromCloud={canLoadManagedCloudTiles}
+            />
+          );
         }
         if (card.recognized && card.kind === 'itinerary.v1') {
           return <ItineraryCard key={card.cardId} body={card.body} />;

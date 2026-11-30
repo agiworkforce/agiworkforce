@@ -7,6 +7,7 @@ import {
   modelsCatalogJson,
 } from '@agiworkforce/types';
 import {
+  AVAILABLE_NOW_LABEL,
   CATALOG_AS_OF,
   CLI_LOCAL_RUNTIMES,
   COMING_SOON_LABEL,
@@ -169,10 +170,10 @@ describe('surface availability', () => {
     expect(SURFACE_STATUS.cli).not.toMatch(/\d+\.\d+\.\d+/);
   });
 
-  it('keeps the surfaces with no release tag marked unreleased', () => {
+  it('marks the published Chrome extension available and keeps Mobile and VS Code coming soon', () => {
     expect(SURFACE_STATUS.mobile).toBe(COMING_SOON_LABEL);
     expect(SURFACE_STATUS.vscode).toBe(COMING_SOON_LABEL);
-    expect(SURFACE_STATUS.chrome).toBe(COMING_SOON_LABEL);
+    expect(SURFACE_STATUS.chrome).toBe(AVAILABLE_NOW_LABEL);
   });
 
   it('covers all six surfaces', () => {

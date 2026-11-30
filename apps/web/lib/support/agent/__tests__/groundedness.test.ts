@@ -43,7 +43,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'troubleshooting',
-    'The Chrome extension is coming soon, and so is the VS Code extension. Until one is released there is no public build to connect, so use the web app for now.',
+    'The Chrome extension is available now. To install the Chrome extension, open the Chrome extension page and choose Add to Chrome. The VS Code extension is coming soon.',
   ],
   [
     'account-security',
@@ -87,10 +87,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
     'byok-provider-keys',
     'CLI Managed Cloud requests need an AGI account token, not a saved provider API key.',
   ],
-  [
-    'troubleshooting',
-    'Not yet. Until an extension is released there is no public build to connect, so use the web app.',
-  ],
+  ['troubleshooting', 'Open the Chrome extension page and choose Add to Chrome.'],
 ];
 
 const PLAINLY_UNRELATED: readonly (readonly [label: string, answer: string])[] = [
