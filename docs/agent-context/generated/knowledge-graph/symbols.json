@@ -82286,7 +82286,6 @@
       "packages/contracts/cloud-contracts/src/triggers.ts"
     ],
     "MANAGED_CLOUD_TRUST_MODE": [
-      "apps/web/__tests__/surface-page-claims.test.ts",
       "apps/web/features/docs/__tests__/support-article-claims.test.ts",
       "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
     ],
@@ -113013,6 +113012,7 @@
       "apps/web/lib/services/quiz-tool-service.ts"
     ],
     "QuizCard": [
+      "apps/mobile/src/features/chat/components/cards/QuizCard.tsx",
       "apps/web/features/chat/components/messages/cards/QuizCard.tsx"
     ],
     "QuizCardBody": [
@@ -143692,11 +143692,11 @@
     "STOCK_CARD_PERSISTED_MAX_CHARS": [
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
     ],
-    "STOCK_CHART_ENDPOINT": [
-      "apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx"
-    ],
     "STOCK_QUOTE_CARD_KIND": [
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
+    ],
+    "STOCK_QUOTE_CHART_PATH": [
+      "packages/contracts/cloud-contracts/src/finance.ts"
     ],
     "STOCK_QUOTE_CHART_RANGES": [
       "packages/contracts/types/src/interactive-cards.ts"
@@ -143717,6 +143717,7 @@
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
     ],
     "StockQuoteCard": [
+      "apps/mobile/src/features/chat/components/cards/StockQuoteCard.tsx",
       "apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx"
     ],
     "stockQuoteCardBody": [
@@ -146696,7 +146697,6 @@
     ],
     "SURFACE_STATUS": [
       "apps/mobile/__tests__/mobile-release-state.test.ts",
-      "apps/web/__tests__/surface-page-claims.test.ts",
       "apps/web/lib/marketing-constants.ts",
       "apps/web/lib/surface-status.ts"
     ],
