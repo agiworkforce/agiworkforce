@@ -229,13 +229,14 @@
           "provider": "qwen",
           "harnessId": "qwen/chat-completions",
           "upstreamModelId": "deepseek-v4-pro",
-          "cacheClass": "no_provider_cache",
+          "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "agi_direct",
           "pricing": {
             "inputPerMillion": 2.4,
-            "outputPerMillion": 4.8
+            "outputPerMillion": 4.8,
+            "cacheReadPerMillion": 2.4
           },
-          "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for deepseek-v4-pro, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Cached-token rates are published only in the Model Studio console, so no cache price is claimed. This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
+          "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for deepseek-v4-pro, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Implicit cache is on and cannot be turned off, and this adapter sends no cache_control, so no explicit write is incurred and creation bills at 1.0x input. Alibaba says the hit rate is not 20% of input and publishes it only in the Model Studio console (https://www.alibabacloud.com/help/en/model-studio/context-cache, read 2026-11-29), so the read is held at the input rate, a ceiling that claims no discount; lower it when the console figure is read. This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
         },
         {
           "provider": "deepinfra",
@@ -689,13 +690,14 @@
           "provider": "qwen",
           "harnessId": "qwen/chat-completions",
           "upstreamModelId": "kimi-k3",
-          "cacheClass": "no_provider_cache",
+          "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "agi_direct",
           "pricing": {
             "inputPerMillion": 3,
-            "outputPerMillion": 15
+            "outputPerMillion": 15,
+            "cacheReadPerMillion": 0.6
           },
-          "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for kimi-k3, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Cached-token rates are published only in the Model Studio console, so no cache price is claimed. This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
+          "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for kimi-k3, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Implicit cache is on and cannot be turned off, and this adapter sends no cache_control, so no explicit write is ever incurred: a hit bills at 20% of input, which is a ceiling because the pricing page prints a 10% hit for the newer kimi-k3.1-pro and none for kimi-k3, and creation bills at 1.0x input (https://www.alibabacloud.com/help/en/model-studio/context-cache, read 2026-11-29). This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
         },
         {
           "provider": "deepinfra",

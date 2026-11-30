@@ -354,3 +354,21 @@ test('a marketplace or third-party host stays experimental until its commercial 
     assert.ok(!route.trustModes.includes('byok'), routeId);
   }
 });
+
+test('the Model Studio route of a model it serves for others caches implicitly and prices the read', () => {
+  for (const [modelKey, readPerMillion] of [
+    ['kimi-k3', 0.6],
+    ['deepseek-v4-pro', 2.4],
+  ]) {
+    const routes = routesForModel(modelKey).filter(([, route]) => route.provider === 'qwen');
+    assert.equal(routes.length, 1, `${modelKey} has one Model Studio route`);
+    const [, route] = routes[0];
+    assert.equal(route.cacheClass, 'provider_implicit_prompt_cache');
+    assert.equal(route.pricing.cacheReadPerMillion, readPerMillion);
+    assert.equal(
+      route.pricing.cacheWritePerMillion,
+      route.pricing.inputPerMillion,
+      `${modelKey}: implicit creation bills at the input rate`,
+    );
+  }
+});
