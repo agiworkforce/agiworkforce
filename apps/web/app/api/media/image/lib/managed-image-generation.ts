@@ -498,6 +498,7 @@ export async function generateManagedImage(
     catalogModel,
     requestedAspectRatio ?? (sizeWasSent ? undefined : aspectRatioFromPrompt(catalogModel, prompt)),
     size,
+    sizeWasSent,
   );
   if (!providerAspectRatio) {
     return NextResponse.json(
