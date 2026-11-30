@@ -18,6 +18,7 @@ import {
   isExecutableImageModel,
   buildOpenAIImageRequestFields,
   imageQualityForRequest,
+  isImageRequestOffered,
   openAIImageProviderCostMicrousd,
   openAIImageUsageCostMicrousd,
   type OpenAIImageUsage,
@@ -317,18 +318,33 @@ export function aspectRatioFromPrompt(
   return preference?.find((candidate) => supported.has(candidate));
 }
 
+/**
+ * A shape the request names, or the model's own choice of shape from the prompt. Only a model
+ * whose catalog offers the `auto` size can be given it.
+ */
+export type ImageAspectChoice = ManagedMediaImageAspectRatio | 'auto';
+
+function modelOffersAutoSize(model: ExecutableImageModel): boolean {
+  return Boolean(model.imageGeneration) && isImageRequestOffered(model, { size: 'auto' });
+}
+
 export function resolveProviderImageAspectRatio(
   model: ExecutableImageModel,
   explicitAspectRatio: ManagedMediaImageAspectRatio | undefined,
   legacySize: string,
-): ManagedMediaImageAspectRatio | null {
-  if (!explicitAspectRatio) return legacyAspectRatioForSize(legacySize, model.imageApi);
+  sizeWasSent = true,
+): ImageAspectChoice | null {
+  if (!explicitAspectRatio) {
+    if (!sizeWasSent && modelOffersAutoSize(model)) return 'auto';
+    return legacyAspectRatioForSize(legacySize, model.imageApi);
+  }
   return IMAGE_ASPECT_RATIOS_BY_API[model.imageApi].has(explicitAspectRatio)
     ? explicitAspectRatio
     : null;
 }
 
-function openAIImageSizeForAspectRatio(aspectRatio: ManagedMediaImageAspectRatio): string {
+function openAIImageSizeForAspectRatio(aspectRatio: ImageAspectChoice): string {
+  if (aspectRatio === 'auto') return 'auto';
   if (aspectRatio === '2:3') return '1024x1536';
   if (aspectRatio === '3:2') return '1536x1024';
   return '1024x1024';
@@ -566,7 +582,7 @@ export async function resolveImageRefBytes(
 
 async function generateWithOpenAIImage(
   prompt: string,
-  aspectRatio: ManagedMediaImageAspectRatio,
+  aspectRatio: ImageAspectChoice,
   quality: string,
   n: number,
   requestedModelId?: string,
@@ -1020,7 +1036,7 @@ export function editImagesSha256(
 export async function generateImages(input: {
   provider: ImageProvider;
   prompt: string;
-  aspectRatio: ManagedMediaImageAspectRatio;
+  aspectRatio: ImageAspectChoice;
   quality: string;
   style?: string | undefined;
   negativePrompt?: string | undefined;
@@ -1043,6 +1059,9 @@ export async function generateImages(input: {
         input.complexity,
       );
     case 'google': {
+      if (input.aspectRatio === 'auto') {
+        throw new Error('The selected image model has no automatic size');
+      }
       const result = await generateWithImagen(
         input.prompt,
         input.aspectRatio,
