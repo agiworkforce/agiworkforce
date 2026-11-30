@@ -479,15 +479,19 @@ same key. Rejected: a single `thread_conversation_id` on `user_agents`, which br
 agents.
 
 A `BEFORE DELETE` trigger on `user_agents` (migration 0454, a `security definer` function with a
-fixed search path) tombstones every person's memory for the agent before the row goes, with the
-same assignments as `DELETED_MEMORY_ASSIGNMENTS` (a test fails if they differ). It is a trigger
-because the owner's row-level security cannot see a member's memory rows, and because other
-deletes (a workspace going, account erasure) reach `user_agents` without passing through the
-service. `user_memories.agent_id` is `on delete set null`, so a tombstone keeps syncing and
-nothing reaches account memory. `deleteAgent` just deletes the row. Rejected: `on delete cascade`
-(drops the tombstones other devices need), a plain `set null` without the tombstone (leaks agent
-memory into account memory), and a service-side tombstone (misses members' rows and every other
-delete path).
+fixed search path) cleans up after the agent for every person, before the row goes. It tombstones
+every person's memory for the agent, with the same assignments as `DELETED_MEMORY_ASSIGNMENTS` (a
+test fails if they differ); deletes the agent's schedules as `deleteSchedule` does (shares revoked,
+then the row, its runs and triggers cascading); and moves every person's thread conversation to
+Recently deleted as the conversation delete route does (`deleted_at` set, the cached summary
+cleared, shares and publications of it removed). Side chats that merely carry the agent stay as
+kept chats. It is a trigger because the owner's row-level security cannot see a member's rows, and
+because other deletes (a workspace going, account erasure) reach `user_agents` without passing
+through the service. The foreign keys are `on delete set null`, so without it memory would read as
+account memory, the schedules would fire as plain schedules and the thread would be a chat that
+past-chat recall reads. `deleteAgent` just deletes the row. Rejected: `on delete cascade` (drops
+the tombstones other devices need), a plain `set null` without the cleanup, and a service-side
+cleanup (misses members' rows and every other delete path).
 
 ### 5.4 Agent memory and sharing scopes
 
@@ -596,19 +600,19 @@ components take callbacks and data, not routes.
 
 `/api/custom-agents` stays the namespace; the retired `/api/agents/*` stubs (410) are not revived.
 
-| Route                                                                           | Method           | Phase | Purpose                                                                                          |
-| ------------------------------------------------------------------------------- | ---------------- | ----- | ------------------------------------------------------------------------------------------------ |
-| `/api/custom-agents`                                                            | GET, POST        | 1, 2  | Adds kind, template, role, responsibilities and presence                                         |
-| `/api/custom-agents/assistant`                                                  | POST             | 1     | Creates the person's assistant once; idempotent                                                  |
-| `/api/custom-agents/[id]/thread`                                                | GET, POST, PATCH | 1     | Returns or creates the person's thread; PATCH sets that person's notify level and memory choices |
-| `/api/custom-agents/draft`                                                      | POST             | 2     | "Describe it instead": drafts a config from a sentence for review; saves nothing                 |
-| `/api/custom-agents/[id]/outputs`                                               | GET              | 1     | Files the agent generated, newest first                                                          |
-| `/api/custom-agents/[id]/status`                                                | POST             | 2     | Pause and Resume now reach runs and schedules                                                    |
-| `/api/custom-agents/[id]/runs`                                                  | GET, DELETE      | 1, 2  | The agent's runs; DELETE is Stop everything                                                      |
-| `/api/custom-agents/[id]/memory`                                                | GET, POST        | 1, 2  | Agent memory list, edit, delete, promote                                                         |
-| `/api/custom-agents/inbox`                                                      | GET, POST        | 2     | Inbox items across agents; dismiss and mark done                                                 |
-| `/api/schedules`                                                                | GET              | 1     | Gains an agent filter for the Upcoming tab                                                       |
-| `/api/llm/v1/chat/completions/runs/[runId]` and its pause, resume, steer routes | as today         | 1     | Unchanged; they act on one run                                                                   |
+| Route                                                                           | Method           | Phase | Purpose                                                                                                                                                  |
+| ------------------------------------------------------------------------------- | ---------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/custom-agents`                                                            | GET, POST        | 1, 2  | Adds kind, template, role, responsibilities and presence                                                                                                 |
+| `/api/custom-agents/assistant`                                                  | POST             | 1     | Creates the person's assistant once; idempotent                                                                                                          |
+| `/api/custom-agents/[id]/thread`                                                | GET, POST, PATCH | 1     | GET reads the person's thread (404 until opened); POST opens it, creating it on the first call; PATCH sets that person's notify level and memory choices |
+| `/api/custom-agents/draft`                                                      | POST             | 2     | "Describe it instead": drafts a config from a sentence for review; saves nothing                                                                         |
+| `/api/custom-agents/[id]/outputs`                                               | GET              | 1     | Files the agent generated, newest first                                                                                                                  |
+| `/api/custom-agents/[id]/status`                                                | POST             | 2     | Pause and Resume now reach runs and schedules                                                                                                            |
+| `/api/custom-agents/[id]/runs`                                                  | GET, DELETE      | 1, 2  | The agent's runs; DELETE is Stop everything                                                                                                              |
+| `/api/custom-agents/[id]/memory`                                                | GET, POST        | 1, 2  | Agent memory list, edit, delete, promote                                                                                                                 |
+| `/api/custom-agents/inbox`                                                      | GET, POST        | 2     | Inbox items across agents; dismiss and mark done                                                                                                         |
+| `/api/schedules`                                                                | GET              | 1     | Gains an agent filter for the Upcoming tab                                                                                                               |
+| `/api/llm/v1/chat/completions/runs/[runId]` and its pause, resume, steer routes | as today         | 1     | Unchanged; they act on one run                                                                                                                           |
 
 ## 6. Shared types to add or change
 

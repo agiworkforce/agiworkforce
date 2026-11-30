@@ -72,7 +72,7 @@ Files:
   `ManagedCloudAgentSchema` gains `kind`, `templateId`, `environment`, `threadConversationId` and
   `presence`.
 - `packages/contracts/cloud-contracts/src/agent-drafts.ts`: `NEW_AGENT_DRAFT` carries the default.
-- `packages/contracts/cloud-contracts/src/agent-catalog.ts`: a Personal assistant entry.
+- `packages/contracts/cloud-contracts/src/agent-catalog.ts`: the assistant entry (named "Assistant").
 - `packages/contracts/cloud-contracts/src/cloud-agent-runs.ts` and
   `packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts`: `agentId` on a run;
   list runs by agent.
@@ -88,8 +88,9 @@ Files:
   index for active rows; `notifications.agent_id` and the target kind `agent` added to
   `notifications_target_check`, keeping every existing kind; and a `BEFORE DELETE` trigger on
   `user_agents` (`security definer`, fixed search path) that tombstones every person's memory for
-  the agent with the assignments of `DELETED_MEMORY_ASSIGNMENTS`, so no delete path leaves agent
-  memory readable as account memory.
+  the agent with the assignments of `DELETED_MEMORY_ASSIGNMENTS`, deletes its schedules and moves
+  every person's thread conversation to Recently deleted, so no delete path leaves agent memory
+  readable as account memory, its schedules firing or its thread readable as a plain chat.
 - Registration of the new table and columns, as the commit that added migration 0453's store did:
   `packages/contracts/types/src/domain-registry.json`,
   `packages/contracts/types/src/resource-metadata-contract.json`,
@@ -138,11 +139,13 @@ Files:
   `agent_id` and the thread row; `COLUMN_FOR` gains `approvalPolicy: 'approval_policy'` (the web
   typecheck fails on the missing key until it does) and `agentConfigOf` reads the column; thread
   settings read and write; `deleteAgent` deletes the row in a transaction, and 0454's trigger
-  tombstones the agent's memories for every person first.
+  tombstones the agent's memories, deletes its schedules and moves every thread to Recently
+  deleted, for every person, first. `getOrCreateAgentThread` is the lookup; GET on the thread route
+  reads (404 until opened) and POST opens.
 - `apps/web/app/api/custom-agents/route.ts`: list and create carry kind, template, environment and
   presence (presence from WP2's reader).
 - New routes in `apps/web/app/api/custom-agents`: assistant/route.ts (POST) and
-  `[id]`/thread/route.ts (GET, POST; PATCH sets the person's notify level and memory choices).
+  `[id]`/thread/route.ts (GET reads, POST opens; PATCH sets the person's notify level and memory choices).
 - `apps/web/lib/agents/agent-turn-config.ts`: the turn exposes `approvalPolicy`, `environment`, and
   the person's `memoryEnabled` and `usesAccountMemory` from the thread row.
 - `apps/web/lib/agents/agent-markdown.ts`: the new fields round-trip through the Markdown bridge.
