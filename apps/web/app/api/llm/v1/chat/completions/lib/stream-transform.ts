@@ -50,6 +50,7 @@ import { AssistantTurnSourceCollector } from './assistant-turn-sources';
 import {
   ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  recordManagedUsageSpend,
   markManagedUsageClientDelivered,
   estimateMicrousdOf,
 } from '@/lib/services/managed-usage-request-service';
@@ -382,6 +383,16 @@ export async function settleStreamBilling(input: {
   }
 
   if (processed.managedUsage) {
+    if (billedOutcome === 'completed' && totalTokens > 0 && billedCostMicrousd > 0) {
+      await recordManagedUsageSpend(processed.managedUsage, billedCostMicrousd).catch(
+        (error: unknown) => {
+          logger.warn(
+            { error, userId, requestId: processed.requestId },
+            'Managed usage spend could not be recorded before finalization',
+          );
+        },
+      );
+    }
     await finalizeManagedUsageRequest({
       ...processed.managedUsage,
       outcome: billedOutcome,
