@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
 import {
+  CLERK_LOAD_TIMEOUT_MS,
   SESSION_RECOVERY_BUDGET_WINDOW_MS,
   SESSION_RECOVERY_STORAGE_KEY,
   SESSION_RECOVERY_WINDOW_MS,
@@ -160,6 +161,116 @@ describe('arriving on the session-expired page', () => {
       arrive(RETURN_PATH);
 
       await expectTheMessage();
+    });
+  });
+
+  describe('when the identity client has not finished loading', () => {
+    afterEach(() => {
+      Reflect.deleteProperty(window, 'Clerk');
+    });
+
+    function installClerk(client: { loaded: boolean; session: unknown }) {
+      Object.defineProperty(window, 'Clerk', { configurable: true, value: client });
+    }
+
+    it('waits for the client to load instead of reading its empty session as expired', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      const client = { loaded: false, session: null as unknown };
+      installClerk(client);
+      leaveAttemptsAt(5_000);
+
+      arrive(RETURN_PATH);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      expect(screen.queryByRole('heading', EXPIRED_HEADING)).toBeNull();
+      expect(replace).not.toHaveBeenCalled();
+
+      client.loaded = true;
+      client.session = { getToken: vi.fn().mockResolvedValue('fresh-token') };
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      expect(replace).toHaveBeenCalledWith(RETURN_PATH);
+      expect(screen.queryByRole('heading', EXPIRED_HEADING)).toBeNull();
+    });
+
+    it('says it expired once the loaded client has no session', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      const client = { loaded: false, session: null as unknown };
+      installClerk(client);
+      leaveAttemptsAt(5_000);
+
+      arrive(RETURN_PATH);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      client.loaded = true;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+
+      await expectTheMessage();
+    });
+
+    it('does not count the time a tab spends without focus against the client', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+      const client = { loaded: false, session: null as unknown };
+      installClerk(client);
+      leaveAttemptsAt(5_000);
+
+      arrive(RETURN_PATH);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(CLERK_LOAD_TIMEOUT_MS * 3);
+      });
+      expect(replace).not.toHaveBeenCalled();
+      expect(screen.queryByRole('heading', EXPIRED_HEADING)).toBeNull();
+
+      hasFocus.mockReturnValue(true);
+      client.loaded = true;
+      client.session = { getToken: vi.fn().mockResolvedValue('fresh-token') };
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      expect(replace).toHaveBeenCalledWith(RETURN_PATH);
+    });
+
+    it('sends a valid session back as soon as the client appears, without sitting out the window', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      leaveAttemptsAt(5_000);
+
+      arrive(RETURN_PATH);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      expect(replace).not.toHaveBeenCalled();
+
+      installClerk({
+        loaded: true,
+        session: { getToken: vi.fn().mockResolvedValue('fresh-token') },
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+      expect(replace).toHaveBeenCalledWith(RETURN_PATH);
+    });
+
+    it('falls back to the window when no client ever appears', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      leaveAttemptsAt(5_000);
+
+      arrive(RETURN_PATH);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(SESSION_RECOVERY_WINDOW_MS + 1_000);
+      });
+
+      expect(replace).toHaveBeenCalledWith(RETURN_PATH);
+      expect(screen.queryByRole('heading', EXPIRED_HEADING)).toBeNull();
     });
   });
 
