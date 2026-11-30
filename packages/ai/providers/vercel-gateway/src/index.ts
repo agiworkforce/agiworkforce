@@ -32,6 +32,7 @@ import { translateChatRequest, translateOpenAIStream } from '@agiworkforce/provi
 import { VERCEL_GATEWAY_MODEL_CATALOG } from './catalog';
 import {
   applyVercelGatewayProviderOptions,
+  vercelGatewayCachingFor,
   type VercelGatewayProviderOptions,
 } from './provider-options';
 import { createVercelGatewayUsageNormalizer } from './usage';
@@ -119,9 +120,10 @@ export function createVercelGatewayAdapter(
           provider: VERCEL_GATEWAY_PROVIDER_ID,
         });
 
+        const caching = vercelGatewayCachingFor(req);
         applyVercelGatewayProviderOptions(
           params,
-          config.providerOptions,
+          caching ? { caching, ...config.providerOptions } : config.providerOptions,
           req.metadata,
           req.zeroDataRetentionOnly,
         );

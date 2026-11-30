@@ -672,6 +672,16 @@ where
                                     u.get("output_tokens")
                                         .and_then(serde_json::Value::as_u64)
                                         .unwrap_or(0) as u32;
+                                // message_delta usage is cumulative: after a
+                                // server tool samples again it counts the
+                                // input of every pass, not only the first.
+                                let delta_input = u
+                                    .get("input_tokens")
+                                    .and_then(serde_json::Value::as_u64)
+                                    .unwrap_or(0) as u32;
+                                if delta_input > usage.input_tokens {
+                                    usage.input_tokens = delta_input;
+                                }
                                 // Some Anthropic responses populate cache stats
                                 // on message_delta instead of (or in addition
                                 // to) message_start. Prefer the larger value so
@@ -2849,6 +2859,26 @@ mod openai_compat_stream_tests {
         assert_eq!(outcome.usage.output_tokens, 23);
         assert_eq!(outcome.usage.cache_read_input_tokens, 0);
         assert_eq!(outcome.usage.cache_creation_input_tokens, 0);
+    }
+
+    #[tokio::test]
+    async fn anthropic_counts_the_cumulative_input_a_server_tool_adds() {
+        let frames = concat!(
+            "event: message_start\n",
+            "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":40,\"cache_read_input_tokens\":2000,\"cache_creation_input_tokens\":900}}}\n\n",
+            "event: message_delta\n",
+            "data: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":80,\"input_tokens\":75,\"cache_read_input_tokens\":2900,\"cache_creation_input_tokens\":4100}}\n\n",
+            "event: message_stop\n",
+            "data: {\"type\":\"message_stop\"}\n\n"
+        );
+        let stream = futures_util::stream::iter(vec![Ok::<Bytes, LlmError>(Bytes::from(frames))]);
+        let outcome = run_anthropic_stream(stream, Duration::from_secs(5), &mut |_| {})
+            .await
+            .expect("the stream decodes");
+        assert_eq!(outcome.usage.input_tokens, 75);
+        assert_eq!(outcome.usage.output_tokens, 80);
+        assert_eq!(outcome.usage.cache_read_input_tokens, 2900);
+        assert_eq!(outcome.usage.cache_creation_input_tokens, 4100);
     }
 
     #[tokio::test]

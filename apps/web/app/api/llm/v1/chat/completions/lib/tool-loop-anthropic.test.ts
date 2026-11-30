@@ -847,7 +847,7 @@ describe('anthropicPromptCacheTtls', () => {
     ).toEqual({ system: '1h', conversation: '5m' });
   });
 
-  it('writes only the system prefix for a one-shot request with no tools', () => {
+  it('writes the conversation entry on a first turn with no tools, which a quick reply reads', () => {
     expect(
       anthropicPromptCacheTtls(processedWith({}), {
         model: ANTHROPIC_MODEL,
@@ -856,7 +856,7 @@ describe('anthropicPromptCacheTtls', () => {
           { role: 'user', content: 'Fix the issues in this function.' },
         ],
       }),
-    ).toEqual({ system: '5m', conversation: 'none' });
+    ).toEqual({ system: '5m', conversation: '5m' });
   });
 
   it('places nothing on a turn that may not be cached', () => {

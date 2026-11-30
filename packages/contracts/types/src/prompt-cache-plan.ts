@@ -2,6 +2,8 @@
 // or two workspaces served through one upstream account share a cache namespace.
 // No Node builtins: the types barrel is imported by browser code; adapters hash the material.
 
+import { modelRegistry } from '@agiworkforce/model-registry';
+
 import type { ChatRequest, EphemeralCacheControl, ToolDef } from './provider-adapter';
 
 /**
@@ -38,6 +40,91 @@ export interface PromptCacheScope {
    * write rate. Absent means a conversation whose later turns repeat it.
    */
   reuse?: 'conversation' | 'single_use';
+  /**
+   * How often the cached prefixes were needed afresh lately: in the trailing
+   * long lifetime of the provider serving the turn, the number of separate
+   * sessions, each starting after more than the short lifetime without one.
+   * `personal` counts this user's turns, `shared` every turn on the model.
+   * Absent where the surface could not tell; the adapter keeps its default.
+   */
+  recentSessions?: { personal?: number; shared?: number };
+  /**
+   * The client sends each replayed reply's own effort, so a provider that
+   * changes effort by message can rebuild earlier changes in place. A client
+   * that does not would drop them from the history on its next turn.
+   */
+  repliesRecordEffort?: boolean;
+}
+
+/**
+ * The two lifetimes a provider writes, in minutes, as its prompt caching page
+ * documents them: Anthropic's 5-minute default and 1-hour `ttl`, OpenAI's
+ * 30-minute default and 12-hour `ttl` (Responses API, newer models only).
+ */
+export const PROMPT_CACHE_LIFETIMES = {
+  anthropic: { shortMinutes: 5, longMinutes: 60 },
+  openai: { shortMinutes: 30, longMinutes: 720 },
+} as const;
+
+export type PromptCacheLifetimeDialect = keyof typeof PROMPT_CACHE_LIFETIMES;
+
+/** Per-million-token rates of one model: a read, and a write at each lifetime. */
+export interface PromptCacheLifetimePrices {
+  read: number;
+  shortWrite: number;
+  longWrite: number;
+}
+
+/**
+ * Whether the long lifetime is cheaper for a prefix needed afresh `sessions`
+ * times within one long lifetime. Short: each session writes it again. Long:
+ * one write, and every later session reads it. Pays when
+ * longWrite + (n - 1) x read < n x shortWrite; at OpenAI's 2.5x, 1.25x and
+ * 0.1x that is three sessions, at Anthropic's 2x, 1.25x and 0.1x two.
+ */
+export function longCacheLifetimePays(
+  sessions: number | undefined,
+  prices: PromptCacheLifetimePrices | undefined,
+): boolean {
+  if (!prices || sessions === undefined || !Number.isFinite(sessions) || sessions < 2) {
+    return false;
+  }
+  const { read, shortWrite, longWrite } = prices;
+  if (!(read >= 0 && shortWrite > read && longWrite > shortWrite)) return false;
+  return longWrite + (sessions - 1) * read < sessions * shortWrite;
+}
+
+/**
+ * The lifetime one breakpoint's prefix is written for. `shared` is the prefix
+ * every user is sent (tools, global system text): the long lifetime only when
+ * traffic is too thin to keep a short entry warm, which the session count
+ * already says, since steady traffic is one session. `personal` is one user's
+ * stable prefix, the long lifetime when that user came back often enough.
+ * Extended retention is never chosen for a zero-retention or Temporary Chat
+ * turn, or a request nothing repeats, whatever the provider allows.
+ */
+export function chooseCacheLifetime(
+  req: ChatRequest,
+  layer: 'shared' | 'personal',
+  prices: PromptCacheLifetimePrices | undefined,
+): 'short' | 'long' {
+  const privacyClass = resolvePrivacyClass(req);
+  if (privacyClass !== 'standard' || req.promptCache?.reuse === 'single_use') return 'short';
+  const sessions = req.promptCache?.recentSessions?.[layer];
+  return longCacheLifetimePays(sessions, prices) ? 'long' : 'short';
+}
+
+/**
+ * The number of sessions in a run of activity buckets, each bucket one short
+ * lifetime wide: consecutive buckets keep one entry warm, a gap starts again.
+ */
+export function countCacheSessions(buckets: readonly number[]): number {
+  const sorted = [...new Set(buckets)].sort((left, right) => left - right);
+  let sessions = 0;
+  for (const [index, bucket] of sorted.entries()) {
+    if (index === 0 || bucket - sorted[index - 1]! > 1) sessions += 1;
+  }
+  return sessions;
 }
 
 export interface PromptCachePlan {
@@ -187,6 +274,44 @@ export function buildPromptCachePlan(
       segment('sp', stablePrefix),
     ].join('|'),
   };
+}
+
+/**
+ * Route cache classes whose cache is written only where the request marks it:
+ * the provider's own explicit cache, or a gateway's cache in front of one. A
+ * route of either class that sends no marker caches nothing, while routing and
+ * cost ranking count on its cache.
+ */
+const MARKED_CACHE_CLASSES: ReadonlySet<string> = new Set([
+  'provider_explicit_prompt_cache',
+  'gateway_prompt_cache',
+]);
+
+export interface RouteCacheRecord {
+  provider: string;
+  providerModelId: string;
+  cacheClass: string;
+}
+
+/** Every registry route of a provider with the upstream id it sends and its cache class. */
+export function listRouteCacheClasses(provider: string): RouteCacheRecord[] {
+  return Object.values(
+    modelRegistry.routes as unknown as Readonly<Record<string, RouteCacheRecord>>,
+  )
+    .filter((route) => route.provider === provider)
+    .map(({ providerModelId, cacheClass }) => ({ provider, providerModelId, cacheClass }));
+}
+
+/**
+ * Whether the registry route that sends `upstreamModelId` through `provider`
+ * caches only behind request markers. A gateway adapter sees the upstream id,
+ * not the route, so the route is found by both.
+ */
+export function routeCachesOnlyWhenMarked(provider: string, upstreamModelId: string): boolean {
+  return listRouteCacheClasses(provider).some(
+    (route) =>
+      route.providerModelId === upstreamModelId && MARKED_CACHE_CLASSES.has(route.cacheClass),
+  );
 }
 
 export { PROMPT_CACHE_MAX_BREAKPOINTS, PROMPT_CACHE_PLAN_VERSION };

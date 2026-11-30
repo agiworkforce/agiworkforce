@@ -232,9 +232,11 @@ import {
   pluginDraftToolDefinition,
 } from '@/lib/server/tools/plugin-draft-tool';
 import { userSkillAuthoringEnabled } from '@/lib/services/user-skill-authoring';
+import { readPromptCacheReuse } from '@/lib/services/prompt-cache-reuse';
 import {
   supportsOpenAIReasoningEffort,
   SYSTEM_PROMPT_CACHE_BOUNDARY,
+  SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY,
   splitSystemPromptCacheBoundary,
   prependSystemPromptAdditionAfterCacheBoundary,
 } from '@agiworkforce/provider-protocol';
@@ -296,6 +298,7 @@ import {
   clampReasoningEffort,
   resolveTurnEffort,
   isAutoModeModelId,
+  isEffort,
   WORKSPACE_FEATURE_LABELS,
   type Effort,
   type ModelMetadata,
@@ -322,6 +325,7 @@ import type {
   ChatResponseFormat,
   ModelCapabilities,
   ProjectFileCitation,
+  PromptCacheLifetimeDialect,
   PromptCacheScope,
   ReasoningReplayBlock,
   RoutingSlot,
@@ -739,6 +743,10 @@ export const ChatCompletionRequestSchema = z
         name: z.string().optional(),
         tool_calls: z.array(ToolCallResponseSchema).max(32).optional(),
         tool_call_id: z.string().max(256).optional(),
+        // On an assistant message: the effort its turn ran at, from the reply's
+        // stored X-AGI-Effort-Applied. Providers that change effort by message
+        // rebuild their effort messages from it at the same places every turn.
+        effort: z.custom<Effort>((value) => isEffort(value)).optional(),
       }),
     ),
     temperature: z.number().min(0).max(2).optional(),
@@ -918,6 +926,8 @@ export const ChatCompletionRequestSchema = z
     effort: z.string().optional(),
     speed: z.enum(['standard', 'fast']).optional(),
     use_prompt_cache: z.boolean().optional(),
+    // The client resends each reply's applied effort on its assistant messages.
+    replays_reply_effort: z.literal(true).optional(),
     client_timezone: z
       .string()
       .trim()
@@ -2322,6 +2332,8 @@ export type ProcessedRequest = {
         multimodal_content?: unknown[];
         tool_calls?: unknown[];
         tool_call_id?: string;
+        /** The effort an earlier reply ran at, on assistant messages the client replays. */
+        effort?: Effort;
         __canonicalThinking?: ReasoningReplayBlock[];
         __retainedToolResultReference?: string;
       }
@@ -2713,16 +2725,23 @@ export function composeManagedSystemPreamble(input: {
     systemPromptAddition: input.dynamicSystemAddition,
   });
   const split = splitSystemPromptCacheBoundary(withDynamicAddition);
-  const stableBlock = orderInstructionBlocks([
+  const ordered = orderInstructionBlocks([
     { layer: 'system', text: split ? split.stablePrefix : withDynamicAddition },
     { layer: 'developer', text: input.studyInstruction ?? '' },
     { layer: 'project', text: input.projectInstruction ?? '' },
     { layer: 'personalized', text: input.customInstructionsPreamble ?? '' },
     { layer: 'personalized', text: input.conversationInstruction ?? '' },
-  ])
-    .map((block) => block.text)
-    .filter((text) => text.length > 0)
-    .join('\n\n');
+  ]).filter((block) => block.text.length > 0);
+  // The system layer is the same text for every user; what follows it is one
+  // user's or one conversation's own. The marker between them reads as the
+  // same paragraph break to every provider except one whose cache is shared
+  // across the account, which caches the shared part once for every user.
+  const shared = ordered[0]?.layer === 'system' ? ordered[0].text : '';
+  const personal = (shared ? ordered.slice(1) : ordered).map((block) => block.text).join('\n\n');
+  const stableBlock =
+    shared && personal
+      ? `${shared}${SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY}${personal}`
+      : shared || personal;
   const dynamicBlock = split ? split.dynamicSuffix : '';
   return dynamicBlock
     ? `${stableBlock}${SYSTEM_PROMPT_CACHE_BOUNDARY}${dynamicBlock}`
@@ -3554,6 +3573,12 @@ const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
  * caches like any other chat. The scope travels with the
  * turn so every adapter derives one key for it rather than one each.
  */
+/** Whose cache lifetimes the turn's model is written with, where we choose between two. */
+function promptCacheLifetimeDialect(model: string): PromptCacheLifetimeDialect | undefined {
+  const provider = getModelMetadataById(model)?.provider;
+  return provider === 'anthropic' || provider === 'openai' ? provider : undefined;
+}
+
 export function resolveTurnPromptCache(input: {
   requested: boolean | undefined;
   surface: CloudChatSurface;
@@ -7376,6 +7401,7 @@ async function processAdmittedRequest(
       multimodal_content: Array.isArray(msg.content) ? (msg.content as unknown[]) : undefined,
       tool_calls: msg.tool_calls as unknown[] | undefined,
       tool_call_id: msg.tool_call_id,
+      ...(msg.role === 'assistant' && isEffort(msg.effort) ? { effort: msg.effort } : {}),
     }),
   );
   const dynamicSkillMemoryText = orderInstructionBlocks(dynamicSystemBlocks)
@@ -7942,6 +7968,21 @@ async function processAdmittedRequest(
       userId,
     }),
   };
+  if (llmRequest.promptCacheScope && chatRequest.replays_reply_effort) {
+    llmRequest.promptCacheScope = { ...llmRequest.promptCacheScope, repliesRecordEffort: true };
+  }
+  const cacheDialect = promptCacheLifetimeDialect(chatRequest.model);
+  if (llmRequest.usePromptCache && llmRequest.promptCacheScope && cacheDialect) {
+    const recentSessions = await readPromptCacheReuse({
+      userId,
+      model: chatRequest.model,
+      dialect: cacheDialect,
+      privacyClass: llmRequest.promptCacheScope.privacyClass,
+    });
+    if (recentSessions) {
+      llmRequest.promptCacheScope = { ...llmRequest.promptCacheScope, recentSessions };
+    }
+  }
 
   const scopedForCompaction = await scopedDbPromise;
   const referenceMessage = internalMessages.find(

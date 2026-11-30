@@ -5,7 +5,12 @@ import {
   planAnthropicCacheBreakpoints,
   resolveAnthropicPayloadPolicy,
 } from '../anthropic-payload-policy';
-import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '../system-prompt-cache-boundary';
+import {
+  SYSTEM_PROMPT_CACHE_BOUNDARY,
+  SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY,
+  splitSystemPromptCacheBoundary,
+  stripSystemPromptCacheBoundary,
+} from '../system-prompt-cache-boundary';
 import { formatTurnContext } from '../turn-context';
 
 const TOOLS = [{ name: 'browser_read_page', input_schema: { type: 'object' } }];
@@ -106,7 +111,7 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
 
   it('attaches cache_control to a string-content last user turn (wraps as TextBlock)', () => {
     const params: Record<string, unknown> = {
-      tools: TOOLS,
+      tools: TOOLS.map((tool) => ({ ...tool })),
       messages: [{ role: 'user', content: 'hello' }],
     };
     applyAnthropicPayloadPolicyToParams(params, {
@@ -124,7 +129,7 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
 
   it('attaches cache_control to the LAST block of a content-array last user turn', () => {
     const params: Record<string, unknown> = {
-      tools: TOOLS,
+      tools: TOOLS.map((tool) => ({ ...tool })),
       messages: [
         {
           role: 'user',
@@ -191,7 +196,7 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
   it('writes the conversation breakpoint for five minutes when per-turn system text precedes it', () => {
     const params: Record<string, unknown> = {
       system: [{ type: 'text', text: `stable${SYSTEM_PROMPT_CACHE_BOUNDARY}time 16:33` }],
-      tools: TOOLS,
+      tools: TOOLS.map((tool) => ({ ...tool })),
       messages: [{ role: 'user', content: 'q' }],
     };
     applyAnthropicPayloadPolicyToParams(params, {
@@ -207,7 +212,7 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
 
   it('puts the conversation breakpoint ahead of turn context in the same message', () => {
     const params: Record<string, unknown> = {
-      tools: TOOLS,
+      tools: TOOLS.map((tool) => ({ ...tool })),
       messages: [
         {
           role: 'user',
@@ -231,7 +236,7 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
 
   it('puts the conversation breakpoint on the tool result before a turn-context message', () => {
     const params: Record<string, unknown> = {
-      tools: TOOLS,
+      tools: TOOLS.map((tool) => ({ ...tool })),
       messages: [
         { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] },
         { role: 'user', content: formatTurnContext('The current UTC date and time is X.') },
@@ -252,7 +257,7 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
   it('holds the hour-long write for the system prefix and writes the conversation for five minutes', () => {
     const params: Record<string, unknown> = {
       system: [{ type: 'text', text: 'stable only' }],
-      tools: TOOLS,
+      tools: TOOLS.map((tool) => ({ ...tool })),
       messages: [
         { role: 'user', content: 'summarize this page' },
         {
@@ -274,10 +279,10 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
     const messages = params['messages'] as Array<{ content: Array<Record<string, unknown>> }>;
     expect(system[0]?.['cache_control']).toEqual({ type: 'ephemeral', ttl: '1h' });
     expect(messages[2]?.content[0]?.['cache_control']).toEqual({ type: 'ephemeral' });
-    expect(breakpointTtls(params)).toEqual(['1h', '5m']);
+    expect(breakpointTtls(params)).toEqual(['1h', '1h', '5m', '5m']);
   });
 
-  it('writes no conversation entry for a one-shot request that has no tools and no reply to continue', () => {
+  it('writes the conversation entry on a first turn without tools, which a quick reply reads', () => {
     const params: Record<string, unknown> = {
       system: [{ type: 'text', text: 'You are a coding assistant.' }],
       messages: [{ role: 'user', content: 'Fix the issues in this function.' }],
@@ -287,9 +292,9 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
       cacheControl: { type: 'ephemeral' },
       serviceTier: undefined,
     });
-    const messages = params['messages'] as Array<{ content: unknown }>;
-    expect(messages[0]?.content).toBe('Fix the issues in this function.');
-    expect(breakpointTtls(params)).toEqual(['5m']);
+    const messages = params['messages'] as Array<{ content: Array<Record<string, unknown>> }>;
+    expect(messages[0]?.content[0]?.['cache_control']).toEqual({ type: 'ephemeral' });
+    expect(breakpointTtls(params)).toEqual(['5m', '5m']);
   });
 
   it('keeps the conversation entry for a tool-less turn that continues an exchange', () => {
@@ -313,23 +318,202 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
 
 describe('planAnthropicCacheBreakpoints', () => {
   it('plans nothing when the turn may not be cached', () => {
-    expect(
-      planAnthropicCacheBreakpoints(
-        { cacheControl: undefined },
-        { hasTools: true, hasAssistantTurn: true },
-      ),
-    ).toEqual({ system: undefined, conversation: undefined });
+    expect(planAnthropicCacheBreakpoints({ cacheControl: undefined }, { hasTools: true })).toEqual({
+      tools: undefined,
+      system: undefined,
+      conversation: undefined,
+    });
   });
 
   it('never gives the conversation entry the hour-long TTL', () => {
     expect(
       planAnthropicCacheBreakpoints(
         { cacheControl: { type: 'ephemeral', ttl: '1h' } },
-        { hasTools: true, hasAssistantTurn: false },
+        { hasTools: true },
       ),
     ).toEqual({
+      tools: { type: 'ephemeral', ttl: '1h' },
       system: { type: 'ephemeral', ttl: '1h' },
       conversation: { type: 'ephemeral' },
+    });
+  });
+});
+
+describe('Anthropic cache breakpoint placement', () => {
+  const HOUR = { type: 'ephemeral', ttl: '1h' } as const;
+  const FIVE = { type: 'ephemeral' } as const;
+
+  function policyFor(cacheControl: { type: 'ephemeral'; ttl?: '1h' }) {
+    return { allowsServiceTier: false, cacheControl, serviceTier: undefined };
+  }
+
+  it('gives an Anthropic-dialect host that does not document the hour-long TTL five minutes', () => {
+    const policy = resolveAnthropicPayloadPolicy({
+      api: 'anthropic-messages',
+      provider: 'anthropic',
+      baseUrl: 'https://api.deepseek.com/anthropic',
+      enableCacheControl: true,
+      cacheRetention: 'long',
+    });
+    expect(policy.cacheControl).toEqual(FIVE);
+  });
+
+  it("gives Anthropic's own API, the SDK default, the hour-long TTL", () => {
+    const policy = resolveAnthropicPayloadPolicy({
+      api: 'anthropic-messages',
+      provider: 'anthropic',
+      enableCacheControl: true,
+      cacheRetention: 'long',
+    });
+    expect(policy.cacheControl).toEqual(HOUR);
+  });
+
+  it('marks the toolset so any conversation with the same tools reads it', () => {
+    const params: Record<string, unknown> = {
+      tools: [
+        { name: 'a', input_schema: { type: 'object' } },
+        { name: 'b', input_schema: { type: 'object' } },
+      ],
+      system: [{ type: 'text', text: 'stable' }],
+      messages: [{ role: 'user', content: 'q' }],
+    };
+    applyAnthropicPayloadPolicyToParams(params, policyFor(HOUR));
+    const tools = params['tools'] as Array<Record<string, unknown>>;
+    expect(tools[0]?.['cache_control']).toBeUndefined();
+    expect(tools[1]?.['cache_control']).toEqual(HOUR);
+    expect(breakpointTtls(params)).toEqual(['1h', '1h', '5m']);
+  });
+
+  it('marks a system prompt of several blocks once, on its last stable block', () => {
+    const params: Record<string, unknown> = {
+      system: [
+        { type: 'text', text: 'policy' },
+        { type: 'text', text: 'persona' },
+        { type: 'text', text: 'instructions' },
+        { type: 'text', text: 'rules' },
+      ],
+      messages: [
+        { role: 'user', content: 'first' },
+        { role: 'assistant', content: 'reply' },
+        { role: 'user', content: 'second' },
+      ],
+    };
+    applyAnthropicPayloadPolicyToParams(params, policyFor(FIVE));
+    const system = params['system'] as Array<Record<string, unknown>>;
+    expect(system.map((block) => block['cache_control'])).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      FIVE,
+    ]);
+    expect(breakpointTtls(params)).toEqual(['5m', '5m', '5m']);
+  });
+
+  function loopStep(index: number): Array<Record<string, unknown>> {
+    return [
+      {
+        role: 'assistant',
+        content: [
+          { type: 'thinking', thinking: '', signature: `sig${index}` },
+          { type: 'text', text: `step ${index}` },
+          { type: 'tool_use', id: `t${index}`, name: 'read', input: {} },
+        ],
+      },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: `t${index}`, content: 'ok' }] },
+    ];
+  }
+
+  function markedBlocks(params: Record<string, unknown>): Array<[number, number]> {
+    const sent = params['messages'] as Array<{ content: unknown }>;
+    return sent.flatMap((message, messageIndex) =>
+      Array.isArray(message.content)
+        ? (message.content as Array<Record<string, unknown>>).flatMap((block, blockIndex) =>
+            block['cache_control'] ? [[messageIndex, blockIndex] as [number, number]] : [],
+          )
+        : [],
+    );
+  }
+
+  it("keeps a tool loop's person message marked on every step, so the entry stays alive", () => {
+    const params: Record<string, unknown> = {
+      tools: [{ name: 'read', input_schema: { type: 'object' } }],
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'audit the repo' },
+            { type: 'text', text: formatTurnContext('The time is X.') },
+          ],
+        },
+        ...Array.from({ length: 8 }, (_, index) => loopStep(index)).flat(),
+      ],
+    };
+    applyAnthropicPayloadPolicyToParams(params, policyFor(FIVE));
+    const sent = params['messages'] as unknown[];
+    expect(markedBlocks(params)).toEqual([
+      [0, 0],
+      [sent.length - 1, 0],
+    ]);
+  });
+
+  it('reads the previous turn through its person message after a long tool loop', () => {
+    const params: Record<string, unknown> = {
+      tools: [{ name: 'read', input_schema: { type: 'object' } }],
+      messages: [
+        { role: 'user', content: 'audit the repo' },
+        ...Array.from({ length: 8 }, (_, index) => loopStep(index)).flat(),
+        { role: 'assistant', content: [{ type: 'text', text: 'done' }] },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: 'now summarize' },
+            { type: 'text', text: formatTurnContext('The time is Y.') },
+          ],
+        },
+      ],
+    };
+    applyAnthropicPayloadPolicyToParams(params, policyFor(FIVE));
+    const sent = params['messages'] as unknown[];
+    expect(markedBlocks(params)).toEqual([
+      [0, 0],
+      [sent.length - 1, 0],
+    ]);
+    expect(breakpointTtls(params)).toEqual(['5m', '5m', '5m']);
+  });
+});
+
+describe('the system text every user shares', () => {
+  const HOUR = { type: 'ephemeral', ttl: '1h' } as const;
+  const SYSTEM_TEXT = `global rules${SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY}my own instructions${SYSTEM_PROMPT_CACHE_BOUNDARY}skills for this turn`;
+
+  it('gets its own block and the marker the toolset had, so every user reads it', () => {
+    const params: Record<string, unknown> = {
+      tools: [{ name: 'a', input_schema: { type: 'object' } }],
+      system: [{ type: 'text', text: SYSTEM_TEXT }],
+      messages: [{ role: 'user', content: 'q' }],
+    };
+    applyAnthropicPayloadPolicyToParams(params, {
+      allowsServiceTier: false,
+      cacheControl: HOUR,
+      serviceTier: undefined,
+    });
+
+    expect(params['system']).toEqual([
+      { type: 'text', text: 'global rules', cache_control: HOUR },
+      { type: 'text', text: 'my own instructions', cache_control: HOUR },
+      { type: 'text', text: 'skills for this turn' },
+    ]);
+    const tools = params['tools'] as Array<Record<string, unknown>>;
+    expect(tools[0]?.['cache_control']).toBeUndefined();
+  });
+
+  it('reads as a plain paragraph break to every other provider', () => {
+    expect(stripSystemPromptCacheBoundary(SYSTEM_TEXT)).toBe(
+      'global rules\n\nmy own instructions\n\nskills for this turn',
+    );
+    expect(splitSystemPromptCacheBoundary(SYSTEM_TEXT)).toEqual({
+      stablePrefix: 'global rules\n\nmy own instructions',
+      dynamicSuffix: 'skills for this turn',
     });
   });
 });
