@@ -55,8 +55,14 @@ function turn(message: string, overrides: Partial<ChatTurnState> = {}): ChatTurn
   };
 }
 
+/** What the turn is told: the cached body and the guidance after the cache boundary. */
 function body(state: ChatTurnState, version = 27): string {
-  return assembleChatSystemPrompt(chatSystemPromptSections(version), state, CLOCK).body;
+  const { body: cached, guidance } = assembleChatSystemPrompt(
+    chatSystemPromptSections(version),
+    state,
+    CLOCK,
+  );
+  return [cached, guidance].join('\n\n');
 }
 
 describe('chat.system@27', () => {
