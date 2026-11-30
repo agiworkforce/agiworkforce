@@ -8,6 +8,7 @@ import { CircleAlert, X } from '@agiworkforce/icons';
 import { Button, Spinner } from '@agiworkforce/ui';
 import type { VisualFrame } from '@agiworkforce/types';
 import {
+  LIVE_VOICE_STANDBY_COPY,
   readToolApprovalReview,
   type LiveVoicePendingApproval,
   type LiveVoiceToolDecision,
@@ -65,7 +66,7 @@ const LABEL = {
   rejoin: 'Continue that session',
   startFresh: 'Use my settings',
   resume: 'Resume',
-  standbyHint: 'Standing by. Speak to pick up where you left off.',
+  standbyHint: LIVE_VOICE_STANDBY_COPY.hint,
   pausedHint:
     'Paused. The call is closed and nothing is being used. Resume to pick up this conversation.',
 } as const;
@@ -252,10 +253,9 @@ export function VoiceModeSurface({
     : session.backendBusy
       ? LABEL.working
       : null;
-  const callTime =
-    status !== VOICE_SESSION_STATUS.exited && status !== VOICE_SESSION_STATUS.entering
-      ? formatVoiceCallTime(session.callElapsedMs)
-      : null;
+  // The clock is the call's: it shows only while a provider session runs, so a
+  // refused microphone or a typed turn with no call never reads as call time.
+  const callTime = state.connected ? formatVoiceCallTime(session.callElapsedMs) : null;
   const announcement = voiceStatusAnnouncement({
     status,
     muted,

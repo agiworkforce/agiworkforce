@@ -82,6 +82,7 @@ export * from './capability-handshake';
 export * from './schedules';
 export * from './schedule-models';
 export * from './live-voice-tools';
+export * from './live-voice-standby';
 export * from './triggers';
 export * from './conversation-shares';
 export * from './referrals';

@@ -645,6 +645,42 @@ describe('useVoiceSession', () => {
     expect(result.current.state.microphone).toBe('unavailable');
   });
 
+  it('stays in voice mode when a typed turn gives a call that never started its new chat', async () => {
+    live.start.mockRejectedValueOnce(
+      new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneDenied, 'microphone_denied'),
+    );
+    const onEnsureConversation = vi.fn(async () => null);
+    const view = renderHook(
+      ({ conversationId }: { conversationId: string | null }) =>
+        useVoiceSession({
+          managed: true,
+          turnActive: false,
+          conversationId,
+          onSend: vi.fn().mockReturnValue(true),
+          onEnsureConversation,
+          onTranscript: vi.fn(),
+        }),
+      { initialProps: { conversationId: null as string | null } },
+    );
+    await act(async () => {
+      view.result.current.enter();
+    });
+    await waitFor(() => expect(view.result.current.state.status).toBe(VOICE_SESSION_STATUS.error));
+    const failure = view.result.current.state.error;
+    live.start.mockClear();
+
+    view.rerender({ conversationId: 'conv-typed' });
+    await act(async () => {});
+
+    expect(view.result.current.state.status).toBe(VOICE_SESSION_STATUS.error);
+    expect(view.result.current.state.error).toBe(failure);
+    await act(async () => {
+      view.result.current.retry();
+    });
+    await waitFor(() => expect(live.start).toHaveBeenCalledTimes(1));
+    expect(live.start.mock.calls[0]![0]).toMatchObject({ conversationId: 'conv-typed' });
+  });
+
   it('shows the permission failure and reconnects on retry', async () => {
     live.start.mockRejectedValueOnce(
       new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneDenied, 'microphone_denied'),

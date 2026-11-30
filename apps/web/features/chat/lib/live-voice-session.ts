@@ -1,5 +1,7 @@
 import {
   isLiveVoiceWebSearchDone,
+  LIVE_VOICE_STANDBY_COPY,
+  LiveVoiceIdleWatch,
   liveVoiceBackendAnswerOf,
   LiveVoiceBackendUsageMeter,
   liveVoiceSourcesOf,
@@ -75,7 +77,7 @@ export const LIVE_SESSION_MESSAGE = {
   reconnecting: 'The voice connection dropped. Reconnecting.',
   reconnectFailed: 'The voice connection could not be restored.',
   sessionEnded: 'The voice session ended.',
-  idleEnded: 'The call ended after a long quiet spell. Start it again to keep talking.',
+  idleEnded: LIVE_VOICE_STANDBY_COPY.idleEnded,
   sessionRejected: 'The voice session could not be started.',
   usageExhausted:
     'Voice ran out of included minutes on this plan, so the session ended. Nothing was lost from the conversation.',
@@ -417,8 +419,7 @@ export class LiveVoiceSession {
   private readonly turnSources = new Map<string, LiveVoiceSource>();
   private captionNextReply = false;
   private currentBackendModel: string | null;
-  private readonly idleEndMs: number | null;
-  private idleEndTimer: number | null = null;
+  private readonly idleWatch: LiveVoiceIdleWatch;
   private overlapTimer: number | null = null;
   private idleTimer: number | null = null;
   private readonly pendingDelegations = new Map<string, LiveVoiceToolActivity>();
@@ -458,9 +459,11 @@ export class LiveVoiceSession {
     this.callbacks = callbacks;
     this.appliedLanguage = created.settings?.language ?? null;
     this.currentBackendModel = created.settings?.backendModel ?? null;
-    const idleEndSeconds = created.settings?.idleEndSeconds;
-    this.idleEndMs =
-      typeof idleEndSeconds === 'number' && idleEndSeconds > 0 ? idleEndSeconds * 1_000 : null;
+    this.idleWatch = new LiveVoiceIdleWatch({
+      idleEndSeconds: created.settings?.idleEndSeconds,
+      onStandby: (standby) => this.callbacks.onStandby?.(standby),
+      onIdleEnded: () => this.callbacks.onIdleEnded?.(),
+    });
     this.appliedPace = created.settings?.pace ?? NATURAL_PACE;
     for (const tool of created.tools ?? []) this.toolDescriptors.set(tool.id, tool);
     this.toolBridge = new LiveVoiceToolBridge({
@@ -918,7 +921,7 @@ export class LiveVoiceSession {
     this.releaseSetup = null;
     this.toolBridge.dispose();
     this.stopTimers();
-    this.clearIdleEnd();
+    this.idleWatch.dispose();
     this.microphone.getTracks().forEach((track) => track.stop());
     this.channel.close();
     this.peer.close();
@@ -1160,21 +1163,10 @@ export class LiveVoiceSession {
         });
         return;
       }
-      case 'session.paused': {
-        this.callbacks.onStandby?.(true);
-        if (this.idleEndMs !== null && this.idleEndTimer === null) {
-          this.idleEndTimer = window.setTimeout(() => {
-            this.idleEndTimer = null;
-            this.callbacks.onIdleEnded?.();
-          }, this.idleEndMs);
-        }
+      case 'session.paused':
+      case 'session.resumed':
+        this.idleWatch.observe(parsed.type);
         return;
-      }
-      case 'session.resumed': {
-        this.clearIdleEnd();
-        this.callbacks.onStandby?.(false);
-        return;
-      }
       case 'session.usage.updated': {
         const usage = parsed['usage'] as { seconds?: number } | undefined;
         if (typeof usage?.seconds === 'number') {
@@ -1433,11 +1425,6 @@ export class LiveVoiceSession {
     if (!checkSpokenSuccessClaim(turn.text, this.completedTools).verified) {
       this.callbacks.onUnverifiedClaim?.(delivered);
     }
-  }
-
-  private clearIdleEnd(): void {
-    if (this.idleEndTimer !== null) window.clearTimeout(this.idleEndTimer);
-    this.idleEndTimer = null;
   }
 
   private takeTurnWork(): LiveVoiceTurnWork {
