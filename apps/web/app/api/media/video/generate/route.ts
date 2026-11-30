@@ -60,8 +60,8 @@ import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
   buildSpendLimitGateResponse,
-  buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
@@ -1173,6 +1173,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
   // person is not something the rules above can recognise. Fails closed.
   const screened = await screenImageRequest({
     userId,
+    organizationId,
     db: scopedDb,
     prompt,
     operation: 'video',
@@ -1235,7 +1236,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
 
   // Checked on the RESOLVED model: a provider default must not be a way past a
   // rule the workspace administrator wrote.
-  const modelPolicyResponse = await buildModelPolicyGateResponse(
+  const modelPolicyResponse = await buildManagedRouteGateResponse(
     userId,
     request,
     { provider: String(provider), modelId: model.id },

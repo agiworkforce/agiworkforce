@@ -448,7 +448,22 @@ struct RegistryRoute {
     pricing: RegistryRoutePricing,
     #[serde(default)]
     upstream_pin: Option<RegistryUpstreamPin>,
+    #[serde(default)]
+    qualification: Option<RegistryRouteQualification>,
 }
+
+/// Mirrors a route's compiled `qualification`: whether managed traffic may
+/// use it on privacy, legal, security and operational grounds, apart from its
+/// commercial status. Absent (an older registry) reads as qualified.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RegistryRouteQualification {
+    status: String,
+    #[serde(default)]
+    reasons: Vec<String>,
+}
+
+const QUALIFIED_ROUTE_STATUS: &str = "qualified";
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1347,6 +1362,19 @@ fn route_admission_rejections(
         reasons.push(format!(
             "route {route_id} is experimental_only and cannot serve managed traffic"
         ));
+    }
+    if request.trust_mode == TrustMode::ManagedCloud {
+        if let Some(qualification) = route
+            .qualification
+            .as_ref()
+            .filter(|qualification| qualification.status != QUALIFIED_ROUTE_STATUS)
+        {
+            reasons.push(format!(
+                "route {route_id} is {} for managed traffic ({})",
+                qualification.status,
+                qualification.reasons.join(", ")
+            ));
+        }
     }
     if !route.selectable || route.availability != "live" {
         reasons.push(format!("route {route_id} is not selectable"));

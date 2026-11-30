@@ -12,8 +12,8 @@ import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
   buildSpendLimitGateResponse,
-  buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
@@ -96,7 +96,7 @@ async function handleImageGeneration(request: NextRequest): Promise<NextResponse
     scope: callerScope,
     readBody: () => request.json(),
     idempotencyKey: request.headers.get('Idempotency-Key'),
-    modelPolicyRefusal: (model) => buildModelPolicyGateResponse(userId, request, model, headers),
+    modelPolicyRefusal: (model) => buildManagedRouteGateResponse(userId, request, model, headers),
     assertCapabilityOpen: async (plan) =>
       assertCapabilityAvailable(
         buildFlagSubject(request, {

@@ -2,6 +2,8 @@ import 'server-only';
 
 import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
+import { managedRouteRefusalResponse } from '@/lib/server/managed-cloud-routing/route-gate';
 import { z } from 'zod';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { isChatImageMimeType, parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
@@ -219,11 +221,18 @@ async function modelPolicyRefusal(
     context.organizationId,
     model,
   );
-  if (decision.allowed) return null;
-  return NextResponse.json(
-    { error: { message: decision.reason, type: 'invalid_request_error', code: decision.code } },
-    modelPolicyRefusalInit(decision),
-  );
+  if (!decision.allowed) {
+    return NextResponse.json(
+      { error: { message: decision.reason, type: 'invalid_request_error', code: decision.code } },
+      modelPolicyRefusalInit(decision),
+    );
+  }
+  const admission = await admitManagedCloudRoute({
+    kind: 'fixed_model',
+    account: { db: context.db, userId: context.userId, organizationId: context.organizationId },
+    need: { modelKey: model.modelId, provider: model.provider },
+  });
+  return managedRouteRefusalResponse(admission, model.modelId);
 }
 
 async function runImagePipeline(

@@ -5755,6 +5755,7 @@ async function processAdmittedRequest(
       noTrainingOnly: trainingOptOut,
       residencyRegion,
       workspaceModelPolicy,
+      switchedOff,
       enableResponseAssessment: rolloutInputs.enableResponseAssessment,
       applyResponseAssessment: rolloutInputs.applyResponseAssessment,
       message: lastUserText,

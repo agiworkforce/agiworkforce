@@ -77,7 +77,9 @@ describe('workspace model policy covers every model-serving route', () => {
       const text = source(file);
 
       expect(
-        /buildModelPolicyGateResponse|evaluateModelAccess(For(Request|Organization))?\(/.test(text),
+        /buildModelPolicyGateResponse|buildManagedRouteGateResponse|evaluateModelAccess(For(Request|Organization))?\(/.test(
+          text,
+        ),
         `${file} never asks the model policy, so a blocked model reaches the provider through it`,
       ).toBe(true);
     });
@@ -125,8 +127,8 @@ describe('workspace model policy covers every model-serving route', () => {
     // `apiModelId` to the evaluator would silently match nothing.
     const text = source('app/api/llm/v1/audio/transcriptions/route.ts');
     const call = text.slice(
-      text.indexOf('buildModelPolicyGateResponse('),
-      text.indexOf('buildModelPolicyGateResponse(') + 320,
+      text.indexOf('buildManagedRouteGateResponse('),
+      text.indexOf('buildManagedRouteGateResponse(') + 320,
     );
 
     expect(call).toContain('selectedModel.id');
@@ -143,6 +145,7 @@ describe('workspace model policy covers every model-serving route', () => {
           ? [builder.needle]
           : [
               'ModelPolicyGateResponse(',
+              'ManagedRouteGateResponse(',
               'evaluateModelAccessForOrganization(',
               'const modelAccess = evaluateModelAccess(',
             ]

@@ -32,7 +32,7 @@ are not derivable from the catalog.
 - File upload, generated-file, and Code Interpreter-style features must attach `ComputeSession`, `GeneratedFile`, and `ArtifactManifest` metadata before surfacing in Web/Desktop/Mobile.
 - OpenAI Code Interpreter container-file citations are adapted in `@agiworkforce/providers-openai` only after caller-supplied file materialization provides URI, byte count, checksum, privacy mode, provider mode, storage scope, owner, and source context.
 - Surfaces show capability labels from shared metadata; they do not infer capabilities from model-name substrings.
-- Operator kill switches for a model (`model.`), a transport (`provider.`) or one route (`model_route.`), set through `/api/admin/feature-flags/kill-switches`, are routing admission inputs (`AutoRoutingRequest.switchedOff`). Chat admission, every managed failover hop and every `admitManagedCloudRoute` call read them, and a model the user named is refused rather than swapped. The read fails closed (`readInferenceKillSwitches`): an instance that has never read the flag store refuses the call, one that has read it before treats every subject a held switch names as closed while the store is unreadable, and an unreadable stored row closes only what it names. A failover hop re-judges the turn's read plus every switch closed for everyone in the definitions the instance holds, which are at most the definition cache lifetime old (`FEATURE_FLAG_DEFINITION_CACHE_TTL_MS`, 30 seconds by default); per-subject overrides changed during a turn take effect on the next one.
+- Operator kill switches for a model (`model.`), a transport (`provider.`) or one route (`model_route.`), set through `/api/admin/feature-flags/kill-switches`, are routing admission inputs (`AutoRoutingRequest.switchedOff`). Chat admission, every managed failover hop and every `admitManagedCloudRoute` call read them, and a model the user named is refused rather than swapped. A call that is not a chat completion and has one model on one provider (image generation, every image job attempt, video generation, speech, transcription, live voice, the embeddings API and retrieval embeddings, the output classifier) is admitted with the `fixed_model` kind, which judges exactly that registry route under the same per-account rules and switches; route handlers do it through `buildManagedRouteGateResponse`. The image and video request classifier is a `utility` call that asks for image input when an edit carries an image. The response-budget evaluator is outside the route registry and skips while its transport or operator is switched off. The read fails closed (`readInferenceKillSwitches`): an instance that has never read the flag store refuses the call, one that has read it before treats every subject a held switch names as closed while the store is unreadable, and an unreadable stored row closes only what it names. A failover hop re-judges the turn's read plus every switch closed for everyone in the definitions the instance holds, which are at most the definition cache lifetime old (`FEATURE_FLAG_DEFINITION_CACHE_TTL_MS`, 30 seconds by default); per-subject overrides changed during a turn take effect on the next one.
 - Managed failover never leaves the plan the resolver admitted, and admits each hop again when it is chosen: `explainManagedHopAdmission` judges the hop's registry route by the routing owner's own rules (`explainRouteAdmission`) against the turn's policy snapshot (`processed.routingPolicy`), so a transport block beats a model allow, and ZDR, the legal exclusion, a region pin and the cost guard hold on every hop. A turn with no snapshot does not rotate. A route the person pinned (`processed.pinnedRouteId`) is never left. An exhausted provider account (`billing_exhausted`) moves an unpinned turn to another route of the same model, a named pick included, and Auto once to another model. The OpenRouter route-retry, which dispatched outside the plan, was removed: a model with one admitted managed route has no failover until a second route is qualified in the catalog.
 
 ## Model identity and serving routes
@@ -41,6 +41,22 @@ The catalogs under `packages/ai/model-registry/catalog/` are authoritative for
 what follows; this section is the prose contract over them, and
 [`execution-plan-contract.md`](execution-plan-contract.md) holds the staged
 rollout.
+
+Every compiled route carries its dimensions separately: `developer` (who built
+the model), `operator` (who runs inference: the transport, or the single pinned
+downstream operator of a gateway route), `gateway` (null when direct),
+`downstream` (`pinned` with the operators a gateway route is held to, or
+`unconstrained`), `processingLocations` and `storageLocations` (null when
+unpublished). A transport is a gateway when `provider-governance.json` gives it
+`kind: gateway`; `endpointOperators` there maps a pinned endpoint slug to its
+operator id. Each route also carries `qualification` (`qualified`, `restricted`,
+`unreviewed` or `disabled`, with reason codes, review day and source), the
+strictest of its own record and every operator it can reach; managed admission
+requires `qualified` in TypeScript, Rust and `validateRouteSelection`, and BYOK
+is never held by it. `commercialStatus` means commercial terms only. The
+endpoints model vendors run from a country of concern are refused by their
+recorded `operatorJurisdiction` (the legal exclusion) or a qualification hold
+(`qwen`, `legal_pending`), not by a list in the web app.
 
 A canonical model (`models.curation.json`) has one developer, resolved from
 `catalog/developers.json`, and one or more serving routes compiled from
@@ -136,8 +152,10 @@ Region is an admission input, not a ranking one. `region` is the residency
 region this deployment processes in, read from the catalog's own governance
 record for managed cloud, and a route whose transport publishes a region list
 without it is refused. A transport that publishes nothing is admitted: an
-unpublished region is an evidence gap rather than a known violation, and the
-caller that must be strict about that gap says so with `excludedRouteHosts`.
+unpublished region is an evidence gap rather than a known violation, and an
+account that pins a region is strict about that gap (`residencyRegion`). A
+model has no region of its own: a route is judged by its own transport, so an
+independently hosted model never inherits its developer's direct-API location.
 
 Canary membership is the request-id hash against the slot's `trafficFraction`
 unless a `routing.canary.<slot>` flag exists, in which case that flag's

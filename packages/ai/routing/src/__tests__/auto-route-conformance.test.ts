@@ -24,7 +24,12 @@ import { fileURLToPath } from 'node:url';
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { describe, expect, it } from 'vitest';
 
-import { resolveAutoRoute, type ObservedRouteHealth, type RoutingTrustMode } from '../auto';
+import {
+  explainRouteAdmission,
+  resolveAutoRoute,
+  type ObservedRouteHealth,
+  type RoutingTrustMode,
+} from '../auto';
 import type { ModelAccessPolicy } from '../model-policy';
 import type { RoutingTaskType } from '../types';
 
@@ -667,6 +672,11 @@ describe('auto-route cross-language conformance', () => {
      * route runs through an aggregator, and a model allow never excepts a
      * transport, so the same model may move to its vendor's own route.
      */
+    const ROUTE_VIEW = modelRegistry.routes as unknown as Record<
+      string,
+      { modelKey: string; provider: string }
+    >;
+
     it('lets an explicit model allow survive a block on its vendor', () => {
       const fields = (decision: string | undefined): string[] => (decision ?? '').split(';');
       const drifted = Object.entries(policyRecorded)
@@ -676,6 +686,27 @@ describe('auto-route cross-language conformance', () => {
             policyRecorded[key.replace('model_allow_over_vendor_block', 'ungoverned')],
           );
           const governed = fields(value);
+          // A model allow never overrides a transport block, so when no other
+          // route of the model is admitted for managed traffic (the vendor's own
+          // is held on qualification) there is nothing left to serve it on, and
+          // a refusal is the right answer.
+          const blockedTransport = ungoverned[2]?.split('/')[0];
+          if (
+            governed[0] === 'unavailable' &&
+            !Object.entries(ROUTE_VIEW).some(
+              ([routeId, route]) =>
+                route.modelKey === ungoverned[1] &&
+                route.provider !== blockedTransport &&
+                explainRouteAdmission(routeId, {
+                  selection: route.modelKey,
+                  taskType: 'general',
+                  subscriptionTier: 'enterprise',
+                  trustMode: 'managed_cloud',
+                }).length === 0,
+            )
+          ) {
+            return false;
+          }
           if (governed[0] !== ungoverned[0] || governed[1] !== ungoverned[1]) return true;
           if (governed[2] === ungoverned[2]) return false;
           const blockedPrefix = `${ungoverned[2]?.split('/')[0]}/`;
