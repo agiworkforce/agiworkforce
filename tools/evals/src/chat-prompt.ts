@@ -133,7 +133,7 @@ interface AssemblyModule {
       };
     },
     clock: { readonly utc: string },
-  ) => { readonly body: string; readonly time: string };
+  ) => { readonly body: string; readonly guidance: string; readonly time: string };
   readonly formatKnowledgeCutoff: (value: string | undefined) => string | null;
   readonly toolPlaceholderValues: (
     tools: readonly unknown[] | undefined,
@@ -275,7 +275,7 @@ export async function loadChatPromptRenderer(
       const toolNames = (evalCase.tools ?? []).map((tool) => tool.name);
       const plan = evalCase.plan ?? DEFAULT_PLAN;
       const productCapabilities = capabilities[plan];
-      const { body, time } = assembly.assembleChatSystemPrompt(
+      const { body, guidance, time } = assembly.assembleChatSystemPrompt(
         sections,
         {
           toolNames,
@@ -303,7 +303,8 @@ export async function loadChatPromptRenderer(
         },
         { utc },
       );
-      return [body, evalCase.system, time].filter(Boolean).join('\n\n');
+      // The chat route sends the guidance after the stable text, as turn system text.
+      return [body, evalCase.system, guidance, time].filter(Boolean).join('\n\n');
     },
   };
 }
