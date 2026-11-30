@@ -70,7 +70,7 @@ import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import { resolveProviderFromModel } from '@/lib/services/provider-adapter-service';
 import { logger } from '@/lib/logger';
 import { nextFreeLaneRoute } from '@/lib/services/free-lane/plan';
-import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+import type { RouteAccessPolicy } from '@/lib/services/model-policy-evaluator';
 import {
   explainManagedHopAdmission,
   managedRouteIdForHop,
@@ -490,7 +490,7 @@ export function createFailoverPlan(
      *
      * `null` or omitted means the snapshot's own organisation policy applies.
      */
-    modelPolicy?: ModelAccessPolicy | null;
+    modelPolicy?: RouteAccessPolicy | null;
     /**
      * Observes every attempt failure with the classification already computed
      * here, before any rotation decision is taken.

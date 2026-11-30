@@ -206,6 +206,7 @@ test('the published families are read off the effective route, not assumed', () 
     'control',
     'feature',
   ]);
+  assert.ok(servedFamilies('controls: memberVisibleControls(effective.controls),').has('feature'));
   assert.ok(servedFamilies('code: effective.code,').has('code'));
   const narrowed =
     'code: {\n  ...effective.code,\n  // note\n  allowMcpServers:\n    effective.code.allowMcpServers &&\n    !(effective.code.mcpRestrictionActive && effective.code.allowedMcpServers.length === 0),\n},';

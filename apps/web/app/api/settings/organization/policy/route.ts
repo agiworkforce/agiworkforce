@@ -31,7 +31,11 @@ import {
   upsertOrganizationPolicy,
   type AdminPolicyInput,
 } from '@/lib/services/organization-policy-service';
-import type { AdminPolicy, WorkspaceControls } from '@agiworkforce/types';
+import type {
+  AdminPolicy,
+  InferenceRouteRestrictions,
+  WorkspaceControls,
+} from '@agiworkforce/types';
 import { ControlsPatchSchema } from './controls-schema';
 import { assertOwnerTurnsOnFastMode } from '@/lib/services/organization-membership-service';
 import { isIpAllowed, isValidCidr } from '@/lib/services/ip-allow-list';
@@ -120,7 +124,22 @@ function mergeControls(
       patch.allowedSurfaces !== undefined
         ? patch.allowedSurfaces && dedupe(patch.allowedSurfaces)
         : current.allowedSurfaces,
+    inference: mergeInference(current.inference, patch.inference),
   };
+}
+
+// Each dimension in the patch replaces the saved one; a dimension the patch
+// leaves out keeps its saved value, and `inference: null` clears the block.
+function mergeInference(
+  current: InferenceRouteRestrictions | null | undefined,
+  patch: z.infer<typeof ControlsPatchSchema>['inference'],
+): InferenceRouteRestrictions | null {
+  if (patch === null) return null;
+  const merged: InferenceRouteRestrictions = { ...(current ?? {}) };
+  for (const [key, value] of Object.entries(patch ?? {})) {
+    (merged as Record<string, readonly string[] | null>)[key] = value && dedupe(value).sort();
+  }
+  return Object.keys(merged).length > 0 ? merged : null;
 }
 
 /**

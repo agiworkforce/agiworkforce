@@ -9,6 +9,7 @@
 export {
   canonicalProvider,
   evaluateModelAccess,
+  evaluateRouteAccess,
   policyRestrictsAnything,
 } from '@agiworkforce/routing';
 
@@ -17,4 +18,5 @@ export type {
   ModelAccessCode,
   ModelAccessDecision,
   ModelAccessPolicy,
+  RouteAccessPolicy,
 } from '@agiworkforce/routing';
