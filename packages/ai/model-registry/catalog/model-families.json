@@ -2218,7 +2218,7 @@
         },
         "benchmarkSnapshot": {}
       },
-      "fallbackChain": ["qwen-3.5-flash"],
+      "fallbackChain": [],
       "history": [
         {
           "promotedAt": "2026-09-06",

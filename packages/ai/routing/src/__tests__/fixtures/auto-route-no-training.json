@@ -647,7 +647,6 @@
   "no_training_explicit|or-z-ai-glm-5v-turbo|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|or-z-ai-glm-flash-latest|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|or-z-ai-glm-latest|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
-  "no_training_explicit|qwen-3.5-flash|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|qwen-3.7-plus|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|qwen-3.8-27b|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|qwen-3.8-flash|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",

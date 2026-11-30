@@ -703,6 +703,12 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "The Model Studio routes of kimi-k3 and deepseek-v4-pro cache implicitly. Read on 2026-11-29 and used on 2026-11-30 from https://www.alibabacloud.com/help/en/model-studio/context-cache: implicit cache is on for supported models and cannot be turned off, creation bills at 1.0x input and a hit is typically 20% of input; the adapter sends no cache_control, so no explicit write is incurred. kimi-k3 reads at 0.6 (20% of $3, a ceiling, since the pricing page prints 10% for kimi-k3.1-pro). deepseek-v4-pro reads at its input rate, 2.4, because Alibaba says its hit rate is not 20% and publishes it only in the console. No live call was made."
+    },
+    {
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "qwen-3.5-flash is retired with replacedBy qwen-3.8-flash under the owner's rule of 2026-11-30 to keep only the newest model of a family. Alibaba Model Studio's Context Cache page (https://www.alibabacloud.com/help/en/model-studio/context-cache, last updated 2026-11-24, read 2026-11-29) and its model pricing page list qwen3.8-flash as the current Qwen Flash model beside qwen3.5-flash; the qwen/qwen-flash slot has served 3.8 since its promotion. The row was already deprecated since 2026-09-06. Its two routes (OpenRouter and Vercel), its free-pool entry and the slot's fallback chain are removed with it. The QwenCloud providerOfferings are untouched, and the free pool for qwen-3.8-flash already exists. No live call was made."
     }
   ],
   "providers": {
@@ -2388,66 +2394,6 @@
         "stagedOn": "2026-10-07",
         "source": "catalog/model-families.json#deepseek/deepseek-flash"
       }
-    },
-    "qwen-3.5-flash": {
-      "id": "qwen-3.5-flash",
-      "apiModelId": "qwen3.5-flash",
-      "openRouterSlug": "qwen/qwen3.5-flash-02-23",
-      "name": "Qwen 3.5 Flash",
-      "provider": "qwen",
-      "modelType": "multimodal",
-      "inputModalities": ["text", "image", "video"],
-      "maxOutputTokens": 64000,
-      "quality": "good",
-      "qualityTier": "fast",
-      "bestFor": ["Quick Tasks", "Budget Usage", "Multimodal", "Long Context"],
-      "description": "Quick, budget-friendly multimodal answers.",
-      "deprecation_date": "2026-09-06",
-      "reasoning": {
-        "capable": true,
-        "control": "thinking_toggle",
-        "canDisableThinking": true,
-        "request": {
-          "api": "chat",
-          "effortPath": null,
-          "togglePath": "enable_thinking",
-          "budgetPath": null
-        }
-      },
-      "tierPolicy": {
-        "minTier": "basic"
-      },
-      "costOverride": {
-        "inputCost": 0.1,
-        "outputCost": 0.4,
-        "cached_input": 0.02,
-        "cached_write": 0.125
-      },
-      "pricingNote": "Singapore/International list price per 1M tokens, matching the dashscope-intl.aliyuncs.com endpoint the Qwen adapter has defaulted to since 2026-08-30: a single band of $0.10 input/$0.40 output for any request up to the full 1M window, with no input-length tiers. The recorded cache-read price is the implicit-cache rate of 20% of input and the cache-write price is the explicit-cache creation rate of 125%; Alibaba prints neither figure for this model, both are derived from its published cache rules. Limited-time discounts are intentionally excluded. Verified against alibabacloud.com/help/en/model-studio/model-pricing, retrieved 2026-09-04.",
-      "contextOverride": 1000000,
-      "capabilitiesOverride": {
-        "streaming": true,
-        "tools": true,
-        "vision": true,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": false,
-        "research": false,
-        "codeExecution": false,
-        "caching": true
-      },
-      "speedOverride": "very-fast",
-      "releasedOverride": "February 2026",
-      "lifecycle": {
-        "stage": "deprecated",
-        "stagedOn": "2026-09-06",
-        "source": "catalog/models.curation.json#qwen-3.5-flash.deprecation_date"
-      },
-      "deprecated": true
     },
     "qwen-3.8-flash": {
       "id": "qwen-3.8-flash",

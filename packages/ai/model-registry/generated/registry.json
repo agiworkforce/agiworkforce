@@ -560,35 +560,6 @@
       "speed": "very-fast",
       "evidenceRefs": []
     },
-    "qwen-3.5-flash": {
-      "identity": {
-        "key": "qwen-3.5-flash",
-        "displayName": "Qwen 3.5 Flash",
-        "provider": "qwen",
-        "developer": "qwen",
-        "providerModelId": "qwen3.5-flash",
-        "openRouterSlug": "qwen/qwen3.5-flash-02-23",
-        "kind": "multimodal",
-        "aliases": ["qwen/qwen3.5-flash-02-23", "qwen3.5-flash"],
-        "family": "qwen-flash",
-        "version": "3.5"
-      },
-      "lifecycle": {
-        "status": "deprecated",
-        "availability": "live",
-        "released": "February 2026",
-        "deprecationDate": "2026-09-06",
-        "deprecated": true,
-        "releasedOn": null,
-        "deprecatedOn": "2026-09-06",
-        "stage": "deprecated",
-        "stagedOn": "2026-09-06",
-        "stageSource": "catalog/models.curation.json#qwen-3.5-flash.deprecation_date",
-        "replacedBy": "qwen-3.8-flash"
-      },
-      "speed": "very-fast",
-      "evidenceRefs": []
-    },
     "qwen-3.8-flash": {
       "identity": {
         "key": "qwen-3.8-flash",
@@ -12283,7 +12254,7 @@
       "gemini-3.8-flash-tts"
     ],
     "deepseek": ["deepseek-v4-pro", "deepseek-flash"],
-    "qwen": ["qwen-3.5-flash", "qwen-3.8-flash", "qwen-3.7-plus"],
+    "qwen": ["qwen-3.8-flash", "qwen-3.7-plus"],
     "perplexity": ["sonar", "sonar-reasoning-pro", "sonar-pro", "sonar-deep-research"],
     "runway": ["runway-gen-4"],
     "open_router": [
@@ -14145,95 +14116,6 @@
       "gateway": "open_router",
       "downstream": { "mode": "pinned", "operators": ["baseten"] },
       "processingLocations": ["us"],
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "qwen/qwen-3.5-flash": {
-      "modelKey": "qwen-3.5-flash",
-      "provider": "qwen",
-      "providerModelId": "qwen3.5-flash",
-      "harnessId": "qwen/chat-completions",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": false,
-      "isDefault": true,
-      "cacheClass": "provider_explicit_prompt_cache",
-      "commercialStatus": "agi_direct",
-      "dataRetention": "unknown",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 0.1,
-        "outputPerMillion": 0.4,
-        "cacheReadPerMillion": 0.02,
-        "cacheWritePerMillion": 0.125
-      },
-      "developer": "qwen",
-      "operator": "qwen",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": {
-        "status": "disabled",
-        "reasons": ["legal_pending"],
-        "reviewedOn": "2026-11-29",
-        "source": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service"
-      }
-    },
-    "open_router/qwen-3.5-flash": {
-      "modelKey": "qwen-3.5-flash",
-      "provider": "open_router",
-      "providerModelId": "qwen/qwen3.5-flash-02-23",
-      "harnessId": "open-router/chat-completions-managed",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": false,
-      "isDefault": false,
-      "cacheClass": "no_provider_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 0.065,
-        "outputPerMillion": 0.26,
-        "cacheReadPerMillion": 0,
-        "cacheWritePerMillion": 0
-      },
-      "developer": "qwen",
-      "operator": null,
-      "gateway": "open_router",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "vercel_gateway/qwen-3.5-flash": {
-      "modelKey": "qwen-3.5-flash",
-      "provider": "vercel_gateway",
-      "providerModelId": "alibaba/qwen3.5-flash",
-      "harnessId": "vercel_gateway/chat-completions",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": false,
-      "isDefault": false,
-      "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 0.1,
-        "outputPerMillion": 0.4,
-        "cacheReadPerMillion": 0.001,
-        "cacheWritePerMillion": 0.125
-      },
-      "developer": "qwen",
-      "operator": null,
-      "gateway": "vercel_gateway",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
       "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
@@ -27618,30 +27500,6 @@
       "codeExecution": false,
       "promptCaching": true
     },
-    "qwen-3.5-flash": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": false,
-      "videoInput": true,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": true,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": false,
-      "agentic": true,
-      "webSearch": false,
-      "deepResearch": false,
-      "codeExecution": false,
-      "promptCaching": true
-    },
     "qwen-3.8-flash": {
       "textInput": true,
       "imageInput": true,
@@ -37668,14 +37526,6 @@
       "outputPerMillion": 1.2,
       "cacheReadPerMillion": 0.006
     },
-    "qwen-3.5-flash": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 0.1,
-      "outputPerMillion": 0.4,
-      "cacheReadPerMillion": 0.02,
-      "cacheWritePerMillion": 0.125
-    },
     "qwen-3.8-flash": {
       "currency": "USD",
       "unit": "per_million_tokens",
@@ -40686,7 +40536,6 @@
     },
     "deepseek-v4-pro": { "contextTokens": 1000000, "maxOutputTokens": 384000 },
     "deepseek-flash": { "contextTokens": 1048576, "maxOutputTokens": 393216 },
-    "qwen-3.5-flash": { "contextTokens": 1000000, "maxOutputTokens": 64000 },
     "qwen-3.8-flash": {
       "contextTokens": 1000000,
       "maxInputTokens": 991808,
@@ -41339,7 +41188,6 @@
       }
     },
     "deepseek-flash": {},
-    "qwen-3.5-flash": {},
     "qwen-3.8-flash": {},
     "sonar": {
       "mmlu": {
@@ -42578,6 +42426,13 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "The Model Studio routes of kimi-k3 and deepseek-v4-pro cache implicitly. Read on 2026-11-29 and used on 2026-11-30 from https://www.alibabacloud.com/help/en/model-studio/context-cache: implicit cache is on for supported models and cannot be turned off, creation bills at 1.0x input and a hit is typically 20% of input; the adapter sends no cache_control, so no explicit write is incurred. kimi-k3 reads at 0.6 (20% of $3, a ceiling, since the pricing page prints 10% for kimi-k3.1-pro). deepseek-v4-pro reads at its input rate, 2.4, because Alibaba says its hit rate is not 20% and publishes it only in the console. No live call was made."
+    },
+    {
+      "id": "verification/2026-11-30/118",
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "qwen-3.5-flash is retired with replacedBy qwen-3.8-flash under the owner's rule of 2026-11-30 to keep only the newest model of a family. Alibaba Model Studio's Context Cache page (https://www.alibabacloud.com/help/en/model-studio/context-cache, last updated 2026-11-24, read 2026-11-29) and its model pricing page list qwen3.8-flash as the current Qwen Flash model beside qwen3.5-flash; the qwen/qwen-flash slot has served 3.8 since its promotion. The row was already deprecated since 2026-09-06. Its two routes (OpenRouter and Vercel), its free-pool entry and the slot's fallback chain are removed with it. The QwenCloud providerOfferings are untouched, and the free pool for qwen-3.8-flash already exists. No live call was made."
     }
   ],
   "retiredModels": {
@@ -43917,6 +43772,39 @@
       "metadataSource": "catalog/models.curation.json#openrouter-free",
       "metadataPreserved": true
     },
+    "qwen-3.5-flash": {
+      "id": "qwen-3.5-flash",
+      "displayName": "Qwen 3.5 Flash",
+      "provider": "qwen",
+      "developer": "qwen",
+      "modelType": "multimodal",
+      "contextWindow": 1000000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": true,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": false,
+        "agentic": true,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": true
+      },
+      "released": "February 2026",
+      "retiredOn": "2026-11-30",
+      "replacedBy": "qwen-3.8-flash",
+      "metadataSource": "catalog/models.curation.json#qwen-3.5-flash",
+      "metadataPreserved": true
+    },
     "qwen-3.6-27b": {
       "id": "qwen-3.6-27b",
       "displayName": "Qwen3.6 27B",
@@ -44360,7 +44248,7 @@
       "activeGeneration": "3.8",
       "activeLifecycle": "stable",
       "previousModelKey": "qwen-3.5-flash",
-      "fallbackChain": ["qwen-3.5-flash"],
+      "fallbackChain": [],
       "promotedAt": "2026-09-06",
       "promotionReason": "founder rule: one current model per family, so the released same-family successor Qwen3.8-Flash replaces Qwen3.5-Flash"
     },
