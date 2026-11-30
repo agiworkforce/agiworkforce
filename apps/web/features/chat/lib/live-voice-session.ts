@@ -75,6 +75,7 @@ export const LIVE_SESSION_MESSAGE = {
   reconnecting: 'The voice connection dropped. Reconnecting.',
   reconnectFailed: 'The voice connection could not be restored.',
   sessionEnded: 'The voice session ended.',
+  idleEnded: 'The call ended after a long quiet spell. Start it again to keep talking.',
   sessionRejected: 'The voice session could not be started.',
   usageExhausted:
     'Voice ran out of included minutes on this plan, so the session ended. Nothing was lost from the conversation.',
@@ -200,6 +201,10 @@ export interface LiveVoiceSessionCallbacks {
   onProviderError?: (error: LiveVoiceProviderError) => void;
   /** The browser refused to start the assistant's audio without a user gesture. */
   onPlaybackBlocked?: () => void;
+  /** The call moved to or from standby, where it waits for speech at the lower rate. */
+  onStandby?: (standby: boolean) => void;
+  /** The call stayed in standby past its idle limit; the host ends it. */
+  onIdleEnded?: () => void;
 }
 
 export interface LiveVoiceSettings {
@@ -216,6 +221,8 @@ export interface LiveVoiceSessionOptions {
   language?: string | null;
   pace?: number;
   reasoning?: LiveVoiceReasoning;
+  /** The model picked in the voice composer; the server decides whether it can be the delegate. */
+  backendModel?: string | null;
   isMuted?: () => boolean;
   callbacks: LiveVoiceSessionCallbacks;
 }
@@ -225,7 +232,15 @@ interface CreateSessionResponse {
   sdp: string;
   settlement: LiveSessionSettlement;
   voiceSessionId?: string | null;
-  settings?: { voice: string; language: string | null; pace: number };
+  settings?: {
+    voice: string;
+    language: string | null;
+    pace: number;
+    /** The backend the session delegates searches, tools and thinking to. */
+    backendModel?: string;
+    /** Seconds in standby, with no speech, before the tab ends the call. */
+    idleEndSeconds?: number;
+  };
   tools?: LiveVoiceToolDescriptor[];
 }
 
@@ -401,6 +416,9 @@ export class LiveVoiceSession {
   };
   private readonly turnSources = new Map<string, LiveVoiceSource>();
   private captionNextReply = false;
+  private currentBackendModel: string | null;
+  private readonly idleEndMs: number | null;
+  private idleEndTimer: number | null = null;
   private overlapTimer: number | null = null;
   private idleTimer: number | null = null;
   private readonly pendingDelegations = new Map<string, LiveVoiceToolActivity>();
@@ -439,6 +457,10 @@ export class LiveVoiceSession {
     this.settlement = created.settlement;
     this.callbacks = callbacks;
     this.appliedLanguage = created.settings?.language ?? null;
+    this.currentBackendModel = created.settings?.backendModel ?? null;
+    const idleEndSeconds = created.settings?.idleEndSeconds;
+    this.idleEndMs =
+      typeof idleEndSeconds === 'number' && idleEndSeconds > 0 ? idleEndSeconds * 1_000 : null;
     this.appliedPace = created.settings?.pace ?? NATURAL_PACE;
     for (const tool of created.tools ?? []) this.toolDescriptors.set(tool.id, tool);
     this.toolBridge = new LiveVoiceToolBridge({
@@ -574,6 +596,7 @@ export class LiveVoiceSession {
           language: options.language ?? null,
           ...(options.pace === undefined ? {} : { pace: options.pace }),
           ...(options.reasoning ? { reasoning: options.reasoning } : {}),
+          ...(options.backendModel ? { backendModel: options.backendModel } : {}),
           surface: isDesktopHost() ? 'desktop' : 'web',
           ...(options.callbacks.onStartWorkTask
             ? { clientHandoffs: [LIVE_VOICE_WORK_TASK_TOOL] }
@@ -793,6 +816,31 @@ export class LiveVoiceSession {
     return true;
   }
 
+  /** The backend this call's searches, tools and thinking run on now. */
+  get backendModel(): string | null {
+    return this.currentBackendModel;
+  }
+
+  /**
+   * Asks the server to move the call's delegated work to another model from
+   * its next turn. Resolves to the model in use afterwards, which is the old
+   * one when the server could not move it.
+   */
+  async switchBackend(modelId: string, reasoning?: LiveVoiceReasoning): Promise<string | null> {
+    if (this.disposed || this.closing) return this.currentBackendModel;
+    const response = await this.authority
+      .fetch(`${LIVE_SESSION_ENDPOINT}/${encodeURIComponent(this.sessionId)}/backend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ backendModel: modelId, ...(reasoning ? { reasoning } : {}) }),
+      })
+      .catch(() => null);
+    if (!response?.ok) return this.currentBackendModel;
+    const body = (await response.json().catch(() => null)) as { backendModel?: unknown } | null;
+    if (typeof body?.backendModel === 'string') this.currentBackendModel = body.backendModel;
+    return this.currentBackendModel;
+  }
+
   decideToolApproval(callId: string, decision: LiveVoiceToolDecision): Promise<void> {
     return this.toolBridge.decide(callId, decision);
   }
@@ -870,6 +918,7 @@ export class LiveVoiceSession {
     this.releaseSetup = null;
     this.toolBridge.dispose();
     this.stopTimers();
+    this.clearIdleEnd();
     this.microphone.getTracks().forEach((track) => track.stop());
     this.channel.close();
     this.peer.close();
@@ -1109,6 +1158,21 @@ export class LiveVoiceSession {
           code: typeof error?.code === 'string' ? error.code : null,
           message: typeof error?.message === 'string' ? error.message : '',
         });
+        return;
+      }
+      case 'session.paused': {
+        this.callbacks.onStandby?.(true);
+        if (this.idleEndMs !== null && this.idleEndTimer === null) {
+          this.idleEndTimer = window.setTimeout(() => {
+            this.idleEndTimer = null;
+            this.callbacks.onIdleEnded?.();
+          }, this.idleEndMs);
+        }
+        return;
+      }
+      case 'session.resumed': {
+        this.clearIdleEnd();
+        this.callbacks.onStandby?.(false);
         return;
       }
       case 'session.usage.updated': {
@@ -1369,6 +1433,11 @@ export class LiveVoiceSession {
     if (!checkSpokenSuccessClaim(turn.text, this.completedTools).verified) {
       this.callbacks.onUnverifiedClaim?.(delivered);
     }
+  }
+
+  private clearIdleEnd(): void {
+    if (this.idleEndTimer !== null) window.clearTimeout(this.idleEndTimer);
+    this.idleEndTimer = null;
   }
 
   private takeTurnWork(): LiveVoiceTurnWork {

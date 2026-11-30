@@ -554,6 +554,21 @@
         "dataRetention": {
           "$ref": "#/definitions/routeDataRetention"
         },
+        "training": {
+          "type": "object",
+          "description": "The training posture of a route pinned to one operator's own endpoints on a gateway whose posture varies by route, with the gateway's and the operator's terms as sources. Absent: the gateway's own posture applies.",
+          "additionalProperties": false,
+          "required": ["trainsOnInputs", "sources", "verifiedOn"],
+          "properties": {
+            "trainsOnInputs": { "enum": ["never"] },
+            "sources": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "type": "string", "pattern": "^https://" }
+            },
+            "verifiedOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          }
+        },
         "pricing": {
           "$ref": "#/definitions/pricing"
         },

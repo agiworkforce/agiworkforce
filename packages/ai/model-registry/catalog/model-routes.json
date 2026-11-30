@@ -28,6 +28,15 @@
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints",
             "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://aistudio.google.com/docs/terms"
+            ],
+            "verifiedOn": "2026-11-29"
           }
         }
       ]
@@ -144,6 +153,15 @@
             "endpoints": ["google-ai-studio"],
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://aistudio.google.com/docs/terms"
+            ],
             "verifiedOn": "2026-11-29"
           }
         }
@@ -1130,6 +1148,15 @@
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/anthropic/claude-opus-5.5/endpoints",
             "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://www.anthropic.com/legal/commercial-terms"
+            ],
+            "verifiedOn": "2026-11-29"
           }
         }
       ]
@@ -1155,6 +1182,15 @@
             "endpoints": ["anthropic"],
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/anthropic/claude-sonnet-5.5/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://www.anthropic.com/legal/commercial-terms"
+            ],
             "verifiedOn": "2026-11-29"
           }
         }
@@ -1182,6 +1218,15 @@
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints",
             "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://www.anthropic.com/legal/commercial-terms"
+            ],
+            "verifiedOn": "2026-11-29"
           }
         }
       ]
@@ -1206,6 +1251,15 @@
             "endpoints": ["openai"],
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/openai/gpt-6.2-astra/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://developers.openai.com/api/docs/guides/your-data"
+            ],
             "verifiedOn": "2026-11-29"
           }
         }
@@ -1232,6 +1286,15 @@
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/openai/gpt-6.2-sol/endpoints",
             "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://developers.openai.com/api/docs/guides/your-data"
+            ],
+            "verifiedOn": "2026-11-29"
           }
         }
       ]
@@ -1256,6 +1319,15 @@
             "endpoints": ["openai"],
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/openai/gpt-6-luna/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://developers.openai.com/api/docs/guides/your-data"
+            ],
             "verifiedOn": "2026-11-29"
           }
         }

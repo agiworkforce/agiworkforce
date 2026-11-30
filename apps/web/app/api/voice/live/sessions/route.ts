@@ -34,7 +34,6 @@ import {
   getModelMetadataById,
   getRoutingSlotModel,
   getTierPolicy,
-  getVoiceLiveBackendModel,
   isModelLive,
   type ModelMetadata,
   isFlagshipModel,
@@ -78,6 +77,15 @@ import {
   type LiveVoiceReasoning,
 } from '@features/chat/lib/live-voices';
 import { resolveLiveVoiceReasoning } from '@/lib/voice/live-voice-reasoning';
+import {
+  liveVoiceStandbyPolicy,
+  liveVoiceStandbySessionFields,
+} from '@/lib/voice/live-voice-standby';
+import {
+  liveVoiceSessionPriceModel,
+  resolveLiveVoiceBackend,
+} from '@/lib/voice/live-voice-backend';
+import { liveVoiceBackendGateResponse } from './lib/voice-backend-gates';
 import {
   endProviderLiveSession,
   LIVE_VOICE_PROVIDER_KEY_ENV,
@@ -177,6 +185,8 @@ const CreateLiveSessionSchema = z.object({
     .enum(LIVE_VOICE_REASONING_LEVELS as [LiveVoiceReasoning, ...LiveVoiceReasoning[]])
     .optional(),
   surface: z.enum(['web', 'mobile', 'desktop']).optional(),
+  /** The model picked in the voice composer; the server decides whether it can be the delegate. */
+  backendModel: z.string().min(1).max(128).nullable().optional(),
   memoryEnabled: z.boolean().optional(),
   clientHandoffs: z
     .array(z.enum(LIVE_VOICE_CLIENT_HANDOFFS))
@@ -349,11 +359,19 @@ async function handleCreateLiveSession(request: NextRequest) {
         VOICE_USAGE_NOT_IN_PLAN.message,
       );
     }
-    const resolvedBackend = getModelMetadataById(getVoiceLiveBackendModel(planTier));
-    if (!resolvedBackend || !isModelLive(resolvedBackend)) {
-      throw new Error(`The live voice backend for plan ${planTier} is not a live model`);
-    }
-    backendModel = resolvedBackend;
+    backendModel = resolveLiveVoiceBackend({
+      requested: body.backendModel,
+      planTier,
+      liveProvider: provider,
+    }).model;
+    const backendGateResponse = await liveVoiceBackendGateResponse({
+      request,
+      userId,
+      backendModel,
+      planTier,
+      gateHeaders,
+    });
+    if (backendGateResponse) return backendGateResponse;
     if (!(
       modelKeepsInputsOutOfTraining(liveModel.id) && modelKeepsInputsOutOfTraining(backendModel.id)
     )) {
@@ -443,11 +461,11 @@ async function handleCreateLiveSession(request: NextRequest) {
         conversationId,
       });
     } else {
-      const allowanceBackend = backendModel.id;
+      const sweepTier = planTier;
       await settleAbandonedVoiceSessions({
         db: scoped.db,
         userId,
-        backendModelFor: async () => allowanceBackend,
+        backendModelFor: async (abandoned) => liveVoiceSessionPriceModel(abandoned, sweepTier),
       }).catch((error: unknown) => {
         logger.warn(
           { event: 'voice_session_expiry_failed', error, userId },
@@ -577,6 +595,7 @@ async function handleCreateLiveSession(request: NextRequest) {
   const withheldNotice = formatWithheldLiveVoiceTools(delegation.withheld, toolApprovalPolicy);
   let functionTools = await functionToolsLoad;
 
+  const standby = liveVoiceStandbyPolicy();
   const requestProviderSession = (offered: LiveVoiceFunctionTools): Promise<Response> => {
     const toolNotice =
       [
@@ -598,6 +617,7 @@ async function handleCreateLiveSession(request: NextRequest) {
             toolNotice,
           }),
           audio: { output: { voice } },
+          ...liveVoiceStandbySessionFields(standby),
           delegation: {
             type: 'responses',
             responses: {
@@ -683,11 +703,11 @@ async function handleCreateLiveSession(request: NextRequest) {
     );
   }
 
-  const settleBackend = async () => backendModel.id;
+  const settleTier = planTier;
   await settleAbandonedVoiceSessions({
     db: scoped.db,
     userId,
-    backendModelFor: settleBackend,
+    backendModelFor: async (abandoned) => liveVoiceSessionPriceModel(abandoned, settleTier),
   }).catch((error: unknown) => {
     logger.warn(
       { event: 'voice_session_expiry_failed', error, userId },
@@ -712,7 +732,7 @@ async function handleCreateLiveSession(request: NextRequest) {
     await settleVoiceSession({
       db: scoped.db,
       record: previous,
-      backendModelId: backendModel.id,
+      backendModelId: liveVoiceSessionPriceModel(previous, planTier),
       reason: 'superseded',
     }).catch((error: unknown) => {
       logger.error(
@@ -738,6 +758,7 @@ async function handleCreateLiveSession(request: NextRequest) {
       pace,
       activeTools: offeredToolIds,
       fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+      backendModelId: backendModel.id,
     });
   } catch (error) {
     logger.error(
@@ -792,7 +813,14 @@ async function handleCreateLiveSession(request: NextRequest) {
       sessionId,
       sdp: answer,
       voiceSessionId,
-      settings: { voice, language, pace, reasoning: reasoning.level },
+      settings: {
+        voice,
+        language,
+        pace,
+        reasoning: reasoning.level,
+        backendModel: backendModel.id,
+        idleEndSeconds: standby.idleEndSeconds,
+      },
       tools: describeLiveVoiceTools(offeredToolIds),
       settlement: { ceilingSeconds: LIVE_VOICE_BLOCK_SECONDS },
     },

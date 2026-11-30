@@ -220,3 +220,95 @@ export function endProviderLiveSession(input: {
     };
   });
 }
+
+/** The delegate settings GPT-Live's session.update may change on a running session. */
+export interface LiveSessionDelegationUpdate {
+  model: string;
+  reasoning?: { effort: string };
+}
+
+/**
+ * Moves a running session's Responses delegation to another backend model
+ * from the server's sideband, because the browser's data channel is not
+ * allowed session.update: it would let the tab choose its own model. GPT-Live
+ * answers with `session.updated` and keeps the instructions and tools it had,
+ * so the next delegated turn runs on the new model (observed 2026-11-29).
+ * Resolves true once the provider confirms, false when it refuses.
+ */
+export function updateProviderLiveSessionDelegation(input: {
+  provider: ManagedProviderId;
+  providerSessionId: string;
+  apiKey: string;
+  delegation: LiveSessionDelegationUpdate;
+  timeoutMs?: number;
+  connect?: LiveSidebandConnect;
+}): Promise<boolean> {
+  const connect = input.connect ?? connectWithPlatformWebSocket;
+  const timeoutMs = input.timeoutMs ?? DEFAULT_END_TIMEOUT_MS;
+  return new Promise<boolean>((resolve, reject) => {
+    let socket: LiveSidebandSocket;
+    let sent = false;
+    let finished = false;
+    const finish = (outcome: boolean | LiveSessionEndError): void => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      try {
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        socket.close();
+      } catch {
+        // The socket is already gone; nothing is left to release.
+      }
+      if (outcome instanceof LiveSessionEndError) reject(outcome);
+      else resolve(outcome);
+    };
+    const timer = setTimeout(() => {
+      finish(
+        new LiveSessionEndError('The live session sideband did not confirm the update in time'),
+      );
+    }, timeoutMs);
+    try {
+      socket = connect(liveSessionSidebandUrl(input.provider, input.providerSessionId), {
+        Authorization: `Bearer ${input.apiKey}`,
+      });
+    } catch (error) {
+      clearTimeout(timer);
+      reject(
+        new LiveSessionEndError(
+          `The live session sideband could not be opened: ${error instanceof Error ? error.message : String(error)}`,
+        ),
+      );
+      return;
+    }
+    socket.onopen = () => {
+      try {
+        socket.send(
+          JSON.stringify({
+            type: 'session.update',
+            session: { delegation: { type: 'responses', responses: input.delegation } },
+          }),
+        );
+        sent = true;
+      } catch (error) {
+        finish(
+          new LiveSessionEndError(
+            `The live session update could not be sent: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
+      }
+    };
+    socket.onmessage = (message) => {
+      const event = readEvent(message.data);
+      if (!event) return;
+      if (event['type'] === 'session.updated') finish(true);
+      else if (event['type'] === 'error' && sent) finish(false);
+    };
+    socket.onerror = () =>
+      finish(new LiveSessionEndError('The live session sideband refused the attach'));
+    socket.onclose = () =>
+      finish(new LiveSessionEndError('The live session sideband closed before confirming'));
+  });
+}

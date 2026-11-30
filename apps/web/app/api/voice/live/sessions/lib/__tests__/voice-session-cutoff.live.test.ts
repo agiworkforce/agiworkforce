@@ -42,6 +42,13 @@ vi.mock('@/lib/services/auto-reload-service', async (importOriginal) => ({
 }));
 
 const { reconcileVoiceSessions } = await import('../voice-session-reconcile');
+const { settleVoiceSession } = await import('../voice-session-settlement');
+const { voiceSessionSettlementBackend } = await import('../voice-session-backend');
+const { getVoiceSessionByProviderId } = await import('../voice-session-store');
+const { LIVE_VOICE_BACKEND_COST_SOURCE, priceLiveVoiceBackend } =
+  await import('@/lib/voice/live-voice-backend-cost');
+const { chargeMicrousdForProviderCost, listChatModels, isModelLive } =
+  await import('@agiworkforce/types');
 const { voiceReservationIdentity } = await import('../voice-session-budget');
 const { markManagedUsageProviderStarted, reserveManagedUsageRequest } =
   await import('@/lib/services/managed-usage-request-service');
@@ -508,6 +515,79 @@ describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL'
     expect(row).toMatchObject({ provider_end_result: 'closed' });
     expect(row['settled_at']).not.toBeNull();
     expect((await reservation(fixture.userId)).status).toBe('completed');
+  });
+
+  it("settles a session on a dearer picked backend at that backend's rate, not the plan default", async () => {
+    const blockRate = (id: string) =>
+      (liveVoiceBlockChargeMicrousd(LIVE_MODEL, id) ?? 0) -
+      (liveVoiceBlockChargeMicrousd(LIVE_MODEL, BACKEND_MODEL) ?? 0);
+    const dearer = listChatModels().find(
+      (model) =>
+        isModelLive(model) &&
+        String(model.provider) === PROVIDER &&
+        model.capabilities.tools &&
+        blockRate(model.id) > 0,
+    )!;
+    expect(dearer).toBeDefined();
+    const fixture = await startSession({ ageSeconds: 30, fundedSeconds: LIVE_VOICE_BLOCK_SECONDS });
+    await control.execute(
+      `update public.voice_sessions
+          set backend_model_id = $2, backend_price_model_id = $2,
+              status = 'closed', close_reason = 'close_requested', closed_at = now(),
+              provider_ended_at = now(), provider_end_result = 'closed'
+        where id = $1`,
+      [fixture.voiceSessionId, dearer.id],
+    );
+    const record = (await getVoiceSessionByProviderId(
+      control,
+      fixture.userId,
+      fixture.providerSessionId,
+    ))!;
+    expect(record.backendPriceModelId).toBe(dearer.id);
+    const backend = { inputTokens: 2_000, outputTokens: 200, cachedTokens: 0, webSearchCalls: 0 };
+
+    const owner = createClaimedUserScopedDb(control, {
+      userId: fixture.userId,
+      organizationId: null,
+    });
+    const backendModelId = await voiceSessionSettlementBackend(owner, record);
+    expect(backendModelId).toBe(dearer.id);
+    const settlement = await settleVoiceSession({
+      db: owner,
+      record,
+      backendModelId,
+      reason: 'close_requested',
+      reportedSeconds: 30,
+      backend,
+    });
+
+    const dearCost = priceLiveVoiceBackend({
+      provider: PROVIDER,
+      backendModel: dearer.id,
+      reported: backend,
+    });
+    const planCost = priceLiveVoiceBackend({
+      provider: PROVIDER,
+      backendModel: BACKEND_MODEL,
+      reported: backend,
+    });
+    expect(dearCost.totalMicrousd).toBeGreaterThan(planCost.totalMicrousd);
+    const [row] = await control.query<{ provider_estimated_cost_microusd: string; model: string }>(
+      `select provider_estimated_cost_microusd, model from public.provider_cost_events
+        where user_id = $1 and source_ref = $2`,
+      [fixture.userId, `${LIVE_VOICE_BACKEND_COST_SOURCE}:${fixture.providerSessionId}`],
+    );
+    expect(Number(row?.provider_estimated_cost_microusd)).toBe(dearCost.totalMicrousd);
+    const settled = await reservation(fixture.userId);
+    expect(settled.status).toBe('completed');
+    expect(Number(settled.actual_cost_microusd)).toBe(settlement.actualCostMicrousd);
+    expect(settlement.actualCostMicrousd).toBeGreaterThanOrEqual(
+      Math.min(
+        (liveSessionChargeMicrousd(settlement.billedSeconds, LIVE_MODEL) ?? 0) +
+          chargeMicrousdForProviderCost(dearCost.totalMicrousd),
+        liveVoiceBlockChargeMicrousd(LIVE_MODEL, BACKEND_MODEL) ?? 0,
+      ),
+    );
   });
 
   it('retries a settlement that failed after the session closed, and settles it once', async () => {
