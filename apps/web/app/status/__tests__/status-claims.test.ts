@@ -17,6 +17,7 @@ function readWebFile(relativePath: string): string {
 
 const PAGE_SOURCE = readWebFile('app/status/page.tsx');
 const PROBE_SOURCE = readWebFile('lib/server/health-check.ts');
+const PRICE_REGISTRY_SOURCE = readWebFile('lib/stripe-price-registry.ts');
 
 interface CoveredRow {
   key: string;
@@ -67,7 +68,9 @@ const WORK_QUEUES = functionBody(PROBE_SOURCE, 'checkWorkQueues');
 const RETRIEVAL = functionBody(PROBE_SOURCE, 'checkRetrieval');
 const CACHE = functionBody(PROBE_SOURCE, 'checkCache');
 const STRIPE = functionBody(PROBE_SOURCE, 'checkStripe');
-const SELLABLE_PRICE = functionBody(PROBE_SOURCE, 'isSellableRecurringPrice');
+// be483f0bbf: prices are read by lookup key into the registry, and a point's
+// price is on sale only when catalogPriceProblems finds nothing, archived included.
+const SELLABLE_PRICE = functionBody(PRICE_REGISTRY_SOURCE, 'catalogPriceProblems');
 const IDENTITY = functionBody(PROBE_SOURCE, 'checkIdentity');
 const REACH_IDENTITY = functionBody(PROBE_SOURCE, 'reachIdentity');
 const ACCOUNT_EMAIL = functionBody(PROBE_SOURCE, 'checkAccountEmail');
@@ -158,11 +161,14 @@ const BINDINGS: Record<string, ProbeBinding> = {
         in: STRIPE,
         contains: [
           'stripe.products.list',
-          'stripe.prices.retrieve(priceId)',
-          '!isSellableRecurringPrice(',
+          'registry === previous',
+          'entry.priceId !== null && !entry.checkoutReady',
         ],
       },
-      { in: SELLABLE_PRICE, contains: ['price.active || isGrandfatheredPriceId(priceId)'] },
+      {
+        in: SELLABLE_PRICE,
+        contains: ["if (price.active === false) problems.push('the price is archived')"],
+      },
       { in: RUN_HEALTH_CHECKS, contains: ['checks.stripe = await checkStripe()'] },
     ],
     absent: [
