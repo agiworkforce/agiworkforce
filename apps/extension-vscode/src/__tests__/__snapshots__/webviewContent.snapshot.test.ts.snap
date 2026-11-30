@@ -72,6 +72,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
 --corner-menu: 10px;
 --corner-surface: 12px;
 --corner-panel: 16px;
+--corner-bubble: 18px;
 --corner-overlay: 24px;
 --corner-hero: 32px;
 --corner-pill: 9999px;
@@ -4360,7 +4361,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     // ── Helpers ───────────────────────────────────────────────────────────────
     var MODE_LABELS = {"plan":"Plan","ask":"Ask","auto":"Auto","bypass":"Bypass permissions"};
     var MODE_ICONS = {"ask":"shield","auto":"zap","plan":"checklist","bypass":"warning"};
-    var EFFORT_LABELS = {"none":"None","minimal":"Minimal","low":"Low","medium":"Medium","high":"High","xhigh":"xHigh","max":"Max"};
+    var EFFORT_LABELS = {"none":"none","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max"};
     function modeLabel(value) {
       if (value === 'auto' && activeEditAutomatically) return 'Edit automatically';
       return Object.prototype.hasOwnProperty.call(MODE_LABELS, value) ? MODE_LABELS[value] : '';
@@ -5113,7 +5114,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
 
     var MODE_OPTIONS = [{"value":"plan","label":"Plan","description":"Generate a plan; no edits until approved"},{"value":"ask","label":"Ask","description":"Asks before file edits and commands that need approval. Read-only actions and allowed commands can run without prompting."},{"value":"edit-automatically","label":"Edit automatically","description":"Apply ordinary edits automatically and ask before every shell command."},{"value":"auto","label":"Auto","description":"Automatically applies ordinary workspace edits and runs commands classified as safe. Other commands and protected changes require approval or are blocked."},{"value":"bypass","label":"Bypass permissions","description":"Skip all approval prompts (dangerous)"}];
     var activeEffortLevels = null;
-    var EFFORT_OPTIONS = [{"value":"none","label":"None","description":"No extra reasoning for straightforward replies."},{"value":"minimal","label":"Minimal","description":"Minimal extra reasoning for simple tasks."},{"value":"low","label":"Low","description":"A short reasoning pass with less waiting."},{"value":"medium","label":"Medium","description":"A balance of reasoning depth and response time."},{"value":"high","label":"High","description":"More reasoning for complex tasks; may take longer."},{"value":"xhigh","label":"xHigh","description":"Additional reasoning for difficult tasks; may take longer."},{"value":"max","label":"Max","description":"The highest available reasoning setting; expect the longest wait."}];
+    var EFFORT_OPTIONS = [{"value":"none","label":"none","description":"No extra reasoning; fastest replies."},{"value":"minimal","label":"minimal","description":"Very little reasoning; fast replies."},{"value":"low","label":"low","description":"Some reasoning; quick replies."},{"value":"medium","label":"medium","description":"Reasoning and speed in balance."},{"value":"high","label":"high","description":"More reasoning; slower, uses more credits."},{"value":"xhigh","label":"xhigh","description":"Much more reasoning; slower, more credits."},{"value":"max","label":"max","description":"The most reasoning; slowest, most credits."}];
 
     function closeControlsPopover() {
       if (!controlsPopoverEl) return;
@@ -9472,6 +9473,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
 --corner-menu: 10px;
 --corner-surface: 12px;
 --corner-panel: 16px;
+--corner-bubble: 18px;
 --corner-overlay: 24px;
 --corner-hero: 32px;
 --corner-pill: 9999px;
@@ -13760,7 +13762,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     // ── Helpers ───────────────────────────────────────────────────────────────
     var MODE_LABELS = {"plan":"Plan","ask":"Ask","auto":"Auto","bypass":"Bypass permissions"};
     var MODE_ICONS = {"ask":"shield","auto":"zap","plan":"checklist","bypass":"warning"};
-    var EFFORT_LABELS = {"none":"None","minimal":"Minimal","low":"Low","medium":"Medium","high":"High","xhigh":"xHigh","max":"Max"};
+    var EFFORT_LABELS = {"none":"none","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max"};
     function modeLabel(value) {
       if (value === 'auto' && activeEditAutomatically) return 'Edit automatically';
       return Object.prototype.hasOwnProperty.call(MODE_LABELS, value) ? MODE_LABELS[value] : '';
@@ -14513,7 +14515,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
 
     var MODE_OPTIONS = [{"value":"plan","label":"Plan","description":"Generate a plan; no edits until approved"},{"value":"ask","label":"Ask","description":"Asks before file edits and commands that need approval. Read-only actions and allowed commands can run without prompting."},{"value":"edit-automatically","label":"Edit automatically","description":"Apply ordinary edits automatically and ask before every shell command."},{"value":"auto","label":"Auto","description":"Automatically applies ordinary workspace edits and runs commands classified as safe. Other commands and protected changes require approval or are blocked."},{"value":"bypass","label":"Bypass permissions","description":"Skip all approval prompts (dangerous)"}];
     var activeEffortLevels = null;
-    var EFFORT_OPTIONS = [{"value":"none","label":"None","description":"No extra reasoning for straightforward replies."},{"value":"minimal","label":"Minimal","description":"Minimal extra reasoning for simple tasks."},{"value":"low","label":"Low","description":"A short reasoning pass with less waiting."},{"value":"medium","label":"Medium","description":"A balance of reasoning depth and response time."},{"value":"high","label":"High","description":"More reasoning for complex tasks; may take longer."},{"value":"xhigh","label":"xHigh","description":"Additional reasoning for difficult tasks; may take longer."},{"value":"max","label":"Max","description":"The highest available reasoning setting; expect the longest wait."}];
+    var EFFORT_OPTIONS = [{"value":"none","label":"none","description":"No extra reasoning; fastest replies."},{"value":"minimal","label":"minimal","description":"Very little reasoning; fast replies."},{"value":"low","label":"low","description":"Some reasoning; quick replies."},{"value":"medium","label":"medium","description":"Reasoning and speed in balance."},{"value":"high","label":"high","description":"More reasoning; slower, uses more credits."},{"value":"xhigh","label":"xhigh","description":"Much more reasoning; slower, more credits."},{"value":"max","label":"max","description":"The most reasoning; slowest, most credits."}];
 
     function closeControlsPopover() {
       if (!controlsPopoverEl) return;
@@ -18872,6 +18874,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
 --corner-menu: 10px;
 --corner-surface: 12px;
 --corner-panel: 16px;
+--corner-bubble: 18px;
 --corner-overlay: 24px;
 --corner-hero: 32px;
 --corner-pill: 9999px;
@@ -23160,7 +23163,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     // ── Helpers ───────────────────────────────────────────────────────────────
     var MODE_LABELS = {"plan":"Plan","ask":"Ask","auto":"Auto","bypass":"Bypass permissions"};
     var MODE_ICONS = {"ask":"shield","auto":"zap","plan":"checklist","bypass":"warning"};
-    var EFFORT_LABELS = {"none":"None","minimal":"Minimal","low":"Low","medium":"Medium","high":"High","xhigh":"xHigh","max":"Max"};
+    var EFFORT_LABELS = {"none":"none","minimal":"minimal","low":"low","medium":"medium","high":"high","xhigh":"xhigh","max":"max"};
     function modeLabel(value) {
       if (value === 'auto' && activeEditAutomatically) return 'Edit automatically';
       return Object.prototype.hasOwnProperty.call(MODE_LABELS, value) ? MODE_LABELS[value] : '';
@@ -23913,7 +23916,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
 
     var MODE_OPTIONS = [{"value":"plan","label":"Plan","description":"Generate a plan; no edits until approved"},{"value":"ask","label":"Ask","description":"Asks before file edits and commands that need approval. Read-only actions and allowed commands can run without prompting."},{"value":"edit-automatically","label":"Edit automatically","description":"Apply ordinary edits automatically and ask before every shell command."},{"value":"auto","label":"Auto","description":"Automatically applies ordinary workspace edits and runs commands classified as safe. Other commands and protected changes require approval or are blocked."},{"value":"bypass","label":"Bypass permissions","description":"Skip all approval prompts (dangerous)"}];
     var activeEffortLevels = null;
-    var EFFORT_OPTIONS = [{"value":"none","label":"None","description":"No extra reasoning for straightforward replies."},{"value":"minimal","label":"Minimal","description":"Minimal extra reasoning for simple tasks."},{"value":"low","label":"Low","description":"A short reasoning pass with less waiting."},{"value":"medium","label":"Medium","description":"A balance of reasoning depth and response time."},{"value":"high","label":"High","description":"More reasoning for complex tasks; may take longer."},{"value":"xhigh","label":"xHigh","description":"Additional reasoning for difficult tasks; may take longer."},{"value":"max","label":"Max","description":"The highest available reasoning setting; expect the longest wait."}];
+    var EFFORT_OPTIONS = [{"value":"none","label":"none","description":"No extra reasoning; fastest replies."},{"value":"minimal","label":"minimal","description":"Very little reasoning; fast replies."},{"value":"low","label":"low","description":"Some reasoning; quick replies."},{"value":"medium","label":"medium","description":"Reasoning and speed in balance."},{"value":"high","label":"high","description":"More reasoning; slower, uses more credits."},{"value":"xhigh","label":"xhigh","description":"Much more reasoning; slower, more credits."},{"value":"max","label":"max","description":"The most reasoning; slowest, most credits."}];
 
     function closeControlsPopover() {
       if (!controlsPopoverEl) return;

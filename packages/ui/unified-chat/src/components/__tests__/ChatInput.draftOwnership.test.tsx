@@ -372,7 +372,7 @@ describe('ChatInput draft ownership', () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
-  it('uses a typographic ellipsis in the reply placeholder', () => {
+  it('asks the same way in a thread as on a new chat, as ChatGPT does', () => {
     render(
       <ChatInput
         onSend={vi.fn(() => COMPOSER_SEND_ACCEPTED)}
@@ -383,7 +383,7 @@ describe('ChatInput draft ownership', () => {
       />,
     );
 
-    expect(screen.getByRole('textbox').getAttribute('placeholder')).toBe('Reply…');
+    expect(screen.getByRole('textbox').getAttribute('placeholder')).toBe('Ask AGI');
   });
 
   it('forwards an enabled Research request only when the active runtime supports it', () => {

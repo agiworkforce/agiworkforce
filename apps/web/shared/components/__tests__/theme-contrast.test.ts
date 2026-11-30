@@ -1214,6 +1214,10 @@ describe('the two emitters of the --chat-* contract agree', () => {
     });
   }
 
+  it('rounds the user bubble at 18px, the leaders shared radius', () => {
+    expect(throughLadder(token(chatCssLight, '--chat-user-bubble-radius'))).toBe('18px');
+  });
+
   const RUNGS = [1, 2, 3, 4] as const;
 
   for (const [theme, block] of [

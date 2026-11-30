@@ -4315,10 +4315,10 @@ describe('ChatStateManager local turn lifecycle', () => {
     await harness.manager.handleMessage({ type: 'setEffort', payload: { effort: 'low' } });
     vi.mocked(vscode.window.showQuickPick).mockImplementationOnce(
       async (items) =>
-        (await items).find((item) => typeof item !== 'string' && item.label === 'High') as never,
+        (await items).find((item) => typeof item !== 'string' && item.label === 'high') as never,
     );
     await harness.manager.handleMessage({ type: 'openNextEffort' });
-    expect(harness.posted).toContainEqual({ type: 'nextEffort', payload: { label: 'High' } });
+    expect(harness.posted).toContainEqual({ type: 'nextEffort', payload: { label: 'high' } });
     for (const [index, reasoningEffort] of ['high', 'low'].entries()) {
       const send = harness.manager.handleMessage({
         type: 'sendMessage',

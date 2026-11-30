@@ -1,5 +1,5 @@
 {
-  "placeholder": "给 AGI 发消息...",
+  "placeholder": "询问 AGI",
   "thinking": "思考中...",
   "searching": "搜索中...",
   "writing": "写作中...",
@@ -57,7 +57,7 @@
   "compactMode": "紧凑模式",
   "compactModeEnabled": "紧凑模式已启用",
   "compactModeDisabled": "紧凑模式已禁用",
-  "placeholderEmpty": "今天我能帮你做什么？",
+  "placeholderEmpty": "询问 AGI",
   "shareConversation": "分享对话",
   "openNavigation": "打开导航",
   "openPanels": "面板",
@@ -176,7 +176,6 @@
     "projectOrFolder": "项目或文件夹",
     "queueHint": "消息已排队 · 将在当前回复完成后发送",
     "queueMessage": "将消息加入队列",
-    "reply": "回复…",
     "searchProjects": "搜索项目",
     "selectModelToStart": "选择一个模型以开始",
     "send": "发送",
@@ -561,5 +560,16 @@
     "paused": "已暂停",
     "callTime": "通话时长 {{time}}",
     "voiceSettings": "语音设置"
+  },
+  "effort": {
+    "description": {
+      "none": "不额外推理；最快。",
+      "minimal": "极少推理；回复较快。",
+      "low": "少量推理；回复迅速。",
+      "medium": "推理与速度平衡。",
+      "high": "更多推理；较慢，消耗更多额度。",
+      "xhigh": "大量推理；更慢。",
+      "max": "最多推理；最慢。"
+    }
   }
 }

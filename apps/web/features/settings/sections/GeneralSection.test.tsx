@@ -322,4 +322,12 @@ describe('GeneralSection composer captions', () => {
     expect(view).toHaveAttribute('target', '_blank');
     expect(screen.getByText('Third-party notices for bundled dependencies.')).toBeVisible();
   });
+
+  it('draws Save profile as the ink primary action, not the accent', async () => {
+    render(<GeneralSection />);
+    const save = screen.getByRole('button', { name: 'Save profile' });
+    expect(save.className).toContain('bg-[var(--action-primary)]');
+    expect(save.className).toContain('text-[var(--action-primary-foreground)]');
+    expect(save.className).not.toContain('chat-accent-primary');
+  });
 });

@@ -51,19 +51,19 @@ describe('AgentControl chip gating', () => {
 
   it('renders effort without the mode chip, the desktop case', () => {
     renderControl({ showMode: false, showEffort: true });
-    expect(screen.getByLabelText('Reasoning effort')).toBeTruthy();
+    expect(screen.getByLabelText(/^Reasoning effort/)).toBeTruthy();
     expect(screen.queryByLabelText(/^Agent mode/)).toBeNull();
   });
 
   it('renders the mode chip without effort', () => {
     renderControl({ showMode: true, showEffort: false });
     expect(screen.getByLabelText(/^Agent mode/)).toBeTruthy();
-    expect(screen.queryByLabelText('Reasoning effort')).toBeNull();
+    expect(screen.queryByLabelText(/^Reasoning effort/)).toBeNull();
   });
 
   it('renders both by default so existing surfaces are unchanged', () => {
     renderControl({});
-    expect(screen.getByLabelText('Reasoning effort')).toBeTruthy();
+    expect(screen.getByLabelText(/^Reasoning effort/)).toBeTruthy();
     expect(screen.getByLabelText(/^Agent mode/)).toBeTruthy();
   });
 });

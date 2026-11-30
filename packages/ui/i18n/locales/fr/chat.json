@@ -1,5 +1,5 @@
 {
-  "placeholder": "Envoyer un message à AGI...",
+  "placeholder": "Demander à AGI",
   "thinking": "Réflexion en cours...",
   "searching": "Recherche en cours...",
   "writing": "Rédaction en cours...",
@@ -57,7 +57,7 @@
   "compactMode": "Mode compact",
   "compactModeEnabled": "Mode compact activé",
   "compactModeDisabled": "Mode compact désactivé",
-  "placeholderEmpty": "Comment puis-je vous aider aujourd'hui ?",
+  "placeholderEmpty": "Demander à AGI",
   "shareConversation": "Partager la conversation",
   "openNavigation": "Ouvrir la navigation",
   "openPanels": "Panneaux",
@@ -176,7 +176,6 @@
     "projectOrFolder": "Projet ou dossier",
     "queueHint": "Message mis en file d'attente · sera envoyé une fois la réponse actuelle terminée",
     "queueMessage": "Ajouter le message à la file d'attente",
-    "reply": "Répondre…",
     "searchProjects": "Rechercher des projets",
     "selectModelToStart": "Sélectionnez un modèle pour commencer",
     "send": "Envoyer",
@@ -561,5 +560,16 @@
     "paused": "En pause",
     "callTime": "Durée de l'appel {{time}}",
     "voiceSettings": "Paramètres vocaux"
+  },
+  "effort": {
+    "description": {
+      "none": "Pas de réflexion en plus ; le plus rapide.",
+      "minimal": "Très peu de réflexion ; réponses rapides.",
+      "low": "Un peu de réflexion ; réponses vives.",
+      "medium": "Réflexion et vitesse équilibrées.",
+      "high": "Plus de réflexion ; plus lent, plus de crédits.",
+      "xhigh": "Bien plus de réflexion ; plus lent.",
+      "max": "Réflexion maximale ; le plus lent."
+    }
   }
 }

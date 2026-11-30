@@ -788,10 +788,10 @@ export function BillingSection() {
                 style={{
                   flexShrink: 0,
                   padding: 'var(--space-2) var(--space-4)',
-                  background: isFreeTier ? 'var(--text-1)' : 'var(--chat-accent-primary)',
+                  background: 'var(--action-primary)',
                   border: 'none',
                   borderRadius: 'var(--radius)',
-                  color: isFreeTier ? 'var(--bg-base)' : 'var(--chat-accent-on-primary)',
+                  color: 'var(--action-primary-foreground)',
                   fontSize: 14,
                   fontWeight: 600,
                   textDecoration: 'none',

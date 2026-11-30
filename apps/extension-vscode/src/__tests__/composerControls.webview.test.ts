@@ -94,15 +94,15 @@ describe('compact composer controls', () => {
 
     const controls = document.getElementById('controlsSummary');
     expect(controls?.textContent).toBe('Auto');
-    expect(document.getElementById('modelPill')?.textContent).toBe('Auto · Medium');
-    expect(controls?.getAttribute('aria-label')).toBe('Controls: Auto mode, Medium effort');
+    expect(document.getElementById('modelPill')?.textContent).toBe('Auto · medium');
+    expect(controls?.getAttribute('aria-label')).toBe('Controls: Auto mode, medium effort');
     expect(document.getElementById('plusMenuActions')).toBeNull();
 
     postHostMessage('modeChanged', { mode: 'plan' });
     postHostMessage('effortChanged', { effort: 'high', supportsEffort: true });
     expect(controls?.textContent).toBe('Plan');
     expect(document.getElementById('modelPill')?.textContent).toBe('Auto · High');
-    expect(controls?.getAttribute('aria-label')).toBe('Controls: Plan mode, High effort');
+    expect(controls?.getAttribute('aria-label')).toBe('Controls: Plan mode, high effort');
 
     postHostMessage('effortChanged', { effort: 'low', supportsEffort: false });
     expect(controls?.textContent).toBe('Plan');
@@ -131,7 +131,7 @@ describe('compact composer controls', () => {
     const checked = Array.from(popover?.querySelectorAll('[aria-checked="true"]') ?? []).map(
       (node) => node.querySelector('.model-popover__label')?.textContent,
     );
-    expect(checked).toEqual(['Auto', 'Medium']);
+    expect(checked).toEqual(['Auto', 'medium']);
   });
 
   it('asks the host to change mode and effort rather than setting them itself', () => {
