@@ -35,7 +35,7 @@ export {
   prependSystemPromptAdditionAfterCacheBoundary,
   joinSystemTextsAtCacheBoundary,
 } from './system-prompt-cache-boundary';
-export { formatTurnContext, isTurnContextText } from './turn-context';
+export { formatTurnContext, isTurnContextText, splitTrailingTurnContext } from './turn-context';
 
 export { normalizeStructuredPromptSection } from './lib/prompt-cache-stability';
 

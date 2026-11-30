@@ -14,3 +14,16 @@ export function formatTurnContext(text: string): string {
 export function isTurnContextText(text: unknown): boolean {
   return typeof text === 'string' && text.startsWith(TURN_CONTEXT_OPEN);
 }
+
+/**
+ * A chat-completions translator joins a message's text parts into one string,
+ * so turn context can arrive glued to the person's own words. Splits it back
+ * off: the text before it, and the turn context itself.
+ */
+export function splitTrailingTurnContext(
+  text: string,
+): { before: string; context: string } | undefined {
+  const index = text.lastIndexOf(TURN_CONTEXT_OPEN);
+  if (index <= 0) return undefined;
+  return { before: text.slice(0, index).trimEnd(), context: text.slice(index) };
+}

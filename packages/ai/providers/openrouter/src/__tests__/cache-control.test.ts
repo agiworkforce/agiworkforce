@@ -196,8 +196,10 @@ describe('applyOpenRouterAnthropicCacheControl', () => {
     });
     applyOpenRouterAnthropicCacheControl(params, 'long', req);
     const last = params.messages.at(-1) as unknown as { content: Array<Record<string, unknown>> };
-    expect(last.content[0]?.['cache_control']).toEqual({ type: 'ephemeral' });
-    expect(last.content[1]?.['cache_control']).toBeUndefined();
+    expect(last.content).toEqual([
+      { type: 'text', text: 'second', cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: formatTurnContext('The time is X.') },
+    ]);
   });
 
   it('sends no marker on a zero-retention or single-use request', () => {
