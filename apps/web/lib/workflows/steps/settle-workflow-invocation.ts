@@ -422,6 +422,7 @@ async function settleBilling(
       cacheReadInputTokens: usage.cacheReadTokens,
       cacheCreationInputTokens: usage.cacheWriteTokens,
       cacheCreation1hInputTokens: usage.cacheWrite1hTokens,
+      cacheCreation12hInputTokens: usage.cacheWrite12hTokens,
     },
   });
   return { costCents: null, costMicrousd: null };

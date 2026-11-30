@@ -15,6 +15,7 @@ export interface AdapterLlmResponse {
   reasoningOutputTokens?: number;
   cacheCreationInputTokens?: number;
   cacheCreation1hInputTokens?: number;
+  cacheCreation12hInputTokens?: number;
   cachedInputTokens?: number;
   webSearchRequests?: number;
   webFetchRequests?: number;
@@ -71,6 +72,7 @@ export async function drainToLlmResponse(
     reasoningOutputTokens: usage.reasoningOutputTokens,
     cacheCreationInputTokens: usage.cacheCreationInputTokens,
     cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
+    cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens,
     cachedInputTokens: usage.cacheReadInputTokens,
     webSearchRequests: usage.webSearchRequests,
     webFetchRequests: usage.webFetchRequests,

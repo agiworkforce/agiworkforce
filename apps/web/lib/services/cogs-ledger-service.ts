@@ -350,6 +350,7 @@ interface ExtractedChatTokens {
   cacheReadTokens: number;
   cacheWriteTotalTokens: number;
   cacheWrite1hSubsetTokens: number;
+  cacheWrite12hSubsetTokens: number;
   speed?: 'fast';
 }
 
@@ -363,6 +364,8 @@ function extractChatTokens(usage: Record<string, unknown>): ExtractedChatTokens 
       numeric(usage['cacheWriteTokens']) ?? numeric(usage['cacheCreationInputTokens']) ?? 0,
     cacheWrite1hSubsetTokens:
       numeric(usage['cacheWrite1hTokens']) ?? numeric(usage['cacheCreation1hInputTokens']) ?? 0,
+    cacheWrite12hSubsetTokens:
+      numeric(usage['cacheWrite12hTokens']) ?? numeric(usage['cacheCreation12hInputTokens']) ?? 0,
     ...(usage['speed'] === 'fast' ? { speed: 'fast' as const } : {}),
   };
 }
@@ -374,6 +377,7 @@ function chatTokenUsageInput(tokens: ExtractedChatTokens): {
   cacheReadInputTokens: number;
   cacheCreationInputTokens: number;
   cacheCreation1hInputTokens: number;
+  cacheCreation12hInputTokens: number;
   speed?: 'fast';
 } {
   return {
@@ -383,6 +387,7 @@ function chatTokenUsageInput(tokens: ExtractedChatTokens): {
     cacheReadInputTokens: tokens.cacheReadTokens,
     cacheCreationInputTokens: tokens.cacheWriteTotalTokens,
     cacheCreation1hInputTokens: tokens.cacheWrite1hSubsetTokens,
+    cacheCreation12hInputTokens: tokens.cacheWrite12hSubsetTokens,
     ...(tokens.speed ? { speed: tokens.speed } : {}),
   };
 }
