@@ -13917,14 +13917,16 @@
       "availability": "live",
       "selectable": true,
       "isDefault": false,
-      "cacheClass": "no_provider_cache",
+      "cacheClass": "provider_implicit_prompt_cache",
       "commercialStatus": "agi_direct",
       "dataRetention": "unknown",
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
         "inputPerMillion": 2.4,
-        "outputPerMillion": 4.8
+        "outputPerMillion": 4.8,
+        "cacheReadPerMillion": 2.4,
+        "cacheWritePerMillion": 2.4
       },
       "developer": "deepseek",
       "operator": "qwen",
@@ -15634,14 +15636,16 @@
       "availability": "live",
       "selectable": true,
       "isDefault": false,
-      "cacheClass": "no_provider_cache",
+      "cacheClass": "provider_implicit_prompt_cache",
       "commercialStatus": "agi_direct",
       "dataRetention": "unknown",
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
         "inputPerMillion": 3,
-        "outputPerMillion": 15
+        "outputPerMillion": 15,
+        "cacheReadPerMillion": 0.6,
+        "cacheWritePerMillion": 3
       },
       "developer": "moonshot",
       "operator": "qwen",
@@ -42567,6 +42571,13 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "GPT Image 2.6 Sunburst and Flare accept size auto. Read on 2026-11-30 from https://developers.openai.com/api/docs/guides/image-generation: \"size, quality, and background support the auto option\", the Size and quality options table lists size as auto or WIDTHxHEIGHT, and the page names Sunburst and Flare in GPT-Image-2.6 and GPT-Image-2.5 as the current models. \"auto\" is added to agiOffers.sizes on both rows; the cost function already prices auto at the dearest published size, and no live call was made."
+    },
+    {
+      "id": "verification/2026-11-30/117",
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "The Model Studio routes of kimi-k3 and deepseek-v4-pro cache implicitly. Read on 2026-11-29 and used on 2026-11-30 from https://www.alibabacloud.com/help/en/model-studio/context-cache: implicit cache is on for supported models and cannot be turned off, creation bills at 1.0x input and a hit is typically 20% of input; the adapter sends no cache_control, so no explicit write is incurred. kimi-k3 reads at 0.6 (20% of $3, a ceiling, since the pricing page prints 10% for kimi-k3.1-pro). deepseek-v4-pro reads at its input rate, 2.4, because Alibaba says its hit rate is not 20% and publishes it only in the console. No live call was made."
     }
   ],
   "retiredModels": {
