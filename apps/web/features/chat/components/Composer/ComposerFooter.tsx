@@ -70,12 +70,15 @@ import {
 } from './model-compatibility';
 import { describeFallbackReason } from '@/lib/chat-fallback-reason';
 import { Switch } from '@agiworkforce/ui';
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@agiworkforce/ui';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import {
   EFFORT_LABEL,
   type Effort,
+  EFFORT_DESCRIPTION,
   describeEffortStop,
+  effortDescriptionKey,
   effortLadderFor,
   getPickerModelTier,
   evaluateModelEnvironment,
@@ -901,6 +904,8 @@ export function ComposerFooter({
   const [searchQuery, setSearchQuery] = useState('');
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [effortOpen, setEffortOpen] = useState(false);
+  const { t: tChat } = useTranslation('chat');
+  const effortDescriptionId = useId();
   const effortPanelRef = useRef<HTMLDivElement>(null);
   const [pendingSwitch, setPendingSwitch] = useState<{
     model: AIModel;
@@ -1436,6 +1441,9 @@ export function ComposerFooter({
   const selectedEffortChip = effortChips[effortSliderIndex];
   const selectedEffortLabel = selectedEffortChip ? EFFORT_LABEL[selectedEffortChip] : '';
   const selectedEffortStop = describeEffortStop(modelEffortLadder, selectedEffortChip);
+  const selectedEffortDescription = selectedEffortChip
+    ? tChat(effortDescriptionKey(selectedEffortChip), EFFORT_DESCRIPTION[selectedEffortChip])
+    : '';
   const effortSliderVisible =
     effortChipsVisible &&
     effortChips.length > 1 &&
@@ -1957,7 +1965,7 @@ export function ComposerFooter({
                     className="hidden h-4 w-4 shrink-0 @min-[44rem]:block @max-[32rem]:block"
                     aria-hidden="true"
                   />
-                  <span className="font-medium @max-[32rem]:hidden">{effortTriggerLabel}</span>
+                  <span className="whitespace-nowrap font-medium">{effortTriggerLabel}</span>
                   <ChevronDown className="h-4 w-4 shrink-0 @max-[32rem]:hidden" />
                 </button>
               </PopoverTrigger>
@@ -2030,6 +2038,7 @@ export function ComposerFooter({
                         marks={effortMarks}
                         markInset={EFFORT_THUMB_INSET}
                         thumbAriaLabel="Reasoning effort"
+                        thumbAriaDescribedBy={effortDescriptionId}
                         valueLabel={selectedEffortStop}
                         trackClassName={EFFORT_TRACK_CLASS}
                         rangeClassName={EFFORT_RANGE_CLASS}
@@ -2050,6 +2059,13 @@ export function ComposerFooter({
                         </span>
                       )}
                     </div>
+                    <p
+                      id={effortDescriptionId}
+                      data-testid="effort-description"
+                      className="mt-2 truncate text-xs text-muted-foreground"
+                    >
+                      {selectedEffortDescription}
+                    </p>
                   </div>
                 )}
                 {effortCaption && (

@@ -55,13 +55,13 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
   it('keeps the effort picked after switching model', async () => {
     render(<ComposerFooter conversationId={null} />);
     const trigger = () => screen.getByRole('button', { name: /^Reasoning effort/ });
-    expect(trigger()).toHaveAccessibleName('Reasoning effort: Balanced');
+    expect(trigger()).toHaveAccessibleName('Reasoning effort: medium');
     act(() => useModelStore.getState().setSelectedModelId(BALANCED_MODEL_ID));
     const slider = screen.getByRole('slider', { name: 'Reasoning effort' });
     slider.focus();
     await userEvent.keyboard('{End}');
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(trigger()).toHaveAccessibleName('Reasoning effort: Maximum'));
+    await waitFor(() => expect(trigger()).toHaveAccessibleName('Reasoning effort: max'));
     expect(useThinkingStore.getState().byConversation['__new_conversation__']).toEqual({
       enabled: true,
       effort: 'max',
@@ -83,7 +83,7 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /^Reasoning effort/ })).toHaveAccessibleName(
-        'Reasoning effort: Maximum',
+        'Reasoning effort: max',
       ),
     );
   });
@@ -133,7 +133,7 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
       .closest('[data-testid="popover-content"]') as HTMLElement;
     expect(within(panel).getByText('Always on for this model')).toBeInTheDocument();
     expect(panel).not.toHaveTextContent(/Default: Off/);
-    expect(panel).toHaveTextContent('Default: Balanced');
+    expect(panel).toHaveTextContent('Default: medium');
     expect(within(panel).getByRole('button', { name: 'Use default' })).toBeInTheDocument();
   });
 

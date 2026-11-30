@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import {
+  EFFORT_LABEL,
   BILLING_PLAN_PRICING,
   getSurfaceCapabilityAvailability,
   isFreeBillingPlanTier,
@@ -9,7 +10,6 @@ import {
   DEVELOPER_AGENT_MODES,
   DEVELOPER_AGENT_MODE_LABELS,
   DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
 } from '@agiworkforce/local-runtime-contract';
 import { agiCornerCssVars, agiMotionCssVars, cssVarsToString } from '@agiworkforce/design-tokens';
 import {
@@ -46,10 +46,7 @@ function selectOptions<Value extends string>(
 }
 
 const AGENT_MODE_OPTIONS_HTML = selectOptions(DEVELOPER_AGENT_MODES, DEVELOPER_AGENT_MODE_LABELS);
-const REASONING_EFFORT_OPTIONS_HTML = selectOptions(
-  DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
-);
+const REASONING_EFFORT_OPTIONS_HTML = selectOptions(DEVELOPER_REASONING_EFFORTS, EFFORT_LABEL);
 
 const VSCODE_DISCOVERABLE_CAPABILITIES: readonly DiscoverableSurfaceCapability[] = [
   'managed-plugins',

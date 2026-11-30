@@ -1,5 +1,5 @@
 {
-  "placeholder": "Nachricht an AGI senden...",
+  "placeholder": "Frag AGI",
   "thinking": "Denke nach...",
   "searching": "Suche...",
   "writing": "Schreibe...",
@@ -57,7 +57,7 @@
   "compactMode": "Kompakt-Modus",
   "compactModeEnabled": "Kompakt-Modus aktiviert",
   "compactModeDisabled": "Kompakt-Modus deaktiviert",
-  "placeholderEmpty": "Wie kann ich dir heute helfen?",
+  "placeholderEmpty": "Frag AGI",
   "shareConversation": "Unterhaltung teilen",
   "openNavigation": "Navigation öffnen",
   "openPanels": "Panels",
@@ -176,7 +176,6 @@
     "projectOrFolder": "Projekt oder Ordner",
     "queueHint": "Nachricht in Warteschlange · wird nach Abschluss der aktuellen Antwort gesendet",
     "queueMessage": "Nachricht zur Warteschlange hinzufügen",
-    "reply": "Antworten…",
     "searchProjects": "Projekte durchsuchen",
     "selectModelToStart": "Wähle ein Modell, um zu starten",
     "send": "Senden",
@@ -561,5 +560,16 @@
     "paused": "Pausiert",
     "callTime": "Anrufdauer {{time}}",
     "voiceSettings": "Spracheinstellungen"
+  },
+  "effort": {
+    "description": {
+      "none": "Kein zusätzliches Nachdenken; am schnellsten.",
+      "minimal": "Sehr wenig Nachdenken; schnelle Antworten.",
+      "low": "Etwas Nachdenken; zügige Antworten.",
+      "medium": "Nachdenken und Tempo im Gleichgewicht.",
+      "high": "Mehr Nachdenken; langsamer, mehr Guthaben.",
+      "xhigh": "Viel mehr Nachdenken; langsamer, mehr Guthaben.",
+      "max": "Am meisten Nachdenken; am langsamsten."
+    }
   }
 }

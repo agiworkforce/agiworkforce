@@ -15,7 +15,12 @@ vi.mock('next/navigation', () => ({
 }));
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
-import { EFFORT_LABEL, featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
+import {
+  EFFORT_DESCRIPTION,
+  EFFORT_LABEL,
+  featureDefinition,
+  featureMaturityLabel,
+} from '@agiworkforce/types';
 
 const sel = vi.hoisted(() => ({ id: 'fixture-six-level' }));
 
@@ -316,6 +321,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
     step?: number;
     valueLabel?: string;
     thumbAriaLabel?: string;
+    thumbAriaDescribedBy?: string;
     onValueChange?: (value: number[]) => void;
     onValueCommit?: (value: number[]) => void;
   }) => (
@@ -326,6 +332,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
       max={props.max}
       step={props.step}
       aria-label={props.thumbAriaLabel}
+      aria-describedby={props.thumbAriaDescribedBy}
       aria-valuetext={props.valueLabel}
       onChange={(event) => {
         const next = [Number(event.currentTarget.value)];
@@ -453,6 +460,16 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     expect(screen.getByRole('button', { name: /, change model$/ })).not.toHaveTextContent(
       EFFORT_LABEL.medium,
     );
+  });
+
+  it('names each level by its API value and describes it in one plain line', () => {
+    sel.id = 'fixture-six-level';
+    render(<ComposerFooter />);
+    expect(effortTrigger()).toHaveTextContent('medium');
+    expect(effortSlider()).toHaveAttribute('aria-valuetext', 'medium, 3 of 6');
+    const description = screen.getByTestId('effort-description');
+    expect(description).toHaveTextContent(EFFORT_DESCRIPTION.medium);
+    expect(effortSlider()).toHaveAttribute('aria-describedby', description.id);
   });
 
   it('(b) non-reasoning Non-Reasoning Fixture shows NO effort control', () => {

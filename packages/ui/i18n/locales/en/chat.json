@@ -1,5 +1,5 @@
 {
-  "placeholder": "Message…",
+  "placeholder": "Ask AGI",
   "thinking": "Thinking...",
   "searching": "Searching...",
   "writing": "Writing...",
@@ -57,7 +57,7 @@
   "compactMode": "Compact Mode",
   "compactModeEnabled": "Compact mode enabled",
   "compactModeDisabled": "Compact mode disabled",
-  "placeholderEmpty": "How can I help you today?",
+  "placeholderEmpty": "Ask AGI",
   "shareConversation": "Share chat",
   "openNavigation": "Open navigation",
   "openPanels": "Panels",
@@ -176,7 +176,6 @@
     "projectOrFolder": "Project or folder",
     "queueHint": "Queue message · will send after the current response finishes",
     "queueMessage": "Add message to queue",
-    "reply": "Reply…",
     "searchProjects": "Search projects",
     "selectModelToStart": "Select a model to start",
     "send": "Send",
@@ -561,5 +560,16 @@
     "paused": "Paused",
     "callTime": "Call time {{time}}",
     "voiceSettings": "Voice settings"
+  },
+  "effort": {
+    "description": {
+      "none": "No extra reasoning; fastest replies.",
+      "minimal": "Very little reasoning; fast replies.",
+      "low": "Some reasoning; quick replies.",
+      "medium": "Reasoning and speed in balance.",
+      "high": "More reasoning; slower, uses more credits.",
+      "xhigh": "Much more reasoning; slower, more credits.",
+      "max": "The most reasoning; slowest, most credits."
+    }
   }
 }
