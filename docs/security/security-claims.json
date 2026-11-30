@@ -2557,6 +2557,11 @@
         },
         {
           "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "accepts a Deny without a hash on an agent-bound run"
+        },
+        {
+          "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
           "name": "sends a hash the paused checkpoint reproduces, with the reason, expiry and agent"
         }
@@ -2599,6 +2604,11 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
           "name": "refuses a replayed approval once the checkpoint was answered"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/cloud-agent-run-service.test.ts",
+          "name": "claims the latest pending checkpoint only when every decision matches a pending call"
         }
       ]
     },

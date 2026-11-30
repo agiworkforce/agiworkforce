@@ -310,8 +310,9 @@ steps), the tool call id, the qualified tool name and the arguments with their
 keys sorted (`tool-approval-action.ts`). `/approve` recomputes it from the
 claimed checkpoint. A decision whose hash does not match is refused with 409
 `tool_approval_action_mismatch` and the checkpoint is put back, so a card shown
-for another call or an earlier pause approves nothing. On an agent-bound run a
-decision without a hash is refused with 400 `tool_approval_action_required`.
+for another call or an earlier pause approves nothing. On an agent-bound run an
+approving decision without a hash is refused with 400
+`tool_approval_action_required`; a Deny needs none.
 Other runs still accept a decision without a hash, because the mobile, Chrome,
 VS Code, CLI and native desktop clients do not send one yet; the web app sends it
 with every decision and keeps it in the persisted approval projection.
