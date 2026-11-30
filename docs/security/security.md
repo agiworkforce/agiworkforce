@@ -435,8 +435,7 @@ reads the page, not native windows over it; Chrome's file chooser and printing a
 so that no such window opens from a page. A port in the home is reachable by the agent and the
 browser, as by anyone, through the sandbox's public address; no unauthenticated service
 listens there today. Typing into Chrome's own address bar meets Chrome's policy but not the workspace's site rules.
-Approvals answered through a schedule or Slack carry no page class, so the step they approve
-is refused at the re-check and asked again. A model review of screen steps is not built.
+A schedule or Slack approval carries the page class from the stored checkpoint, as `/approve` does. A model review of screen steps is not built.
 
 ---
 
