@@ -10099,7 +10099,7 @@
       "availability": "live",
       "selectable": true,
       "isDefault": false,
-      "cacheClass": "provider_explicit_prompt_cache",
+      "cacheClass": "provider_implicit_prompt_cache",
       "commercialStatus": "authorized_marketplace",
       "dataRetention": "conditional",
       "pricing": {
@@ -11183,7 +11183,7 @@
       "availability": "live",
       "selectable": true,
       "isDefault": false,
-      "cacheClass": "provider_explicit_prompt_cache",
+      "cacheClass": "provider_implicit_prompt_cache",
       "commercialStatus": "authorized_marketplace",
       "dataRetention": "provider_default",
       "pricing": {
@@ -32309,6 +32309,13 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "The Vercel route for claude-haiku-5-5 added earlier today is removed again. Vercel does list the model (https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-5.5/endpoints, read 2026-11-30), but Haiku holds a Free plan slot, and the published-safety claims test requires every managed route of a Free slot to record a training posture with its sources; the route carried none, and the posture of Vercel's anthropic endpoint is not recorded anywhere. It stays off until the owner has the training posture reviewed. No live call was made."
+    },
+    {
+      "id": "verification/2026-11-30/125",
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "CORRECTION",
+      "notes": "The OpenRouter Gemini 3.5 Flash-Lite and 3.8 Flash routes go back to implicit caching, undoing that half of the earlier cache-class change the same day. OpenRouter's endpoints API reports supports_implicit_caching false for Gemini endpoints, but it also reports false for gemini-2.5-flash, gemini-3.1-pro-preview, claude-opus-5.5 and gpt-6.2-sol (read 2026-11-30), models that cache implicitly or automatically, so the flag does not separate implicit from explicit for them; OpenRouter's prompt caching guide (https://openrouter.ai/docs/guides/best-practices/prompt-caching) says Gemini 2.5 and newer cache implicitly. The Qwen 3.7 Plus change stands: its flag differs by endpoint (true on the pinned Qwen 3.8 Flash endpoint, false on Qwen 3.7 Plus) and a write price is listed. No live call was made."
     }
   ],
   "retiredModels": {
