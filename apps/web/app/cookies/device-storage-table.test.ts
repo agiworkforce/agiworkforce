@@ -211,6 +211,22 @@ describe('the device-storage table on /cookies', () => {
     }
   });
 
+  it('lists no key the removed Free plan notices used to write', () => {
+    const files = sourceFiles();
+    const writtenKeyNames = writtenKeys(files, constantValues(files)).map((e) => e.key);
+    const page = readFileSync(join(webRoot, 'app/cookies/page.tsx'), 'utf8');
+    for (const key of ['agi.notice.free-plan-training', 'agi.notice.free-model-promotion']) {
+      expect(
+        writtenKeyNames.some((written) => written.startsWith(key)),
+        `${key} is written again`,
+      ).toBe(false);
+      expect(page).not.toContain(key);
+    }
+    for (const notice of ['FreePlanTrainingNotice.tsx', 'FreeModelPromotionNotice.tsx']) {
+      expect(page).not.toContain(notice);
+    }
+  });
+
   it('discloses the session recovery attempt in session storage, as the page that writes it names it', () => {
     const entries = storageEntries();
     const session = entries.filter(

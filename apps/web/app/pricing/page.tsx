@@ -871,8 +871,11 @@ export default function PricingPage() {
       rows: [
         capabilityRow('team_admin'),
         capabilityRow('enterprise_controls'),
-        comparisonRow('trainingData', t('compareRowTrainsOnContent'), () =>
-          textCell(t('compareNo')),
+        comparisonRow(
+          'trainingData',
+          t('compareRowTrainsOnContent'),
+          () => textCell(t('compareNo')),
+          t('compareTrainingProviderNote'),
         ),
       ],
     },

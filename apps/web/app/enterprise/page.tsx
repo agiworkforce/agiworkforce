@@ -94,11 +94,11 @@ export default function EnterprisePage() {
                 Enterprise capabilities and contract scope
               </h2>
               <Prose>
-                Reviewed {STATUS_AS_OF}. Everything below is implemented and live, and comes with
-                the Enterprise plan. Once the plan is on the account, the workspace owner configures
-                single sign-on and directory provisioning directly, an admin can read and filter the
-                audit trail, and the owner can set a retention window and decide whether it is
-                enforced.
+                Reviewed {STATUS_AS_OF}. Every control below is built into the product and comes
+                with the Enterprise plan. We have not yet seen these controls working end to end in
+                production. Once the plan is on the account, the workspace owner configures single
+                sign-on and directory provisioning directly, an admin can read and filter the audit
+                trail, and the owner can set a retention window and decide whether it is enforced.
               </Prose>
             </div>
             <SplitFeature

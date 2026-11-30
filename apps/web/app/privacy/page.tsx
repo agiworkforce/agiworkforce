@@ -496,12 +496,7 @@ const NOT_COLLECTED: readonly { title: string; body: React.ReactNode }[] = [
         names each of those and the condition under which it carries a request. Those third parties
         handle that content under their applicable terms and data-use policies; this statement about
         AGI-owned models is not a promise on their behalf. In BYOK mode, provider handling is
-        governed by your own provider account and terms. For Experiential Labs promotional routes,
-        its Free organization setting captures prompts and responses for up to 30 days and its
-        published policy permits using captured content to develop, evaluate and improve its
-        services and hosted models. Its no-training routing setting restricts upstream providers,
-        not this platform capture. Selecting one of those routes sends your content under that
-        provider policy; use another model for content you cannot share on those terms.
+        governed by your own provider account and terms.
       </>
     ),
   },
@@ -1119,32 +1114,29 @@ export default function PrivacyPage() {
                   </Prose>
                   <Prose size="sm">
                     <strong>Hosted AI providers we may route requests to (Cloud):</strong>{' '}
-                    Anthropic, OpenAI, Google, xAI, DeepSeek, Perplexity and Moonshot directly; Qwen
-                    and Zhipu through OpenRouter, which therefore also handles those requests,
-                    unless AGI holds its own key for that provider, in which case the request goes
-                    to it directly. MiniMax models receive nothing from Cloud and are reachable only
-                    with your own key. Which one depends on the model you select, with one
-                    exception.{' '}
+                    Anthropic, OpenAI, Google and xAI directly, and Alibaba Cloud for Qwen models.
+                    DeepSeek, Moonshot and Zhipu models go through OpenRouter, to hosts named on
+                    /subprocessors. Cloud sends nothing to those three developers&rsquo; own
+                    services today, because their operators are in a country on our exclusion list.
+                    MiniMax models receive nothing from Cloud and are reachable only with your own
+                    key. Which one depends on the model you select, with one exception.{' '}
+                    <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A
+                    free model you choose by name from the free models list is served by Alibaba
+                    Cloud Model Studio, on AGI&rsquo;s own key at its international endpoint in
+                    Singapore. At Alibaba the model that answers can be a Qwen model or another
+                    developer&rsquo;s model that Alibaba hosts. The reply shows the model that
+                    answered. Alibaba&rsquo;s published privacy notice says it never uses your data
+                    for model training; we rely on that statement and cannot verify it. A Free
+                    account may also pick a model from Anthropic, and a chat on it goes to
+                    Anthropic.{' '}
                     <strong>
-                      On the Free plan, a chat on the default model goes to a provider AGI chooses,
-                      not one you pick
+                      OpenRouter carries a Cloud request only on a route that names the hosts
+                      allowed to serve it
                     </strong>
-                    : Alibaba Cloud Model Studio, on AGI&rsquo;s own key at its international
-                    endpoint in Singapore, or OpenAI. At Alibaba the model that answers can be a
-                    Qwen model or another developer&rsquo;s model that Alibaba hosts; at OpenAI it
-                    is one of OpenAI&rsquo;s own models. Which one answers depends on what is
-                    available for that turn, and the reply shows the model that answered. A turn
-                    that needs tools, web search or code execution is answered by OpenAI.
-                    Alibaba&rsquo;s published privacy notice says it never uses your data for model
-                    training; we rely on that statement and cannot verify it. A Free account may
-                    also pick a model from Anthropic, and a chat on it goes to Anthropic.{' '}
-                    <strong>
-                      OpenRouter is additionally the failover for every other chat model in the
-                      catalogue
-                    </strong>
-                    , so if a direct route fails, prompt content for a model from any provider can
-                    pass through it. We would rather say that than let the two named families imply
-                    a narrower answer. The full current list with regions is at{' '}
+                    . For some OpenAI, Anthropic and Google models it is a failover route held to
+                    the developer&rsquo;s own service. Seedance video generation is the one
+                    exception, and goes through OpenRouter with no named host. The full current list
+                    with regions is at{' '}
                     <PageLink href="/subprocessors" className="agi-ds-link">
                       /subprocessors
                     </PageLink>

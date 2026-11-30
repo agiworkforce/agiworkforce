@@ -18,13 +18,19 @@
     "terms": {
       "route": "/terms",
       "slug": "terms",
-      "current": "2026-11-21",
+      "current": "2026-11-30",
       "versions": [
+        {
+          "date": "2026-11-30",
+          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore. We remove the section on Experiential Labs promotional routes, which no longer exist.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "AGI is now for adults. You must be at least 18, or older where the law where you live sets a higher age, to create an account or use AGI, and no one can accept these terms for someone younger. The earlier rule allowed accounts from 13 with a parent or guardian's permission. On the web a new account is asked its age as soon as it is created, and every account without a decision on record, including accounts created before this version, is asked at its next sign-in; neither can use AGI until it gives an age of 18 or over; settings and billing stay open so it can export its data, delete the account or cancel. The age is not verified, and an account found to be under 18 cannot use AGI. Chat without an account, where offered, asks your age first.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-13",
@@ -67,13 +73,19 @@
     "privacy": {
       "route": "/privacy",
       "slug": "privacy",
-      "current": "2026-11-21",
+      "current": "2026-11-30",
       "versions": [
+        {
+          "date": "2026-11-30",
+          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI while Alibaba serves free models you choose by name. We remove the description of Experiential Labs promotional routes, which no longer exist.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "AGI is now for adults: you must be at least 18. Section 09 sets out how your age is asked on the web, in chat without an account, for accounts with no decision on record and on a phone; that on the web the age is asked once a new account exists, or at the next sign-in for an account with no decision, that an age under 18 is refused on the screen and not sent, and that an age of 18 or over is sent once and not kept; and that the account keeps only the decision, never an age, an age range or a birth date, and erases it with the account. The marketing email choice is asked only when you first accept the terms after signing in, not on the sign-up screen. The earlier policy said accounts were open from 13 with a parent or guardian's permission and that the age never reached our servers. We also describe how VS Code sessions, credentials and optional account features handle data.",
-          "status": "current",
-          "published": null
+          "status": "missing",
+          "published": true
         },
         {
           "date": "2026-11-16",
@@ -220,13 +232,19 @@
     "cookies": {
       "route": "/cookies",
       "slug": "cookies",
-      "current": "2026-11-21",
+      "current": "2026-11-30",
       "versions": [
+        {
+          "date": "2026-11-30",
+          "summary": "We remove two device-storage entries for Free plan notices that no longer exist and whose keys the app no longer writes.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "Changes what we put on your device. Where chat without an account is offered, adds the minimum age the chat screen checked your typed age against, kept until you clear site data and sent with each message; it never holds your age. Adds the session-expired screen's record of its recent attempts to restore your session, kept in that tab and not sent to us. Removes the two marketing email sign-up entries, which the sign-up screen no longer writes, and says when the terms entry is written now that log in and sign up share one screen. The marketing email box that Global Privacy Control holds off is now the one shown when you first accept the terms after signing in.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-10-08",
@@ -251,12 +269,18 @@
     "subprocessors": {
       "route": "/subprocessors",
       "slug": "subprocessors",
-      "current": "2026-11-29",
+      "current": "2026-11-30",
       "versions": [
+        {
+          "date": "2026-11-30",
+          "summary": "We correct how OpenRouter, DeepSeek, Moonshot, Zhipu, Cheaper Inference and Experiential Labs receive data. OpenRouter carries a Cloud request only on a route that names its hosts, which we list, and Seedance video generation is the one route that names none. DeepSeek, Moonshot and Zhipu receive nothing on their own services today. Cheaper Inference and Experiential Labs receive nothing from Cloud today. The Free plan default model goes to OpenAI, and Alibaba serves free models you choose by name.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-29",
           "summary": "Perplexity no longer serves chat models on Cloud, so it is no longer listed among the Cloud model providers. It remains a subprocessor for one role: the backend for web search, which receives your search query.",
-          "status": "current",
+          "status": "archived",
           "published": null
         },
         {
@@ -318,13 +342,19 @@
     "security": {
       "route": "/security",
       "slug": "security",
-      "current": "2026-11-21",
+      "current": "2026-11-30",
       "versions": [
+        {
+          "date": "2026-11-30",
+          "summary": "We correct what a customer-managed key protects: today it seals only the signing secret for the workspace audit stream, and chats, files and other stored data are not under it.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "The India row now names the age gap correctly. AGI is not offered to anyone under 18, so the gap is that the age is self-declared and not verified, rather than missing parental consent for accounts held from 13.",
-          "status": "current",
-          "published": null
+          "status": "missing",
+          "published": true
         },
         {
           "date": "2026-11-13",
@@ -678,13 +708,19 @@
     "dataUse": {
       "route": "/data-use",
       "slug": "data-use",
-      "current": "2026-11-13",
+      "current": "2026-11-30",
       "versions": [
+        {
+          "date": "2026-11-30",
+          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-13",
           "summary": "Corrects the answer on whether it depends on how you run AGI: web and Desktop chat use Cloud, and a local coding session in Desktop runs the CLI and can also use Local or BYOK; the page used to say web and Desktop are cloud-only. Corrects the answer on deleting everything: deletion is scheduled 24 hours out and carried out by a daily job, and if an active legal hold covers your account, it waits until the hold is released; the answer used to say deletion is then performed without that exception. The hosted mode is also called Cloud throughout, where it said Managed Cloud.",
-          "status": "current",
-          "published": null
+          "status": "missing",
+          "published": true
         },
         {
           "date": "2026-11-11",
