@@ -287,6 +287,32 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
     expect(runMocks.claim).not.toHaveBeenCalled();
   });
 
+  it('resumes an agent-bound run at the strictest of the agent and account levels', async () => {
+    mockProcessRequest.mockResolvedValue({
+      ok: true,
+      requestId: 'resume-request-1',
+      provider: 'anthropic',
+      subscriptionTier: 'pro',
+      chatRequest: { model: 'claude-test', messages: [], stream: true },
+      llmRequest: { model: 'claude-test', messages: [], max_tokens: 4096, stream: true },
+      quotaWarningHeader: null,
+      toolApprovalPolicy: 'autonomous',
+      agentTurn: {
+        agentId: '0190a000-0000-7000-8000-0000000000a1',
+        config: { name: 'Inbox helper' },
+        files: [],
+        approvalPolicy: 'ask_every_time',
+      },
+    });
+
+    const response = await POST(makeRequest({}), context);
+    await response.text();
+
+    expect(workflowMocks.start).toHaveBeenCalledWith(
+      expect.objectContaining({ toolApprovalPolicy: 'ask_every_time' }),
+    );
+  });
+
   it('continues from the paused transcript and cursor with the user guidance', async () => {
     const response = await POST(makeRequest({ guidance: 'Focus on pricing.' }), context);
     await response.text();
