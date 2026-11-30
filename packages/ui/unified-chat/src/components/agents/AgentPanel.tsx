@@ -43,6 +43,8 @@ export interface AgentPanelProps {
   outputs: AgentPanelSection<AgentPanelOutput>;
   /** The computer view, supplied only for an agent that has a computer. */
   computer?: ReactNode;
+  /** The host's name for a run, as the task board takes it. */
+  runTitle?: (run: CloudAgentRun) => string;
   onOpenRun?: (run: CloudAgentRun) => void;
   tab?: AgentPanelTab;
   onTabChange?: (tab: AgentPanelTab) => void;
@@ -109,9 +111,11 @@ function SectionState<T>({
 
 function ActivityTab({
   section,
+  runTitle,
   onOpenRun,
 }: {
   section: AgentPanelSection<CloudAgentRun>;
+  runTitle?: (run: CloudAgentRun) => string;
   onOpenRun?: (run: CloudAgentRun) => void;
 }) {
   const { t } = useUiTranslation('chat');
@@ -122,6 +126,7 @@ function ActivityTab({
           {runs.map((run) => {
             const state = runWorkState(run);
             const title =
+              runTitle?.(run) ??
               run.conversationTitle ??
               run.conversationPreview ??
               t('agent.panel.untitledRun', 'Untitled task');
@@ -194,7 +199,7 @@ function UpcomingTab({ section }: { section: AgentPanelSection<ManagedCloudSched
 }
 
 function MemoryTab({ agentName, memory }: { agentName: string; memory: AgentPanelMemoryProps }) {
-  const { t } = useUiTranslation('chat');
+  const { t, plural } = useUiTranslation('chat');
   const { confirm, dialog } = useConfirmAction();
   const switchId = useId();
   const count = memory.section.status === 'ready' ? memory.section.items.length : 0;
@@ -267,11 +272,11 @@ function MemoryTab({ agentName, memory }: { agentName: string; memory: AgentPane
               title: t('agent.panel.deleteAllTitle', "Delete all of {{name}}'s memory?", {
                 name: agentName,
               }),
-              description: t(
-                'agent.panel.deleteAllDescription',
-                'All {{count}} saved items are deleted and never used again. Your account memory is kept. This cannot be undone.',
-                { count },
-              ),
+              description: plural('agent.panel.deleteAllDescription', count, {
+                one: 'The saved item is deleted and never used again. Your account memory is kept. This cannot be undone.',
+                other:
+                  'All {{count}} saved items are deleted and never used again. Your account memory is kept. This cannot be undone.',
+              }),
               confirmLabel: t('agent.panel.deleteAllConfirm', 'Delete all'),
               destructive: true,
               onConfirm: memory.onDeleteAll,
@@ -327,6 +332,7 @@ export function AgentPanel({
   memory,
   outputs,
   computer,
+  runTitle,
   onOpenRun,
   tab,
   onTabChange,
@@ -410,7 +416,9 @@ export function AgentPanel({
         aria-labelledby={`${baseId}-tab-${selected}`}
         className="min-h-0 flex-1 overflow-y-auto"
       >
-        {selected === 'activity' ? <ActivityTab section={activity} onOpenRun={onOpenRun} /> : null}
+        {selected === 'activity' ? (
+          <ActivityTab section={activity} runTitle={runTitle} onOpenRun={onOpenRun} />
+        ) : null}
         {selected === 'upcoming' ? <UpcomingTab section={upcoming} /> : null}
         {selected === 'memory' ? <MemoryTab agentName={agentName} memory={memory} /> : null}
         {selected === 'outputs' ? <OutputsTab section={outputs} /> : null}

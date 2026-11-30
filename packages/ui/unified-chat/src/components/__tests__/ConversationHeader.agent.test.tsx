@@ -63,11 +63,28 @@ describe('ConversationHeader agent variant', () => {
     expect(onTogglePanel).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves an ordinary conversation header untouched', () => {
-    render(<ConversationHeader onRename={vi.fn()} />);
+  it('gives the agent panel toggle a 44px target on a coarse pointer', () => {
+    render(
+      <ConversationHeader
+        agent={{ name: 'Research assistant', presence: 'idle', onTogglePanel: vi.fn() }}
+      />,
+    );
 
-    expect(screen.getByRole('heading', { name: 'Thread' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Agent panel' }).className).toContain(
+      'pointer-coarse:min-h-11',
+    );
+  });
+
+  it('leaves an ordinary conversation header exactly as it was', () => {
+    const { container } = render(<ConversationHeader onRename={vi.fn()} onShare={vi.fn()} />);
+
+    const heading = screen.getByRole('heading', { name: 'Thread' });
+    expect(heading.parentElement).toBe(container.firstElementChild);
+    expect(heading.className).toContain('flex-1');
     expect(screen.getByLabelText('Rename conversation')).toBeTruthy();
     expect(screen.queryByText('Idle')).toBeNull();
+    for (const label of ['Rename conversation', 'Share chat']) {
+      expect(screen.getByLabelText(label).className).not.toContain('pointer-coarse');
+    }
   });
 });

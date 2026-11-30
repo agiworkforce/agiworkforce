@@ -195,6 +195,25 @@ describe('AgentPanel sections', () => {
     expect(onOpenRun).toHaveBeenCalledWith(runs[0]);
   });
 
+  it('names runs the way the host does, because an agent can run in one conversation', () => {
+    const runs = [
+      run('r1', { conversationTitle: 'Agent thread' }),
+      run('r2', { conversationTitle: 'Agent thread' }),
+    ];
+    render(
+      <AgentPanel
+        {...props({
+          activity: { status: 'ready', items: runs },
+          runTitle: (item) => `Run ${item.id}`,
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Run r1')).toBeTruthy();
+    expect(screen.getByText('Run r2')).toBeTruthy();
+    expect(screen.queryByText('Agent thread')).toBeNull();
+  });
+
   it('shows the next run of a schedule and says when one is paused', () => {
     render(
       <AgentPanel
@@ -340,6 +359,21 @@ describe('AgentPanel memory', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete all' }));
     await waitFor(() => expect(onDeleteAll).toHaveBeenCalledTimes(1));
+  });
+
+  it('counts one saved item in the singular', async () => {
+    render(
+      <AgentPanel
+        {...memoryProps({
+          section: { status: 'ready', items: [items[0] as (typeof items)[number]] },
+        })}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all memory' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain('The saved item is deleted');
+    expect(dialog.textContent).not.toContain('All 1');
   });
 
   it('deletes nothing when the person cancels', async () => {
