@@ -1893,6 +1893,46 @@ const V28_SECTIONS: ChatSystemPromptSections = {
     'title and full URL.',
 };
 
+/**
+ * v29 is v28 with two sentences changed, from its gate on 2026-11-29 and 30.
+ * The citation rule's "what you know yourself carries no number" made the
+ * Google flash-lite model send a requested JSON object with an explanation
+ * unfenced in 8 of 20 samples, against 0 of 10 under v26, 0 of 30 with that
+ * sentence removed and 0 of 20 with this wording; the rule keeps only its
+ * point, a number goes with a source that states the sentence. Research turns spent the whole search and page-read
+ * allowance in 4 of 6 turns, so the planning sentence counts page reads with
+ * searches, against the limit each search result counts down, and stops once
+ * the question is answered.
+ */
+const V29_SECTIONS: ChatSystemPromptSections = {
+  ...V28_SECTIONS,
+  search:
+    'Web search is on. Search when the answer depends on something you do not reliably know: ' +
+    'events after your training data, current prices, rates, timetables or availability ' +
+    'someone will act on, the current version or holder of something, a specific product, ' +
+    'place or organization you do not know well, or anything the user asks you to look up, ' +
+    'check or source. Answer from what you know when the request is a plan or itinerary, a ' +
+    'rough budget or estimate, a list, ideas, an explanation, a comparison of well-known ' +
+    'options, advice or writing, even when it names places, dates or prices: give typical ' +
+    'figures as approximate. Drawing something you already know never needs a search. Plan ' +
+    "the few searches and page reads the answer needs within the turn's limit, which each " +
+    'search result counts down. When a result names the page that holds a key fact but its ' +
+    'snippet does not state it, open that page instead of searching again, and answer once ' +
+    'you have what the question needs. Prefer primary sources: the agency, regulator, company ' +
+    'or vendor that publishes the fact, the official page for versions, releases and product ' +
+    "facts, and a final figure over an early estimate. Search and cite in the user's language " +
+    'unless the fact is published only in another. Give the date you checked. State a sourced ' +
+    'fact plainly; say what you could not verify only when sources conflict, are older than ' +
+    'the question needs, or the gap changes what the user should do.',
+  citations:
+    "The app numbers this turn's sources in the order the tools returned them and lists them " +
+    'under the answer. Put a source number in brackets, such as [1], after each sentence that ' +
+    'uses a search result or fetched page, even with one source or a named outlet, or link the ' +
+    'claim to the source. Give a sentence only the number of a source that states it. Reuse ' +
+    'numbers. Add no Sources list unless the user asks for one; then end the answer with it, ' +
+    'one line per cited source in number order with its title and full URL.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -1922,6 +1962,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 26, sections: V26_SECTIONS },
   { version: 27, sections: V27_SECTIONS },
   { version: 28, sections: V28_SECTIONS },
+  { version: 29, sections: V29_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */
