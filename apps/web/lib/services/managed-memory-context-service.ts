@@ -368,6 +368,14 @@ export interface MemoryScope {
   projectId: string | null;
   /** False when the project is set to draw only on its own memories. */
   usesGlobalMemory: boolean;
+  /**
+   * The agent whose memory this turn may read, set only by `agentMemoryScope`
+   * and `conversationAgentMemory`. Absent means account memory only: a scope
+   * that never names an agent cannot see a row that carries one.
+   */
+  agentId?: string | null;
+  /** In an agent turn, whether account memory is read beside the agent's own. */
+  usesAccountMemory?: boolean;
 }
 
 export const GLOBAL_MEMORY_SCOPE: MemoryScope = { projectId: null, usesGlobalMemory: true };
@@ -465,6 +473,12 @@ export interface ConsolidatedMemoryWrite {
   sourceTurnId?: string | null;
   /** Set when an unattended run produced the fact. */
   agentId?: string | null;
+  /**
+   * The agent whose private memory the fact belongs to; null writes account
+   * memory. A different layer from the same text, so a fact is never merged
+   * with, nor does it replace, a row of the other layer.
+   */
+  memoryAgentId?: string | null;
   userRequested?: boolean;
 }
 
@@ -781,6 +795,7 @@ export async function writeConsolidatedMemory(
         where existing.user_id = $1
           and ${activeMemoryPredicate('existing.')}
           and existing.project_id is not distinct from $3::uuid
+          and existing.agent_id is not distinct from $15::uuid
           and ${workspaceMemoryPredicate(4, 'existing.')}
           and ${memoryContentKeySql('existing.content')} = incoming.content_key
         order by existing.pinned desc, existing.updated_at desc
@@ -805,6 +820,7 @@ export async function writeConsolidatedMemory(
           and existing.id <> incoming.id
           and ${activeMemoryPredicate('existing.')}
           and existing.project_id is not distinct from $3::uuid
+          and existing.agent_id is not distinct from $15::uuid
           and ${workspaceMemoryPredicate(4, 'existing.')}
           and ${memoryContentKeySql('existing.content')} like any(incoming.topic_patterns)
      ), keeper as materialized (
@@ -817,12 +833,12 @@ export async function writeConsolidatedMemory(
        insert into user_memories as stored
          (id, user_id, content, category, source, pinned, project_id, organization_id,
           expires_at, superseded_by, superseded_at,
-          source_conversation_id, source_turn_id, provenance)
+          source_conversation_id, source_turn_id, provenance, agent_id)
        select incoming.id, $1, incoming.content, $6, $7, $8::boolean, $3::uuid, $4::uuid,
               incoming.expires_at,
               (select keeper.id from keeper),
               case when exists (select 1 from keeper) then now() end,
-              $12::uuid, $13::text, $14::jsonb
+              $12::uuid, $13::text, $14::jsonb, $15::uuid
          from incoming
         where not exists (select 1 from duplicate)
        on conflict (user_id, id) do update
@@ -841,6 +857,7 @@ export async function writeConsolidatedMemory(
           and (stored.superseded_by is not null
                or (stored.expires_at is not null and stored.expires_at <= now()))
           and stored.project_id is not distinct from excluded.project_id
+          and stored.agent_id is not distinct from excluded.agent_id
           and stored.organization_id is not distinct from excluded.organization_id
        returning ${CONSOLIDATED_MEMORY_COLUMNS('stored', 'inserted')}
      ), superseded as (
@@ -871,6 +888,7 @@ export async function writeConsolidatedMemory(
       write.sourceConversationId ?? null,
       write.sourceTurnId ?? null,
       JSON.stringify(memoryWriteProvenance(write) ?? {}),
+      write.memoryAgentId ?? null,
     ],
   );
   return row ?? null;
@@ -934,7 +952,7 @@ async function mergeDuplicateMemoryBatch(
 ): Promise<number> {
   const [row] = await db.query<{ count: number }>(
     `with active as materialized (
-       select user_id, id, project_id, organization_id, expires_at, updated_at,
+       select user_id, id, project_id, organization_id, agent_id, expires_at, updated_at,
               ${memoryRankSql('')} as rank,
               ${memoryContentKeySql('content')} as content_key
          from user_memories
@@ -946,7 +964,7 @@ async function mergeDuplicateMemoryBatch(
               bool_or(expires_at is null) over grouped as keeps_forever,
               max(expires_at) over grouped as latest_expiry
          from active
-       window grouped as (partition by user_id, project_id, organization_id, content_key),
+       window grouped as (partition by user_id, project_id, organization_id, agent_id, content_key),
               ordered as (grouped order by rank desc, updated_at desc, id)
      ), duplicates as materialized (
        select user_id, id, content_key, keeper_id
@@ -992,7 +1010,7 @@ async function supersedeStaleMemoryBatch(
        select topic, pattern, position
          from unnest($2::text[], $3::text[]) with ordinality as entry(topic, pattern, position)
      ), active as materialized (
-       select user_id, id, project_id, organization_id, updated_at,
+       select user_id, id, project_id, organization_id, agent_id, updated_at,
               ${memoryRankSql('')} as rank,
               ${memoryContentKeySql('content')} as content_key
          from user_memories
@@ -1000,7 +1018,7 @@ async function supersedeStaleMemoryBatch(
      ), candidates as materialized (
        select distinct on (active.user_id, active.id)
               active.user_id, active.id, active.project_id, active.organization_id,
-              active.updated_at, active.rank, topics.topic
+              active.agent_id, active.updated_at, active.rank, topics.topic
          from active
          join topics on active.content_key like topics.pattern
         order by active.user_id, active.id, topics.position
@@ -1009,7 +1027,7 @@ async function supersedeStaleMemoryBatch(
               first_value(id) over ordered as keeper_id,
               row_number() over ordered as position
          from candidates
-       window ordered as (partition by user_id, project_id, organization_id, topic
+       window ordered as (partition by user_id, project_id, organization_id, agent_id, topic
                           order by rank desc, updated_at desc, id)
      ), stale as materialized (
        select user_id, id, keeper_id
@@ -1081,11 +1099,134 @@ export async function consolidateMemories(
  * memory confined to a project must never surface anywhere else, or the
  * confinement means nothing. Inside a project the project's own rows are always
  * visible, and global rows join them unless the project opted out.
+ *
+ * Agent memory is a second boundary on the same table. A scope that names no
+ * agent reads only rows with `agent_id is null`, so every caller that predates
+ * agents, and every future one that forgets them, stays on the account side. A
+ * scope that names an agent reads that agent's rows, plus the account rows
+ * under the project rule above when the person lets the agent use them.
  */
-export function memoryScopePredicate(scope: MemoryScope, projectParamIndex: number): string {
-  if (!scope.projectId) return 'and project_id is null';
-  if (!scope.usesGlobalMemory) return `and project_id = $${projectParamIndex}::uuid`;
-  return `and (project_id is null or project_id = $${projectParamIndex}::uuid)`;
+export function memoryScopePredicate(
+  scope: MemoryScope,
+  projectParamIndex: number,
+  agentParamIndex = 0,
+): string {
+  const account = `agent_id is null and ${projectScopeCondition(scope, projectParamIndex)}`;
+  if (!scope.agentId) return `and ${account}`;
+  if (!agentParamIndex) throw new Error('A scope that names an agent needs its parameter index');
+  const own = `agent_id = $${agentParamIndex}::uuid`;
+  return scope.usesAccountMemory === true ? `and (${own} or (${account}))` : `and ${own}`;
+}
+
+function projectScopeCondition(scope: MemoryScope, projectParamIndex: number): string {
+  if (!scope.projectId) return 'project_id is null';
+  if (!scope.usesGlobalMemory) return `project_id = $${projectParamIndex}::uuid`;
+  return `(project_id is null or project_id = $${projectParamIndex}::uuid)`;
+}
+
+/** What the person chose for one agent: its memory, and whether it may see account memory. */
+export interface AgentMemoryChoice {
+  memoryEnabled: boolean;
+  usesAccountMemory: boolean;
+}
+
+/**
+ * The scope an agent's turn reads under, or the fact that the person switched
+ * the agent's memory off. Off is its own variant, never a null scope: every
+ * loader defaults a missing scope to account memory, which is the opposite of
+ * what an off switch asks for.
+ */
+export type AgentMemoryScope =
+  { readonly enabled: true; readonly scope: MemoryScope } | { readonly enabled: false };
+
+export type ConversationAgentMemory = AgentMemoryScope & { readonly agentId: string };
+
+interface AgentChoiceRow {
+  memory_enabled: boolean | null;
+  uses_account_memory: boolean | null;
+}
+
+// A person who has not opened the agent's thread has no row, and the columns'
+// own defaults are the answer: memory on, account memory allowed.
+function agentMemoryChoice(row: AgentChoiceRow | undefined): AgentMemoryChoice {
+  return {
+    memoryEnabled: row?.memory_enabled !== false,
+    usesAccountMemory: row?.uses_account_memory !== false,
+  };
+}
+
+async function buildAgentMemoryScope(
+  db: ManagedMemoryContextDb,
+  params: { userId: string; agentId: string; projectId: string | null },
+  choice: AgentMemoryChoice,
+): Promise<AgentMemoryScope> {
+  if (!choice.memoryEnabled) return { enabled: false };
+  const project = await loadProjectMemoryScope(db, {
+    userId: params.userId,
+    projectId: params.projectId,
+  });
+  return {
+    enabled: true,
+    scope: { ...project, agentId: params.agentId, usesAccountMemory: choice.usesAccountMemory },
+  };
+}
+
+/**
+ * The memory scope for one agent and one person: the function a turn, a
+ * scheduled run or a tool uses to read or write that agent's memory.
+ * `enabled: false` means the person turned the agent's memory off, so nothing
+ * is read and nothing is written. The choice lives on the person's thread row
+ * (`user_agent_threads`), never on the agent, so a builder cannot decide it.
+ */
+export async function agentMemoryScope(
+  db: ManagedMemoryContextDb,
+  params: { userId: string; agentId: string; projectId?: string | null },
+): Promise<AgentMemoryScope> {
+  return buildAgentMemoryScope(
+    db,
+    { userId: params.userId, agentId: params.agentId, projectId: params.projectId ?? null },
+    await readAgentMemoryChoice(db, params),
+  );
+}
+
+/** The person's two switches for one agent, read from their thread row and never from the agent. */
+export async function readAgentMemoryChoice(
+  db: ManagedMemoryContextDb,
+  params: { userId: string; agentId: string },
+): Promise<AgentMemoryChoice> {
+  const [row] = await db.query<AgentChoiceRow>(
+    `select memory_enabled, uses_account_memory
+       from user_agent_threads
+      where agent_id = $1::uuid and user_id = $2
+      limit 1`,
+    [params.agentId, params.userId],
+  );
+  return agentMemoryChoice(row);
+}
+
+/**
+ * The agent a conversation belongs to and that person's memory choice for it,
+ * in one read, or null for a conversation no agent owns.
+ */
+export async function conversationAgentMemory(
+  db: ManagedMemoryContextDb,
+  params: { userId: string; conversationId: string; projectId?: string | null },
+): Promise<ConversationAgentMemory | null> {
+  const [row] = await db.query<AgentChoiceRow & { agent_id: string | null }>(
+    `select c.agent_id::text as agent_id, t.memory_enabled, t.uses_account_memory
+       from web_conversations c
+       left join user_agent_threads t on t.agent_id = c.agent_id and t.user_id = c.user_id
+      where c.id = $1::uuid and c.user_id = $2
+      limit 1`,
+    [params.conversationId, params.userId],
+  );
+  if (!row?.agent_id) return null;
+  const scope = await buildAgentMemoryScope(
+    db,
+    { userId: params.userId, agentId: row.agent_id, projectId: params.projectId ?? null },
+    agentMemoryChoice(row),
+  );
+  return { ...scope, agentId: row.agent_id };
 }
 
 function relevanceTerms(text: string): Set<string> {
@@ -1155,11 +1296,13 @@ export async function loadManagedMemoryContext(
       const sourceFilter = suppressed.length
         ? `and coalesce(source, 'web') <> all($${values.push(suppressed)}::text[])`
         : '';
+      const projectIndex = scope.projectId ? values.push(scope.projectId) : 0;
+      const workspaceFilter = workspaceMemoryPredicate(values.push(params.organizationId ?? null));
       const projectFilter = memoryScopePredicate(
         scope,
-        scope.projectId ? values.push(scope.projectId) : 0,
+        projectIndex,
+        scope.agentId ? values.push(scope.agentId) : 0,
       );
-      const workspaceFilter = workspaceMemoryPredicate(values.push(params.organizationId ?? null));
 
       const rows = await db.query<{
         id: string;
@@ -1192,11 +1335,15 @@ export async function loadManagedMemoryContext(
         'retrieval.result_count': selected.length,
         'retrieval.candidate_count': rows.length,
         'retrieval.ranked_by': params.query?.trim() ? 'relevance' : 'recency',
-        'retrieval.scope': scope.projectId
-          ? scope.usesGlobalMemory
-            ? 'project+global'
-            : 'project-only'
-          : 'global',
+        'retrieval.scope': scope.agentId
+          ? scope.usesAccountMemory === true
+            ? 'agent+account'
+            : 'agent-only'
+          : scope.projectId
+            ? scope.usesGlobalMemory
+              ? 'project+global'
+              : 'project-only'
+            : 'global',
       });
       return selected.map((row) => ({
         content: row.content,
@@ -1352,6 +1499,8 @@ export async function persistManagedAutoMemoryFacts(
     sourceConversationId?: string | null;
     sourceTurnId?: string | null;
     agentId?: string | null;
+    /** The agent whose private memory learns the facts; null is account memory. */
+    memoryAgentId?: string | null;
     temporaryChat?: boolean;
   },
 ): Promise<ManagedAutoMemoryResult> {
@@ -1390,9 +1539,14 @@ export async function persistManagedAutoMemoryFacts(
       excluded += 1;
       continue;
     }
-    const scopeSeed = params.organizationId
+    const projectSeed = params.organizationId
       ? `${params.organizationId}::${params.projectId ?? ''}`
       : (params.projectId ?? '');
+    // The id is the row's identity within (user, id): without the agent, the
+    // same fact learned in an agent and in a plain chat would collide on one.
+    const scopeSeed = params.memoryAgentId
+      ? `${projectSeed}::agent::${params.memoryAgentId}`
+      : projectSeed;
     batch.push({
       id: deterministicAutoMemoryId(params.userId, `${scopeSeed}::${consolidationKey}`),
       content,
@@ -1424,6 +1578,7 @@ export async function persistManagedAutoMemoryFacts(
           sourceConversationId: params.sourceConversationId ?? null,
           sourceTurnId: params.sourceTurnId ?? null,
           agentId: params.agentId ?? null,
+          memoryAgentId: params.memoryAgentId ?? null,
           temporaryChat: params.temporaryChat === true,
         },
         { policies },
