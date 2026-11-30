@@ -291,6 +291,7 @@ function agentProcessed(approvalPolicy: string | null) {
       agentId: '0190a000-0000-7000-8000-0000000000a1',
       config: { name: 'Inbox helper', approvalPolicy },
       files: [],
+      approvalPolicy,
     },
   };
 }

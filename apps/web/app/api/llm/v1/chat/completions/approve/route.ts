@@ -72,10 +72,9 @@ import {
   planScopedToolApprovals,
 } from '../lib/connector-tool-session-grants';
 import {
-  agentToolApprovalContext,
   hostedToolRunsUnasked,
   loadToolApprovalPolicy,
-  withAgentToolApprovalLevel,
+  turnToolApprovalPolicy,
 } from '../lib/tool-approval-policy';
 import {
   checkToolApprovalActions,
@@ -589,9 +588,10 @@ async function handleToolApproval(
   }
 
   // The person is answering in the run they started, so the turn is attended.
-  const toolApprovalPolicy = withAgentToolApprovalLevel(
+  const toolApprovalPolicy = turnToolApprovalPolicy(
     processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
-    agentToolApprovalContext(processed.agentTurn, 'attended'),
+    processed.agentTurn,
+    'attended',
   );
 
   // The checkpoint froze the client's pre-substitution tool list, so a native
