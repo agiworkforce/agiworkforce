@@ -8,6 +8,7 @@ import { CircleAlert, X } from '@agiworkforce/icons';
 import { Button, Spinner } from '@agiworkforce/ui';
 import type { VisualFrame } from '@agiworkforce/types';
 import {
+  LIVE_VOICE_STANDBY_COPY,
   readToolApprovalReview,
   type LiveVoicePendingApproval,
   type LiveVoiceToolDecision,
@@ -63,7 +64,7 @@ const LABEL = {
   rejoin: 'Continue that session',
   startFresh: 'Use my settings',
   resume: 'Resume',
-  standbyHint: 'Standing by. Speak to pick up where you left off.',
+  standbyHint: LIVE_VOICE_STANDBY_COPY.hint,
   pausedHint:
     'Paused. The call is closed and nothing is being used. Resume to pick up this conversation.',
 } as const;
