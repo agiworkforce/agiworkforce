@@ -1,8 +1,11 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 import { readableInk, type CellStyle } from '@agiworkforce/unified-chat/tabular';
+import { lightColors } from '@/src/ui/theme/tokens';
 
-const INK_ON_LIGHT = '#000000';
-const INK_ON_DARK = '#FFFFFF';
+// A cell's own fill decides which ink reads on it, so the ink does not follow the app theme: the
+// light theme's text and background tokens are the dark and light ends of the palette.
+const INK_ON_LIGHT = lightColors.textPrimary;
+const INK_ON_DARK = lightColors.background;
 const MIN_COLUMN_DP = 64;
 const MAX_COLUMN_DP = 320;
 

@@ -7,7 +7,7 @@ export const NATIVE_SERVER_TOOL_FEATURES: Readonly<
 > = {
   anthropic: { web_search: 'web_search_anthropic', web_fetch: null },
   openai: { web_search: 'web_search_openai', web_fetch: null },
-  // Grounding with Google Search, billed per search query from Gemini 3 on.
+  // Grounding with Google Search, billed per search query on the models that charge for it.
   google: { web_search: 'web_search_grounding', web_fetch: null },
 };
 

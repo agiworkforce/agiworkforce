@@ -94,7 +94,7 @@ export interface GeminiStreamChunk {
     groundingMetadata?: {
       groundingChunks?: GeminiGroundingChunk[];
       groundingSupports?: GeminiGroundingSupport[];
-      /** The Google Search queries the model ran; Gemini 3 and newer bill per query. */
+      /** The Google Search queries the model ran; the models that charge for search bill per query. */
       webSearchQueries?: string[];
     };
     urlContextMetadata?: GeminiUrlContextMetadata;
