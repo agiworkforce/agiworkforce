@@ -2,7 +2,8 @@ import { REGISTRY_ENDPOINT_HOST_RULES, type EndpointHostRule } from '@agiworkfor
 
 import { resolveProviderRequestCapabilities } from './provider-attribution';
 import {
-  splitSystemPromptCacheBoundary,
+  SYSTEM_PROMPT_CACHE_BOUNDARY,
+  splitSystemPromptCacheLayers,
   stripSystemPromptCacheBoundary,
 } from './system-prompt-cache-boundary';
 import { isTurnContextText } from './turn-context';
@@ -126,21 +127,28 @@ function resolveAnthropicEphemeralCacheControl(
 }
 
 /**
- * One breakpoint caches everything before it, so the system prompt takes one:
- * on the last block of its stable part. Text after the cache boundary holds for
- * this turn only and is split into a block of its own after the marker. A
- * block the caller already marked keeps its marker and the policy adds none.
+ * The system prompt takes one breakpoint on the last block of its stable part,
+ * which covers everything before it. Text after the cache boundary holds for
+ * this turn only and is split into a block of its own after the marker. Where
+ * the stable part marks the end of the text every user is sent, that part
+ * becomes a block of its own and takes `sharedControl`: Anthropic's cache is
+ * shared across the workspace, so every user's first turn reads the toolset
+ * and the shared system text, and only the user's own instructions are
+ * written for them. A block the caller already marked keeps its marker and
+ * the policy adds none. Returns whether the shared marker was placed.
  */
 function applyAnthropicCacheControlToSystem(
   system: unknown,
   cacheControl: AnthropicEphemeralCacheControl,
-): void {
+  sharedControl: AnthropicEphemeralCacheControl | undefined,
+): boolean {
   if (!Array.isArray(system)) {
-    return;
+    return false;
   }
 
   const normalizedBlocks: Array<unknown> = [];
   let stableEnd = -1;
+  let sharedEnd = -1;
   let callerMarked = false;
   let boundaryReached = false;
   for (const block of system) {
@@ -150,42 +158,55 @@ function applyAnthropicCacheControlToSystem(
     }
     const record = block as Record<string, unknown>;
     if (record['cache_control'] !== undefined) callerMarked = true;
-    if (record['type'] !== 'text' || typeof record['text'] !== 'string') {
+    if (boundaryReached || record['type'] !== 'text' || typeof record['text'] !== 'string') {
       normalizedBlocks.push(block);
       continue;
     }
-    const split = boundaryReached ? undefined : splitSystemPromptCacheBoundary(record['text']);
-    if (!split) {
+    const text = record['text'];
+    const layers = splitSystemPromptCacheLayers(text);
+    const hasBoundary = text.includes(SYSTEM_PROMPT_CACHE_BOUNDARY);
+    if (!hasBoundary && layers.shared === undefined) {
       normalizedBlocks.push(record);
-      if (!boundaryReached) stableEnd = normalizedBlocks.length - 1;
+      stableEnd = normalizedBlocks.length - 1;
       continue;
     }
 
-    boundaryReached = true;
+    boundaryReached = hasBoundary;
     const { cache_control: existingCacheControl, ...rest } = record as Record<string, unknown> & {
       cache_control?: unknown;
     };
-    if (split.stablePrefix) {
+    if (layers.shared) {
+      normalizedBlocks.push({ ...rest, text: layers.shared });
+      sharedEnd = normalizedBlocks.length - 1;
+      stableEnd = sharedEnd;
+    }
+    if (layers.personal) {
       normalizedBlocks.push({
         ...rest,
-        text: split.stablePrefix,
+        text: layers.personal,
         ...(existingCacheControl !== undefined ? { cache_control: existingCacheControl } : {}),
       });
       stableEnd = normalizedBlocks.length - 1;
     }
-    if (split.dynamicSuffix) {
-      normalizedBlocks.push({
-        ...rest,
-        text: split.dynamicSuffix,
-      });
+    if (layers.dynamicSuffix) {
+      normalizedBlocks.push({ ...rest, text: layers.dynamicSuffix });
     }
   }
 
-  const stableBlock = stableEnd >= 0 ? normalizedBlocks[stableEnd] : undefined;
-  if (!callerMarked && stableBlock && typeof stableBlock === 'object') {
-    (stableBlock as Record<string, unknown>)['cache_control'] = cacheControl;
-  }
   system.splice(0, system.length, ...normalizedBlocks);
+  if (callerMarked) return false;
+  const mark = (index: number, control: AnthropicEphemeralCacheControl) => {
+    const target = index >= 0 ? normalizedBlocks[index] : undefined;
+    if (target && typeof target === 'object') {
+      (target as Record<string, unknown>)['cache_control'] = control;
+    }
+  };
+  mark(stableEnd, cacheControl);
+  if (sharedControl && sharedEnd >= 0 && sharedEnd !== stableEnd) {
+    mark(sharedEnd, sharedControl);
+    return true;
+  }
+  return false;
 }
 
 function stripAnthropicSystemPromptBoundary(system: unknown): void {
@@ -353,11 +374,18 @@ export function applyAnthropicPayloadPolicyToParams(
   const plan = planAnthropicCacheBreakpoints(policy, {
     hasTools: payloadHasTools(payloadObj),
   });
-  if (plan.tools) {
+  // The shared marker sits at the end of the system text every user is sent,
+  // which covers the toolset too; without that point the toolset is the
+  // widest prefix every user shares.
+  const sharedPlaced = plan.system
+    ? applyAnthropicCacheControlToSystem(
+        payloadObj['system'],
+        plan.system,
+        plan.tools ?? plan.system,
+      )
+    : false;
+  if (plan.tools && !sharedPlaced) {
     applyAnthropicCacheControlToTools(payloadObj['tools'], plan.tools);
-  }
-  if (plan.system) {
-    applyAnthropicCacheControlToSystem(payloadObj['system'], plan.system);
   }
   if (plan.conversation) {
     applyAnthropicCacheControlToMessages(payloadObj['messages'], plan.conversation);
