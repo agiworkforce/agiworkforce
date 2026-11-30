@@ -90,11 +90,25 @@ export function withAgentToolApprovalLevel(
   return strictestToolApprovalPolicy(accountPolicy, agentPolicy);
 }
 
+/** The agent a turn runs as, as `loadAgentTurnConfig` resolved it for this person. */
+export interface AgentTurnApprovalLevel {
+  approvalPolicy: ToolApprovalPolicy | null;
+}
+
 export function agentToolApprovalContext(
-  agentTurn: { config: { approvalPolicy?: ToolApprovalPolicy | null } } | null | undefined,
+  agentTurn: AgentTurnApprovalLevel | null | undefined,
   attendance: ToolApprovalAttendance,
 ): AgentToolApprovalContext | null {
-  return agentTurn ? { agentPolicy: agentTurn.config.approvalPolicy, attendance } : null;
+  return agentTurn ? { agentPolicy: agentTurn.approvalPolicy, attendance } : null;
+}
+
+/** A policy a turn already loaded at the account level, capped by the turn's agent. */
+export function turnToolApprovalPolicy(
+  accountPolicy: ToolApprovalPolicy,
+  agentTurn: AgentTurnApprovalLevel | null | undefined,
+  attendance: ToolApprovalAttendance,
+): ToolApprovalPolicy {
+  return withAgentToolApprovalLevel(accountPolicy, agentToolApprovalContext(agentTurn, attendance));
 }
 
 // Read fresh per request and per resume, and resolved against the workspace

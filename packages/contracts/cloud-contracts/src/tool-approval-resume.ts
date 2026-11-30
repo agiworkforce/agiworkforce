@@ -17,9 +17,17 @@ export const TOOL_APPROVAL_DECISIONS = [
   'approved',
   'approved-for-session',
   'approved-always',
+  'approved-for-task',
   'rejected',
 ] as const;
 export type ToolApprovalDecisionValue = (typeof TOOL_APPROVAL_DECISIONS)[number];
+
+/**
+ * "Allow for this task": the call runs, and later calls of the same tool in the
+ * same run run without asking until the run ends. Offered only when the request
+ * says so (`task_scope`), never as one of the review's remembered scopes.
+ */
+export const TOOL_APPROVAL_TASK_DECISION: ToolApprovalDecisionValue = 'approved-for-task';
 
 export const TOOL_APPROVAL_SCOPES = ['once', 'session', 'always'] as const;
 export type ToolApprovalScope = (typeof TOOL_APPROVAL_SCOPES)[number];
@@ -165,6 +173,7 @@ export const ToolApprovalRequestContextWireSchema = z.object({
       form_action_origin: z.string().max(2_000).nullable(),
     })
     .optional(),
+  task_scope: z.literal(true).optional(),
 });
 export type ToolApprovalRequestContextWire = z.infer<typeof ToolApprovalRequestContextWireSchema>;
 
@@ -179,6 +188,8 @@ export interface ToolApprovalRequestContext {
     text: string | null;
     formActionOrigin: string | null;
   };
+  /** The request offers Allow for this task. */
+  taskScope?: true;
 }
 
 export interface ToolApprovalReview {

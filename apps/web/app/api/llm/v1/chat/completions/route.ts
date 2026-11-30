@@ -121,10 +121,9 @@ import {
 import { managedConversationGrantScope } from './lib/connector-tool-session-grants';
 import { admitConversationTurn } from './lib/conversation-turn-admission';
 import {
-  agentToolApprovalContext,
   hostedToolRunsUnasked,
   loadTurnToolPermissions,
-  withAgentToolApprovalLevel,
+  turnToolApprovalPolicy,
 } from './lib/tool-approval-policy';
 import { DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
@@ -590,9 +589,10 @@ async function dispatchChatCompletions(
       const startedRun = await beginCloudAgentRun(userId, processed, 'research', requestDb);
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
-      const researchToolApprovalPolicy = withAgentToolApprovalLevel(
+      const researchToolApprovalPolicy = turnToolApprovalPolicy(
         processed.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY,
-        agentToolApprovalContext(processed.agentTurn, 'attended'),
+        processed.agentTurn,
+        'attended',
       );
       const researchConnectors = scopeResearchConnectors(
         processed,
@@ -868,9 +868,10 @@ async function dispatchChatCompletions(
           };
     const { connectorPermissions } = turnToolPermissions;
     // The person is in the chat, so an agent with no level of its own runs at theirs.
-    const toolApprovalPolicy = withAgentToolApprovalLevel(
+    const toolApprovalPolicy = turnToolApprovalPolicy(
       processed.toolApprovalPolicy ?? turnToolPermissions.toolApprovalPolicy,
-      agentToolApprovalContext(processed.agentTurn, 'attended'),
+      processed.agentTurn,
+      'attended',
     );
     // Per-conversation connector opt-out: connectors the client switched off
     // for THIS turn only, layered on top of the user's standing allow/ask/deny

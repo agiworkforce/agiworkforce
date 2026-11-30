@@ -1,6 +1,6 @@
 # Cloud computer agent
 
-Status: Phase 0 spike done; server built on `fin/agents-wp9a`; Phase 2 safety plane built on `fin/agents-wp9c`, not merged; the flag stays off for users
+Status: Phase 0 spike done; server built on `fin/agents-wp9a`, view and take over on `fin/agents-wp9b`, the Phase 2 safety plane on `fin/agents-wp9c`; the continuation after Return is built and not yet seen working; the flag stays off for users
 Owner: Web platform (agent runtime) with security review
 Last updated: 2026-11-30
 
@@ -204,6 +204,44 @@ To try it locally: set `AGI_E2B_AGENT_HOME_TEMPLATE=agi-agent-home`; name the ac
 flag overrides for `computer.agent_home`; give it a Max or Ultra plan; set an agent's `environment`
 to `computer`; open that agent's thread.
 
+## Built on `fin/agents-wp9b` (AGI Agents WP9b)
+
+- **The view** (`apps/web/features/agent-computer/`): a noVNC client (`@novnc/novnc` 1.7.0, MPL-2.0,
+  unmodified and loaded in the browser only; the license is awaiting the owner's review), the
+  controller (take over, return, close, `wake` every 30 seconds while the person holds control, a
+  release that survives a closing page), the computer page at `/chat/computer/[agentId]` and the
+  content of the AgentPanel's Computer tab (`agentComputerTab`, absent unless the agent's
+  environment is `computer`). View passwords live in the connect call only: never in storage, the
+  address, a log or state, and every open, take and return asks the server for a new one.
+- **The continuation** (`apps/web/lib/agents/agent-continuation.ts`, the control route): taking over
+  records the continuation as owed before the lock moves; the return that follows claims it
+  atomically, so a return, a close and the sweep that race start one turn, and a return when nothing
+  was taken over starts none. The turn is an ordinary one: it starts through the same function the
+  paused-run resume route uses (`app/api/llm/v1/chat/completions/lib/agent-turn-start.ts`: gates,
+  request processing, tool discovery, approval level, reservation, durable start), reads the whole
+  thread as the page does (text, attachments, created files), and holds the plan's concurrent-turn
+  slot until it ends. The model also reads a fixed automatic notice that is not saved as a message
+  and not the person's words. The turn is started for the account the route or the sweep has already
+  authenticated, so no credential has to survive a closing page. It stays owed when no turn could be
+  started; the response names what happened (`none`, `started`, `resuming`, `not-started`) and the
+  page shows it. A return to whoever already holds control leaves the epoch alone.
+- **The control lease**: each `wake` the page sends renews a lease of three beats
+  (`AGENT_COMPUTER_CONTROL_LEASE_MS` in the contract, which also owns the beat). The reclaim cron,
+  which already sweeps agent homes and now runs every ten minutes, returns control whose lease
+  lapsed, pauses the computer and claims the owed continuation the same way a return does, and
+  retries a continuation whose turn did not start. A person who closes the tab or loses the network
+  therefore leaves the agent waiting at most one sweep plus the lease. The closing release sends the
+  session cookie and the CSRF token, not an old sign-in token.
+- **CSP**: `connect-src` allows the sandbox websocket origin (`wss://*.` plus the E2B domain the
+  server already reads) on the `/chat` shell only, because a policy is fixed at document load and
+  soft navigation keeps it.
+- **Not seen working**: the first version of this section's claim, that Return resumes the run,
+  rested on tests against a mock; the shared turn start, the continuation and the lease sweep have
+  run only against mocks and an in-memory store too. A
+  production build with noVNC's top-level await, the sandbox socket in a real browser, and the
+  closed-tab release (whose headers may be up to 30 seconds old against a short-lived token) are
+  unverified until the lead runs them.
+
 ## Built on `fin/agents-wp9c` (AGI Agents WP9c, the Phase 2 safety plane, not merged)
 
 Enforced, and described in `docs/security/security.md` section 1.1e:
@@ -236,18 +274,18 @@ cannot reach the metadata address or an RFC 1918 address, and a blocklisted addr
 the running app.
 
 Not enforced: text the agent types into a page and the addresses it opens still leave without an ask (the trifecta decision below). Each risky screen step wakes the home twice (gate and executor), and each wake re-applies the lockdown in about 3 s (measured on a locked home). Not built in WP9c: a model review of screen steps (the spec's cheap-model review of ask-class
-actions in unattended runs loosens the ask class, which is a founder decision); class binding
-on schedule and Slack approvals (they are refused at the re-check and asked again); the
+actions in unattended runs loosens the ask class, which is a founder decision); the
 workspace's site rules for addresses typed into Chrome's own address bar; non-English labels.
 
 ## Not built
 
-1. The computer page and noVNC client (WP9b). While the person holds control the page must keep
-   the home awake (`wake`), or it pauses after five idle minutes; Return does not resume the
-   waiting run by itself, so the page sends the continuation. From WP9c the page must also show
-   the take-over prompt (a `progress-update` whose id starts `computer-takeover:`), the private
-   credential form (GET then POST `/api/custom-agents/[id]/computer/credential`, showing the
-   field and origin GET returns), and the rules (`/api/custom-agents/[id]/computer/rules`).
+1. Seeing the continuation work in the running app (lead, at integration). Control stuck with the
+   person after a crash or a lost network is returned by the lease sweep, not at once: the agent
+   waits up to one sweep (ten minutes) plus the lease.
+   The computer page does not yet show what WP9c added: the take-over prompt (a `progress-update`
+   whose id starts `computer-takeover:`), the private credential form (GET then POST
+   `/api/custom-agents/[id]/computer/credential`, showing the field and origin GET returns), and
+   the rules (`/api/custom-agents/[id]/computer/rules`).
 2. Calls to `destroyAgentHome` when an agent is deleted, retired or leaves `computer` (the agent
    service), and from account erasure (which today only drops mappings; the reclaim sweep then
    kills the home within its next run).

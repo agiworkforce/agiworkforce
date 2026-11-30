@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9097,
+      "files": 9186,
       "roles": {
         "asset": 51,
         "config": 111,
         "doc": 51,
         "generated": 2,
-        "migration": 812,
+        "migration": 814,
         "other": 36,
-        "source": 3742,
+        "source": 3783,
         "style": 38,
-        "test": 4254
+        "test": 4300
       }
     },
     {
@@ -3114,11 +3114,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 8,
+      "files": 10,
       "roles": {
         "config": 3,
-        "source": 2,
-        "test": 3
+        "source": 3,
+        "test": 4
       }
     },
     {
@@ -4041,11 +4041,11 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 236,
+      "files": 238,
       "roles": {
         "config": 13,
-        "source": 129,
-        "test": 94
+        "source": 130,
+        "test": 95
       }
     },
     {
@@ -5086,13 +5086,13 @@
       "lanes": [
         "chat-artifacts"
       ],
-      "files": 593,
+      "files": 606,
       "roles": {
         "config": 3,
         "other": 1,
-        "source": 271,
+        "source": 275,
         "style": 3,
-        "test": 315
+        "test": 324
       }
     },
     {

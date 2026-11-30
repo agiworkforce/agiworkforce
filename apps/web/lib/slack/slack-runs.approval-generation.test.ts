@@ -114,12 +114,60 @@ describe('Slack approval generation', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it('still claims without a generation for the in-app decision', async () => {
+  it('differs when the waiting action changes at the same checkpoint', () => {
+    const first = slackApprovalGeneration(checkpoint());
+    expect(
+      slackApprovalGeneration(
+        checkpoint({
+          pendingToolCalls: [{ ...pendingCall('call_a'), args: { to: 'eve@example.com' } }],
+        }),
+      ),
+    ).not.toBe(first);
+    expect(
+      slackApprovalGeneration(
+        checkpoint({
+          pendingToolCalls: [{ ...pendingCall('call_a'), qualifiedName: 'delete_file' }],
+        }),
+      ),
+    ).not.toBe(first);
+  });
+
+  it('refuses an approval that does not name the actions it answers', async () => {
+    const { db, execute } = parkedDb(checkpoint());
+    await expect(
+      claimSlackRunApproval(db, {
+        userId: 'user_1',
+        runId: RUN_ID,
+        approval: approved(['call_a']),
+      }),
+    ).rejects.toMatchObject({ name: SlackRunApprovalError.name, reason: 'stale' });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('refuses an approval for a different action with the same call id', async () => {
+    const shown = checkpoint();
+    const { db, execute } = parkedDb(
+      checkpoint({
+        pendingToolCalls: [{ ...pendingCall('call_a'), args: { to: 'eve@example.com' } }],
+      }),
+    );
+    await expect(
+      claimSlackRunApproval(db, {
+        userId: 'user_1',
+        runId: RUN_ID,
+        generation: slackApprovalGeneration(shown),
+        approval: approved(['call_a']),
+      }),
+    ).rejects.toMatchObject({ name: SlackRunApprovalError.name, reason: 'stale' });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('claims a Deny without a generation, since a Deny authorises nothing', async () => {
     const { db } = parkedDb(checkpoint());
     const claimed = await claimSlackRunApproval(db, {
       userId: 'user_1',
       runId: RUN_ID,
-      approval: approved(['call_a']),
+      approval: { decision: 'rejected', toolCallIds: ['call_a'] },
     });
     expect(claimed.checkpoint.turnId).toBe('turn-1');
   });

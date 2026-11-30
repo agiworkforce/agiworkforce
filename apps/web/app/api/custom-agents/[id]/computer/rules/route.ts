@@ -22,7 +22,11 @@ const NO_THREAD = 'Open this agent once before setting rules for its computer.';
 async function handleGet(request: NextRequest, context: AgentRouteContext) {
   const opened = await openComputerAgent(request, context, 'read');
   if ('limited' in opened) return opened.limited;
-  const read = await readAgentComputerRules(opened.db, opened.owner.userId, opened.owner.agentId);
+  const read = await readAgentComputerRules(
+    opened.scope.db,
+    opened.owner.userId,
+    opened.owner.agentId,
+  );
   if (!read.ok) {
     if (read.reason === 'no_thread')
       return NextResponse.json({ rules: {} }, { headers: NO_STORE_HEADERS });
@@ -37,7 +41,7 @@ async function handlePut(request: NextRequest, context: AgentRouteContext) {
   if ('limited' in opened) return opened.limited;
   const { rules } = await readAgentBody(request, RulesBodySchema);
   const saved = await writeAgentComputerRules(
-    opened.db,
+    opened.scope.db,
     opened.owner.userId,
     opened.owner.agentId,
     rules,

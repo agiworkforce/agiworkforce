@@ -34,7 +34,9 @@ import {
 import { getModelMetadataById, isAutoModeModelId } from '@agiworkforce/types';
 
 import { stopActiveAgentRuns } from '@/lib/agents/agent-stop';
+import { destroyAgentHomesForAgent } from '@/lib/e2b/agent-home';
 import { createError } from '@/lib/errors';
+import { logger } from '@/lib/logger';
 
 const PG_UNIQUE_VIOLATION = '23505';
 const ACTIVITY_LIMIT = 50;
@@ -482,7 +484,31 @@ export async function setAgentStatus(
     }
     throw error;
   }
+  if (status === 'retired') await destroyComputerOf(current);
   return requireReadableAgent(db, agentId);
+}
+
+/**
+ * A `computer` agent's cloud computers (one per person using it) go with it.
+ * This runs after the agent's own change has committed and never fails it: a
+ * home that survives is forgotten by destroyAgentHomesForAgent where it can be,
+ * and the reclaim sweep kills what is left.
+ */
+async function destroyComputerOf(agent: Pick<AgentRow, 'id' | 'environment'>): Promise<void> {
+  if (agent.environment !== 'computer') return;
+  try {
+    if (!(await destroyAgentHomesForAgent(agent.id))) {
+      logger.warn(
+        { agentId: agent.id },
+        '[agents] a cloud computer was not destroyed; reclaim follows',
+      );
+    }
+  } catch (error) {
+    logger.error(
+      { error, agentId: agent.id },
+      '[agents] cloud computers not destroyed; reclaim follows',
+    );
+  }
 }
 
 /**
@@ -501,7 +527,7 @@ export async function deleteAgent(
   agentId: string,
   serviceDb: DatabaseAdapter,
 ): Promise<void> {
-  await requireOwnedAgent(db, userId, agentId);
+  const owned = await requireOwnedAgent(db, userId, agentId);
   await stopActiveAgentRuns(serviceDb, agentId);
   await db.transaction(async (tx) => {
     await requireOwnedAgent(tx, userId, agentId);
@@ -510,6 +536,7 @@ export async function deleteAgent(
       userId,
     ]);
   });
+  await destroyComputerOf(owned);
 }
 
 export async function publishAgent(

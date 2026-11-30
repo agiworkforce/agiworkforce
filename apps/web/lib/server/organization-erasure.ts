@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { lockdownTenantForErasure } from '@/lib/feature-flags/tenant-lockdown';
+import { destroyAgentHomesForAgent } from '@/lib/e2b/agent-home';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { logger } from '@/lib/logger';
 import { cancelLiveStripeSubscriptionsNow } from '@/lib/server/payments/stripe-provider';
@@ -383,6 +384,30 @@ async function eraseSharedConnectorResponseCache(
   return purgeMcpResponseCachePartitions(contexts);
 }
 
+/**
+ * Every person's cloud computer of each `computer` agent in the workspace goes
+ * before the agents do, while their ids can still be read. A failure here does
+ * not hold the erasure open: destroying forgets each home's mapping even when
+ * the kill fails, so the reclaim sweep kills what is left on its next run.
+ */
+async function destroyCloudComputersOfWorkspace(
+  db: ReturnType<typeof getNeonDb>,
+  organizationId: string,
+): Promise<void> {
+  try {
+    const agents = await db.query<{ id: string }>(
+      `select id from public.user_agents where organization_id = $1 and environment = 'computer'`,
+      [organizationId],
+    );
+    for (const agent of agents) await destroyAgentHomesForAgent(agent.id);
+  } catch (error) {
+    logger.error(
+      { error, organizationId },
+      '[erasure] workspace cloud computers not destroyed; reclaim follows',
+    );
+  }
+}
+
 export async function eraseOrganizationData(
   organizationId: string,
   options: EraseOrganizationDataOptions = {},
@@ -415,6 +440,7 @@ export async function eraseOrganizationData(
   const chatFiles = await eraseChatFiles(db, { organizationId });
   const media = await eraseOrganizationMedia(organizationId);
   await eraseSharedConnectorResponseCache(db, organizationId);
+  await destroyCloudComputersOfWorkspace(db, organizationId);
   const tables: OrganizationErasureReport['tables'] = {};
   const anonymized: OrganizationErasureReport['anonymized'] = {};
 

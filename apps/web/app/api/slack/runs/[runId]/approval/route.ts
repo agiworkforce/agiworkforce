@@ -4,7 +4,7 @@ import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 
 import {
-  ManagedCloudScheduleRunApprovalSchema,
+  ManagedCloudSlackRunApprovalSchema,
   ManagedCloudSlackRunDecisionSchema,
 } from '@agiworkforce/cloud-contracts';
 
@@ -38,7 +38,7 @@ async function handleDecision(request: NextRequest, context: RouteContext) {
   if (!z.string().uuid().safeParse(runId).success) {
     throw createError.validation('Name the Slack request to decide');
   }
-  const parsed = ManagedCloudScheduleRunApprovalSchema.safeParse(
+  const parsed = ManagedCloudSlackRunApprovalSchema.safeParse(
     await request.json().catch(() => null),
   );
   if (!parsed.success) {
@@ -52,7 +52,8 @@ async function handleDecision(request: NextRequest, context: RouteContext) {
       scopedDb: db,
       userId,
       runId,
-      approval: parsed.data,
+      approval: { decision: parsed.data.decision, toolCallIds: parsed.data.toolCallIds },
+      ...(parsed.data.generation ? { generation: parsed.data.generation } : {}),
     });
   } catch (error) {
     if (error instanceof SlackRunApprovalError) {

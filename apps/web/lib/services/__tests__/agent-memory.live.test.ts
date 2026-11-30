@@ -1,8 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
-import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import pg from 'pg';
-import { describe, expect, it, vi } from 'vitest';
+import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 type LoggerModule = typeof import('@/lib/logger');
 
@@ -45,21 +44,28 @@ const { loadPastChatExcerpts } = await import('../past-chat-context-service');
 // One client per case, inside a transaction that is always rolled back. The
 // code under test only needs query and execute, so this stands in for the
 // adapter without the TLS rule that rejects a local unix socket.
+class RolledBack extends Error {}
+
+// One pooled connection through the data layer; each case runs in a transaction
+// that is always rolled back, so nothing it writes survives the case.
+const liveDb: DatabaseAdapter | null = live
+  ? createDatabaseClient({ provider: 'postgres', connectionString: liveDatabaseUrl, poolSize: 1 })
+  : null;
+
+afterAll(async () => {
+  await liveDb?.dispose();
+});
+
 async function inTransaction(run: (tx: DatabaseAdapter) => Promise<void>): Promise<void> {
-  const client = new pg.Client({ connectionString: liveDatabaseUrl });
-  await client.connect();
-  try {
-    await client.query('begin');
-    const tx = {
-      query: async (sql: string, params?: unknown[]) => (await client.query(sql, params)).rows,
-      execute: async (sql: string, params?: unknown[]) =>
-        (await client.query(sql, params)).rowCount ?? 0,
-    } as unknown as DatabaseAdapter;
-    await run(tx);
-  } finally {
-    await client.query('rollback').catch(() => undefined);
-    await client.end();
-  }
+  if (!liveDb) throw new Error('The live database is not configured.');
+  await liveDb
+    .transaction(async (tx) => {
+      await run(tx);
+      throw new RolledBack();
+    })
+    .catch((error: unknown) => {
+      if (!(error instanceof RolledBack)) throw error;
+    });
 }
 
 interface World {

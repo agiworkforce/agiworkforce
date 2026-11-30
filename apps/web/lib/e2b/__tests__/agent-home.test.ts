@@ -26,6 +26,7 @@ vi.mock('../compute-metering', () => ({
 }));
 
 const sessions = new Map<string, Record<string, unknown>>();
+const forgottenAgents: string[] = [];
 vi.mock('../session-store', () => ({
   AGENT_HOME_METADATA_KEY: 'agentHome',
   managedCloudAgentHomeScope: (userId: string, agentId: string) => ({
@@ -40,6 +41,10 @@ vi.mock('../session-store', () => ({
   },
   deleteE2BSession: async (scope: { resource: { id: string } }) => {
     sessions.delete(scope.resource.id);
+  },
+  deleteAgentHomeMappingsForAgent: async (agentId: string) => {
+    forgottenAgents.push(agentId);
+    return { deleted: 1, failed: 0, reachable: true };
   },
   withUserSandboxLock: async (_scope: unknown, critical: () => Promise<unknown>) => ({
     locked: true,
@@ -63,6 +68,8 @@ import {
   AGENT_HOME_IDLE_MS,
   agentHomeStatus,
   destroyAgentHome,
+  destroyAgentHomesForAgent,
+  destroyAgentHomesForUser,
   wakeAgentHome,
 } from '../agent-home';
 import { getPlanMaxSandboxes } from '@agiworkforce/types';
@@ -221,5 +228,85 @@ describe('waking the agent home', () => {
       expect.objectContaining({ endedAtMs: 10_000, reason: 'kill' }),
     );
     expect(sessions.has('agent-1')).toBe(false);
+  });
+
+  it('forgets a home whose kill failed, so the reclaim sweep kills it as an orphan', async () => {
+    sessions.set('agent-1', { sandboxId: 'sbx-old', contexts: {} });
+    desktop.getInfo.mockResolvedValue({ sandboxId: 'sbx-old', state: 'paused' });
+    desktop.kill.mockRejectedValue(new Error('E2B unreachable'));
+    expect(await destroyAgentHome(OWNER)).toBe(false);
+    expect(sessions.has('agent-1')).toBe(false);
+  });
+
+  it("destroys every person's home of one agent, mapped or not", async () => {
+    sessions.set('agent-1', { sandboxId: 'sbx-owner', contexts: {} });
+    desktop.getInfo.mockResolvedValue({ sandboxId: 'sbx-owner', state: 'paused' });
+    desktop.list.mockImplementation((opts: { query: { metadata?: Record<string, string> } }) => {
+      expect(opts.query.metadata).toEqual({ agentHome: 'agent-1' });
+      let served = false;
+      return {
+        get hasNext() {
+          return !served;
+        },
+        nextItems: async () => {
+          served = true;
+          return [
+            {
+              sandboxId: 'sbx-owner',
+              state: 'paused',
+              metadata: { userId: 'user-1', agentHome: 'agent-1' },
+            },
+            {
+              sandboxId: 'sbx-member',
+              state: 'running',
+              metadata: { userId: 'user-2', agentHome: 'agent-1' },
+            },
+          ];
+        },
+      };
+    });
+    expect(await destroyAgentHomesForAgent('agent-1')).toBe(true);
+    expect(desktop.kill).toHaveBeenCalledWith('sbx-owner');
+    expect(desktop.kill).toHaveBeenCalledWith('sbx-member');
+    expect(sessions.has('agent-1')).toBe(false);
+  });
+
+  it('destroys every home a person has, for account erasure', async () => {
+    desktop.list.mockImplementation((opts: { query: { metadata?: Record<string, string> } }) => {
+      expect(opts.query.metadata).toEqual({ userId: 'user-1' });
+      let served = false;
+      return {
+        get hasNext() {
+          return !served;
+        },
+        nextItems: async () => {
+          served = true;
+          return [
+            {
+              sandboxId: 'sbx-home',
+              state: 'paused',
+              metadata: { userId: 'user-1', agentHome: 'agent-1' },
+            },
+            {
+              sandboxId: 'sbx-chat',
+              state: 'paused',
+              metadata: { userId: 'user-1', conversationId: 'c' },
+            },
+          ];
+        },
+      };
+    });
+    expect(await destroyAgentHomesForUser('user-1')).toBe(true);
+    expect(desktop.kill).toHaveBeenCalledWith('sbx-home');
+    expect(desktop.kill).not.toHaveBeenCalledWith('sbx-chat');
+  });
+
+  it("forgets every person's mapping of the agent even when the homes cannot be listed", async () => {
+    forgottenAgents.length = 0;
+    desktop.list.mockImplementation(() => {
+      throw new Error('E2B unreachable');
+    });
+    expect(await destroyAgentHomesForAgent('agent-1')).toBe(false);
+    expect(forgottenAgents).toEqual(['agent-1']);
   });
 });

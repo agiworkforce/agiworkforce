@@ -275,7 +275,11 @@ import {
   type ToolApprovalRiskTier,
 } from '@agiworkforce/cloud-contracts';
 import { APPROVAL_CHECKPOINT_TTL_HOURS } from '@/lib/services/cloud-agent-run-service';
-import { toolApprovalActionHash, toolApprovalRequestReason } from './tool-approval-action';
+import {
+  runTaskGrantEligible,
+  toolApprovalActionHash,
+  toolApprovalRequestReason,
+} from './tool-approval-action';
 import {
   readConnectorInputPrompts,
   TOOL_DRAFT_PROGRESS_PREFIX,
@@ -9229,6 +9233,11 @@ export async function* runToolLoop(
                   : {}),
                 ...(approvalExpiresAt ? { expires_at: approvalExpiresAt } : {}),
                 ...(approvalAgent ? { agent: approvalAgent } : {}),
+                ...(approvalExpiresAt &&
+                gate.reason === 'manual_approval_mode' &&
+                runTaskGrantEligible(tc.qualifiedName, review.risk_tier, toolApprovalPolicy)
+                  ? { task_scope: true as const }
+                  : {}),
               }),
             ),
           );

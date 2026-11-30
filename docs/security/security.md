@@ -316,11 +316,14 @@ it, so a shared agent never makes a member's turn more permissive than that
 member's own account. An unset agent level is the account level in an attended
 turn; in an unattended turn it is `auto_approve_read_only` (spec Q4), and only an
 explicit `autonomous` agent level lets unattended work act on changes, still
-capped by the account. The level is applied in the completions route's tool loop and research loop,
-`/approve`, `/resume-input`, and the device and caller-result resumes, all
-attended. The paths that still run at the account level, and the agent row's
-level, which the agent config ignores for now, are listed under
-WEB-AGENT-APPROVAL-LEVEL-WIRING-01 in `audit/registers/known-flaws.md`.
+capped by the account. The agent's level is the one `loadAgentTurnConfig` reads
+from the agent row, or from the published version for a member. The level is
+applied in request processing, where it decides whether provider-native web
+search, page fetch and code execution may run unasked, in the completions
+route's tool loop and research loop, `/approve`, `/resume-input`,
+`/runs/[runId]/resume`, and the device and caller-result resumes, all attended.
+Scheduled runs still run at the account level, as
+WEB-AGENT-APPROVAL-LEVEL-WIRING-01 in `audit/registers/known-flaws.md` records.
 
 **Exact action.** Each `x_tool_approval_request` from `tool-loop.ts` carries an
 `action_hash`: SHA-256 over the pause point (event session, turn and completed
@@ -334,12 +337,16 @@ approving decision without a hash is refused with 400
 Other runs still accept a decision without a hash, because the mobile, Chrome,
 VS Code, CLI and native desktop clients do not send one yet; the web app sends it
 with every decision and keeps it in the persisted approval projection.
+A Slack approval carries a generation built from the action hash of every
+waiting call (`slackApprovalGeneration` in `slack-runs.ts`), on the Slack button
+and in Settings, and an approval without a matching one is refused.
 
 **Owner only.** `claimCloudAgentApprovalCheckpoint` matches the run, its latest
 pending checkpoint and the signed-in user, so a decision from another account
 finds nothing (404) and an answered checkpoint cannot be claimed again (409).
-The signed-in user is whoever the auth gate resolves: a session, or an API key
-of that account with `inference:write`.
+It and the input, device, caller and Resume-after-Pause claims all refuse a run
+whose cancellation was requested, such as one whose agent was deleted. The signed-in user is whoever the auth gate resolves: a session, or
+an API key of that account with `inference:write`.
 
 **Text never approves.** A decision reaches the tool loop only from an approval
 route: `/approve`, the schedule approval route, or a Slack approval button
@@ -347,17 +354,29 @@ route: `/approve`, the schedule approval route, or a Slack approval button
 page is model input, and the gate never reads it as a decision
 (`tool-loop.exact-action-approval.test.ts`).
 
-**The card.** `ToolApprovalCard` shows the agent, why the call asks (from the
-gate reason and risk tier), every recipient or destination field (`to`, `cc`,
-`bcc`, attendees, channel, URL and the like) one per row in full, the full
-subject and body of a send, any amount with its currency, every other parameter
-untruncated, and when the request expires (24 hours after it was made,
-`APPROVAL_CHECKPOINT_TTL_HOURS`). An expired request offers no decision. The
-approvals inbox and the mobile card still shorten long values.
+**Allow for this task.** An attended approval request offers it when the
+agent-capped level asked for the call (`runTaskGrantEligible` in
+`tool-approval-action.ts`): never at `ask_every_time`, never for a critical tool,
+a step on the person's own computer or a browser command, and never in an
+unattended run. `/approve` rechecks that, refuses it for a tool with a saved
+choice, and saves the tool on the run (`cloud_agent_runs.task_tool_grants`,
+`cloud-agent-run-task-grants.ts`). Later calls of that tool in the same run then
+pass at the saved-allow rank, so a critical tool still asks every call and an
+injection escalation still asks. The grant is read only while the run has not
+ended and no cancellation was requested, so it ends with the run.
 
-**Still open.** The "Allow for this task" and "Allow for this agent" scopes, the
-wider class of actions spec section 5.5 adds to the critical tier, and hash
-binding on the schedule and Slack approval paths are listed under the same row.
+**The card.** `ToolApprovalCard` and the approvals inbox both render
+`ToolApprovalActionDetails`: every recipient or destination field (`to`, `cc`,
+`bcc`, attendees, channel, URL and the like) one per row in full, the full
+subject and body of a send, any amount with its currency, and every other
+parameter untruncated, with the agent and why the call asks (from the gate
+reason and risk tier). The card also shows when the request expires (24 hours
+after it was made, `APPROVAL_CHECKPOINT_TTL_HOURS`), and an expired request
+offers no decision. The mobile card still shortens long values.
+
+**Still open.** The "Allow for this agent" scope (spec Phase 2), the wider class
+of actions spec section 5.5 adds to the critical tier, and hash binding on the
+schedule approval path are listed under the same row.
 
 #### 1.1e Cloud computer safety plane
 
