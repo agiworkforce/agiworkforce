@@ -435,6 +435,7 @@ describe('runCloudAgentTurn transport selection', () => {
     // never stops a step that is already running.
     expect(workflowMocks.supersede).toHaveBeenCalledWith(expect.anything(), {
       userId: expect.any(String),
+      organizationId: null,
       runId: RUN_ID,
       workflowRunId: 'wrun_stalled',
     });

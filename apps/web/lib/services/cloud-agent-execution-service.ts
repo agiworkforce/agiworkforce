@@ -195,7 +195,7 @@ export async function attachCloudAgentWorkflow(
  */
 export async function supersedeCloudAgentWorkflow(
   db: DatabaseAdapter,
-  input: { userId: string; runId: string; workflowRunId: string },
+  input: { userId: string; organizationId: string | null; runId: string; workflowRunId: string },
 ): Promise<void> {
   const workflowRunId = z.string().min(1).max(255).parse(input.workflowRunId);
   const rows = await db.query<{ id: string }>(
@@ -203,9 +203,9 @@ export async function supersedeCloudAgentWorkflow(
         set superseded_workflow_run_id = $3,
             workflow_run_id = case when workflow_run_id = $3 then null else workflow_run_id end,
             updated_at = now()
-      where id = $1 and user_id = $2
+      where id = $1 and user_id = $2 and organization_id is not distinct from $4::uuid
       returning id`,
-    [input.runId, input.userId, workflowRunId],
+    [input.runId, input.userId, workflowRunId, input.organizationId],
   );
   if (!rows[0]) throw new CloudAgentExecutionConflictError('Cloud agent run is not owned');
 }

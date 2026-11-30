@@ -201,6 +201,7 @@ export async function handOverStalledCloudAgentWorkflow(
   db: DatabaseAdapter,
   input: {
     userId: string;
+    organizationId: string | null;
     runId: string;
     workflow: { workflowRunId: string; cancel: () => Promise<void> };
   },
@@ -208,6 +209,7 @@ export async function handOverStalledCloudAgentWorkflow(
   try {
     await supersedeCloudAgentWorkflow(db, {
       userId: input.userId,
+      organizationId: input.organizationId,
       runId: input.runId,
       workflowRunId: input.workflow.workflowRunId,
     });
@@ -387,6 +389,7 @@ export async function runCloudAgentTurn(
   }
   const stopped = await handOverStalledCloudAgentWorkflow(input.db, {
     userId: input.userId,
+    organizationId: input.processed.organizationId ?? null,
     runId: input.runId,
     workflow,
   });
