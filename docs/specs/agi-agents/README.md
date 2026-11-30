@@ -478,11 +478,16 @@ The thread is keyed by agent and person because a shared agent has many people; 
 same key. Rejected: a single `thread_conversation_id` on `user_agents`, which breaks for shared
 agents.
 
-Deleting an agent tombstones its memories in the same transaction (content cleared, as
-`DELETED_MEMORY_ASSIGNMENTS` does) before the row goes; `user_memories.agent_id` is
-`on delete set null`, so a tombstone keeps syncing and nothing reaches account memory. Rejected:
-`on delete cascade` (drops the tombstones other devices need) and a plain `set null` without the
-tombstone (leaks agent memory into account memory).
+A `BEFORE DELETE` trigger on `user_agents` (migration 0454, a `security definer` function with a
+fixed search path) tombstones every person's memory for the agent before the row goes, with the
+same assignments as `DELETED_MEMORY_ASSIGNMENTS` (a test fails if they differ). It is a trigger
+because the owner's row-level security cannot see a member's memory rows, and because other
+deletes (a workspace going, account erasure) reach `user_agents` without passing through the
+service. `user_memories.agent_id` is `on delete set null`, so a tombstone keeps syncing and
+nothing reaches account memory. `deleteAgent` just deletes the row. Rejected: `on delete cascade`
+(drops the tombstones other devices need), a plain `set null` without the tombstone (leaks agent
+memory into account memory), and a service-side tombstone (misses members' rows and every other
+delete path).
 
 ### 5.4 Agent memory and sharing scopes
 

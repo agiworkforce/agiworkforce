@@ -21,9 +21,11 @@
 --          three choices that belong to that person and never to the agent's
 --          builder (notify_level, memory_enabled, uses_account_memory), under
 --          row-level security for its user. cloud_agent_runs, user_memories and
---          notifications gain agent_id, set null when the agent is deleted;
---          the service tombstones an agent's memories in the same transaction
---          first, so a deleted agent never leaves memory readable as account
+--          notifications gain agent_id, set null when the agent is deleted.
+--          A BEFORE DELETE trigger on user_agents tombstones every person's
+--          memory for the agent first, as the definer and so past row-level
+--          security, so no way of deleting an agent (the owner, a workspace
+--          going, account erasure) leaves its memory readable as account
 --          memory. notifications_target_check keeps every kind it accepted and
 --          adds agent.
 --
@@ -150,8 +152,37 @@ create index if not exists idx_user_memories_agent
   on public.user_memories (agent_id, user_id, updated_at desc)
   where agent_id is not null;
 
+-- Deleting an agent sets user_memories.agent_id null on every row that names it,
+-- which would turn each person's agent memory into account memory. This trigger
+-- tombstones those rows first, for every person: a member's rows are invisible
+-- to the owner's row-level security, so it runs as the definer. The assignments
+-- are exactly DELETED_MEMORY_ASSIGNMENTS in managed-memory-context-service.ts
+-- (a test fails if they differ), so the tombstone keeps syncing to other devices.
+create or replace function public.tombstone_deleted_agent_memories()
+returns trigger
+language plpgsql
+volatile
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  update public.user_memories
+     set is_deleted = true, content = '', category = null, import_key = null, updated_at = now()
+   where agent_id = old.id
+     and is_deleted = false;
+  return old;
+end;
+$$;
+
+revoke all on function public.tombstone_deleted_agent_memories() from public;
+
+drop trigger if exists user_agents_tombstone_memories on public.user_agents;
+create trigger user_agents_tombstone_memories
+  before delete on public.user_agents
+  for each row execute function public.tombstone_deleted_agent_memories();
+
 comment on column public.user_memories.agent_id is
-  'Null is account memory. Non-null confines the memory to that agent and its person; the agent''s deletion tombstones these rows before the row goes.';
+  'Null is account memory. Non-null confines the memory to that agent and its person; deleting the agent tombstones these rows first (trigger user_agents_tombstone_memories), so none becomes account memory.';
 
 alter table public.notifications
   add column if not exists agent_id uuid references public.user_agents(id) on delete set null;
