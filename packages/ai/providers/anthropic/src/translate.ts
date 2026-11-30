@@ -217,7 +217,12 @@ function translateMessage(msg: ProviderMessage): AnthropicMessageParam | null {
     return null;
   }
   if (typeof msg.content === 'string') {
-    return { role: msg.role, content: msg.content };
+    // A person's message may carry a cache breakpoint on one request and not
+    // on the next, and a breakpoint needs the block form; always sending that
+    // form keeps the message the same bytes either way.
+    return msg.role === 'user'
+      ? { role: msg.role, content: [{ type: 'text', text: msg.content }] }
+      : { role: msg.role, content: msg.content };
   }
   return {
     role: msg.role,
