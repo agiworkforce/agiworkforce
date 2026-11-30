@@ -157,7 +157,7 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
 export const PERSONAL_ASSISTANT_ENTRY: AgentCatalogEntry = {
   id: PERSONAL_ASSISTANT_TEMPLATE_ID,
   kind: 'assistant',
-  name: 'Personal assistant',
+  name: 'Assistant',
   description: 'One assistant for your day-to-day work that remembers what matters to you.',
   icon: 'sparkles',
   accentColor: 'sky',
