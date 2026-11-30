@@ -2665,7 +2665,7 @@
       "id": "approval-claim-refuses-a-stopping-run",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
-      "sentence": "It also refuses a run whose cancellation was requested, such as one whose agent was deleted.",
+      "sentence": "It and the input, device, caller and Resume-after-Pause claims all refuse a run whose cancellation was requested, such as one whose agent was deleted.",
       "implementation": [
         "apps/web/lib/services/cloud-agent-run-service.ts#claimCloudAgentApprovalCheckpoint"
       ],
@@ -2674,6 +2674,26 @@
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
           "name": "refuses to approve a run whose cancellation was requested"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses an input answer"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses a device step result"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses a Resume after Pause"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses caller tool results"
         }
       ]
     },
