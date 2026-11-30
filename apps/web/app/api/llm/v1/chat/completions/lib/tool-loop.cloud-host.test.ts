@@ -167,4 +167,81 @@ describe('runToolLoop on a cloud computer turn', () => {
 
     expect(mockExecuteCloudHostStep).not.toHaveBeenCalled();
   });
+
+  it('runs an approved command on the cloud computer when the turn resumes', async () => {
+    mockExecuteCloudHostStep.mockResolvedValue({ content: 'agent', isError: false });
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([chunk({ content: 'It runs as agent.' }, 'stop')]),
+    );
+    const processed = makeProcessed(true);
+    processed.llmRequest.messages.push({
+      role: 'assistant',
+      content: '',
+      tool_calls: [
+        {
+          id: 'call_cmd',
+          type: 'function',
+          function: {
+            name: 'device_run_command',
+            arguments: JSON.stringify({ rootId: 'home', command: 'id -un' }),
+          },
+        },
+      ],
+    } as never);
+
+    await drain(
+      runToolLoop(processed, {
+        userId: 'user-1',
+        eventSessionId: 'session-1',
+        eventTurnId: 'turn-1',
+        resume: { approvals: [{ toolCallId: 'call_cmd', decision: 'approved' }] },
+      }),
+    );
+
+    expect(mockExecuteCloudHostStep).toHaveBeenCalledWith(
+      HOST,
+      expect.objectContaining({ qualifiedName: 'device_run_command' }),
+    );
+  });
+
+  it('carries out a batch of cloud computer steps in the order the model gave them', async () => {
+    const order: string[] = [];
+    mockExecuteCloudHostStep.mockImplementation(
+      async (_host: unknown, call: { qualifiedName: string }) => {
+        order.push(call.qualifiedName);
+        await new Promise((resolve) =>
+          setTimeout(resolve, call.qualifiedName === 'device_click' ? 20 : 0),
+        );
+        return { content: 'ok', isError: false };
+      },
+    );
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([
+        chunk({
+          tool_calls: [
+            {
+              index: 0,
+              id: 'call_a',
+              function: { name: 'device_click', arguments: '{"x":1,"y":2}' },
+            },
+            { index: 1, id: 'call_b', function: { name: 'device_screenshot', arguments: '{}' } },
+          ],
+        }),
+        chunk({}, 'tool_calls'),
+      ]),
+    );
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([chunk({ content: 'Done.' }, 'stop')]),
+    );
+
+    await drain(
+      runToolLoop(makeProcessed(true), {
+        userId: 'user-1',
+        eventSessionId: 'session-1',
+        eventTurnId: 'turn-1',
+      }),
+    );
+
+    expect(order).toEqual(['device_click', 'device_screenshot']);
+  });
 });
