@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { Buffer } from 'node:buffer';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -24,8 +23,11 @@ import type { CloudWorkMode } from '@agiworkforce/types';
 import {
   findActiveCloudAgentRunForConversation,
   listCloudAgentRuns,
-  type CloudAgentRunCursor,
 } from '@/lib/services/cloud-agent-run-service';
+import {
+  decodeCloudAgentRunCursor,
+  encodeCloudAgentRunCursor,
+} from '@/lib/services/cloud-agent-run-cursor';
 import { searchCloudAgentRuns } from '@/lib/services/cloud-agent-run-search';
 
 export const runtime = 'nodejs';
@@ -40,29 +42,7 @@ const DEFAULT_ACTIVE_STATES = [
 ] as const;
 const ConversationIdSchema = z.string().uuid();
 const ProjectIdSchema = z.string().uuid();
-const CursorSchema = z.object({
-  updatedAt: z.string().datetime(),
-  id: z.string().uuid(),
-});
-
-function decodeCursor(raw: string | null): CloudAgentRunCursor | undefined {
-  if (!raw) return undefined;
-  if (raw.length > 512 || !/^[A-Za-z0-9_-]+$/.test(raw)) {
-    throw createError.validation('Invalid Cloud task cursor');
-  }
-  try {
-    const decoded: unknown = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
-    const parsed = CursorSchema.safeParse(decoded);
-    if (!parsed.success) throw new Error('invalid cursor payload');
-    return parsed.data;
-  } catch {
-    throw createError.validation('Invalid Cloud task cursor');
-  }
-}
-
-function encodeCursor(cursor: CloudAgentRunCursor | null): string | null {
-  return cursor ? Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url') : null;
-}
+const AgentIdSchema = z.string().uuid();
 
 const AGI_WORK_MODES = ['agiwork'] as const satisfies readonly CloudWorkMode[];
 
@@ -86,11 +66,14 @@ async function handleGet(request: NextRequest) {
   const rawSearch = url.searchParams.get('q');
   const parsedSearch =
     rawSearch === null ? undefined : ManagedCloudAgentRunSearchTextSchema.safeParse(rawSearch);
+  const rawAgentId = url.searchParams.get('agentId');
+  const parsedAgentId = rawAgentId === null ? undefined : AgentIdSchema.safeParse(rawAgentId);
   if (
     !parsedRequestIds.success ||
     !parsedStates.success ||
     !parsedLimit.success ||
-    parsedSearch?.success === false
+    parsedSearch?.success === false ||
+    parsedAgentId?.success === false
   ) {
     throw createError.validation('Invalid Cloud task list parameters');
   }
@@ -132,21 +115,25 @@ async function handleGet(request: NextRequest) {
   // A request id names one run of this user, so that lookup is not a listing
   // and finds a chat turn too: a phone ended before the response headers
   // arrived knows its turn only by the request id it sent.
+  // An agent's thread runs as chat, and the agent's own list is every run of it,
+  // so naming an agent lifts the Work filter. The list stays the caller's own runs.
+  const agentId = parsedAgentId?.data;
   const requestId = parsedRequestIds.data[0];
   const listInput = {
     userId,
     states: parsedStates.data,
     requestId,
-    before: decodeCursor(url.searchParams.get('cursor')),
+    before: decodeCloudAgentRunCursor(url.searchParams.get('cursor')),
     limit: parsedLimit.data,
-    ...(requestId ? {} : { workModes: AGI_WORK_MODES }),
+    ...(requestId || agentId ? {} : { workModes: AGI_WORK_MODES }),
     ...(projectId ? { projectId } : {}),
+    ...(agentId ? { agentId } : {}),
   };
   const page = parsedSearch
     ? await searchCloudAgentRuns(db, { ...listInput, text: parsedSearch.data })
     : await listCloudAgentRuns(db, listInput);
   return NextResponse.json(
-    { runs: page.runs, nextCursor: encodeCursor(page.next) },
+    { runs: page.runs, nextCursor: encodeCloudAgentRunCursor(page.next) },
     {
       headers: {
         ...getCorsHeaders(request),
