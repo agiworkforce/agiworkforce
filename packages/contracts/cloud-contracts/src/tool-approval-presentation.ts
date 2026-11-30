@@ -1,8 +1,11 @@
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
-import type {
-  ToolApprovalReview,
-  ToolApprovalRiskTier,
-  ToolApprovalScope,
+import {
+  ToolApprovalRequestContextWireSchema,
+  type ToolApprovalRequestContext,
+  type ToolApprovalRequestReason,
+  type ToolApprovalReview,
+  type ToolApprovalRiskTier,
+  type ToolApprovalScope,
 } from './tool-approval-resume';
 
 export const UNREVIEWED_TOOL_APPROVAL: Readonly<ToolApprovalReview> =
@@ -109,4 +112,162 @@ export function toolApprovalScopeConfirmation(
       'This applies to every chat until you change it in Settings, Connectors.',
     confirmLabel: TOOL_APPROVAL_ACTION_LABELS.alwaysAllow,
   };
+}
+
+// Each field of the wire is read on its own, so one malformed value drops only
+// itself and never lends the rest of the request an unchecked meaning.
+export function readToolApprovalRequestContext(raw: unknown): ToolApprovalRequestContext {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const shape = ToolApprovalRequestContextWireSchema.shape;
+  const record = raw as Record<string, unknown>;
+  const actionHash = shape.action_hash.safeParse(record['action_hash']);
+  const reason = shape.reason.safeParse(record['reason']);
+  const expiresAt = shape.expires_at.safeParse(record['expires_at']);
+  const agent = shape.agent.safeParse(record['agent']);
+  return {
+    ...(actionHash.success && actionHash.data ? { actionHash: actionHash.data } : {}),
+    ...(reason.success && reason.data ? { reason: reason.data } : {}),
+    ...(expiresAt.success && expiresAt.data ? { expiresAt: expiresAt.data } : {}),
+    ...(agent.success && agent.data ? { agent: agent.data } : {}),
+  };
+}
+
+export function toolApprovalReasonText(
+  reason: ToolApprovalRequestReason,
+  agentName?: string,
+): string {
+  switch (reason) {
+    case 'tool_set_to_ask':
+      return 'You set this tool to Ask before it runs.';
+    case 'untrusted_content_can_send':
+      return 'Content from an outside source is in this chat, and this action can send data out of it.';
+    case 'always_asks':
+      return 'Spending money and deletes that cannot be recovered always ask first.';
+    case 'approval_level':
+      return agentName
+        ? `The approval level of ${agentName} or of your account asks before this action.`
+        : 'Your approval level asks before this action.';
+  }
+}
+
+export const TOOL_APPROVAL_EXPIRED = 'This request expired. Ask again to run it.';
+
+export interface ToolApprovalRecipient {
+  field: string;
+  value: string;
+}
+
+export interface ToolApprovalContent {
+  field: string;
+  text: string;
+}
+
+export interface ToolApprovalActionView {
+  recipients: ToolApprovalRecipient[];
+  content: ToolApprovalContent[];
+  amounts: ToolApprovalRecipient[];
+  otherRows: ToolApprovalParameterRow[];
+}
+
+const RECIPIENT_FIELDS = new Set([
+  'to',
+  'cc',
+  'bcc',
+  'recipient',
+  'recipients',
+  'attendees',
+  'invitees',
+  'participants',
+  'email',
+  'emails',
+  'phone',
+  'phone_number',
+  'channel',
+  'channel_id',
+  'destination',
+  'url',
+  'webhook_url',
+  'endpoint',
+]);
+const CONTENT_FIELDS = new Set([
+  'subject',
+  'title',
+  'body',
+  'text',
+  'message',
+  'content',
+  'html',
+  'comment',
+  'description',
+]);
+const AMOUNT_FIELDS = new Set([
+  'amount',
+  'amount_cents',
+  'total',
+  'total_cents',
+  'price',
+  'price_cents',
+  'cost',
+]);
+const CURRENCY_FIELD = 'currency';
+
+function fullValue(value: unknown): string {
+  return typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value));
+}
+
+function recipientText(value: unknown): string {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    const address = [record['email'], record['address'], record['emailAddress']].find(
+      (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0,
+    );
+    const name = [record['displayName'], record['name']].find(
+      (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0,
+    );
+    if (address) return name ? `${name} <${address}>` : address;
+  }
+  return fullValue(value);
+}
+
+function recipientValues(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(recipientValues);
+  if (typeof value === 'string') {
+    return value
+      .split(/[,;]/)
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+  }
+  return [recipientText(value)];
+}
+
+/**
+ * The call laid out for a person deciding on it: every recipient or destination,
+ * the full content of a send and any amount, then every other parameter. Nothing
+ * is shortened, because an approval covers exactly what was shown.
+ */
+export function toolApprovalActionView(
+  parameters: Record<string, unknown> | undefined,
+): ToolApprovalActionView {
+  const view: ToolApprovalActionView = { recipients: [], content: [], amounts: [], otherRows: [] };
+  const entries = Object.entries(parameters ?? {});
+  const currency = entries.find(([key]) => key.toLowerCase() === CURRENCY_FIELD)?.[1];
+  const hasAmount = entries.some(([key]) => AMOUNT_FIELDS.has(key.toLowerCase()));
+  for (const [key, value] of entries) {
+    const field = key.toLowerCase();
+    if (RECIPIENT_FIELDS.has(field)) {
+      for (const recipient of recipientValues(value)) {
+        view.recipients.push({ field: key, value: recipient });
+      }
+    } else if (CONTENT_FIELDS.has(field) && typeof value === 'string') {
+      view.content.push({ field: key, text: value });
+    } else if (AMOUNT_FIELDS.has(field)) {
+      view.amounts.push({
+        field: key,
+        value: typeof currency === 'string' ? `${fullValue(value)} ${currency}` : fullValue(value),
+      });
+    } else if (!(field === CURRENCY_FIELD && hasAmount)) {
+      view.otherRows.push({ key, value: fullValue(value) });
+    }
+  }
+  return view;
 }

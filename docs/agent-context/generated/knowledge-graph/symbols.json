@@ -4759,6 +4759,12 @@
     "AgentThreadSettingsUpdateSchema": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
+    "agentToolApprovalContext": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
+    ],
+    "AgentToolApprovalContext": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
+    ],
     "agentToSubagentMarkdown": [
       "apps/web/lib/agents/agent-markdown.ts"
     ],
@@ -20857,6 +20863,9 @@
     ],
     "checkTimeSemantics": [
       "scripts/check-time-semantics.mjs"
+    ],
+    "checkToolApprovalActions": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
     ],
     "checkToolUnions": [
       "scripts/check-protocol-types.mjs"
@@ -116066,6 +116075,9 @@
     "readTomlTables": [
       "services/signaling-server/__tests__/deploy/toml-tables.ts"
     ],
+    "readToolApprovalRequestContext": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
+    ],
     "readToolApprovalReview": [
       "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
     ],
@@ -144927,6 +144939,9 @@
     "strictestSecretHandlingMode": [
       "packages/contracts/types/src/enterprise/index.ts"
     ],
+    "strictestToolApprovalPolicy": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
+    ],
     "strictResidencyRejection": [
       "packages/ai/routing/src/route-ranking.ts"
     ],
@@ -151389,6 +151404,9 @@
     "TOOL_APPROVAL_DESTRUCTIVE_NOTICE": [
       "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
     ],
+    "TOOL_APPROVAL_EXPIRED": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
+    ],
     "TOOL_APPROVAL_GUIDANCE_MAX_LENGTH": [
       "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
     ],
@@ -151418,6 +151436,9 @@
     ],
     "TOOL_APPROVAL_REASONS": [
       "packages/contracts/types/src/tool-primitive.ts"
+    ],
+    "TOOL_APPROVAL_REQUEST_REASONS": [
+      "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
     ],
     "TOOL_APPROVAL_RESUME_PATH": [
       "packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts"
@@ -151703,14 +151724,38 @@
     "ToolAnnotations": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
     ],
+    "ToolApprovalActionCall": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
+    ],
+    "ToolApprovalActionCheck": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
+    ],
+    "toolApprovalActionHash": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
+    ],
+    "ToolApprovalActionHashSchema": [
+      "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
+    ],
     "ToolApprovalActionVerb": [
       "packages/contracts/types/src/tool-approval-policy.ts"
+    ],
+    "toolApprovalActionView": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
+    ],
+    "ToolApprovalActionView": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
+    ],
+    "ToolApprovalAttendance": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
     ],
     "ToolApprovalCard": [
       "apps/web/features/chat/components/approvals/ToolApprovalCard.tsx"
     ],
     "ToolApprovalCardProps": [
       "apps/web/features/chat/components/approvals/ToolApprovalCard.tsx"
+    ],
+    "ToolApprovalContent": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
     ],
     "ToolApprovalDecision": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
@@ -151752,6 +151797,9 @@
     ],
     "toolApprovalParameterValue": [
       "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
+    ],
+    "ToolApprovalPausePoint": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
     ],
     "ToolApprovalPolicy": [
       "apps/web/shared/types/toolApprovalPolicy.ts",
@@ -151797,17 +151845,38 @@
       "packages/contracts/types/src/generated/protocol/ToolApprovalReason.ts",
       "packages/contracts/types/src/tool-primitive.ts"
     ],
+    "toolApprovalReasonText": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
+    ],
+    "ToolApprovalRecipient": [
+      "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
+    ],
     "ToolApprovalRequest": [
       "crates/agiworkforce-protocol/bindings/ToolApprovalRequest.ts",
       "crates/agiworkforce-protocol/src/tool_primitive.rs",
       "packages/contracts/types/src/generated/protocol/ToolApprovalRequest.ts",
       "packages/contracts/types/src/tool-primitive.ts"
     ],
+    "ToolApprovalRequestContext": [
+      "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
+    ],
+    "ToolApprovalRequestContextWire": [
+      "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
+    ],
+    "ToolApprovalRequestContextWireSchema": [
+      "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
+    ],
     "ToolApprovalRequestPayload": [
       "packages/contracts/cloud-contracts/src/tool-events.ts"
     ],
     "ToolApprovalRequestPayloadSchema": [
       "packages/contracts/cloud-contracts/src/tool-events.ts"
+    ],
+    "toolApprovalRequestReason": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
+    ],
+    "ToolApprovalRequestReason": [
+      "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
     ],
     "ToolApprovalResumeErrorResponse": [
       "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
@@ -155105,6 +155174,9 @@
     ],
     "unattended_turn": [
       "apps/desktop/src-tauri/src/core/agent/mod.rs"
+    ],
+    "UNATTENDED_UNSET_AGENT_TOOL_APPROVAL_POLICY": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
     ],
     "unattendedComposerTask": [
       "apps/extension/src/features/computer-use/askBeforeActing.ts"
@@ -164735,6 +164807,9 @@
     ],
     "withAdmittedRateLimitHeaders": [
       "apps/web/lib/rate-limit-headers.ts"
+    ],
+    "withAgentToolApprovalLevel": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
     ],
     "withCallees": [
       "scripts/check-identity-account-revocation.mjs"
