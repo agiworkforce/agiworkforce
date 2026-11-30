@@ -31,7 +31,7 @@ describe('turnMayBeShadowMirrored', () => {
     );
   });
 
-  it('answers on the privacy class the prompt cache already refuses on, not a second rule', () => {
+  it('answers on the privacy class: only an ordinary turn is mirrored, while a Temporary Chat still caches', () => {
     for (const temporaryChat of [false, true]) {
       for (const zeroDataRetentionOnly of [false, true]) {
         const privacyClass = resolvePromptCachePrivacyClass({
@@ -49,9 +49,7 @@ describe('turnMayBeShadowMirrored', () => {
         expect(turnMayBeShadowMirrored({ temporaryChat, zeroDataRetentionOnly })).toBe(
           privacyClass === 'standard',
         );
-        expect(turnMayBeShadowMirrored({ temporaryChat, zeroDataRetentionOnly })).toBe(
-          cache.usePromptCache,
-        );
+        expect(cache.usePromptCache).toBe(privacyClass !== 'zero_retention');
       }
     }
   });

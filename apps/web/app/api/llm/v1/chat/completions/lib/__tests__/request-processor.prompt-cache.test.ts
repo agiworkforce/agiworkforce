@@ -46,10 +46,10 @@ describe('resolveTurnPromptCache', () => {
     });
   });
 
-  it('refuses to cache a Temporary Chat however the client set the flag', () => {
+  it('caches a Temporary Chat like any other chat: it binds only our own history', () => {
     const resolved = resolveTurnPromptCache({ ...TURN, temporaryChat: true });
 
-    expect(resolved.usePromptCache).toBe(false);
+    expect(resolved.usePromptCache).toBe(true);
     expect(resolved.promptCacheScope.privacyClass).toBe('temporary');
   });
 
@@ -60,14 +60,15 @@ describe('resolveTurnPromptCache', () => {
     expect(resolved.promptCacheScope.privacyClass).toBe('zero_retention');
   });
 
-  it('reports Temporary Chat ahead of zero retention, the stronger of the two claims', () => {
+  it('reports zero retention ahead of Temporary Chat, since only it binds the provider', () => {
     const resolved = resolveTurnPromptCache({
       ...TURN,
       temporaryChat: true,
       zeroDataRetentionOnly: true,
     });
 
-    expect(resolved.promptCacheScope.privacyClass).toBe('temporary');
+    expect(resolved.promptCacheScope.privacyClass).toBe('zero_retention');
+    expect(resolved.usePromptCache).toBe(false);
   });
 
   it('caches a first-party surface whose client never sent the flag', () => {
@@ -91,7 +92,7 @@ describe('resolveTurnPromptCache', () => {
     ).toBe(true);
   });
 
-  it('refuses a Temporary Chat on a surface that caches by default', () => {
+  it('caches a Temporary Chat on a surface that caches by default', () => {
     expect(
       resolveTurnPromptCache({
         ...TURN,
@@ -99,7 +100,7 @@ describe('resolveTurnPromptCache', () => {
         requested: undefined,
         temporaryChat: true,
       }).usePromptCache,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('scopes a personal turn to its user when there is no workspace', () => {

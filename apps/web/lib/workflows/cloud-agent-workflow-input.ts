@@ -101,6 +101,7 @@ const PromptCacheScopeSchema = z
     workspaceId: z.string().nullable().optional(),
     privacyClass: z.enum(PROMPT_CACHE_PRIVACY_CLASSES).optional(),
     promptVersion: z.string().nullable().optional(),
+    reuse: z.enum(['conversation', 'single_use']).optional(),
   })
   .strict();
 const promptCacheScopeSchemaCoversScope: SameKeys<

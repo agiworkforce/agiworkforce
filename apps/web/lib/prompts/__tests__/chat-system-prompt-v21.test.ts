@@ -56,6 +56,15 @@ function body(state: ChatTurnState, version = 21): string {
   return assembleChatSystemPrompt(chatSystemPromptSections(version), state, CLOCK).body;
 }
 
+function guidance(state: ChatTurnState, version = 21): string {
+  return assembleChatSystemPrompt(chatSystemPromptSections(version), state, CLOCK).guidance;
+}
+
+/** Everything the turn is told: the cached body and the guidance after the cache boundary. */
+function sent(state: ChatTurnState, version = 21): string {
+  return [body(state, version), guidance(state, version)].join('\n\n');
+}
+
 const INLINE = text('inline_blocks');
 const WRITING = text('email_and_writing_cards');
 const ARTIFACTS = text('artifacts', {
@@ -88,7 +97,7 @@ describe('chat.system@21', () => {
   });
 
   it('keeps a plain turn to the stable sections, the safety limits and the plan line', () => {
-    const plain = body({ ...WEB_TURN, conversation: asked('What is 17 multiplied by 23?') });
+    const plain = sent({ ...WEB_TURN, conversation: asked('What is 17 multiplied by 23?') });
     for (const block of [INLINE, WRITING, ARTIFACTS, OVERVIEW, PERSONAL, SETTINGS, IDENTITY]) {
       expect(plain).not.toContain(block);
     }
@@ -98,12 +107,14 @@ describe('chat.system@21', () => {
     expect(plain).not.toContain(text('turn_guidance'));
   });
 
-  it('keeps the stable sections first, so the cached prefix is the same with or without attachments', () => {
-    const plain = body({ ...WEB_TURN, conversation: asked('What is 17 multiplied by 23?') });
-    const email = body({ ...WEB_TURN, conversation: asked('Draft an email to my landlord') });
-    expect(email.startsWith(plain)).toBe(true);
-    expect(email.slice(plain.length)).toContain(text('turn_guidance'));
-    expect(email.slice(plain.length)).toContain(WRITING);
+  it('keeps the cached body the same whatever the wording asks for, and sends the rest as guidance', () => {
+    const plainTurn = { ...WEB_TURN, conversation: asked('What is 17 multiplied by 23?') };
+    const emailTurn = { ...WEB_TURN, conversation: asked('Draft an email to my landlord') };
+    expect(body(emailTurn)).toBe(body(plainTurn));
+    expect(guidance(plainTurn)).toBe('');
+    expect(guidance(emailTurn)).toContain(text('turn_guidance'));
+    expect(guidance(emailTurn)).toContain(WRITING);
+    expect(body(emailTurn)).not.toContain(WRITING);
   });
 
   it.each([
@@ -116,11 +127,11 @@ describe('chat.system@21', () => {
     ['Did anyone email me about the lease?', SETTINGS],
     ['please forget what I told you about my boss', SETTINGS],
   ])('attaches what %s needs', (message, block) => {
-    expect(body({ ...WEB_TURN, conversation: asked(message) })).toContain(block);
+    expect(sent({ ...WEB_TURN, conversation: asked(message) })).toContain(block);
   });
 
   it('keeps artifact and block rules for a follow-up to a reply that held a block', () => {
-    const followUp = body({
+    const followUp = sent({
       ...WEB_TURN,
       conversation: asked('make it blue', ['```html\n<!-- @artifact -->\n<p>hi</p>\n```']),
     });
@@ -129,7 +140,7 @@ describe('chat.system@21', () => {
   });
 
   it('keeps a section for the rest of the conversation once a request called for it', () => {
-    const later = body({
+    const later = sent({
       ...WEB_TURN,
       conversation: {
         userTexts: ['Draft an email to my landlord', 'shorter please'],
@@ -141,7 +152,7 @@ describe('chat.system@21', () => {
   });
 
   it('sends every section to a message the patterns cannot read', () => {
-    const french = body({
+    const french = sent({
       ...WEB_TURN,
       conversation: asked('Écris-moi un courriel à mon propriétaire'),
     });
@@ -152,7 +163,7 @@ describe('chat.system@21', () => {
 
   it('sends the document rules when the turn has attachments', () => {
     expect(
-      body({
+      sent({
         ...WEB_TURN,
         conversation: {
           userTexts: ['summarise this please'],
@@ -168,10 +179,10 @@ describe('chat.system@21', () => {
       'Drawing or diagramming something you already know, such as a flowchart, never needs a search.',
     );
     const conversation = asked('What is the latest Node.js release?');
-    expect(body({ ...WEB_TURN, toolNames: ['web_search'], conversation })).toContain(
+    expect(sent({ ...WEB_TURN, toolNames: ['web_search'], conversation })).toContain(
       text('sourcing_lookups'),
     );
-    expect(body({ ...WEB_TURN, conversation })).not.toContain(text('sourcing_lookups'));
+    expect(sent({ ...WEB_TURN, conversation })).not.toContain(text('sourcing_lookups'));
   });
 });
 
