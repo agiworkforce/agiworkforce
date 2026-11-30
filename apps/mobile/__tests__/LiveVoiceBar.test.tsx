@@ -178,6 +178,18 @@ describe('LiveVoiceBar', () => {
     expect(getByTestId('live-voice-status').props.children).toBe('Go ahead');
   });
 
+  it('says in one line that a quiet call is standing by until someone speaks', () => {
+    const { getByTestId } = renderLiveBar({ status: 'live', standby: true });
+    expect(getByTestId('live-voice-status').props.children).toBe(
+      'Standing by. Speak to pick up where you left off.',
+    );
+  });
+
+  it('shows the mute state rather than standby while the microphone is off', () => {
+    const { getByTestId } = renderLiveBar({ status: 'live', standby: true, muted: true });
+    expect(getByTestId('live-voice-status').props.children).toBe('Muted, tap the mic to talk');
+  });
+
   it('shows both sides of the live transcript', () => {
     const { getByText } = renderLiveBar({
       turns: [
