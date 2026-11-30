@@ -71,7 +71,16 @@ import {
   managedConversationGrantScope,
   planScopedToolApprovals,
 } from '../lib/connector-tool-session-grants';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from '../lib/tool-approval-policy';
+import {
+  agentToolApprovalContext,
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  withAgentToolApprovalLevel,
+} from '../lib/tool-approval-policy';
+import {
+  checkToolApprovalActions,
+  type ToolApprovalActionCheck,
+} from '../lib/tool-approval-action';
 import { applySecretHandlingToTexts } from '../lib/secret-handling-gate';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
@@ -135,6 +144,16 @@ async function releaseClaim(
       'Cloud agent approval lease could not be released',
     );
   });
+}
+
+function actionCheckError(check: Exclude<ToolApprovalActionCheck, { ok: true }>): NextResponse {
+  return check.code === 'tool_approval_action_required'
+    ? jsonError('Approve this action again from its card.', 400, check.code)
+    : jsonError(
+        'This approval is for a different action than the one waiting. Reload it and decide again.',
+        409,
+        check.code,
+      );
 }
 
 function checkpointError(error: unknown): NextResponse | null {
@@ -232,6 +251,19 @@ async function handleToolApproval(
     throw error;
   }
 
+  // A hash present on any decision must match the call that is waiting, so a
+  // card shown for another call or an earlier pause never approves this one.
+  const actionCheck = checkToolApprovalActions(
+    claim.checkpoint,
+    claim.checkpoint.pendingToolCalls,
+    resumeFields.tool_approvals,
+    { requireHash: false },
+  );
+  if (!actionCheck.ok) {
+    await releaseClaim(db, userId, claim);
+    return actionCheckError(actionCheck);
+  }
+
   const staticScopePlan = planScopedToolApprovals(
     resumeFields.tool_approvals.filter((approval) => approval.decision === 'approved-always'),
     claim.checkpoint.pendingToolCalls,
@@ -278,6 +310,27 @@ async function handleToolApproval(
     return processResult.response;
   }
   const processed: ProcessedRequest = processResult;
+
+  // Every client of an agent-bound run must name the action it approves.
+  const agentActionCheck = checkToolApprovalActions(
+    claim.checkpoint,
+    claim.checkpoint.pendingToolCalls,
+    resumeFields.tool_approvals,
+    { requireHash: Boolean(processed.agentTurn) },
+  );
+  if (!agentActionCheck.ok) {
+    if (processed.managedUsage) {
+      await finalizeManagedUsageRequest({
+        ...processed.managedUsage,
+        outcome: 'failed',
+        actualCostCents: 0,
+        usage: { reason: 'tool_approval_action_refused' },
+      }).catch(() => undefined);
+    }
+    await settleRefusedFreeTrial(processed, 'tool_approval_action_refused');
+    await releaseClaim(db, userId, claim);
+    return actionCheckError(agentActionCheck);
+  }
 
   restoreCheckpointedTurn(processed, claim.checkpoint);
 
@@ -535,8 +588,11 @@ async function handleToolApproval(
     );
   }
 
-  const toolApprovalPolicy =
-    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId));
+  // The person is answering in the run they started, so the turn is attended.
+  const toolApprovalPolicy = withAgentToolApprovalLevel(
+    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
+    agentToolApprovalContext(processed.agentTurn, 'attended'),
+  );
 
   // The checkpoint froze the client's pre-substitution tool list, so a native
   // search the first leg withdrew returns unless it is withdrawn again here.
