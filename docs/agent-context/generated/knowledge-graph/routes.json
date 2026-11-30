@@ -2121,6 +2121,21 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/admin/platform-levers",
+      "file": "apps/web/app/api/admin/platform-levers/route.ts",
+      "segments": [
+        "api",
+        "admin",
+        "platform-levers"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/admin/plugin-submissions/:id",
       "file": "apps/web/app/api/admin/plugin-submissions/[id]/route.ts",
       "segments": [
