@@ -1157,16 +1157,56 @@
       ]
     },
     {
-      "id": "chat-deleted-chat-purges-after-30-days",
+      "id": "chat-deleted-chat-restorable-30-days",
       "doc": "chat-basics",
       "section": "Rename, archive and delete",
       "kind": "prose",
-      "sentence": "A deleted chat stays there for 30 days, so you can restore it, and is then deleted for good.",
+      "sentence": "A deleted chat stays there for 30 days, so you can restore it.",
       "implementation": [
         "apps/web/lib/resources/deletion-policies.ts#RESOURCE_RECOVERY_WINDOW_DAYS",
+        "apps/web/lib/resources/lifecycle-sql.ts#export function restorableScopeSql"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/restore/route.test.ts",
+          "name": "clears deleted_at only for an owned chat still inside the recovery window"
+        }
+      ]
+    },
+    {
+      "id": "chat-deleted-chat-unrestorable-after-30-days",
+      "doc": "chat-basics",
+      "section": "Rename, archive and delete",
+      "kind": "prose",
+      "sentence": "After 30 days it can no longer be restored.",
+      "implementation": [
+        "apps/web/lib/resources/lifecycle-sql.ts#export function restorableScopeSql"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/resources/__tests__/deletion-semantics.test.ts",
+          "name": "bounds restore by the same window the purge enforces"
+        }
+      ]
+    },
+    {
+      "id": "chat-deleted-chat-purge-switched",
+      "doc": "chat-basics",
+      "section": "Rename, archive and delete",
+      "kind": "prose",
+      "sentence": "Permanent deletion of what is stored is done by a daily job that runs only once we switch it on.",
+      "implementation": [
+        "apps/web/app/api/cron/purge-soft-deleted-resources/route.ts#function purgeEnabled",
         "apps/web/lib/resources/purge-soft-deleted.ts#purgeSoftDeletedResources"
       ],
       "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/cron/purge-soft-deleted-resources/route.test.ts",
+          "name": "destroys nothing until an operator turns the purge on"
+        },
         {
           "kind": "test",
           "file": "apps/web/lib/resources/__tests__/purge-soft-deleted.test.ts",
