@@ -116,10 +116,14 @@
 }
 
 [data-design='agi'] .agi-image-pills {
-  display: inline-flex;
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--u) * 4);
+  inline-size: 100%;
+  max-inline-size: calc(var(--u) * var(--app-content-w));
+  padding-inline: calc(var(--u) * 16);
 }
 
 [data-design='agi'] .agi-image-pill {
