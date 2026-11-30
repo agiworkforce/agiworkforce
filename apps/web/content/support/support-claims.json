@@ -8034,8 +8034,11 @@
       "doc": "models-and-reasoning",
       "section": "Thinking and effort",
       "kind": "prose",
-      "sentence": "The control under the composer says which applies: \"Always on for this model\", \"Extended thinking is off for this model\", or an effort picker whose hint is \"Higher effort thinks longer before it answers.\"",
-      "implementation": ["apps/web/features/chat/components/Composer/ComposerFooter.tsx"],
+      "sentence": "The control under the composer says which applies: \"Always on for this model\", \"Extended thinking is off for this model\", or an effort slider whose description line says what the selected level does, such as \"Reasoning and speed in balance.\"",
+      "implementation": [
+        "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+        "packages/contracts/types/src/design-system/effort.ts"
+      ],
       "proof": [
         {
           "kind": "copy",
@@ -8049,8 +8052,8 @@
         },
         {
           "kind": "copy",
-          "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-          "text": "'Higher effort thinks longer before it answers.'"
+          "file": "packages/contracts/types/src/design-system/effort.ts",
+          "text": "medium: 'Reasoning and speed in balance.'"
         }
       ]
     },
