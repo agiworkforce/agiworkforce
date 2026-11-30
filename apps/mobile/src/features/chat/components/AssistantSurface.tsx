@@ -264,6 +264,7 @@ function SliderSurface({
           label={fence.label}
           min={fence.min}
           max={fence.max}
+          step={fence.step}
           value={value}
           onChange={setValue}
           colors={colors}

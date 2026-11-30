@@ -72,7 +72,10 @@ describe('mobile answer surface controls', () => {
 
   it('submits the adjusted fractional value from a form slider', () => {
     const onFollowUp = jest.fn();
-    renderReply(fence('form', 'title: Tip\nslider: Amount | 0 | 1 | 0.25 | USD\nsubmit: Apply | send'), onFollowUp);
+    renderReply(
+      fence('form', 'title: Tip\nslider: Amount | 0 | 1 | 0.25 | USD\nsubmit: Apply | send'),
+      onFollowUp,
+    );
     const slider = screen.getByRole('adjustable', { name: 'Amount' });
     fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     expect(slider.props.accessibilityValue).toMatchObject({ now: 0.26, text: '0.26 USD' });

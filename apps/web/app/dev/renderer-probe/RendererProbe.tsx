@@ -10,7 +10,12 @@ import { getModels } from '@agiworkforce/types';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { MessageBubble } from '@/features/chat/components/messages/MessageBubble';
 import { useAppTheme } from '@/shared/hooks/useAppTheme';
-import { CHAT_RENDERING_FIXTURES, LONG_RENDERING_FIXTURE } from '@/test/fixtures/chat-rendering';
+import {
+  CHAT_RENDERING_FIXTURES,
+  LONG_RENDERING_FIXTURE,
+  QA_FRACTIONAL_SLIDERS,
+  QA_STOCK_CARD,
+} from '@/test/fixtures/chat-rendering';
 
 const SPECIMEN = `# Heading one
 
@@ -76,6 +81,11 @@ Final paragraph after all fences.
 const FIXTURE_MODEL = getModels().find(
   (model) => model.capabilities.streaming && model.reasoning?.supportedEfforts?.includes('none'),
 );
+const PROBE_SOURCES = new Map([
+  ['long', LONG_RENDERING_FIXTURE],
+  ['sliders', QA_FRACTIONAL_SLIDERS],
+  ['stock', 'Here is the sample stock chart.'],
+]);
 
 export default function RendererProbe() {
   const params = useSearchParams();
@@ -87,7 +97,7 @@ export default function RendererProbe() {
 function RendererProbeCase({ caseId, conversation }: { caseId: string; conversation: string }) {
   const router = useRouter();
   const fixture = CHAT_RENDERING_FIXTURES.find((item) => item.id === caseId);
-  const source = caseId === 'long' ? LONG_RENDERING_FIXTURE : (fixture?.content ?? SPECIMEN);
+  const source = PROBE_SOURCES.get(caseId) ?? fixture?.content ?? SPECIMEN;
   const key = `agi.renderer-qa.v1:${conversation}`;
   const [content, setContent] = useState<string>(source);
   const [streaming, setStreaming] = useState(false);
@@ -140,6 +150,8 @@ function RendererProbeCase({ caseId, conversation }: { caseId: string; conversat
           >
             <option value="baseline">Baseline</option>
             <option value="long">Long content</option>
+            <option value="sliders">Fractional sliders</option>
+            <option value="stock">Stock chart</option>
             {CHAT_RENDERING_FIXTURES.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.title}
@@ -205,18 +217,21 @@ function RendererProbeCase({ caseId, conversation }: { caseId: string; conversat
               timestamp: new Date('2026-10-30T15:00:00Z'),
               model: FIXTURE_MODEL?.id,
               isStreaming: streaming,
-              ...(caseId === 'python'
-                ? {
-                    metadata: {
-                      artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
+              metadata: {
+                artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
+                ...(caseId === 'python'
+                  ? {
                       codeExecutionResult: {
                         stdout: 'Total sales: 1315\nAverage sales: 219.17\nMaximum sales: 310',
                         stderr: '',
                         returnCode: 0,
                       },
-                    },
-                  }
-                : { metadata: { artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY } }),
+                    }
+                  : {}),
+                ...(caseId === 'stock' && QA_STOCK_CARD
+                  ? { interactiveCards: [QA_STOCK_CARD] }
+                  : {}),
+              },
             }}
             onFenceEdit={save}
           />

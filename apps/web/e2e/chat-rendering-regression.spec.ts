@@ -2,11 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { STOCK_QUOTE_CHART_PATH } from '@agiworkforce/cloud-contracts';
 import {
   QA_EMAIL_SOURCE,
   QA_WRITING_SOURCES,
   QA_CODE_SOURCES,
   QA_DIAGRAMS,
+  QA_STOCK_WEEK,
 } from '../test/fixtures/chat-rendering';
 import { LUNA_QA_MATH_EXPRESSIONS, LUNA_QA_MATH_MARKDOWN } from '../test/fixtures/luna-math';
 
@@ -394,6 +396,75 @@ test('project form validates, applies locally and supports keyboard controls', a
   await page.setViewportSize({ width: 320, height: 900 });
   await assertNoPageOverflow(page);
   await evidence(page, 'functional-form-320');
+});
+
+test('fractional sliders change by keyboard and expose the formatted value', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, 'sliders');
+  const adjustment = page.getByRole('slider', { name: 'Adjustment', exact: true });
+  await expect(adjustment).toHaveValue('0.25');
+  await expect(adjustment).toHaveAttribute('aria-valuetext', '$0.25');
+  await adjustment.press('ArrowRight');
+  await expect(adjustment).toHaveValue('0.26');
+  await expect(adjustment).toHaveAttribute('aria-valuetext', '$0.26');
+  await expect(page.getByText('$0.26', { exact: true })).toBeVisible();
+  await adjustment.press('Home');
+  await expect(adjustment).toHaveValue('-0.5');
+  await adjustment.press('End');
+  await expect(adjustment).toHaveValue('1.5');
+
+  const form = page.getByRole('form', { name: 'Estimate', exact: true });
+  const amount = form.getByRole('slider', { name: 'Amount', exact: true });
+  await amount.press('ArrowRight');
+  await expect(amount).toHaveAttribute('aria-valuetext', '0.26 USD');
+  await form.getByRole('button', { name: 'Apply', exact: true }).press('Enter');
+  await expect(form.getByRole('status', { name: 'Applied values' })).toContainText('0.26 USD');
+  await assertNoPageOverflow(page);
+  await evidence(page, 'fractional-sliders-320');
+});
+
+test('stock chart range and point data are keyboard accessible at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  const ranges: string[] = [];
+  await page.route(
+    (url) => url.pathname === STOCK_QUOTE_CHART_PATH,
+    async (route) => {
+      const url = new URL(route.request().url());
+      ranges.push(url.searchParams.get('range') ?? '');
+      await route.fulfill({ json: { chart: QA_STOCK_WEEK } });
+    },
+  );
+  await openFixture(page, 'stock');
+  const rangePicker = page.getByRole('tablist', { name: 'Chart range', exact: true });
+  const day = rangePicker.getByRole('tab', { name: '1D', exact: true });
+  const week = rangePicker.getByRole('tab', { name: '5D', exact: true });
+  await day.focus();
+  await page.keyboard.press('End');
+  await expect(rangePicker.getByRole('tab', { name: '5Y', exact: true })).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(day).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(week).toBeFocused();
+  await expect(day).toHaveAttribute('aria-selected', 'true');
+  expect(ranges).toEqual([]);
+
+  await page.keyboard.press('Enter');
+  await expect(week).toHaveAttribute('aria-selected', 'true');
+  const panel = page.getByRole('tabpanel', { name: '5D', exact: true });
+  await expect(panel.getByRole('img', { name: /5D price chart/ })).toBeVisible();
+  expect(ranges).toEqual(['5D']);
+
+  const table = panel.getByRole('table', { name: 'TEST 5D prices', exact: true });
+  await expect(table).toHaveCount(0);
+  const disclosure = panel.locator('summary').filter({ hasText: 'View chart data' });
+  await disclosure.focus();
+  await page.keyboard.press('Enter');
+  await expect(table).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Date and time' })).toBeVisible();
+  await expect(table.getByRole('cell', { name: '$142.25' })).toBeVisible();
+  await expect(table.getByRole('row')).toHaveCount(QA_STOCK_WEEK.points.length + 1);
+  await assertNoPageOverflow(page);
+  await evidence(page, 'stock-chart-keyboard-320');
 });
 
 test('cards and carousel use DOM navigation and expandable details', async ({ page }) => {

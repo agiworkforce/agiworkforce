@@ -231,6 +231,7 @@ function FieldInput({
             label={spokenLabel(field)}
             min={field.min}
             max={field.max}
+            step={field.step}
             value={current}
             onChange={(next) => onChange(String(next))}
             colors={colors}

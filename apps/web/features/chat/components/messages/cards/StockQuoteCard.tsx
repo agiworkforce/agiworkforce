@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { STOCK_QUOTE_CHART_PATH } from '@agiworkforce/cloud-contracts';
+import { Spinner, Tabs, TabsContent, TabsList, TabsTrigger } from '@agiworkforce/ui';
 import {
   STOCK_QUOTE_CHART_RANGES,
   type StockQuoteCardBody,
@@ -311,6 +312,86 @@ function PriceChart({
   );
 }
 
+function ChartData({
+  chart,
+  currency,
+  symbol,
+}: {
+  chart: StockQuoteChart;
+  currency: string;
+  symbol: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const formatDate = useMemo(
+    () =>
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: chart.timeZone,
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZoneName: 'short',
+      }),
+    [chart.timeZone],
+  );
+  return (
+    <details
+      className="mt-2 rounded-lg border border-[var(--chat-border)]"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="min-h-8 cursor-pointer rounded-lg px-3 py-2 text-xs font-medium text-[color:var(--chat-text-secondary)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--chat-focus-ring)] pointer-coarse:min-h-11">
+        View chart data
+      </summary>
+      {open ? (
+        <div
+          role="region"
+          aria-label={`${symbol} ${chart.range} chart data`}
+          tabIndex={0}
+          className="max-h-64 overflow-auto border-t border-[var(--chat-border)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--chat-focus-ring)]"
+        >
+          <table className="w-full text-start text-xs tabular-nums">
+            <caption className="sr-only">
+              {symbol} {chart.range} prices
+            </caption>
+            <thead>
+              <tr className="border-b border-[var(--chat-border)] text-[color:var(--chat-text-secondary)]">
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  Date and time
+                </th>
+                <th scope="col" className="px-3 py-2 text-end font-medium">
+                  Price
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {chart.points.map(([at, price], index) => {
+                const date = new Date(at * 1000);
+                return (
+                  <tr
+                    key={`${at}-${index}`}
+                    className="border-b border-[var(--chat-border)] last:border-b-0"
+                  >
+                    <th
+                      scope="row"
+                      className="px-3 py-2 text-start font-normal text-[color:var(--chat-text-secondary)]"
+                    >
+                      <time dateTime={date.toISOString()}>{formatDate.format(date)}</time>
+                    </th>
+                    <td className="px-3 py-2 text-end text-[color:var(--chat-text-primary)]">
+                      {money(price, currency)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </details>
+  );
+}
+
 function Change({
   change,
   percent,
@@ -373,23 +454,26 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
   const timeZone = body.chart?.timeZone ?? 'America/New_York';
   const [range, setRange] = useState<StockQuoteChartRange>(body.chart?.range ?? '1D');
   const [charts, setCharts] = useState<
-    Partial<Record<StockQuoteChartRange, StockQuoteChart | null>>
+    Partial<Record<StockQuoteChartRange, StockQuoteChart | 'loading' | null>>
   >(body.chart ? { [body.chart.range]: body.chart } : {});
-  const [loading, setLoading] = useState(false);
-  const chart = charts[range];
+  const pending = useRef(new Set<StockQuoteChartRange>());
+  const activeChart = charts[range];
+  const loading = activeChart === 'loading';
+  const chart = loading ? null : activeChart;
 
   const choose = useCallback(
     async (next: StockQuoteChartRange) => {
       setRange(next);
-      if (charts[next] !== undefined) return;
-      setLoading(true);
+      if (charts[next] !== undefined || pending.current.has(next)) return;
+      pending.current.add(next);
+      setCharts((prev) => ({ ...prev, [next]: 'loading' }));
       try {
         const loaded = await fetchChart(body.symbol, next);
         setCharts((prev) => ({ ...prev, [next]: loaded }));
       } catch {
         setCharts((prev) => ({ ...prev, [next]: null }));
       } finally {
-        setLoading(false);
+        pending.current.delete(next);
       }
     },
     [body.symbol, charts, fetchChart],
@@ -473,28 +557,36 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
         ) : null}
       </div>
 
-      <div className="px-4 pt-3">
+      <Tabs
+        className="px-4 pt-3"
+        value={range}
+        activationMode="manual"
+        onValueChange={(value) => {
+          const next = STOCK_QUOTE_CHART_RANGES.find((option) => option === value);
+          if (next) void choose(next);
+        }}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="tablist" aria-label="Chart range" className="flex flex-wrap gap-1">
+          <TabsList
+            aria-label="Chart range"
+            className="flex h-auto flex-wrap justify-start gap-1 bg-transparent p-0"
+          >
             {STOCK_QUOTE_CHART_RANGES.map((option) => (
-              <button
+              <TabsTrigger
                 key={option}
-                type="button"
-                role="tab"
-                aria-selected={option === range}
+                value={option}
                 data-testid={`stock-quote-range-${option}`}
-                onClick={() => void choose(option)}
-                className={cn(
-                  'min-h-8 rounded-full px-2.5 text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11',
-                  option === range
-                    ? 'bg-[var(--chat-text-primary)] text-[color:var(--chat-surface-elevated)]'
-                    : 'text-[color:var(--chat-text-secondary)] hover:bg-[var(--chat-border)]',
-                )}
+                onClick={
+                  option === range && activeChart === undefined
+                    ? () => void choose(option)
+                    : undefined
+                }
+                className="min-h-8 rounded-full px-2.5 py-0 text-xs font-medium tabular-nums text-[color:var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-border)] focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11 data-[state=active]:bg-[var(--chat-text-primary)] data-[state=active]:text-[color:var(--chat-surface-elevated)] data-[state=active]:shadow-none"
               >
                 {option}
-              </button>
+              </TabsTrigger>
             ))}
-          </div>
+          </TabsList>
           {rangeChange ? (
             <Change
               change={rangeChange.change}
@@ -503,22 +595,38 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
             />
           ) : null}
         </div>
-        <div className="mt-2 min-h-[120px]" aria-busy={loading}>
-          {chart ? (
-            <PriceChart
-              chart={chart}
-              baseline={baseline}
-              baselineLabel={range === '1D' ? 'Prev close' : undefined}
-              currency={body.currency}
-              up={up}
-            />
-          ) : (
-            <p className="py-10 text-center text-xs text-[color:var(--chat-text-muted)]">
-              {loading ? 'Loading chart…' : 'Chart not available for this range.'}
-            </p>
-          )}
-        </div>
-      </div>
+        {STOCK_QUOTE_CHART_RANGES.map((option) => (
+          <TabsContent
+            key={option}
+            value={option}
+            className="min-h-[120px]"
+            aria-busy={option === range && loading}
+          >
+            {option === range &&
+              (chart ? (
+                <>
+                  <PriceChart
+                    chart={chart}
+                    baseline={baseline}
+                    baselineLabel={range === '1D' ? 'Prev close' : undefined}
+                    currency={body.currency}
+                    up={up}
+                  />
+                  <ChartData chart={chart} currency={body.currency} symbol={body.symbol} />
+                </>
+              ) : loading ? (
+                <div className="flex items-center justify-center gap-2 py-10 text-xs text-[color:var(--chat-text-muted)]">
+                  <Spinner size="sm" aria-hidden="true" />
+                  <span>Loading chart…</span>
+                </div>
+              ) : (
+                <p className="py-10 text-center text-xs text-[color:var(--chat-text-muted)]">
+                  Chart not available for this range.
+                </p>
+              ))}
+          </TabsContent>
+        ))}
+      </Tabs>
 
       {body.stats.length > 0 ? (
         <div className="mt-3 overflow-hidden border-t border-[var(--chat-border)]">

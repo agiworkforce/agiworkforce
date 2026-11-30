@@ -19,12 +19,14 @@ import { Input } from '@agiworkforce/ui';
 interface TestFormProps {
   onSubmit?: (data: { username: string }) => void;
   defaultValues?: { username: string };
+  showDescription?: boolean;
   children?: React.ReactNode;
 }
 
 const TestForm: React.FC<TestFormProps> = ({
   onSubmit = () => {},
   defaultValues = { username: '' },
+  showDescription = true,
   children,
 }) => {
   const form = useForm({
@@ -41,10 +43,10 @@ const TestForm: React.FC<TestFormProps> = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Username</FormLabel>
-                <FormControl>
+                <FormControl hasDescription={showDescription}>
                   <Input {...field} />
                 </FormControl>
-                <FormDescription>Enter your username</FormDescription>
+                {showDescription && <FormDescription>Enter your username</FormDescription>}
                 <FormMessage />
               </FormItem>
             )}
@@ -83,7 +85,7 @@ const ValidatedForm: React.FC<{ onSubmit?: (data: FormData) => void }> = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Email</FormLabel>
-              <FormControl>
+              <FormControl hasDescription>
                 <Input type="email" {...field} />
               </FormControl>
               <FormDescription>Your email address</FormDescription>
@@ -97,7 +99,7 @@ const ValidatedForm: React.FC<{ onSubmit?: (data: FormData) => void }> = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Password</FormLabel>
-              <FormControl>
+              <FormControl hasDescription>
                 <Input type="password" {...field} />
               </FormControl>
               <FormDescription>Minimum 8 characters</FormDescription>
@@ -283,10 +285,13 @@ describe('Form Components', () => {
     it('should set aria-describedby linking to description', () => {
       render(<TestForm />);
 
-      const input = screen.getByRole('textbox');
-      const describedBy = input.getAttribute('aria-describedby');
+      expect(screen.getByRole('textbox')).toHaveAccessibleDescription('Enter your username');
+    });
 
-      expect(describedBy).toContain('form-item-description');
+    it('omits aria-describedby when help and validation messages are absent', () => {
+      render(<TestForm showDescription={false} />);
+
+      expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-describedby');
     });
 
     it('should set aria-invalid when field has error', async () => {
@@ -318,8 +323,9 @@ describe('Form Components', () => {
 
       await waitFor(() => {
         const emailInput = screen.getByLabelText('Email');
-        const describedBy = emailInput.getAttribute('aria-describedby');
-        expect(describedBy).toContain('form-item-message');
+        expect(emailInput).toHaveAccessibleDescription(
+          'Your email address Please enter a valid email',
+        );
       });
     });
   });
@@ -358,7 +364,7 @@ describe('Form Components', () => {
               name="test"
               render={({ field }) => (
                 <FormItem>
-                  <FormControl>
+                  <FormControl hasDescription>
                     <Input {...field} />
                   </FormControl>
                   <FormDescription className="custom-desc">Description</FormDescription>
@@ -579,7 +585,7 @@ describe('Form Components', () => {
               name="test"
               render={({ field }) => (
                 <FormItem>
-                  <FormControl>
+                  <FormControl hasDescription>
                     <Input {...field} />
                   </FormControl>
                   <FormDescription ref={ref} data-testid="desc">
