@@ -10383,7 +10383,8 @@
       ],
       "methods": [
         "GET",
-        "POST"
+        "POST",
+        "PATCH"
       ]
     },
     {
@@ -12952,11 +12953,14 @@
     },
     {
       "surface": "web",
-      "kind": "page",
+      "kind": "endpoint",
       "url": "/operator",
-      "file": "apps/web/app/operator/page.tsx",
+      "file": "apps/web/app/operator/route.ts",
       "segments": [
         "operator"
+      ],
+      "methods": [
+        "GET"
       ]
     },
     {
