@@ -15,6 +15,7 @@ import {
   DEFAULT_AGENT_THREAD_SETTINGS,
   agentPresenceFor,
   agentPresenceText,
+  agentLabelText,
   agentRunLabelFor,
   agentRunLabelText,
 } from '../agent-presence';
@@ -63,6 +64,29 @@ describe('agent run labels', () => {
     expect(agentRunLabelText('partial')).toBe('Partly done');
     expect(agentRunLabelText('timed_out')).toBe('Failed');
     expect(agentRunLabelText('cancelled')).toBe('Stopped');
+  });
+});
+
+describe('agentLabelText', () => {
+  it('words every run label and every presence', () => {
+    const words = [...new Set([...AGENT_RUN_LABELS, ...AGENT_PRESENCES])].map((label) =>
+      agentLabelText(label),
+    );
+    expect(words.every((word) => word.length > 0)).toBe(true);
+    expect(agentLabelText('done')).toBe('Done');
+    expect(agentLabelText('failed')).toBe('Failed');
+    expect(agentLabelText('stopped')).toBe('Stopped');
+    expect(agentLabelText('idle')).toBe('Idle');
+  });
+
+  it('agrees with the state and presence words', () => {
+    for (const state of ALL_STATES) {
+      const label = agentRunLabelFor(state);
+      if (state !== 'partial') expect(agentLabelText(label), state).toBe(agentRunLabelText(state));
+    }
+    for (const presence of AGENT_PRESENCES) {
+      expect(agentLabelText(presence), presence).toBe(agentPresenceText(presence));
+    }
   });
 });
 

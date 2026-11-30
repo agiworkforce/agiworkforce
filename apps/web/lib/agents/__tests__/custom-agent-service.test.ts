@@ -195,11 +195,25 @@ describe('reasoning effort of an agent', () => {
     expect(cleared?.params).toEqual([agentRow().id, noEffort!.id, null, OWNER]);
   });
 
+  it('stores the environment on a new agent, cloud unless the request says otherwise', async () => {
+    const plain = recordingDb();
+    await createAgent(plain.db, OWNER, null, { name: 'Coder' });
+    const computer = recordingDb();
+    await createAgent(computer.db, OWNER, null, { name: 'Coder', environment: 'computer' });
+    const insertOf = (calls: typeof plain.executed) =>
+      calls.find((call) => call.sql.includes('insert into public.user_agents'));
+    expect(insertOf(plain.executed)?.params.at(-1)).toBe('cloud');
+    expect(insertOf(computer.executed)?.params.at(-1)).toBe('computer');
+    expect(insertOf(computer.executed)?.params).not.toContainEqual(
+      expect.objectContaining({ environment: 'computer' }),
+    );
+  });
+
   it('stores the level on a new agent', async () => {
     const { db, executed } = recordingDb();
     await createAgent(db, OWNER, null, { name: 'Coder', effort: 'max' });
     const insert = executed.find((call) => call.sql.includes('insert into public.user_agents'));
     expect(insert?.sql).toContain('blocked_web_domains, effort');
-    expect(insert?.params.at(-1)).toBe('max');
+    expect(insert?.params[19]).toBe('max');
   });
 });

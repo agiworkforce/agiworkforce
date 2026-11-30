@@ -72,6 +72,20 @@ describe('save_memory in a conversation that holds Google user data', () => {
     expect(result.isError).toBe(false);
     expect(mocks.executeMemoryTool).toHaveBeenCalledOnce();
   });
+
+  it('tells the memory tool which conversation it runs in, so an agent thread saves to its agent', async () => {
+    mocks.query.mockImplementation(async (sql: string) =>
+      sql.includes('as marked') ? [{ marked: false, project_id: null }] : [],
+    );
+
+    await saveMemory(CONVERSATION_ID);
+
+    expect(mocks.executeMemoryTool).toHaveBeenCalledWith(
+      SAVE_MEMORY_TOOL_NAME,
+      { fact: 'Lunch with Ana' },
+      expect.objectContaining({ conversationId: CONVERSATION_ID, userId: 'user-1' }),
+    );
+  });
 });
 
 describe('Google connector calls', () => {

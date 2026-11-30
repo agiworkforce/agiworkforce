@@ -31,6 +31,7 @@ import type {
   CloudAgentWorkMode,
   CloudToolApprovalProjection,
   ManagedCloudAgentRunReference,
+  ToolApprovalRequestContext,
   ToolApprovalReview,
   WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
@@ -566,6 +567,8 @@ export interface MessageToolEntry {
   toolCallId?: string;
   /** The server's risk review of a call awaiting approval, and the scopes it may be granted for. */
   approvalReview?: ToolApprovalReview;
+  /** The agent, reason, expiry and action hash the server sent with the request. */
+  approvalRequest?: ToolApprovalRequestContext;
   /** JSON-serialized args from the model, for display in the approval card. */
   rawArgs?: Record<string, unknown>;
   /** Tool result content after execution. */

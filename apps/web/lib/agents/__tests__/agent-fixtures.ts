@@ -1,5 +1,6 @@
 import type { AgentConfig } from '@agiworkforce/cloud-contracts';
 
+import type { AgentTurnConfig } from '@/lib/agents/agent-turn-config';
 import type { AgentRow } from '@/lib/services/custom-agent-service';
 
 export const OWNER = 'user_owner';
@@ -26,6 +27,7 @@ export function agentConfig(patch: Partial<AgentConfig> = {}): AgentConfig {
     blockedWebDomains: [],
     dailyTurnLimit: null,
     monthlyCreditLimit: null,
+    approvalPolicy: null,
     ...patch,
   };
 }
@@ -57,6 +59,10 @@ export function agentRow(
     blocked_web_domains: c.blockedWebDomains,
     daily_turn_limit: c.dailyTurnLimit,
     monthly_credit_limit: c.monthlyCreditLimit,
+    approval_policy: c.approvalPolicy ?? null,
+    kind: 'specialist',
+    template_id: null,
+    environment: 'cloud',
     status: 'active',
     visibility: 'private',
     published_version: null,
@@ -65,6 +71,22 @@ export function agentRow(
     created_at: '2026-10-19T00:00:00.000Z',
     updated_at: '2026-10-19T00:00:00.000Z',
     published_config: null,
+    ...patch,
+  };
+}
+
+export function agentTurn(
+  config: AgentConfig = agentConfig(),
+  patch: Partial<Omit<AgentTurnConfig, 'config'>> = {},
+): AgentTurnConfig {
+  return {
+    agentId: AGENT_ID,
+    config,
+    files: [],
+    approvalPolicy: config.approvalPolicy ?? null,
+    environment: 'cloud',
+    memoryEnabled: true,
+    usesAccountMemory: true,
     ...patch,
   };
 }

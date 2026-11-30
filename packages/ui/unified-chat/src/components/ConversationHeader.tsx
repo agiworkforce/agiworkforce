@@ -1,8 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BarChart3, Check, MessageCircleDashed, Package, Pencil, Share2, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  BarChart3,
+  Check,
+  MessageCircleDashed,
+  Package,
+  PanelRight,
+  Pencil,
+  Share2,
+  X,
+} from 'lucide-react';
+import type { AgentPresence } from '@agiworkforce/cloud-contracts';
 import { useUiTranslation } from '@agiworkforce/ui';
 import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
+import { cn } from '../lib/utils';
 import { useChatStore } from '../stores/chatStore';
+import { AgentHeaderControls } from './agents/AgentHeaderControls';
+import { AgentStatusPill } from './agents/AgentStatusPill';
 
 /**
  * A chat that is never written to history. `canToggle` is false once the chat
@@ -14,7 +27,22 @@ export interface TemporaryChatControl {
   onToggle: () => void;
 }
 
+/**
+ * The header of an agent's thread: the agent's name and status take the place
+ * of the conversation title, and the thread is not renamed or made temporary.
+ */
+export interface ConversationHeaderAgent {
+  name: string;
+  avatar?: ReactNode;
+  presence: AgentPresence;
+  takeOverHref?: string;
+  onDelete?: () => void | Promise<void>;
+  onTogglePanel?: () => void;
+  panelOpen?: boolean;
+}
+
 export interface ConversationHeaderProps {
+  agent?: ConversationHeaderAgent;
   onRename?: (conversationId: string, title: string) => void | Promise<void>;
   temporaryChat?: TemporaryChatControl;
   onShare?: (conversationId: string) => void | Promise<void>;
@@ -26,6 +54,7 @@ export interface ConversationHeaderProps {
 }
 
 export function ConversationHeader({
+  agent,
   onRename,
   temporaryChat,
   onShare,
@@ -67,10 +96,12 @@ export function ConversationHeader({
 
   if (!conversation) return null;
 
-  const title = temporaryChat?.active
-    ? t('header.temporaryChat', 'Temporary chat')
-    : conversation.title || t('header.newConversation', 'New Conversation');
-  const canRename = Boolean(onRename) && !temporaryChat?.active;
+  const title = agent
+    ? agent.name
+    : temporaryChat?.active
+      ? t('header.temporaryChat', 'Temporary chat')
+      : conversation.title || t('header.newConversation', 'New Conversation');
+  const canRename = Boolean(onRename) && !temporaryChat?.active && !agent;
 
   return (
     <div className="flex items-center justify-between gap-2 border-b border-[var(--chat-border)] px-4 py-2">
@@ -89,9 +120,7 @@ export function ConversationHeader({
           className="min-w-0 flex-1 rounded-compact border border-[var(--chat-border)] bg-[var(--chat-input-bg)] px-2 py-1 text-sm text-[var(--chat-fg)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)]"
         />
       ) : (
-        <h1 title={title} className="min-w-0 flex-1 truncate text-h5 text-[var(--chat-fg)]">
-          {title}
-        </h1>
+        <ConversationTitle title={title} agent={agent} />
       )}
 
       <div className="flex flex-shrink-0 items-center gap-1">
@@ -110,7 +139,23 @@ export function ConversationHeader({
           </>
         ) : (
           <>
-            {temporaryChat && (temporaryChat.canToggle || temporaryChat.active) ? (
+            {agent ? (
+              <AgentHeaderControls
+                agentName={agent.name}
+                takeOverHref={agent.takeOverHref}
+                onDelete={agent.onDelete}
+              />
+            ) : null}
+            {agent?.onTogglePanel ? (
+              <HeaderAction
+                label={t('header.toggleAgentPanel', 'Agent panel')}
+                onClick={agent.onTogglePanel}
+                icon={PanelRight}
+                pressed={agent.panelOpen ?? false}
+                className="pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center"
+              />
+            ) : null}
+            {!agent && temporaryChat && (temporaryChat.canToggle || temporaryChat.active) ? (
               <HeaderAction
                 label={
                   temporaryChat.active
@@ -170,6 +215,25 @@ export function ConversationHeader({
   );
 }
 
+function ConversationTitle({ title, agent }: { title: string; agent?: ConversationHeaderAgent }) {
+  if (!agent) {
+    return (
+      <h1 title={title} className="min-w-0 flex-1 truncate text-h5 text-[var(--chat-fg)]">
+        {title}
+      </h1>
+    );
+  }
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+      {agent.avatar}
+      <h1 title={title} className="min-w-0 truncate text-h5 text-[var(--chat-fg)]">
+        {title}
+      </h1>
+      <AgentStatusPill status={agent.presence} />
+    </div>
+  );
+}
+
 function HeaderAction({
   label,
   onClick,
@@ -177,6 +241,7 @@ function HeaderAction({
   pressed,
   badge,
   disabled,
+  className,
 }: {
   label: string;
   onClick: () => void;
@@ -184,6 +249,7 @@ function HeaderAction({
   pressed?: boolean;
   badge?: number;
   disabled?: boolean;
+  className?: string;
 }) {
   return (
     <button
@@ -193,7 +259,10 @@ function HeaderAction({
       title={label}
       aria-label={label}
       {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}
-      className="inline-flex items-center gap-1 rounded-compact p-1.5 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-fg)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)] disabled:cursor-default disabled:hover:bg-transparent aria-pressed:text-[var(--chat-fg)]"
+      className={cn(
+        'inline-flex items-center gap-1 rounded-compact p-1.5 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-fg)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)] disabled:cursor-default disabled:hover:bg-transparent aria-pressed:text-[var(--chat-fg)]',
+        className,
+      )}
     >
       <Icon className="h-4 w-4" aria-hidden />
       {badge === undefined ? null : (
