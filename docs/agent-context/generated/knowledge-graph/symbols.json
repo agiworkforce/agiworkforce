@@ -5087,8 +5087,17 @@
     "AgentTurnLoad": [
       "apps/web/lib/agents/agent-turn-config.ts"
     ],
+    "AgentTurnPreparation": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/agent-turn-start.ts"
+    ],
     "AgentTurnRefusalCode": [
       "apps/web/lib/agents/agent-turn-config.ts"
+    ],
+    "AgentTurnStart": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/agent-turn-start.ts"
+    ],
+    "AgentTurnStartInput": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/agent-turn-start.ts"
     ],
     "AgentType": [
       "apps/desktop/src-tauri/src/core/research/types.rs"
@@ -29905,6 +29914,9 @@
     ],
     "ComputerCodeSessions": [
       "apps/mobile/src/features/cloud-code/components/useComputerCodeSessions.ts"
+    ],
+    "ComputerControlSweepReport": [
+      "apps/web/lib/e2b/agent-home-lease-sweep.ts"
     ],
     "computeRetryDelayMs": [
       "packages/platform/utils/src/index.ts",
@@ -59352,6 +59364,9 @@
     "gate_user_prompt": [
       "apps/desktop/src-tauri/src/ui/hooks/mod.rs"
     ],
+    "gateAgentTurn": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/agent-turn-start.ts"
+    ],
     "gateApplication": [
       "apps/desktop/electron/runtime/applicationControl.ts"
     ],
@@ -80411,6 +80426,9 @@
     ],
     "loadThirdPartyNotices": [
       "apps/web/app/legal/open-source/load-notices.ts"
+    ],
+    "loadThreadModelMessages": [
+      "apps/web/lib/agents/thread-model-messages.ts"
     ],
     "loadToolApprovalPolicy": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts"
@@ -119937,6 +119955,9 @@
       "packages/ai/routing/src/promotion/index.ts",
       "packages/ai/routing/src/promotion/release-ledger.ts"
     ],
+    "releaseLapsedComputerControl": [
+      "apps/web/lib/e2b/agent-home-lease-sweep.ts"
+    ],
     "ReleaseLedger": [
       "packages/ai/routing/src/promotion/index.ts",
       "packages/ai/routing/src/promotion/release-ledger.ts"
@@ -126775,6 +126796,9 @@
     ],
     "resumeUrlAfterFault": [
       "apps/desktop/electron/runtime/rendererRecovery.ts"
+    ],
+    "resumeWaitingRun": [
+      "apps/web/lib/agents/agent-computer-resume.ts"
     ],
     "retain_consented": [
       "apps/cli/src/mcp/consent.rs"
@@ -143555,6 +143579,9 @@
     "startAgentConversation": [
       "apps/mobile/src/features/agents/service.ts"
     ],
+    "startAgentTurn": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/agent-turn-start.ts"
+    ],
     "startAppInstall": [
       "apps/web/lib/github-install-app-return.ts"
     ],
@@ -150841,6 +150868,9 @@
     ],
     "ThreadMemoryMode": [
       "crates/agiworkforce-protocol/src/protocol.rs"
+    ],
+    "ThreadModelMessage": [
+      "apps/web/lib/agents/thread-model-messages.ts"
     ],
     "ThreadNameUpdatedEvent": [
       "crates/agiworkforce-protocol/bindings/ThreadNameUpdatedEvent.ts",
