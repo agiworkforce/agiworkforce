@@ -230,6 +230,33 @@ describe('feature flag admin API', () => {
     );
   });
 
+  it('leaves a platform lever to its own route, so its typed phrase and env pin cannot be skipped', async () => {
+    const lever = 'platform.soft_deleted_purge';
+    const leverParams = { params: Promise.resolve({ key: lever }) };
+    mocks.getFlagDefinition.mockResolvedValue({ ...STORED, key: lever });
+
+    const update = await updateFlag(
+      request('PUT', `/api/admin/feature-flags/${lever}`, {
+        flag: { key: lever, description: 'Purge', variants: ['on', 'off'], defaultVariant: 'on' },
+        expectedVersion: 1,
+      }),
+      leverParams,
+    );
+    const archive = await archiveFlag(
+      request('DELETE', `/api/admin/feature-flags/${lever}`),
+      leverParams,
+    );
+    const kill = await killSwitch(
+      request('PATCH', `/api/admin/feature-flags/${lever}`, { killSwitch: true }),
+      leverParams,
+    );
+
+    expect([update.status, archive.status, kill.status]).toEqual([409, 409, 409]);
+    expect(mocks.updateFlagDefinition).not.toHaveBeenCalled();
+    expect(mocks.archiveFlagDefinition).not.toHaveBeenCalled();
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+  });
+
   it('archives a flag', async () => {
     mocks.archiveFlagDefinition.mockResolvedValue({
       ...STORED,

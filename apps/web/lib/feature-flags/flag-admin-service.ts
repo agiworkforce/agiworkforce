@@ -1,4 +1,5 @@
 import 'server-only';
+import { isPlatformLeverKey } from './platform-lever-key';
 
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -88,10 +89,19 @@ async function auditFlagChange(
   });
 }
 
+function refusePlatformLever(key: string): void {
+  if (isPlatformLeverKey(key)) {
+    throw createError.conflict(
+      'This is a platform lever. Change it from the platform levers control, which checks its confirmation and deployment pin.',
+    );
+  }
+}
+
 export async function createFlag(
   actor: AdminActor,
   input: FlagDefinitionInput,
 ): Promise<FlagDefinition> {
+  refusePlatformLever(input.key);
   const created = await insertFlagDefinition(input);
   if (!created) throw createError.conflict(`A flag named ${input.key} already exists`);
   await auditFlagChange(actor, created, 'created', COMPARED_FIELDS);
@@ -103,6 +113,7 @@ export async function updateFlag(
   input: FlagDefinitionInput,
   expectedVersion: number,
 ): Promise<FlagDefinition> {
+  refusePlatformLever(input.key);
   const before = await getFlagDefinition(input.key);
   if (!before || before.archivedAt !== null)
     throw createError.notFound('No active flag by that name');
@@ -126,6 +137,7 @@ export async function toggleFlagKillSwitch(
   key: string,
   killSwitch: boolean,
 ): Promise<FlagDefinition> {
+  refusePlatformLever(key);
   const before = await getFlagDefinition(key);
   const updated = await setFlagKillSwitch(key, killSwitch);
   if (!updated) throw createError.notFound('No active flag by that name');
@@ -290,6 +302,7 @@ export async function cleanUpStaleFlags(
 }
 
 export async function archiveFlag(actor: AdminActor, key: string): Promise<FlagDefinition> {
+  refusePlatformLever(key);
   const archived = await archiveFlagDefinition(key);
   if (!archived) throw createError.notFound('No active flag by that name');
   await auditFlagChange(actor, archived, 'archived', []);
@@ -337,6 +350,7 @@ export async function setFlagOverride(
   key: string,
   input: FlagOverrideInput,
 ): Promise<void> {
+  refusePlatformLever(key);
   const standing = STANDING_OVERRIDE_DEFINITIONS[key];
   const definition = standing
     ? await ensureFlagDefinition(standing())
@@ -359,6 +373,7 @@ export async function removeFlagOverride(
   subject: FlagOverrideInput['subject'],
   subjectId: string,
 ): Promise<void> {
+  refusePlatformLever(key);
   const removed = await deleteFlagOverride(key, subject, subjectId);
   if (removed === 0) throw createError.notFound('No override for that subject');
   await auditOverride(actor, key, 'removed', subject, subjectId);
