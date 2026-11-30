@@ -6,6 +6,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   CallerToolResultsSchema,
   CallerToolObservationsSchema,
+  CLOUD_COMPUTER_ACTION_CLASSES,
   MAX_DEVICE_STEP_IMAGE_BASE64_LENGTH,
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
 } from '@agiworkforce/cloud-contracts';
@@ -414,6 +415,9 @@ void resumeDeviceResultSchemaCoversResult;
 const ResumeApprovalSchema = z
   .object({
     approvals: z.array(ToolApprovalDecisionSchema).min(1).max(32).optional(),
+    cloudComputerActions: z
+      .record(z.string().min(1).max(256), z.enum(CLOUD_COMPUTER_ACTION_CLASSES))
+      .optional(),
     inputResponses: z.array(ResumeInputResponseSchema).min(1).max(32).optional(),
     deviceResults: z.array(ResumeDeviceResultSchema).min(1).max(8).optional(),
     callerResults: CallerToolResultsSchema.optional(),

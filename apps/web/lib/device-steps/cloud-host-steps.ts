@@ -65,3 +65,20 @@ export function cloudHostStepRunsUnasked(
   const review = args?.['review'];
   return !(typeof review === 'string' && review.trim().length > 0);
 }
+
+/**
+ * Steps whose effect depends on the page in front: the safety plane reads the
+ * page before they run (`cloud-host-safety.ts`), and the gate asks for any of
+ * them that reaches it unread. Every other step is decided by its tool alone.
+ */
+const CLOUD_HOST_ASSESSED_STEPS: ReadonlySet<string> = new Set<CloudHostStepTool>([
+  'device_click',
+  'device_drag',
+  'device_type',
+  'device_key',
+  'device_browser_navigate',
+]);
+
+export function cloudHostStepNeedsAssessment(name: string): boolean {
+  return CLOUD_HOST_ASSESSED_STEPS.has(name);
+}

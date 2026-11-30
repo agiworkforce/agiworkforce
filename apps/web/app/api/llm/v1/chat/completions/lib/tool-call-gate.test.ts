@@ -167,7 +167,46 @@ function everyCombination(): Combination[] {
   return combinations;
 }
 
-const COMBINATIONS = everyCombination();
+// What the safety plane can read for a cloud-computer step, beside none at all.
+const CLOUD_DISPOSITIONS = ['act', 'ask', 'take_over', 'never'] as const;
+
+function cloudSafetyCombinations(): Combination[] {
+  const combinations: Combination[] = [];
+  for (const qualifiedName of DEVICE_STEP_TOOLS) {
+    for (const cloudComputerDisposition of CLOUD_DISPOSITIONS) {
+      for (const savedLevel of SAVED_LEVELS) {
+        for (const toolApprovalPolicy of TOOL_APPROVAL_POLICIES) {
+          for (const unattended of [false, true]) {
+            for (const deviceHostPresent of [false, true]) {
+              combinations.push({
+                request: {
+                  qualifiedName,
+                  savedLevel,
+                  batchIntroducesUntrustedContent: false,
+                  cloudComputerDisposition,
+                },
+                context: {
+                  approvalMode: 'auto',
+                  toolApprovalPolicy,
+                  unattended,
+                  deviceHostPresent,
+                  cloudHostPresent: true,
+                  untrustedContentInContext: true,
+                  sensitiveSourceAvailable: true,
+                },
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+  return combinations;
+}
+
+const BASE_COMBINATIONS = everyCombination();
+const CLOUD_SAFETY_COMBINATIONS = cloudSafetyCombinations();
+const COMBINATIONS = [...BASE_COMBINATIONS, ...CLOUD_SAFETY_COMBINATIONS];
 
 function trifectaHolds(combination: Combination): boolean {
   return (
@@ -197,6 +236,7 @@ function describeCase(combination: Combination): string {
     `S=${context.sensitiveSourceAvailable}`,
     `device=${context.deviceHostPresent}`,
     `cloud=${context.cloudHostPresent}`,
+    `page=${request.cloudComputerDisposition ?? 'unread'}`,
   ].join(' ');
 }
 
@@ -238,7 +278,12 @@ describe('every combination of policy, tool class, attendance and context legs',
   it('covers all three tool classes and every approval policy', () => {
     const classes = new Set(TOOL_CORPUS.map(toolClass));
     expect([...classes].sort()).toEqual(['exfiltrating', 'mutating', 'read_only']);
-    expect(COMBINATIONS.length).toBe(TOOL_CORPUS.length * 4 * TOOL_APPROVAL_POLICIES.length * 128);
+    expect(BASE_COMBINATIONS.length).toBe(
+      TOOL_CORPUS.length * 4 * TOOL_APPROVAL_POLICIES.length * 128,
+    );
+    expect(CLOUD_SAFETY_COMBINATIONS.length).toBe(
+      DEVICE_STEP_TOOLS.length * CLOUD_DISPOSITIONS.length * 4 * TOOL_APPROVAL_POLICIES.length * 4,
+    );
   });
 
   it('reaches every rank in the table, so no rank is dead', () => {
@@ -384,7 +429,7 @@ describe('the lethal-trifecta escalation, and the three limits published for it'
     expect(gateOf(pastedOnly)).toEqual({
       verdict: 'allow',
       reason: 'auto_approval_mode',
-      rank: 11,
+      rank: 13,
     });
     expect(
       sensitiveSourceReachable({
@@ -614,7 +659,7 @@ describe('a device step on a desktop-hosted turn', () => {
           sensitiveSourceAvailable: true,
         },
       );
-      expect(gate, tool).toEqual({ verdict: 'allow', reason: 'auto_approval_mode', rank: 4 });
+      expect(gate, tool).toEqual({ verdict: 'allow', reason: 'auto_approval_mode', rank: 6 });
     }
   });
 
@@ -868,18 +913,74 @@ describe('a device step on a turn driving the cloud computer', () => {
     ...(args ? { args } : {}),
   });
 
-  it('runs screen, navigation and read steps without asking', () => {
+  it('runs screen, navigation and read steps without asking once the page reads as ordinary', () => {
     for (const tool of [
       'device_screenshot',
-      'device_click',
-      'device_type',
-      'device_key',
       'device_scroll',
-      'device_browser_navigate',
       'device_read_file',
       'device_list_folder',
     ]) {
       expect(resolveToolCallGate(call(tool), cloudContext()).verdict, tool).toBe('allow');
+    }
+    for (const tool of ['device_click', 'device_type', 'device_key', 'device_browser_navigate']) {
+      expect(
+        resolveToolCallGate({ ...call(tool), cloudComputerDisposition: 'act' }, cloudContext())
+          .verdict,
+        tool,
+      ).toBe('allow');
+    }
+  });
+
+  it('asks for a click, keystroke or navigation that reaches the gate without a reading of the page', () => {
+    for (const tool of [
+      'device_click',
+      'device_drag',
+      'device_type',
+      'device_key',
+      'device_browser_navigate',
+    ]) {
+      expect(resolveToolCallGate(call(tool), cloudContext()), tool).toMatchObject({
+        verdict: 'ask',
+        reason: 'cloud_computer_requires_approval',
+      });
+    }
+  });
+
+  it('asks for a step whose page reads as a send, a payment or a form, and pauses or stops unattended', () => {
+    const asked = {
+      ...call('device_click', { x: 1, y: 1 }),
+      cloudComputerDisposition: 'ask' as const,
+    };
+    expect(resolveToolCallGate(asked, cloudContext())).toMatchObject({
+      verdict: 'ask',
+      reason: 'cloud_computer_requires_approval',
+      rank: 4,
+    });
+    expect(resolveToolCallGate(asked, cloudContext({ unattended: true })).verdict).toBe('deny');
+    expect(
+      resolveToolCallGate(
+        asked,
+        cloudContext({ unattended: true, unattendedEscalationPauses: true }),
+      ).verdict,
+    ).toBe('ask');
+  });
+
+  it('hands a password, card or CAPTCHA step to the person: never an approvable card, not even with a saved allow', () => {
+    const gate = resolveToolCallGate(
+      { ...call('device_click', { x: 1, y: 1 }, 'allow'), cloudComputerDisposition: 'take_over' },
+      cloudContext(),
+    );
+    expect(gate).toEqual({ verdict: 'deny', reason: 'cloud_computer_takeover', rank: 3 });
+  });
+
+  it("refuses a step the person's rule forbids, attended or not", () => {
+    for (const unattended of [false, true]) {
+      expect(
+        resolveToolCallGate(
+          { ...call('device_click', { x: 1, y: 1 }), cloudComputerDisposition: 'never' },
+          cloudContext({ unattended, unattendedEscalationPauses: true }),
+        ),
+      ).toEqual({ verdict: 'deny', reason: 'cloud_computer_blocked', rank: 2 });
     }
   });
 
