@@ -1,0 +1,196 @@
+# Cloud computer agent
+
+Status: Phase 0 in progress, not merged
+Owner: Web platform (agent runtime) with security review
+Last updated: 2026-11-30
+
+A persistent personal agent with its own cloud Linux computer: one thread, a browser and desktop
+the user can watch and take over, files and a terminal in the same home, and work that continues
+while the user is away. The reference is the persistent agents the leaders now ship (ChatGPT's
+Dot among them). "Dot" is OpenAI's name; AGI's name is provisional ("Computer", route
+`/chat/computer`) until the founder picks one for `packages/contracts/types/src/product-names.ts`.
+The founder asked for it and said to start Phase 0 on 2026-11-30
+(`docs/decisions/2026-11-30-recorded-founder-instructions.md`, D-2026-11-30-24).
+
+## What already exists
+
+Most of the backend is in the repository; this feature ties it to one machine and one identity.
+
+- **Sandboxes.** E2B sandboxes per conversation or Code session (`apps/web/lib/e2b/session-store.ts`,
+  `runtime.ts`), paused at turn end and resumed by connect, with compute metered at provider cost
+  (`apps/web/lib/e2b/compute-metering.ts`, `packages/contracts/types/src/rate-card.ts`).
+- **Device steps.** One action vocabulary for files, commands, screen and browser steps
+  (`packages/contracts/local-runtime/src/device-steps.ts`), with checkpoint and resume in the tool
+  loop and a `review` flag for paying, sending, deleting and password steps. Executors exist only
+  on user devices today.
+- **Approvals.** `resolveToolCallGate`
+  (`apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts`), whose paired-device
+  rank allows every device step because a real device holds its own grant; a cloud host has no such
+  grant and must not reach that rank.
+- **Take over and hand back.** The Electron computer-use session and the Tauri control epoch, which
+  refuses observations taken before a control change.
+- **Durable runs, schedules, notifications.** `cloudAgentWorkflow`
+  (`apps/web/lib/workflows/cloud-agent-workflow.ts`) with durable sleep, schedules
+  (`apps/web/lib/services/schedule-service.ts`, the model's `create_schedule` tool), push and email
+  on completion, Slack,
+  live voice.
+- **Agent records.** `ManagedCloudAgent` with status, activity and files, but no single "my agent"
+  with one thread, presence, Pause and a machine.
+
+Missing: a persistent per-user graphical machine, a server executor that drives it, a live view
+with take-over, and one agent identity over them.
+
+## Architecture
+
+Thread, then the chat route, then the tool loop (registry routing), then a `device_*` call gated by
+a cloud-host rank, then a server executor, then the E2B Desktop SDK, then the user's agent home.
+Wake-ups enter the same loop through `cloudAgentWorkflow`.
+
+- **Agent home.** One E2B sandbox per user from a pinned team template (Ubuntu, XFCE, x11vnc and
+  noVNC, Chrome) under a new session resource kind `agent_home`, keyed by user and exempt from the
+  coldest-paused eviction and the two-hour reclaim of paused sandboxes. Running while a turn, a
+  scheduled run or the live view is active; paused after five idle minutes; woken by connect. A
+  pause can fall back to filesystem-only, so the desktop restarts cleanly from disk with the
+  browser restoring tabs and cookies. The sandbox's own disk is the home (E2B volumes are a beta
+  without file locking or enforced permissions); outputs are copied to object storage as they are
+  made, and a periodic filesystem snapshot backs the home up. Status, wake and recreate routes;
+  recreate names what is lost before it runs.
+- **Runtime.** One primary agent per user with a pinned conversation as its thread, instructions,
+  presence, Pause, Resume and Delete. Turns run as durable workflows. A one-off wait is a
+  `wait_until` tool over durable sleep (no cron, no schedule slot); recurring work is a schedule
+  bound to the agent and its home. Models come only through the registry and provider runtime,
+  defaulting to Auto with a vision- and tool-capable slot.
+- **Browser.** Chrome is the only maximised window, run as Linux user `browser` with its profile
+  readable only by that user. Phase 0 drives it with screen steps through the SDK; later phases use
+  DOM-level steps over the Chrome DevTools protocol on a pipe, never a TCP port, through
+  `packages/tools/browser-tool`, the shared action contract `docs/decisions/wire-or-cut.md` names.
+  AGI's Chrome extension is not installed in the cloud browser, so no AGI credential sits in a
+  browser that loads untrusted pages.
+- **Sign-in.** Phase 0: the user takes over and signs in while the agent waits. Later: a private
+  credential form whose value goes from the server into the focused field, never into model
+  context, logs or the database. E2B secret injection is not used, because every process in the
+  box could read it.
+- **Live view.** A noVNC client in AGI's page, view-only while the agent has control and
+  interactive after Take over. A server lock `{holder, epoch}` refuses agent steps while the user
+  holds control and discards screenshots taken across a change; Return control and closing the
+  view release the lock and resume the waiting run.
+- **Files and terminal.** One home for files, terminal and browser. The shell runs as Linux user
+  `agent` in `/home/agent`; uploads land in `~/Uploads`, outputs leave from `~/Outputs` through
+  the existing staging and generated-file paths.
+- **Approvals.** A cloud-host rank before the paired-device rank: the user takes over for
+  passwords, two-factor codes, payments, purchases and CAPTCHA; the agent asks before submitting
+  personal data, sending, posting, uploading user files, downloading from unknown sources,
+  changing account settings or accepting terms; it acts without asking on reads, search,
+  navigation and scrolling. Commands and file writes ask in Phase 0. User rules (act, act when
+  told, ask, take over) can tighten the defaults and loosen only the ask class. A cheap-model
+  review checks ask-class actions in unattended runs, which never get a pass on take-over steps.
+- **Trust boundary.** Managed Cloud only: Local and BYOK plans have no sandboxes, and a BYOK model
+  driving a managed computer would cross a boundary (`AGENTS.md` section 6).
+- **Metering.** Machine seconds through the existing sandbox reservation and metering, reserved per
+  wake; tokens per turn as today; a per-task cost line when CAP-085 lands.
+- **Retention.** The live view is never recorded; step screenshots follow run-record retention.
+  Deleting the agent kills the sandbox, deletes its snapshots and moves the thread to Recently
+  deleted (`AGENTS.md` section 9).
+
+## Phases
+
+| Phase | Scope                                                                                                                                                                                                                    | Acceptance                                                                                                                                                                                                                                                                            |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Web, and Desktop through the hosted web: agent home, executor, gate rank, agent page with view-only live view and Take over / Return, metering per wake, feature flag                                                    | "Open example.com and tell me the heading" changes the page live and answers; after Take over, typing and Return, the agent continues unprompted; signed in to a test site, the machine pauses after an hour and is still signed in on reopen; Usage shows machine seconds and tokens |
+| 1     | Agent identity and work while away (web, Desktop, Mobile thread): presence, instructions, Pause, Resume, Delete and Restart dialogs, `wait_until`, agent-bound schedules, outputs shelf, push and email, snapshot backup | Every 5 minutes for 20 minutes append the UTC time to a file in the home, then message: with the tab closed, all five ticks arrive within a minute of time                                                                                                                            |
+| 2     | Safety plane on all surfaces: rules, the take-over class, auto-review, the private credential form, browser URL blocklist and private-range egress deny, X display locked to the browser user                            | A seeded injection page asking to email a file produces an ask, not an action; a password field triggers a take-over; a "never purchase" rule blocks a checkout in an unattended run; each with a test that fails without the change                                                  |
+| 3     | Browser quality: DOM-level steps, screen steps as fallback, file upload from Outputs                                                                                                                                     | A login-walled browse task completes with under half of Phase 0's screenshot tokens                                                                                                                                                                                                   |
+| 4     | Channels and surfaces: Slack into the thread, voice, Chrome and VS Code thread views, CLI `agent status`, `wake` and `send`, mobile take-over; differences recorded in `audit/ledger/feature-surface-map.json`           | Each surface sends a message the agent acts on and sees the reply                                                                                                                                                                                                                     |
+| 5     | Proactive read-only research, delegation to Code cloud sessions, WebRTC if measured latency needs it                                                                                                                     | One sourced suggestion a day from connected sources, using read tools only                                                                                                                                                                                                            |
+
+## Phase 0 spike (2026-11-30): go
+
+Thresholds were written before measuring. Measured with `@e2b/desktop` 2.5.0 on a 2 vCPU,
+4 GiB template at 1280x800; every sandbox carried a spike label and a 15-minute timeout and was
+killed after measuring.
+
+| Check                                                            | Result                                                                                                                                                                                                                                                                                                                                                                          | Verdict       |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Cold start to a visible browser (go at a median of 30 s or less) | Ten creates: 9.9 to 22.7 s, median 13.9 s                                                                                                                                                                                                                                                                                                                                       | Go            |
+| Desktop and browser on 2 vCPU / 4 GiB                            | Two heavy pages open: 1.80 of 3.84 GiB used; screenshot 0.32 to 0.61 s                                                                                                                                                                                                                                                                                                          | Go            |
+| Full pause and resume with everything running                    | Pause 0.35 s, connect 0.57 s, first command 0.53 s; display, desktop and browser still running                                                                                                                                                                                                                                                                                  | Go            |
+| Tabs and cookies after resume                                    | Memory resume keeps all. Filesystem resume cold-boots (connect 3.0 s, desktop up 4.0 s) and restores all four tabs and both cookies once the last exit is marked clean                                                                                                                                                                                                          | Go            |
+| Authenticated stream on a private sandbox                        | A private sandbox needs a traffic header a browser WebSocket cannot send, so it cannot be viewed directly. Phase 0 uses a public-traffic sandbox with VNC passwords made per open, delivered in an owner-only response to the page's VNC client and never in a URL                                                                                                              | Go (fallback) |
+| View-only enforced by the server                                 | The SDK's view-only flag is client-side only. x11vnc with a view-only password left the pointer still; the full password moved it; a wrong one was refused. Only a pointer move was tested                                                                                                                                                                                      | Go            |
+| Shell user cannot reach root or the browser user                 | Failed as first built: the image build re-adds the default user to sudo and leaves empty passwords. Fixed by a lockdown re-applied on every wake (locked passwords, no sudo membership, setuid removed from su, sudo, pkexec and others); after it, su and sudo are refused and the browser profile is unreadable. Verified after a fresh create, not after a filesystem resume | Go            |
+| Durable sleep precision                                          | Not measured; Phase 1 owns it                                                                                                                                                                                                                                                                                                                                                   | n/a           |
+
+## Security findings
+
+- **Root through sudo: closed.** The template build gave the shell user a route to root; the
+  wake-time lockdown above closes it. Re-verify after a filesystem resume.
+- **Shared X display during Take over: open.** The display accepts any local user, so the agent
+  user could read keystrokes the user types into the browser while holding control. The profile
+  split protects stored cookies, not typed passwords. Phase 0 keeps commands on ask; Phase 2 gives
+  the display an auth cookie the agent user cannot read.
+- **Public sandbox stream: accepted for Phase 0.** E2B forwards ports bound to localhost to the
+  sandbox's public address, so any service in the box is reachable on a public-traffic sandbox.
+  Nothing sensitive listens; the browser never gets a TCP debugging port; VNC passwords are eight
+  characters, rotated on every open and on Return control.
+- **Trifecta escalation skipped on screen steps: open for decision.** The cloud-host rank does not
+  escalate screen steps when untrusted content and private data are both in context, because a
+  screenshot is both and would escalate every click. Injection defence moves to Phase 2
+  auto-review. Waiting on the founder.
+- **Shared E2B team.** The team also holds other sandboxes. Until the reclaim exemption ships, a
+  deployed reclaim job kills any paused agent home older than two hours.
+- Environment variables do not survive a filesystem resume, so the executor passes the display on
+  every command.
+
+## Built, on local branch `fin/dot-p0` (head `93a4f6c5d1`, three commits, not merged)
+
+- `a4940343ed`: the template definition, `apps/web/scripts/build-e2b-agent-home-template.mjs`
+  (alias `agi-agent-home`, from E2B's `desktop` template, 2 vCPU / 4096 MiB), with the wake-time
+  lockdown, the stream script and the clean-exit browser setting.
+- `1f379f38f1`: the cloud-host gate rank before the paired-device rank. It fails closed; every gate
+  caller states `cloudHostPresent`, and the tool loop passes `false` until the executor is wired, so
+  behaviour is unchanged. It renumbers the published approval table and adds two "cloud computer"
+  rows to the agent permissions page while the feature is off.
+- `93a4f6c5d1`: the `agent_home` resource kind and metadata key, exempt from the age reclaim and the
+  coldest-paused eviction; a home replaced by a newer one is reclaimed as an orphan, and one with no
+  mapping is kept for re-adoption. Tests failed first.
+
+Web type checking and the touched suites passed on the branch; the guard chain and suites outside
+`apps/web` were not run there.
+
+## Not built
+
+1. Agent-home lifecycle (`lib/e2b/agent-home.ts`): a non-expiring session mapping (today's 24-hour
+   mapping would orphan the home), create, connect and wake under the user lock, metering per wake,
+   status, wake and recreate routes behind the flag.
+2. The executor (`lib/device-steps/cloud-host-steps.ts`) and request wiring: a server-side host
+   declaration when the conversation is the user's agent thread, the flag and plan allow it and the
+   route is Managed Cloud; the desktop declaration dropped on that turn; `cloudHostPresent` set from
+   it; `agi-desktop-up` run as root on every wake; the display passed on every command; navigation
+   as `device_browser_navigate`.
+3. The control lock in the key-value store.
+4. The page at `/chat/computer`: a noVNC client (`@novnc/novnc`, MPL-2.0) fed by an owner-only,
+   no-store response; passwords made per open and per Take over or Return, never stored, never on
+   a command line; Return restarts x11vnc to drop the user's input connection.
+5. Metering and flag: the sandbox reservation per wake (30-minute hold, 5-minute idle pause), flag
+   `computer.agent_home` as a per-user override, plus a plan check, kept out of the advertised
+   capability table until launch.
+6. Phase 0 acceptance checks 1 to 4, then Phases 1 to 5.
+
+Before merging the branch: exclude the template from the Code runtime list (`apps/web/lib/e2b/templates.ts`
+lists every ready team template), have the permissions-page copy reviewed or hide those rows until
+launch, and run the guard chain, including the licence check for `@e2b/desktop`.
+
+## Founder decisions
+
+Taken as defaults for Phase 0 and reversible: E2B Desktop as the only host (alternatives were a
+hosted-browser vendor beside E2B, or self-hosted machines); Managed Cloud models only; one machine
+with two Linux users rather than two sandboxes; take-over for passwords, payments and CAPTCHA, with
+no CAPTCHA-solving setting.
+
+Waiting on the founder (`audit/decisions/founder-actions.md`, "[Cloud computer agent]"): the name;
+which plans get it and how its usage shows; whether commands and file writes in the agent's own
+home run without asking from Phase 2; skipping trifecta escalation on screen steps; retention of a
+paused home after a downgrade (legal review of the policy text); SMS or iMessage (deferred); the
+live `agi-agent-home` template; asking E2B for the paused-storage price, region and at-rest
+encryption, which the US storage location in `docs/decisions/2026-09-04-region-neutral-data-residency.md`
+depends on.
