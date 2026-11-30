@@ -20400,6 +20400,9 @@
       "crates/agiworkforce-worktree/src/basic.rs",
       "crates/agiworkforce-worktree/src/lib.rs"
     ],
+    "CHECKOUT_LEVER": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
     "CHECKOUT_TAX_POLICY": [
       "apps/web/lib/billing/tax-policy.ts"
     ],
@@ -20408,6 +20411,9 @@
     ],
     "checkoutBillingIntervalFromStripePrice": [
       "apps/web/lib/server/stripe-plan-change.ts"
+    ],
+    "checkoutChargesEnabled": [
+      "apps/web/lib/billing/checkout-switch.ts"
     ],
     "CheckOutcome": [
       "apps/desktop/gpui/src/updates.rs"
@@ -59585,6 +59591,7 @@
       "apps/web/app/api/admin/model-rollout/route.ts",
       "apps/web/app/api/admin/observability/explain/route.ts",
       "apps/web/app/api/admin/observability/route.ts",
+      "apps/web/app/api/admin/platform-levers/route.ts",
       "apps/web/app/api/admin/plugin-submissions/[id]/route.ts",
       "apps/web/app/api/admin/plugin-submissions/route.ts",
       "apps/web/app/api/admin/plugins/route.ts",
@@ -75464,6 +75471,9 @@
     "KillSwitchCapability": [
       "apps/web/lib/feature-flags/kill-switches.ts"
     ],
+    "killSwitchConfirmation": [
+      "apps/web/features/admin/lib/operator-actions.ts"
+    ],
     "killSwitchDefinition": [
       "apps/web/lib/feature-flags/kill-switches.ts"
     ],
@@ -75871,6 +75881,9 @@
     ],
     "lastAnswerLiveRun": [
       "apps/mobile/src/features/chat/inFlightTurnRecovery.ts"
+    ],
+    "LastAuditedChange": [
+      "apps/web/lib/server/audit-last-change.ts"
     ],
     "lastBrowserHandBackText": [
       "apps/extension/src/features/side-panel/chat-state.ts"
@@ -76479,8 +76492,17 @@
     "LEVER_SELECTORS": [
       "apps/extension/src/features/content/autofill/lever.ts"
     ],
+    "LeverActor": [
+      "apps/web/lib/feature-flags/platform-lever-admin.ts"
+    ],
     "LeverCustomField": [
       "apps/extension/src/features/content/autofill/lever.ts"
+    ],
+    "LeverResolution": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "LeverSetting": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
     ],
     "library": [
       "apps/cli/src/cloud/mod.rs"
@@ -77976,6 +77998,9 @@
     ],
     "listPlansForProduct": [
       "packages/contracts/types/src/product-plan.ts"
+    ],
+    "listPlatformLevers": [
+      "apps/web/lib/feature-flags/platform-lever-admin.ts"
     ],
     "listPluginInstallations": [
       "apps/web/lib/services/plugin-installation-service.ts"
@@ -105050,6 +105075,12 @@
     "PLATFORM_KMS_REGION_ENV": [
       "apps/web/lib/crypto/platform-keys.ts"
     ],
+    "PLATFORM_LEVER_PREFIX": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "PLATFORM_LEVERS": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
     "PLATFORM_LITERAL_ACCELERATORS": [
       "scripts/check-shortcut-registry.mjs"
     ],
@@ -105123,6 +105154,24 @@
     ],
     "PlatformKeyServiceOptions": [
       "apps/web/lib/crypto/platform-keys.ts"
+    ],
+    "platformLever": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "PlatformLever": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "platformLeverDefinition": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "PlatformLeverKey": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "platformLeverOn": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "PlatformLeverView": [
+      "apps/web/lib/feature-flags/platform-lever-admin.ts"
     ],
     "platformRequestHeaders": [
       "apps/desktop/src/lib/platformHeaders.ts",
@@ -107242,6 +107291,7 @@
       "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts",
       "apps/web/app/api/admin/feature-flags/route.ts",
       "apps/web/app/api/admin/feature-flags/stale/route.ts",
+      "apps/web/app/api/admin/platform-levers/route.ts",
       "apps/web/app/api/admin/plugin-submissions/[id]/route.ts",
       "apps/web/app/api/admin/privacy/erasures/route.ts",
       "apps/web/app/api/admin/product-updates/route.ts",
@@ -114765,6 +114815,9 @@
     "readKillSwitchGate": [
       "apps/web/lib/feature-flags/capability-gate.ts"
     ],
+    "readLastAuditedChanges": [
+      "apps/web/lib/server/audit-last-change.ts"
+    ],
     "readLastUsedAuthMethod": [
       "apps/web/features/auth/lastUsedMethod.ts"
     ],
@@ -115196,6 +115249,9 @@
     ],
     "readPlatformCapabilities": [
       "scripts/check-domain-ownership.mjs"
+    ],
+    "readPlatformLever": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
     ],
     "readPluginArchive": [
       "apps/web/features/plugins/server/directory/archive.ts"
@@ -115807,6 +115863,9 @@
     ],
     "readStoredLanguagePreference": [
       "apps/mobile/src/i18n/index.ts"
+    ],
+    "readStoredLever": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
     ],
     "readStoredLocale": [
       "apps/web/features/settings/lib/appearance-namespace.ts"
@@ -124248,6 +124307,9 @@
       "apps/web/features/chat/lib/messageThread.ts",
       "packages/contracts/cloud-contracts/src/message-thread.ts"
     ],
+    "resolveLever": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
     "resolveLeverSelector": [
       "apps/extension/src/features/content/autofill/lever.ts"
     ],
@@ -125896,6 +125958,9 @@
     "restriction_product": [
       "crates/agiworkforce-protocol/src/protocol.rs"
     ],
+    "restrictionLiftConfirmation": [
+      "apps/web/features/admin/lib/operator-actions.ts"
+    ],
     "restrictions": [
       "apps/cli/src/trust/mod.rs"
     ],
@@ -127299,6 +127364,9 @@
     "RollbackPlan": [
       "packages/ai/routing/src/promotion/index.ts",
       "packages/ai/routing/src/promotion/release-ledger.ts"
+    ],
+    "rollBackPlatformLever": [
+      "apps/web/lib/feature-flags/platform-lever-admin.ts"
     ],
     "rollbackPlugin": [
       "apps/web/lib/services/plugin-lifecycle.ts"
@@ -129062,6 +129130,7 @@
       "apps/web/app/api/admin/feature-flags/route.ts",
       "apps/web/app/api/admin/feature-flags/stale/route.ts",
       "apps/web/app/api/admin/model-rollout/route.ts",
+      "apps/web/app/api/admin/platform-levers/route.ts",
       "apps/web/app/api/admin/plugin-submissions/[id]/route.ts",
       "apps/web/app/api/admin/plugin-submissions/route.ts",
       "apps/web/app/api/admin/plugins/route.ts",
@@ -136518,6 +136587,9 @@
     "setPlanBreakerAllowance": [
       "apps/web/test/plan-breaker-allowance.ts"
     ],
+    "setPlatformLever": [
+      "apps/web/lib/feature-flags/platform-lever-admin.ts"
+    ],
     "setPluginConnectorsEnabled": [
       "apps/web/lib/connectors/plugin-connectors.ts"
     ],
@@ -141418,6 +141490,12 @@
     "socialSignInStrategy": [
       "apps/desktop/src/services/desktopSocialSignIn.ts"
     ],
+    "SOFT_DELETED_PURGE_LEVER": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "SOFT_DELETED_PURGE_PHRASE": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
     "softDeleteMediaAsset": [
       "apps/web/lib/server/media-assets.ts"
     ],
@@ -144271,6 +144349,12 @@
     "StoreDistributionStatus": [
       "apps/mobile/src/features/release-state/index.ts"
     ],
+    "StoredLever": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
+    "storedLeverSetting": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
+    ],
     "StoredMedia": [
       "apps/web/lib/server/media-storage.ts"
     ],
@@ -145979,6 +146063,9 @@
     ],
     "SUPPORT_AGENT_ACTIVE_PATH": [
       "packages/contracts/cloud-contracts/src/support.ts"
+    ],
+    "SUPPORT_AGENT_LEVER": [
+      "apps/web/lib/feature-flags/platform-levers.ts"
     ],
     "SUPPORT_AGENT_PRESENCE_PATH": [
       "packages/contracts/cloud-contracts/src/support.ts"
@@ -152711,9 +152798,6 @@
     ],
     "topUpChargedCents": [
       "packages/contracts/types/src/billing-topups.ts"
-    ],
-    "topUpChargesEnabled": [
-      "apps/web/lib/services/auto-reload-service.ts"
     ],
     "topUpDiscountPercent": [
       "packages/contracts/types/src/billing-topups.ts"

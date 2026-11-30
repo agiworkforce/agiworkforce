@@ -2622,7 +2622,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9089,
+      "files": 9098,
       "roles": {
         "asset": 51,
         "config": 111,
@@ -2630,9 +2630,9 @@
         "generated": 2,
         "migration": 810,
         "other": 36,
-        "source": 3741,
+        "source": 3746,
         "style": 38,
-        "test": 4249
+        "test": 4253
       }
     },
     {
@@ -2702,11 +2702,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 268,
+      "files": 269,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 199,
+        "doc": 200,
         "generated": 46,
         "other": 1
       }
