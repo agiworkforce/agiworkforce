@@ -374,13 +374,15 @@ test('the Model Studio route of a model it serves for others caches implicitly a
 });
 
 test('OpenRouter routes cache the way the endpoint they pin does', () => {
-  // https://openrouter.ai/api/v1/models/<slug>/endpoints, read 2026-11-30: Gemini 3.5 and 3.8 list
-  // no implicit caching and price a write, so they cache on explicit breakpoints; Qwen 3.7 Plus
-  // lists no implicit caching either; the pinned Alibaba endpoint of Qwen 3.8 Flash caches
-  // implicitly and prices no write.
+  // https://openrouter.ai/api/v1/models/<slug>/endpoints, read 2026-11-30: Qwen 3.7 Plus lists no
+  // implicit caching and a write price, so it caches on explicit breakpoints; the pinned Alibaba
+  // endpoint of Qwen 3.8 Flash caches implicitly and prices no write. The same flag reads false
+  // for Gemini, and for OpenAI models that cache automatically, so it settles nothing for them and
+  // the Gemini routes keep the implicit class OpenRouter's guide gives Gemini 2.5 and newer.
   const route = (modelKey) => registry.routes[`open_router/${modelKey}`];
-  for (const modelKey of ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'qwen-3.7-plus']) {
-    assert.equal(route(modelKey).cacheClass, 'provider_explicit_prompt_cache', modelKey);
+  assert.equal(route('qwen-3.7-plus').cacheClass, 'provider_explicit_prompt_cache');
+  for (const modelKey of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
+    assert.equal(route(modelKey).cacheClass, 'provider_implicit_prompt_cache', modelKey);
   }
   const flash = route('qwen-3.8-flash');
   assert.equal(flash.cacheClass, 'provider_implicit_prompt_cache');
