@@ -288,7 +288,7 @@
           }
         }
       ],
-      "notes": "E2E-88: on 2026-11-29 GPT-6.2 Sol under chat.system@26 searched on itinerary, packing and budget turns of this chat that asked for no current fact; a plan built from well-known neighbourhoods needs no lookup.",
+      "notes": "E2E-88: on 2026-11-29 the balanced OpenAI model under chat.system@26 searched on itinerary, packing and budget turns of this chat that asked for no current fact; a plan built from well-known neighbourhoods needs no lookup.",
       "checks": [
         {
           "kind": "noToolCall",
