@@ -203,17 +203,29 @@ to `computer`; open that agent's thread.
   address, a log or state, and every open, take and return asks the server for a new one.
 - **The continuation** (`apps/web/lib/agents/agent-continuation.ts`, the control route): taking over
   records the continuation as owed before the lock moves; the return that follows claims it
-  atomically, so a return and a close that race start one turn, and a return when nothing was taken
-  over starts none. The turn starts in the agent's thread through the durable primitive only, with
-  the person's own gates, and an automatic notice in the model's context that is not saved as a
-  message and not the person's words. It stays owed when no turn could be started; the response
-  names what happened (`none`, `started`, `resuming`, `not-started`) and the page shows it.
-  A return to whoever already holds control leaves the epoch alone.
+  atomically, so a return, a close and the sweep that race start one turn, and a return when nothing
+  was taken over starts none. The turn is an ordinary one: it starts through the same function the
+  paused-run resume route uses (`app/api/llm/v1/chat/completions/lib/agent-turn-start.ts`: gates,
+  request processing, tool discovery, approval level, reservation, durable start), reads the whole
+  thread as the page does (text, attachments, created files), and holds the plan's concurrent-turn
+  slot until it ends. The model also reads a fixed automatic notice that is not saved as a message
+  and not the person's words. The turn is started for the account the route or the sweep has already
+  authenticated, so no credential has to survive a closing page. It stays owed when no turn could be
+  started; the response names what happened (`none`, `started`, `resuming`, `not-started`) and the
+  page shows it. A return to whoever already holds control leaves the epoch alone.
+- **The control lease**: each `wake` the page sends renews a lease of three beats
+  (`AGENT_COMPUTER_CONTROL_LEASE_MS` in the contract, which also owns the beat). The reclaim cron,
+  which already sweeps agent homes and now runs every ten minutes, returns control whose lease
+  lapsed, pauses the computer and claims the owed continuation the same way a return does, and
+  retries a continuation whose turn did not start. A person who closes the tab or loses the network
+  therefore leaves the agent waiting at most one sweep plus the lease. The closing release sends the
+  session cookie and the CSRF token, not an old sign-in token.
 - **CSP**: `connect-src` allows the sandbox websocket origin (`wss://*.` plus the E2B domain the
   server already reads) on the `/chat` shell only, because a policy is fixed at document load and
   soft navigation keeps it.
 - **Not seen working**: the first version of this section's claim, that Return resumes the run,
-  rested on tests against a mock; the server-side start has been run only against mocks too. A
+  rested on tests against a mock; the shared turn start, the continuation and the lease sweep have
+  run only against mocks and an in-memory store too. A
   production build with noVNC's top-level await, the sandbox socket in a real browser, and the
   closed-tab release (whose headers may be up to 30 seconds old against a short-lived token) are
   unverified until the lead runs them.
@@ -221,8 +233,8 @@ to `computer`; open that agent's thread.
 ## Not built
 
 1. Seeing the continuation work in the running app (lead, at integration). Control stuck with the
-   person after a crash or a lost network is not recovered yet: the home pauses after five idle
-   minutes and the agent stays blocked until the person returns control.
+   person after a crash or a lost network is returned by the lease sweep, not at once: the agent
+   waits up to one sweep (ten minutes) plus the lease.
 2. Calls to `destroyAgentHome` when an agent is deleted, retired or leaves `computer` (the agent
    service), and from account erasure (which today only drops mappings; the reclaim sweep then
    kills the home within its next run).
