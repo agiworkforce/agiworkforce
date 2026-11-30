@@ -24,16 +24,16 @@ List prices are the vendors' public prices on the read date, before tax.
 
 - **The products agree on a shape.** A named agent with one ongoing thread does work in a cloud
   environment while the user is away, uses the user's connected apps, runs schedules and event
-  triggers, asks before consequential actions and reports back. Every product except agentes.chat
-  ties the agent to its vendor's own models.
+  triggers, asks before consequential actions and reports back.
 - **They differ on four things.** How many agents a person has (one in Muse and Duet, many in Grok
   Bot, agentes.chat and Perplexity). Whether memory is visible and editable (agentes.chat and Muse
   yes; dots and Grok Bot no per-item screen). Whether agents delegate to each other (Grok Bot,
   agentes.chat, Manus Cue and Perplexity yes; dots only to background tasks). How team agents are
   owned (ChatGPT workspace agents, Claude Tag, Grok team Bots, agentes.chat).
 - **Model choice is the open gap.** Only agentes.chat lets each agent use any provider with the
-  team's own key. Perplexity offers a per-agent model from its own menu, and Manus Flex takes a
-  bring-your-own key for Manus. Dots, Duet, Grok Bot, Muse and Gemini pick the model themselves.
+  team's own key. Perplexity offers a per-agent model from its own multi-vendor menu, Manus Flex
+  takes a bring-your-own key, and Gemini offers a menu of Google models. Dots, Duet, Grok Bot and
+  Muse choose the model for the user.
 
 ## Capability matrix
 
@@ -41,7 +41,7 @@ List prices are the vendors' public prices on the read date, before tax.
 | ---------------------- | --------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- | -------------------------------------------------- | ---------------------------------------------- | -------------------------------------- | -------------------------------------------- | ------------------------------- |
 | Agents per person      | One personal dot                                    | One per account                                      | Many; one primary Bot                        | One                                                | Many, from role templates                      | Many, one per job                      | None; a task is the unit                     | Several                         |
 | Identity fields        | Name, avatar, custom instructions                   | Unknown (carries account setup)                      | Name, title, picture; behaviour by chat      | Name, personality, avatar; Identity and Soul files | Name, role, instructions, model, budget, owner | Name or role, appearance, instructions | Task prompt and skills                       | Own email, phone, wallet        |
-| Model choice           | None                                                | None                                                 | None                                         | None                                               | Per agent, any provider, own key               | Per teammate, vendor menu              | Menu, vendor models only                     | Bring-your-own key (Manus Flex) |
+| Model choice           | Vendor-chosen                                       | Vendor-chosen                                        | Vendor-chosen                                | Vendor-chosen                                      | Per agent, any provider, own key               | Per teammate, multi-vendor menu        | Menu, vendor models only                     | Bring-your-own key (Manus Flex) |
 | Memory controls        | No per-item view or delete; delete the dot          | Account memory controls; Duet-specific unknown       | Chat commands only                           | Edit the memory file, forget, reset, export        | Per-agent tab, history, pin, team promotion    | Not described                          | Memory toggle                                | Not described                   |
 | Own computer           | Cloud computer and browser                          | Cloud VM and separate cloud browser                  | One cloud computer shared by a user's Bots   | Persistent Linux VM and browser                    | One per workspace, an account per agent        | One isolated computer each             | Remote browser or the user's Chrome          | Per agent                       |
 | Schedules and events   | Scheduled and event tasks; writes its own           | Morning brief, polling every few hours               | Schedules, Slack, GitHub, email, webhook     | Plain-language recurring tasks                     | Routines on schedule or event                  | Schedule, Slack, GitHub, Linear        | Schedules and events                         | Schedules and event automations |
@@ -61,8 +61,8 @@ Sources are listed at the end as O1 to O16. Dots were announced 2026-09-29.
   planned; deleting a dot does not create a replacement, and a new one does not inherit the old
   one's context.
 - Custom instructions separate from ChatGPT's cover writing style, check-in frequency and when to
-  ask before acting. There is no role field and no model picker; the vendor runs its own model
-  family underneath and changed models on 2026-11-03.
+  ask before acting. The docs describe no role field. The vendor chooses the models a dot runs on
+  (it added a model on 2026-11-03), and Enterprise model settings do not apply to dots.
 - It starts with relevant ChatGPT memory plus its own notes on preferences, decisions and ongoing
   work. Notes are not a transcript and are shared across ChatGPT and Slack. There is **no per-item
   view, edit or delete** of a dot's memories; deleting the dot is the only deletion. Turning
@@ -83,8 +83,9 @@ Sources are listed at the end as O1 to O16. Dots were announced 2026-09-29.
   results; requests waiting for a decision, connection, sign-in or approval are answered there.
 - **Controls.** Pause stops the main task only; delegated tasks and schedules keep running.
   "Stopping work and cancelling a schedule are separate actions." Take over gives the user the
-  mouse and keyboard on the dot's computer, and Return control gives it back. Delete archives the
-  dot's conversations and deletes its memories and schedules, and cannot be undone.
+  mouse and keyboard on the dot's computer, and Return control gives it back. Deleting a dot is
+  the only way to delete its notes; files and chats it created are kept, and changes it made in
+  connected apps are not undone.
 - **Approvals.** An auto-review checks an action that could affect accounts or share information
   against instructions, permissions, custom rules and safety rules, then proceeds, asks or hands
   off. Users cannot turn it off. Custom rules have four behaviours: act without asking, act when the

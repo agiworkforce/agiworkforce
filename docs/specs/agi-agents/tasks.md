@@ -37,17 +37,17 @@ Inbox.
 
 ### Work packages and order
 
-| Package | Name                                                        | Size | Starts after                                                | Files it owns (summary)                                                                                                         |
-| ------- | ----------------------------------------------------------- | ---- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| WP0     | Contracts and schema                                        | M    | nothing (serial)                                            | cloud contracts agent files, product names, migration 0454, feature-surface map row                                             |
-| WP1     | Agent identity, assistant and thread                        | M    | WP0                                                         | `custom-agent-service.ts`, `/api/custom-agents` list route, new assistant and thread routes, agent turn config, Markdown bridge |
-| WP2     | Agent-bound runs, presence and controls                     | M    | WP0                                                         | `cloud-agent-run-service.ts`, turn admission, run budget, status route, new runs route                                          |
-| WP3     | Agent-bound schedules                                       | S    | WP0; WP1 thread lookup; WP4 scope function                  | `schedule-service.ts`, `scheduled-agent-executor.ts`, `schedule-tool.ts`                                                        |
-| WP4     | Agent memory                                                | M    | WP0                                                         | memory context, turn context, memory tools and commands, memory routes                                                          |
-| WP5     | Follow-ups, updates and the Inbox (server)                  | M    | WP0; WP1; WP2                                               | `request-processor.ts`, the workflow, notification services, new tools, inbox service and route                                 |
-| WP6     | Shared agent UI components                                  | M    | WP0                                                         | new agent components in `packages/ui/unified-chat`, the task board filter, `ConversationHeader.tsx`                             |
-| WP7     | Per-agent permission level and the never-pre-approved class | M    | WP0; WP5 for its one `request-processor.ts` call, if needed | the gate, tool metadata, approval policy loader, approve route, security matrix                                                 |
-| WP8     | Web pages and navigation                                    | M    | WP1, WP2, WP4, WP5, WP6                                     | `apps/web/features/agents/`, `/chat/agents` pages, `app-nav-items.ts`, the e2e spec                                             |
+| Package | Name                                                        | Size | Starts after                                                | Files it owns (summary)                                                                                                                |
+| ------- | ----------------------------------------------------------- | ---- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| WP0     | Contracts and schema                                        | M    | nothing (serial)                                            | cloud contracts agent files, product names, migration 0454, feature-surface map row                                                    |
+| WP1     | Agent identity, assistant and thread                        | M    | WP0                                                         | `custom-agent-service.ts`, `/api/custom-agents` list route, new assistant, draft and thread routes, agent turn config, Markdown bridge |
+| WP2     | Agent-bound runs, presence and controls                     | M    | WP0                                                         | `cloud-agent-run-service.ts`, turn admission, run budget, status route, new runs and outputs routes                                    |
+| WP3     | Agent-bound schedules                                       | M    | WP0; WP1 thread lookup; WP4 scope function; WP5 card writer | `schedule-service.ts`, `scheduled-agent-executor.ts`, `schedule-tool.ts`, the schedules list route                                     |
+| WP4     | Agent memory                                                | M    | WP0                                                         | memory context, turn context, memory tools and commands, memory routes                                                                 |
+| WP5     | Follow-ups, updates and the Inbox (server)                  | M    | WP0; WP1; WP2                                               | `request-processor.ts`, the workflow, notification services, new tools, thread-card writer, inbox service and route                    |
+| WP6     | Shared agent UI components                                  | M    | WP0                                                         | new agent components in `packages/ui/unified-chat`, the task board filter, `ConversationHeader.tsx`                                    |
+| WP7     | Per-agent permission level and the never-pre-approved class | M    | WP0; WP5 for its one `request-processor.ts` call, if needed | the gate, tool metadata, approval policy loader, approve route, security matrix                                                        |
+| WP8     | Web pages and navigation                                    | M    | WP1, WP2, WP4, WP5, WP6                                     | `apps/web/features/agents/`, `/chat/agents` pages, `app-nav-items.ts`, the e2e spec                                                    |
 
 WP1, WP2, WP4, WP6 and WP7 run in parallel after WP0. WP3 and WP5 can start against WP0's types
 and merge after the packages they call. WP8 closes the phase. No two packages own the same file;
@@ -60,7 +60,7 @@ Files:
 
 - `packages/contracts/cloud-contracts/src/agents.ts`: `AgentConfigSchema` gains `role` (up to 200
   characters), `responsibilities` (up to 20 lines of up to 500), `approvalPolicy` (a value of
-  `TOOL_APPROVAL_POLICIES` or null), `memoryEnabled`, `usesAccountMemory`, `runCreditLimit`; each
+  `TOOL_APPROVAL_POLICIES` or null), `runCreditLimit`; each
   with a default so a stored published config without them still parses. `ManagedCloudAgentSchema`
   gains `kind`, `templateId`, `threadConversationId` and `presence`.
 - `packages/contracts/cloud-contracts/src/agent-drafts.ts`: `NEW_AGENT_DRAFT` carries the new
@@ -71,15 +71,24 @@ Files:
   `packages/contracts/cloud-contracts/src/managed-cloud-agent-runs-client.ts`: `agentId` on a run;
   list runs by agent.
 - New agent-presence.ts in `packages/contracts/cloud-contracts/src`: `AgentPresenceSchema`,
-  `agentPresenceFor`, `AgentInboxItemSchema` (spec 4.5, 4.7, section 6).
+  `agentPresenceFor`, `AgentInboxItemSchema`, `AgentThreadCardSchema` and the per-person thread
+  settings schema (`notifyLevel`, `memoryEnabled`, `usesAccountMemory`) (spec 4.5, 4.7, section 6).
 - `packages/contracts/types/src/product-names.ts`: `agents: 'Agents'` (Q1 default).
 - Migration 0454_agi_agents.sql in `apps/web/db/neon`, with its down file and a live test: the
   `user_agents` columns and the one-assistant index and checks (spec 5.2); `user_agent_threads`
-  with row-level security for its user; `cloud_agent_runs.agent_id` and index;
+  (with `notify_level`, `memory_enabled`, `uses_account_memory`) and row-level security for its
+  user; `cloud_agent_runs.agent_id`, its index and `paused_by_agent_at`;
   `user_memories.agent_id` (`on delete set null`) and an index on (`user_id`, `agent_id`) for
   active rows; `notifications.agent_id` and the target kind `agent` added to
   `notifications_target_check` (keeping every existing kind).
 - `audit/ledger/feature-surface-map.json`: the `agents` row (spec section 8).
+- Registration of the new table and columns with the guards that own tables, deletion and support
+  access, as the commit that added migration 0453's store did:
+  `packages/contracts/types/src/domain-registry.json`,
+  `packages/contracts/types/src/resource-metadata-contract.json`,
+  `scripts/config/support-access-coverage.json`, `apps/web/lib/services/deletion-manifest.ts` and
+  `apps/web/lib/server/account-erasure.ts` (a person's threads and agent memory go with their
+  account).
 
 Tests that must fail first:
 
@@ -90,7 +99,7 @@ Tests that must fail first:
 - Migration (live): a second active assistant for the same person and workspace is refused; a
   shared assistant is refused; two people get separate threads with one shared agent; deleting an
   agent sets `user_memories.agent_id` to null; inserting a notification with target kind `agent`
-  succeeds and an unknown kind still fails.
+  succeeds and an unknown kind still fails; account erasure removes the person's thread rows.
 
 Acceptance: schema and guards only. `pnpm check:neon-migrations`, `pnpm typecheck:all`,
 `pnpm check:surface-reachability` pass.
@@ -105,10 +114,13 @@ Files:
   memories with `DELETED_MEMORY_ASSIGNMENTS` in the same transaction before deleting the row.
 - `apps/web/app/api/custom-agents/route.ts`: list and create carry kind, template, role,
   responsibilities and presence (presence from WP2's reader).
-- New routes in `apps/web/app/api/custom-agents`: assistant/route.ts (POST) and
-  `[id]`/thread/route.ts (GET, POST).
+- New routes in `apps/web/app/api/custom-agents`: assistant/route.ts (POST), draft/route.ts (POST,
+  "Describe it instead": a config draft from a sentence through the registry and Auto, saving
+  nothing) and `[id]`/thread/route.ts (GET, POST; PATCH sets the person's notify level and memory
+  choices on the thread row).
 - `apps/web/lib/agents/agent-turn-config.ts`: role and responsibilities in `agentSystemPrompt`;
-  the turn exposes `approvalPolicy`, `memoryEnabled`, `usesAccountMemory` and `runCreditLimit`.
+  the turn exposes `approvalPolicy` and `runCreditLimit`, and the person's `memoryEnabled` and
+  `usesAccountMemory` from the thread row.
 - `apps/web/lib/agents/agent-markdown.ts`: the new fields round-trip through the Markdown bridge.
 
 Tests that must fail first:
@@ -121,6 +133,8 @@ Tests that must fail first:
 - The system prompt contains the role and each responsibility; an agent with neither produces the
   same prompt as before.
 - Markdown export then import keeps role and responsibilities.
+- A member's PATCH of memory choices on a shared agent changes only that member's thread row.
+- The draft route returns a config that `AgentConfigSchema` accepts and writes no row.
 
 Acceptance: signed in as a seeded user, POST the assistant route twice and see one agent; open
 `/chat/<thread id>` and send a message; the reply follows the role.
@@ -139,10 +153,11 @@ Files:
   conversation's agent into the run.
 - `apps/web/lib/services/cloud-agent-budget.ts`: `ensureCloudAgentRunBudget` takes the agent's
   `runCreditLimit` as the cost cap when set.
-- `apps/web/app/api/custom-agents/[id]/status/route.ts`: Pause also calls `pauseAgentRuns`;
-  Resume resumes the runs that Pause paused.
-- New route `apps/web/app/api/custom-agents/[id]`/runs/route.ts: GET lists the agent's runs; DELETE
-  is Stop everything.
+- `apps/web/app/api/custom-agents/[id]/status/route.ts`: Pause also calls `pauseAgentRuns`, which
+  sets `paused_by_agent_at`; Resume resumes only runs carrying that mark.
+- New routes in `apps/web/app/api/custom-agents/[id]`: runs/route.ts (GET lists the agent's runs;
+  DELETE is Stop everything) and outputs/route.ts (files generated in the agent's conversations,
+  newest first).
 
 Tests that must fail first:
 
@@ -152,6 +167,7 @@ Tests that must fail first:
 - Stop everything cancels active runs and leaves schedules untouched.
 - A run of an agent with a per-task cap gets that cap in its envelope; without one, the default.
 - Presence is Needs input when a schedule run of the agent awaits approval.
+- Outputs lists a file generated in the agent's thread and none from a plain chat.
 
 Acceptance: in the agent's thread ask for a multi-step task; while it runs, Pause from the header
 API and see the run reach paused and the presence Paused; Resume and see it finish.
@@ -164,12 +180,16 @@ Files:
 
 - `apps/web/lib/services/schedule-service.ts`: `claimDueScheduleRuns` skips schedules whose agent is
   paused (no failure, no notification); on Resume the schedule's missed-run rule applies;
-  `finalizeScheduleRun` posts a result card to the agent's thread.
-- `apps/web/lib/services/scheduled-agent-executor.ts`: use WP4's agent memory scope; apply the
+  `finalizeScheduleRun` posts the result as an update card through WP5's card writer; a scheduled
+  run's cap is the lower of the schedule's credit cap and the agent's per-task cap.
+- `apps/web/lib/services/scheduled-agent-executor.ts`: between steps, end an in-flight run as
+  cancelled (reason `agent_paused` or `agent_stopped`, no failure notice) when the agent is paused or
+  Stop everything was pressed; use WP4's agent memory scope; apply the
   agent's effort (closes WEB-AGENT-RULES-IN-BACKGROUND-RUNS-01 if the row's cause is the same;
   delete the row in that commit with its evidence).
 - `apps/web/lib/server/tools/schedule-tool.ts`: in an agent turn, `create_schedule` binds the agent
   by default; a `once` schedule created by the agent is a follow-up and shows in Upcoming.
+- `apps/web/app/api/schedules/route.ts`: GET filters by agent for the Upcoming tab.
 
 Tests that must fail first:
 
@@ -177,11 +197,14 @@ Tests that must fail first:
 - A finished agent-bound run posts one card to the agent thread, never two on retry.
 - `create_schedule` from an agent turn stores the agent id.
 - The executor's memory context includes the agent's memory.
+- Pausing the agent during a scheduled run ends it as cancelled at the next step with no failure
+  notification; the lower cap applies to a scheduled run.
 
 Acceptance: ask the agent to "post the UTC time every 15 minutes"; close every tab; cards arrive in
 the agent thread at the sweep cadence. Pause the agent, wait one cadence, see no card; Resume.
 
-Dependencies: WP0; WP1 (thread lookup); WP4 (agent memory scope). Deploy dependency on 0427 and 0428.
+Dependencies: WP0; WP1 (thread lookup); WP4 (agent memory scope); WP5 (card writer). Deploy
+dependency on 0427 and 0428.
 
 ### WP4. Agent memory
 
@@ -191,7 +214,7 @@ Files:
   `usesAccountMemory`; the default scope reads only rows with no agent; an agent scope reads the
   agent's rows for that person plus account rows when allowed; `agentMemoryScope(...)` for callers.
 - `apps/web/lib/services/turn-context-service.ts`: derives the agent from the conversation and
-  builds the scope; honours `memoryEnabled`.
+  builds the scope from the person's thread row; honours `memoryEnabled`.
 - `apps/web/lib/server/tools/memory-tools.ts` and `apps/web/lib/services/memory-commands.ts`: in an
   agent turn `save_memory`, `forget_memory` and "remember" act on agent memory; "for all my chats"
   writes account memory.
@@ -202,7 +225,8 @@ Files:
 
 Tests that must fail first:
 
-- A plain chat's context never contains an agent memory.
+- A plain chat's context never contains an agent memory, and another agent's turn never contains
+  this agent's memory.
 - An agent turn's context contains its agent memory and account memory; with "Use my memory" off,
   only agent memory; with memory off, neither is read and nothing is written.
 - `save_memory` in an agent turn writes the agent id; "for all my chats" writes none.
@@ -230,6 +254,8 @@ Files:
   row; no push while the person is viewing that thread; one reminder before an approval expires;
   `agent_id` on notifications.
 - `apps/web/lib/services/notification-service.ts`: the `agent` target kind and its link.
+- New thread-card service in `apps/web/lib/agents`: the one writer of `AgentThreadCardSchema` cards
+  into an agent's thread, idempotent per run and kind; WP3 and Phase 2 delegation call it.
 - New inbox service in `apps/web/lib/agents` and route `apps/web/app/api/custom-agents`/inbox/route.ts:
   Needs you from run and schedule checkpoints, Ready for review from runs, Updates from
   notifications; dismiss and mark done (ready_for_review to completed).
@@ -242,6 +268,7 @@ Tests that must fail first:
   update, each in its group; answering the approval removes the item.
 - Notify level Off sends no push; Needs you still lists.
 - A run's open-work summary lists a pending follow-up the agent created.
+- The card writer posts one card when called twice for the same run and kind.
 
 Acceptance: tell the agent "in three minutes, tell me the time"; close the tab; the message
 arrives in the thread and under Updates, with a push on the seeded device if enabled. Ask it to
@@ -260,6 +287,8 @@ Files:
 - `packages/ui/unified-chat/src/components/tasks/TasksBoard.tsx`: filter by agent.
 - `packages/ui/unified-chat/src/components/ConversationHeader.tsx`: agent variant (avatar, name,
   status pill, controls) when the conversation is an agent thread.
+- A thread card component in the new agents directory, rendered by the message list for
+  `AgentThreadCardSchema` content.
 
 Components take data and callbacks, never routes, plan or account assumptions.
 
@@ -282,7 +311,8 @@ Dependencies: WP0.
 Files:
 
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts`: the effective policy is
-  the agent's level when set, else the account's, capped by the workspace.
+  the strictest of the agent's level, the person's account level and the workspace ceiling; an
+  unset agent level in an unattended run resolves to Ask before changes (spec 4.11, Q4).
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts`: the critical tier gains account
   creation, credential entry, security and account settings, terms acceptance, software install and
   public publishing.
@@ -301,6 +331,11 @@ Tests that must fail first:
 
 - An agent at Ask every time asks for a tool the account would run.
 - An agent at Act within limits in a workspace that forbids it is capped.
+- A shared agent published at Act within limits, used by a member whose account is Ask every time,
+  asks that member before every tool.
+- An action the agent's level allows runs in an unattended run without a prompt.
+- An agent left unset, on an account at Act within limits, asks before a change in a scheduled run
+  and does not ask in an attended turn.
 - A payment tool asks under every level and a saved allow; in an unattended run without a
   checkpoint it is denied.
 - An approval posted by another user, or for a different action, is refused.
@@ -333,12 +368,14 @@ Acceptance (the Phase 1 journey, web and the desktop app):
 1. Create the assistant from the Agents home; rename it; it is pinned in the sidebar.
 2. Create a specialist from Blank with a role and two responsibilities; pick a named model; switch
    it back to Auto mid-thread; the thread, memory and run history are unchanged.
-3. Give it a three-step task; watch Working; Pause; see Paused in the sidebar and header; Resume; see
-   Ready for review in the Inbox; Mark done.
+3. Give it a three-step task that writes a file; watch Working; Pause; see Paused in the sidebar and header; Resume; see
+   Ready for review in the Inbox; the file is in Outputs; Mark done.
 4. Ask it to email a seeded address: Needs you shows the full recipient and body; Deny with a reason.
 5. Add an every-15-minutes routine; close the tab; cards arrive in the thread.
 6. Teach it a preference; confirm a plain chat does not know it; delete it from the Memory tab.
 7. Delete the specialist: the dialog names what is lost; the thread is in Recently deleted.
+8. In the desktop app with a folder approved, ask the assistant to list that folder: the device
+   step runs on the paired desktop and the answer arrives in the thread (R14).
 
 Dependencies: WP1, WP2, WP4, WP5, WP6.
 
@@ -357,14 +394,14 @@ Dependencies: WP1, WP2, WP4, WP5, WP6.
 
 ## Phase 3: team agents
 
-| Task | What                                 | Files                                                           | Migration                                         | Tests that must fail first                                                                                                | Acceptance                                                                   | Depends on |
-| ---- | ------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------- |
-| 3.0  | Fix sharing grants first             | the agent share route and service                               | none                                              | WEB-AGENT-SHARE-PAGE-DROPS-GRANTS-01's reproduction                                                                       | Saving one person keeps the others                                           | Phase 1    |
-| 3.1  | Per-member threads and act-as-member | `custom-agent-service.ts`, the turn config, connector selection | none                                              | A shared agent uses only the asking member's connectors and that member approves; the owner cannot read a member's thread | Two seeded members use one workspace agent; each sees only their own thread  | 3.0        |
-| 3.2  | Team memory and promotion            | the memory services, the agent memory route                     | `user_memories.share_scope` (`member` or `agent`) | A member's memory is invisible to another member until promoted; promotion needs edit rights and records who and when     | Promote one fact; the other member's next turn uses it                       | 3.1        |
-| 3.3  | Admin inventory and admin pause      | `apps/web/app/api/settings/organization` and its console page   | admin pause columns on `user_agents`              | An admin pause blocks the member's Resume; the inventory lists status and owner                                           | An admin pauses a workspace agent; the member sees it held and cannot resume | 3.1        |
-| 3.4  | Recipe export                        | the agent export route                                          | none                                              | Export carries instructions, responsibilities and routines, never memory, files, threads or secrets                       | Export and import into another seeded account                                | Phase 1    |
-| 3.5  | Agent-owned workspace connections    | the connector services                                          | as CAP-103 needs                                  | Per CAP-103                                                                                                               | Per CAP-103                                                                  | CAP-103    |
+| Task | What                                 | Files                                                           | Migration                                                       | Tests that must fail first                                                                                                                                                                                                                                      | Acceptance                                                                                                    | Depends on   |
+| ---- | ------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------ |
+| 3.0  | Fix sharing grants first             | the agent share route and service                               | none                                                            | WEB-AGENT-SHARE-PAGE-DROPS-GRANTS-01's reproduction                                                                                                                                                                                                             | Saving one person keeps the others                                                                            | Phase 1      |
+| 3.1  | Per-member threads and act-as-member | `custom-agent-service.ts`, the turn config, connector selection | none                                                            | A shared agent uses only the asking member's connectors and that member approves; the owner cannot read a member's thread                                                                                                                                       | Two seeded members use one workspace agent; each sees only their own thread                                   | 3.0          |
+| 3.2  | Team memory and promotion            | the memory services, the agent memory route                     | `user_memories.share_scope` (`member` or `agent`)               | A member's memory is invisible to another member until promoted; promotion needs edit rights and records who and when                                                                                                                                           | Promote one fact; the other member's next turn uses it                                                        | 3.1          |
+| 3.3  | Admin inventory and admin pause      | `apps/web/app/api/settings/organization` and its console page   | admin pause columns on `user_agents`                            | An admin pause blocks the member's Resume; the inventory lists status and owner                                                                                                                                                                                 | An admin pauses a workspace agent; the member sees it held and cannot resume                                  | 3.1          |
+| 3.4  | Recipe export                        | the agent export route                                          | none                                                            | Export carries instructions, responsibilities and routines, never memory, files, threads or secrets                                                                                                                                                             | Export and import into another seeded account                                                                 | Phase 1      |
+| 3.5  | Agent-owned workspace connections    | the connector services                                          | a connection-ownership column on workspace connectors (CAP-103) | A connector marked agent-owned runs on the agent's service credential, never on the owner's personal credential; a member's personal connector is used only for that member's request; an action on an agent-owned connection asks the agent's person in charge | A member's request writes through the agent-owned connection and the audit log names the agent and the member | CAP-103, 3.1 |
 
 ## Phase 4: the cloud computer as an environment
 

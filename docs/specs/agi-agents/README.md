@@ -103,34 +103,34 @@ missing.
 
 The strongest idea from each product, adopted or rejected with the reason.
 
-| Product                  | Idea                                                                                                   | Decision                                                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| ChatGPT dots             | One agent, one thread with presence; the agent writes its own follow-ups into the user's schedule list | Adopt (section 4.3, 4.6)                                                                                                    |
-| ChatGPT dots             | Pause stops the main task only                                                                         | Reject: users expect Pause to hold everything. AGI's Pause holds runs, child runs and schedules; Stop ends one task         |
-| ChatGPT dots             | No per-item memory view                                                                                | Reject: AGI already offers full memory control and extends it to agents                                                     |
-| ChatGPT workspace agents | End-user versus agent-owned connections; write actions default to ask                                  | Adopt for team agents (Phase 3)                                                                                             |
-| ChatGPT scheduled tasks  | A schedule states what, when, notify on what, deliver where                                            | Adopt; it matches the existing schedule model                                                                               |
-| Claude Duet              | Approval shows exact action, destination, full content and every recipient; a never-pre-approved list  | Adopt (section 4.11)                                                                                                        |
-| Claude Duet              | Checks connected accounts every few hours, not continuously, to protect usage                          | Adopt for monitors (Phase 2)                                                                                                |
-| Claude Code              | Status groups Working, Needs input, Ready for review; a blocked item shows how long it has waited      | Adopt (section 4.5)                                                                                                         |
-| Claude Code              | Text from a trigger or another agent can never act as approval                                         | Adopt (section 4.11)                                                                                                        |
-| Claude Tag               | Personal connectors used only for the asking member; memory owned by the shared scope                  | Adopt for team agents (Phase 3)                                                                                             |
-| Managed Agents           | Per-run cost cap; a deployment pauses itself with a stored reason on an unrecoverable error            | Adopt (section 4.12)                                                                                                        |
-| Grok Bot                 | A primary Bot as the front door that delegates                                                         | Adopt as the personal assistant                                                                                             |
-| Grok Bot                 | Templates as "a recipe, not a clone" (no personal memory or secrets)                                   | Adopt for export and workspace sharing                                                                                      |
-| Grok Bot                 | One computer shared by every agent of a user                                                           | Reject: agents must be a boundary; each agent's environment is its own                                                      |
-| Grok Bot                 | Agents message each other with no off switch                                                           | Reject: delegation is explicit, budgeted and listed per agent                                                               |
-| Meta Muse                | Approval scope steps: once, this task, this site, always, deny                                         | Adopt as once, this task, this agent, deny (section 4.11)                                                                   |
-| Meta Muse                | A live status line plus Activity and Upcoming                                                          | Adopt (section 4.5)                                                                                                         |
-| Meta Muse                | Identity as editable files                                                                             | Reject as the store (Postgres rows are the owner and sync everywhere); adopt as Markdown export through the existing bridge |
-| agentes.chat             | Per-agent memory list with history and an explicit promote-to-team step                                | Adopt (section 4.9)                                                                                                         |
-| agentes.chat             | Per-agent model with any provider; budget checked before each call                                     | Adopt; AGI's registry and Auto already provide the routing                                                                  |
-| agentes.chat             | Refused approvals become lessons                                                                       | Adopt as an optional reason saved to agent memory (Phase 2)                                                                 |
-| Perplexity Teammates     | A teammate is a job description: source, output, schedule, audience                                    | Adopt as the shape of a responsibility                                                                                      |
-| Perplexity Teammates     | Out of credits: stop starting new work and tell the owner                                              | Adopt (section 4.12)                                                                                                        |
-| Gemini Tasks             | Work panel with completed, current and planned steps; Stop separate from stopping the browser          | Adopt in the run detail                                                                                                     |
-| Manus Cue                | Each agent has its own email, phone and wallet                                                         | Reject for now: new paid services need the founder (D-2026-11-30-30); payments stay a hand-off                              |
-| Manus Cue                | Group chat of agents with the user as final decision maker                                             | Reject: delegation threads plus the inbox give the same control with clearer ownership                                      |
+| Product                  | Idea                                                                                                  | Decision                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ChatGPT dots             | One agent, one thread; the agent writes and edits its own scheduled tasks in the user's schedule list | Adopt (section 4.3, 4.6)                                                                                                    |
+| ChatGPT dots             | Pause stops the main task only                                                                        | Reject: users expect Pause to hold everything. AGI's Pause holds runs, child runs and schedules; Stop ends one task         |
+| ChatGPT dots             | No per-item memory view                                                                               | Reject: AGI already offers full memory control and extends it to agents                                                     |
+| ChatGPT workspace agents | End-user versus agent-owned connections; write actions default to ask                                 | Adopt for team agents (Phase 3)                                                                                             |
+| ChatGPT scheduled tasks  | A schedule states what, when, notify on what, deliver where                                           | Adopt; it matches the existing schedule model                                                                               |
+| Claude Duet              | Approval shows exact action, destination, full content and every recipient; a never-pre-approved list | Adopt (section 4.11)                                                                                                        |
+| Claude Duet              | Checks connected accounts every few hours, not continuously, to protect usage                         | Adopt for monitors (Phase 2)                                                                                                |
+| Claude Code              | Status groups Working, Needs input, Ready for review; a blocked item shows how long it has waited     | Adopt (section 4.5)                                                                                                         |
+| Claude Code              | Text from a trigger or another agent can never act as approval                                        | Adopt (section 4.11)                                                                                                        |
+| Claude Tag               | Personal connectors used only for the asking member; memory owned by the shared scope                 | Adopt for team agents (Phase 3)                                                                                             |
+| Managed Agents           | Per-run cost cap; a deployment pauses itself with a stored reason on an unrecoverable error           | Adopt (section 4.12)                                                                                                        |
+| Grok Bot                 | A primary Bot as the front door that delegates                                                        | Adopt as the personal assistant                                                                                             |
+| Grok Bot                 | Templates as "a recipe, not a clone" (no personal memory or secrets)                                  | Adopt for export and workspace sharing                                                                                      |
+| Grok Bot                 | One computer shared by every agent of a user                                                          | Reject: agents must be a boundary; each agent's environment is its own                                                      |
+| Grok Bot                 | Agents message each other with no off switch                                                          | Reject: delegation is explicit, budgeted and listed per agent                                                               |
+| Meta Muse                | Approval scope steps: once, this task, this site, always, deny                                        | Adopt as once, this task, this agent, deny (section 4.11)                                                                   |
+| Meta Muse                | A live status line plus Activity and Upcoming                                                         | Adopt (section 4.5)                                                                                                         |
+| Meta Muse                | Identity as editable files                                                                            | Reject as the store (Postgres rows are the owner and sync everywhere); adopt as Markdown export through the existing bridge |
+| agentes.chat             | Per-agent memory list with history and an explicit promote-to-team step                               | Adopt (section 4.9)                                                                                                         |
+| agentes.chat             | Per-agent model with any provider; budget checked before each call                                    | Adopt; AGI's registry and Auto already provide the routing                                                                  |
+| agentes.chat             | Refused approvals become lessons                                                                      | Adopt as an optional reason saved to agent memory (Phase 2)                                                                 |
+| Perplexity Teammates     | A teammate is a job description: source, output, schedule, audience                                   | Adopt as the shape of a responsibility                                                                                      |
+| Perplexity Teammates     | Out of credits: stop starting new work and tell the owner                                             | Adopt (section 4.12)                                                                                                        |
+| Gemini Tasks             | Work panel with completed, current and planned steps; Stop separate from stopping the browser         | Adopt in the run detail                                                                                                     |
+| Manus Cue                | Each agent has its own email, phone and wallet                                                        | Reject for now: new paid services need the founder (D-2026-11-30-30); payments stay a hand-off                              |
+| Manus Cue                | Group chat of agents with the user as final decision maker                                            | Reject: delegation threads plus the inbox give the same control with clearer ownership                                      |
 
 ## 4. Product design
 
@@ -179,18 +179,18 @@ question Q1). Product names come from `packages/contracts/types/src/product-name
 
 New agent opens a one-column form, built on the existing editor (`apps/web/features/agents/`):
 
-| Field            | Default                                               | Notes                                                                                                                                            |
-| ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Template         | Personal assistant if the person has none, else Blank | Research, Coding, Operations, Sales, Blank (Phase 2 adds the four specialists to the catalog)                                                    |
-| Name and avatar  | From the template                                     | Existing icon and colour pickers                                                                                                                 |
-| Role             | From the template                                     | One line, "Tracks competitor launches and briefs me"                                                                                             |
-| Responsibilities | From the template                                     | Up to 20 standing duties, each one line; a duty with a cadence or event offers "Add a routine", which creates an agent-bound schedule or trigger |
-| Instructions     | From the template                                     | Existing field and limit                                                                                                                         |
-| Tools            | Everything the person has                             | Web search, code, images, connectors and skills, as today                                                                                        |
-| Permissions      | Same as my account                                    | Ask every time, Ask before changes, Act within limits; capped by the workspace (section 4.11)                                                    |
-| Model            | Auto                                                  | Auto, or a named model with effort; a named provider when CAP-102 lands                                                                          |
-| Memory           | On, uses my memory                                    | Memory on or off; "Use my memory" on or off                                                                                                      |
-| Budget           | None beyond the plan                                  | Monthly cap (exists) and a per-task cap                                                                                                          |
+| Field            | Default                                                  | Notes                                                                                                                                            |
+| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Template         | Personal assistant if the person has none, else Blank    | Research, Coding, Operations, Sales, Blank (Phase 2 adds the four specialists to the catalog)                                                    |
+| Name and avatar  | From the template                                        | Existing icon and colour pickers                                                                                                                 |
+| Role             | From the template                                        | One line, "Tracks competitor launches and briefs me"                                                                                             |
+| Responsibilities | From the template                                        | Up to 20 standing duties, each one line; a duty with a cadence or event offers "Add a routine", which creates an agent-bound schedule or trigger |
+| Instructions     | From the template                                        | Existing field and limit                                                                                                                         |
+| Tools            | Everything the person has                                | Web search, code, images, connectors and skills, as today                                                                                        |
+| Permissions      | Same as my account (unattended work asks before changes) | Ask every time, Ask before changes, Act within limits; capped by the workspace (section 4.11)                                                    |
+| Model            | Auto                                                     | Auto, or a named model with effort; a named provider when CAP-102 lands                                                                          |
+| Memory           | On, uses my memory                                       | Memory on or off; "Use my memory" on or off                                                                                                      |
+| Budget           | None beyond the plan                                     | Monthly cap (exists) and a per-task cap                                                                                                          |
 
 "Describe it instead" lets the person write the job in a sentence; the assistant drafts the form
 from it for the person to review and save. Nothing is saved without Save.
@@ -229,6 +229,11 @@ gains an agent filter), mobile rows, and push text.
 | Stop      | The run card, the send slot while running | Cancels that run and its child runs. "Stop everything" in the header cancels all active runs without touching schedules. The dialog says completed actions are not undone                                                                       |
 | Take over | The computer view (Phase 4)               | Hands mouse and keyboard to the person; Return control resumes the waiting run. Closing the view also returns control and resumes                                                                                                               |
 | Delete    | Settings                                  | `useConfirmAction` names the loss: its memories and routines are deleted, the thread moves to Recently deleted, finished files and chats are kept, actions in other apps are not undone                                                         |
+
+**Thread cards.** Results of runs and schedules, updates, questions and delegated tasks appear in
+the thread as one card type (`AgentThreadCardSchema`: kind, run or schedule run, title, summary,
+status, link). One server writer posts them, idempotent per run and kind, so a retry never posts
+twice.
 
 ### 4.7 Inbox
 
@@ -290,9 +295,13 @@ Added:
 
 - **Levels.** An agent's permission level is one of the account's three
   (`TOOL_APPROVAL_POLICIES` in `packages/contracts/types/src/tool-approval-policy.ts`): Ask every
-  time, Ask before changes, Act within limits. Unset means the account's level. The workspace
-  ceiling (`organizationPermitsAutonomousToolApprovals` and the policy layers) always wins:
-  agent settings only tighten under it.
+  time, Ask before changes, Act within limits. It only tightens: a turn runs at the strictest of
+  the agent's level, the level of the person whose turn it is, and the workspace ceiling
+  (`organizationPermitsAutonomousToolApprovals` and the policy layers). A shared agent therefore
+  never makes a member's turn more permissive than that member's own account. Unset means "Same as
+  my account" for attended turns; for unattended work (schedules, follow-ups, delegated and
+  proactive runs) unset resolves to Ask before changes (Q4), and only an explicit agent level of
+  Act within limits, still capped by the person's account, lets unattended work act on changes.
 - **The card** shows the agent, the action in words, every recipient or destination in full, the
   full content of a send, an amount if any, the reason it asks, and when it expires.
 - **Scope steps.** Allow once; Allow for this task (until the run ends); Allow for this agent (a
@@ -311,11 +320,18 @@ Added:
   from a message the person wrote in the same thread during the same run, and never for the
   never-pre-approved class.
 
+**Scheduled runs in flight.** A schedule run is not a cloud run, so the controls reach it through
+the schedule executor: Pause and Stop everything end an in-flight scheduled run at its next step
+boundary as cancelled (no failure notice); after a Pause, the schedule's missed-run rule decides
+whether it runs again on Resume. A scheduled run's result posts to the thread as an update, not as
+Ready for review.
+
 ### 4.12 Budgets and cost caps
 
 - Per agent: the monthly credit cap (exists) and the daily turn limit (exists).
 - Per run: a per-task cap, written into the run's envelope (`cloud_agent_run_budgets`) when the run
-  starts; without one the envelope default applies. A child run spends from its parent's remaining
+  starts; without one the envelope default applies. For a scheduled run the lower of the
+  schedule's credit cap and the agent's per-task cap applies. A child run spends from its parent's remaining
   envelope (migration 0258).
 - At a cap the run pauses with the reason; the Inbox offers Raise the cap (owner only) or Stop. An
   agent out of plan usage stops starting new work and tells the person.
@@ -356,8 +372,11 @@ Extend the existing owners; no parallel copies. Numbers are migrations in `apps/
 
 - **Versioned behaviour** goes into `AgentConfigSchema` (`packages/contracts/cloud-contracts/src/agents.ts`),
   because shared users run the published version: `role`, `responsibilities` (string list),
-  `approvalPolicy` (a tool approval policy or null), `memoryEnabled`, `usesAccountMemory`,
-  `runCreditLimit` (credits or null), and in Phase 2 `delegates` (agent ids or null).
+  `approvalPolicy` (a tool approval policy or null, tighten-only, section 4.11), `runCreditLimit`
+  (credits or null), and in Phase 2 `delegates` (agent ids or null).
+- **Per-person choices** go on the person's thread row, never in the builder's config, because one
+  person's choice must not decide another's privacy: `memory_enabled`, `uses_account_memory` and
+  `notify_level`. A builder cannot make an agent read a member's account memory.
 - **Identity** stays on the row, outside the config: `kind` (`assistant` or `specialist`) and
   `template_id`. At most one active assistant per person per workspace, and an assistant is always
   private.
@@ -366,21 +385,21 @@ Existing custom agents become specialists with no template. An agent with no res
 no routines behaves exactly as today's custom agent, so nothing a person built changes.
 
 Migration 0454 (Phase 1) adds to `user_agents`: `kind`, `template_id`, `role`, `responsibilities`,
-`approval_policy`, `memory_enabled`, `uses_account_memory`, `run_credit_limit`, with checks, and a
+`approval_policy`, `run_credit_limit`, with checks, and a
 partial unique index on (`user_id`, `organization_id`) where `kind = 'assistant'` and the agent is
 not retired. Rejected: a new `agents` table beside `user_agents`, which would split one concept.
 
 ### 5.3 Binding
 
-| Object        | Binding                                                                                                                                                                                              | Change                                      |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Thread        | New table `user_agent_threads` (`agent_id`, `user_id`, `conversation_id` unique, `notify_level`, `last_seen_at`), primary key (`agent_id`, `user_id`); the conversation's `agent_id` is set as today | 0454                                        |
-| Runs          | `cloud_agent_runs.agent_id`, set at creation from the conversation or the delegation, never changed; indexed by agent and recency                                                                    | 0454                                        |
-| Schedules     | `scheduled_tasks.agent_id` (0370); results post a card to the agent thread                                                                                                                           | none                                        |
-| Triggers      | Event triggers start a schedule, so they inherit the schedule's agent                                                                                                                                | none                                        |
-| Memory        | `user_memories.agent_id`, null for account memory                                                                                                                                                    | 0454                                        |
-| Approvals     | Checkpoints belong to runs, so to the run's agent; per-agent saved rules are keyed by agent and tool                                                                                                 | Phase 2 migration for per-agent saved rules |
-| Notifications | `notifications.agent_id`, and target kind `agent`                                                                                                                                                    | 0454                                        |
+| Object        | Binding                                                                                                                                                                                                                                       | Change                                      |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Thread        | New table `user_agent_threads` (`agent_id`, `user_id`, `conversation_id` unique, `notify_level`, `memory_enabled`, `uses_account_memory`, `last_seen_at`), primary key (`agent_id`, `user_id`); the conversation's `agent_id` is set as today | 0454                                        |
+| Runs          | `cloud_agent_runs.agent_id`, set at creation from the conversation or the delegation, never changed; indexed by agent and recency. `cloud_agent_runs.paused_by_agent_at` marks a run that an agent Pause paused, so Resume resumes only those | 0454                                        |
+| Schedules     | `scheduled_tasks.agent_id` (0370); results post a card to the agent thread                                                                                                                                                                    | none                                        |
+| Triggers      | Event triggers start a schedule, so they inherit the schedule's agent                                                                                                                                                                         | none                                        |
+| Memory        | `user_memories.agent_id`, null for account memory                                                                                                                                                                                             | 0454                                        |
+| Approvals     | Checkpoints belong to runs, so to the run's agent; per-agent saved rules are keyed by agent and tool                                                                                                                                          | Phase 2 migration for per-agent saved rules |
+| Notifications | `notifications.agent_id`, and target kind `agent`                                                                                                                                                                                             | 0454                                        |
 
 The thread is keyed by agent and person because a shared agent has many people; memory follows the
 same key. Rejected: a single `thread_conversation_id` on `user_agents`, which breaks for shared
@@ -394,9 +413,9 @@ tombstone (leaks agent memory into account memory).
 
 ### 5.4 Agent memory and sharing scopes
 
-`MemoryScope` gains `agentId` and `usesAccountMemory`. In an agent turn, retrieval reads rows where
-`agent_id` is the agent and the person is the row's user, plus account rows when the agent uses
-account memory, still under the project, workspace, exclusion and expiry predicates. In any other
+`MemoryScope` gains `agentId` and `usesAccountMemory`, read from the person's thread row. In an
+agent turn, retrieval reads rows where `agent_id` is the agent and the person is the row's user,
+plus account rows when that person lets the agent use account memory, still under the project, workspace, exclusion and expiry predicates. In any other
 turn retrieval reads only `agent_id is null`. `save_memory` in an agent turn writes agent memory
 unless the person asked for all chats. Provenance (0285) already records the agent.
 
@@ -407,8 +426,10 @@ the sync, export, purge and control paths `user_memories` already has.
 ### 5.5 Per-agent permission policy
 
 `loadAgentTurnConfig` (`apps/web/lib/agents/agent-turn-config.ts`) returns the agent's approval
-policy. The turn's effective policy is the agent's (or the account's when unset), then capped by
-the workspace through the existing resolution (`packages/contracts/types/src/enterprise/workspace-controls.ts`).
+policy. The turn's effective policy is the strictest of the agent's level, the person's account
+level and the workspace ceiling (the existing resolution in
+`packages/contracts/types/src/enterprise/workspace-controls.ts`); an unset agent level in an
+unattended run resolves to Ask before changes.
 `resolveToolCallGate` is unchanged in shape: it receives the effective policy. The never-pre-approved
 class is tool metadata: the existing critical tier (payments, unrecoverable deletes) gains account
 creation, credential entry, security and account settings, terms acceptance, software install and
@@ -497,16 +518,19 @@ components take callbacks and data, not routes.
 
 `/api/custom-agents` stays the namespace; the retired `/api/agents/*` stubs (410) are not revived.
 
-| Route                                                                           | Method      | Phase | Purpose                                                  |
-| ------------------------------------------------------------------------------- | ----------- | ----- | -------------------------------------------------------- |
-| `/api/custom-agents`                                                            | GET, POST   | 1     | Adds kind, template, role, responsibilities and presence |
-| `/api/custom-agents/assistant`                                                  | POST        | 1     | Creates the person's assistant once; idempotent          |
-| `/api/custom-agents/[id]/thread`                                                | GET, POST   | 1     | Returns or creates the person's thread with the agent    |
-| `/api/custom-agents/[id]/status`                                                | POST        | 1     | Pause and Resume now reach runs and schedules            |
-| `/api/custom-agents/[id]/runs`                                                  | GET, DELETE | 1     | The agent's runs; DELETE is Stop everything              |
-| `/api/custom-agents/[id]/memory`                                                | GET, POST   | 1     | Agent memory list, edit, delete, promote                 |
-| `/api/custom-agents/inbox`                                                      | GET, POST   | 1     | Inbox items across agents; dismiss and mark done         |
-| `/api/llm/v1/chat/completions/runs/[runId]` and its pause, resume, steer routes | as today    | 1     | Unchanged; they act on one run                           |
+| Route                                                                           | Method           | Phase | Purpose                                                                                          |
+| ------------------------------------------------------------------------------- | ---------------- | ----- | ------------------------------------------------------------------------------------------------ |
+| `/api/custom-agents`                                                            | GET, POST        | 1     | Adds kind, template, role, responsibilities and presence                                         |
+| `/api/custom-agents/assistant`                                                  | POST             | 1     | Creates the person's assistant once; idempotent                                                  |
+| `/api/custom-agents/[id]/thread`                                                | GET, POST, PATCH | 1     | Returns or creates the person's thread; PATCH sets that person's notify level and memory choices |
+| `/api/custom-agents/draft`                                                      | POST             | 1     | "Describe it instead": drafts a config from a sentence for review; saves nothing                 |
+| `/api/custom-agents/[id]/outputs`                                               | GET              | 1     | Files the agent generated, newest first                                                          |
+| `/api/custom-agents/[id]/status`                                                | POST             | 1     | Pause and Resume now reach runs and schedules                                                    |
+| `/api/custom-agents/[id]/runs`                                                  | GET, DELETE      | 1     | The agent's runs; DELETE is Stop everything                                                      |
+| `/api/custom-agents/[id]/memory`                                                | GET, POST        | 1     | Agent memory list, edit, delete, promote                                                         |
+| `/api/custom-agents/inbox`                                                      | GET, POST        | 1     | Inbox items across agents; dismiss and mark done                                                 |
+| `/api/schedules`                                                                | GET              | 1     | Gains an agent filter for the Upcoming tab                                                       |
+| `/api/llm/v1/chat/completions/runs/[runId]` and its pause, resume, steer routes | as today         | 1     | Unchanged; they act on one run                                                                   |
 
 ## 6. Shared types to add or change
 
@@ -514,7 +538,9 @@ components take callbacks and data, not routes.
   gain the fields in 5.2; `ManagedCloudAgent` gains `kind`, `templateId`, `threadConversationId` and
   `presence`.
 - New: `AgentPresenceSchema` (the five labels), `agentPresenceFor(runStates, agentStatus)`,
-  `AgentInboxItemSchema` (group, agent, run or notification, ask, actions, waited since).
+  `AgentInboxItemSchema` (group, agent, run or notification, ask, actions, waited since),
+  `AgentThreadCardSchema` (section 4.7), and the per-person thread settings
+  (`notifyLevel`, `memoryEnabled`, `usesAccountMemory`).
 - `CloudAgentRun` gains `agentId`; `managed-cloud-agent-runs-client.ts` gains list by agent.
 - `AGENT_CATALOG` gains the Personal assistant (Phase 1) and the four specialists (Phase 2), each
   with role and responsibilities.
@@ -585,9 +611,9 @@ are recorded as absent with the phase that adds them. `pnpm check:surface-reacha
 
 ## 10. Open questions for the founder
 
-| ID  | Question                                                                                                 | Recommended default                                                                                                                                                                                  |
-| --- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1  | The personal assistant's default name, and whether `agents` joins the product names registry as "Agents" | "Assistant", renamable; register `agents: 'Agents'`                                                                                                                                                  |
-| Q2  | Which plans get background work and how many agents each plan has                                        | Every plan can create the assistant and talk to agents; background runs, schedules and delegation follow the existing plan quotas; numbers come as a separate entitlement proposal (D-2026-11-30-30) |
-| Q3  | Whether proactive work may prepare drafts (replies, documents) or stays strictly read-only               | Read-only plus drafts saved to the agent's Outputs; nothing is sent or changed without an approval                                                                                                   |
-| Q4  | The default permission level for a new agent's unattended work                                           | Ask before changes, whatever the account's attended default                                                                                                                                          |
+| ID  | Question                                                                                                                      | Recommended default                                                                                                                                                                                  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | The personal assistant's default name, and whether `agents` joins the product names registry as "Agents"                      | "Assistant", renamable; register `agents: 'Agents'`                                                                                                                                                  |
+| Q2  | Which plans get background work and how many agents each plan has                                                             | Every plan can create the assistant and talk to agents; background runs, schedules and delegation follow the existing plan quotas; numbers come as a separate entitlement proposal (D-2026-11-30-30) |
+| Q3  | Whether proactive work may prepare drafts (replies, documents) or stays strictly read-only                                    | Read-only plus drafts saved to the agent's Outputs; nothing is sent or changed without an approval                                                                                                   |
+| Q4  | Whether an agent left at "Same as my account" asks before changes in unattended work even when the account acts within limits | Yes: unattended work asks before changes unless the person sets the agent to Act within limits                                                                                                       |
