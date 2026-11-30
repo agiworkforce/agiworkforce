@@ -1,7 +1,8 @@
 import { onAppCommand } from '@shared/lib/app-commands';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { VISUAL_SOURCE_MESSAGE } from '@agiworkforce/types';
+import { VISUAL_SOURCE_MESSAGE, getModels, isAutoModeModelId } from '@agiworkforce/types';
+import { useModelStore } from '@shared/stores/model-store';
 
 import {
   VOICE_SESSION_EVENT,
@@ -649,5 +650,40 @@ describe('VoiceModeSurface tool approvals and results', () => {
       'href',
       '/api/files/file_2',
     );
+  });
+});
+
+describe('VoiceModeSurface model note', () => {
+  const [picked, inUse] = getModels({ modelTypes: ['chat'] })
+    .filter((model) => !isAutoModeModelId(model.id))
+    .slice(0, 2);
+  const callOnVoiceModel = () => {
+    controller.current = session({
+      state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening },
+    });
+  };
+
+  afterEach(() => {
+    useVoiceSessionStore.setState({ backendModel: null });
+  });
+
+  it('says which model the call runs on when the picked one cannot take it', () => {
+    useModelStore.setState({ selectedModelId: picked!.id });
+    useVoiceSessionStore.setState({ backendModel: inUse!.id });
+    callOnVoiceModel();
+    renderSurface();
+
+    expect(screen.getByTestId('voice-backend-note')).toHaveTextContent(
+      `This call runs on ${inUse!.name}. ${picked!.name} answers typed turns.`,
+    );
+  });
+
+  it('stays silent when the call runs on the model that was picked', () => {
+    useModelStore.setState({ selectedModelId: picked!.id });
+    useVoiceSessionStore.setState({ backendModel: picked!.id });
+    callOnVoiceModel();
+    renderSurface();
+
+    expect(screen.queryByTestId('voice-backend-note')).toBeNull();
   });
 });
