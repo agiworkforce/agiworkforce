@@ -18,13 +18,16 @@ async function handleGet(request: NextRequest, context: AgentRouteContext) {
   const row = await requireReadableAgent(db, agentId);
   const config = effectiveAgentConfig(row, userId);
   if (!config) throw createError.notFound('Agent not found');
-  return new NextResponse(agentToSubagentMarkdown(AgentConfigSchema.parse(config)), {
-    headers: {
-      'Content-Type': 'text/markdown; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${agentSlug(config.name)}.md"`,
-      'Cache-Control': 'private, no-store',
+  return new NextResponse(
+    agentToSubagentMarkdown(AgentConfigSchema.parse(config), row.environment),
+    {
+      headers: {
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${agentSlug(config.name)}.md"`,
+        'Cache-Control': 'private, no-store',
+      },
     },
-  });
+  );
 }
 
 export const GET = withErrorHandler(handleGet);

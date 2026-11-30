@@ -4,9 +4,11 @@ import {
   AGENT_NAME_MAX_CHARS,
   AGENT_OUTPUT_EXAMPLES_MAX_CHARS,
   AgentApprovalPolicySchema,
+  AgentEnvironmentSchema,
   AgentEffortSchema,
   type AgentConfig,
   type AgentCreateRequest,
+  type AgentEnvironment,
 } from '@agiworkforce/cloud-contracts';
 import { parseFrontmatter } from '@agiworkforce/skills';
 import { getModelMetadataById, isAutoModeModelId } from '@agiworkforce/types';
@@ -82,7 +84,10 @@ function yamlString(value: string): string {
   return JSON.stringify(value.replace(/\s+/g, ' ').trim());
 }
 
-export function agentToSubagentMarkdown(config: AgentConfig): string {
+export function agentToSubagentMarkdown(
+  config: AgentConfig,
+  environment: AgentEnvironment = 'cloud',
+): string {
   const model = config.model && !isAutoModeModelId(config.model) ? config.model : INHERIT_MODEL;
   const lines = [
     '---',
@@ -92,6 +97,7 @@ export function agentToSubagentMarkdown(config: AgentConfig): string {
   ];
   if (config.effort) lines.push(`effort: ${config.effort}`);
   if (config.approvalPolicy) lines.push(`approvalPolicy: ${config.approvalPolicy}`);
+  if (environment !== 'cloud') lines.push(`environment: ${environment}`);
   const color = ACCENT_TO_SUBAGENT_COLOR[config.accentColor];
   if (color) lines.push(`color: ${color}`);
   if (config.skillNames && config.skillNames.length > 0) {
@@ -131,6 +137,11 @@ function importedApprovalPolicy(value: unknown): AgentConfig['approvalPolicy'] {
   return parsed.success ? parsed.data : undefined;
 }
 
+function importedEnvironment(value: unknown): AgentEnvironment | undefined {
+  const parsed = AgentEnvironmentSchema.safeParse(stringField(value));
+  return parsed.success ? parsed.data : undefined;
+}
+
 function importedSkills(value: unknown): string[] | null {
   if (Array.isArray(value)) {
     const names = value.filter(
@@ -164,6 +175,7 @@ export function agentFromSubagentMarkdown(markdown: string): AgentCreateRequest 
   const accent = SUBAGENT_COLOR_TO_ACCENT[stringField(parsed.data['color']) ?? ''];
   const effort = importedEffort(parsed.data['effort']);
   const approvalPolicy = importedApprovalPolicy(parsed.data['approvalPolicy']);
+  const environment = importedEnvironment(parsed.data['environment']);
   return {
     name: name.slice(0, AGENT_NAME_MAX_CHARS),
     description: (stringField(parsed.data['description']) ?? '').slice(
@@ -177,5 +189,6 @@ export function agentFromSubagentMarkdown(markdown: string): AgentCreateRequest 
     ...(accent ? { accentColor: accent } : {}),
     ...(effort ? { effort } : {}),
     ...(approvalPolicy ? { approvalPolicy } : {}),
+    ...(environment ? { environment } : {}),
   };
 }

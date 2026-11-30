@@ -34,7 +34,7 @@ import {
   applyAgentTurnConfig,
   loadAgentTurnConfig,
 } from '../agent-turn-config';
-import { AGENT_ID, OWNER, TEAMMATE, agentConfig, agentRow } from './agent-fixtures';
+import { AGENT_ID, OWNER, TEAMMATE, agentConfig, agentRow, agentTurn } from './agent-fixtures';
 
 type CustomAgentServiceModule = typeof import('@/lib/services/custom-agent-service');
 
@@ -201,11 +201,12 @@ describe('applyAgentTurnConfig', () => {
       code_execution: true,
       messages: [{ role: 'user' as const, content: 'hello' }],
     };
-    applyAgentTurnConfig(request as Parameters<typeof applyAgentTurnConfig>[0], {
-      agentId: AGENT_ID,
-      config: agentConfig({ webSearch: false, codeExecution: false, model: 'pinned-model' }),
-      files: [{ name: 'guide "v2".md', content: 'Use sentence case.' }],
-    });
+    applyAgentTurnConfig(
+      request as Parameters<typeof applyAgentTurnConfig>[0],
+      agentTurn(agentConfig({ webSearch: false, codeExecution: false, model: 'pinned-model' }), {
+        files: [{ name: 'guide "v2".md', content: 'Use sentence case.' }],
+      }),
+    );
     expect(request).toMatchObject({
       model: 'pinned-model',
       web_search: false,
@@ -227,11 +228,10 @@ describe('applyAgentTurnConfig', () => {
       code_execution: true,
       messages: [{ role: 'user' as const, content: 'hello' }],
     };
-    applyAgentTurnConfig(request as Parameters<typeof applyAgentTurnConfig>[0], {
-      agentId: AGENT_ID,
-      config: agentConfig({ model: 'pinned-model' }),
-      files: [],
-    });
+    applyAgentTurnConfig(
+      request as Parameters<typeof applyAgentTurnConfig>[0],
+      agentTurn(agentConfig({ model: 'pinned-model' })),
+    );
     expect(request).toMatchObject({
       model: 'picked-model',
       web_search: true,
@@ -256,11 +256,7 @@ describe('agent reasoning effort', () => {
   );
   const noEffortModel = catalogModel((efforts) => efforts.length === 0);
 
-  const turn = (effort: 'low' | 'max' | 'xhigh' | null) => ({
-    agentId: AGENT_ID,
-    config: agentConfig({ effort }),
-    files: [],
-  });
+  const turn = (effort: 'low' | 'max' | 'xhigh' | null) => agentTurn(agentConfig({ effort }));
 
   it('gives two agents in one account their own levels when the chat leaves reasoning off', () => {
     const triage = {
@@ -343,12 +339,8 @@ describe('allowlists', () => {
   });
 
   it('names the agent in its system prompt', () => {
-    expect(
-      agentSystemPrompt({
-        agentId: AGENT_ID,
-        config: agentConfig({ instructions: '' }),
-        files: [],
-      }),
-    ).toMatch(/^You are running as "Release notes writer"/);
+    expect(agentSystemPrompt(agentTurn(agentConfig({ instructions: '' })))).toMatch(
+      /^You are running as "Release notes writer"/,
+    );
   });
 });

@@ -329,6 +329,41 @@ run('deleting an agent', () => {
     expect(Number(threads?.total)).toBe(0);
   });
 
+  it('removes the agent’s schedules and moves every person’s thread to Recently deleted, keeping side chats', async () => {
+    const agentId = await publishedWorkspaceAgent(ALICE);
+    const owner = scopeAs(ALICE, organizationId);
+    const member = scopeAs(BOB, organizationId);
+    const aliceThread = await agents.getOrCreateAgentThread(owner, agentId, ALICE);
+    const bobThread = await agents.getOrCreateAgentThread(member, agentId, BOB);
+    const row = await agents.requireReadableAgent(member, agentId);
+    const sideChat = await agents.createAgentConversation(member, BOB, organizationId, row);
+    const [task] = await service.query<{ id: string }>(
+      `insert into public.scheduled_tasks
+         (user_id, organization_id, name, schedule_type, interval_ms, action_type, prompt, agent_id,
+          next_execution_at)
+       values ($1, $2, 'Member routine', 'interval', 900000, 'agent', 'Post the time', $3, now())
+       returning id`,
+      [BOB, organizationId, agentId],
+    );
+
+    await agents.deleteAgent(owner, ALICE, agentId);
+
+    const chats = await service.query<{ id: string; deleted: boolean; agent_id: string | null }>(
+      `select id, deleted_at is not null as deleted, agent_id
+         from public.web_conversations where id = any($1::uuid[])`,
+      [[aliceThread.conversationId, bobThread.conversationId, sideChat]],
+    );
+    const byId = new Map(chats.map((chat) => [chat.id, chat]));
+    expect(byId.get(aliceThread.conversationId)).toMatchObject({ deleted: true, agent_id: null });
+    expect(byId.get(bobThread.conversationId)).toMatchObject({ deleted: true, agent_id: null });
+    expect(byId.get(sideChat)).toMatchObject({ deleted: false, agent_id: null });
+    const [due] = await service.query<{ total: string }>(
+      `select count(*) as total from public.scheduled_tasks where id = $1`,
+      [task?.id],
+    );
+    expect(Number(due?.total)).toBe(0);
+  });
+
   it('leaves everything when a member, not the owner, tries it', async () => {
     const agentId = await publishedWorkspaceAgent(ALICE);
     await service.execute(

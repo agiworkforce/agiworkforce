@@ -133,6 +133,9 @@ export type AgentConfig = z.infer<typeof AgentConfigSchema>;
 
 export const AgentCreateRequestSchema = AgentConfigSchema.partial().extend({
   name: AgentConfigSchema.shape.name,
+  // Identity, not behaviour: it sits on the agent row beside kind, outside the
+  // versioned config, so only creation (and import) sets it.
+  environment: AgentEnvironmentSchema.optional(),
 });
 export type AgentCreateRequest = z.infer<typeof AgentCreateRequestSchema>;
 
