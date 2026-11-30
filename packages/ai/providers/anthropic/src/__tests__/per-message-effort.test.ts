@@ -15,8 +15,10 @@ const { EFFORT_BY_MESSAGE_MODEL, OTHER_MODEL } = await vi.hoisted(async () => {
   return { EFFORT_BY_MESSAGE_MODEL: chosen.id, OTHER_MODEL: other.id };
 });
 
+type TypesModule = typeof import('@agiworkforce/types');
+
 vi.mock('@agiworkforce/types', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@agiworkforce/types')>();
+  const actual = await importOriginal<TypesModule>();
   return {
     ...actual,
     getModelMetadataById: (id: string) => {
