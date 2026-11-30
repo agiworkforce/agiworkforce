@@ -428,6 +428,7 @@ import {
   addToolSpend,
   accumulateObservedProviderUsage,
   observedManagedUsageChargeMicrousd,
+  createAbsorbedAttemptAccumulator,
   createObservedProviderUsage,
   providerAttemptWasAbandoned,
   recordAbandonedProviderAttempt,
@@ -4797,6 +4798,7 @@ export async function* runToolLoop(
 
   let servingProcessed: ProcessedRequest = processed;
   let emptyResponseRotationUsed = false;
+  let artifactRepairAbsorbed = false;
   let freePostToolEmptyRetryUsed = false;
   let freePostToolAvailabilityRetryUsed = false;
   const sameRouteEmptyRetryConfigured =
@@ -7965,7 +7967,25 @@ export async function* runToolLoop(
           yield* emitNarrationDecision(narrationHold.accept(entry));
         }
         providerStep = await stepPromise;
-        mergeObservedProviderUsage(observedUsage, providerStep.usage);
+        // The page-repair step is AGI's own correction, so its spend is
+        // absorbed (E2E-25): at most one per turn, never billed to the account.
+        if (
+          processed.managedUsage &&
+          !artifactRepairAbsorbed &&
+          stepWasArtifactRepair(messages) &&
+          artifactRepairsInTurn(messages) <= MAX_ARTIFACT_REPAIRS_PER_TURN
+        ) {
+          artifactRepairAbsorbed = true;
+          const repairSpend = createAbsorbedAttemptAccumulator();
+          repairSpend.note(`artifact-repair:${step}`, 'artifact_repair', providerStep.usage, {
+            provider: servingProcessed.provider,
+            model: stepRequest.model,
+            routeId: buildServingRouteId(servingProcessed.provider, stepRequest.model),
+          });
+          await repairSpend.flush(processed.managedUsage);
+        } else {
+          mergeObservedProviderUsage(observedUsage, providerStep.usage);
+        }
         if (agiWorkPlan.length > 0) {
           const marker = agiWorkPlanStepMarker(
             providerStep.canonicalText || providerStep.textContent,

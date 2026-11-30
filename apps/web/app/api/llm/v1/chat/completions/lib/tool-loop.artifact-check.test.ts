@@ -21,6 +21,11 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   return {
     ...actual,
     reserveManagedUsageProviderStep: vi.fn(),
+    recordAbsorbedManagedUsage: vi.fn(async () => ({
+      grantedMicrousd: 1,
+      beyondCapMicrousd: 0,
+      outcome: 'booked',
+    })),
     ManagedUsageRequestError: class ManagedUsageRequestError extends Error {},
   };
 });
@@ -28,7 +33,12 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { reserveManagedUsageProviderStep } from '@/lib/services/managed-usage-request-service';
+import {
+  recordAbsorbedManagedUsage,
+  reserveManagedUsageProviderStep,
+} from '@/lib/services/managed-usage-request-service';
+import { createObservedProviderUsage } from '@/lib/services/managed-usage-accounting-service';
+import type { ToolLoopStepSink } from './tool-loop-anthropic';
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
@@ -178,6 +188,7 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
   beforeEach(() => {
     mockBuildToolLoopStream.mockReset();
     vi.mocked(reserveManagedUsageProviderStep).mockReset();
+    vi.mocked(recordAbsorbedManagedUsage).mockClear();
   });
 
   it('gives the W06 dashboard one repair step with the parse error, then reports it fixed', async () => {
@@ -237,6 +248,36 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
     expect(
       vi.mocked(reserveManagedUsageProviderStep).mock.calls.map(([input]) => input.operationKey),
     ).toEqual(['provider:1', 'provider:2']);
+  });
+
+  it('absorbs the repair step: its tokens are never billed to the account (E2E-25)', async () => {
+    const stepTokens = [1_000, 4_000];
+    for (const [index, page] of [W06_DASHBOARD, W10_CALCULATOR].entries()) {
+      mockBuildToolLoopStream.mockImplementationOnce(
+        async (_p: unknown, _q: unknown, _r: unknown, _m: unknown, sink) => {
+          const usage = (sink as ToolLoopStepSink).usage;
+          if (usage) {
+            usage.providerCalls += 1;
+            usage.inputTokens += stepTokens[index] ?? 0;
+            usage.outputTokens += 100;
+          }
+          return closedStream(pageStep(page, index === 0 ? CLAIM : 'Fixed it.'));
+        },
+      );
+    }
+    const usage = createObservedProviderUsage();
+    const processed = { ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never;
+    for await (const _value of runToolLoop(processed, { approvalMode: 'auto', usage })) {
+      void _value;
+    }
+
+    expect(usage).toMatchObject({ providerCalls: 1, inputTokens: 1_000 });
+    expect(vi.mocked(recordAbsorbedManagedUsage)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(recordAbsorbedManagedUsage).mock.calls[0]?.[0]).toMatchObject({
+      attemptRef: 'artifact-repair:2',
+      reason: 'artifact_repair',
+      usage: expect.objectContaining({ inputTokens: 4_000 }),
+    });
   });
 
   it('refuses the repair when the plan refuses the step, and runs nothing more', async () => {
