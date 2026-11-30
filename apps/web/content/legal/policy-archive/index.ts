@@ -3,6 +3,7 @@ import terms_2026_09_23 from './terms/2026-09-23.json';
 import terms_2026_10_08 from './terms/2026-10-08.json';
 import terms_2026_11_11 from './terms/2026-11-11.json';
 import terms_2026_11_13 from './terms/2026-11-13.json';
+import terms_2026_11_21 from './terms/2026-11-21.json';
 import privacy_2026_09_12 from './privacy/2026-09-12.json';
 import privacy_2026_09_21 from './privacy/2026-09-21.json';
 import privacy_2026_09_22 from './privacy/2026-09-22.json';
@@ -90,6 +91,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-10-08': terms_2026_10_08,
     '2026-11-11': terms_2026_11_11,
     '2026-11-13': terms_2026_11_13,
+    '2026-11-21': terms_2026_11_21,
   },
   privacy: {
     '2026-09-12': privacy_2026_09_12,

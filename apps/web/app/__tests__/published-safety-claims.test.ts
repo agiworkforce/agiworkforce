@@ -1043,3 +1043,19 @@ describe('where the pages say a Free plan chat goes', () => {
     expect(pages.subprocessors).toContain('a free model you choose by name goes to Alibaba');
   });
 });
+
+describe('what the terms of service say about Free plan routing', () => {
+  it('match the privacy policy: OpenAI for the default model, Alibaba for free models chosen by name', () => {
+    const terms = prose('app/terms/page.tsx');
+    expect(terms).toContain('plan, a chat on the default model goes to OpenAI.');
+    expect(terms).toContain(
+      'A free model you choose by name from the free models list is served by',
+    );
+    expect(terms).not.toMatch(/endpoint in Singapore, or OpenAI/u);
+  });
+
+  it('describe no Experiential Labs promotional route, because the free models were removed', () => {
+    expect(existsSync(path.join(WEB_ROOT, 'app/api/models/experiential-free'))).toBe(false);
+    expect(prose('app/terms/page.tsx')).not.toMatch(/Experiential Labs promotional routes/u);
+  });
+});
