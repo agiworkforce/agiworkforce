@@ -34306,6 +34306,9 @@
     "CostLedger": [
       "apps/cli/src/cost_ledger.rs"
     ],
+    "costlierLiveVoiceBackend": [
+      "apps/web/lib/voice/live-voice-backend.ts"
+    ],
     "CostLoopSuspect": [
       "apps/web/lib/services/cost-rollups.ts"
     ],
@@ -78326,6 +78329,9 @@
     "LIVE_VOICE_SITE_RULES_NOTICE": [
       "apps/web/lib/voice/live-voice-tools.ts"
     ],
+    "LIVE_VOICE_STANDBY_ENV": [
+      "apps/web/lib/voice/live-voice-standby.ts"
+    ],
     "LIVE_VOICE_TOOL_ARGUMENTS_MAX_CHARS": [
       "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
     ],
@@ -78472,6 +78478,9 @@
       "apps/mobile/src/features/voice/services/liveVoiceSession.ts",
       "apps/web/features/chat/lib/live-voice-session.ts"
     ],
+    "LiveSessionDelegationUpdate": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
+    ],
     "LiveSessionEnd": [
       "apps/web/lib/voice/live-voice-provider-session.ts"
     ],
@@ -78533,8 +78542,14 @@
     "liveVoiceBackendAnswerOf": [
       "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
     ],
+    "LiveVoiceBackendChoice": [
+      "apps/web/lib/voice/live-voice-backend.ts"
+    ],
     "LiveVoiceBackendCost": [
       "apps/web/lib/voice/live-voice-backend-cost.ts"
+    ],
+    "liveVoiceBackendGateResponse": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-backend-gates.ts"
     ],
     "LiveVoiceBackendUsage": [
       "apps/web/lib/voice/live-voice-backend-cost.ts",
@@ -78635,6 +78650,9 @@
       "apps/mobile/src/features/voice/services/liveVoiceSession.ts",
       "apps/web/features/chat/lib/live-voice-session.ts"
     ],
+    "liveVoiceSessionPriceModel": [
+      "apps/web/lib/voice/live-voice-backend.ts"
+    ],
     "LiveVoiceSettings": [
       "apps/web/features/chat/lib/live-voice-session.ts"
     ],
@@ -78643,6 +78661,15 @@
     ],
     "liveVoiceSourcesOf": [
       "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
+    ],
+    "liveVoiceStandbyPolicy": [
+      "apps/web/lib/voice/live-voice-standby.ts"
+    ],
+    "LiveVoiceStandbyPolicy": [
+      "apps/web/lib/voice/live-voice-standby.ts"
+    ],
+    "liveVoiceStandbySessionFields": [
+      "apps/web/lib/voice/live-voice-standby.ts"
     ],
     "LiveVoiceStatus": [
       "apps/mobile/src/features/voice/hooks/useLiveVoiceSession.ts"
@@ -84915,6 +84942,9 @@
       "apps/web/lib/services/video-job-reconciliation-service.ts"
     ],
     "markCloudAgentProviderOperationAbsorbed": [
+      "apps/web/lib/services/cloud-agent-execution-service.ts"
+    ],
+    "markCloudAgentProviderOperationAbsorbedLocked": [
       "apps/web/lib/services/cloud-agent-execution-service.ts"
     ],
     "markCloudConversationReady": [
@@ -98427,6 +98457,7 @@
       "apps/web/app/api/user/delete-account/route.ts",
       "apps/web/app/api/user/export/archives/route.ts",
       "apps/web/app/api/user/export/route.ts",
+      "apps/web/app/api/voice/live/sessions/[sessionId]/backend/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/close/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/extend/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/settings/route.ts",
@@ -107223,6 +107254,7 @@
       "apps/web/app/api/user/delete-account/cancel/route.ts",
       "apps/web/app/api/user/export/route.ts",
       "apps/web/app/api/v1/providers/[providerId]/stream/route.ts",
+      "apps/web/app/api/voice/live/sessions/[sessionId]/backend/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/close/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/extend/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/tools/route.ts",
@@ -123941,6 +123973,9 @@
     "resolveLiveTarget": [
       "tools/evals/src/live.ts"
     ],
+    "resolveLiveVoiceBackend": [
+      "apps/web/lib/voice/live-voice-backend.ts"
+    ],
     "resolveLiveVoiceDelegationTools": [
       "apps/web/lib/voice/live-voice-tools.ts"
     ],
@@ -129023,6 +129058,7 @@
       "apps/web/app/api/user/delete-account/route.ts",
       "apps/web/app/api/user/export/archives/[exportId]/route.ts",
       "apps/web/app/api/v1/providers/[providerId]/stream/route.ts",
+      "apps/web/app/api/voice/live/sessions/[sessionId]/backend/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/close/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/extend/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/settings/route.ts",
@@ -155773,6 +155809,9 @@
       "apps/mobile/src/features/plugins/service.ts",
       "apps/web/features/plugins/client/installation-settings.ts"
     ],
+    "updateProviderLiveSessionDelegation": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
+    ],
     "updatePublishedArtifactAudience": [
       "apps/web/lib/services/org-shared-artifact-service.ts"
     ],
@@ -155870,6 +155909,9 @@
     ],
     "UpdateVerdict": [
       "apps/cli/src/update_check.rs"
+    ],
+    "updateVoiceSessionBackend": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
     ],
     "UpdateVoiceSessionInput": [
       "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
@@ -162131,6 +162173,9 @@
     "voiceSessionReducer": [
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/voice/voice-session-machine.ts"
+    ],
+    "voiceSessionSettlementBackend": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-backend.ts"
     ],
     "VoiceSessionState": [
       "packages/ui/unified-chat/src/index.ts",

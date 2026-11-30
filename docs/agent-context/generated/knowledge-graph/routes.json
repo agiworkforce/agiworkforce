@@ -10915,6 +10915,24 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/voice/live/sessions/:sessionId/backend",
+      "file": "apps/web/app/api/voice/live/sessions/[sessionId]/backend/route.ts",
+      "segments": [
+        "api",
+        "voice",
+        "live",
+        "sessions",
+        "[sessionId]",
+        "backend"
+      ],
+      "methods": [
+        "POST",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/voice/live/sessions/:sessionId/close",
       "file": "apps/web/app/api/voice/live/sessions/[sessionId]/close/route.ts",
       "segments": [

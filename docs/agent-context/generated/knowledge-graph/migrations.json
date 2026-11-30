@@ -2703,6 +2703,11 @@
       "follows": "apps/web/db/neon/0445_cost_event_stopped_outcome.sql"
     },
     {
+      "path": "apps/web/db/neon/0447_voice_sessions_backend_model.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0446_managed_usage_queued_shortfall.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4451,6 +4456,11 @@
       "path": "apps/web/db/neon/down/0446_managed_usage_queued_shortfall.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0445_cost_event_stopped_outcome.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0447_voice_sessions_backend_model.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0446_managed_usage_queued_shortfall.down.sql"
     }
   ]
 }
