@@ -29,7 +29,7 @@ const BYOK_PROVIDER_LIST = new Intl.ListFormat('en', { type: 'conjunction' }).fo
 const CONNECTORS_RELEASED = connectorsReleased();
 const CONNECTORS_NOTE = CONNECTORS_RELEASED ? '' : ` ${CONNECTORS_COMING_SOON_MESSAGE}`;
 
-const BRIDGE_SURFACE_STATES = `Chrome is ${SURFACE_STATUS.chrome.toLowerCase()} and Desktop is ${SURFACE_STATUS.desktop.toLowerCase()}.`;
+const BRIDGE_SURFACE_STATES = `Chrome is ${SURFACE_STATUS.chrome.toLowerCase()}. Desktop is ${SURFACE_STATUS.desktop.toLowerCase()}.`;
 
 export const metadata = buildMetadata({
   title: 'Integrations: MCP plugins, the browser bridge, and BYOK',

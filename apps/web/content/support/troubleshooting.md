@@ -4,7 +4,7 @@ title: Troubleshooting: when something does not work
 path: /support
 category: troubleshooting
 tags: troubleshooting, not working, error, failed, broken, stuck, unsupported browser, supported browsers, javascript, cannot send, no response, offline, retry, unavailable, contact support, search failed, search unavailable, cli login, agi login, device code, extension
-updated: 2026-11-16
+updated: 2026-11-30
 description: What to check when a page, chat, message, file, tool, model, voice, search, the CLI or an extension does not work.
 scope: public
 ---
@@ -121,8 +121,12 @@ can read is refused, with the command that fixes it.
 
 ## An extension will not connect
 
-The Chrome extension is {{STATUS.chrome}} and the VS Code extension is {{STATUS.vscode}}.
-Until one is released there is no public build to connect, so use the web app.
+The Chrome extension is {{STATUS.chrome}}.
+If you need to install the Chrome extension, open the
+[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose
+**Add to Chrome**.
+
+The VS Code extension is {{STATUS.vscode}}. Until it is available, use the web app.
 
 ## Still stuck
 

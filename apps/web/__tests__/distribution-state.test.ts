@@ -9,6 +9,7 @@ import {
   SURFACE_STATUS,
 } from '@/lib/marketing-constants';
 import { interpolateFacts } from '@/lib/support/agent/corpus';
+import { surfaceCta } from '@/lib/surface-status';
 
 type SurfaceKey = keyof typeof SURFACE_STATUS;
 
@@ -221,6 +222,14 @@ describe('distribution state matches the release-state registry', () => {
 });
 
 describe('public links', () => {
+  it('links the available Chrome extension to its published Chrome Web Store item', () => {
+    expect(SURFACE_STATUS.chrome).toBe(AVAILABLE_NOW_LABEL);
+    expect(surfaceCta('chrome')).toEqual({
+      label: 'Add to Chrome',
+      href: 'https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa',
+    });
+  });
+
   it('links to no store listing for a surface the registry reports unreleased', () => {
     const violations: string[] = [];
 
