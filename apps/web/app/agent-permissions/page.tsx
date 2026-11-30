@@ -209,7 +209,7 @@ export default function AgentPermissionsPage() {
                       {
                         meta: 'Agent level',
                         title: 'An agent can only ask more than you do',
-                        body: "A chat with an agent runs at the stricter of the agent's approval level and your own, and yours already carries your workspace's limit. A shared agent never runs more freely for you than your own setting allows. A model's own built-in code runner and page reader still follow your level alone for now.",
+                        body: "A chat with an agent runs at the stricter of the agent's approval level and your own, and yours already carries your workspace's limit. A shared agent never runs more freely for you than your own setting allows.",
                       },
                       {
                         meta: 'For this task',

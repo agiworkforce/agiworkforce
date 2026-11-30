@@ -3561,6 +3561,31 @@
     "AGENT_FILES_MAX": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
+    "AGENT_HOME_DENIED_EGRESS": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AGENT_HOME_DISPLAY": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AGENT_HOME_HOLD_MS": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AGENT_HOME_IDLE_MS": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AGENT_HOME_METADATA_KEY": [
+      "apps/web/lib/e2b/session-store.ts"
+    ],
+    "AGENT_HOME_SCREEN": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AGENT_HOME_STREAM_PORT": [
+      "apps/web/lib/e2b/agent-home-view.ts"
+    ],
+    "AGENT_HOME_TEMPLATE_ENV": [
+      "apps/web/lib/e2b/agent-home.ts",
+      "apps/web/lib/e2b/templates.ts"
+    ],
     "AGENT_ID": [
       "apps/web/lib/agents/__tests__/agent-fixtures.ts"
     ],
@@ -4306,6 +4331,57 @@
     "AgentHeaderControlsProps": [
       "packages/ui/unified-chat/src/components/agents/AgentHeaderControls.tsx",
       "packages/ui/unified-chat/src/index.ts"
+    ],
+    "agentHomeAvailable": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "agentHomeComputeShape": [
+      "apps/web/lib/e2b/templates.ts"
+    ],
+    "AgentHomeControl": [
+      "apps/web/lib/e2b/agent-home-control.ts"
+    ],
+    "AgentHomeControlHolder": [
+      "apps/web/lib/e2b/agent-home-control.ts"
+    ],
+    "AgentHomeControlRead": [
+      "apps/web/lib/e2b/agent-home-control.ts"
+    ],
+    "agentHomeIntervalEndMs": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AgentHomeOwner": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AgentHomeSandbox": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AgentHomeSession": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AgentHomeState": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "agentHomeStatus": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AgentHomeStatus": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AgentHomeStream": [
+      "apps/web/lib/e2b/agent-home-view.ts"
+    ],
+    "AgentHomeStreamResult": [
+      "apps/web/lib/e2b/agent-home-view.ts"
+    ],
+    "agentHomeTemplate": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AgentHomeUnavailable": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "AgentHomeWake": [
+      "apps/web/lib/e2b/agent-home.ts"
     ],
     "agentHref": [
       "apps/web/features/agents/lib/agent-display.ts"
@@ -17459,6 +17535,9 @@
     "canUseBillingPlanCapability": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
+    "canUseCloudComputer": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "canUseDesktopCloudAgiWork": [
       "apps/desktop/src/services/desktopCloudEntitlements.ts"
     ],
@@ -22513,6 +22592,9 @@
     "clearAgeGate": [
       "apps/mobile/src/features/auth/services/ageGate.ts"
     ],
+    "clearAgentHomeControl": [
+      "apps/web/lib/e2b/agent-home-control.ts"
+    ],
     "clearAllQueued": [
       "apps/web/lib/offline/offlineQueue.ts"
     ],
@@ -24011,6 +24093,15 @@
     "cloud_complete_oauth": [
       "apps/desktop/src-tauri/src/sys/commands/cloud.rs"
     ],
+    "CLOUD_COMPUTER_DESCRIPTION": [
+      "apps/web/lib/feature-flags/cloud-computer.ts"
+    ],
+    "CLOUD_COMPUTER_FLAG_KEY": [
+      "apps/web/lib/feature-flags/cloud-computer.ts"
+    ],
+    "CLOUD_COMPUTER_PLAN_TIERS": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "cloud_connect": [
       "apps/desktop/src-tauri/src/sys/commands/cloud.rs"
     ],
@@ -24067,6 +24158,15 @@
     ],
     "CLOUD_HISTORY_READ": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
+    ],
+    "CLOUD_HOST_HOME_DIRECTORY": [
+      "apps/web/lib/device-steps/cloud-host.ts"
+    ],
+    "CLOUD_HOST_ROOTS": [
+      "apps/web/lib/device-steps/cloud-host.ts"
+    ],
+    "CLOUD_HOST_STEP_TOOLS": [
+      "apps/web/lib/device-steps/cloud-host-steps.ts"
     ],
     "cloud_list": [
       "apps/desktop/src-tauri/src/sys/commands/cloud.rs"
@@ -25492,6 +25592,15 @@
     "CloudCompleteOAuthRequest": [
       "apps/desktop/src-tauri/src/sys/commands/cloud.rs"
     ],
+    "cloudComputerAllowed": [
+      "apps/web/lib/feature-flags/cloud-computer.ts"
+    ],
+    "cloudComputerFlagDefinition": [
+      "apps/web/lib/feature-flags/cloud-computer.ts"
+    ],
+    "cloudComputerFlagOn": [
+      "apps/web/lib/feature-flags/cloud-computer.ts"
+    ],
     "CloudConnectorsScreen": [
       "apps/mobile/src/features/settings/cloud-connectors/index.tsx"
     ],
@@ -25728,6 +25837,24 @@
     ],
     "CloudHistoryWorkspaceChangedError": [
       "apps/extension/src/features/cloud-bridge/conversationHistoryPull.ts"
+    ],
+    "CloudHostDeclaration": [
+      "apps/web/lib/device-steps/cloud-host.ts"
+    ],
+    "CloudHostStepDeps": [
+      "apps/web/lib/device-steps/cloud-host-executor.ts"
+    ],
+    "CloudHostStepResult": [
+      "apps/web/lib/device-steps/cloud-host-executor.ts"
+    ],
+    "cloudHostStepRunsUnasked": [
+      "apps/web/lib/device-steps/cloud-host-steps.ts"
+    ],
+    "CloudHostStepTool": [
+      "apps/web/lib/device-steps/cloud-host-steps.ts"
+    ],
+    "cloudHostStepToolDefs": [
+      "apps/web/lib/device-steps/cloud-host.ts"
     ],
     "cloudInvite": [
       "apps/web/lib/marketing-constants.ts"
@@ -40572,6 +40699,9 @@
       "apps/mobile/src/features/agents/service.ts",
       "apps/web/lib/services/custom-agent-service.ts"
     ],
+    "deleteAgentHomeMappingsForAgent": [
+      "apps/web/lib/e2b/session-store.ts"
+    ],
     "deleteAgentMemory": [
       "apps/web/lib/services/agent-memory-service.ts"
     ],
@@ -42484,6 +42614,15 @@
     ],
     "destinationSearchRows": [
       "apps/mobile/src/features/customize/customizeSearchModel.ts"
+    ],
+    "destroyAgentHome": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "destroyAgentHomesForAgent": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "destroyAgentHomesForUser": [
+      "apps/web/lib/e2b/agent-home.ts"
     ],
     "destroyQuickAsk": [
       "apps/desktop/electron/quickAsk.ts"
@@ -59978,6 +60117,8 @@
       "apps/web/app/api/cron/sweep-chat-file-intakes/route.ts",
       "apps/web/app/api/csrf/route.ts",
       "apps/web/app/api/custom-agents/[id]/activity/route.ts",
+      "apps/web/app/api/custom-agents/[id]/computer/control/route.ts",
+      "apps/web/app/api/custom-agents/[id]/computer/route.ts",
       "apps/web/app/api/custom-agents/[id]/export/route.ts",
       "apps/web/app/api/custom-agents/[id]/files/route.ts",
       "apps/web/app/api/custom-agents/[id]/memory/route.ts",
@@ -71955,6 +72096,9 @@
     "isCloudHistoryLoadCurrent": [
       "apps/mobile/stores/chat/cloudHistoryLoad.ts"
     ],
+    "isCloudHostStepTool": [
+      "apps/web/lib/device-steps/cloud-host-steps.ts"
+    ],
     "isCloudManagedModelId": [
       "apps/mobile/src/features/model-picker/service.ts"
     ],
@@ -82203,6 +82347,9 @@
     "makeUserConnectorExecutor": [
       "apps/web/lib/user-connector-tools.ts"
     ],
+    "makeVncPassword": [
+      "apps/web/lib/e2b/agent-home-view.ts"
+    ],
     "malformedPromptReleaseIds": [
       "packages/ai/routing/src/promotion/index.ts",
       "packages/ai/routing/src/promotion/prompt-release.ts"
@@ -82956,6 +83103,9 @@
     ],
     "ManagedCloudAgent": [
       "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
+    "managedCloudAgentHomeScope": [
+      "apps/web/lib/e2b/session-store.ts"
     ],
     "ManagedCloudAgentListResponse": [
       "packages/contracts/cloud-contracts/src/agents.ts"
@@ -94735,6 +94885,9 @@
     "NO_SESSION_GRANTS": [
       "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts"
     ],
+    "NO_STORE_HEADERS": [
+      "apps/web/lib/agents/computer-route.ts"
+    ],
     "no_tools": [
       ".agents/skills/pdf-creation/tests/conftest.py"
     ],
@@ -97995,6 +98148,9 @@
     ],
     "OpenCompromiseResponse": [
       "apps/web/lib/services/identity-events/index.ts"
+    ],
+    "openComputerAgent": [
+      "apps/web/lib/agents/computer-route.ts"
     ],
     "openConnectorAuthorization": [
       "apps/web/features/connectors/lib/open-connector-authorization.ts"
@@ -103931,6 +104087,9 @@
     "person_at_terminal_with": [
       "apps/cli/src/interactive.rs"
     ],
+    "PERSON_HOLDS_CONTROL_MESSAGE": [
+      "apps/web/lib/device-steps/cloud-host-executor.ts"
+    ],
     "PERSONAL_ASSISTANT_ENTRY": [
       "packages/contracts/cloud-contracts/src/agent-catalog.ts"
     ],
@@ -107622,6 +107781,9 @@
       "apps/web/app/api/consent/route.ts",
       "apps/web/app/api/content-report/route.ts",
       "apps/web/app/api/copyright-notice/route.ts",
+      "apps/web/app/api/custom-agents/[id]/computer/control/route.ts",
+      "apps/web/app/api/custom-agents/[id]/computer/route.ts",
+      "apps/web/app/api/custom-agents/[id]/computer/view/route.ts",
       "apps/web/app/api/custom-agents/[id]/conversations/route.ts",
       "apps/web/app/api/custom-agents/[id]/files/route.ts",
       "apps/web/app/api/custom-agents/[id]/publish/route.ts",
@@ -114154,6 +114316,9 @@
     "readAgentFileTexts": [
       "apps/web/lib/services/custom-agent-service.ts"
     ],
+    "readAgentHomeControl": [
+      "apps/web/lib/e2b/agent-home-control.ts"
+    ],
     "readAgentId": [
       "apps/web/lib/agents/agent-route.ts"
     ],
@@ -114460,6 +114625,9 @@
     ],
     "readCloudCodeSessionScanHead": [
       "apps/web/lib/services/cloud-code-session-service.ts"
+    ],
+    "readCloudComputerAllowed": [
+      "apps/web/lib/feature-flags/cloud-computer-gate.ts"
     ],
     "readCloudHandoffFile": [
       "apps/desktop/src/features/context-handoff/cloudHandoffGrant.ts"
@@ -117894,6 +118062,9 @@
     ],
     "RecoveryTicketError": [
       "apps/web/lib/support/tickets/recovery.ts"
+    ],
+    "recreateAgentHome": [
+      "apps/web/lib/e2b/agent-home.ts"
     ],
     "RectLike": [
       "apps/desktop/electron/garnishCore.ts"
@@ -123961,6 +124132,12 @@
     "resolveCloudCodeSessionOwnerOrganizationId": [
       "apps/web/lib/services/cloud-code-session-service.ts"
     ],
+    "resolveCloudHostForTurn": [
+      "apps/web/lib/device-steps/cloud-host.ts"
+    ],
+    "ResolveCloudHostInput": [
+      "apps/web/lib/device-steps/cloud-host.ts"
+    ],
     "resolveCloudRunApproval": [
       "apps/mobile/src/features/tasks/index.ts",
       "apps/mobile/src/features/tasks/service.ts"
@@ -126075,6 +126252,9 @@
     ],
     "RestartableLocalRuntime": [
       "apps/extension-vscode/src/integrations/localRuntimePool.ts"
+    ],
+    "restartAgentHomeStream": [
+      "apps/web/lib/e2b/agent-home-view.ts"
     ],
     "restingPose": [
       "packages/ui/ui/src/auth-scene/scenePose.ts"
@@ -129516,6 +129696,9 @@
       "apps/web/app/api/cron/run-schedules/route.ts",
       "apps/web/app/api/cron/sweep-chat-file-intakes/route.ts",
       "apps/web/app/api/custom-agents/[id]/activity/route.ts",
+      "apps/web/app/api/custom-agents/[id]/computer/control/route.ts",
+      "apps/web/app/api/custom-agents/[id]/computer/route.ts",
+      "apps/web/app/api/custom-agents/[id]/computer/view/route.ts",
       "apps/web/app/api/custom-agents/[id]/conversations/route.ts",
       "apps/web/app/api/custom-agents/[id]/export/route.ts",
       "apps/web/app/api/custom-agents/[id]/files/[fileId]/route.ts",
@@ -136623,6 +136806,9 @@
     "setAgentEffortWithConsent": [
       "apps/extension-vscode/src/features/permissions/agentModeConsent.ts"
     ],
+    "setAgentHomeControl": [
+      "apps/web/lib/e2b/agent-home-control.ts"
+    ],
     "setAgentModeWithConsent": [
       "apps/extension-vscode/src/features/permissions/agentModeConsent.ts"
     ],
@@ -138505,7 +138691,8 @@
       "packages/contracts/local-runtime/src/shell.ts"
     ],
     "shellQuote": [
-      "apps/web/features/security-scan/server/workspace.ts"
+      "apps/web/features/security-scan/server/workspace.ts",
+      "apps/web/lib/device-steps/cloud-host-executor.ts"
     ],
     "shellQuoteForCurrentPlatform": [
       "apps/extension-vscode/src/platform/workspaceFolders.ts"
@@ -141495,6 +141682,9 @@
       "apps/extension/src/utils.ts",
       "packages/ai/provider-runtime/src/index.ts",
       "packages/ai/provider-runtime/src/retry.ts"
+    ],
+    "sleepAgentHome": [
+      "apps/web/lib/e2b/agent-home.ts"
     ],
     "SleepPrevention": [
       "apps/desktop/src-tauri/src/sys/power.rs"
@@ -153259,6 +153449,9 @@
     "touch": [
       "apps/cli/src/platform/runtime/session.rs"
     ],
+    "touchAgentHome": [
+      "apps/web/lib/e2b/agent-home.ts"
+    ],
     "touchesActiveOrganizationNamespace": [
       "apps/web/lib/services/active-workspace-service.ts"
     ],
@@ -162400,6 +162593,9 @@
     "VisualViewportReading": [
       "apps/web/features/chat/components/Composer/soft-keyboard-inset.ts"
     ],
+    "VNC_PASSWORD_LENGTH": [
+      "apps/web/lib/e2b/agent-home-view.ts"
+    ],
     "VOCABULARY_ROOT": [
       "scripts/check-concept-registry.mjs"
     ],
@@ -163402,6 +163598,9 @@
     ],
     "wake_phrase_detection_available": [
       "apps/desktop/src-tauri/src/sys/commands/voice.rs"
+    ],
+    "wakeAgentHome": [
+      "apps/web/lib/e2b/agent-home.ts"
     ],
     "WakeDemand": [
       "apps/desktop/electron/workKeeper.ts"
