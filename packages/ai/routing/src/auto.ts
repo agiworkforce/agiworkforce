@@ -24,6 +24,7 @@ import {
   NOT_RUN_IN_REGION_REASON,
   inferenceRegionRejection,
   legalExclusionRejection,
+  unconstrainedGatewayRejection,
   residencyRejection,
   routeKeepsCache,
   strictResidencyRejection,
@@ -202,6 +203,12 @@ export interface RoutingRegistryView {
 
 const registry = modelRegistry as unknown as RoutingRegistryView;
 
+export interface SwitchedOffSubjects {
+  modelKeys: ReadonlySet<string>;
+  providers: ReadonlySet<string>;
+  routeIds: ReadonlySet<string>;
+}
+
 export interface AutoRoutingRequest {
   selection?: string | null;
   taskType: RoutingTaskType;
@@ -279,6 +286,14 @@ export interface AutoRoutingRequest {
    */
   allowedDeveloperJurisdictions?: ReadonlySet<string>;
   retiredModelKeys?: ReadonlySet<string>;
+  /**
+   * What an operator has switched off for this request's subject, as the
+   * caller's flag store answered. A model the user named is refused like any
+   * other, and a provider here is the transport a route dispatches through.
+   * Caller-supplied, like `excludedRouteHosts`, so the conformance fixture and
+   * the Rust resolver are unaffected.
+   */
+  switchedOff?: SwitchedOffSubjects;
   /**
    * The residency region this request must be processed in, such as `us`.
    *
@@ -1156,6 +1171,12 @@ function routeAdmissionRejections(
   vendor: string,
 ): string[] {
   const reasons: string[] = [];
+  if (request.switchedOff?.routeIds.has(routeId)) {
+    reasons.push(`route ${routeId} is switched off`);
+  }
+  if (request.switchedOff?.providers.has(route.provider)) {
+    reasons.push(`route ${routeId} dispatches through ${route.provider}, which is switched off`);
+  }
   if (request.excludedRouteHosts?.has(route.provider)) {
     reasons.push(`route ${routeId} ${EXCLUDED_TRANSPORT_REASON}`);
   }
@@ -1192,6 +1213,15 @@ function routeAdmissionRejections(
       harnessSendsPin,
     });
     if (legalRejection) reasons.push(legalRejection);
+    const gatewayRejection = unconstrainedGatewayRejection({
+      routeId,
+      transport: route.provider,
+      policy,
+      location: governance?.inferenceLocation,
+      pin: route.upstreamPin,
+      harnessSendsPin,
+    });
+    if (gatewayRejection) reasons.push(gatewayRejection);
     // An account's policy names a region through residencyRegion; the home
     // region is governed only when the registry lists it, which it does not.
     const namedRegion = request.residencyRegion;
@@ -1468,6 +1498,54 @@ function slotRouteCost(
   return { routeId: chosen.routeId, cents };
 }
 
+/**
+ * Why one route may not serve this request, judged by the same admission rules
+ * the resolver applies, without ranking or choosing. Empty means admitted.
+ *
+ * For a hop that is already chosen, such as a failover attempt, which must be
+ * re-admitted against the turn's own request rather than trusted because an
+ * earlier plan held it. It judges the route and its model's identity, not the
+ * plan tier, which the caller checks for the account, nor the user's own
+ * US-only preference, which applies when the turn is routed.
+ */
+export function explainRouteAdmission(
+  routeId: string,
+  request: AutoRoutingRequest,
+): readonly string[] {
+  const route = registry.routes[routeId];
+  if (!route) return [`unknown route ${routeId}`];
+  const model = registry.models[route.modelKey];
+  if (!model) return [`unknown model: ${route.modelKey}`];
+  const trustModeAdmission = trustModeRejection(request, route.modelKey);
+  if (trustModeAdmission) return trustModeAdmission.reasons;
+  const runtimeAdmission = applyRuntimeProfile(request, route.modelKey);
+  if ('unavailable' in runtimeAdmission) return runtimeAdmission.unavailable.reasons;
+  request = runtimeAdmission.request;
+  const task = registry.policies.auto.tasks[request.taskType];
+  if (!task) return [`unknown routing task: ${request.taskType}`];
+  const reasons: string[] = [];
+  if (!route.trustModes.includes(request.trustMode)) {
+    reasons.push(`route ${routeId} has no ${request.trustMode} trust mode`);
+  }
+  if (request.switchedOff?.modelKeys.has(route.modelKey)) {
+    reasons.push(`model ${route.modelKey} is switched off`);
+  }
+  if (
+    request.retiredModelKeys?.has(route.modelKey) ||
+    deprecationDatePassed(model.lifecycle.deprecationDate, Date.now())
+  ) {
+    reasons.push(`model ${route.modelKey} passed its deprecation date`);
+  }
+  if (request.noTrainingOnly && !providerKeepsInputsOutOfTraining(model.identity.provider)) {
+    reasons.push(`provider ${model.identity.provider} may train on inputs`);
+  }
+  if (!developerJurisdictionAllowed(route.modelKey, request.allowedDeveloperJurisdictions)) {
+    reasons.push(`model ${route.modelKey} was developed outside this region's allowed countries`);
+  }
+  reasons.push(...routeAdmissionRejections(routeId, route, task, request, model.identity.provider));
+  return reasons;
+}
+
 /** The country the company that built `modelKey` is headquartered in, from the catalog. */
 export function modelDeveloperJurisdiction(modelKey: string): string | null {
   const developer = registry.models[modelKey]?.identity.developer;
@@ -1500,6 +1578,9 @@ function evaluateEligibility(
     reasons.push(`model ${modelKey} availability is ${model.lifecycle.availability}`);
   }
   if (model.lifecycle.deprecated) reasons.push(`model ${modelKey} is deprecated`);
+  if (request.switchedOff?.modelKeys.has(modelKey)) {
+    reasons.push(`model ${modelKey} is switched off`);
+  }
   // The date itself retires the model, whether or not the catalog has flagged
   // the row yet and whether or not the caller passed a list: a surface that
   // forgot the list must not be able to route a model past its date.

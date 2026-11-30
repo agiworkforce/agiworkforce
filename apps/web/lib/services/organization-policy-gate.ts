@@ -196,11 +196,16 @@ function withRequestCountry(ask: PolicyAsk, request: ScopedRequest | undefined):
  * request to the policy, because the hold is a contract control rather than a
  * security one.
  *
- * Personal scope is unconstrained for policy, but not for an unpaid
- * enterprise contract: before answering `unscoped`, a resolved personal scope
- * is checked against the caller's own funding organization's billing hold, so
- * that scope selection is never the mechanism that decides whether a
- * delinquent enterprise contract still buys managed compute.
+ * Personal scope is unconstrained for this workspace policy, but not for an
+ * unpaid enterprise contract: before answering `unscoped`, a resolved personal
+ * scope is checked against the caller's own funding organization's billing
+ * hold, so that scope selection is never the mechanism that decides whether a
+ * delinquent enterprise contract still buys managed compute. For the same
+ * reason the model and provider policy of the organization whose seat funds a
+ * member binds that member's personal scope too (managed-cloud-routing
+ * policy source and the chat turn); zero data retention already binds every
+ * governing organization. A member on their own paid plan is not funded by a
+ * seat and keeps an ungoverned personal scope.
  */
 export async function evaluateActiveWorkspacePolicy(
   db: DatabaseAdapter,

@@ -19,6 +19,18 @@ const {
   mockFindPendingApproval: vi.fn(),
 }));
 
+type AdmissionModule = typeof import('@/lib/server/managed-cloud-routing/admission');
+// These turns test what a Code turn does once its model is admitted. Admission
+// itself (kill switches, workspace policy, retention) is covered by
+// cloud-code-training-opt-out.test.ts.
+vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) => ({
+  ...(await importOriginal<AdmissionModule>()),
+  admitManagedCloudRoute: async ({ need }: { need: { selection: string } }) => ({
+    status: 'admitted',
+    dispatchProvider: mockResolveProvider(need.selection),
+    route: { modelKey: need.selection },
+  }),
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('workflow/api', () => ({ start: vi.fn() }));
 vi.mock('@/lib/logger', () => ({

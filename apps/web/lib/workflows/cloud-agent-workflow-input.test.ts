@@ -537,6 +537,7 @@ describe('cloud agent workflow input', () => {
       },
       fundingClass: 'early_access',
       disabledFeatures: ['search'],
+      conversationId: 'conversation-1',
     };
     const processed = makeProcessed();
     delete processed.managedUsage;
@@ -614,6 +615,7 @@ describe('cloud agent workflow input', () => {
       userId: 'user-1',
       workspaceId: 'workspace-1',
       privacyClass: 'zero_retention',
+      reuse: 'conversation',
       promptVersion: 'prompt-2026-09-01',
     };
     processed.llmRequest.usePromptCache = false;

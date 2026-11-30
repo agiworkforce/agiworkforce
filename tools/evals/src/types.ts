@@ -211,6 +211,11 @@ export interface EvalCase {
    * which is what makes a mixed-modality corpus safe to run everywhere.
    */
   readonly requires?: readonly string[];
+  /**
+   * Set only when the run renders the product's chat prompt: the turn context
+   * the chat route appends to the latest user message, already wrapped.
+   */
+  readonly turnContext?: string;
   /** Read only when the run renders the product's chat system prompt. */
   readonly memory?: ChatTurnMemory;
   /** Read only when the run renders the product's chat system prompt; absent means free. */

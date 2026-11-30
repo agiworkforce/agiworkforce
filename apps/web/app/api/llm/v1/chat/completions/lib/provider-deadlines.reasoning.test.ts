@@ -9,7 +9,7 @@ import {
   CHAT_TOOL_LOOP_BUDGET_MS,
   FIRST_TOKEN_FAILOVER_RESERVE_MS,
   PROVIDER_FIRST_TOKEN_DEADLINE_MS,
-  REASONING_FIRST_TOKEN_DEADLINES_MS,
+  REASONING_FIRST_TOKEN_CEILING_MS,
   TURN_FIRST_TOKEN_BUDGET_MS,
 } from '@/lib/deadline-policy';
 import {
@@ -18,6 +18,7 @@ import {
   firstTokenDeadlinesFor,
   hasFirstTokenBudgetLeft,
   startProviderStreamWithinTurnDeadlines,
+  withProviderDeadlines,
 } from './provider-deadlines';
 
 vi.mock('server-only', () => ({}));
@@ -47,18 +48,30 @@ const optionalReasoning = find(
   'model whose reasoning can be switched off',
 );
 
+const aboveDefault = (() => {
+  const reasoning = alwaysReasoning.reasoning;
+  const supported = reasoning?.supportedEfforts ?? [];
+  return supported.slice(supported.indexOf(reasoning?.defaultEffort ?? 'medium') + 1);
+})();
+const topEffort = aboveDefault.at(-1) ?? 'max';
+
 describe('firstTokenDeadlinesFor', () => {
-  it.each(['high', 'xhigh', 'max'] as const)(
-    'waits longer for a model that always reasons at %s',
-    (effort) => {
-      const providerMs = REASONING_FIRST_TOKEN_DEADLINES_MS[effort];
-      expect(providerMs).toBeGreaterThan(PROVIDER_FIRST_TOKEN_DEADLINE_MS);
-      expect(firstTokenDeadlinesFor(alwaysReasoning.id, effort)).toEqual({
-        providerMs,
-        turnMs: (providerMs ?? 0) + FIRST_TOKEN_FAILOVER_RESERVE_MS,
-      });
-    },
-  );
+  it('waits longer for each step above the default, up to the ceiling at the top effort', () => {
+    const waits = aboveDefault.map((effort) => firstTokenDeadlinesFor(alwaysReasoning.id, effort));
+    expect(waits.length).toBeGreaterThan(1);
+    for (const [index, wait] of waits.entries()) {
+      expect(wait.providerMs).toBeGreaterThan(PROVIDER_FIRST_TOKEN_DEADLINE_MS);
+      expect(wait.turnMs).toBe(wait.providerMs + FIRST_TOKEN_FAILOVER_RESERVE_MS);
+      if (index > 0) expect(wait.providerMs).toBeGreaterThan(waits[index - 1]!.providerMs);
+    }
+    expect(waits.at(-1)?.providerMs).toBe(REASONING_FIRST_TOKEN_CEILING_MS);
+  });
+
+  it('lets the top effort of a frontier model think for minutes without a word', () => {
+    expect(firstTokenDeadlinesFor(alwaysReasoning.id, topEffort).providerMs).toBeGreaterThanOrEqual(
+      150_000,
+    );
+  });
 
   it('keeps the default deadline at low and medium effort and at the model default', () => {
     for (const effort of ['low', 'medium', undefined]) {
@@ -74,14 +87,9 @@ describe('firstTokenDeadlinesFor', () => {
     );
   });
 
-  it('leaves half the stream budget for the answer at the longest wait', () => {
-    const longest = Math.max(
-      ...Object.values(REASONING_FIRST_TOKEN_DEADLINES_MS).filter(
-        (ms): ms is number => ms !== undefined,
-      ),
-    );
-    expect(longest + FIRST_TOKEN_FAILOVER_RESERVE_MS).toBeLessThanOrEqual(
-      CHAT_TOOL_LOOP_BUDGET_MS / 2,
+  it('leaves a quarter of the stream budget for the answer at the longest wait', () => {
+    expect(REASONING_FIRST_TOKEN_CEILING_MS + FIRST_TOKEN_FAILOVER_RESERVE_MS).toBeLessThanOrEqual(
+      (CHAT_TOOL_LOOP_BUDGET_MS * 3) / 4,
     );
     expect(TURN_FIRST_TOKEN_BUDGET_MS - PROVIDER_FIRST_TOKEN_DEADLINE_MS).toBe(
       FIRST_TOKEN_FAILOVER_RESERVE_MS,
@@ -154,5 +162,93 @@ describe('startProviderStreamWithinTurnDeadlines for a long reasoning request', 
     const elapsedMs = deadlines.providerMs + 1;
     expect(hasFirstTokenBudgetLeft(elapsedMs, deadlines)).toBe(true);
     expect(firstTokenDeadlineMs(elapsedMs, deadlines)).toBe(FIRST_TOKEN_FAILOVER_RESERVE_MS - 1);
+  });
+});
+
+describe('a provider stream that shows it is alive before it says anything', () => {
+  const SILENT_THINK_MS = 150_000;
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function bounds() {
+    const deadlines = firstTokenDeadlinesFor(alwaysReasoning.id, topEffort);
+    return {
+      firstTokenMs: deadlines.providerMs,
+      connectMs: PROVIDER_FIRST_TOKEN_DEADLINE_MS,
+      streamMs: CHAT_TOOL_LOOP_BUDGET_MS,
+      model: alwaysReasoning.id,
+    };
+  }
+
+  it('is not cut off by a 150 s silent think at the top effort once the response is created', async () => {
+    const outcome = withProviderDeadlines(async (signal, markFirstToken, markAlive) => {
+      markAlive();
+      await new Promise((resolve) => setTimeout(resolve, SILENT_THINK_MS));
+      expect(signal.aborted).toBe(false);
+      markFirstToken();
+      return 'answered';
+    }, bounds());
+    const settled = outcome.then((value) => value, (error: unknown) => error);
+
+    await vi.advanceTimersByTimeAsync(SILENT_THINK_MS + 1);
+
+    expect(await settled).toBe('answered');
+  });
+
+  it('still times out a stream that was never created, at the short connect deadline', async () => {
+    const outcome = withProviderDeadlines(async (signal) => {
+      await new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    }, bounds());
+    const settled = outcome.then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    await vi.advanceTimersByTimeAsync(PROVIDER_FIRST_TOKEN_DEADLINE_MS + 1);
+
+    const error = await settled;
+    expect(error).toBeInstanceOf(ProviderFirstTokenDeadlineError);
+    expect((error as ProviderFirstTokenDeadlineError).deadlineMs).toBe(
+      PROVIDER_FIRST_TOKEN_DEADLINE_MS,
+    );
+  });
+
+  it('still times out a created stream that goes silent past the long deadline', async () => {
+    const wanted = bounds().firstTokenMs;
+    const outcome = withProviderDeadlines(async (signal, _markFirstToken, markAlive) => {
+      markAlive();
+      await new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    }, bounds());
+    const settled = outcome.then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    await vi.advanceTimersByTimeAsync(wanted - 1);
+    let early = true;
+    void settled.then(() => {
+      early = false;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(early).toBe(true);
+    await vi.advanceTimersByTimeAsync(2);
+
+    const error = await settled;
+    expect(error).toBeInstanceOf(ProviderFirstTokenDeadlineError);
+    expect((error as ProviderFirstTokenDeadlineError).deadlineMs).toBe(wanted);
+  });
+
+  it('keeps the short deadline for a model at its default effort', async () => {
+    expect(firstTokenDeadlinesFor(alwaysReasoning.id, undefined).providerMs).toBe(
+      PROVIDER_FIRST_TOKEN_DEADLINE_MS,
+    );
   });
 });

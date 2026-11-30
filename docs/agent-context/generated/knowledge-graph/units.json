@@ -2622,7 +2622,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 8989,
+      "files": 9004,
       "roles": {
         "asset": 51,
         "config": 105,
@@ -2632,7 +2632,7 @@
         "other": 36,
         "source": 3726,
         "style": 37,
-        "test": 4193
+        "test": 4208
       }
     },
     {
@@ -2863,12 +2863,12 @@
         "packages/contracts/types"
       ],
       "lanes": [],
-      "files": 47,
+      "files": 48,
       "roles": {
         "config": 20,
         "generated": 2,
         "source": 8,
-        "test": 17
+        "test": 18
       }
     },
     {
@@ -3786,12 +3786,12 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 94,
+      "files": 97,
       "roles": {
         "config": 3,
         "doc": 1,
-        "source": 33,
-        "test": 57
+        "source": 34,
+        "test": 59
       }
     },
     {
@@ -4301,12 +4301,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1025,
+      "files": 1027,
       "roles": {
         "config": 29,
         "generated": 656,
         "source": 186,
-        "test": 154
+        "test": 156
       }
     },
     {
@@ -5126,13 +5126,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 756,
+      "files": 758,
       "roles": {
         "config": 69,
         "doc": 1,
         "other": 21,
-        "source": 395,
-        "test": 270
+        "source": 396,
+        "test": 271
       }
     },
     {
@@ -5208,14 +5208,14 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 517,
+      "files": 536,
       "roles": {
         "asset": 2,
-        "config": 418,
+        "config": 435,
         "doc": 9,
         "other": 14,
-        "source": 50,
-        "test": 24
+        "source": 51,
+        "test": 25
       }
     },
     {

@@ -25,13 +25,18 @@ import type {
   ProviderCatalogContext,
   StreamChunk,
 } from '@agiworkforce/types';
-import { CHAT_MODEL_TYPES, getModelMetadataById } from '@agiworkforce/types';
+import {
+  CHAT_MODEL_TYPES,
+  getLongReasoningEffortStep,
+  getModelMetadataById,
+} from '@agiworkforce/types';
 import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';
 
 import {
   classifyError,
   toStreamErrorClassification,
   withStreamIdleWatchdog,
+  LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   parseRetryAfterFromError,
 } from '@agiworkforce/provider-runtime';
 
@@ -296,7 +301,12 @@ export function createOpenAIAdapter(config: OpenAIAdapterConfig = {}): ProviderA
           );
           const { data: sdkStream, request_id: requestId } = await responsePromise.withResponse();
           const watched = translateOpenAIResponsesStream(
-            withStreamIdleWatchdog(sdkStream as unknown as AsyncIterable<ResponsesStreamEvent>),
+            withStreamIdleWatchdog(
+              sdkStream as unknown as AsyncIterable<ResponsesStreamEvent>,
+              getLongReasoningEffortStep(req.model, req.effort) === null
+                ? {}
+                : { idleMs: LONG_REASONING_STREAM_IDLE_TIMEOUT_MS },
+            ),
             {
               onDiagnostics(stream) {
                 try {

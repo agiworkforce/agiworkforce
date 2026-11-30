@@ -1069,13 +1069,13 @@ function ResultCard({
         ) : null}
 
         {!imgError && (
-          <div className="absolute inset-0 hidden flex-col justify-end opacity-0 transition-opacity duration-quick [@media(hover:hover)]:flex [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100">
+          <div className="pointer-events-none absolute inset-0 hidden flex-col justify-end opacity-0 transition-opacity duration-quick [@media(hover:hover)]:flex [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100">
             <div className="relative flex items-center justify-between px-3 pb-3">
               {onEdit ? (
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/75"
+                  className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/75"
                   title="Revise this image"
                 >
                   <Pencil className="h-3 w-3" />
@@ -1086,7 +1086,7 @@ function ResultCard({
               <button
                 type="button"
                 onClick={onShare}
-                className="ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/75"
+                className="pointer-events-auto ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/75"
                 aria-label="Share image"
               >
                 <Share2 className="h-4 w-4" />

@@ -101,6 +101,7 @@ const PromptCacheScopeSchema = z
     workspaceId: z.string().nullable().optional(),
     privacyClass: z.enum(PROMPT_CACHE_PRIVACY_CLASSES).optional(),
     promptVersion: z.string().nullable().optional(),
+    reuse: z.enum(['conversation', 'single_use']).optional(),
   })
   .strict();
 const promptCacheScopeSchemaCoversScope: SameKeys<
@@ -274,6 +275,8 @@ const FreeTrialBillingSchema = z
     // admitted with, so its tool calls obey the same kill switches.
     fundingClass: z.enum(FREE_FUNDING_CLASSES).optional(),
     disabledFeatures: z.array(z.enum(FREE_USAGE_FEATURES)).readonly().optional(),
+    // The chat the turn served, so a durable turn's cost row still joins to it.
+    conversationId: z.string().min(1).optional(),
   })
   .strict();
 

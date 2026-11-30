@@ -471,6 +471,13 @@ function turnSetupBlock(
 export interface AssembledChatSystemPrompt {
   /** Identical on every turn with the same state, so it can sit in the cached prefix. */
   readonly body: string;
+  /**
+   * The sections this turn's conversation calls for. They follow the user's
+   * wording, so they travel after the cache boundary: kept in the body, a
+   * turn that first asks for a draft or an app would rewrite the cached
+   * system text and every message after it.
+   */
+  readonly guidance: string;
   /** Changes with the clock, so it belongs after the cache boundary. */
   readonly time: string;
 }
@@ -681,10 +688,17 @@ export function assembleChatSystemPrompt(
           state.setup,
         )
       : null;
+  // A need the chat's own state raises holds on every turn of it, so its
+  // sections stay in the body; only a need the wording raises rides as
+  // guidance. A turn that needs every section, such as one in a language the
+  // patterns cannot read, keeps them all in the body too: the set cannot grow,
+  // so the body stays cached instead of every section being re-sent uncached.
+  const stateNeeds = withStateNeeds(new Set<TurnNeed>(), state.setup);
+  const allNeeded = needs !== null && TURN_NEEDS.every((need) => needs.has(need));
   const blocks: string[] = [];
   const attached: string[] = [];
   const attach = (need: TurnNeed, ...texts: string[]) => {
-    if (needs === null) blocks.push(...texts);
+    if (needs === null || allNeeded || stateNeeds.has(need)) blocks.push(...texts);
     else if (needs.has(need)) attached.push(...texts);
   };
 
@@ -824,7 +838,10 @@ export function assembleChatSystemPrompt(
   if (state.codeExecutionUnavailable) blocks.push(section('code_execution_unavailable'));
   if (state.researchUnavailable) blocks.push(section('research_unavailable'));
   const attachedText = attached.filter((block) => block.length > 0);
-  if (attachedText.length > 0) blocks.push(section('turn_guidance'), ...attachedText);
+  const guidance =
+    attachedText.length > 0
+      ? [section('turn_guidance'), ...attachedText].filter((block) => block.length > 0).join('\n\n')
+      : '';
 
-  return { body: blocks.filter((block) => block.length > 0).join('\n\n'), time };
+  return { body: blocks.filter((block) => block.length > 0).join('\n\n'), guidance, time };
 }

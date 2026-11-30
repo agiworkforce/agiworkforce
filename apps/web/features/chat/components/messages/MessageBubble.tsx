@@ -4499,10 +4499,7 @@ const MessageBubbleComponent = function MessageBubble({
               {!isUser && showModelName && answeredByChipLabel && (
                 <span
                   data-testid="message-answered-by"
-                  className={cn(
-                    'min-w-0 flex-1 basis-0 truncate text-caption leading-tight text-[var(--chat-text-muted)]',
-                    'opacity-0 transition-opacity duration-quick group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100',
-                  )}
+                  className="min-w-0 flex-1 basis-0 truncate text-caption leading-tight text-[var(--chat-text-muted)]"
                 >
                   {answeredByChipLabel}
                 </span>

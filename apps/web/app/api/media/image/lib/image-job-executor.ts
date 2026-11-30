@@ -94,6 +94,9 @@ export function reservationForImageJob(
     estimatedCostCents: ledgerCentsFromMicrousd(job.estimatedCostMicrousd),
     provider: job.provider,
     model: job.model,
+    // The cost row joins back to the chat the image was made in; a job made
+    // outside a chat has no conversation to join to.
+    ...(job.conversationId ? { attribution: { sessionId: job.conversationId } } : {}),
   };
 }
 
@@ -138,6 +141,7 @@ async function recordUndeliveredImageCost(
     sourceRef: `image_job:${job.id}:attempt:${job.attempts}`,
     taskOutcome: 'undelivered',
     taskRef: `image_job:${job.id}`,
+    ...(job.conversationId ? { sessionId: job.conversationId } : {}),
     usage: usageFor(job, { reason, outputCount: generatedCount }),
   });
 }

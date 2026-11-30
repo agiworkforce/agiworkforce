@@ -41,6 +41,7 @@ import {
 import { localModelNotRunningMessage } from '../../core/cloudModelBoundary';
 import { workingTextEditor } from '../../platform/lastTextEditor';
 import {
+  EFFORT_LABEL,
   PROVIDER_DISPLAY,
   canUseBillingPlanCapability,
   capabilityDenialDescriptor,
@@ -68,7 +69,6 @@ import {
 } from '@agiworkforce/types';
 import {
   DEVELOPER_AGENT_MODE_LABELS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
   developerEffortLadder,
   developerEffortLevels,
 } from '@agiworkforce/local-runtime-contract';
@@ -1302,7 +1302,7 @@ export class ChatStateManager {
     const current = this._shownEffort(model);
     const picked = await vscode.window.showQuickPick(
       this.modelEffortLevels(model).map((effort) => ({
-        label: DEVELOPER_REASONING_EFFORT_LABELS[effort],
+        label: EFFORT_LABEL[effort],
         description: effort === current ? 'Current effort' : undefined,
         effort,
       })),
@@ -1322,7 +1322,7 @@ export class ChatStateManager {
     const epoch = this._conversationEpoch;
     const picked = await vscode.window.showQuickPick(
       this.modelEffortLevels(model).map((effort) => ({
-        label: DEVELOPER_REASONING_EFFORT_LABELS[effort],
+        label: EFFORT_LABEL[effort],
         effort,
       })),
       {
@@ -1341,7 +1341,7 @@ export class ChatStateManager {
     this._nextEffort = { model, effort: picked.effort };
     this._post({
       type: 'nextEffort',
-      payload: { label: DEVELOPER_REASONING_EFFORT_LABELS[picked.effort] },
+      payload: { label: EFFORT_LABEL[picked.effort] },
     });
   }
 
@@ -1394,7 +1394,7 @@ export class ChatStateManager {
         if (this._nextEffort) {
           this._post({
             type: 'nextEffort',
-            payload: { label: DEVELOPER_REASONING_EFFORT_LABELS[this._nextEffort.effort] },
+            payload: { label: EFFORT_LABEL[this._nextEffort.effort] },
           });
         }
         if (this._context.globalState.get<boolean>(ONBOARDING_SEEN_KEY) === true) {
@@ -4216,7 +4216,7 @@ export class ChatStateManager {
         ? [
             {
               label: '$(dashboard) Reasoning effort',
-              description: DEVELOPER_REASONING_EFFORT_LABELS[this._shownEffort()],
+              description: EFFORT_LABEL[this._shownEffort()],
               run: () => this._pickModelEffort(),
             },
           ]

@@ -18,8 +18,8 @@ const registry = modelRegistry as unknown as {
   >;
 };
 
-// A model with exactly one managed route, so excluding that route's transport
-// leaves the region as the only reason it cannot be served.
+// A served model and every transport it has a managed route on, so excluding
+// those transports leaves the region as the only reason it cannot be served.
 const singleRoute = (() => {
   const byModel = new Map<string, { provider: string }[]>();
   for (const route of Object.values(registry.routes)) {
@@ -33,8 +33,8 @@ const singleRoute = (() => {
     }
     byModel.set(route.modelKey, [...(byModel.get(route.modelKey) ?? []), route]);
   }
-  for (const [modelKey, routes] of byModel) {
-    if (routes.length !== 1) continue;
+  const ordered = [...byModel].sort((left, right) => left[1].length - right[1].length);
+  for (const [modelKey, routes] of ordered) {
     const request = {
       selection: modelKey,
       taskType: 'general',
@@ -42,7 +42,7 @@ const singleRoute = (() => {
       trustMode: 'managed_cloud',
     } as AutoRoutingRequest;
     if (resolveAutoRoute(request).status === 'selected') {
-      return { modelKey, provider: routes[0]!.provider };
+      return { modelKey, providers: routes.map((route) => route.provider) };
     }
   }
   return null;
@@ -56,7 +56,7 @@ describe('a model refused only because its transport is outside the data region'
       taskType: 'general',
       subscriptionTier: 'enterprise',
       trustMode: 'managed_cloud',
-      excludedRouteHosts: new Set([singleRoute!.provider]),
+      excludedRouteHosts: new Set(singleRoute!.providers),
     } as AutoRoutingRequest);
 
     expect(decision.status).toBe('unavailable');

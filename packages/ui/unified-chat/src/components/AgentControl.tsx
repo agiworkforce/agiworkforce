@@ -7,10 +7,11 @@ import {
   AGENT_MODE_LABEL,
   AGENT_MODE_DESCRIPTION,
   EFFORT_LABEL,
-  getModelEffortOptions,
-  resolveModelEffort,
+  describeEffortStop,
+  getEffortLadder,
+  resolveEffortOnLadder,
   type AgentMode,
-  type Effort,
+  type EffortLadder,
 } from '@agiworkforce/types';
 import { cn } from '../lib/utils';
 import { useAgentControlStore } from '../stores/agentControlStore';
@@ -192,15 +193,15 @@ function ModeChip({ conversationId, projectId }: ModeChipProps) {
 interface EffortChipProps {
   conversationId: string;
   projectId: string | null;
-  modelId: string;
-  effortOptions: readonly Effort[];
+  ladder: EffortLadder;
 }
 
-function EffortChip({ conversationId, projectId, modelId, effortOptions }: EffortChipProps) {
+function EffortChip({ conversationId, projectId, ladder }: EffortChipProps) {
   const state = useAgentControlStore((s) => s.resolve(conversationId, projectId));
   const setEffort = useAgentControlStore((s) => s.setEffort);
   const isOverride = state.source === 'conversation-override';
-  const effectiveEffort = resolveModelEffort(modelId, state.effort) ?? effortOptions[0]!;
+  const effortOptions = ladder.levels;
+  const effectiveEffort = resolveEffortOnLadder(ladder, state.effort) ?? effortOptions[0]!;
   const selectedIndex = Math.max(effortOptions.indexOf(effectiveEffort), 0);
 
   return (
@@ -208,12 +209,12 @@ function EffortChip({ conversationId, projectId, modelId, effortOptions }: Effor
       <Popover.Trigger asChild>
         <button
           type="button"
-          aria-label={`Reasoning effort${isOverride ? OVERRIDE_LABEL_SUFFIX : ''}`}
+          aria-label={`Reasoning effort: ${EFFORT_LABEL[effectiveEffort]}${isOverride ? OVERRIDE_LABEL_SUFFIX : ''}`}
           className={chipClass()}
         >
           <OverrideDot show={isOverride} />
           <Sparkles aria-hidden="true" size={11} className="shrink-0" />
-          <span className="max-w-[8rem] truncate">Reasoning</span>
+          <span className="max-w-[8rem] truncate">{EFFORT_LABEL[effectiveEffort]}</span>
           <ChevronDown aria-hidden="true" size={10} className="opacity-60 shrink-0" />
         </button>
       </Popover.Trigger>
@@ -231,10 +232,10 @@ function EffortChip({ conversationId, projectId, modelId, effortOptions }: Effor
           )}
         >
           <div className="flex items-center justify-between gap-2 border-b border-[var(--chat-border)] px-3 py-2">
-            <span className="text-caption font-semibold uppercase tracking-wider text-[var(--chat-text-muted)]">
-              Reasoning Effort
+            <span className="text-sm font-medium text-[var(--chat-text-primary)]">
+              Reasoning effort
             </span>
-            <span className="text-caption font-semibold uppercase tracking-wider text-[var(--chat-text-secondary)]">
+            <span className="text-sm text-[var(--chat-text-secondary)]">
               {EFFORT_LABEL[effectiveEffort]}
             </span>
           </div>
@@ -250,7 +251,7 @@ function EffortChip({ conversationId, projectId, modelId, effortOptions }: Effor
                   if (effort) setEffort(conversationId, effort);
                 }}
                 thumbAriaLabel="Reasoning effort"
-                valueLabel={EFFORT_LABEL[effectiveEffort]}
+                valueLabel={describeEffortStop(ladder, effectiveEffort)}
               />
             </div>
           </div>
@@ -268,7 +269,7 @@ export function AgentControl({
   showEffort = true,
   className,
 }: AgentControlProps) {
-  const effortOptions = getModelEffortOptions(modelId);
+  const ladder = getEffortLadder(modelId, null);
 
   return (
     <div
@@ -277,13 +278,8 @@ export function AgentControl({
       aria-label="Agent controls"
     >
       {showMode && <ModeChip conversationId={conversationId} projectId={projectId} />}
-      {showEffort && effortOptions.length > 0 && (
-        <EffortChip
-          conversationId={conversationId}
-          projectId={projectId}
-          modelId={modelId}
-          effortOptions={effortOptions}
-        />
+      {showEffort && ladder.levels.length > 0 && (
+        <EffortChip conversationId={conversationId} projectId={projectId} ladder={ladder} />
       )}
     </div>
   );

@@ -12,6 +12,17 @@ type PromotionTestModule1 = typeof import('@/lib/services/provider-adapter-servi
 
 const FREE_ROUTE_MODEL = vi.hoisted(() => 'fixture-free-route');
 
+// These fixtures rotate synthetic candidates the registry cannot name. The hop
+// admission rules are covered on registry routes by
+// managed-failover.readmission.test.ts and on a real turn by
+// failover-policy-plumbing.test.ts.
+type RoutingRequestModule = typeof import('@/lib/server/managed-cloud-routing/routing-request');
+
+vi.mock('@/lib/server/managed-cloud-routing/routing-request', async (importOriginal) => ({
+  ...(await importOriginal<RoutingRequestModule>()),
+  explainManagedHopAdmission: () => [],
+}));
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/free-trial-config', () => ({
   FREE_TRIAL_MODEL: FREE_ROUTE_MODEL,

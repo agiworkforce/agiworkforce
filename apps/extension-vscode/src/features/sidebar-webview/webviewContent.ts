@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { MODEL_LOCKED_HINT, getModelPickerOptionsForTier } from '../model-picker/modelConstants';
 import {
+  EFFORT_LABEL,
   EFFORT_DESCRIPTION,
   REMOTE_CODE_LIMITS,
   TOOL_APPROVAL_ACTION_LABELS,
@@ -12,7 +13,6 @@ import {
   DEVELOPER_AUTO_MODE_DESCRIPTION,
   DEVELOPER_ASK_MODE_DESCRIPTION,
   DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
   DEVELOPER_CHILD_TASK_STATE_LABELS,
   type DeveloperAgentMode,
   type DeveloperReasoningEffort,
@@ -98,7 +98,7 @@ const DEVELOPER_MODE_OPTIONS = DEVELOPER_AGENT_MODES.flatMap((mode) =>
 
 const DEVELOPER_EFFORT_OPTIONS = DEVELOPER_REASONING_EFFORTS.map((effort) => ({
   value: effort,
-  label: DEVELOPER_REASONING_EFFORT_LABELS[effort],
+  label: EFFORT_LABEL[effort],
   description: EFFORT_DESCRIPTION[effort],
 }));
 
@@ -4394,7 +4394,7 @@ export function getWebviewContent(
     // ── Helpers ───────────────────────────────────────────────────────────────
     var MODE_LABELS = ${serializeForInlineScript(DEVELOPER_AGENT_MODE_LABELS)};
     var MODE_ICONS = ${serializeForInlineScript(DEVELOPER_MODE_ICONS)};
-    var EFFORT_LABELS = ${serializeForInlineScript(DEVELOPER_REASONING_EFFORT_LABELS)};
+    var EFFORT_LABELS = ${serializeForInlineScript(EFFORT_LABEL)};
     function modeLabel(value) {
       if (value === 'auto' && activeEditAutomatically) return '${EDIT_AUTOMATICALLY_LABEL}';
       return Object.prototype.hasOwnProperty.call(MODE_LABELS, value) ? MODE_LABELS[value] : '';

@@ -8,6 +8,7 @@
  */
 
 import {
+  EFFORT_LABEL,
   DEVELOPER_SESSION_PROTOCOL_VERSION,
   PROTOCOL_VERSION_UNSUPPORTED_ERROR_CODE,
   getModelMetadataById,
@@ -99,15 +100,9 @@ export const DEVELOPER_REASONING_EFFORTS = [
   'max',
 ] as const satisfies readonly DeveloperReasoningEffort[];
 
-export const DEVELOPER_REASONING_EFFORT_LABELS: Record<DeveloperReasoningEffort, string> = {
-  none: 'None',
-  minimal: 'Minimal',
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  xhigh: 'xHigh',
-  max: 'Max',
-};
+/** A developer surface names each level by its API value, as every chat surface does. */
+export const DEVELOPER_REASONING_EFFORT_LABELS: Readonly<Record<DeveloperReasoningEffort, string>> =
+  EFFORT_LABEL;
 
 /**
  * The levels a host that does not advertise `reasoningEffortLadder` accepts.

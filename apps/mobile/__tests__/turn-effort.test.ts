@@ -53,4 +53,15 @@ describe('resolveTurnEffort', () => {
     expect(resolveTurnEffort({ ...base, thinkingEnabled: false })).toBeUndefined();
     expect(resolveTurnEffort({ ...base, thinkingEnabled: true })).toBe('high');
   });
+
+  it('sends the picked effort to a model that always reasons, as its slider shows', () => {
+    expect(
+      resolveTurnEffort({
+        selectedEffort: 'high',
+        supportedEfforts: ['low', 'high', 'max'],
+        reasoningControl: 'always_on',
+        thinkingEnabled: false,
+      }),
+    ).toBe('high');
+  });
 });

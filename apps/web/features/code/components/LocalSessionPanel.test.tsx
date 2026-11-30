@@ -1664,7 +1664,7 @@ describe('local session effort levels', () => {
       />,
     );
 
-    expect(await openEffort(user)).toEqual(['Low', 'Medium', 'High', 'Max']);
+    expect(await openEffort(user)).toEqual(['low', 'medium', 'high', 'max']);
     await user.keyboard('{Escape}');
     await user.type(composer().getByRole('textbox'), 'go{Enter}');
     await waitFor(() => expect(startDeveloperTurn).toHaveBeenCalled());
@@ -1675,13 +1675,13 @@ describe('local session effort levels', () => {
     const user = userEvent.setup();
     renderPanel();
     expect(await openEffort(user)).toEqual([
-      'None',
-      'Minimal',
-      'Low',
-      'Medium',
-      'High',
-      'xHigh',
-      'Max',
+      'none',
+      'minimal',
+      'low',
+      'medium',
+      'high',
+      'xhigh',
+      'max',
     ]);
   });
 });

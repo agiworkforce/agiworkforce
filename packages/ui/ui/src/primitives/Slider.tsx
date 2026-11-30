@@ -7,6 +7,7 @@ import { cn } from '../cn';
 interface SliderProps extends React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> {
   valueLabel?: string;
   thumbAriaLabel?: string;
+  thumbAriaDescribedBy?: string;
   trackClassName?: string;
   rangeClassName?: string;
   thumbClassName?: string;
@@ -28,6 +29,7 @@ function Slider({
   className,
   valueLabel,
   thumbAriaLabel = 'Slider thumb',
+  thumbAriaDescribedBy,
   trackClassName,
   rangeClassName,
   thumbClassName,
@@ -80,6 +82,7 @@ function Slider({
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         aria-label={thumbAriaLabel}
+        aria-describedby={thumbAriaDescribedBy}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={currentValue}

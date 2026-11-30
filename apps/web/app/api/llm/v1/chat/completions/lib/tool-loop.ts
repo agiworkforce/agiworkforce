@@ -611,6 +611,7 @@ import {
 import {
   CHAT_TOOL_LOOP_BUDGET_MS,
   FUNCTION_TEARDOWN_RESERVE_MS,
+  PROVIDER_FIRST_TOKEN_DEADLINE_MS,
   PROVIDER_STREAM_DEADLINE_MS,
   TOOL_CALL_DEADLINE_MS,
   nestedDeadlineMs,
@@ -1969,14 +1970,19 @@ export function withToolTimeout(
 export { ProviderFirstTokenDeadlineError, ProviderStreamDeadlineError } from './provider-deadlines';
 
 export function withProviderStreamDeadline<T>(
-  run: (signal: AbortSignal, markFirstToken: () => void) => Promise<T>,
+  run: (signal: AbortSignal, markFirstToken: () => void, markAlive: () => void) => Promise<T>,
   deadlineMs: number,
   parentSignal?: AbortSignal,
   firstTokenMs?: number,
+  connectMs?: number,
 ): Promise<T> {
   return withProviderDeadlines(
     run,
-    { streamMs: deadlineMs, ...(firstTokenMs !== undefined ? { firstTokenMs } : {}) },
+    {
+      streamMs: deadlineMs,
+      ...(firstTokenMs !== undefined ? { firstTokenMs } : {}),
+      ...(connectMs !== undefined ? { connectMs } : {}),
+    },
     parentSignal,
   );
 }
@@ -4903,7 +4909,7 @@ export async function* runToolLoop(
               ? nestedDeadlineMs(PROVIDER_STREAM_DEADLINE_MS, maxDurationMs, now() - startedAt)
               : nestedDeadlineMs(inFlightWindowMs, inFlightWindowMs, now() - startedAt);
           const collected = await withProviderStreamDeadline(
-            async (signal, markFirstToken) => {
+            async (signal, markFirstToken, markAlive) => {
               const providerStream = await buildToolLoopStream(
                 attemptProcessed.provider,
                 attemptProcessed,
@@ -4912,6 +4918,9 @@ export async function* runToolLoop(
                 stepSink,
                 signal,
               );
+              // The provider's first chunk has arrived: the request is alive,
+              // and a model that thinks silently now has its long first-token wait.
+              markAlive();
               markTurnTiming(TURN_TIMING_SEGMENT.providerConnect);
               return collectProviderStream(
                 providerStream,
@@ -4954,6 +4963,7 @@ export async function* runToolLoop(
               streamDeadlineMs,
               0,
             ),
+            PROVIDER_FIRST_TOKEN_DEADLINE_MS,
           );
           if (collected.providerError) {
             const { message, code, retryAfterSeconds } = collected.providerError;

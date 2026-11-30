@@ -556,6 +556,18 @@ async function* translateResponsesEvents(
   for await (const event of events) {
     incrementCount(eventTypes, event.type);
     switch (event.type) {
+      case 'response.created': {
+        // The request is accepted and running. A model that thinks for minutes
+        // before its first summary or text says nothing else until then, and
+        // without this the deadline layers cannot tell it from a dead stream.
+        const ev = event as Extract<ResponsesStreamEvent, { type: 'response.created' }>;
+        yield {
+          type: 'response-meta',
+          ...(ev.response.id ? { id: ev.response.id } : {}),
+          ...(ev.response.model ? { model: ev.response.model } : {}),
+        };
+        break;
+      }
       case 'response.output_item.added': {
         const ev = event as Extract<ResponsesStreamEvent, { type: 'response.output_item.added' }>;
         const idx = ev.output_index;

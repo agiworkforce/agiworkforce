@@ -1177,6 +1177,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     prompt,
     operation: 'video',
     media: 'video',
+    conversationId,
   });
   if (!screened.allowed) {
     recordMediaSafety({

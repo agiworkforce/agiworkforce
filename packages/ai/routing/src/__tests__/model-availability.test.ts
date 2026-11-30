@@ -97,14 +97,18 @@ describe('managed availability', () => {
   });
 
   it('says region, not upgrade, for a model whose every route is outside the region', () => {
-    const singleRoute = servedModels
+    // Every transport the model has a managed route on is outside the region.
+    const target = servedModels
       .map((modelKey) => ({ modelKey, routes: managedRoutes(modelKey) }))
-      .find(({ modelKey, routes }) => routes.length === 1 && getMinimumRequiredTier(modelKey));
-    expect(singleRoute).toBeDefined();
-    const excluded = { excludedRouteHosts: new Set([singleRoute!.routes[0]!.provider]) };
+      .filter(({ modelKey, routes }) => routes.length > 0 && getMinimumRequiredTier(modelKey))
+      .sort((left, right) => left.routes.length - right.routes.length)[0];
+    expect(target).toBeDefined();
+    const excluded = {
+      excludedRouteHosts: new Set(target!.routes.map((route) => route.provider)),
+    };
     for (const tier of PLAN_TIERS) {
       const answer = resolveModelAvailability({
-        modelKey: singleRoute!.modelKey,
+        modelKey: target!.modelKey,
         managedRequest: managedRequest(tier, excluded),
         byokProviderIds: null,
       });

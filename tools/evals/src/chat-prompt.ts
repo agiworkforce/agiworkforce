@@ -133,7 +133,7 @@ interface AssemblyModule {
       };
     },
     clock: { readonly utc: string },
-  ) => { readonly body: string; readonly time: string };
+  ) => { readonly body: string; readonly guidance: string; readonly time: string };
   readonly formatKnowledgeCutoff: (value: string | undefined) => string | null;
   readonly toolPlaceholderValues: (
     tools: readonly unknown[] | undefined,
@@ -150,10 +150,34 @@ interface ModelCatalog {
   readonly developers: Readonly<Record<string, { readonly label: string }>>;
 }
 
+/**
+ * Where the turn's guidance goes. `turn` is what the chat route sends: the
+ * guidance with the time as turn context after the history. `system` is the
+ * placement before the cache fix, kept so the gate can compare the two.
+ */
+export type GuidancePlacement = 'turn' | 'system';
+
+/** The text a turn is sent, split the way the chat route splits it. */
+export interface PlacedChatPrompt {
+  readonly system: string;
+  /** Already wrapped as the route wraps it; empty when the turn has none. */
+  readonly turnContext: string;
+}
+
 export interface ChatPromptRenderer {
   readonly version: number;
   readonly stamp: string;
+  /** Everything the turn is told, in one string, for reading its content. */
   readonly render: (evalCase: EvalCase) => string;
+  readonly place: (evalCase: EvalCase) => PlacedChatPrompt;
+}
+
+const TURN_CONTEXT_MODULE = fileURLToPath(
+  new URL('../../../packages/ai/provider-protocol/src/turn-context.ts', import.meta.url),
+);
+
+interface TurnContextModule {
+  readonly formatTurnContext: (text: string) => string;
 }
 
 export function chatPromptStamp(version: number): string {
@@ -237,7 +261,9 @@ export async function loadChatPromptRenderer(
   version: number,
   recordedOn: string,
   modelKey?: string,
+  guidancePlacement: GuidancePlacement = 'turn',
 ): Promise<ChatPromptRenderer> {
+  const turnContext = (await import(pathToFileURL(TURN_CONTEXT_MODULE).href)) as TurnContextModule;
   const template = (await import(
     pathToFileURL(`${PROMPTS_DIR}chat-system-prompt.ts`).href
   )) as TemplateModule;
@@ -268,42 +294,56 @@ export async function loadChatPromptRenderer(
   const memoryTools = exportedToolNames(MEMORY_TOOLS_MODULE);
   const fileSearchTools = exportedToolNames(FILE_SEARCH_TOOLS_MODULE);
   const utc = `${recordedOn}T12:00:00.000Z`;
+  const assemble = (evalCase: EvalCase) => {
+    const toolNames = (evalCase.tools ?? []).map((tool) => tool.name);
+    const plan = evalCase.plan ?? DEFAULT_PLAN;
+    const productCapabilities = capabilities[plan];
+    const { body, guidance, time } = assembly.assembleChatSystemPrompt(
+      sections,
+      {
+        toolNames,
+        ...(evalCase.memory === undefined ? {} : { memory: evalCase.memory }),
+        artifactMarkers,
+        productCapabilities,
+        liveCards: WEB_LIVE_CARDS,
+        planLockedFeatures: planLocked[plan],
+        fileFormats: fileFormats[plan],
+        toolValues: assembly.toolPlaceholderValues(evalCase.tools),
+        servingModel,
+        setup: {
+          chat: webChatSetup(evalCase, productCapabilities),
+          tools: {
+            memoryTools: toolNames.some((name) => memoryTools.has(name)),
+            fileSearchTools: toolNames.some((name) => fileSearchTools.has(name)),
+          },
+          temporaryChatRetentionDays: retentionDays,
+        },
+        settingsGuidance: 'web',
+        sourceLinks: true,
+        writingCards: true,
+        artifactApps: true,
+        conversation: conversationOf(evalCase),
+      },
+      { utc },
+    );
+    return { body, guidance, time };
+  };
+  const join = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join('\n\n');
   return {
     version,
     stamp: chatPromptStamp(version),
     render: (evalCase) => {
-      const toolNames = (evalCase.tools ?? []).map((tool) => tool.name);
-      const plan = evalCase.plan ?? DEFAULT_PLAN;
-      const productCapabilities = capabilities[plan];
-      const { body, time } = assembly.assembleChatSystemPrompt(
-        sections,
-        {
-          toolNames,
-          ...(evalCase.memory === undefined ? {} : { memory: evalCase.memory }),
-          artifactMarkers,
-          productCapabilities,
-          liveCards: WEB_LIVE_CARDS,
-          planLockedFeatures: planLocked[plan],
-          fileFormats: fileFormats[plan],
-          toolValues: assembly.toolPlaceholderValues(evalCase.tools),
-          servingModel,
-          setup: {
-            chat: webChatSetup(evalCase, productCapabilities),
-            tools: {
-              memoryTools: toolNames.some((name) => memoryTools.has(name)),
-              fileSearchTools: toolNames.some((name) => fileSearchTools.has(name)),
-            },
-            temporaryChatRetentionDays: retentionDays,
-          },
-          settingsGuidance: 'web',
-          sourceLinks: true,
-          writingCards: true,
-          artifactApps: true,
-          conversation: conversationOf(evalCase),
-        },
-        { utc },
-      );
-      return [body, evalCase.system, time].filter(Boolean).join('\n\n');
+      const { body, guidance, time } = assemble(evalCase);
+      return join([body, evalCase.system, guidance, time]);
+    },
+    place: (evalCase) => {
+      const { body, guidance, time } = assemble(evalCase);
+      const inSystem = guidancePlacement === 'system';
+      const context = join(inSystem ? [time] : [guidance, time]);
+      return {
+        system: join(inSystem ? [body, guidance, evalCase.system] : [body, evalCase.system]),
+        turnContext: context ? turnContext.formatTurnContext(context) : '',
+      };
     },
   };
 }
@@ -314,6 +354,13 @@ export function withChatPrompt(
 ): readonly EvalDataset[] {
   return datasets.map((dataset) => ({
     ...dataset,
-    cases: dataset.cases.map((evalCase) => ({ ...evalCase, system: renderer.render(evalCase) })),
+    cases: dataset.cases.map((evalCase) => {
+      const placed = renderer.place(evalCase);
+      return {
+        ...evalCase,
+        system: placed.system,
+        ...(placed.turnContext ? { turnContext: placed.turnContext } : {}),
+      };
+    }),
   }));
 }
