@@ -2,9 +2,11 @@
 
 import { ChevronRight } from '@agiworkforce/icons';
 import type { AgentActivityState } from '@agiworkforce/client-runtime';
+import { settledActivityStatus } from '@agiworkforce/unified-chat';
 
 const LABEL = {
   stopped: 'Stopped thinking',
+  thinking: 'Thinking',
   open: 'Open the activity panel for this reply',
 } as const;
 
@@ -13,7 +15,9 @@ const MIN_REPORTED_SECONDS = 1;
 
 function activityDurationLabel(activity: AgentActivityState): string {
   const completedAtMs = activity.completedAtMs;
-  if (!completedAtMs) return LABEL.stopped;
+  // Only a stop the person asked for reads as stopped; a run that is still going has no end yet.
+  if (settledActivityStatus(activity) === 'cancelled') return LABEL.stopped;
+  if (!completedAtMs) return LABEL.thinking;
   const seconds = Math.max(
     Math.round((completedAtMs - activity.startedAtMs) / MS_PER_SECOND),
     MIN_REPORTED_SECONDS,
