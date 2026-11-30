@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import {
   buildWorkspaceAccessGateResponse,
   buildWorkspaceFeatureGateResponse,
@@ -89,7 +90,11 @@ async function handleGetSchedules(request: NextRequest) {
   );
   const offset = clampSchedulePageOffset(integerQueryValue(url.searchParams.get('offset'), 0));
   const projectId = url.searchParams.get('projectId');
-  const schedules = await listSchedules(db, userId, { limit, offset, projectId });
+  const agentId = url.searchParams.get('agentId');
+  if (agentId !== null && !z.string().uuid().safeParse(agentId).success) {
+    throw createError.validation('agentId must be an agent id');
+  }
+  const schedules = await listSchedules(db, userId, { limit, offset, projectId, agentId });
   return NextResponse.json({ schedules, pagination: { limit, offset } });
 }
 
