@@ -126,7 +126,10 @@ If you need to install the Chrome extension, open the
 [Chrome extension page](https://agiworkforce.com/chrome-extension) and choose
 **Add to Chrome**.
 
-The VS Code extension is {{STATUS.vscode}}. Until it is available, use the web app.
+The VS Code extension is {{STATUS.vscode}}. To install it, open the
+[VS Code extension page](https://agiworkforce.com/vscode-extension) and choose
+**Install for VS Code**. If AGI Code cannot find the CLI, run **Install AGI CLI**
+from the Command Palette.
 
 ## Still stuck
 
