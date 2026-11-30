@@ -12362,6 +12362,14 @@
       "measuredAt": "2026-09-18"
     },
     {
+      "path": "recordings/gemini-4-hydrogen.json",
+      "digest": "ddcf6435047bff265996d558e014339a639deed281d81654a06ceca34725b7a9",
+      "runId": "2718b5a3-15f1-45c8-90ab-f00960995ebd",
+      "modelKey": "gemini-4-hydrogen",
+      "routeId": "google/gemini-4-hydrogen",
+      "measuredAt": "2026-11-30"
+    },
+    {
       "path": "recordings/gpt-6-astra.json",
       "digest": "517c9dc3de9f3611e977be860cc3316f369ddaf79b9b685bd1b04475887f56ad",
       "runId": "f898dea3-592d-437a-817a-be86ed8a0d6d",
@@ -12800,6 +12808,40 @@
           "completeness": null,
           "met": true,
           "measuredAt": "2026-09-18"
+        }
+      }
+    },
+    {
+      "path": "runs/gemini-4-hydrogen.json",
+      "digest": "315b66f27b6c3b3756d60b7db81d28a66e406a9f38b24c56afe7cb7a08615d8a",
+      "runId": "2718b5a3-15f1-45c8-90ab-f00960995ebd",
+      "modelKey": "gemini-4-hydrogen",
+      "routeId": "google/gemini-4-hydrogen",
+      "measuredAt": "2026-11-30T08:59:41.723Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-30T08:58:16.219Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-30T08:58:54.520Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-30T08:59:41.722Z"
         }
       }
     },

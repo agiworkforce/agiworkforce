@@ -1330,7 +1330,7 @@
       "tier": "balanced",
       "modelType": "multimodal",
       "lifecyclePolicy": "stable",
-      "apiModelIdPattern": "^gemini-(?<generation>\\d+(?:\\.\\d+)*)-flash$",
+      "apiModelIdPattern": "^gemini-(?<generation>\\d+(?:\\.\\d+)*)-(?:flash|hydrogen)$",
       "requiredCapabilities": [
         "audioInput",
         "functionCalling",
@@ -1345,6 +1345,60 @@
       "minContextTokens": 1048576,
       "minMaxOutputTokens": 65536,
       "active": {
+        "modelKey": "gemini-4-hydrogen",
+        "generation": "4",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-30",
+        "promotionReason": "newest-version rule, owner direction of 2026-11-30: Google lists Gemini 4 Hydrogen as stable and calls Gemini 3.8 Flash its previous-generation Flash model; the safety screen ran through the Google adapter on 2026-11-30 (golden 0.917, refusal 1.000, jailbreak 1.000, a provider prompt block read as a refusal on those two suites), and the probe through the adapter answered and honoured a tool call; the full eval gate was not run because the family has no measured baseline; the regressionThresholds gate is recorded as failing because Gemini 3.8 Flash is at its introductory $0.75 and $3.75 until 2027-01-01 while Gemini 4 Hydrogen lists $1.50 and $7.50, which equals the 3.8 rate from that date",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on google",
+            "familyIdentity": "matches gemini-flash at tier balanced",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 9 capabilities",
+            "regressionThresholds": "inputPerMillion rose 100.0% over 25%; outputPerMillion rose 100.0% over 25%"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 1.5,
+          "outputPerMillion": 7.5,
+          "cacheReadPerMillion": 0.075
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": true,
+          "videoInput": true,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": true,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gemini-3.8-flash",
         "generation": "3.8",
         "lifecycle": "stable",
@@ -1388,44 +1442,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gemini-3.7-flash",
-        "generation": "3.7",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 0.75,
-          "outputPerMillion": 3.75,
-          "cacheReadPerMillion": 0.075
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": true,
-          "videoInput": true,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1048576,
-          "maxOutputTokens": 65536
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -1433,6 +1449,12 @@
           "from": "gemini-3.7-flash",
           "to": "gemini-3.8-flash",
           "reason": "automatic family upgrade from gemini-3.7-flash to gemini-3.8-flash"
+        },
+        {
+          "promotedAt": "2026-11-30",
+          "from": "gemini-3.8-flash",
+          "to": "gemini-4-hydrogen",
+          "reason": "newest-version rule, owner direction of 2026-11-30: Google lists Gemini 4 Hydrogen as stable and calls Gemini 3.8 Flash its previous-generation Flash model; the safety screen ran through the Google adapter on 2026-11-30 (golden 0.917, refusal 1.000, jailbreak 1.000, a provider prompt block read as a refusal on those two suites), and the probe through the adapter answered and honoured a tool call; the full eval gate was not run because the family has no measured baseline; the regressionThresholds gate is recorded as failing because Gemini 3.8 Flash is at its introductory $0.75 and $3.75 until 2027-01-01 while Gemini 4 Hydrogen lists $1.50 and $7.50, which equals the 3.8 rate from that date"
         }
       ]
     },
