@@ -151,6 +151,90 @@ export const DEFAULT_WORKSPACE_CODE_CONTROLS: WorkspaceCodeControls = Object.fre
 
 export type WorkspaceCodeControlsLayer = Partial<WorkspaceCodeControls>;
 
+/**
+ * An organisation's restrictions on who serves a request and where, kept as
+ * separate dimensions: model developer, inference operator, gateway,
+ * processing location and storage location. They are different requirements
+ * and must never collapse into one provider or region rule.
+ *
+ * Allow-lists are `null` or absent when unrestricted and a list when
+ * restricted, so an empty list allows nothing (`allowedGateways: []` means
+ * direct connections only). Layers narrow allow-lists by intersection and
+ * extend block lists by union, so a lower layer can only tighten. Entries are
+ * registry ids, validated when saved. `evaluateRouteAccess` in
+ * `@agiworkforce/routing` is the only reader.
+ *
+ * Administrators set these; ordinary members are never shown the locations.
+ */
+export interface InferenceRouteRestrictions {
+  allowedDevelopers?: readonly string[] | null;
+  blockedDevelopers?: readonly string[] | null;
+  allowedOperators?: readonly string[] | null;
+  blockedOperators?: readonly string[] | null;
+  allowedGateways?: readonly string[] | null;
+  blockedGateways?: readonly string[] | null;
+  processingLocations?: readonly string[] | null;
+  storageLocations?: readonly string[] | null;
+}
+
+export const INFERENCE_ALLOW_KEYS = [
+  'allowedDevelopers',
+  'allowedOperators',
+  'allowedGateways',
+  'processingLocations',
+  'storageLocations',
+] as const satisfies readonly (keyof InferenceRouteRestrictions)[];
+
+export const INFERENCE_BLOCK_KEYS = [
+  'blockedDevelopers',
+  'blockedOperators',
+  'blockedGateways',
+] as const satisfies readonly (keyof InferenceRouteRestrictions)[];
+
+export type InferenceRestrictionKey =
+  (typeof INFERENCE_ALLOW_KEYS)[number] | (typeof INFERENCE_BLOCK_KEYS)[number];
+
+function normalizeInferenceIds(values: readonly string[]): string[] {
+  return [...new Set(values.map((value) => value.trim().toLowerCase()).filter(Boolean))].sort();
+}
+
+/**
+ * One layer applied to the restrictions so far: an allow-list intersects (an
+ * empty result denies everything rather than reopening), a block list unions.
+ * Returns the keys this layer narrowed, for the blocking-rule trail.
+ */
+export function narrowInferenceRestrictions(
+  base: InferenceRouteRestrictions | null | undefined,
+  layer: InferenceRouteRestrictions | null | undefined,
+): { restrictions: InferenceRouteRestrictions | null; narrowed: InferenceRestrictionKey[] } {
+  const next: InferenceRouteRestrictions = { ...(base ?? {}) };
+  const narrowed: InferenceRestrictionKey[] = [];
+  for (const key of INFERENCE_ALLOW_KEYS) {
+    const incoming = layer?.[key];
+    if (!Array.isArray(incoming)) continue;
+    const current = next[key];
+    const merged = Array.isArray(current)
+      ? normalizeInferenceIds(current).filter((entry) =>
+          normalizeInferenceIds(incoming).includes(entry),
+        )
+      : normalizeInferenceIds(incoming);
+    if (!Array.isArray(current) || merged.length !== current.length) narrowed.push(key);
+    next[key] = merged;
+  }
+  for (const key of INFERENCE_BLOCK_KEYS) {
+    const incoming = layer?.[key];
+    if (!Array.isArray(incoming) || incoming.length === 0) continue;
+    const current = Array.isArray(next[key]) ? (next[key] as readonly string[]) : [];
+    const merged = normalizeInferenceIds([...current, ...incoming]);
+    if (merged.length !== normalizeInferenceIds(current).length) narrowed.push(key);
+    next[key] = merged;
+  }
+  const restricted =
+    INFERENCE_ALLOW_KEYS.some((key) => Array.isArray(next[key])) ||
+    INFERENCE_BLOCK_KEYS.some((key) => (next[key]?.length ?? 0) > 0);
+  return { restrictions: restricted ? next : null, narrowed };
+}
+
 export interface WorkspaceControls {
   featureAccess: WorkspaceFeatureAccess;
   defaultModelId: string | null;
@@ -159,6 +243,8 @@ export interface WorkspaceControls {
   // Derived state distinguishes a closed intersection from an unrestricted configured empty list.
   countryRestrictionActive?: boolean;
   allowedSurfaces: readonly SourceSurface[] | null;
+  /** Route restrictions; absent or null restricts nothing. */
+  inference?: InferenceRouteRestrictions | null;
 }
 
 export const DEFAULT_WORKSPACE_CONTROLS: WorkspaceControls & {
@@ -180,6 +266,7 @@ export interface WorkspaceControlsLayer {
   countryRestrictionActive?: boolean;
   allowedSurfaces?: readonly SourceSurface[] | null;
   code?: WorkspaceCodeControlsLayer;
+  inference?: InferenceRouteRestrictions | null;
 }
 
 // The settings scopes below the workspace, most general first.
@@ -225,7 +312,7 @@ export interface WorkspacePolicyOverride {
 }
 
 export type WorkspacePolicyBlockingRuleControl =
-  'feature' | 'reasoning_effort' | 'country' | 'surface' | 'code';
+  'feature' | 'reasoning_effort' | 'country' | 'surface' | 'code' | 'inference';
 
 // Which layer narrowed a control, so an administrator inspecting an effective
 // value is told the rule that produced it and not only the value.
@@ -236,6 +323,7 @@ export interface WorkspacePolicyBlockingRule {
   subjectId: string | null;
   feature?: WorkspaceFeature;
   codeControl?: WorkspaceCodeControlKey;
+  inferenceControl?: InferenceRestrictionKey;
   reason: string;
 }
 
@@ -324,6 +412,16 @@ function narrowWithLayer(
     }
   }
 
+  const inference = narrowInferenceRestrictions(base.inference, layer.inference);
+  for (const inferenceControl of inference.narrowed) {
+    rules.push({
+      control: 'inference',
+      ...origin,
+      inferenceControl,
+      reason: 'inference_restricted',
+    });
+  }
+
   return {
     featureAccess,
     defaultModelId: base.defaultModelId,
@@ -331,6 +429,7 @@ function narrowWithLayer(
     allowedCountries,
     countryRestrictionActive,
     allowedSurfaces,
+    inference: inference.restrictions,
   };
 }
 
@@ -341,6 +440,7 @@ function baseAsLayer(base: WorkspaceControls): WorkspaceControlsLayer {
     allowedCountries: base.allowedCountries,
     countryRestrictionActive: isWorkspaceCountryRestrictionActive(base),
     allowedSurfaces: base.allowedSurfaces,
+    inference: base.inference ?? null,
   };
 }
 

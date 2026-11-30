@@ -10,13 +10,39 @@
  * @module routing/model-policy
  * @packageDocumentation
  */
-import type { Provider } from '@agiworkforce/types';
+import type { InferenceRouteRestrictions, Provider } from '@agiworkforce/types';
+
+export type { InferenceRouteRestrictions };
 
 export interface ModelAccessPolicy {
   allowedProviders: Provider[];
   blockedProviders: Provider[];
   allowedModels: string[];
   blockedModels: string[];
+}
+
+/** The workspace model policy plus its inference block, as one admission input. */
+export interface RouteAccessPolicy extends ModelAccessPolicy {
+  inference?: InferenceRouteRestrictions | null;
+}
+
+/**
+ * The compiled dimensions of one route, as the registry records them. `null`
+ * is an evidence gap (unknown operator, unpublished location), which every
+ * restriction on that dimension refuses.
+ */
+export interface RouteDimensions {
+  developer: string | null;
+  operator: string | null;
+  gateway: string | null;
+  downstream: { mode: 'pinned' | 'unconstrained'; operators: readonly string[] } | null;
+  processingLocations: readonly string[] | null;
+  storageLocations: readonly string[] | null;
+}
+
+export interface RouteAccessAsk extends ModelAccessAsk {
+  /** The route's own dimensions. Absent, only the model and provider lists are judged. */
+  route?: RouteDimensions | null;
 }
 
 export interface ModelAccessAsk {
@@ -46,12 +72,32 @@ export type ModelAccessCode =
   | 'provider_blocked'
   | 'model_not_allowed'
   | 'provider_not_allowed'
+  | 'developer_blocked'
+  | 'developer_not_allowed'
+  | 'operator_blocked'
+  | 'operator_not_allowed'
+  | 'operator_unknown'
+  | 'gateway_blocked'
+  | 'gateway_not_allowed'
+  | 'processing_location_not_allowed'
+  | 'storage_location_not_allowed'
   | 'policy_unavailable';
+
+/** Which restriction refused, so a caller can say so without parsing the reason. */
+export type RouteAccessDimension =
+  | 'model'
+  | 'provider'
+  | 'developer'
+  | 'operator'
+  | 'gateway'
+  | 'processing_location'
+  | 'storage_location';
 
 export interface ModelAccessDecision {
   allowed: boolean;
   code: ModelAccessCode;
   reason: string;
+  dimension?: RouteAccessDimension;
 }
 
 const ALLOWED: ModelAccessDecision = {
@@ -166,6 +212,7 @@ function providerBlocked(label: string | null | undefined): ModelAccessDecision 
   return {
     allowed: false,
     code: 'provider_blocked',
+    dimension: 'provider',
     reason: `Your workspace administrator has blocked the provider "${label}". Choose a model from an approved provider.`,
   };
 }
@@ -228,18 +275,98 @@ export function evaluateModelAccess(
   policy: ModelAccessPolicy | null,
   ask: ModelAccessAsk,
 ): ModelAccessDecision {
+  return evaluateRouteAccess(policy, ask);
+}
+
+/**
+ * Registry ids fold case and separators only, the same rule the Rust mirror
+ * applies, so `open_router`, `open-router` and `OpenRouter` are one gateway.
+ */
+export function squashRegistryId(value: string | null | undefined): string {
+  return (value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function inIds(entries: readonly string[] | null | undefined, value: string | null): boolean {
+  if (!value) return false;
+  const target = squashRegistryId(value);
+  return list(entries).some((entry) => squashRegistryId(entry) === target);
+}
+
+function restricted(entries: readonly string[] | null | undefined): entries is readonly string[] {
+  return Array.isArray(entries);
+}
+
+function refusal(
+  code: ModelAccessCode,
+  dimension: RouteAccessDimension,
+  reason: string,
+): ModelAccessDecision {
+  return { allowed: false, code, dimension, reason };
+}
+
+/**
+ * The operators a route can reach: its own operator for a direct route, every
+ * pinned downstream operator through a gateway. `null` when unknown, which is
+ * an unconstrained gateway or a route the registry names no operator for.
+ */
+function reachableOperators(route: RouteDimensions): readonly string[] | null {
+  if (route.gateway) {
+    if (route.downstream?.mode !== 'pinned' || route.downstream.operators.length === 0) return null;
+    return route.downstream.operators;
+  }
+  return route.operator ? [route.operator] : null;
+}
+
+function locationsWithin(published: readonly string[] | null, allowed: readonly string[]): boolean {
+  if (!published || published.length === 0) return false;
+  const permitted = new Set(allowed.map(normalize));
+  return published.every((place) => permitted.has(normalize(place)));
+}
+
+/**
+ * Decides whether one workspace may use one route.
+ *
+ * PRECEDENCE, the whole contract of this function:
+ *
+ *   1. An explicit model block wins over everything.
+ *   2. A legacy TRANSPORT block (the provider list naming the aggregator).
+ *   3. Route blocks and location rules: a blocked operator (the route's own,
+ *      or any pinned downstream operator), a blocked gateway, an operator rule
+ *      on a route whose operators are unknown, and the processing and storage
+ *      allow-lists. No model allow overrides any of these.
+ *   4. An explicit model allow excepts the DEVELOPER dimension only: "no
+ *      Provider X except this one model" stays expressible.
+ *   5. Developer blocks (the legacy vendor block, then `blockedDevelopers`).
+ *   6. Allow-lists: models, then the legacy provider list (vendor), then
+ *      developers (all skipped for an explicitly allowed model), then
+ *      operators (every reachable operator must be listed) and gateways (a
+ *      direct route passes; `[]` therefore means direct routes only).
+ *
+ * A policy with no inference block, or an ask with no route, answers exactly
+ * as the legacy model evaluator did. See `evaluateModelAccess`'s identity rule:
+ * a legacy BLOCK matches the vendor or the transport, a legacy ALLOW is
+ * satisfied by the vendor alone.
+ *
+ * Pure and total: no I/O, no throw, every input yields a decision.
+ */
+export function evaluateRouteAccess(
+  policy: RouteAccessPolicy | null,
+  ask: RouteAccessAsk,
+): ModelAccessDecision {
   if (!policy) return UNGOVERNED;
 
   const model = normalize(ask.modelId);
   const vendor = canonicalProvider(ask.provider);
   const transport = canonicalProvider(ask.transportProvider);
+  const inference = policy.inference ?? null;
+  const route = ask.route ?? null;
 
   if (has(policy.blockedModels, model)) {
-    return {
-      allowed: false,
-      code: 'model_blocked',
-      reason: `Your workspace administrator has blocked the model "${ask.modelId}". Choose another model.`,
-    };
+    return refusal(
+      'model_blocked',
+      'model',
+      `Your workspace administrator has blocked the model "${ask.modelId}". Choose another model.`,
+    );
   }
 
   // A model allow excepts its vendor from a vendor block, never the transport:
@@ -250,28 +377,127 @@ export function evaluateModelAccess(
     return providerBlocked(ask.transportProvider);
   }
 
-  if (has(policy.allowedModels, model)) return ALLOWED;
-
-  if (hasProvider(policy.blockedProviders, vendor)) {
-    return providerBlocked(ask.provider);
+  if (inference && route) {
+    const operators = reachableOperators(route);
+    const operatorRule =
+      restricted(inference.allowedOperators) || list(inference.blockedOperators).length > 0;
+    if (operatorRule && !operators) {
+      return refusal(
+        'operator_unknown',
+        'operator',
+        `Your workspace administrator restricts which companies may serve requests, and the company serving "${ask.modelId}" on this route is not known.`,
+      );
+    }
+    const blockedOperator = operators?.find((operator) =>
+      inIds(inference.blockedOperators, operator),
+    );
+    if (blockedOperator) {
+      return refusal(
+        'operator_blocked',
+        'operator',
+        `Your workspace administrator has blocked the inference provider "${blockedOperator}", which serves "${ask.modelId}" on this route.`,
+      );
+    }
+    if (route.gateway && inIds(inference.blockedGateways, route.gateway)) {
+      return refusal(
+        'gateway_blocked',
+        'gateway',
+        `Your workspace administrator has blocked the gateway "${route.gateway}".`,
+      );
+    }
+    if (
+      restricted(inference.processingLocations) &&
+      !locationsWithin(route.processingLocations, inference.processingLocations)
+    ) {
+      return refusal(
+        'processing_location_not_allowed',
+        'processing_location',
+        `"${ask.modelId}" is not available where your workspace requires requests to be processed.`,
+      );
+    }
+    if (
+      restricted(inference.storageLocations) &&
+      !locationsWithin(route.storageLocations, inference.storageLocations)
+    ) {
+      return refusal(
+        'storage_location_not_allowed',
+        'storage_location',
+        `"${ask.modelId}" is not available where your workspace requires request data to be stored.`,
+      );
+    }
   }
 
-  if (list(policy.allowedModels).length > 0) {
-    return {
-      allowed: false,
-      code: 'model_not_allowed',
-      reason: `Your workspace administrator restricts which models may be used, and "${ask.modelId}" is not on the approved list.`,
-    };
+  const modelAllowed = has(policy.allowedModels, model);
+  const developer = route?.developer ?? ask.provider ?? null;
+
+  if (!modelAllowed) {
+    if (hasProvider(policy.blockedProviders, vendor)) {
+      return providerBlocked(ask.provider);
+    }
+    if (inference && inIds(inference.blockedDevelopers, developer)) {
+      return refusal(
+        'developer_blocked',
+        'developer',
+        `Your workspace administrator has blocked models from "${developer}". Choose another model.`,
+      );
+    }
+    if (list(policy.allowedModels).length > 0) {
+      return {
+        allowed: false,
+        code: 'model_not_allowed',
+        dimension: 'model',
+        reason: `Your workspace administrator restricts which models may be used, and "${ask.modelId}" is not on the approved list.`,
+      };
+    }
+    // Vendor only. See the identity rule above: a transport neither satisfies an
+    // allowlist nor defeats one.
+    if (list(policy.allowedProviders).length > 0 && !hasProvider(policy.allowedProviders, vendor)) {
+      return {
+        allowed: false,
+        code: 'provider_not_allowed',
+        dimension: 'provider',
+        reason: `Your workspace administrator restricts which providers may be used, and "${ask.provider}" is not on the approved list.`,
+      };
+    }
+    if (
+      inference &&
+      restricted(inference.allowedDevelopers) &&
+      !inIds(inference.allowedDevelopers, developer)
+    ) {
+      return refusal(
+        'developer_not_allowed',
+        'developer',
+        `Your workspace administrator restricts which model developers may be used, and "${developer}" is not on the approved list.`,
+      );
+    }
   }
 
-  // Vendor only. See the identity rule above: a transport neither satisfies an
-  // allowlist nor defeats one.
-  if (list(policy.allowedProviders).length > 0 && !hasProvider(policy.allowedProviders, vendor)) {
-    return {
-      allowed: false,
-      code: 'provider_not_allowed',
-      reason: `Your workspace administrator restricts which providers may be used, and "${ask.provider}" is not on the approved list.`,
-    };
+  if (inference && route) {
+    if (restricted(inference.allowedOperators)) {
+      const outside = reachableOperators(route)?.find(
+        (operator) => !inIds(inference.allowedOperators, operator),
+      );
+      if (outside) {
+        return refusal(
+          'operator_not_allowed',
+          'operator',
+          `Your workspace administrator restricts which inference providers may serve requests, and "${outside}" is not on the approved list.`,
+        );
+      }
+    }
+    if (
+      route.gateway &&
+      restricted(inference.allowedGateways) &&
+      !inIds(inference.allowedGateways, route.gateway)
+    ) {
+      return refusal(
+        'gateway_not_allowed',
+        'gateway',
+        inference.allowedGateways.length === 0
+          ? 'Your workspace administrator allows only direct connections to inference providers, and this route goes through a gateway.'
+          : `Your workspace administrator restricts which gateways may be used, and "${route.gateway}" is not on the approved list.`,
+      );
+    }
   }
 
   return ALLOWED;
@@ -284,12 +510,30 @@ export function evaluateModelAccess(
  * that report posture must be able to tell that apart from real restriction
  * rather than showing "policy saved" as if it were a control.
  */
-export function policyRestrictsAnything(policy: ModelAccessPolicy | null): boolean {
+export function policyRestrictsAnything(policy: RouteAccessPolicy | null): boolean {
   if (!policy) return false;
   return (
+    inferenceRestrictsAnything(policy.inference) ||
     list(policy.allowedProviders).length > 0 ||
     list(policy.blockedProviders).length > 0 ||
     list(policy.allowedModels).length > 0 ||
     list(policy.blockedModels).length > 0
+  );
+}
+
+/** True when an inference block holds any restriction at all. */
+export function inferenceRestrictsAnything(
+  inference: InferenceRouteRestrictions | null | undefined,
+): boolean {
+  if (!inference) return false;
+  return (
+    restricted(inference.allowedDevelopers) ||
+    restricted(inference.allowedOperators) ||
+    restricted(inference.allowedGateways) ||
+    restricted(inference.processingLocations) ||
+    restricted(inference.storageLocations) ||
+    list(inference.blockedDevelopers).length > 0 ||
+    list(inference.blockedOperators).length > 0 ||
+    list(inference.blockedGateways).length > 0
   );
 }

@@ -12,8 +12,8 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { readProviderTrainingOptOut } from '@/lib/server/provider-training-opt-out';
 import { resolveEffectiveSubscription } from '@/lib/services/entitlement-resolution';
 import { conversationKeepsOutOfTraining } from '@/lib/services/health-space-service';
-import { readModelPolicy } from '@/lib/services/model-policy-service';
-import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+import type { RouteAccessPolicy } from '@agiworkforce/routing';
+import { readRouteAccessPolicy } from '@/lib/services/route-access-policy-service';
 import { resolveZeroDataRetentionPolicy } from '@/lib/services/organization-policy-gate';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { resolveUserRoutingPreferences } from '@/lib/services/user-routing-preferences';
@@ -42,7 +42,7 @@ export interface ManagedCloudPolicySource {
   trainingOptOut(account: ManagedCloudAccount): Promise<boolean>;
   conversationKeepsOutOfTraining(account: ManagedCloudAccount): Promise<boolean>;
   zeroDataRetentionRequired(account: ManagedCloudAccount): Promise<boolean>;
-  workspaceModelPolicy(account: ManagedCloudAccount): Promise<ModelAccessPolicy | null>;
+  workspaceModelPolicy(account: ManagedCloudAccount): Promise<RouteAccessPolicy | null>;
   workspaceRegion(account: ManagedCloudAccount): Promise<string | null>;
   usOnly(account: ManagedCloudAccount): Promise<boolean>;
   /**
@@ -96,7 +96,7 @@ export const productionPolicySource: ManagedCloudPolicySource = {
       (await resolveEffectiveSubscription(db, account.userId))?.seat_source?.organizationId ??
       null;
     if (!organizationId) return null;
-    return readModelPolicy(db, organizationId);
+    return readRouteAccessPolicy(db, organizationId, account.userId);
   },
   async workspaceRegion(account) {
     if (!account.organizationId) return null;
