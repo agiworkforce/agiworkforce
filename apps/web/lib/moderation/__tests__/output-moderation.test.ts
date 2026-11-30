@@ -22,6 +22,11 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
 }));
 vi.mock('@/lib/server/managed-cloud-routing/admission', () => ({
   admitManagedCloudRoute: (...args: unknown[]) => providerAllowedMock(...args),
+  // The rest of the module's surface, named so the factory drops nothing it exports; this file
+  // only admits through admitManagedCloudRoute.
+  FIXED_MODEL_POLICY_UNREADABLE_MESSAGE: 'Model availability could not be confirmed.',
+  fixedModelRefusalMessage: () => 'Model refused.',
+  managedCloudRoutingRequest: async () => ({ status: 'refused' }),
 }));
 vi.mock('@/lib/services/cogs-ledger-service', () => ({
   recordProviderCostEvent: (...args: unknown[]) => costEventMock(...args),

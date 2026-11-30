@@ -12,13 +12,18 @@ type AdmissionModule = typeof import('@/lib/server/managed-cloud-routing/admissi
 type ScanModule2 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule3 = typeof import('@/lib/services/entitlement-resolution');
 type ScanModule4 = typeof import('@/lib/services/free-trial-service');
+type OriginalModule4 = typeof import('@/lib/logger');
+type OriginalModule3 = typeof import('@/lib/services/cogs-ledger-service');
+type OriginalModule2 = typeof import('@/lib/services/provider-adapter-service');
+type OriginalModule1 = typeof import('@/lib/server/key-value');
 
 vi.mock('next/server', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return { ...actual, after: (fn: Promise<unknown>) => fn };
 });
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule4>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
@@ -70,7 +75,8 @@ const buildServerProviderAdapterMock = vi.fn((_provider: string) => ({
 }));
 
 const recordSettledProviderCostMock = vi.fn(async (..._args: unknown[]) => {});
-vi.mock('@/lib/services/cogs-ledger-service', () => ({
+vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
   recordSettledProviderCost: (...args: unknown[]) => recordSettledProviderCostMock(...args),
   getOrganizationMonthToDateSpendCents: vi.fn(async () => 0),
 }));
@@ -114,7 +120,8 @@ vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
   settleFreeTrialRequest: (...args: unknown[]) => settleFreeTrialRequestMock(...args),
 }));
 
-vi.mock('@/lib/services/provider-adapter-service', () => ({
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
   listAvailableManagedProviderIds: vi.fn(() => new Set<string>()),
   buildServerProviderAdapter: (provider: string) => buildServerProviderAdapterMock(provider),
   toGenericUpstreamError: (provider: string) => new Error(`upstream ${provider}`),
@@ -133,7 +140,8 @@ class FakeRedis {
 }
 
 let redisClient: FakeRedis | null = null;
-vi.mock('@/lib/server/key-value', () => ({
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   getKeyValueStore: () =>
     redisClient ? createUpstashKeyValueStore(redisClient as unknown as UpstashRedisLike) : null,
 }));

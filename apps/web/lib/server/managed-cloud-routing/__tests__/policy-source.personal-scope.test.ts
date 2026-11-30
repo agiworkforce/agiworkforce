@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 type EntitlementModule = typeof import('@/lib/services/entitlement-resolution');
+type OriginalModule1 = typeof import('@/lib/server/neon-db');
 
 const entitlement = vi.hoisted(() => ({ subscription: vi.fn() }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
@@ -10,7 +11,10 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
 
 // The member's inference layers are read on the service connection; this fake
 // answers it too, with no organisation policy row.
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => db }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
+  getNeonDb: () => db,
+}));
 
 const { productionPolicySource } = await import('../policy-source');
 

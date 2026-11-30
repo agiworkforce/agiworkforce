@@ -1,9 +1,11 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type OriginalModule1 = typeof import('../../../api/cloudAccountSettings');
 
 const mocks = vi.hoisted(() => ({ getCloudPreferenceNamespace: vi.fn() }));
 
-vi.mock('../../../api/cloudAccountSettings', () => ({
+vi.mock('../../../api/cloudAccountSettings', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   getCloudPreferenceNamespace: mocks.getCloudPreferenceNamespace,
 }));
 

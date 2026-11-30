@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { modelRegistry } from '@agiworkforce/model-registry';
+type OriginalModule1 = typeof import('../mandatory-restrictions');
 
 vi.mock('server-only', () => ({}));
 type LoggerModule = typeof import('@/lib/logger');
@@ -16,7 +17,8 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   getNeonDb: () => db,
 }));
 
-vi.mock('../mandatory-restrictions', () => ({
+vi.mock('../mandatory-restrictions', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   readMandatoryRestrictions: vi.fn(async () => ({
     status: 'read',
     set: { revision: 0, subjects: [] },
