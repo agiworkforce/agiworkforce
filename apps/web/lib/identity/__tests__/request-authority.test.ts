@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRequestAuthority, type SessionAuthority } from '../request-authority';
+import {
+  createRequestAuthority,
+  withRequestAuthority,
+  type SessionAuthority,
+} from '../request-authority';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -185,5 +189,73 @@ describe('request dispatch observation source fixtures (unexecuted)', () => {
     });
     expect(dispatched).toHaveBeenCalledTimes(1);
     expect(transport).toHaveBeenCalledTimes(1);
+  });
+});
+
+// A browser fails a body that is still unread once the request's signal aborts,
+// even though the server answered; a plain Response would not.
+function bodyBoundTo(signal: AbortSignal | null | undefined, text: string): Response {
+  const bytes = new TextEncoder().encode(text);
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        const abort = () =>
+          controller.error(new DOMException('The operation was aborted.', 'AbortError'));
+        if (signal?.aborted) abort();
+        else signal?.addEventListener('abort', abort, { once: true });
+      },
+      pull(controller) {
+        controller.enqueue(bytes);
+        controller.close();
+      },
+    }),
+  );
+}
+
+describe('reading a response through a retired authority', () => {
+  it('cannot read a body after the authority is retired, which is why retirement waits', async () => {
+    const owner = session();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async (_url, init) => bodyBoundTo(init?.signal, '{"ok":true}')),
+    );
+    const authority = createRequestAuthority(owner.identity);
+    const response = await authority.fetch('/api/me/routing-preferences');
+    authority.retire();
+    await expect(response.json()).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('keeps the authority live until the body is read, then retires it', async () => {
+    const owner = session();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async (_url, init) => bodyBoundTo(init?.signal, '{"ok":true}')),
+    );
+    let held: AbortSignal | undefined;
+    const body = await withRequestAuthority(
+      owner.identity,
+      () => true,
+      async (authority) => {
+        held = authority.signal;
+        const response = await authority.fetch('/api/me/routing-preferences');
+        const parsed: unknown = await response.json();
+        expect(authority.signal.aborted).toBe(false);
+        return parsed;
+      },
+    );
+    expect(body).toEqual({ ok: true });
+    expect(held?.aborted).toBe(true);
+  });
+
+  it('retires the authority when the work throws', async () => {
+    const owner = session();
+    let held: AbortSignal | undefined;
+    await expect(
+      withRequestAuthority(owner.identity, () => true, async (authority) => {
+        held = authority.signal;
+        throw new Error('refused');
+      }),
+    ).rejects.toThrow('refused');
+    expect(held?.aborted).toBe(true);
   });
 });
