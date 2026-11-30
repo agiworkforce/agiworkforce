@@ -225,6 +225,31 @@ describe('useMediaGeneration', () => {
     });
   });
 
+  it('reports the two moments it can see, the request sent and the result in hand, in order', async () => {
+    const seen: string[] = [];
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      seen.push('fetch');
+      return {
+        ok: true,
+        json: async () => ({
+          images: [{ url: 'https://cdn.example/generated.png' }],
+          provider: GOOGLE_IMAGE_MODEL.provider,
+          catalog_model: GOOGLE_IMAGE_MODEL.id,
+        }),
+      } as Response;
+    });
+    const { result } = renderHook(() => useMediaGeneration());
+
+    await act(async () => {
+      await result.current.generateImage('draw a lighthouse', {
+        onStage: (stage) => seen.push(stage),
+      });
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(seen).toEqual(['generating', 'fetch', 'saving']);
+  });
+
   it('serializes an exact image aspect_ratio without collapsing it to legacy size', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,

@@ -497,6 +497,8 @@ export interface MessageMetadata {
   imageGenAspect?: string;
   /** Model id used for image generation. */
   imageGenModel?: string;
+  /** Where an image turn is while it runs; the result replaces it. */
+  imageStage?: 'sending' | 'generating' | 'saving';
   /** Bounded ISO instant before which provider-directed image retry should stay disabled. */
   imageRetryAt?: string;
   /** Durable server job that Try again resumes on its existing reservation instead of starting a new generation. */

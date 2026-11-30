@@ -3321,6 +3321,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 imageGenPrompt: turn.prompt,
                 imageGenAspect: turn.requestedAspect,
                 ...(turn.requestedModel ? { imageGenModel: turn.requestedModel } : {}),
+                imageStage: 'sending',
               },
             },
             turn.conversationId,
@@ -3332,6 +3333,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             authority,
             cancelScope: turn.conversationId,
             conversationId: turn.conversationId,
+            onStage: (imageStage) =>
+              updateOwnMessage(turn.assistantMessageId, {
+                metadata: {
+                  toolType: 'image-generation',
+                  imageGenPrompt: turn.prompt,
+                  imageGenAspect: turn.requestedAspect,
+                  ...(turn.requestedModel ? { imageGenModel: turn.requestedModel } : {}),
+                  imageStage,
+                },
+              }),
           });
           return generatedImage.imageUrl;
         },

@@ -7,6 +7,7 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import {
   mediaFrameStyle,
+  type ImageGenerationStage,
   type MediaFrame,
   type MediaTurnCategory,
 } from '@/features/chat/lib/media-turn';
@@ -18,6 +19,7 @@ interface MediaGenerationPlaceholderProps {
   aspectRatio?: string;
   taskId?: string;
   progress?: number;
+  stage?: ImageGenerationStage;
   className?: string;
   modelLabel?: string;
 }
@@ -25,6 +27,12 @@ interface MediaGenerationPlaceholderProps {
 const LABEL: Readonly<Record<MediaTurnCategory, string>> = {
   image: 'Creating your image',
   video: 'Creating your video',
+};
+
+const STAGE_LABEL: Readonly<Record<ImageGenerationStage, string>> = {
+  sending: 'Sending your request',
+  generating: 'Waiting for the image model',
+  saving: 'Saving your image',
 };
 
 const PROGRESS_NAME: Readonly<Record<MediaTurnCategory, string>> = {
@@ -193,6 +201,7 @@ export function MediaGenerationPlaceholder({
   aspectRatio,
   taskId,
   progress,
+  stage,
   className,
   modelLabel,
 }: MediaGenerationPlaceholderProps) {
@@ -229,6 +238,11 @@ export function MediaGenerationPlaceholder({
           <span className="sr-only">Elapsed </span>
           {formatElapsed(elapsed)}
         </span>
+        {stage && category === 'image' ? (
+          <span className="text-[var(--chat-text-secondary)]" data-testid="media-generation-stage">
+            {STAGE_LABEL[stage]}
+          </span>
+        ) : null}
       </div>
 
       <div

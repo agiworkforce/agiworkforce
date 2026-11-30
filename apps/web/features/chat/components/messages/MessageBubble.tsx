@@ -127,7 +127,12 @@ import {
   webSearchNoticeFor,
   type WebSearchNotice,
 } from '@agiworkforce/unified-chat/web-search-notice';
-import { mediaFrameStyle, mediaTurn, mediaTurnProse } from '@/features/chat/lib/media-turn';
+import {
+  mediaFrameStyle,
+  mediaTurn,
+  mediaTurnProse,
+  type ImageGenerationStage,
+} from '@/features/chat/lib/media-turn';
 import { VoiceActivityAffordance } from '@/features/chat/components/Voice/VoiceActivityAffordance';
 import {
   useVoiceModeActive,
@@ -672,6 +677,7 @@ interface Message {
     /** Aspect ratio requested when the video was generated; sizes the shimmer placeholder. */
     videoAspect?: string;
     videoProgress?: number;
+    imageStage?: ImageGenerationStage;
     videoError?: string;
     videoRetryable?: boolean;
     documentData?: GeneratedDocument;
@@ -3637,6 +3643,7 @@ const MessageBubbleComponent = function MessageBubble({
               className={media.category === 'video' ? 'mt-4' : undefined}
               {...(media.aspectRatio ? { aspectRatio: media.aspectRatio } : {})}
               {...(media.progress === undefined ? {} : { progress: media.progress })}
+              {...(media.stage ? { stage: media.stage } : {})}
               {...(media.taskId ? { taskId: media.taskId } : {})}
               {...(generatedImageLabel ? { modelLabel: generatedImageLabel } : {})}
             />
@@ -4655,6 +4662,7 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
     prev?.videoProvider === next?.videoProvider &&
     prev?.videoModel === next?.videoModel &&
     prev?.videoProgress === next?.videoProgress &&
+    prev?.imageStage === next?.imageStage &&
     prev?.videoError === next?.videoError &&
     prev?.videoRetryable === next?.videoRetryable &&
     prev?.thumbnailUrl === next?.thumbnailUrl &&

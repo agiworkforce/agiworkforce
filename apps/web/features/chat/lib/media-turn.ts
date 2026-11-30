@@ -3,6 +3,12 @@ import { parseMediaAspectRatio } from '@agiworkforce/types';
 import { freeQuotaSelection } from './free-quota-selection';
 
 export type MediaTurnCategory = 'image' | 'video';
+
+/**
+ * Where an image turn really is: the request is being sent, the model is working on it, or the
+ * result has arrived and is being saved. These are events the client saw, never a guess at progress.
+ */
+export type ImageGenerationStage = 'sending' | 'generating' | 'saving';
 export type MediaFrame = 'image-card' | 'inline-image' | 'video-player';
 
 export interface MediaTurn {
@@ -11,6 +17,7 @@ export interface MediaTurn {
   generating: boolean;
   aspectRatio?: string;
   progress?: number;
+  stage?: ImageGenerationStage;
   taskId?: string;
 }
 
@@ -26,6 +33,7 @@ export interface MediaTurnMessage {
         requestedModel?: string | undefined;
         imageUrl?: string | undefined;
         imageGenAspect?: string | undefined;
+        imageStage?: ImageGenerationStage | undefined;
         videoUrl?: string | undefined;
         videoAspect?: string | undefined;
         videoProgress?: number | undefined;
@@ -92,6 +100,7 @@ export function mediaTurn(message: MediaTurnMessage): MediaTurn | null {
       frame: 'image-card',
       generating: streaming && !metadata?.imageUrl,
       ...(aspectRatio ? { aspectRatio } : {}),
+      ...(metadata?.imageStage ? { stage: metadata.imageStage } : {}),
     };
   }
   if (declared === 'video') {
