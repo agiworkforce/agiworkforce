@@ -10,6 +10,24 @@ export type FollowUpQueueMode = 'steer' | 'queue';
 
 export type FollowUpState = 'queued' | 'steering';
 
+/**
+ * Redirect for an agent thread: while the agent's run is active, a message
+ * written in the composer steers that run instead of starting a turn. The host
+ * owns the run and the steer client; the chat only hands it the text.
+ */
+export interface AgentRedirect {
+  /** The run can take a steer now (`isCloudAgentRunSteerable`); false starts a normal turn. */
+  active: boolean;
+  /**
+   * Sends the text to the run through the steer client. The host should put the
+   * run it gets back into its state (with its `pendingSteers`) before this
+   * resolves, so the message is in `pendingSteers` when the local row goes.
+   */
+  onSteer: (message: string) => Promise<void>;
+  /** Steers the run holds that the agent has not read yet, from `run.pendingSteers`. */
+  pendingSteers?: readonly { id: string; text: string }[];
+}
+
 export interface FollowUp<Args extends unknown[] = unknown[]> {
   id: string;
   content: string;

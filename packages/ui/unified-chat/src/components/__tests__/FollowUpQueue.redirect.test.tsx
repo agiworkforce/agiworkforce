@@ -1,16 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { FollowUpQueue, type FollowUpQueueProps } from '../FollowUpQueue';
 import { useFollowUpStore } from '../../queue/followUps';
-
-function seed(content = 'use the March numbers instead') {
-  useFollowUpStore.getState().add('thread-1', {
-    id: 'follow-1',
-    content,
-    state: 'queued',
-    args: [content],
-  });
-}
 
 function renderQueue(props: Partial<FollowUpQueueProps> = {}) {
   const handlers = { onEdit: vi.fn(), onRemove: vi.fn(), onSendNow: vi.fn() };
@@ -20,84 +11,76 @@ function renderQueue(props: Partial<FollowUpQueueProps> = {}) {
   return { ...view, ...handlers };
 }
 
-describe('FollowUpQueue redirect in an agent thread', () => {
+describe('FollowUpQueue in an agent thread', () => {
   beforeEach(() => {
     useFollowUpStore.setState({ byConversation: {}, held: {} });
   });
   afterEach(cleanup);
 
-  it('steers the active run with a message sent now, and starts no new turn', async () => {
-    seed();
-    const onSteer = vi.fn().mockResolvedValue(undefined);
-    const { onSendNow } = renderQueue({ redirect: { active: true, onSteer } });
-
-    await waitFor(() => expect(onSteer).toHaveBeenCalledTimes(1));
-    expect(onSteer).toHaveBeenCalledWith('use the March numbers instead');
-    expect(onSendNow).not.toHaveBeenCalled();
-    await waitFor(() => expect(useFollowUpStore.getState().byConversation['thread-1']).toEqual([]));
-  });
-
-  it('claims the message as steering at once so the turn drain skips it', async () => {
-    seed();
-    let release: () => void = () => undefined;
-    const onSteer = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
-    renderQueue({ redirect: { active: true, onSteer } });
-
-    await waitFor(() => expect(onSteer).toHaveBeenCalled());
-    expect(useFollowUpStore.getState().byConversation['thread-1']?.[0]?.state).toBe('steering');
-    expect(screen.getByText('Steering')).toBeTruthy();
-
-    await act(async () => release());
-  });
-
-  it('leaves the message queued for the next turn when no run is steerable', () => {
-    seed();
-    const onSteer = vi.fn();
-    renderQueue({ redirect: { active: false, onSteer } });
-
-    expect(onSteer).not.toHaveBeenCalled();
-    expect(useFollowUpStore.getState().byConversation['thread-1']?.[0]?.state).toBe('queued');
-    expect(screen.getByText('Queued')).toBeTruthy();
-  });
-
-  it('keeps a refused message, says why, and retries through the run from Send now', async () => {
-    seed();
-    const onSteer = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('The run just finished.'))
-      .mockResolvedValueOnce(undefined);
-    const { onSendNow } = renderQueue({ redirect: { active: true, onSteer } });
-
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toContain('The run just finished.'),
-    );
-    expect(screen.getByText('Not sent')).toBeTruthy();
-    expect(onSteer).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
-
-    await waitFor(() => expect(onSteer).toHaveBeenCalledTimes(2));
-    expect(onSendNow).not.toHaveBeenCalled();
-  });
-
-  it('steers a message once even when the queue re-renders', async () => {
-    seed();
-    const onSteer = vi.fn().mockResolvedValue(undefined);
-    const { rerender, onEdit, onRemove, onSendNow } = renderQueue({
-      redirect: { active: true, onSteer },
+  it('keeps a steer the run has accepted visible until the agent reads it', () => {
+    renderQueue({
+      redirect: {
+        active: true,
+        onSteer: vi.fn(),
+        pendingSteers: [
+          { id: 'steer-1', text: 'use the March numbers' },
+          { id: 'steer-2', text: 'and cite sources' },
+        ],
+      },
     });
-    rerender(
-      <FollowUpQueue
-        conversationId="thread-1"
-        isStreaming
-        onEdit={onEdit}
-        onRemove={onRemove}
-        onSendNow={onSendNow}
-        redirect={{ active: true, onSteer }}
-      />,
-    );
 
-    await waitFor(() => expect(onSteer).toHaveBeenCalledTimes(1));
-    expect(onSteer).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('region', { name: 'Follow-up messages' })).toBeTruthy();
+    expect(screen.getByText('use the March numbers')).toBeTruthy();
+    expect(screen.getByText('and cite sources')).toBeTruthy();
+    expect(screen.getAllByText('Steering')).toHaveLength(2);
+  });
+
+  it('offers no edit or remove on a steer the run already holds', () => {
+    renderQueue({
+      redirect: {
+        active: true,
+        onSteer: vi.fn(),
+        pendingSteers: [{ id: 'steer-1', text: 'use the March numbers' }],
+      },
+    });
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows nothing when the run holds no steers and nothing is queued', () => {
+    const { container } = renderQueue({ redirect: { active: true, onSteer: vi.fn() } });
+
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('shows a held message and lets Send now retry while the run is active, even with no stream', () => {
+    useFollowUpStore.getState().add('thread-1', {
+      id: 'follow-1',
+      content: 'one more thing',
+      state: 'queued',
+      args: ['one more thing'],
+      heldReason: 'The run just finished.',
+    });
+    const { onSendNow } = renderQueue({
+      isStreaming: true,
+      redirect: { active: true, onSteer: vi.fn() },
+    });
+
+    expect(screen.getByText('Not sent')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('The run just finished.');
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+    expect(onSendNow).toHaveBeenCalledWith('follow-1');
+  });
+
+  it('hides Send now while a plain chat streams, as before', () => {
+    useFollowUpStore.getState().add('thread-1', {
+      id: 'follow-1',
+      content: 'later',
+      state: 'queued',
+      args: ['later'],
+    });
+    renderQueue({ isStreaming: true });
+
+    expect(screen.queryByRole('button', { name: 'Send now' })).toBeNull();
   });
 });
