@@ -682,6 +682,12 @@ export interface ModelMetadata {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  /**
+   * Price per million tokens of a cache write with a 12-hour lifetime (OpenAI
+   * Responses `ttl: "12h"`), a multiple of the input rate above the 30-minute
+   * `cached_write`. Absent on a model with no 12-hour retention.
+   */
+  cached_write_12h?: number;
   imagePerImageCost?: number;
   /** Published price for one minute of a live session, for models the provider bills by session duration rather than by token. */
   sessionPerMinuteCost?: number;
