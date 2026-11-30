@@ -347,28 +347,23 @@ describe('sample provider', () => {
     expect(saved?.recognized && saved.kind === 'stock-quote.v1' && saved.body.sample).toBe(true);
   });
 
-  it('is never chosen on a hosted deployment, only on a local or test run', () => {
+  it('is chosen only in an explicitly named development environment', () => {
     const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv;
-    for (const vercelEnv of ['production', 'preview']) {
-      expect(
-        resolveStockQuoteProvider(
-          env({ AGI_STOCK_SAMPLE: '1', VERCEL: '1', VERCEL_ENV: vercelEnv }),
-        ),
-      ).toBeNull();
+    const sample = { AGI_STOCK_SAMPLE: '1' };
+    expect(resolveStockQuoteProvider(env(sample))).toBeNull();
+    expect(resolveStockQuoteProvider(env({ ...sample, NODE_ENV: 'production' }))).toBeNull();
+    expect(resolveStockQuoteProvider(env({ ...sample, NODE_ENV: 'development' }))).toBeNull();
+    expect(resolveStockQuoteProvider(env({ ...sample, VERCEL: '1' }))).toBeNull();
+    for (const named of ['production', 'preview', 'staging']) {
+      expect(resolveStockQuoteProvider(env({ ...sample, AGI_DEPLOY_ENV: named }))).toBeNull();
+      expect(resolveStockQuoteProvider(env({ ...sample, VERCEL_ENV: named }))).toBeNull();
     }
-    expect(resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1', VERCEL: '1' }))).toBeNull();
-    expect(resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1' }))?.sample).toBe(true);
     expect(
-      resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1', NODE_ENV: 'production' }))?.sample,
+      resolveStockQuoteProvider(env({ ...sample, AGI_DEPLOY_ENV: 'development' }))?.sample,
     ).toBe(true);
     expect(
-      resolveStockQuoteProvider(
-        env({ AGI_STOCK_SAMPLE: '1', VERCEL: '1', VERCEL_ENV: 'development' }),
-      )?.sample,
+      resolveStockQuoteProvider(env({ ...sample, VERCEL: '1', VERCEL_ENV: 'development' }))?.sample,
     ).toBe(true);
-    expect(
-      resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1', AGI_DEPLOY_ENV: 'staging' })),
-    ).toBeNull();
     expect(
       resolveStockQuoteProvider(env({ FMP_API_KEY: 'k', AGI_FMP_DISPLAY_LICENSE: '1' }))?.sample,
     ).toBe(false);
