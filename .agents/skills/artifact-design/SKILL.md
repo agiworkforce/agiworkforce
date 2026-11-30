@@ -41,4 +41,5 @@ Use this skill before writing an app, tool, game, page or visual the user will o
 
 ## The reply around the block
 
-- One short sentence before the block saying what you built. After it, at most three short lines on how to use it, such as its keyboard shortcuts. Do not narrate the code.
+- Before the block, one short sentence on what you are about to build ("I'll build a mortgage calculator with an extra-payment slider."). Do not describe what it does or say it works before the block: the person reads that while the file is still being written.
+- After the block, one short sentence on what it does, then at most three short lines on how to use it, such as its keyboard shortcuts. Do not narrate the code.
