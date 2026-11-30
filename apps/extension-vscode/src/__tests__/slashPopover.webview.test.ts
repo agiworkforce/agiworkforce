@@ -127,7 +127,7 @@ describe('the slash popover opened from the composer button', () => {
       row.querySelector('.slash-menu-action-value')?.textContent,
     ]);
     expect(values).toContainEqual(['Switch model…', 'Sonnet']);
-    expect(values).toContainEqual(['Effort', 'High']);
+    expect(values).toContainEqual(['Effort', 'high']);
     expect(values).toContainEqual(['Mode', 'Plan']);
   });
 

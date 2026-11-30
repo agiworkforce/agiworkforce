@@ -119,6 +119,7 @@ import {
   describeHandoffReview,
 } from '../integrations/developerSessionHandoff';
 import {
+  EFFORT_LABEL,
   DEVELOPER_SESSION_PROTOCOL_VERSION,
   EFFORT_DESCRIPTION,
   PRODUCT_BRAND,
@@ -131,7 +132,6 @@ import {
   DEVELOPER_AUTO_MODE_DESCRIPTION,
   DEVELOPER_ASK_MODE_DESCRIPTION,
   DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
   type DeveloperReasoningEffort,
 } from '@agiworkforce/local-runtime-contract';
 import {
@@ -1797,9 +1797,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           action: 'switch-model',
         },
         {
-          label: `$(brain) Effort: ${DEVELOPER_REASONING_EFFORT_LABELS[currentEffort]}`,
+          label: `$(brain) Effort: ${EFFORT_LABEL[currentEffort]}`,
           description: `Set reasoning effort (${DEVELOPER_REASONING_EFFORTS.map(
-            (effort) => DEVELOPER_REASONING_EFFORT_LABELS[effort],
+            (effort) => EFFORT_LABEL[effort],
           ).join(' / ')})`,
           action: 'effort',
         },
@@ -1928,21 +1928,21 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const currentEffort = Config.agentEffort();
       type EffortItem = vscode.QuickPickItem & { effort: DeveloperReasoningEffort };
       const effortItems: EffortItem[] = DEVELOPER_REASONING_EFFORTS.map((effort) => ({
-        label: DEVELOPER_REASONING_EFFORT_LABELS[effort],
+        label: EFFORT_LABEL[effort],
         description: EFFORT_DESCRIPTION[effort],
         effort,
         picked: currentEffort === effort,
       }));
       const effortPick = await vscode.window.showQuickPick(effortItems, {
         title: `${PRODUCT_NAMES.code}, Effort`,
-        placeHolder: `Current: ${DEVELOPER_REASONING_EFFORT_LABELS[currentEffort]}`,
+        placeHolder: `Current: ${EFFORT_LABEL[currentEffort]}`,
         matchOnDescription: true,
       });
       if (effortPick !== undefined) {
         const selectedEffort = effortPick.effort;
         if (await setAgentEffortWithConsent(context, selectedEffort)) {
           vscode.window.showInformationMessage(
-            `${PRODUCT_NAMES.code} effort set to: ${DEVELOPER_REASONING_EFFORT_LABELS[selectedEffort]}`,
+            `${PRODUCT_NAMES.code} effort set to: ${EFFORT_LABEL[selectedEffort]}`,
           );
         }
       }

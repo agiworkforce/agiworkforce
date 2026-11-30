@@ -255,7 +255,7 @@ describe('the reply names the reasoning effort that ran', () => {
     render(<MessageBubble message={bubble({ appliedEffort: 'high', requestedEffort: 'xhigh' })} />);
 
     expect(screen.getByTestId('applied-effort-receipt').textContent).toBe(
-      'Ran at Deep, not Extended.',
+      'Ran at high, not xhigh.',
     );
   });
 

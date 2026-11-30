@@ -130,7 +130,7 @@ describe('the Settings effort picker matches what the server will honour', () =>
     const select = screen.getByRole('combobox', { name: 'Reasoning effort' });
     const labels = Array.from(select.querySelectorAll('option')).map((o) => o.textContent);
 
-    expect(labels.some((l) => l?.includes('Max'))).toBe(true);
+    expect(labels.some((l) => l?.includes('max'))).toBe(true);
     expect(labels.some((l) => l?.includes('not on your plan'))).toBe(true);
   });
 

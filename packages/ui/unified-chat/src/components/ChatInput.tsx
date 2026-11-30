@@ -1092,8 +1092,8 @@ export function ChatInput({
       : noModelSelected
         ? t('composer.selectModelToStart', 'Select a model to start')
         : hasMessages
-          ? t('composer.reply', 'Reply…')
-          : t('placeholderEmpty', 'How can I help you today?');
+          ? t('placeholder', 'Ask AGI')
+          : t('placeholderEmpty', 'Ask AGI');
 
   return (
     <div className={cn('relative mx-auto w-full max-w-3xl px-gutter-compact pb-2', className)}>

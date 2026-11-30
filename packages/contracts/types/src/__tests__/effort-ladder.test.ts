@@ -35,10 +35,14 @@ describe('the shared effort ladder', () => {
     }
   });
 
-  it('never offers a catalog value that has no effort name', () => {
+  it("labels every level with the effort value the model's provider API accepts", () => {
     for (const model of models) {
+      const accepted = model.reasoning?.supportedEfforts ?? [];
       for (const effort of getEffortLadder(model.id, null).levels) {
-        expect(EFFORT_LABEL[effort], `${model.id} ${effort}`).toBeTruthy();
+        expect(accepted, `${model.id} ${effort}`).toContain(EFFORT_LABEL[effort]);
+        expect(describeEffortStop(getEffortLadder(model.id, null), effort)).toMatch(
+          new RegExp(`^${effort}, \\d+ of \\d+$`),
+        );
       }
     }
   });
@@ -71,7 +75,7 @@ describe('the shared effort ladder', () => {
   it('names the stop and its place, counting locked stops', () => {
     const ladder = { levels: ['low', 'medium'] as const, gated: ['high'] as const };
     const full = { ...ladder, defaultEffort: 'low' as const };
-    expect(describeEffortStop(full, 'medium')).toBe(`${EFFORT_LABEL.medium}, 2 of 3`);
+    expect(describeEffortStop(full, 'medium')).toBe('medium, 2 of 3');
     expect(describeEffortStop(full, undefined)).toBe('');
   });
 });
