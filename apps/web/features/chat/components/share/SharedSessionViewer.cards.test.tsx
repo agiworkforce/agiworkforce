@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { weatherAnswerUiBody } from '@agiworkforce/types';
 
+import { SHARED_PLACES_NOTICE } from '../../lib/shared-conversation-snapshot';
 import { SharedSessionViewer, type SharedSession } from './SharedSessionViewer';
 
 const ANSWER_UI_CARD = {
@@ -121,6 +122,33 @@ describe('SharedSessionViewer cards', () => {
         session={sessionWith({
           card_summaries: [
             {
+              cardId: 'stock-1',
+              kind: 'stock-quote.v1',
+              headline: 'Acme Corp quote',
+              text: 'ACME 142.10, up 1.2% today',
+            },
+          ],
+        })}
+        signedIn
+        token="tok123"
+      />,
+    );
+
+    const summary = screen.getByTestId('shared-card-summary');
+    expect(summary).toHaveAttribute('data-card-kind', 'stock-quote.v1');
+    expect(within(summary).getByText('Acme Corp quote')).toBeVisible();
+    expect(within(summary).getByText('ACME 142.10, up 1.2% today')).toBeVisible();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  // 8b49d87f25: a place card keeps its headline, and its text is replaced by one notice, because
+  // Google's names and addresses may not appear on a public page.
+  it('keeps the headline of a places card and says its details are not shown', () => {
+    render(
+      <SharedSessionViewer
+        session={sessionWith({
+          card_summaries: [
+            {
               cardId: 'places-1',
               kind: 'places.v1',
               headline: 'Coffee near you',
@@ -134,10 +162,9 @@ describe('SharedSessionViewer cards', () => {
     );
 
     const summary = screen.getByTestId('shared-card-summary');
-    expect(summary).toHaveAttribute('data-card-kind', 'places.v1');
     expect(within(summary).getByText('Coffee near you')).toBeVisible();
-    expect(within(summary).getByText('Blue Door Cafe, 4.6 stars')).toBeVisible();
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(within(summary).getByText(SHARED_PLACES_NOTICE)).toBeVisible();
+    expect(screen.queryByText('Blue Door Cafe, 4.6 stars')).toBeNull();
   });
 
   it('never draws a card kind outside the share list, even when a stored snapshot carries one', () => {
