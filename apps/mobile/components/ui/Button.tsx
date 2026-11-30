@@ -53,6 +53,7 @@ export function Button({
   const colors = useThemeColors();
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const [pressed, setPressed] = useState(false);
+  const isDisabled = Boolean(disabled || loading);
 
   const handlePress = (e: Parameters<NonNullable<PressableProps['onPress']>>[0]) => {
     if (hapticsEnabled) {
@@ -118,17 +119,17 @@ export function Button({
         baseStyle,
         sizeStyles[size],
         variantStyle(pressed),
-        disabled || loading ? { opacity: 0.5 } : null,
+        isDisabled ? { opacity: 0.5 } : null,
         typeof style === 'function' ? style({ pressed } as PressableStateCallbackType) : style,
       ])}
       hitSlop={touchTargetSlop(size)}
-      disabled={disabled || loading}
+      disabled={isDisabled}
       onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityState={{ disabled: disabled || loading }}
+      accessibilityState={{ disabled: isDisabled }}
       {...rest}
     >
       <Text style={{ color: textColor, fontSize: typeScale.subhead, fontWeight: '500' }}>

@@ -57,6 +57,9 @@ describe('QuizCard', () => {
     expect(screen.getByRole('button', { name: 'See score' })).toBeDisabled();
     await user.press(screen.getByRole('radio', { name: 'Jupiter' }));
     expect(screen.getByText('Correct.')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'See score' }).props.accessibilityState.disabled,
+    ).toBe(false);
     await user.press(screen.getByRole('button', { name: 'See score' }));
     expect(screen.getByRole('header', { name: '1 / 2' })).toBeOnTheScreen();
 
