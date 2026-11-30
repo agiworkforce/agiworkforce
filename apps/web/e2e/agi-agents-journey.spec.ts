@@ -167,7 +167,9 @@ test.describe('AGI Agents journey (web, no provider)', () => {
       await composer.click();
       await page.keyboard.type(STEER);
       await page.keyboard.press('Enter');
-      await expect(page.getByTestId('queued-followup')).toContainText('Sent to the running reply');
+      await expect(page.getByTestId('queued-followup')).toContainText(
+        `Sent to Assistant: ${STEER}`,
+      );
       await expect
         .poll(async () => (await apiCall(page, `/api/llm/v1/chat/completions/runs/${runId}`)).body)
         .toContain(STEER);
@@ -180,6 +182,12 @@ test.describe('AGI Agents journey (web, no provider)', () => {
       );
       await expect(panel.getByText('Working').first()).toBeVisible();
       await shoot(page, 'assistant-panel-activity');
+      await panel.getByRole('tab', { name: 'Upcoming' }).click();
+      await expect(panel.getByText('Nothing scheduled.')).toBeVisible();
+      await expect(panel.getByRole('alert')).toHaveCount(0);
+      await panel.getByRole('tab', { name: 'Outputs' }).click();
+      await expect(panel.getByText('No files yet.')).toBeVisible();
+      await expect(panel.getByRole('alert')).toHaveCount(0);
     } finally {
       sql(
         `update public.cloud_agent_runs

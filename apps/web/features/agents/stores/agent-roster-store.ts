@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import type { AgentPresence, ManagedCloudAgent } from '@agiworkforce/cloud-contracts';
+
+import { useChatStore } from '@shared/stores/web-chat-store';
 
 import { agentsApi, type AgentsApi } from '../services/agents-client';
 
@@ -22,6 +24,10 @@ interface AgentRosterState {
   /** Puts one agent's new state in the roster at once, as after a create or a rename. */
   upsert: (agent: ManagedCloudAgent) => void;
   remove: (agentId: string) => void;
+  /** Forgets threads that left the chat list, so a link opens a new thread instead of a deleted one. */
+  forgetThreads: (conversationIds: ReadonlySet<string>) => void;
+  /** Shows a turn of the agent's thread as work at once, before the next roster read. */
+  markWorking: (agentId: string) => void;
 }
 
 /**
@@ -65,6 +71,29 @@ export const useAgentRosterStore = create<AgentRosterState>((set, get) => ({
     set((state) => ({
       agents: state.agents ? state.agents.filter((entry) => entry.id !== agentId) : state.agents,
     })),
+  forgetThreads: (conversationIds) =>
+    set((state) => {
+      if (!state.agents?.some((agent) => conversationIds.has(agent.threadConversationId ?? ''))) {
+        return {};
+      }
+      return {
+        agents: state.agents.map((agent) =>
+          conversationIds.has(agent.threadConversationId ?? '')
+            ? { ...agent, threadConversationId: null }
+            : agent,
+        ),
+      };
+    }),
+  markWorking: (agentId) =>
+    set((state) => ({
+      agents: state.agents
+        ? state.agents.map((agent) =>
+            agent.id === agentId && (agent.presence ?? 'idle') === 'idle'
+              ? { ...agent, presence: 'working' }
+              : agent,
+          )
+        : state.agents,
+    })),
 }));
 
 function refreshQuietly(api?: AgentsApi): void {
@@ -107,6 +136,18 @@ export function useAgentRoster(enabled = true): ManagedCloudAgent[] | null {
   }, [enabled]);
 
   useEffect(() => {
+    if (!enabled) return;
+    return useChatStore.subscribe((state, previous) => {
+      if (state.conversations === previous.conversations) return;
+      const kept = new Set(state.conversations.map((conversation) => conversation.id));
+      const gone = new Set(
+        previous.conversations.map((conversation) => conversation.id).filter((id) => !kept.has(id)),
+      );
+      if (gone.size > 0) useAgentRosterStore.getState().forgetThreads(gone);
+    });
+  }, [enabled]);
+
+  useEffect(() => {
     if (!enabled || !busy) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') refreshQuietly();
@@ -125,4 +166,25 @@ export function useAgentForThread(conversationId: string | null | undefined) {
         null)
       : null,
   );
+}
+
+/**
+ * Keeps an agent's status honest while its thread has a turn in flight in this
+ * tab: Working as soon as the turn starts, and a fresh read once it ends, so
+ * the header pill and the sidebar dot follow the turn without a reload.
+ */
+export function useAgentTurnPresence(agentId: string | null, turnActive: boolean): void {
+  const wasActive = useRef(false);
+  useEffect(() => {
+    if (!agentId) {
+      wasActive.current = false;
+      return;
+    }
+    if (turnActive) {
+      useAgentRosterStore.getState().markWorking(agentId);
+    } else if (wasActive.current) {
+      refreshQuietly();
+    }
+    wasActive.current = turnActive;
+  }, [agentId, turnActive]);
 }

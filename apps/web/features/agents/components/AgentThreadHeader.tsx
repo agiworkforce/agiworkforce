@@ -68,7 +68,7 @@ export function AgentThreadPanelToggle({
           href={agentEditHref(agent.id)}
           aria-label={`${agent.name} settings`}
           title="Settings"
-          className={HEADER_ICON_BUTTON}
+          className={cn(HEADER_ICON_BUTTON, 'max-sm:hidden')}
         >
           <Settings2 className="h-4 w-4" aria-hidden="true" />
         </Link>

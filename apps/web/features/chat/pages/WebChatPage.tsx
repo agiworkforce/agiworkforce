@@ -308,7 +308,10 @@ import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { APP_NAV_DESTINATIONS, buildAppNavItems } from '@shared/components/layout/app-nav-items';
 import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
-import { useAgentForThread } from '@/features/agents/stores/agent-roster-store';
+import {
+  useAgentForThread,
+  useAgentTurnPresence,
+} from '@/features/agents/stores/agent-roster-store';
 import {
   AgentThreadHeader,
   AgentThreadPanelToggle,
@@ -1843,6 +1846,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     steerActiveTurn,
   } = useChatStreamRuntime();
   const isStreaming = useChatStore(selectIsConversationStreaming(displayedConversationId));
+  useAgentTurnPresence(threadAgent?.id ?? null, isStreaming);
   const isLoading = useChatStore(selectIsConversationLoading(displayedConversationId));
 
   // Shared with WebAppShell's account menu (useUpgradePlanFlow) so the

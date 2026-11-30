@@ -5086,7 +5086,7 @@ const ChatComposerNewComponent = ({
               <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">
                 {queued.steerId
-                  ? `${STEERED_ROW_LEAD}: `
+                  ? `${agentRedirect ? `Sent to ${agentRedirect.agentName}` : STEERED_ROW_LEAD}: `
                   : queuedFollowUps.length > 1
                     ? `${QUEUED_ROW_LEAD} ${index + 1} of ${queuedFollowUps.length}: `
                     : `${QUEUED_ROW_LEAD}: `}
