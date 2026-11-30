@@ -140,6 +140,7 @@ LogBox.ignoreLogs([
 ]);
 
 let backgroundFetchLifecycle: Promise<void> = Promise.resolve();
+const STARTUP_RECOVERY_DELAY_MS = 10_000;
 
 function queueBackgroundFetchLifecycle(operation: () => Promise<void>): Promise<void> {
   const transition = backgroundFetchLifecycle.catch(() => undefined).then(operation);
@@ -508,7 +509,10 @@ export default function RootLayout() {
   const [storageStatus, setStorageStatus] = useState<'pending' | 'ready' | 'unavailable'>(
     'pending',
   );
-  const isMmkvReady = storageStatus === 'ready';
+  const [startupTimedOut, setStartupTimedOut] = useState(false);
+  const [startupRestarting, setStartupRestarting] = useState(false);
+  const startupRestartRequested = useRef(false);
+  const isMmkvReady = storageStatus === 'ready' && !startupRestarting;
 
   useLaunchSplashRelease(storageStatus !== 'pending');
   const isLoading = useAuthStore((s) => s.isLoading);
@@ -556,6 +560,30 @@ export default function RootLayout() {
   }, [themeMode]);
   useLocalModelMemoryRelease();
   const { isUnlocked, isCovered, isReady: isBiometricReady, authenticate } = useBiometricGate();
+  const startupWaiting =
+    storageStatus !== 'unavailable' &&
+    (storageStatus === 'pending' ||
+      !isBiometricReady ||
+      (isUnlocked && (!isInitialized || isLoading)));
+  const showStartupRecovery = startupTimedOut && (startupWaiting || startupRestarting);
+
+  useEffect(() => {
+    if (!startupWaiting) return;
+    const timer = setTimeout(() => setStartupTimedOut(true), STARTUP_RECOVERY_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [startupWaiting]);
+
+  const restartStartup = useCallback((reason: string, onFailure?: () => void) => {
+    if (startupRestartRequested.current) return;
+    startupRestartRequested.current = true;
+    setStartupRestarting(true);
+    void reloadAppAsync(reason).catch((err: unknown) => {
+      console.warn('[RootLayout] App restart failed:', err);
+      startupRestartRequested.current = false;
+      setStartupRestarting(false);
+      onFailure?.();
+    });
+  }, []);
 
   const resetAppLock = useCallback(() => {
     Alert.alert(
@@ -581,13 +609,13 @@ export default function RootLayout() {
   }, []);
 
   const openSecureStorage = useCallback(() => {
+    setStartupTimedOut(false);
     setStorageStatus('pending');
     initMmkvEncryption()
       .then(async () => {
         const language = await restoreStoredLanguage();
-        if (language.directionChanged) {
-          void reloadAppAsync('Apply app language direction').catch((err) => {
-            console.warn('[RootLayout] app language direction reload failed:', err);
+        if (language.directionChanged && !startupRestartRequested.current) {
+          restartStartup('Apply app language direction', () => {
             setStorageStatus('ready');
           });
           return;
@@ -600,7 +628,7 @@ export default function RootLayout() {
         console.warn('[RootLayout] MMKV encryption init failed:', err);
         setStorageStatus('unavailable');
       });
-  }, []);
+  }, [restartStartup]);
 
   useEffect(() => {
     openSecureStorage();
@@ -948,12 +976,18 @@ export default function RootLayout() {
     return () => subscription.remove();
   }, [router]);
 
-  if (storageStatus === 'unavailable') {
+  if (showStartupRecovery || storageStatus === 'unavailable') {
     return (
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
           <StatusBar style={statusBarStyle} />
-          <SecureStorageUnavailable onRetry={openSecureStorage} />
+          <SecureStorageUnavailable
+            startupTimedOut={showStartupRecovery}
+            restarting={startupRestarting}
+            onRetry={
+              showStartupRecovery ? () => restartStartup('Retry app startup') : openSecureStorage
+            }
+          />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );
