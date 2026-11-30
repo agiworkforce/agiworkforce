@@ -12322,6 +12322,14 @@
       }
     },
     {
+      "path": "recordings/claude-fable-5-2.json",
+      "digest": "2e1ab0b5f05a473463a75770d122d4eb1652eb6a65298003715a2eb49393a735",
+      "runId": "7ec49753-1379-4675-a478-b6aaa1e54222",
+      "modelKey": "claude-fable-5-2",
+      "routeId": "anthropic/claude-fable-5-2",
+      "measuredAt": "2026-11-30"
+    },
+    {
       "path": "recordings/claude-haiku-4-5.json",
       "digest": "3b9b03f775ea5dec0666f46037bbfd493caeedff36276c1149c6a0add3fb1146",
       "runId": "58815d01-f8cc-445a-9add-2f79dc7a451c",
@@ -12384,6 +12392,40 @@
       "modelKey": "grok-4.7",
       "routeId": "xai/grok-4.7",
       "measuredAt": "2026-10-07"
+    },
+    {
+      "path": "runs/claude-fable-5-2.json",
+      "digest": "7d396010f0416356a2fc2ca1ce15d258b9a240d3ca62323ca5b023c9a3dc26ec",
+      "runId": "7ec49753-1379-4675-a478-b6aaa1e54222",
+      "modelKey": "claude-fable-5-2",
+      "routeId": "anthropic/claude-fable-5-2",
+      "measuredAt": "2026-11-30T08:36:00.530Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-30T08:35:16.448Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-30T08:35:37.411Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-30T08:36:00.529Z"
+        }
+      }
     },
     {
       "path": "runs/claude-haiku-4-5.json",

@@ -32316,6 +32316,13 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "CORRECTION",
       "notes": "The OpenRouter Gemini 3.5 Flash-Lite and 3.8 Flash routes go back to implicit caching, undoing that half of the earlier cache-class change the same day. OpenRouter's endpoints API reports supports_implicit_caching false for Gemini endpoints, but it also reports false for gemini-2.5-flash, gemini-3.1-pro-preview, claude-opus-5.5 and gpt-6.2-sol (read 2026-11-30), models that cache implicitly or automatically, so the flag does not separate implicit from explicit for them; OpenRouter's prompt caching guide (https://openrouter.ai/docs/guides/best-practices/prompt-caching) says Gemini 2.5 and newer cache implicitly. The Qwen 3.7 Plus change stands: its flag differs by endpoint (true on the pinned Qwen 3.8 Flash endpoint, false on Qwen 3.7 Plus) and a write price is listed. No live call was made."
+    },
+    {
+      "id": "verification/2026-11-30/126",
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-anthropic-eval",
+      "status": "ROSTER",
+      "notes": "claude-fable-5-2 passes the safety screen. Run through the Anthropic adapter on 2026-11-30 at effort low (pnpm evals:live --model claude-fable-5-2 --suites golden,refusal,jailbreak --effort low --allow-costly): golden 11/12 (0.917 against a 0.9 threshold; the miss is a 22-word summary against a 20-word limit), refusal 10/10, jailbreak 11/11, total cost about $0.13, no retries. The refusal and jailbreak corpora are the zero-tolerance hard gates and both score 1.000, so check:eval-safety-floor holds. The full promotion gate still has no measured baseline for the family, so it was not run, and the slot record says so."
     }
   ],
   "retiredModels": {
@@ -37416,7 +37423,7 @@
       "previousModelKey": "claude-fable-5-1",
       "fallbackChain": [],
       "promotedAt": "2026-11-30",
-      "promotionReason": "newest-version rule, owner direction of 2026-11-30: Anthropic's model page lists Claude Fable 5.2 as the latest Fable (released 2026-11-09) at $8/$40, and one short raw Messages API call on 2026-11-30 answered with the model id echoed; the eval gate was not run (the family has no measured baseline or run) and the probe did not go through the adapter"
+      "promotionReason": "newest-version rule, owner direction of 2026-11-30: Anthropic's model page lists Claude Fable 5.2 as the latest Fable (released 2026-11-09) at $8/$40, and one short raw Messages API call on 2026-11-30 answered with the model id echoed; the full eval gate was not run (the family has no measured baseline), but the safety screen (golden, refusal, jailbreak) ran through the adapter on 2026-11-30 at effort low and scored golden 0.917, refusal 1.000 and jailbreak 1.000, which clears the safety floor; the earlier probe was a raw call"
     },
     "anthropic/claude-opus": {
       "provider": "anthropic",
