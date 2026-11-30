@@ -484,6 +484,7 @@ export interface ModelPricingWindow {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  cached_write_12h?: number;
 }
 
 export interface EffectiveModelPricing {
@@ -492,6 +493,7 @@ export interface EffectiveModelPricing {
   cached_input?: number | undefined;
   cached_write?: number | undefined;
   cached_write_1h?: number | undefined;
+  cached_write_12h?: number | undefined;
 }
 
 export type PricingTierThresholdBoundary = 'inclusive' | 'exclusive';
@@ -504,6 +506,7 @@ export interface InputTokenPricingTier {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  cached_write_12h?: number;
 }
 
 /** Pricing-carrying subset of {@link ModelMetadata} that the resolver needs. */
@@ -514,6 +517,7 @@ export type PricedModel = Pick<
   | 'cached_input'
   | 'cached_write'
   | 'cached_write_1h'
+  | 'cached_write_12h'
   | 'pricingSchedule'
   | 'promo_expires_at'
   | 'post_promo_prices'
@@ -534,6 +538,7 @@ function resolveScheduledModelPricing(model: PricedModel, asOf: Date): Effective
     cached_input: model.cached_input,
     cached_write: model.cached_write,
     cached_write_1h: model.cached_write_1h,
+    cached_write_12h: model.cached_write_12h,
   };
 
   const schedule = model.pricingSchedule;
@@ -555,6 +560,7 @@ function resolveScheduledModelPricing(model: PricedModel, asOf: Date): Effective
     cached_input: window.cached_input ?? base.cached_input,
     cached_write: window.cached_write ?? base.cached_write,
     cached_write_1h: window.cached_write_1h ?? base.cached_write_1h,
+    cached_write_12h: window.cached_write_12h ?? base.cached_write_12h,
   };
 }
 
@@ -580,6 +586,7 @@ export function resolveEffectiveModelPricing(
     cached_input: postPromo.cached_input ?? dated.cached_input,
     cached_write: postPromo.cached_write ?? dated.cached_write,
     cached_write_1h: postPromo.cached_write_1h ?? dated.cached_write_1h,
+    cached_write_12h: postPromo.cached_write_12h ?? dated.cached_write_12h,
   };
 }
 
@@ -647,6 +654,7 @@ export function applyInputTokenPricingTiers(
     cached_input: tier.cached_input ?? base.cached_input,
     cached_write: tier.cached_write ?? base.cached_write,
     cached_write_1h: tier.cached_write_1h ?? base.cached_write_1h,
+    cached_write_12h: tier.cached_write_12h ?? base.cached_write_12h,
   };
 }
 
@@ -732,6 +740,7 @@ export interface ModelMetadata {
     cached_input?: number;
     cached_write?: number;
     cached_write_1h?: number;
+    cached_write_12h?: number;
   };
   /** Tokenizer drift multiplier vs the catalog baseline (cost/latency estimation safety). */
   tokenizer_drift_factor?: number;

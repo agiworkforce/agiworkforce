@@ -161,10 +161,27 @@ describe('evaluateRouteAccess dimensions', () => {
   });
 
   it('refuses a storage allow-list on a route that publishes no storage location', () => {
-    expect(evaluateRouteAccess(policy({ storageLocations: ['us'] }), ask(US_ROUTE))).toMatchObject({
+    const unpublished = Object.keys(routes).find(
+      (routeId) => routeDimensionsOf(routeId)?.storageLocations === null,
+    )!;
+    expect(
+      evaluateRouteAccess(policy({ storageLocations: ['us'] }), ask(unpublished)),
+    ).toMatchObject({
       allowed: false,
       code: 'storage_location_not_allowed',
     });
+  });
+
+  it('admits a route that publishes its storage inside the allow-list and refuses it outside', () => {
+    const published = Object.keys(routes).find(
+      (routeId) => routeDimensionsOf(routeId)?.storageLocations?.join() === 'us',
+    )!;
+    expect(evaluateRouteAccess(policy({ storageLocations: ['us'] }), ask(published))).toMatchObject(
+      { allowed: true },
+    );
+    expect(evaluateRouteAccess(policy({ storageLocations: ['eu'] }), ask(published))).toMatchObject(
+      { allowed: false, code: 'storage_location_not_allowed' },
+    );
   });
 
   it('refuses an operator rule on a route whose operators are unknown', () => {

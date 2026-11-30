@@ -183,29 +183,6 @@
       },
       "speed": "slow"
     },
-    "gemini-3.8-flash": {
-      "contextWindow": 1048576,
-      "inputCost": 0.75,
-      "outputCost": 3.75,
-      "cached_input": 0.075,
-      "capabilities": {
-        "streaming": true,
-        "tools": true,
-        "vision": true,
-        "json": true,
-        "thinking": true,
-        "computerUse": true,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": true,
-        "caching": true
-      },
-      "speed": "fast",
-      "released": "September 2026"
-    },
     "glm-5.3": {
       "contextWindow": 1000000,
       "inputCost": 1.4,

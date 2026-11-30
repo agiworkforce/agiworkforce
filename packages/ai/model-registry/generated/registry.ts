@@ -34,6 +34,7 @@ interface RoutePricingRecord {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  cacheWrite12hPerMillion?: number;
   promoExpiresAt?: string;
   postPromoPrices?: RoutePostPromoPrices;
   inputTokenPricingTiers?: readonly RouteInputTokenPricingTier[];
@@ -45,6 +46,7 @@ export interface RoutePostPromoPrices {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  cached_write_12h?: number;
 }
 
 export interface RouteInputTokenPricingTier {
@@ -55,6 +57,7 @@ export interface RouteInputTokenPricingTier {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  cacheWrite12hPerMillion?: number;
 }
 
 export interface RouteDiscountRecord {
@@ -124,6 +127,7 @@ export interface RoutePriceSheet {
   cacheReadPerMillion: number | null;
   cacheWritePerMillion: number | null;
   cacheWrite1hPerMillion: number | null;
+  cacheWrite12hPerMillion: number | null;
   promoExpiresAt: string | null;
   postPromoPrices: RoutePostPromoPrices | null;
   inputTokenPricingTiers: readonly RouteInputTokenPricingTier[];
@@ -151,6 +155,7 @@ function toPriceSheet(routeId: string, route: RouteRecord): RoutePriceSheet {
     cacheReadPerMillion: pricing.cacheReadPerMillion ?? null,
     cacheWritePerMillion: pricing.cacheWritePerMillion ?? null,
     cacheWrite1hPerMillion: pricing.cacheWrite1hPerMillion ?? null,
+    cacheWrite12hPerMillion: pricing.cacheWrite12hPerMillion ?? null,
     promoExpiresAt: pricing.promoExpiresAt ?? null,
     postPromoPrices: pricing.postPromoPrices ?? null,
     inputTokenPricingTiers: pricing.inputTokenPricingTiers ?? [],

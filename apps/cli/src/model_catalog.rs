@@ -2152,6 +2152,7 @@ mod tests {
                 .single()
                 .expect("a valid instant")
         };
+        let mut served = 0;
         for (expiry, last_second_before, first_second_after) in [
             (
                 "2026-12-01T00:00:00Z",
@@ -2170,7 +2171,6 @@ mod tests {
                 .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
                 .collect();
             assert!(!ending.is_empty(), "no model's promotion ends at {expiry}");
-            let mut served = 0;
             let before_models = shared_bundled_models_at(last_second_before).expect("catalog");
             let after_models = shared_bundled_models_at(first_second_after).expect("catalog");
             for model in ending {
@@ -2198,11 +2198,14 @@ mod tests {
                     served += 1;
                 }
             }
-            assert!(
-                served > 0,
-                "the CLI serves no model whose promotion ends at {expiry}"
-            );
         }
+        // An expiry may belong only to a model the CLI does not serve once the model that
+        // carried it is replaced (the 2027-01-01 one now belongs to a speech model), so the
+        // check is that some served model still follows a published date.
+        assert!(
+            served > 0,
+            "the CLI serves no model with an introductory price"
+        );
     }
 
     #[test]

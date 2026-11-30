@@ -71,8 +71,7 @@ describe('a 12-hour cache write', () => {
     });
     const tier = catalog.inputTokenPricingTiers![0]!;
     const expected =
-      (100_000 * ((tier.cached_write! * write12hRate) / writeRate) +
-        (LONG_PROMPT_TOKENS - 100_000) * tier.inputCost) /
+      (100_000 * tier.cached_write_12h! + (LONG_PROMPT_TOKENS - 100_000) * tier.inputCost) /
       TOKENS_PER_MILLION;
     expect(cost).toBeCloseTo(expected, 12);
   });
