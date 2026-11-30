@@ -1059,6 +1059,7 @@ const ADDITIONAL_ROUTE_FIELDS = [
   'upstreamPin',
   'quantization',
   'dataRetention',
+  'training',
 ];
 const DEFAULT_ROUTE_FIELDS = [
   'harnessId',
@@ -1170,6 +1171,58 @@ function routeDataRetention(label, additional, transportClass) {
     `${label}.dataRetention narrows retention only for a route pinned to named endpoints`,
   );
   return additional.dataRetention;
+}
+
+// A gateway whose training posture depends on the endpoint it reaches
+// ("varies_by_route") may record the posture of a route pinned to one
+// operator's own endpoints, with fallbacks off, when sources show it: the
+// gateway's own terms for the transport and the operator's for the endpoint.
+// It may only state a posture that keeps inputs out of training.
+const ROUTE_TRAINING_FIELDS = ['trainsOnInputs', 'sources', 'verifiedOn'];
+const ROUTE_TRAINING_NARROWING = new Set(['never']);
+const ROUTE_TRAINING_MIN_SOURCES = 2;
+
+function normalizeRouteTraining(label, additional, governance) {
+  const training = additional.training;
+  if (training === undefined) return undefined;
+  assert.equal(typeof training, 'object', `${label}.training must be an object`);
+  const unsupported = Object.keys(training).filter((key) => !ROUTE_TRAINING_FIELDS.includes(key));
+  assert.deepEqual(
+    unsupported,
+    [],
+    `${label}.training has unsupported keys: ${unsupported.join(', ')}`,
+  );
+  assert.equal(
+    governance[additional.provider]?.trainsOnInputs,
+    'varies_by_route',
+    `${label}.training is recorded only on a gateway whose posture varies by route`,
+  );
+  assert.ok(
+    additional.upstreamPin?.endpoints?.length > 0 &&
+      typeof additional.upstreamPin.operatorJurisdiction === 'string',
+    `${label}.training is recorded only for a route pinned to one operator's named endpoints`,
+  );
+  assert.ok(
+    ROUTE_TRAINING_NARROWING.has(training.trainsOnInputs),
+    `${label}.training.trainsOnInputs may only state never`,
+  );
+  assert.ok(
+    Array.isArray(training.sources) &&
+      training.sources.length >= ROUTE_TRAINING_MIN_SOURCES &&
+      training.sources.every(
+        (source) => typeof source === 'string' && source.startsWith(HTTPS_URL_PREFIX),
+      ),
+    `${label}.training must cite the gateway's and the operator's https terms`,
+  );
+  assert.ok(
+    typeof training.verifiedOn === 'string' && ISO_DAY_PATTERN.test(training.verifiedOn),
+    `${label}.training.verifiedOn must be an ISO day`,
+  );
+  return {
+    trainsOnInputs: training.trainsOnInputs,
+    sources: [...training.sources],
+    verifiedOn: training.verifiedOn,
+  };
 }
 
 function normalizeQuantization(label, quantization) {
@@ -1645,6 +1698,7 @@ function buildModelRoutes({
           additionalHarnessId,
         ),
         quantization: normalizeQuantization(label, additional.quantization),
+        training: normalizeRouteTraining(label, additional, governance),
       }),
     ]);
   }
