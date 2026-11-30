@@ -866,6 +866,12 @@
     @apply leading-6;
   }
 
+  /* The user's own lines keep the spaces they were typed with; the markdown plugin turns their
+     line breaks into newlines for this. */
+  .message-text.user-bubble p {
+    white-space: pre-wrap;
+  }
+
   /* Inline code - desktop .message-text code:not(pre code) */
   .message-text code:not(pre code) {
     @apply rounded-md px-1.5 py-0.5 font-mono text-[13px];

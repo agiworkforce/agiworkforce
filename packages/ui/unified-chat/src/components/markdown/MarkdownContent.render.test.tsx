@@ -547,3 +547,23 @@ describe('MarkdownContent sandbox file links', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:picnic');
   });
 });
+
+describe('MarkdownContent literal user text', () => {
+  const PASTED = ['Fix this:', 'def total(items):', '    if not items:', '        return 0'].join(
+    '\n',
+  );
+
+  it('keeps the indentation of pasted code lines when the text is the user own', () => {
+    const { container } = render(<MarkdownContent content={PASTED} literalHtml />);
+
+    const paragraph = container.querySelector('p');
+    expect(paragraph?.textContent).toBe(PASTED);
+    expect(paragraph?.querySelector('br')).toBeNull();
+  });
+
+  it('still breaks lines with a br in an answer, which is not the user own text', () => {
+    const { container } = render(<MarkdownContent content={PASTED} />);
+
+    expect(container.querySelectorAll('p br').length).toBe(3);
+  });
+});
