@@ -21,6 +21,10 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import type { ToolLoopApprovalCheckpoint } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
+import {
+  checkToolApprovalActions,
+  toolApprovalActionHash,
+} from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { APPROVAL_CHECKPOINT_TTL_HOURS } from '@/lib/services/cloud-agent-run-service';
 import {
   creditsFromMicrousd,
@@ -440,10 +444,18 @@ function pendingApprovalOf(row: RunRow): ManagedCloudScheduleRunPendingApproval 
     .min(1)
     .safeParse(row.approval_request?.['toolCalls']);
   if (!toolCalls.success || !row.approval_requested_at || !row.approval_expires_at) return null;
+  const checkpoint = approvalCheckpointOf(row.approval_checkpoint);
   return {
     requestedAt: new Date(row.approval_requested_at).toISOString(),
     expiresAt: new Date(row.approval_expires_at).toISOString(),
-    toolCalls: toolCalls.data,
+    // The hash names the exact action the card shows. It is computed here from the
+    // paused checkpoint, so a run parked before hashes existed still has one.
+    toolCalls: toolCalls.data.map((call) => {
+      const paused = checkpoint?.pendingToolCalls.find((pending) => pending.id === call.id);
+      return checkpoint && paused
+        ? { ...call, actionHash: toolApprovalActionHash(checkpoint, paused) }
+        : call;
+    }),
   };
 }
 
@@ -2092,6 +2104,27 @@ export async function claimScheduleRunApproval(
       throw new ScheduleConflictError(
         'The step waiting for approval has changed. Reload it and decide again.',
       );
+    }
+    // Consent is for the action that was shown. A run that belongs to an agent
+    // refuses an approval that names no action; a denial authorises nothing.
+    const actionCheck = checkToolApprovalActions(
+      checkpoint,
+      checkpoint.pendingToolCalls,
+      decided.map((id) => ({
+        tool_call_id: id,
+        decision: input.approval.decision === 'approved' ? 'approved' : 'rejected',
+        ...(input.approval.actionHashes?.[id] === undefined
+          ? {}
+          : { action_hash: input.approval.actionHashes[id] }),
+      })),
+      { requireHash: Boolean(taskRow.agent_id) },
+    );
+    if (!actionCheck.ok) {
+      throw actionCheck.code === 'tool_approval_action_required'
+        ? new ScheduleValidationError('Approve this action again from its card.')
+        : new ScheduleConflictError(
+            'This approval is for a different action than the one waiting. Reload it and decide again.',
+          );
     }
     const [resumed] = await tx.query<RunRow>(
       `update scheduled_task_runs
