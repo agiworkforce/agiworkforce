@@ -15,12 +15,14 @@ import {
   disableFeatureForVersions,
   engageKillSwitch,
 } from '@/lib/feature-flags/flag-admin-service';
+import { readLastAuditedChanges, readRecentAuditedChanges } from '@/lib/server/audit-last-change';
 import { listFlagDefinitions } from '@/lib/feature-flags/flag-store';
 import {
   ALL_KILL_SWITCH_CAPABILITIES,
   CAPABILITY_FLAG_PREFIX,
   activeKillSwitches,
   capabilityForKillSwitchKey,
+  describeKillSwitchKey,
   capabilityFlagSuffix,
   capabilityKillSwitchKey,
   modelKillSwitchKey,
@@ -34,6 +36,9 @@ import { withRateLimit } from '@/lib/rate-limit';
 export const runtime = 'nodejs';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
+const FLAG_CHANGED_EVENT = 'feature_flag_changed';
+const KILL_SWITCH_STATUSES = ['killed', 'restored'] as const;
+const RECENT_CHANGES_LIMIT = 10;
 
 /**
  * A range narrows the switch to the builds that are broken. `reason` is said
@@ -138,9 +143,24 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
   await requirePlatformAdmin(request);
 
   const definitions = await listFlagDefinitions();
+  const active = activeKillSwitches(definitions);
+  const [lastChanges, recent] = await Promise.all([
+    readLastAuditedChanges(
+      FLAG_CHANGED_EVENT,
+      active.map((entry) => entry.key),
+    ),
+    readRecentAuditedChanges(FLAG_CHANGED_EVENT, KILL_SWITCH_STATUSES, RECENT_CHANGES_LIMIT),
+  ]);
   return NextResponse.json(
     {
-      active: activeKillSwitches(definitions),
+      active: active.map((entry) => ({ ...entry, lastChange: lastChanges.get(entry.key) ?? null })),
+      recent: recent
+        .map(({ resourceId, change }) => ({
+          key: resourceId,
+          ...describeKillSwitchKey(resourceId),
+          lastChange: change,
+        }))
+        .filter((entry) => entry.scope !== 'other' && entry.scope !== 'tenant'),
       lockedDownTenants: await listLockedDownTenants(),
       capabilities: ALL_KILL_SWITCH_CAPABILITIES.map((capability) =>
         capabilityFlagSuffix(capability),

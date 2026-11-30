@@ -213,6 +213,23 @@ describe('feature flag admin API', () => {
     );
   });
 
+  it('records the old and the new kill switch state, so a change can be rolled back', async () => {
+    mocks.getFlagDefinition.mockResolvedValue(STORED);
+    mocks.setFlagKillSwitch.mockResolvedValue({ ...STORED, killSwitch: true, version: 2 });
+    await killSwitch(
+      request('PATCH', `/api/admin/feature-flags/${KEY}`, { killSwitch: true }),
+      params,
+    );
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({
+          changesBefore: ['released'],
+          changesAfter: ['engaged'],
+        }),
+      }),
+    );
+  });
+
   it('archives a flag', async () => {
     mocks.archiveFlagDefinition.mockResolvedValue({
       ...STORED,
