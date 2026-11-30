@@ -232,6 +232,7 @@ import {
   pluginDraftToolDefinition,
 } from '@/lib/server/tools/plugin-draft-tool';
 import { userSkillAuthoringEnabled } from '@/lib/services/user-skill-authoring';
+import { readPromptCacheReuse } from '@/lib/services/prompt-cache-reuse';
 import {
   supportsOpenAIReasoningEffort,
   SYSTEM_PROMPT_CACHE_BOUNDARY,
@@ -324,6 +325,7 @@ import type {
   ChatResponseFormat,
   ModelCapabilities,
   ProjectFileCitation,
+  PromptCacheLifetimeDialect,
   PromptCacheScope,
   ReasoningReplayBlock,
   RoutingSlot,
@@ -3477,6 +3479,12 @@ const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
  * caches like any other chat. The scope travels with the
  * turn so every adapter derives one key for it rather than one each.
  */
+/** Whose cache lifetimes the turn's model is written with, where we choose between two. */
+function promptCacheLifetimeDialect(model: string): PromptCacheLifetimeDialect | undefined {
+  const provider = getModelMetadataById(model)?.provider;
+  return provider === 'anthropic' || provider === 'openai' ? provider : undefined;
+}
+
 export function resolveTurnPromptCache(input: {
   requested: boolean | undefined;
   surface: CloudChatSurface;
@@ -7818,6 +7826,18 @@ async function processAdmittedRequest(
       userId,
     }),
   };
+  const cacheDialect = promptCacheLifetimeDialect(chatRequest.model);
+  if (llmRequest.usePromptCache && llmRequest.promptCacheScope && cacheDialect) {
+    const recentSessions = await readPromptCacheReuse({
+      userId,
+      model: chatRequest.model,
+      dialect: cacheDialect,
+      privacyClass: llmRequest.promptCacheScope.privacyClass,
+    });
+    if (recentSessions) {
+      llmRequest.promptCacheScope = { ...llmRequest.promptCacheScope, recentSessions };
+    }
+  }
 
   const scopedForCompaction = await scopedDbPromise;
   const referenceMessage = internalMessages.find(

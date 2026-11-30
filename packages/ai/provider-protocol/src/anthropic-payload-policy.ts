@@ -28,6 +28,17 @@ export interface AnthropicPayloadPolicy {
   allowsServiceTier: boolean;
   cacheControl: AnthropicEphemeralCacheControl | undefined;
   serviceTier: AnthropicServiceTier | undefined;
+  /** The host documents the hour-long TTL: Anthropic's own API or a registry-listed host. */
+  longTtlEligible?: boolean;
+}
+
+/**
+ * The lifetime chosen per stable layer from how often each was needed afresh
+ * lately (`chooseCacheLifetime`). Absent, the policy's own TTL applies.
+ */
+export interface AnthropicCacheLifetimes {
+  shared: 'short' | 'long';
+  personal: 'short' | 'long';
 }
 
 export interface AnthropicCacheBreakpointPlan {
@@ -351,12 +362,23 @@ export function resolveAnthropicPayloadPolicy(
         ? resolveAnthropicEphemeralCacheControl(input.baseUrl, input.cacheRetention)
         : undefined,
     serviceTier: input.serviceTier,
+    longTtlEligible: input.baseUrl === undefined || isLongTtlEligibleEndpoint(input.baseUrl),
   };
+}
+
+function lifetimeControl(
+  lifetime: 'short' | 'long',
+  policy: AnthropicPayloadPolicy,
+): AnthropicEphemeralCacheControl {
+  return lifetime === 'long' && policy.longTtlEligible === true
+    ? { type: 'ephemeral', ttl: '1h' }
+    : { type: 'ephemeral' };
 }
 
 export function applyAnthropicPayloadPolicyToParams(
   payloadObj: Record<string, unknown>,
   policy: AnthropicPayloadPolicy,
+  lifetimes?: AnthropicCacheLifetimes,
 ): void {
   if (
     policy.allowsServiceTier &&
@@ -371,9 +393,16 @@ export function applyAnthropicPayloadPolicyToParams(
     return;
   }
 
-  const plan = planAnthropicCacheBreakpoints(policy, {
+  const planned = planAnthropicCacheBreakpoints(policy, {
     hasTools: payloadHasTools(payloadObj),
   });
+  const plan = lifetimes
+    ? {
+        ...planned,
+        system: lifetimeControl(lifetimes.personal, policy),
+        tools: lifetimeControl(lifetimes.shared, policy),
+      }
+    : planned;
   // The shared marker sits at the end of the system text every user is sent,
   // which covers the toolset too; without that point the toolset is the
   // widest prefix every user shares.
@@ -384,7 +413,7 @@ export function applyAnthropicPayloadPolicyToParams(
         plan.tools ?? plan.system,
       )
     : false;
-  if (plan.tools && !sharedPlaced) {
+  if (plan.tools && !sharedPlaced && payloadHasTools(payloadObj)) {
     applyAnthropicCacheControlToTools(payloadObj['tools'], plan.tools);
   }
   if (plan.conversation) {

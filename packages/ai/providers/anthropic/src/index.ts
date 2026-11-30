@@ -17,7 +17,11 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
-import { getModelMetadataById } from '@agiworkforce/types';
+import {
+  chooseCacheLifetime,
+  getModelMetadataById,
+  type PromptCacheLifetimePrices,
+} from '@agiworkforce/types';
 import type {
   AuthMethod,
   ChatRequest,
@@ -103,6 +107,34 @@ function cachesUnderZeroRetention(model: string, baseUrl: string | undefined): b
  * `ttl`. Caching is a price, never a precondition, so such a request is sent
  * again without markers rather than failed.
  */
+function anthropicCachePrices(model: string): PromptCacheLifetimePrices | undefined {
+  const metadata = getModelMetadataById(model);
+  const read = metadata?.cached_input;
+  const shortWrite = metadata?.cached_write;
+  const longWrite = metadata?.cached_write_1h;
+  return read !== undefined && shortWrite !== undefined && longWrite !== undefined
+    ? { read, shortWrite, longWrite }
+    : undefined;
+}
+
+/**
+ * The lifetime of each stable layer, from how often the surface saw it needed
+ * afresh lately; without that signal the policy's own TTL stands.
+ */
+function cacheLifetimes(
+  req: ChatRequest,
+): { shared: 'short' | 'long'; personal: 'short' | 'long' } | undefined {
+  if (!req.promptCache?.recentSessions) return undefined;
+  const prices = anthropicCachePrices(req.model);
+  const personal = chooseCacheLifetime(req, 'personal', prices);
+  // An hour-long entry must come before every five-minute one, and the shared
+  // prefix renders first, so a returning user's hour-long write takes the
+  // shared prefix with it. Under steady traffic that prefix is read, never
+  // written, so the label costs nothing there.
+  const shared = personal === 'long' ? 'long' : chooseCacheLifetime(req, 'shared', prices);
+  return { shared, personal };
+}
+
 function refusedCacheMarkers(err: unknown): boolean {
   const classified = classifyError(err);
   return classified.status === 400 && /cache_control|\bttl\b/iu.test(classified.message);
@@ -160,11 +192,12 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
       });
 
       const payload = translated as unknown as Record<string, unknown>;
-      applyAnthropicPayloadPolicyToParams(payload, policy);
+      applyAnthropicPayloadPolicyToParams(payload, policy, cacheLifetimes(req));
       finalizeAnthropicCacheBreakpoints(
         payload,
         anthropicPromptCachePlan(req, cacheOptions),
         req.promptCache?.reuse,
+        req.promptCache?.recentSessions !== undefined,
       );
 
       const requestBetas = [
