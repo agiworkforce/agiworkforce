@@ -60,8 +60,10 @@ Founder business decisions:
 Legal and compliance review, each pending counsel review:
 
 9. **Qwen through Alibaba Cloud's own service** (`POLICY-QWEN-LEGAL-PENDING-01`).
-10. **The developers' own APIs** of DeepSeek, Moonshot, Zhipu, MiniMax and
-    Alibaba, which stay excluded from managed traffic until counsel answers.
+10. **The developers' own APIs** of DeepSeek, Moonshot, Zhipu and MiniMax,
+    refused for managed traffic by the operator jurisdiction recorded in
+    `packages/ai/model-registry/catalog/provider-governance.json`, and
+    Alibaba's (item 9): whether any of them may serve managed traffic.
 11. **Whether the legal exclusion list also applies to BYOK traffic.**
 12. **Notice to customers when a subprocessor changes.**
 13. **Retention of a cloud computer agent's paused machine after a
