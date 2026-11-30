@@ -7,6 +7,7 @@ type ScanModule2 = typeof import('./chat-attachment-hydration');
 type ScanModule3 = typeof import('@/lib/services/managed-memory-context-service');
 type ScanModule4 = typeof import('@/lib/server/user-identity');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
+type CloudHostModule = typeof import('@/lib/device-steps/cloud-host');
 
 const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
 
@@ -22,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/device-steps/cloud-host', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host')>()),
+  ...(await importOriginal<CloudHostModule>()),
   resolveCloudHostForTurn: mocks.resolveCloudHost,
 }));
 
