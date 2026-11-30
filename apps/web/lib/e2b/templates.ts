@@ -322,13 +322,37 @@ function templateLabel(template: z.infer<typeof TemplateSchema>): string {
   return template.names?.[0]?.trim() || template.aliases?.[0]?.trim() || template.templateID;
 }
 
-let cache: { at: number; runtimes: CloudCodeRuntime[] } | null = null;
+/**
+ * The template behind every agent's cloud computer. It is a team template, so
+ * the catalogue read returns it, but it is not a Code runtime: a Code session
+ * started on it would get a desktop with no coding agent and the cloud
+ * computer's lockdown scripts.
+ */
+export const AGENT_HOME_TEMPLATE_ENV = 'AGI_E2B_AGENT_HOME_TEMPLATE';
+
+function isAgentHomeTemplate(template: z.infer<typeof TemplateSchema>): boolean {
+  const configured = process.env[AGENT_HOME_TEMPLATE_ENV]?.trim();
+  if (!configured) return false;
+  return (
+    template.templateID === configured ||
+    (template.names ?? []).includes(configured) ||
+    (template.aliases ?? []).includes(configured)
+  );
+}
+
+let cache: { at: number; runtimes: CloudCodeRuntime[]; agentHome: CloudCodeRuntime | null } | null =
+  null;
 
 export function clearCloudCodeRuntimeCache(): void {
   cache = null;
 }
 
-async function fetchTemplates(apiKey: string): Promise<CloudCodeRuntime[]> {
+interface TeamTemplates {
+  runtimes: CloudCodeRuntime[];
+  agentHome: CloudCodeRuntime | null;
+}
+
+async function fetchTemplates(apiKey: string): Promise<TeamTemplates> {
   const response = await fetch(`${apiBaseUrl()}/templates`, {
     headers: { 'X-API-Key': apiKey, Accept: 'application/json' },
     signal: AbortSignal.timeout(CATALOGUE_TIMEOUT_MS),
@@ -336,27 +360,38 @@ async function fetchTemplates(apiKey: string): Promise<CloudCodeRuntime[]> {
   });
   if (!response.ok) {
     logger.warn({ status: response.status }, '[e2b] template catalogue unavailable');
-    return [];
+    return { runtimes: [], agentHome: null };
   }
   const parsed = z.array(TemplateSchema).safeParse(await response.json());
   if (!parsed.success) {
     logger.warn('[e2b] template catalogue did not match the expected shape');
-    return [];
+    return { runtimes: [], agentHome: null };
   }
-  return parsed.data
-    .filter((template) => (template.buildStatus ?? READY_BUILD_STATUS) === READY_BUILD_STATUS)
-    .map((template) => ({
-      id: template.templateID,
-      name: templateLabel(template),
-      kind: 'image' as const,
-      summary: 'Published by this team in the E2B console.',
-      agentCommand: null,
-      cpuCount: template.cpuCount ?? 0,
-      memoryMB: template.memoryMB ?? 0,
-      diskSizeMB: template.diskSizeMB ?? 0,
-      isPublic: template.public === true,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const ready = parsed.data.filter(
+    (template) => (template.buildStatus ?? READY_BUILD_STATUS) === READY_BUILD_STATUS,
+  );
+  const home = ready.find(isAgentHomeTemplate);
+  return {
+    runtimes: ready
+      .filter((template) => !isAgentHomeTemplate(template))
+      .map(teamRuntime)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    agentHome: home ? teamRuntime(home) : null,
+  };
+}
+
+function teamRuntime(template: z.infer<typeof TemplateSchema>): CloudCodeRuntime {
+  return {
+    id: template.templateID,
+    name: templateLabel(template),
+    kind: 'image' as const,
+    summary: 'Published by this team in the E2B console.',
+    agentCommand: null,
+    cpuCount: template.cpuCount ?? 0,
+    memoryMB: template.memoryMB ?? 0,
+    diskSizeMB: template.diskSizeMB ?? 0,
+    isPublic: template.public === true,
+  };
 }
 
 /** Team templates win on a name collision, their own build is the one they mean. */
@@ -382,8 +417,9 @@ export async function listCloudCodeRuntimes(): Promise<CloudCodeRuntime[]> {
   if (cache && now - cache.at < CATALOGUE_TTL_MS) return cache.runtimes;
 
   try {
-    const runtimes = merge(await fetchTemplates(apiKey));
-    cache = { at: now, runtimes };
+    const team = await fetchTemplates(apiKey);
+    const runtimes = merge(team.runtimes);
+    cache = { at: now, runtimes, agentHome: team.agentHome };
     return runtimes;
   } catch (err) {
     logger.warn({ err }, '[e2b] could not read the team template catalogue');
@@ -391,6 +427,19 @@ export async function listCloudCodeRuntimes(): Promise<CloudCodeRuntime[]> {
     // E2B outage costs the team's own templates and nothing else.
     return cache?.runtimes ?? merge([]);
   }
+}
+
+/** The agent home template's billable size, read from the same catalogue. */
+export async function agentHomeComputeShape(): Promise<{
+  vcpuCount: number | null;
+  memoryGib: number | null;
+}> {
+  await listCloudCodeRuntimes();
+  const home = cache?.agentHome ?? null;
+  return {
+    vcpuCount: home && home.cpuCount > 0 ? home.cpuCount : null,
+    memoryGib: home && home.memoryMB > 0 ? home.memoryMB / MB_PER_GIB : null,
+  };
 }
 
 const MB_PER_GIB = 1024;

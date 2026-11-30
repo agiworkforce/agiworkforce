@@ -1,6 +1,6 @@
 # Cloud computer agent
 
-Status: Phase 0 in progress, not merged
+Status: Phase 0 spike done; server built on `fin/agents-wp9a`, not merged
 Owner: Web platform (agent runtime) with security review
 Last updated: 2026-11-30
 
@@ -166,28 +166,42 @@ killed after measuring.
 Web type checking and the touched suites passed on the branch; the guard chain and suites outside
 `apps/web` were not run there.
 
+## Built on `fin/agents-wp9a` (AGI Agents WP9a, not merged)
+
+The cloud computer is the `computer` environment of an AGI agent: one home per person and agent.
+
+- **Agent home** (`apps/web/lib/e2b/agent-home.ts`): create, connect and wake under the person's
+  sandbox lock; a mapping that does not expire and re-adoption by metadata; `agi-desktop-up` as
+  root on every wake; private and metadata ranges denied egress; a plan sandbox slot checked at
+  create; status, wake, sleep, recreate and `destroyAgentHome`. A home whose mapping is gone (as
+  after account erasure) is reclaimed as an orphan; age never reclaims it.
+- **Executor and request wiring** (`apps/web/lib/device-steps/cloud-host.ts`,
+  `cloud-host-executor.ts`): the server declares the host only on the person's own conversation
+  with an active agent whose environment is `computer`, with the flag and a Max or Ultra plan; the
+  desktop declaration is dropped on that turn; steps run inline, one at a time in call order.
+- **Control lock** (`apps/web/lib/e2b/agent-home-control.ts`): `{holder, epoch}`; no agent step
+  while the person holds control; a result taken across a hand-over is discarded.
+- **Live view credentials** (`apps/web/lib/e2b/agent-home-view.ts`) and routes under
+  `/api/custom-agents/[id]/computer` (status and actions, `control`, `view`).
+- **Metering and flag**: a 30-minute reservation per wake, a five-minute idle pause, an idle-paused
+  interval settled at last activity plus the idle window; flag `computer.agent_home` by user
+  override only (created off the first time an operator names an account), plus Max or Ultra.
+- The template no longer appears among the Code runtimes.
+
+To try it locally: set `AGI_E2B_AGENT_HOME_TEMPLATE=agi-agent-home`; name the account in the admin
+flag overrides for `computer.agent_home`; give it a Max or Ultra plan; set an agent's `environment`
+to `computer`; open that agent's thread.
+
 ## Not built
 
-1. Agent-home lifecycle (`lib/e2b/agent-home.ts`): a non-expiring session mapping (today's 24-hour
-   mapping would orphan the home), create, connect and wake under the user lock, metering per wake,
-   status, wake and recreate routes behind the flag.
-2. The executor (`lib/device-steps/cloud-host-steps.ts`) and request wiring: a server-side host
-   declaration when the conversation is the user's agent thread, the flag and plan allow it and the
-   route is Managed Cloud; the desktop declaration dropped on that turn; `cloudHostPresent` set from
-   it; `agi-desktop-up` run as root on every wake; the display passed on every command; navigation
-   as `device_browser_navigate`.
-3. The control lock in the key-value store.
-4. The page at `/chat/computer`: a noVNC client (`@novnc/novnc`, MPL-2.0) fed by an owner-only,
-   no-store response; passwords made per open and per Take over or Return, never stored, never on
-   a command line; Return restarts x11vnc to drop the user's input connection.
-5. Metering and flag: the sandbox reservation per wake (30-minute hold, 5-minute idle pause), flag
-   `computer.agent_home` as a per-user override, plus a plan check, kept out of the advertised
-   capability table until launch.
-6. Phase 0 acceptance checks 1 to 4, then Phases 1 to 5.
-
-Before merging the branch: exclude the template from the Code runtime list (`apps/web/lib/e2b/templates.ts`
-lists every ready team template), have the permissions-page copy reviewed or hide those rows until
-launch, and run the guard chain, including the licence check for `@e2b/desktop`.
+1. The computer page and noVNC client (WP9b). While the person holds control the page must keep
+   the home awake (`wake`), or it pauses after five idle minutes; Return does not resume the
+   waiting run by itself, so the page sends the continuation.
+2. Calls to `destroyAgentHome` when an agent is deleted, retired or leaves `computer` (the agent
+   service), and from account erasure (which today only drops mappings; the reclaim sweep then
+   kills the home within its next run).
+3. The safety plane (WP9c), Phase 1 durability items, then Phases 2 to 5.
+4. Phase 0 acceptance checks 1, 3 and 4 from the assistant's thread (lead, at integration).
 
 ## Founder decisions
 

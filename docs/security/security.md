@@ -46,23 +46,34 @@ The gate is `resolveToolCallGate()` in
 `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts`, a table of
 ranks that `tool-loop.ts` calls once per tool call. Precedence, highest first:
 
-| Rank | Condition                                                                               | Verdict                                                | Machine reason               |
-| ---- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------- |
-| 1    | User saved `deny` for the tool                                                          | deny                                                   | `blocked_by_user_permission` |
-| 2    | A device-step tool on a turn that carries a device host                                 | allow                                                  | `auto_approval_mode`         |
-| 3    | User saved `allow`, and the trifecta triple holds                                       | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`            |
-| 4    | User saved `allow`                                                                      | allow                                                  | `always_allow`               |
-| 5    | User saved `ask`                                                                        | ask                                                    | `user_requires_approval`     |
-| 6    | `approvalMode` is `manual`, no trifecta, and the account policy auto-approves this tool | allow                                                  | `account_default_read_only`  |
-| 7    | `approvalMode` is `manual`                                                              | ask                                                    | `manual_approval_mode`       |
-| 8    | Trifecta triple holds                                                                   | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`            |
-| 9    | otherwise                                                                               | allow                                                  | `auto_approval_mode`         |
+| Rank | Condition                                                                                                                             | Verdict                                                | Machine reason                     |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| 1    | User saved `deny` for the tool                                                                                                        | deny                                                   | `blocked_by_user_permission`       |
+| 2    | A device-step tool on a cloud-computer turn that is not a listed screen, navigation or read step, or that the model marked for review | ask                                                    | `cloud_computer_requires_approval` |
+| 3    | Any other device-step tool on a cloud-computer turn                                                                                   | allow                                                  | `cloud_computer_screen_step`       |
+| 4    | A device-step tool on a turn that carries a device host                                                                               | allow                                                  | `auto_approval_mode`               |
+| 5    | User saved `allow`, and the trifecta triple holds                                                                                     | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
+| 6    | User saved `allow`                                                                                                                    | allow                                                  | `always_allow`                     |
+| 7    | User saved `ask`                                                                                                                      | ask                                                    | `user_requires_approval`           |
+| 8    | `approvalMode` is `manual`, no trifecta, and the account policy auto-approves this tool                                               | allow                                                  | `account_default_read_only`        |
+| 9    | `approvalMode` is `manual`                                                                                                            | ask                                                    | `manual_approval_mode`             |
+| 10   | Trifecta triple holds                                                                                                                 | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
+| 11   | otherwise                                                                                                                             | allow                                                  | `auto_approval_mode`               |
 
-Ranks 3 and 8 have the outcome `escalate`, which `resolveToolCallGate` turns
+Ranks 5 and 10 have the outcome `escalate`, which `resolveToolCallGate` turns
 into a verdict. An attended turn asks. An unattended run has nobody to ask, so
 it pauses at an approval checkpoint when the run can save one
 (`unattendedEscalationPauses` with an `onApprovalCheckpoint` in `tool-loop.ts`),
 and otherwise denies. An escalation never falls through to an allow.
+
+Ranks 2 and 3 decide every device step on a turn that drives the user's cloud
+computer (the agent home, `lib/device-steps/cloud-host-steps.ts`), so none of
+them reaches rank 4, which trusts a paired device's own grant. Commands, file
+writes, review-flagged steps and unlisted steps ask, whatever the account policy
+or a saved allow says; screen, navigation and read steps run. The trifecta does
+not escalate those: a screenshot is both untrusted and private, so it would
+escalate every click after the first capture. Injection on the cloud computer is
+Phase 2's auto-review, not this gate.
 
 `approvalMode` comes from `classifyToolLoopInputs` in `tool-loop-routing.ts`. It
 is `manual` when the turn offers an MCP or connector tool, and also whenever any
@@ -205,7 +216,7 @@ scheduled runs. Only a
 critical tool is refused a standing allow and asks on every call.
 
 The `device_*` steps run on the user's own computer through the desktop app. On
-a turn that carries a device host they pass at rank 2 and the desktop asks
+a turn that carries a device host they pass at rank 4 and the desktop asks
 before any step it reviews; once untrusted content is in the turn the server
 words that review itself for navigate, click, drag, type and key steps. No
 account policy auto-approves a device step. A device step that reads files, the
