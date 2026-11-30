@@ -730,6 +730,30 @@ let managedCloudGateMessage = t('spGateChecking');
 let managedCloudGateAction: ManagedCloudGateAction = 'none';
 let managedCloudGateActionLabel = '';
 let managedCloudGateHref = '';
+let managedCloudCheckFailed = false;
+
+function usesInlineCloudGate(): boolean {
+  return managedCloudChatState === 'signed_out' || managedCloudCheckFailed;
+}
+
+function updateCloudGatePlacement(): void {
+  const idle = !_ctx.isStreaming && stoppingStreamId === null;
+  const signIn = managedCloudChatState === 'signed_out' && idle && _ctx.messages.length === 0;
+  const gate = document.getElementById('sp-cloud-gate');
+  const slot = document.getElementById(signIn ? 'sp-sign-in-slot' : 'sp-cloud-gate-slot');
+  if (gate && slot && gate.parentElement !== slot) {
+    const focused = document.activeElement;
+    const restoreFocus = focused instanceof HTMLElement && gate.contains(focused);
+    slot.appendChild(gate);
+    if (restoreFocus) focused.focus();
+  }
+  gate?.toggleAttribute('data-sign-in', signIn);
+  const title = document.getElementById('sp-cloud-gate-title');
+  const heading = signIn ? t('spGateSignInHeading') : 'AGI Cloud';
+  if (title && title.textContent !== heading) title.textContent = heading;
+  const composerShell = document.getElementById('sp-composer-shell');
+  if (composerShell) composerShell.hidden = usesInlineCloudGate() && idle;
+}
 
 function quotaRecoveryLabel(recovery: ManagedQuotaRecovery): string {
   switch (recovery.action) {
@@ -761,10 +785,13 @@ function setManagedCloudChatState(
     action?: ManagedCloudGateAction;
     actionLabel?: string;
     href?: string;
+    checkFailed?: boolean;
   } = {},
 ): void {
   const becameReady = state === 'ready' && managedCloudChatState !== 'ready';
+  const wasInline = usesInlineCloudGate();
   managedCloudChatState = state;
+  managedCloudCheckFailed = state === 'unavailable' && (options.checkFailed ?? false);
   managedCloudGateMessage =
     options.message ??
     (state === 'signed_out'
@@ -784,8 +811,10 @@ function setManagedCloudChatState(
   const message = document.getElementById('sp-cloud-gate-message');
   const action = document.getElementById('sp-cloud-gate-action') as HTMLButtonElement | null;
   const input = document.getElementById('sp-input') as HTMLTextAreaElement | null;
+  const restoreComposerFocus = becameReady && wasInline && document.activeElement === action;
 
   gate?.classList.toggle('visible', state !== 'ready');
+  gate?.toggleAttribute('data-inline-recovery', usesInlineCloudGate());
   if (message) message.textContent = managedCloudGateMessage;
   if (action) {
     action.hidden = managedCloudGateAction === 'none';
@@ -798,6 +827,7 @@ function setManagedCloudChatState(
       state === 'signed_out' ? t('spComposerPlaceholderSignedOut') : t('spComposerPlaceholder');
   }
   updateSendButton();
+  if (restoreComposerFocus) input?.focus();
   if (becameReady) {
     checkPendingChat();
   }
@@ -3786,6 +3816,10 @@ function injectStyles(): void {
     }
     .sp-composer-notice.visible { display: flex; }
     .sp-composer-notice > span { flex: 1; min-width: 0; }
+    #sp-onboarding-prompt { flex-wrap: wrap; }
+    #sp-onboarding-prompt > span { flex-basis: 100%; color: var(--agi-ext-text); }
+    #sp-onboarding-prompt .sp-composer-notice-action { min-height: var(--control-lg); }
+    #sp-onboarding-prompt .sp-composer-notice-action[aria-disabled='true'] { cursor: wait; }
     #sp-mic-notice { flex-wrap: wrap; justify-content: flex-end; color: var(--agi-ext-text); }
     #sp-mic-notice > span { flex-basis: 100%; }
     #sp-usage-warning[data-severity='warning'] {
@@ -3840,6 +3874,7 @@ function injectStyles(): void {
       gap: 8px;
       transition: border-color var(--duration-quick), box-shadow var(--duration-quick);
     }
+    #sp-composer-shell[hidden] { display: none; }
     #sp-composer-shell:has(#sp-input:focus-visible:not([data-pointer-focus])) {
       outline: 2px solid var(--agi-ext-text);
       outline-offset: 2px;
@@ -4872,6 +4907,64 @@ function injectStyles(): void {
     #sp-cloud-gate-title { font-size: var(--type-body-large-size); line-height: var(--type-body-large-height); }
     #sp-cloud-gate-message { font-size: var(--type-caption-size); line-height: var(--type-caption-height); max-width: 260px; }
     #sp-cloud-gate-action { min-height: var(--control-lg); padding: 8px 18px; border-radius: var(--corner-field); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
+    #sp-cloud-gate[data-inline-recovery].visible {
+      flex-direction: row;
+      gap: var(--space-3, 12px);
+      margin: 0;
+      padding: var(--space-2, 8px) 0;
+      border: 0;
+      border-top: 1px solid var(--agi-ext-border);
+      border-radius: 0;
+      background: transparent;
+      text-align: start;
+    }
+    #sp-cloud-gate[data-inline-recovery] #sp-cloud-gate-title { display: none; }
+    #sp-cloud-gate[data-inline-recovery] #sp-cloud-gate-message {
+      max-width: none;
+      margin: 0;
+      color: var(--agi-ext-text);
+      font-size: var(--type-body-size);
+      line-height: var(--type-body-height);
+      overflow-wrap: anywhere;
+    }
+    #sp-cloud-gate[data-inline-recovery] #sp-cloud-gate-action {
+      min-height: var(--control-touch);
+      min-inline-size: 80px;
+      padding-inline: var(--space-4, 16px);
+      max-inline-size: 50%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    #sp-cloud-gate[data-inline-recovery] #sp-cloud-gate-action[aria-disabled='true'] {
+      cursor: wait;
+      background: var(--agi-ext-hover);
+      background-image: none;
+      color: var(--agi-ext-text-muted);
+    }
+    body:has(#sp-cloud-gate[data-inline-recovery]) #sp-onboarding-prompt:is([data-kind='pin'], [data-kind='tour']) {
+      display: none;
+    }
+    #sp-sign-in-slot:has(#sp-cloud-gate[data-sign-in]) {
+      padding: clamp(44px, 10vh, 88px) max(20px, calc((100% - var(--sp-reading-column)) / 2)) 0;
+    }
+    #sp-chat-panel:has(#sp-cloud-gate[data-sign-in]) #sp-empty { display: none; }
+    #sp-cloud-gate[data-sign-in].visible {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-4, 16px);
+      padding: 0;
+      border: 0;
+    }
+    #sp-cloud-gate[data-sign-in] #sp-cloud-gate-title {
+      display: block;
+      font-size: var(--type-h2-size);
+      line-height: var(--type-h2-height);
+    }
+    #sp-cloud-gate[data-sign-in] #sp-cloud-gate-message {
+      margin-top: var(--space-2, 8px);
+      color: var(--agi-ext-text-muted);
+    }
+    #sp-cloud-gate[data-sign-in] #sp-cloud-gate-action { max-inline-size: 100%; }
 
     /* ── 2026-09 side panel: one quiet header, one glyph, one composer card ── */
     #sp-header { justify-content: flex-end; }
@@ -5880,6 +5973,7 @@ function renderEmptyGreeting(): void {
 }
 
 function renderMessages(): void {
+  updateCloudGatePlacement();
   renderConversationTitle();
   const container = document.getElementById('sp-messages')!;
   const emptyEl = document.getElementById('sp-empty');
@@ -9956,6 +10050,7 @@ function updateModelBadge(modelId: string): void {
 
 function updateSendButton(): void {
   document.getElementById('sp-messages')?.classList.toggle('sp-messages--busy', _ctx.isStreaming);
+  updateCloudGatePlacement();
   const composer = document.getElementById('sp-input') as HTMLTextAreaElement | null;
   if (composer && managedCloudChatState === 'ready') {
     composer.placeholder = _ctx.isStreaming
@@ -13349,6 +13444,7 @@ function buildUI(): void {
         message: t('spGateVerifyFailed'),
         action: 'retry',
         actionLabel: t('spGateRetry'),
+        checkFailed: true,
       });
       return;
     }
@@ -13450,6 +13546,7 @@ function buildUI(): void {
         message: t('spGateVerifyFailed'),
         action: 'retry',
         actionLabel: t('spGateRetry'),
+        checkFailed: true,
       });
       if (error instanceof ManagedAccessUnavailableError) {
         scheduleAccountRetry(error.retryAfterSeconds, refreshGeneration);
@@ -13701,6 +13798,7 @@ function buildUI(): void {
     'aria-labelledby': 'sp-tab-chat',
     'aria-hidden': 'false',
   });
+  chatPanel.appendChild(el('div', { id: 'sp-sign-in-slot' }));
 
   const msgsArea = el('div', {
     id: 'sp-messages',
@@ -14166,7 +14264,7 @@ function buildUI(): void {
     'aria-label': 'AGI Cloud access',
   });
   const cloudGateCopy = el('div', { id: 'sp-cloud-gate-copy' });
-  cloudGateCopy.appendChild(el('div', { id: 'sp-cloud-gate-title' }, 'AGI Cloud'));
+  cloudGateCopy.appendChild(el('h2', { id: 'sp-cloud-gate-title' }, 'AGI Cloud'));
   cloudGateCopy.appendChild(
     el('div', { id: 'sp-cloud-gate-message', 'aria-live': 'polite' }, managedCloudGateMessage),
   );
@@ -14177,8 +14275,9 @@ function buildUI(): void {
   }) as HTMLButtonElement;
   cloudGateAction.addEventListener('click', async () => {
     const action = cloudGateAction.dataset['action'] as ManagedCloudGateAction | undefined;
-    if (!action || action === 'none') return;
-    cloudGateAction.disabled = true;
+    if (!action || action === 'none' || cloudGateAction.hasAttribute('aria-disabled')) return;
+    if (usesInlineCloudGate()) cloudGateAction.setAttribute('aria-disabled', 'true');
+    else cloudGateAction.disabled = true;
     try {
       if (action === 'sign_in') {
         await openClerkSignIn();
@@ -14214,6 +14313,7 @@ function buildUI(): void {
       });
     } finally {
       cloudGateAction.disabled = false;
+      cloudGateAction.removeAttribute('aria-disabled');
     }
   });
   cloudGate.appendChild(cloudGateCopy);
@@ -15825,7 +15925,7 @@ function buildUI(): void {
   inputArea.appendChild(modelNotice);
   inputArea.appendChild(temporaryNotice);
   inputArea.appendChild(memoryNotice);
-  inputArea.appendChild(cloudGate);
+  inputArea.appendChild(el('div', { id: 'sp-cloud-gate-slot' }, cloudGate));
   inputArea.appendChild(bridgeNotice);
   const microphoneNotice = buildMicrophoneNotice();
   inputArea.appendChild(microphoneNotice.element);
@@ -15853,6 +15953,7 @@ function buildUI(): void {
     action: managedCloudGateAction,
     actionLabel: managedCloudGateActionLabel,
     href: managedCloudGateHref,
+    checkFailed: managedCloudCheckFailed,
   });
   renderUsageBanner(usageBanner);
 

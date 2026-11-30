@@ -1,21 +1,40 @@
 import { buildMetadata } from '@/lib/seo/metadata';
-import { BROWSER_BRIDGE_DEFAULT_PORT } from '@agiworkforce/types';
+import {
+  BROWSER_BRIDGE_DEFAULT_PORT,
+  PRODUCT_COPYRIGHT_NAME,
+  PRODUCT_NAMES,
+} from '@agiworkforce/types';
 import Link from 'next/link';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
-import { FinalCta } from '@/features/marketing/components/SurfaceSections';
-import { ProductFrame } from '@/features/marketing/components/ProductFrame';
 import { Reveal } from '@/features/marketing/components/Reveal';
-import { SURFACE_STATUS, surfaceCta } from '@/lib/surface-status';
+import { isReleased, surfaceCta } from '@/lib/surface-status';
+import { ChromeSidePanelPreview } from './ChromeSidePanelPreview';
+import styles from './chrome-extension.module.css';
 
 const chromeCta = surfaceCta('chrome');
+const extensionName = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.extension}`;
 
 export const metadata = buildMetadata({
-  title: 'Extension | Browser Context, Desktop Bridge',
-  description:
-    'A Chrome Manifest V3 side panel that reads the tab only when you ask. Chat answers come back from Cloud, a paired HMAC-signed bridge passes selections and captures to Desktop, and computer use posts the conversation with its screenshots, and any console messages and request records it read, to the Cloud gateway directly from the extension.',
+  title: `${extensionName} for Chrome`,
+  description: `Ask about the page you’re reading from the ${PRODUCT_COPYRIGHT_NAME} side panel in Chrome. Choose what to share and approve sites before the extension acts.`,
   path: '/chrome-extension',
 });
+
+const INSTALL_STEPS = [
+  {
+    title: 'Install the extension',
+    body: `Choose ${chromeCta.label} in the Chrome Web Store and follow Chrome’s prompts.`,
+  },
+  {
+    title: 'Open the side panel',
+    body: `Go to a page you want help with. Select ${extensionName} from Chrome’s Extensions menu and sign in.`,
+  },
+  {
+    title: 'Pin it for later',
+    body: `Select the pin next to ${extensionName} in the Extensions menu to keep it in your toolbar.`,
+  },
+];
 
 const ARCHITECTURE_STEPS = [
   {
@@ -120,33 +139,50 @@ export default function ChromeExtensionPage() {
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
         <section className="agi-fl-hero" aria-labelledby="agi-fl-chrome-hero-title">
-          <div className="agi-fl-hero-backdrop" aria-hidden="true" />
-          <div className="agi-fl-hero-split">
+          <div className={styles['heroLayout']}>
             <div className="agi-fl-hero-copy">
-              <p className="agi-fl-eyebrow">Extension · {SURFACE_STATUS.chrome}</p>
-              <h1 id="agi-fl-chrome-hero-title" className="sr-only">
-                Extension
-              </h1>
+              <div>
+                <h1 id="agi-fl-chrome-hero-title" className="agi-fl-h1">
+                  {PRODUCT_COPYRIGHT_NAME} for Chrome
+                </h1>
+                <p className="agi-fl-lede">
+                  Ask about the tab you’re on from Chrome’s side panel. You choose what to share and
+                  which sites the extension can act on.
+                </p>
+              </div>
               <div className="agi-fl-cta-row">
                 <Link href={chromeCta.href} className="agi-fl-cta agi-fl-cta--primary">
                   {chromeCta.label}
                 </Link>
-                <Link href="/desktop" className="agi-fl-cta agi-fl-cta--secondary">
-                  See Desktop
-                </Link>
-                <Link href="/get-started" className="agi-fl-cta agi-fl-cta--ghost">
-                  Get Started
-                </Link>
               </div>
             </div>
-            <div className="agi-fl-hero-visual agi-fl-hero-frame--main" aria-hidden="true">
-              <ProductFrame variant="browser" title="AGI · side panel" badge="Page context" />
-            </div>
+            <ChromeSidePanelPreview />
           </div>
         </section>
 
+        {isReleased('chrome') && (
+          <section
+            className="agi-fl-section grid gap-6"
+            aria-labelledby="agi-fl-chrome-install-title"
+          >
+            <h2 id="agi-fl-chrome-install-title" className="agi-fl-h2">
+              Get started in Chrome
+            </h2>
+            <ol className="agi-steps">
+              {INSTALL_STEPS.map((step, index) => (
+                <li key={step.title} className="agi-step">
+                  <span className="agi-step-n" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <h3 className="agi-step-h">{step.title}</h3>
+                  <p className="agi-step-body">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-arch-title">
-          <p className="agi-fl-eyebrow">The architecture</p>
           <h2 id="agi-fl-chrome-arch-title" className="agi-fl-h2">
             The browser asks. Cloud answers.
           </h2>
@@ -171,9 +207,8 @@ export default function ChromeExtensionPage() {
         </section>
 
         <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-caps-title">
-          <p className="agi-fl-eyebrow">Capabilities</p>
           <h2 id="agi-fl-chrome-caps-title" className="agi-fl-h2">
-            A working surface, not a wrapper.
+            What you can do in Chrome
           </h2>
           <p className="agi-fl-section-lede">
             Everything below is built into the extension, scoped to the pages and tasks you approve.
@@ -195,17 +230,17 @@ export default function ChromeExtensionPage() {
         </section>
 
         <section className="agi-fl-section" aria-labelledby="agi-fl-chrome-boundary-title">
-          <p className="agi-fl-eyebrow">Trust boundary</p>
           <h2 id="agi-fl-chrome-boundary-title" className="agi-fl-h2">
-            What stays where.
+            Where your data goes
           </h2>
           <p className="agi-fl-section-lede">
             Local, BYOK, and Cloud are separate trust boundaries, and the panel sits in the cloud
-            one: chat leaves for Cloud under your account whatever route you run on Desktop.
-            Computer use goes further still, transmitting the conversation and its screenshots to
-            that gateway on every step, which is why starting a session is always an explicit act.
-            The session gates, the site allowlist, and the residual screenshot risk are written out
-            at <Link href="/agent-permissions">/agent-permissions</Link>. Those chats mirror to your
+            one. Chat answers come back from Cloud under your account whatever route you run on
+            Desktop. Each computer-use step sends the conversation and its screenshots directly from
+            the extension to the Cloud gateway, along with any console messages and request records
+            it reads. You explicitly start each session. The session gates, the site allowlist, and
+            the residual screenshot risk are written out at{' '}
+            <Link href="/agent-permissions">/agent-permissions</Link>. Those chats mirror to your
             account until you turn mirroring off in the extension options.
           </p>
           <table className="agi-ledger">
@@ -219,17 +254,6 @@ export default function ChromeExtensionPage() {
             </tbody>
           </table>
         </section>
-
-        <FinalCta
-          eyebrow={SURFACE_STATUS.chrome}
-          title="Put AGI beside the page."
-          body="The panel answers from Cloud, and computer use posts the conversation, its screenshots, and any console messages and request records it read to that same gateway. Pair Desktop when you want a local road for selections and captures. Install from the Chrome Web Store and sign in to your AGI account."
-          ctas={[
-            chromeCta,
-            { href: '/desktop', label: 'See Desktop' },
-            { href: '/get-started', label: 'Get Started' },
-          ]}
-        />
       </main>
       <MarketingFooter />
     </div>
