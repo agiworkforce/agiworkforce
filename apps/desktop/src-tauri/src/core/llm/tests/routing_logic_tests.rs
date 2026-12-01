@@ -905,21 +905,17 @@ mod tests {
 
     #[test]
     fn test_infer_provider_perplexity_models() {
-        // Perplexity retired its search chat models on 2026-09-27: the catalog still
-        // lists them, each marked deprecated, and none may be offered for routing.
+        // The catalog keeps Perplexity's search models as a disabled integration: the
+        // rows stay listed with availability unavailable, and none may be offered for
+        // routing.
         let router = LLMRouter::new();
         let listed: Vec<_> = crate::core::llm::models_config::get_all_model_entries()
             .values()
             .filter(|entry| entry.provider == Provider::Perplexity.as_string())
             .collect();
-        assert!(!listed.is_empty(), "the catalog keeps the retired rows");
+        assert!(!listed.is_empty(), "the catalog keeps the disabled rows");
         for entry in listed {
-            assert_eq!(
-                entry.deprecated,
-                Some(true),
-                "{} must be deprecated",
-                entry.id
-            );
+            assert!(!entry.is_servable(), "{} must not be servable", entry.id);
             assert_eq!(
                 router.infer_provider_from_model(&entry.id),
                 Some(Provider::Perplexity),
@@ -1273,8 +1269,8 @@ mod tests {
 
     #[test]
     fn test_intelligent_routing_search_intents_do_not_name_a_retired_model() {
-        // Perplexity has no live search model, so search and deep research are routed like
-        // any other request: to a provider that is configured, with a model that is live.
+        // Perplexity has no servable search model, so search and deep research are routed
+        // like any other request: to a provider that is configured, with a servable model.
         let router = router_with_all_providers();
         for intent in ["search", "deep-research"] {
             let context = intelligent_context("pro", Some(intent), Some("search"), None);
@@ -1284,8 +1280,8 @@ mod tests {
             let listed = crate::core::llm::models_config::get_all_model_entries()
                 .get(suggestion.model.as_str());
             assert!(
-                listed.is_none_or(|entry| entry.deprecated != Some(true)),
-                "{intent} must not be routed to the deprecated {}",
+                listed.is_none_or(|entry| entry.is_servable()),
+                "{intent} must not be routed to the unservable {}",
                 suggestion.model
             );
         }

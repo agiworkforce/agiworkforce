@@ -320,6 +320,19 @@ impl PricingWindowEntry {
 }
 
 impl ModelEntry {
+    /// Whether a request may be sent to this model: not deprecated, and not
+    /// listed as `unavailable` or `coming_soon`. The catalog keeps a disabled
+    /// integration as a row with one of those availabilities instead of
+    /// removing it, so the deprecated flag alone does not say it is servable.
+    /// Same rule as the CLI's `is_servable_availability`.
+    pub fn is_servable(&self) -> bool {
+        self.deprecated != Some(true)
+            && !matches!(
+                self.availability.as_deref(),
+                Some("unavailable" | "coming_soon")
+            )
+    }
+
     /// Greatest catalog token-pricing threshold strictly below this request.
     pub fn input_token_pricing_tier(&self, input_tokens: u64) -> Option<&LongContextPricing> {
         let tiers = if self.input_token_pricing_tiers.is_empty() {
@@ -526,7 +539,7 @@ pub fn get_model_by_type_and_tier(
             entry.provider == provider_str
                 && entry.model_type == model_type
                 && entry.quality_tier == quality_tier
-                && entry.deprecated != Some(true)
+                && entry.is_servable()
         })
         .min_by(|a, b| {
             a.input_cost
@@ -1206,8 +1219,9 @@ mod tests {
             "resolved stt model must be an stt entry"
         );
 
-        // Perplexity retired its search chat models on 2026-09-27, so the lookup must
-        // answer nothing rather than a deprecated model.
+        // The catalog keeps Perplexity's search models as a disabled integration
+        // (availability unavailable), so the lookup must answer nothing rather than
+        // a model the app cannot serve.
         for tier in ["fast", "balanced", "best"] {
             assert!(
                 get_model_by_type_and_tier(&Provider::Perplexity, "search", tier).is_none(),
