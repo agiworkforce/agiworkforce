@@ -14,10 +14,13 @@ const readServerShortcutHint = () => null;
 export function DocsSidebar({
   groups,
   onSearch,
+  label = 'Documentation',
 }: {
   groups: readonly DocsNavGroup[];
   onSearch: () => void;
+  label?: string;
 }) {
+  const noun = label.toLowerCase();
   const pathname = usePathname();
   const shortcutHint = useSyncExternalStore(
     subscribeToPlatform,
@@ -26,7 +29,7 @@ export function DocsSidebar({
   );
 
   return (
-    <nav aria-label="Documentation pages">
+    <nav aria-label={`${label} pages`}>
       <div className="dx-search">
         <button
           type="button"
@@ -36,7 +39,7 @@ export function DocsSidebar({
           aria-keyshortcuts="Meta+K Control+K"
         >
           <Search aria-hidden="true" />
-          <span>Search documentation</span>
+          <span>{`Search ${noun}`}</span>
           {shortcutHint ? (
             <kbd className="dx-search-kbd" aria-hidden="true">
               {shortcutHint}

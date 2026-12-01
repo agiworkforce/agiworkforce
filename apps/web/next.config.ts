@@ -118,11 +118,15 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     const apiHost = [{ type: 'host' as const, value: 'api.agiworkforce.com' }];
-    return API_HOST_REWRITE_ROUTES.map(({ source, destination }) => ({
-      source,
-      destination,
-      has: apiHost,
-    }));
+    return [
+      ...API_HOST_REWRITE_ROUTES.map(({ source, destination }) => ({
+        source,
+        destination,
+        has: apiHost,
+      })),
+      { source: '/docs.md', destination: '/docs-markdown' },
+      { source: '/docs/:path([a-z0-9/-]+)\\.md', destination: '/docs-markdown/:path' },
+    ];
   },
 
   async redirects() {
