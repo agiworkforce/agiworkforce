@@ -48,7 +48,7 @@ vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({
     organizationId: null,
     db: { query: mocks.scopedQuery },
@@ -91,6 +91,8 @@ import { processRequest } from './request-processor';
 import { withAgentToolApprovalLevel } from './tool-approval-policy';
 import { agentConfig } from '@/lib/agents/__tests__/agent-fixtures';
 import type { AuthGateSuccess } from './auth-gate';
+
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const DISABLED_POLICY = {
   enabled: false,

@@ -32,11 +32,13 @@ vi.mock('../components/FeedbackInboxPanel', () => ({
   default: () => <div data-testid="feedback-inbox-panel" />,
 }));
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: () => ({}),
 }));
 
 import { OperatorDashboardPage } from './OperatorDashboardPage';
+
+type CsrfModule = typeof import('@/lib/client/csrf');
 
 function setHash(hash: string) {
   window.history.replaceState(null, '', `/admin${hash}`);

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 const alertMocks = vi.hoisted(() => ({
@@ -10,7 +10,7 @@ const alertMocks = vi.hoisted(() => ({
   announceSpendCeilingCrossings: vi.fn(async () => 0),
 }));
 vi.mock('@/lib/services/spend-alert-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/spend-alert-service')>()),
+  ...(await importOriginal<SpendAlertServiceModule>()),
   dispatchSpendAlertIfDue: alertMocks.dispatchSpendAlertIfDue,
   announceSpendCeilingCrossings: alertMocks.announceSpendCeilingCrossings,
 }));
@@ -33,6 +33,9 @@ import {
   upsertSpendLimit,
   upsertPersonalSpendLimit,
 } from '../spend-limit-service';
+
+type LoggerModule = typeof import('@/lib/logger');
+type SpendAlertServiceModule = typeof import('@/lib/services/spend-alert-service');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const MICROUSD_PER_LEDGER_CENT = 10_000;

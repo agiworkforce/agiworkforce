@@ -32,7 +32,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/neon-db', async () => {
@@ -50,7 +50,7 @@ vi.mock('@/lib/server/neon-db', async () => {
   };
 });
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   destroyAgentHomesForAgent: (agentId: string) => mocks.destroyAgentHomesForAgent(agentId),
 }));
 vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
@@ -64,7 +64,7 @@ vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
     mocks.cancelLiveStripeSubscriptionsNow(...args),
 }));
 vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/request-context-cache')>()),
+  ...(await importOriginal<RequestContextCacheModule>()),
   invalidateActiveOrganizationCache: (...args: unknown[]) =>
     mocks.invalidateActiveOrganizationCache(...args),
 }));
@@ -84,6 +84,10 @@ import {
 import { getObjectStore } from '@/lib/server/object-storage-runtime';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
 import { relaySegmentKey } from '@/app/api/files/uploads/relay-segments';
+
+type LoggerModule = typeof import('@/lib/logger');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+type RequestContextCacheModule = typeof import('@/lib/server/request-context-cache');
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../db/neon');
 

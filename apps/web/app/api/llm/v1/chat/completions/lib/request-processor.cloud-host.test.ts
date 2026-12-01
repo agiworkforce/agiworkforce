@@ -33,7 +33,7 @@ vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({
     organizationId: null,
     db: { query: mocks.scopedQuery },
@@ -74,6 +74,8 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { processRequest } from './request-processor';
 import type { AuthGateSuccess } from './auth-gate';
+
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const DISABLED_POLICY = {
   enabled: false,

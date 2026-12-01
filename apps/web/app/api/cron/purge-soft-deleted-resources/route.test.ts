@@ -9,27 +9,33 @@ const { mockVerifyCronRequest, mockPurge, mockGetFlagDefinition } = vi.hoisted((
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/cron-auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/cron-auth')>()),
+  ...(await importOriginal<CronAuthModule>()),
   verifyCronRequest: mockVerifyCronRequest,
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => ({}),
 }));
 vi.mock('@/lib/resources/purge-soft-deleted', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/resources/purge-soft-deleted')>()),
+  ...(await importOriginal<PurgeSoftDeletedModule>()),
   purgeSoftDeletedResources: mockPurge,
 }));
 vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/feature-flags/flag-store')>()),
+  ...(await importOriginal<FlagStoreModule>()),
   getFlagDefinition: mockGetFlagDefinition,
 }));
 
 import { GET } from './route';
+
+type LoggerModule = typeof import('@/lib/logger');
+type CronAuthModule = typeof import('@/lib/server/cron-auth');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type PurgeSoftDeletedModule = typeof import('@/lib/resources/purge-soft-deleted');
+type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
 
 const FLAG = 'SOFT_DELETED_RESOURCE_PURGE_ENABLED';
 

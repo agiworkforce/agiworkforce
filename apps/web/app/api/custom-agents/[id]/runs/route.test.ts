@@ -9,6 +9,8 @@ import {
 } from '@/app/api/custom-agents/__tests__/agent-route-kit';
 import { createError } from '@/lib/errors';
 
+type CloudAgentRunServiceModule = typeof import('@/lib/services/cloud-agent-run-service');
+
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 type AgentServiceModule = typeof import('@/lib/services/custom-agent-service');
 
@@ -28,7 +30,7 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   requireReadableAgent: mocks.requireReadableAgent,
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
+  ...(await importOriginal<CloudAgentRunServiceModule>()),
   listCloudAgentRunsForAgent: mocks.listRunsForAgent,
 }));
 
