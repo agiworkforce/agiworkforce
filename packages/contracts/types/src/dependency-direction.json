@@ -82,5 +82,11 @@
       "why": "The observability adapter declares its own shapes rather than implementing a port the contracts own.",
       "fix": "Move the port into the contract package."
     }
+  ],
+  "standaloneRoots": [
+    {
+      "root": "cookbook/",
+      "why": "Standalone public example code with its own package.json and MIT licence. It is not a pnpm workspace member and no product module imports it. It calls the gateway through the OpenAI SDK the way a customer does, so the provider SDK rules about product modules do not describe it."
+    }
   ]
 }

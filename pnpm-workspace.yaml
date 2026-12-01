@@ -9,7 +9,6 @@ minimumReleaseAge: 10080
 
 minimumReleaseAgeExclude:
   - 'glob@14.0.2'
-  - 'minimatch@11.0.1'
   - 'path-scurry@3.0.0'
   - '@isaacs/nonrecursive-glob-match@1.0.3'
   - '@next/env@16.4.3'
