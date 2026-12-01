@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-01
 
 This is the summary /trust points at. It states what the repository can prove
 about recovering the product, and names what it cannot. Nothing here is a
@@ -12,14 +12,14 @@ says so instead of inventing it.
 
 ## What recovery covers
 
-| Asset                  | Mechanism                                                      | Evidence in this repository                                                                       |
-| ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Primary database       | Neon point-in-time restore inside the project's history window | `docs/runbooks/database-backup-restore.md`, `scripts/db-restore-drill.mjs`                        |
-| Database, host-neutral | `pg_dump` and `pg_restore` against any Postgres host           | `scripts/db-restore-drill-logical.mjs`                                                            |
-| Object storage         | Hourly replication, 200 objects per run, off until configured  | `apps/web/app/api/cron/replicate-object-backups/route.ts`, `apps/web/lib/server/object-backup.ts` |
-| Encryption keys        | Key ring resolution at the restored point in time              | Section 3 of `docs/security/security.md`                                                          |
-| Serving                | One deployment, with a declared degraded mode per capability   | `apps/web/lib/server/slo/degradation.ts`, rendered on /status                                     |
-| Incident handling      | Written process, severity ladder and notification duty         | `docs/runbooks/incident-response.md`, the incident section of /status                             |
+| Asset                  | Mechanism                                                                                | Evidence in this repository                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Primary database       | Neon point-in-time restore inside the project's history window                           | `docs/runbooks/database-backup-restore.md`, `scripts/db-restore-drill.mjs`                        |
+| Database, host-neutral | `pg_dump` and `pg_restore` against any Postgres host                                     | `scripts/db-restore-drill-logical.mjs`                                                            |
+| Object storage         | Daily replication until launch (hourly after), 200 objects per run, off until configured | `apps/web/app/api/cron/replicate-object-backups/route.ts`, `apps/web/lib/server/object-backup.ts` |
+| Encryption keys        | Key ring resolution at the restored point in time                                        | Section 3 of `docs/security/security.md`                                                          |
+| Serving                | One deployment, with a declared degraded mode per capability                             | `apps/web/lib/server/slo/degradation.ts`, rendered on /status                                     |
+| Incident handling      | Written process, severity ladder and notification duty                                   | `docs/runbooks/incident-response.md`, the incident section of /status                             |
 
 ## Recovery point and recovery time
 
