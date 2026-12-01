@@ -162,6 +162,7 @@ describe('Free program admin route', () => {
           'free_program',
           {
             actorId: 'operator_1',
+            actorLabel: 'ops@example.com',
             at: '2026-11-30T10:00:00.000Z',
             status: 'set',
             before: ['cohortEnabled=true', 'cohortMaxAccounts=20'],

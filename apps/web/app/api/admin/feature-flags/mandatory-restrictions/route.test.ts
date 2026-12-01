@@ -92,6 +92,7 @@ describe('the mandatory inference restrictions admin route', () => {
   it('shows who last changed each restriction, read from the audit trail', async () => {
     const change = {
       actorId: 'operator_1',
+      actorLabel: 'ops@example.com',
       at: '2026-11-30T10:00:00.000Z',
       status: 'imposed at revision 7',
       before: [],
