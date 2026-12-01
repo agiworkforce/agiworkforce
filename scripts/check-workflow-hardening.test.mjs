@@ -633,9 +633,23 @@ test('the release workflows declare the environments the owner protects', () => 
     'chrome-web-store',
     'cli-release',
     'open-vsx',
+    'public-repos',
     'vscode-marketplace',
   ]);
   assert.equal(contract.signingSecrets.AGI_CLI_RELEASE_SIGNING_KEY, 'cli-release');
+  assert.equal(contract.signingSecrets.AGI_PUBLIC_REPOS_TOKEN, 'public-repos');
+  const exported = parse(
+    readFileSync(path.join(REPO_ROOT, WORKFLOW_DIR, 'public-export.yml'), 'utf8'),
+  );
+  assert.equal(exported.jobs.export.environment, 'public-repos');
+  assert.ok(
+    exported.jobs.export.steps
+      .filter(
+        (step) => !String(step.name).startsWith('Push') && !String(step.name).startsWith('Require'),
+      )
+      .every((step) => !JSON.stringify(step).includes('AGI_PUBLIC_REPOS_TOKEN')),
+    'only the push step and the presence check name the publishing token',
+  );
   const cli = parse(readFileSync(path.join(REPO_ROOT, WORKFLOW_DIR, 'release-cli.yml'), 'utf8'));
   assert.equal(cli.jobs['sign-release-assets'].environment, 'cli-release');
   assert.equal(cli.jobs['sign-release-assets'].if, "github.event_name == 'push'");

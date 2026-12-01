@@ -824,8 +824,9 @@ async function resolveScheduledReasoning(input: {
     thinkingType: thinking?.type,
     thinkingBudgetTokens: thinking?.budget_tokens,
   });
+  // A manual thinking budget is spent inside the output cap, so the cap must
+  // exceed it. buildThinkingConfig returns a budget only for a route that takes one.
   if (
-    input.provider === 'anthropic' &&
     thinking?.type === 'enabled' &&
     typeof thinking.budget_tokens === 'number' &&
     thinking.budget_tokens >= maxOutputTokens

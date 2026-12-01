@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
+import { OperatorProductUpdateAnnounceSchema as AnnounceSchema } from '@agiworkforce/cloud-contracts';
 
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -33,8 +33,6 @@ async function handleList(request: NextRequest): Promise<Response> {
     { headers: NO_STORE },
   );
 }
-
-const AnnounceSchema = z.object({ release: z.string().min(1).max(64) }).strict();
 
 async function handleAnnounce(request: NextRequest): Promise<Response> {
   const csrfResponse = await requireCsrfToken(request);

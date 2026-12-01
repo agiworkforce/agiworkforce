@@ -156,7 +156,8 @@ describe('VoiceFeaturePage claims', () => {
     const { container } = render(<VoiceFeaturePage />);
 
     expect(VOICE_COMPOSER_SOURCE).toContain('onKeyDown={handleKeyDown}');
-    expect(VOICE_COMPOSER_SOURCE).toContain('if (value.trim()) return;');
+    expect(VOICE_COMPOSER_SOURCE).toContain('if (event.target !== fieldRef.current) return;');
+    expect(VOICE_COMPOSER_SOURCE).toContain('if (value.trim() || micUnavailable) return;');
     expect(container.textContent ?? '').toContain(
       `Space in the empty ${VOICE_SCENE_COPY.placeholder} field, mutes and unmutes you.`,
     );

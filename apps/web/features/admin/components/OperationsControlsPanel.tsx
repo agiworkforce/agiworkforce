@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  OPERATOR_DATA_REGION_PATH,
+  OPERATOR_PRODUCT_UPDATES_PATH,
+} from '@agiworkforce/cloud-contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -10,8 +14,8 @@ import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS } from '../lib/operator-styles';
 import { adminMutate } from './admin-mutate';
 
-const REGION_ENDPOINT = '/api/admin/data-region';
-const UPDATES_ENDPOINT = '/api/admin/product-updates';
+const REGION_ENDPOINT = OPERATOR_DATA_REGION_PATH;
+const UPDATES_ENDPOINT = OPERATOR_PRODUCT_UPDATES_PATH;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 
 /** Finish a workspace's requested data region move, and announce a release note. */

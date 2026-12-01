@@ -1325,7 +1325,11 @@ describe('PricingPage', () => {
   it('labels the chat and connector rows with what has shipped', () => {
     render(<PricingPage />);
 
-    expect(comparisonRow(`${CLOUD} chat on the web`).label).toBe(
+    // The label follows the release state (web, then each extension as it ships).
+    expect(planCapabilityLabel('managed_chat')).toMatch(
+      new RegExp(`^${CLOUD} chat on the web`, 'u'),
+    );
+    expect(comparisonRow(planCapabilityLabel('managed_chat')).label).toBe(
       planCapabilityLabel('managed_chat'),
     );
     expect(comparisonRows().map((row) => row.label)).not.toContain(

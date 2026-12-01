@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  MIN_SUPPORT_ACCESS_REASON_LENGTH,
+  OPERATOR_SUPPORT_ACCESS_PATH,
+  SUPPORT_ACCESS_PURPOSES,
+  SUPPORT_ACCESS_SCOPES,
+} from '@agiworkforce/cloud-contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { useSession } from '@/lib/identity/client';
 import { formatCredits } from '@agiworkforce/types';
@@ -14,19 +20,8 @@ import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { toUserMessage } from '@/lib/user-error-message';
 
 const UPGRADE_OVERRIDE_PATH = '/api/admin/feature-flags/billing.upgrades_open/overrides';
-const SUPPORT_ACCESS_PATH = '/api/admin/support-access';
-const SUPPORT_ACCESS_PURPOSES = ['support', 'security', 'abuse', 'legal', 'customer_consent'];
-const SUPPORT_ACCESS_SCOPES = [
-  'conversations',
-  'files',
-  'projects',
-  'connectors',
-  'billing',
-  'audit_logs',
-  'workspace_settings',
-  'background_jobs',
-];
-const MIN_ACCESS_REASON = 20;
+const SUPPORT_ACCESS_PATH = OPERATOR_SUPPORT_ACCESS_PATH;
+const MIN_ACCESS_REASON = MIN_SUPPORT_ACCESS_REASON_LENGTH;
 const ACCOUNT_QUERY_PARAM = 'account';
 
 interface LookupResponse {

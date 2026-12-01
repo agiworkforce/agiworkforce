@@ -156,7 +156,42 @@ jobs:
       - name: Enforce monotonic P0/P1 UI gap counts
         run: pnpm check:ui-gaps:monotonic
 
+      # ci.yml's Repository guards job runs this same chain, even after an earlier gate fails, on
+      # every push to main and on every pull request it does not path-ignore,
+      # and CI is the workflow the production promotion waits on. Running it
+      # here as well spent about six runner minutes per commit on a verdict CI
+      # already gives for the same tree. It still runs here when CI would not:
+      # a pull request whose every changed file matches CI's paths-ignore. The
+      # match below is broader than CI's (any *.md, not only root ones), so a
+      # mismatch errs towards running the chain; scripts/check-ci-guardrails.mjs
+      # pins CI's trigger filters to the set this step assumes.
+      - name: Decide whether CI already runs the operability chain
+        id: chain-scope
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo 'run=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! changed=$(git diff --name-only "origin/$BASE_REF"...HEAD) || [ -z "$changed" ]; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if grep -Eqv '^docs/|\.md$|^\.github/ISSUE_TEMPLATE/' <<< "$changed"; then
+            echo 'run=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: LLM and repo operability checks
+        if: steps.chain-scope.outputs.run == 'true'
         run: pnpm check:llm-operability
 
       - name: Verify skill integrity lock
