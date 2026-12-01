@@ -783,6 +783,15 @@ svg + .menuRowLabel {
   text-align: center;
 }
 
+.homeConnectLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 28rem;
+  text-align: center;
+}
+
 .homeConnect {
   display: inline-flex;
   flex-wrap: wrap;
@@ -798,6 +807,10 @@ svg + .menuRowLabel {
   font: inherit;
   font-size: 15px;
   cursor: pointer;
+}
+
+.homeConnect:any-link {
+  text-decoration: none;
 }
 
 .homeConnect:hover {

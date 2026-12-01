@@ -935,6 +935,24 @@ describe('CloudCodePage', () => {
     expect(screen.queryByText(/Build in an isolated cloud workspace/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Managed Code/i)).not.toBeInTheDocument();
     const home = screen.getByTestId('code-home');
+    const connect = await within(home).findByRole('link', { name: /^Connect GitHub/ });
+    expect(connect).toHaveAttribute('href', expect.stringContaining('/api/github/install/start'));
+    expect(within(home).queryByText(CODE_COPY.homeGreeting)).not.toBeInTheDocument();
+  });
+
+  it('greets instead of asking for GitHub once GitHub is connected', async () => {
+    const api = createApi({
+      listRepositories: vi.fn(async () => ({
+        repositories: [],
+        installationCount: 1,
+        truncated: false,
+        unreachable: [],
+        connection: { status: 'connected' as const },
+      })),
+    });
+    render(<CloudCodePage api={api} />);
+
+    const home = await screen.findByTestId('code-home');
     expect(await within(home).findByText(CODE_COPY.homeGreeting)).toBeInTheDocument();
     expect(within(home).queryByRole('link')).not.toBeInTheDocument();
   });
@@ -3293,6 +3311,24 @@ describe('CloudCodePage', () => {
     expect(await screen.findByRole('heading', { name: session.title })).toBeInTheDocument();
   });
 
+  it('offers a way out when a session opened by its url cannot be read', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      get: vi.fn(async () => {
+        throw new CloudCodeApiError('Server error', 500);
+      }),
+    });
+    render(<CloudCodePage api={api} sessionId={session.id} />);
+
+    const opening = await screen.findByTestId('code-opening');
+    const leave = await within(opening).findByRole('button', {
+      name: CODE_COPY.closedBannerAction,
+    });
+    expect(within(opening).queryByRole('status')).not.toBeInTheDocument();
+    await user.click(leave);
+    expect(push).toHaveBeenCalledWith('/code');
+  });
+
   it('puts share, every step and the side panel at the right of the session header', async () => {
     const user = userEvent.setup();
     const api = createApi({
@@ -4060,17 +4096,21 @@ describe('CloudCodePage', () => {
 
   it('offers a retry when the repository list cannot be read', async () => {
     const user = userEvent.setup();
-    const listRepositories = vi
-      .fn<CloudCodeApi['listRepositories']>()
-      .mockRejectedValueOnce(new CloudCodeApiError('Request failed (500).', 500))
-      .mockResolvedValue(repositoryPage);
+    let failing = false;
+    const listRepositories = vi.fn<CloudCodeApi['listRepositories']>(async () => {
+      if (!failing) return repositoryPage;
+      throw new CloudCodeApiError('Request failed (500).', 500);
+    });
     render(<CloudCodePage api={createApi({ listRepositories })} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Select repository' }));
+    const picker = await screen.findByRole('button', { name: 'Select repository' });
+    failing = true;
+    await user.click(picker);
 
     expect(await screen.findByText('Repositories could not be loaded.')).toBeInTheDocument();
     expect(await screen.findByLabelText('Repository URL')).toBeInTheDocument();
 
+    failing = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByRole('button', { name: /owner\/public-one/ })).toBeInTheDocument();

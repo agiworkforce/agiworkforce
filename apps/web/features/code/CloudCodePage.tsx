@@ -172,6 +172,7 @@ import { CodePageFrame, CodePaneTools, type CodePaneControls } from './component
 import { useCodePanes } from './hooks/use-code-panes';
 import { useCodeFirstRun } from './hooks/use-code-first-run';
 import { CodeFirstRunWizard } from './components/CodeFirstRunWizard';
+import { CodeGitHubAuthorizationLink } from './components/CodeGitHubAuthorizationLink';
 import {
   CodeDraftSidePanel,
   useCodeSideTools,
@@ -746,6 +747,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const canRun = canCreate;
 
   const openedDetailId = useRef<string | null>(null);
+  const [detailFailedId, setDetailFailedId] = useState<string | null>(null);
   useEffect(() => {
     if (!selectedId) {
       openedDetailId.current = null;
@@ -813,7 +815,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           routerRef.current.replace(codeHomeAfterMissingSession());
           return;
         }
-        if (initial) setError(friendlyError(detailError));
+        if (initial) {
+          setError(friendlyError(detailError));
+          setDetailFailedId(selectedId);
+        }
       } finally {
         if (current()) {
           if (initial) setDetailLoading(false);
@@ -822,6 +827,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         }
       }
     };
+    setDetailFailedId(null);
     void read(true);
     return () => {
       controller.abort();
@@ -1854,7 +1860,13 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       const owner = captureView();
       if (!owner.isCurrent()) return;
       try {
-        replaceSession(await api.setArchived(session.id, archived), owner);
+        const updated = await api.setArchived(session.id, archived);
+        if (archived && statusFilterRef.current === 'open' && selectionRef.current !== session.id) {
+          if (owner.accountCurrent())
+            setSessions((current) => current.filter((entry) => entry.id !== session.id));
+          return;
+        }
+        replaceSession(updated, owner);
       } catch (archiveError) {
         if (!owner.isCurrent()) return;
         setError(friendlyError(archiveError));
@@ -2134,6 +2146,29 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const desktopCode = desktopHost?.shell === 'electron';
   const openingSession = selectedId !== null && !selectedSession && !localSession;
   const codeDraft = !pane && !localSession && !selectedSession && !openingSession;
+  const checkGitHub = codeDraft && canCreate && desktopHost === null && firstRun.state !== 'show';
+  const [githubSetupNeeded, setGitHubSetupNeeded] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!checkGitHub) return;
+    const controller = new AbortController();
+    const accountCurrent = capture();
+    void Promise.resolve(api.listRepositories(undefined, controller.signal))
+      .then((body) => {
+        if (!accountCurrent() || controller.signal.aborted) return;
+        const status = body.connection?.status;
+        setGitHubSetupNeeded(
+          body.installationCount === 0 &&
+            status !== 'unconfigured' &&
+            status !== 'linking-unavailable' &&
+            status !== 'connected' &&
+            status !== 'no-repositories',
+        );
+      })
+      .catch(() => {
+        if (accountCurrent() && !controller.signal.aborted) setGitHubSetupNeeded(false);
+      });
+    return () => controller.abort();
+  }, [api, capture, checkGitHub]);
   const desktopDraft = desktopCode && codeDraft;
   const showDraftTools = desktopDraft;
   const draftTools = useCodeSideTools(showDraftTools);
@@ -2923,10 +2958,16 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     </div>
                   ) : openingSession ? (
                     <div className={styles['draftCanvas']} data-testid="code-opening">
-                      <div className={styles['notice']} role="status">
-                        <Spinner size="sm" aria-label={CODE_COPY.openingSession} />
-                        <span>{CODE_COPY.openingSession}</span>
-                      </div>
+                      {detailFailedId === selectedId ? (
+                        <button type="button" className={styles['setupChip']} onClick={openHome}>
+                          {CODE_COPY.closedBannerAction}
+                        </button>
+                      ) : (
+                        <div className={styles['notice']} role="status">
+                          <Spinner size="sm" aria-label={CODE_COPY.openingSession} />
+                          <span>{CODE_COPY.openingSession}</span>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className={styles['draftCanvas']} data-testid="code-home">
@@ -2959,9 +3000,17 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                             />
                           </DialogContent>
                         </Dialog>
+                      ) : checkGitHub && githubSetupNeeded ? (
+                        <div className={styles['homeConnectLink']}>
+                          <CodeGitHubAuthorizationLink
+                            className={styles['homeConnect']}
+                            label={`${CODE_COPY.homeConnectGithub} · ${CODE_COPY.homeConnectGithubHint}`}
+                          />
+                        </div>
                       ) : (
                         !pageLoading &&
-                        firstRun.state !== 'checking' && (
+                        firstRun.state !== 'checking' &&
+                        (!checkGitHub || githubSetupNeeded !== null) && (
                           <p className={styles['homeGreeting']}>{CODE_COPY.homeGreeting}</p>
                         )
                       )}
