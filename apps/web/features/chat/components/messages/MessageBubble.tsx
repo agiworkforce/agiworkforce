@@ -154,6 +154,7 @@ import {
   hasCanonicalToolActivity,
   hasOpenApprovalDecision,
   hasStreamError,
+  getStreamErrorMessage,
   ProjectFileCitations,
   resolveModelEscalation,
   richBlocksAsPlainText,
@@ -279,7 +280,12 @@ import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/Agi
 import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
 import { splitToolStepNotes } from '../../utils/tool-step-notes';
-import { splitAssistantErrorContent } from '../../lib/turn-error-notice';
+import {
+  isFailedSend,
+  splitAssistantErrorContent,
+  turnFailureRowReason,
+  turnRowOwnsFailure,
+} from '../../lib/turn-error-notice';
 import { hasNewsIntent, selectNewsStories } from '../../utils/news-stories';
 import { NewsStoriesCard } from './cards/NewsStoriesCard';
 import { ConnectorSuggestionCard } from './cards/ConnectorSuggestionCard';
@@ -2207,11 +2213,18 @@ const MessageBubbleComponent = function MessageBubble({
   );
 
   const media = mediaTurn(message);
-  // A failed run alone is not a failed turn: a turn whose fetch failed still
-  // answered. The live error flag or the saved error code says the send failed.
-  const turnFailed =
-    !isUser &&
-    (Boolean((message as { error?: unknown }).error) || Boolean(message.metadata?.errorCode));
+  const turnFailed = !isUser && isFailedSend(message);
+  // A failed turn states its reason on its own row whether or not it is the
+  // latest; only the latest also offers Retry, which the list passes in.
+  const failureReason =
+    turnFailureReason ??
+    (isUser || message.isStreaming
+      ? undefined
+      : hasStreamError({ metadata: message.metadata })
+        ? (getStreamErrorMessage(message) ?? undefined)
+        : turnRowOwnsFailure(message)
+          ? turnFailureRowReason(message)
+          : undefined);
   const storedProse = mediaTurnProse(message);
   const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;
@@ -2795,10 +2808,10 @@ const MessageBubbleComponent = function MessageBubble({
         producedNoVisibleOutput,
         rendersResearchPlan: rendersResearchPlan(message.metadata?.research),
         hasStreamError: hasStreamError({ metadata: message.metadata }),
-        // A send that failed saves the error's code on its row, live and after a
-        // reload. A failed run alone is not one: a turn whose fetch failed still
-        // answered, and its empty search is worth the notice.
-        turnFailed: Boolean(message.metadata?.errorCode),
+        // A send that failed, live or after a reload (isFailedSend). A failed
+        // run alone is not one: a turn whose fetch failed still answered, and
+        // its empty search is worth the notice.
+        turnFailed,
         declinedSearch: turnDeclinedSearch(canonicalActivity),
         webSearchUnavailable: hasUnavailableWebSearch(canonicalActivity),
         toolAwaitingApproval:
@@ -2817,6 +2830,7 @@ const MessageBubbleComponent = function MessageBubble({
       attemptedSearch,
       ranAnyTool,
       producedNoVisibleOutput,
+      turnFailed,
       searchSources,
     ],
   );
@@ -3029,7 +3043,7 @@ const MessageBubbleComponent = function MessageBubble({
                 onReject={resolveToolApproval ? handleRejectTool : undefined}
                 isApprovalExpired={() => approvalTurnExpired}
                 onResend={resolveToolApproval && onRegenerate ? handleResendTool : undefined}
-                {...(turnFailureReason ? { failureReason: turnFailureReason } : {})}
+                {...(failureReason ? { failureReason } : {})}
                 {...(turnFailureActions ? { failureActions: turnFailureActions } : {})}
                 screenshotFor={screenshotForToolCall}
                 onOpenStepImage={handleOpenStepImage}
@@ -3044,14 +3058,14 @@ const MessageBubbleComponent = function MessageBubble({
           {/* A turn that failed before it produced any activity has no run
               spine to hang the reason on, so it gets the same single row on
               its own rather than losing the reason entirely. */}
-          {!isUser && !canonicalActivity && turnFailureReason && (
+          {!isUser && !canonicalActivity && failureReason && (
             <div
               role="alert"
               className="mb-3 flex w-full min-w-0 items-center gap-2 py-1.5 text-sm text-muted-foreground"
             >
               <CircleAlert className="h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">
-                {`${TURN_FAILED_LEAD}: ${turnFailureReason}`}
+                {`${TURN_FAILED_LEAD}: ${failureReason}`}
               </span>
               {turnFailureActions && (
                 <div className="flex shrink-0 items-center">{turnFailureActions}</div>

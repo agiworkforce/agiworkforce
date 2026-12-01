@@ -76,6 +76,15 @@ describe('the failure row on a turn that failed on a thrown error', () => {
     expect(turnFailureRowReason(fromRun)).toBe(REASON);
   });
 
+  it('knows a failure with no code from the text it stored, after a reload', () => {
+    const reloaded = assistant({ metadata: {} });
+    expect(turnRowOwnsFailure(reloaded)).toBe(true);
+    expect(turnFailureRowReason(reloaded)).toBe(REASON);
+    expect(
+      turnRowOwnsFailure(assistant({ content: 'Error: ENOENT means the file is missing.' })),
+    ).toBe(false);
+  });
+
   it('leaves the failures whose next move is not Retry to the composer notice', () => {
     expect(turnRowOwnsFailure(assistant({ error: 'failed', metadata: { paywall: {} } }))).toBe(
       false,

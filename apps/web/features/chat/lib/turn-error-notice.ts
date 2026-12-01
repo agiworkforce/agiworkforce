@@ -324,6 +324,26 @@ function activityErrorMessage(metadata: Record<string, unknown>): string | null 
 }
 
 /**
+ * The send failed: the live error flag, the error code the row saved, or,
+ * after a reload of a failure that had no code, the failure text this client
+ * wrote into the reply itself. A failed step inside a turn that still answered
+ * is none of these.
+ */
+export function isFailedSend(message: {
+  content: string;
+  error?: unknown;
+  metadata?: unknown;
+}): boolean {
+  if (message.error) return true;
+  const metadata = message.metadata as { errorCode?: unknown } | undefined;
+  if (typeof metadata?.errorCode === 'string' && metadata.errorCode.length > 0) return true;
+  return (
+    message.content.endsWith(ASSISTANT_ERROR_ADVICE) &&
+    splitAssistantErrorContent(message.content).reason !== null
+  );
+}
+
+/**
  * A reply that failed on a thrown error (an HTTP refusal, a dropped request)
  * rather than a mid-stream provider error. Its own failure row states it with
  * Retry, so the notice above the composer stays away. A turn whose next move is
@@ -335,9 +355,10 @@ export function turnRowOwnsFailure(message: ChatMessage | undefined | null): boo
   if (hasStreamError(message) || isImageGenerationFailure(message)) return false;
   const metadata = metadataRecord(message);
   if (metadata['paywall'] || metadata['research']) return false;
-  const errorCode = metadata['errorCode'];
-  if (errorCode === PROVIDER_NOT_CONFIGURED_CODE || turnNeedsTwoFactor(message)) return false;
-  return Boolean(message.error) || (typeof errorCode === 'string' && errorCode.length > 0);
+  if (metadata['errorCode'] === PROVIDER_NOT_CONFIGURED_CODE || turnNeedsTwoFactor(message)) {
+    return false;
+  }
+  return isFailedSend(message);
 }
 
 /** The reason a turn's failure row shows, which survives a reload. */
