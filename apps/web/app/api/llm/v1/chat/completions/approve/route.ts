@@ -56,6 +56,7 @@ import {
   CloudAgentApprovalDecisionError,
   type ClaimedCloudAgentApprovalCheckpoint,
 } from '@/lib/services/cloud-agent-run-service';
+import { cloudComputerActionsFor } from '@/lib/device-steps/cloud-computer-approval';
 import { runCloudAgentTurn } from '@/lib/workflows/start-cloud-agent-workflow';
 import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
 import { SSE_RESPONSE_HEADERS, withSseHeartbeat } from '../lib/sse-heartbeat';
@@ -699,6 +700,7 @@ async function handleToolApproval(
         invocationContinuation: false,
         resume: {
           approvals: enforcedApprovals,
+          ...cloudComputerActionsFor(claim.checkpoint.pendingToolCalls, enforcedApprovals),
           ...(resumeFields.guidance ? { guidance: resumeFields.guidance } : {}),
         },
       },

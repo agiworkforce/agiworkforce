@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -75,7 +76,8 @@ const OWNER = {
   planTier: 'max',
   conversationId: '00000000-0000-4000-8000-0000000011ee',
 };
-const HOST = { ...OWNER };
+const HOST = { ...OWNER, rules: {} };
+const SAFETY = { toolApprovalPolicy: 'autonomous' as const };
 
 // llm-guardrail-allow: spends real E2B sandbox time, so it runs only when AGI_E2B_AGENT_HOME_LIVE=1 with an E2B key and the agent home template set; it kills every sandbox it makes.
 describe.skipIf(!live)('a real agent home', () => {
@@ -93,19 +95,29 @@ describe.skipIf(!live)('a real agent home', () => {
     expect(woken.ok).toBe(true);
     if (!woken.ok) return;
 
-    const opened = await executeCloudHostStep(HOST, {
-      qualifiedName: 'device_browser_navigate',
-      args: { url: 'https://example.com/' },
-    });
+    const opened = await executeCloudHostStep(
+      HOST,
+      {
+        qualifiedName: 'device_browser_navigate',
+        args: { url: 'https://example.com/' },
+      },
+      undefined,
+      SAFETY,
+    );
     expect(opened.isError).toBe(false);
     await new Promise((resolve) => setTimeout(resolve, 3_000));
     const title = await woken.sandbox.commands.run(
       'xdotool search --name "Example Domain" getwindowname',
-      { user: 'agent', envs: { DISPLAY: ':0' } },
+      { user: 'root', envs: { DISPLAY: ':0', XAUTHORITY: '/root/.Xauthority' } },
     );
     expect(title.stdout).toContain('Example Domain');
 
-    const shot = await executeCloudHostStep(HOST, { qualifiedName: 'device_screenshot', args: {} });
+    const shot = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_screenshot', args: {} },
+      undefined,
+      SAFETY,
+    );
     expect(shot.isError).toBe(false);
     expect(Buffer.from(shot.screenshot!.base64, 'base64').subarray(1, 4).toString()).toBe('PNG');
   }, 120_000);
@@ -114,10 +126,15 @@ describe.skipIf(!live)('a real agent home', () => {
     const { executeCloudHostStep } = await import('@/lib/device-steps/cloud-host-executor');
     holder = 'person';
     epoch = 1;
-    const refused = await executeCloudHostStep(HOST, {
-      qualifiedName: 'device_type',
-      args: { text: 'should not appear' },
-    });
+    const refused = await executeCloudHostStep(
+      HOST,
+      {
+        qualifiedName: 'device_type',
+        args: { text: 'should not appear' },
+      },
+      undefined,
+      SAFETY,
+    );
     expect(refused.isError).toBe(true);
     expect(refused.content).toContain('taken over');
     holder = 'agent';
@@ -126,14 +143,19 @@ describe.skipIf(!live)('a real agent home', () => {
 
   it('runs commands as the agent user, who cannot reach root or the browser profile', async () => {
     const { executeCloudHostStep } = await import('@/lib/device-steps/cloud-host-executor');
-    const probe = await executeCloudHostStep(HOST, {
-      qualifiedName: 'device_run_command',
-      args: {
-        rootId: 'home',
-        command:
-          'id -un; (echo "" | timeout 5 su -c id root) >/dev/null 2>&1 && echo su_root_ok || echo su_root_refused; ls /home/browser >/dev/null 2>&1 && echo profile_readable || echo profile_private',
+    const probe = await executeCloudHostStep(
+      HOST,
+      {
+        qualifiedName: 'device_run_command',
+        args: {
+          rootId: 'home',
+          command:
+            'id -un; (echo "" | timeout 5 su -c id root) >/dev/null 2>&1 && echo su_root_ok || echo su_root_refused; ls /home/browser >/dev/null 2>&1 && echo profile_readable || echo profile_private',
+        },
       },
-    });
+      undefined,
+      SAFETY,
+    );
     expect(probe.content).toContain('agent');
     expect(probe.content).toContain('su_root_refused');
     expect(probe.content).toContain('profile_private');
@@ -151,16 +173,26 @@ describe.skipIf(!live)('a real agent home', () => {
 
     const woken = await wakeAgentHome(OWNER);
     expect(woken.ok).toBe(true);
-    const probe = await executeCloudHostStep(HOST, {
-      qualifiedName: 'device_run_command',
-      args: {
-        rootId: 'home',
-        command:
-          'cat /proc/uptime; (echo "" | timeout 5 su -c id root) >/dev/null 2>&1 && echo su_root_ok || echo su_root_refused',
+    const probe = await executeCloudHostStep(
+      HOST,
+      {
+        qualifiedName: 'device_run_command',
+        args: {
+          rootId: 'home',
+          command:
+            'cat /proc/uptime; (echo "" | timeout 5 su -c id root) >/dev/null 2>&1 && echo su_root_ok || echo su_root_refused',
+        },
       },
-    });
+      undefined,
+      SAFETY,
+    );
     expect(probe.content).toContain('su_root_refused');
-    const shot = await executeCloudHostStep(HOST, { qualifiedName: 'device_screenshot', args: {} });
+    const shot = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_screenshot', args: {} },
+      undefined,
+      SAFETY,
+    );
     expect(shot.isError).toBe(false);
   }, 180_000);
 });

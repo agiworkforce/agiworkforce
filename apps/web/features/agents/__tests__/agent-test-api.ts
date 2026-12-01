@@ -71,6 +71,38 @@ export function fakeApi(patch: Partial<AgentsApi> = {}): AgentsApi {
     addFile: vi.fn(),
     removeFile: vi.fn(async () => undefined),
     startConversation: vi.fn(async () => '0190a000-0000-7000-8000-0000000000c1'),
+    createAssistant: vi.fn(async () =>
+      managedAgent({
+        id: '0190a000-0000-7000-8000-0000000000b1',
+        name: 'Assistant',
+        kind: 'assistant',
+      }),
+    ),
+    openThread: vi.fn(async (agentId) => ({
+      agentId,
+      conversationId: '0190a000-0000-7000-8000-0000000000c2',
+      settings: { notifyLevel: 'needs_me' as const, memoryEnabled: true, usesAccountMemory: true },
+    })),
+    updateThreadSettings: vi.fn(async (agentId, patch) => ({
+      agentId,
+      conversationId: '0190a000-0000-7000-8000-0000000000c2',
+      settings: {
+        notifyLevel: 'needs_me' as const,
+        memoryEnabled: true,
+        usesAccountMemory: true,
+        ...patch,
+      },
+    })),
+    runs: vi.fn(async () => []),
+    memory: vi.fn(async () => ({
+      memories: [],
+      hasMore: false,
+      memoryEnabled: true,
+      usesAccountMemory: true,
+    })),
+    deleteMemory: vi.fn(async () => undefined),
+    deleteAllMemory: vi.fn(async () => 0),
+    outputs: vi.fn(async () => []),
     exportHref: vi.fn(() => '/api/custom-agents/x/export'),
     exportMarkdown: vi.fn(async () => '---\nname: x\n---\n'),
     ...patch,

@@ -6,7 +6,7 @@ const MISSING_AGENT_ID = '0190a000-0000-7000-8000-00000000dead';
 
 test.describe('agents pages', () => {
   test.beforeEach(async ({ page }) => {
-    await signInAsDevAccount(page, 'pro');
+    await signInAsDevAccount(page, 'premium');
   });
 
   test('/chat/agents settles on the list or the first-agent prompt, with a way to make one', async ({
@@ -36,7 +36,7 @@ test.describe('agents pages', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'New agent' })).toBeVisible({
       timeout: 30_000,
     });
-    await expect(page.getByText('Not saved yet')).toBeVisible();
+    await expect(page.getByText('Not saved yet').first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Agents', exact: true })).toHaveAttribute(
       'href',
       '/chat/agents',
@@ -57,7 +57,7 @@ test.describe('agents pages', () => {
 });
 
 test('/chat/code sends the old code address to the code page', async ({ page }) => {
-  await signInAsDevAccount(page, 'pro');
+  await signInAsDevAccount(page, 'premium');
   await page.goto('/chat/code');
   await expect(page).toHaveURL(/\/code(?:[?#]|$)/, { timeout: 30_000 });
   expect(new URL(page.url()).pathname).toBe('/code');

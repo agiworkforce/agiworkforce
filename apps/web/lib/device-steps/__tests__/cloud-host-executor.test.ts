@@ -16,8 +16,9 @@ import type { AgentHomeSandbox } from '@/lib/e2b/agent-home';
 import type { AgentHomeControl } from '@/lib/e2b/agent-home-control';
 
 import type { CloudHostDeclaration } from '../cloud-host';
+import type { PageInspection } from '../cloud-host-inspect';
 import {
-  executeCloudHostStep,
+  executeCloudHostStep as executeStep,
   homePath,
   PERSON_HOLDS_CONTROL_MESSAGE,
   shellQuote,
@@ -30,7 +31,53 @@ const HOST: CloudHostDeclaration = {
   agentId: 'agent-1',
   conversationId: '00000000-0000-4000-8000-000000000001',
   planTier: 'max',
+  rules: {},
 };
+
+const SAFETY = { toolApprovalPolicy: 'auto_approve_read_only' as const };
+
+function executeCloudHostStep(
+  host: CloudHostDeclaration,
+  call: { qualifiedName: string; args: Record<string, unknown> },
+  stepDeps: CloudHostStepDeps,
+) {
+  return executeStep(host, call, stepDeps, SAFETY);
+}
+
+function pageWith(target: Record<string, unknown> | null): PageInspection {
+  const element = target && {
+    tag: 'div',
+    type: '',
+    role: '',
+    autocomplete: '',
+    name: '',
+    text: '',
+    href: null,
+    editable: false,
+    frameOrigin: null,
+    captchaFrame: false,
+    form: null,
+    ...target,
+  };
+  return {
+    ok: true,
+    facts: {
+      url: 'https://shop.example/cart',
+      origin: 'https://shop.example',
+      title: 'Cart',
+      viewport: { left: 0, top: 87, zoom: 1 },
+      pointInViewport: true,
+      pointAboveViewport: false,
+      pageHasFocus: true,
+      target: element as never,
+      focused: element as never,
+      captchaOnPage: false,
+      filledPassword: false,
+    },
+  };
+}
+
+const ORDINARY_PAGE = pageWith({ tag: 'div', text: 'Results' });
 
 function fakeSandbox() {
   const run = vi.fn(async (_cmd: string, _opts?: Record<string, unknown>) => ({
@@ -69,6 +116,7 @@ function deps(
     })),
     touch: vi.fn(async () => {}),
     sleep: vi.fn(async () => {}),
+    inspect: vi.fn(async () => ORDINARY_PAGE),
   };
 }
 
@@ -122,10 +170,13 @@ describe('a step on the cloud computer', () => {
     );
     expect(result.isError).toBe(false);
     expect(result.screenshot?.base64).toBe(Buffer.from([137, 80, 78, 71]).toString('base64'));
-    expect(run.mock.calls[0]![1]).toMatchObject({ user: 'agent', envs: { DISPLAY: ':0' } });
+    expect(run.mock.calls[0]![1]).toMatchObject({
+      user: 'root',
+      envs: { DISPLAY: ':0', XAUTHORITY: '/root/.Xauthority' },
+    });
   });
 
-  it('clicks and types as the agent user with the text quoted', async () => {
+  it('clicks and types as root on the locked display, never as the agent user, with the text quoted', async () => {
     const { sandbox, run } = fakeSandbox();
     await executeCloudHostStep(
       HOST,
@@ -137,11 +188,11 @@ describe('a step on the cloud computer', () => {
       { qualifiedName: 'device_type', args: { text: "it's $(rm -rf ~)" } },
       deps([AGENT, AGENT], sandbox),
     );
-    expect(run.mock.calls[0]![0]).toBe('xdotool mousemove --sync 5 6 click --repeat 2 1');
+    expect(run.mock.calls[0]![0]).toBe('/usr/bin/xdotool mousemove --sync 5 6 click --repeat 2 1');
     expect(run.mock.calls[1]![0]).toBe(
-      `xdotool type --delay 12 -- ${shellQuote("it's $(rm -rf ~)")}`,
+      `/usr/bin/xdotool type --delay 12 -- ${shellQuote("it's $(rm -rf ~)")}`,
     );
-    expect(run.mock.calls[1]![1]).toMatchObject({ user: 'agent' });
+    expect(run.mock.calls[1]![1]).toMatchObject({ user: 'root' });
   });
 
   it('opens a page in the browser user with the address quoted', async () => {
@@ -153,7 +204,7 @@ describe('a step on the cloud computer', () => {
     );
     expect(result.isError).toBe(false);
     expect(run.mock.calls[0]![0]).toContain(
-      `runuser -u browser -- env DISPLAY=:0 HOME=/home/browser google-chrome --user-data-dir=/home/browser/profile 'https://example.com/'`,
+      `/usr/sbin/runuser -u browser -- /usr/bin/env DISPLAY=:0 HOME=/home/browser XAUTHORITY=/home/browser/.Xauthority /usr/bin/google-chrome --user-data-dir=/home/browser/profile -- 'https://example.com/'`,
     );
   });
 
@@ -226,5 +277,96 @@ describe('the helpers', () => {
     expect(homePath('/etc/passwd')).toBe('/home/agent/etc/passwd');
     expect(homePath('../../etc/passwd')).toBeNull();
     expect(homePath(undefined)).toBe('/home/agent');
+  });
+});
+
+describe('the re-check just before a screen step acts', () => {
+  const PLACE_ORDER = pageWith({
+    tag: 'button',
+    type: 'submit',
+    text: 'Place order',
+    form: {
+      actionOrigin: 'https://shop.example',
+      method: 'post',
+      role: '',
+      hasPassword: false,
+      hasPayment: false,
+      fieldTypes: ['submit'],
+      fieldCount: 1,
+    },
+  });
+  const SEND = pageWith({
+    tag: 'button',
+    type: 'submit',
+    text: 'Send',
+    form: {
+      actionOrigin: 'https://mail.example',
+      method: 'post',
+      role: '',
+      hasPassword: false,
+      hasPayment: false,
+      fieldTypes: ['text', 'submit'],
+      fieldCount: 2,
+    },
+  });
+  const click = { qualifiedName: 'device_click', args: { x: 100, y: 200 } };
+
+  it('hands a click on a password field to the person even when the gate let it through', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([AGENT], sandbox);
+    d.inspect = vi.fn(async () => pageWith({ tag: 'input', type: 'password', editable: true }));
+    const result = await executeStep(HOST, click, d, SAFETY);
+    expect(result.isError).toBe(true);
+    expect(result.content).toContain('take over');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses a click whose page now reads as a purchase, unless that is what was approved', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([AGENT], sandbox);
+    d.inspect = vi.fn(async () => PLACE_ORDER);
+    expect((await executeStep(HOST, click, d, SAFETY)).content).toContain('page changed');
+    expect(
+      (await executeStep(HOST, click, d, { ...SAFETY, approvedAction: 'send' })).content,
+    ).toContain('page changed');
+    expect(run).not.toHaveBeenCalled();
+    const approved = await executeStep(HOST, click, d, { ...SAFETY, approvedAction: 'purchase' });
+    expect(approved.isError).toBe(false);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs an approved Send click while the page still reads as a send', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([AGENT], sandbox);
+    d.inspect = vi.fn(async () => SEND);
+    const result = await executeStep(HOST, click, d, { ...SAFETY, approvedAction: 'send' });
+    expect(result.isError).toBe(false);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a purchase the person's rule forbids, even when approved", async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([AGENT], sandbox);
+    d.inspect = vi.fn(async () => PLACE_ORDER);
+    const result = await executeStep({ ...HOST, rules: { purchase: 'never' } }, click, d, {
+      ...SAFETY,
+      approvedAction: 'purchase',
+    });
+    expect(result.content).toContain('never purchase');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses to open a private or metadata address', async () => {
+    const { sandbox, run } = fakeSandbox();
+    for (const url of ['http://169.254.169.254/', 'http://10.0.0.5/', 'http://localhost:3000/']) {
+      const result = await executeStep(
+        HOST,
+        { qualifiedName: 'device_browser_navigate', args: { url } },
+        deps([AGENT], sandbox),
+        SAFETY,
+      );
+      expect(result.content, url).toContain('blocked');
+    }
+    expect(run).not.toHaveBeenCalled();
   });
 });

@@ -3,9 +3,7 @@ import type { ManagedCloudAgent } from '@agiworkforce/cloud-contracts';
 
 import { AgentComputerView, type AgentComputerViewProps } from '../components/AgentComputerView';
 
-export function agentComputerHref(agentId: string): string {
-  return `/chat/computer/${encodeURIComponent(agentId)}`;
-}
+export { agentComputerHref } from './agent-computer-href';
 
 /**
  * The computer view for an agent, or nothing for an agent whose environment is

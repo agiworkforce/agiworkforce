@@ -16,6 +16,17 @@ vi.mock('@/lib/device-steps/cloud-host-executor', () => ({
   executeCloudHostStep: (...args: unknown[]) => mockExecuteCloudHostStep(...args),
 }));
 
+// The page under a click reads as an ordinary control; the safety plane's own
+// cases are in tool-loop.cloud-host-safety.test.ts.
+vi.mock('@/lib/device-steps/cloud-host-safety', () => ({
+  assessCloudHostCall: vi.fn(async () => ({
+    actionClass: 'interact',
+    disposition: 'act',
+    message: null,
+    target: null,
+  })),
+}));
+
 vi.mock('@/lib/security-audit', () => ({
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: vi.fn(async () => undefined),
@@ -55,6 +66,7 @@ const HOST = {
   agentId: 'agent-1',
   conversationId: '00000000-0000-4000-8000-000000000001',
   planTier: 'max',
+  rules: {},
 };
 
 function makeProcessed(withCloudHost: boolean): ProcessedRequest {
@@ -127,6 +139,8 @@ describe('runToolLoop on a cloud computer turn', () => {
     expect(mockExecuteCloudHostStep).toHaveBeenCalledWith(
       HOST,
       expect.objectContaining({ qualifiedName: 'device_screenshot' }),
+      undefined,
+      expect.anything(),
     );
     expect(JSON.stringify(mockBuildToolLoopStream.mock.calls[1])).toContain(
       'data:image/png;base64,iVBORw0KGgoCLOUD',
@@ -201,6 +215,8 @@ describe('runToolLoop on a cloud computer turn', () => {
     expect(mockExecuteCloudHostStep).toHaveBeenCalledWith(
       HOST,
       expect.objectContaining({ qualifiedName: 'device_run_command' }),
+      undefined,
+      expect.anything(),
     );
   });
 

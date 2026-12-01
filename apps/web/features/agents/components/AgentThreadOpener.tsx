@@ -1,0 +1,76 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Button, Spinner } from '@agiworkforce/ui';
+
+import { toUserMessage } from '@/lib/user-error-message';
+import { agentsApi, type AgentsApi } from '../services/agents-client';
+import { AGENTS_HREF } from '../lib/agent-display';
+import { useAgentRosterStore } from '../stores/agent-roster-store';
+
+/**
+ * `/chat/agents/[id]`: opens the person's thread with the agent (creating it on
+ * the first visit) and replaces itself with the thread, so Back from the
+ * thread returns to wherever the person came from, not to this page.
+ */
+export function AgentThreadOpener({
+  agentId,
+  api = agentsApi,
+}: {
+  agentId: string;
+  api?: AgentsApi;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setError(null);
+    void (async () => {
+      try {
+        const thread = await api.openThread(agentId);
+        await useAgentRosterStore
+          .getState()
+          .refresh(api)
+          .catch(() => undefined);
+        if (!cancelled) router.replace(`/chat/${thread.conversationId}`);
+      } catch (reason) {
+        if (!cancelled) setError(toUserMessage(reason, 'This agent could not be opened.'));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [agentId, api, attempt, router]);
+
+  if (error) {
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-10 sm:px-6">
+        <p role="alert" className="text-sm text-danger-text">
+          {error}
+        </p>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            className="pointer-coarse:min-h-11"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Try again
+          </Button>
+          <Button asChild variant="ghost" className="pointer-coarse:min-h-11">
+            <Link href={AGENTS_HREF}>Back to Agents</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div role="status" aria-label="Opening agent" className="flex flex-1 justify-center py-16">
+      <Spinner aria-hidden="true" />
+    </div>
+  );
+}
