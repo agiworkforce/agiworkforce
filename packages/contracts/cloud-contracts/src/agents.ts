@@ -166,6 +166,12 @@ export type ManagedCloudAgent = z.infer<typeof ManagedCloudAgentSchema>;
 
 export const ManagedCloudAgentListResponseSchema = z.object({
   agents: z.array(ManagedCloudAgentSchema),
+  /**
+   * Whether the person may give an agent its own cloud computer (flag and plan),
+   * so an editor offers the choice only when it works. Absent from an older
+   * server, which a client reads as not available.
+   */
+  cloudComputerAvailable: z.boolean().optional(),
 });
 export type ManagedCloudAgentListResponse = z.infer<typeof ManagedCloudAgentListResponseSchema>;
 

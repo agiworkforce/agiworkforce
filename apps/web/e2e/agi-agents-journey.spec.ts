@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import * as path from 'node:path';
 
@@ -36,6 +36,51 @@ function sql(statement: string, values: readonly string[] = []): string[] {
   values.forEach((value, index) => args.push('-v', `p${index + 1}=${value}`));
   const output = execFileSync('psql', args, { input: statement, encoding: 'utf8' });
   return output.split('\n').filter((line) => line.length > 0);
+}
+
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.keys(value as Record<string, unknown>)
+        .sort()
+        .map((key) => [key, canonical((value as Record<string, unknown>)[key])]),
+    );
+  }
+  return value;
+}
+
+/** The server's hash of the paused call (tool-approval-action.ts), which a decision must echo. */
+function actionHash(pause: { sessionId: string; turnId: string }, call: ToolCallSeed): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify(
+        canonical({
+          v: 1,
+          sessionId: pause.sessionId,
+          turnId: pause.turnId,
+          completedSteps: 0,
+          toolCallId: call.id,
+          qualifiedName: call.qualifiedName,
+          args: call.args,
+        }),
+      ),
+    )
+    .digest('hex');
+}
+
+interface ToolCallSeed {
+  id: string;
+  qualifiedName: string;
+  args: Record<string, unknown>;
+}
+
+async function organizationOf(agentId: string): Promise<string> {
+  const [organizationId = ''] = sql(
+    `select coalesce(organization_id::text, '') from public.user_agents where id = :'p1'`,
+    [agentId],
+  );
+  return organizationId;
 }
 
 interface AgentRow {
@@ -251,6 +296,172 @@ test.describe('AGI Agents journey (web, no provider)', () => {
     await expect(article).toBeVisible({ timeout: 30_000 });
     await expect(article).toContainText(card.summary);
     await shoot(page, 'assistant-thread-card');
+  });
+
+  test('its routines show under Upcoming and a scheduled result arrives as an update card', async ({
+    page,
+  }) => {
+    await openChat(page);
+    const { agent, threadId } = await openAssistantThread(page);
+    const organizationId = await organizationOf(agent.id);
+    const scheduleId = randomUUID();
+    sql(
+      `insert into public.scheduled_tasks
+         (id, user_id, name, schedule_type, cron_expression, action_type, prompt, status,
+          next_execution_at, organization_id, agent_id)
+       values (:'p1'::uuid, :'p2', 'Weekly numbers', 'cron', '0 9 * * 1', 'agent',
+               'Summarize last week', 'active', now() + interval '2 days',
+               nullif(:'p3', '')::uuid, :'p4'::uuid)`,
+      [scheduleId, userId, organizationId, agent.id],
+    );
+    const card = {
+      kind: 'update',
+      source: { type: 'schedule_run', scheduleRunId: randomUUID() },
+      title: 'Weekly numbers',
+      summary: 'Signups rose to 412 from 380.',
+      status: 'done',
+      link: `/open/schedule/${scheduleId}`,
+    };
+    sql(
+      `insert into public.web_messages (id, conversation_id, role, content, metadata, created_at)
+       values (:'p1'::uuid, :'p2', 'assistant', :'p3', jsonb_build_object('agentThreadCard', :'p4'::jsonb), now())`,
+      [randomUUID(), threadId, `${card.title}\n\n${card.summary}`, JSON.stringify(card)],
+    );
+    try {
+      await page.reload();
+      const update = page.getByRole('article', { name: `Update: ${card.title}` });
+      await expect(update).toBeVisible({ timeout: 30_000 });
+      await expect(update).toContainText(card.summary);
+      await page.getByRole('button', { name: 'Open Assistant panel' }).first().click();
+      const panel = page.getByTestId('agent-thread-panel');
+      await panel.getByRole('tab', { name: 'Upcoming' }).click();
+      await expect(panel.getByText('Weekly numbers')).toBeVisible();
+      await expect(panel.getByText(/^Next:/)).toBeVisible();
+      await shoot(page, 'assistant-panel-upcoming');
+    } finally {
+      sql(`delete from public.scheduled_tasks where id = :'p1'::uuid`, [scheduleId]);
+    }
+  });
+
+  test('7. an email it wants to send shows the agent, every recipient and the body; Deny answers that exact action', async ({
+    page,
+  }) => {
+    await openChat(page);
+    const { agent, threadId } = await openAssistantThread(page);
+    const organizationId = await organizationOf(agent.id);
+    const runId = randomUUID();
+    const pause = { sessionId: `agents-e2e-${runId}`, turnId: `turn-${runId}` };
+    const call: ToolCallSeed = {
+      id: 'call_send_quote_summary',
+      qualifiedName: 'send_email',
+      args: {
+        to: ['dana@example.com', 'lee@example.com'],
+        cc: ['finance@example.com'],
+        subject: 'Vendor quotes',
+        body: 'Hi both,\n\nVendor B is cheapest at 12,400. Vendor A delivers a week sooner.\n\nThanks',
+      },
+    };
+    const hash = actionHash(pause, call);
+    sql(
+      `insert into public.cloud_agent_runs
+         (id, user_id, request_id, conversation_id, agent_id, organization_id,
+          origin_surface, work_mode, state, provider, model)
+       values (:'p1'::uuid, :'p2', :'p3', :'p4', :'p5'::uuid, nullif(:'p6', '')::uuid,
+               'web', 'chat', 'awaiting_input', 'managed', 'auto')`,
+      [runId, userId, `agents-e2e-${runId}`, threadId, agent.id, organizationId],
+    );
+    sql(
+      `insert into public.cloud_agent_approval_checkpoints
+         (run_id, user_id, version, session_id, turn_id, next_event_sequence, request, messages,
+          pending_tool_calls, state, completed_steps, checkpoint_kind)
+       values (:'p1'::uuid, :'p2', 1, :'p3', :'p4', 0, '{}'::jsonb, '[]'::jsonb,
+               :'p5'::jsonb, 'pending', 0, 'approval')`,
+      [runId, userId, pause.sessionId, pause.turnId, JSON.stringify([call])],
+    );
+    const metadata = {
+      cloudAgentRun: {
+        runId,
+        runPath: `/api/llm/v1/chat/completions/runs/${runId}`,
+        lastSequence: 0,
+        state: 'awaiting_approval',
+      },
+      cloudApproval: {
+        schemaVersion: 1,
+        runId,
+        calls: [
+          {
+            toolCallId: call.id,
+            name: call.qualifiedName,
+            input: JSON.stringify(call.args),
+            actionHash: hash,
+          },
+        ],
+      },
+      tools: [
+        {
+          id: call.id,
+          name: call.qualifiedName,
+          status: 'awaiting_approval',
+          requiresApproval: true,
+          toolCallId: call.id,
+          parameters: call.args,
+          approvalReview: { riskTier: 'high', destructive: false, scopes: ['once'] },
+          approvalRequest: {
+            actionHash: hash,
+            reason: 'approval_level',
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+            agent: { id: agent.id, name: 'Assistant' },
+          },
+        },
+      ],
+    };
+    sql(
+      `insert into public.web_messages (id, conversation_id, role, content, metadata, created_at)
+       values (:'p1'::uuid, :'p2', 'assistant', '', :'p3'::jsonb, now())`,
+      [randomUUID(), threadId, JSON.stringify(metadata)],
+    );
+    try {
+      await page.reload();
+      const decision = page.getByRole('group', { name: /^Decision for / });
+      await expect(decision).toBeVisible({ timeout: 30_000 });
+      const approval = page.locator('[data-message-id]').filter({ has: decision }).last();
+      await expect(approval).toContainText('Assistant');
+      for (const recipient of ['dana@example.com', 'lee@example.com', 'finance@example.com']) {
+        await expect(approval).toContainText(recipient);
+      }
+      await expect(approval).toContainText('Vendor B is cheapest at 12,400.');
+      await shoot(page, 'assistant-approval-card');
+      const answered = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/llm/v1/chat/completions/approve',
+      );
+      await decision.getByRole('button', { name: 'Deny' }).click();
+      const response = await answered;
+      const sent = response.request().postDataJSON() as {
+        run_id: string;
+        tool_approvals: { tool_call_id: string; decision: string; action_hash?: string }[];
+      };
+      expect(sent.run_id).toBe(runId);
+      expect(sent.tool_approvals).toEqual([
+        { tool_call_id: call.id, decision: 'rejected', action_hash: hash },
+      ]);
+      // The server took the decision for exactly the call the card showed. What
+      // follows a Deny continues the model turn, which needs a provider and a
+      // checkpoint a real turn wrote; this spec runs without either.
+      const answer = (await response.json().catch(() => ({}))) as { error?: { code?: string } };
+      expect(answer.error?.code).not.toBe('tool_approval_action_mismatch');
+      expect(answer.error?.code).not.toBe('tool_approval_action_required');
+      await expect(decision).toHaveCount(0);
+      await expect(page.getByText('1 denied')).toBeVisible();
+    } finally {
+      sql(
+        `update public.cloud_agent_runs
+            set state = 'cancelled', completed_at = now(), updated_at = now()
+          where id = :'p1'::uuid and completed_at is null`,
+        [runId],
+      );
+    }
   });
 
   test('10. deletes a second agent from its Settings and keeps its thread in Recently deleted', async ({

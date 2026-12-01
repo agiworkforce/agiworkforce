@@ -2805,6 +2805,8 @@
 {"id": "S85.24", "type": "requirement item", "title": "Clear browser data.", "path": "10-requirements/capabilities/085-personalization-and-data-settings.md"}
 {"id": "S85.25", "type": "requirement item", "title": "Reset personalization.", "path": "10-requirements/capabilities/085-personalization-and-data-settings.md"}
 {"id": "S85.26", "type": "requirement item", "title": "Delete account.", "path": "10-requirements/capabilities/085-personalization-and-data-settings.md"}
+{"id": "S85.27", "type": "requirement item", "title": "Media model preference.", "path": "10-requirements/capabilities/085-personalization-and-data-settings.md"}
+{"id": "S85.28", "type": "requirement item", "title": "Show model name under responses.", "path": "10-requirements/capabilities/085-personalization-and-data-settings.md"}
 {"id": "S86.01", "type": "requirement item", "title": "Authentication methods.", "path": "10-requirements/capabilities/086-security-and-connected-access-settings.md"}
 {"id": "S86.02", "type": "requirement item", "title": "Password management.", "path": "10-requirements/capabilities/086-security-and-connected-access-settings.md"}
 {"id": "S86.03", "type": "requirement item", "title": "Passkeys.", "path": "10-requirements/capabilities/086-security-and-connected-access-settings.md"}
@@ -5983,7 +5985,6 @@
 {"id": "file:apps/mobile/src/features/chat/components/TaskChips.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/TaskChips.tsx", "path": "apps/mobile/src/features/chat/components/TaskChips.tsx"}
 {"id": "file:packages/ui/unified-chat/src/lib/slashCommands.ts", "type": "file", "title": "packages/ui/unified-chat/src/lib/slashCommands.ts", "path": "packages/ui/unified-chat/src/lib/slashCommands.ts"}
 {"id": "file:apps/web/features/chat/components/Composer/SlashCommandMenu.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/SlashCommandMenu.tsx", "path": "apps/web/features/chat/components/Composer/SlashCommandMenu.tsx"}
-{"id": "file:apps/web/features/chat/components/AgiWorkIntroDialog.tsx", "type": "file", "title": "apps/web/features/chat/components/AgiWorkIntroDialog.tsx", "path": "apps/web/features/chat/components/AgiWorkIntroDialog.tsx"}
 {"id": "file:apps/web/features/chat/components/Composer/SlashCommandMenu.test.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/SlashCommandMenu.test.tsx", "path": "apps/web/features/chat/components/Composer/SlashCommandMenu.test.tsx"}
 {"id": "test:packages/ui/unified-chat/src/lib/__tests__/slashCommands.test.ts", "type": "test", "title": "packages/ui/unified-chat/src/lib/__tests__/slashCommands.test.ts", "path": "packages/ui/unified-chat/src/lib/__tests__/slashCommands.test.ts"}
 {"id": "test:apps/web/features/chat/components/Composer/SlashCommandMenu.test.tsx", "type": "test", "title": "apps/web/features/chat/components/Composer/SlashCommandMenu.test.tsx", "path": "apps/web/features/chat/components/Composer/SlashCommandMenu.test.tsx"}
@@ -7087,7 +7088,6 @@
 {"id": "file:apps/web/app/api/maps/config/route.ts", "type": "file", "title": "apps/web/app/api/maps/config/route.ts", "path": "apps/web/app/api/maps/config/route.ts"}
 {"id": "file:apps/web/app/api/maps/place-photo/route.ts", "type": "file", "title": "apps/web/app/api/maps/place-photo/route.ts", "path": "apps/web/app/api/maps/place-photo/route.ts"}
 {"id": "file:apps/web/features/chat/components/messages/cards/map/LeafletMapCanvas.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/map/LeafletMapCanvas.tsx", "path": "apps/web/features/chat/components/messages/cards/map/LeafletMapCanvas.tsx"}
-{"id": "file:apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx", "path": "apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx"}
 {"id": "file:apps/web/features/chat/components/messages/cards/MapSearchCard.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/MapSearchCard.tsx", "path": "apps/web/features/chat/components/messages/cards/MapSearchCard.tsx"}
 {"id": "file:apps/web/features/chat/components/messages/cards/answer-ui/AnswerUiMap.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/answer-ui/AnswerUiMap.tsx", "path": "apps/web/features/chat/components/messages/cards/answer-ui/AnswerUiMap.tsx"}
 {"id": "file:apps/web/lib/places/places-tool.ts", "type": "file", "title": "apps/web/lib/places/places-tool.ts", "path": "apps/web/lib/places/places-tool.ts"}
@@ -7098,14 +7098,12 @@
 {"id": "file:apps/mobile/src/features/chat/services/mapTiles.ts", "type": "file", "title": "apps/mobile/src/features/chat/services/mapTiles.ts", "path": "apps/mobile/src/features/chat/services/mapTiles.ts"}
 {"id": "file:apps/mobile/src/features/chat/components/MapFenceSurface.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/MapFenceSurface.tsx", "path": "apps/mobile/src/features/chat/components/MapFenceSurface.tsx"}
 {"id": "file:apps/web/lib/maps/map-tile-provider.test.ts", "type": "file", "title": "apps/web/lib/maps/map-tile-provider.test.ts", "path": "apps/web/lib/maps/map-tile-provider.test.ts"}
-{"id": "file:apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx", "path": "apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx"}
 {"id": "file:apps/extension/__tests__/side-panel-map-preview.test.ts", "type": "file", "title": "apps/extension/__tests__/side-panel-map-preview.test.ts", "path": "apps/extension/__tests__/side-panel-map-preview.test.ts"}
 {"id": "test:apps/web/lib/maps/map-tile-provider.test.ts", "type": "test", "title": "apps/web/lib/maps/map-tile-provider.test.ts", "path": "apps/web/lib/maps/map-tile-provider.test.ts"}
 {"id": "test:apps/web/app/api/maps/config/__tests__/route.test.ts", "type": "test", "title": "apps/web/app/api/maps/config/__tests__/route.test.ts", "path": "apps/web/app/api/maps/config/__tests__/route.test.ts"}
 {"id": "test:apps/web/app/api/maps/tile/[z]/[x]/[y]/route.test.ts", "type": "test", "title": "apps/web/app/api/maps/tile/[z]/[x]/[y]/route.test.ts", "path": "apps/web/app/api/maps/tile/[z]/[x]/[y]/route.test.ts"}
 {"id": "test:apps/web/lib/places/places-tool.test.ts", "type": "test", "title": "apps/web/lib/places/places-tool.test.ts", "path": "apps/web/lib/places/places-tool.test.ts"}
 {"id": "test:apps/web/lib/places/google-places-provider.test.ts", "type": "test", "title": "apps/web/lib/places/google-places-provider.test.ts", "path": "apps/web/lib/places/google-places-provider.test.ts"}
-{"id": "test:apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx", "type": "test", "title": "apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx", "path": "apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx"}
 {"id": "test:apps/web/features/chat/components/messages/cards/MapSearchCard.test.tsx", "type": "test", "title": "apps/web/features/chat/components/messages/cards/MapSearchCard.test.tsx", "path": "apps/web/features/chat/components/messages/cards/MapSearchCard.test.tsx"}
 {"id": "test:apps/mobile/src/features/chat/components/cards/__tests__/PlacesCard.test.tsx", "type": "test", "title": "apps/mobile/src/features/chat/components/cards/__tests__/PlacesCard.test.tsx", "path": "apps/mobile/src/features/chat/components/cards/__tests__/PlacesCard.test.tsx"}
 {"id": "test:apps/mobile/src/features/chat/components/cards/__tests__/MapCardsSafety.test.tsx", "type": "test", "title": "apps/mobile/src/features/chat/components/cards/__tests__/MapCardsSafety.test.tsx", "path": "apps/mobile/src/features/chat/components/cards/__tests__/MapCardsSafety.test.tsx"}
@@ -7114,6 +7112,8 @@
 {"id": "api:GET /api/maps/config", "type": "endpoint", "title": "", "path": ""}
 {"id": "api:GET /api/maps/tile/{z}/{x}/{y}", "type": "endpoint", "title": "", "path": ""}
 {"id": "F022-05", "type": "feature", "title": "Live information cards (weather, sports, markets, company, flights, packages)", "path": "20-features/022-rich-answers-and-structured-result-widgets/F022-05-live-information-cards-weather-sports-markets-comp.md"}
+{"id": "file:apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx", "path": "apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx"}
+{"id": "file:apps/mobile/src/features/chat/components/cards/StockQuoteCard.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/cards/StockQuoteCard.tsx", "path": "apps/mobile/src/features/chat/components/cards/StockQuoteCard.tsx"}
 {"id": "file:packages/contracts/types/src/interactive-cards.ts", "type": "file", "title": "packages/contracts/types/src/interactive-cards.ts", "path": "packages/contracts/types/src/interactive-cards.ts"}
 {"id": "file:packages/contracts/cloud-contracts/src/interactive-cards.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/interactive-cards.ts", "path": "packages/contracts/cloud-contracts/src/interactive-cards.ts"}
 {"id": "file:apps/mobile/src/features/chat/utils/clarifyCard.ts", "type": "file", "title": "apps/mobile/src/features/chat/utils/clarifyCard.ts", "path": "apps/mobile/src/features/chat/utils/clarifyCard.ts"}
@@ -7123,10 +7123,10 @@
 {"id": "F022-06", "type": "feature", "title": "Shopping, travel and booking", "path": "20-features/022-rich-answers-and-structured-result-widgets/F022-06-shopping-travel-and-booking.md"}
 {"id": "file:apps/web/features/chat/components/cards/MessageFormatCard.tsx", "type": "file", "title": "apps/web/features/chat/components/cards/MessageFormatCard.tsx", "path": "apps/web/features/chat/components/cards/MessageFormatCard.tsx"}
 {"id": "file:apps/web/features/chat/components/cards/ComparisonCard.tsx", "type": "file", "title": "apps/web/features/chat/components/cards/ComparisonCard.tsx", "path": "apps/web/features/chat/components/cards/ComparisonCard.tsx"}
-{"id": "file:apps/web/lib/services/product-comparison-tool-service.ts", "type": "file", "title": "apps/web/lib/services/product-comparison-tool-service.ts", "path": "apps/web/lib/services/product-comparison-tool-service.ts"}
-{"id": "file:apps/web/lib/places/itinerary-tool.ts", "type": "file", "title": "apps/web/lib/places/itinerary-tool.ts", "path": "apps/web/lib/places/itinerary-tool.ts"}
-{"id": "file:apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx", "path": "apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx"}
 {"id": "file:apps/web/features/chat/components/messages/cards/ItineraryCard.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/ItineraryCard.tsx", "path": "apps/web/features/chat/components/messages/cards/ItineraryCard.tsx"}
+{"id": "file:apps/web/lib/places/itinerary-tool.ts", "type": "file", "title": "apps/web/lib/places/itinerary-tool.ts", "path": "apps/web/lib/places/itinerary-tool.ts"}
+{"id": "file:apps/web/lib/services/product-comparison-tool-service.ts", "type": "file", "title": "apps/web/lib/services/product-comparison-tool-service.ts", "path": "apps/web/lib/services/product-comparison-tool-service.ts"}
+{"id": "file:apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx", "path": "apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx"}
 {"id": "file:packages/ui/unified-chat/src/lib/message-format.ts", "type": "file", "title": "packages/ui/unified-chat/src/lib/message-format.ts", "path": "packages/ui/unified-chat/src/lib/message-format.ts"}
 {"id": "file:apps/mobile/src/features/chat/components/cards/ProductComparisonCard.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/cards/ProductComparisonCard.tsx", "path": "apps/mobile/src/features/chat/components/cards/ProductComparisonCard.tsx"}
 {"id": "file:apps/web/lib/services/product-comparison-tool-service.test.ts", "type": "file", "title": "apps/web/lib/services/product-comparison-tool-service.test.ts", "path": "apps/web/lib/services/product-comparison-tool-service.test.ts"}
@@ -7137,6 +7137,11 @@
 {"id": "test:apps/web/features/chat/components/cards/MessageFormatCard.test.tsx", "type": "test", "title": "apps/web/features/chat/components/cards/MessageFormatCard.test.tsx", "path": "apps/web/features/chat/components/cards/MessageFormatCard.test.tsx"}
 {"id": "test:apps/web/features/chat/components/cards/CardTokens.test.tsx", "type": "test", "title": "apps/web/features/chat/components/cards/CardTokens.test.tsx", "path": "apps/web/features/chat/components/cards/CardTokens.test.tsx"}
 {"id": "test:apps/web/features/chat/components/cards/CardRoundtrip.test.tsx", "type": "test", "title": "apps/web/features/chat/components/cards/CardRoundtrip.test.tsx", "path": "apps/web/features/chat/components/cards/CardRoundtrip.test.tsx"}
+{"id": "test:apps/web/lib/places/itinerary-tool.test.ts", "type": "test", "title": "apps/web/lib/places/itinerary-tool.test.ts", "path": "apps/web/lib/places/itinerary-tool.test.ts"}
+{"id": "test:apps/web/features/chat/components/messages/cards/ItineraryCard.test.tsx", "type": "test", "title": "apps/web/features/chat/components/messages/cards/ItineraryCard.test.tsx", "path": "apps/web/features/chat/components/messages/cards/ItineraryCard.test.tsx"}
+{"id": "test:apps/extension/__tests__/side-panel-itinerary.test.ts", "type": "test", "title": "apps/extension/__tests__/side-panel-itinerary.test.ts", "path": "apps/extension/__tests__/side-panel-itinerary.test.ts"}
+{"id": "test:apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx", "type": "test", "title": "apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx", "path": "apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx"}
+{"id": "test:apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.test.ts", "type": "test", "title": "apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.test.ts"}
 {"id": "F022-07", "type": "feature", "title": "Drafts, contacts and tasks", "path": "20-features/022-rich-answers-and-structured-result-widgets/F022-07-drafts-contacts-and-tasks.md"}
 {"id": "file:packages/ui/unified-chat/src/components/artifact-components/EmailArtifact.tsx", "type": "file", "title": "packages/ui/unified-chat/src/components/artifact-components/EmailArtifact.tsx", "path": "packages/ui/unified-chat/src/components/artifact-components/EmailArtifact.tsx"}
 {"id": "file:packages/ui/unified-chat/src/components/markdown/EmailBlock.tsx", "type": "file", "title": "packages/ui/unified-chat/src/components/markdown/EmailBlock.tsx", "path": "packages/ui/unified-chat/src/components/markdown/EmailBlock.tsx"}
@@ -7182,6 +7187,8 @@
 {"id": "test:apps/web/e2e/chat-rendering-regression.spec.ts", "type": "test", "title": "apps/web/e2e/chat-rendering-regression.spec.ts", "path": "apps/web/e2e/chat-rendering-regression.spec.ts"}
 {"id": "test:apps/extension-vscode/src/__tests__/__snapshots__/webviewContent.snapshot.test.ts.snap", "type": "test", "title": "apps/extension-vscode/src/__tests__/__snapshots__/webviewContent.snapshot.test.ts.snap", "path": "apps/extension-vscode/src/__tests__/__snapshots__/webviewContent.snapshot.test.ts.snap"}
 {"id": "F022-10", "type": "feature", "title": "Study cards and quizzes", "path": "20-features/022-rich-answers-and-structured-result-widgets/F022-10-study-cards-and-quizzes.md"}
+{"id": "file:apps/web/features/chat/components/messages/cards/QuizCard.tsx", "type": "file", "title": "apps/web/features/chat/components/messages/cards/QuizCard.tsx", "path": "apps/web/features/chat/components/messages/cards/QuizCard.tsx"}
+{"id": "file:apps/mobile/src/features/chat/components/cards/QuizCard.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/cards/QuizCard.tsx", "path": "apps/mobile/src/features/chat/components/cards/QuizCard.tsx"}
 {"id": "file:packages/ui/unified-chat/src/lib/study-set.ts", "type": "file", "title": "packages/ui/unified-chat/src/lib/study-set.ts", "path": "packages/ui/unified-chat/src/lib/study-set.ts"}
 {"id": "file:apps/web/features/chat/components/artifacts/study/StudyDocument.tsx", "type": "file", "title": "apps/web/features/chat/components/artifacts/study/StudyDocument.tsx", "path": "apps/web/features/chat/components/artifacts/study/StudyDocument.tsx"}
 {"id": "file:apps/web/features/chat/components/artifacts/study/QuizView.tsx", "type": "file", "title": "apps/web/features/chat/components/artifacts/study/QuizView.tsx", "path": "apps/web/features/chat/components/artifacts/study/QuizView.tsx"}
@@ -10264,7 +10271,6 @@
 {"id": "api:GET /api/connectors/calls", "type": "endpoint", "title": "", "path": ""}
 {"id": "F057-10", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/web/lib/services/clarify-tool-service.test.ts", "type": "file", "title": "apps/web/lib/services/clarify-tool-service.test.ts", "path": "apps/web/lib/services/clarify-tool-service.test.ts"}
-{"id": "test:apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx", "type": "test", "title": "apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx", "path": "apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx"}
 {"id": "test:apps/cli/src/app_server/developer_host.rs", "type": "test", "title": "apps/cli/src/app_server/developer_host.rs", "path": "apps/cli/src/app_server/developer_host.rs"}
 {"id": "F057-11", "type": "feature", "title": "Finding tools", "path": "20-features/057-tool-catalog-and-invocation-experience/F057-11-finding-tools.md"}
 {"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts"}
@@ -12153,9 +12159,7 @@
 {"id": "test:packages/contracts/types/src/__tests__/managed-usage-limits.test.ts", "type": "test", "title": "packages/contracts/types/src/__tests__/managed-usage-limits.test.ts", "path": "packages/contracts/types/src/__tests__/managed-usage-limits.test.ts"}
 {"id": "test:packages/contracts/types/src/__tests__/billing-revenue.test.ts", "type": "test", "title": "packages/contracts/types/src/__tests__/billing-revenue.test.ts", "path": "packages/contracts/types/src/__tests__/billing-revenue.test.ts"}
 {"id": "test:apps/web/lib/server/managed-usage-policy.test.ts", "type": "test", "title": "apps/web/lib/server/managed-usage-policy.test.ts", "path": "apps/web/lib/server/managed-usage-policy.test.ts"}
-{"id": "test:apps/web/lib/server/__tests__/managed-usage-policy.revenue.test.ts", "type": "test", "title": "apps/web/lib/server/__tests__/managed-usage-policy.revenue.test.ts", "path": "apps/web/lib/server/__tests__/managed-usage-policy.revenue.test.ts"}
 {"id": "test:apps/web/lib/services/managed-usage-request-service.test.ts", "type": "test", "title": "apps/web/lib/services/managed-usage-request-service.test.ts", "path": "apps/web/lib/services/managed-usage-request-service.test.ts"}
-{"id": "test:apps/web/features/billing/lib/__tests__/plan-display-revenue.test.ts", "type": "test", "title": "apps/web/features/billing/lib/__tests__/plan-display-revenue.test.ts", "path": "apps/web/features/billing/lib/__tests__/plan-display-revenue.test.ts"}
 {"id": "test:apps/web/app/pricing/__tests__/free-plan-allowance-locale-claims.test.ts", "type": "test", "title": "apps/web/app/pricing/__tests__/free-plan-allowance-locale-claims.test.ts", "path": "apps/web/app/pricing/__tests__/free-plan-allowance-locale-claims.test.ts"}
 {"id": "F081-05", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts", "type": "file", "title": "apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts", "path": "apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts"}
@@ -12411,7 +12415,6 @@
 {"id": "file:apps/web/app/api/stripe-webhook/lib/__tests__/checkout-tax.test.ts", "type": "file", "title": "apps/web/app/api/stripe-webhook/lib/__tests__/checkout-tax.test.ts", "path": "apps/web/app/api/stripe-webhook/lib/__tests__/checkout-tax.test.ts"}
 {"id": "test:apps/web/lib/billing/tax-policy.test.ts", "type": "test", "title": "apps/web/lib/billing/tax-policy.test.ts", "path": "apps/web/lib/billing/tax-policy.test.ts"}
 {"id": "test:apps/web/app/api/stripe-webhook/lib/__tests__/checkout-tax.test.ts", "type": "test", "title": "apps/web/app/api/stripe-webhook/lib/__tests__/checkout-tax.test.ts", "path": "apps/web/app/api/stripe-webhook/lib/__tests__/checkout-tax.test.ts"}
-{"id": "test:apps/web/features/billing/lib/__tests__/localized-included-tax.test.ts", "type": "test", "title": "apps/web/features/billing/lib/__tests__/localized-included-tax.test.ts", "path": "apps/web/features/billing/lib/__tests__/localized-included-tax.test.ts"}
 {"id": "F083-05", "type": "feature", "title": "Trial terms", "path": "20-features/083-billing-and-subscription-screens/F083-05-trial-terms.md"}
 {"id": "file:apps/web/lib/services/referral-program.ts", "type": "file", "title": "apps/web/lib/services/referral-program.ts", "path": "apps/web/lib/services/referral-program.ts"}
 {"id": "file:apps/web/lib/services/trial-cancel-link.ts", "type": "file", "title": "apps/web/lib/services/trial-cancel-link.ts", "path": "apps/web/lib/services/trial-cancel-link.ts"}
@@ -13033,7 +13036,6 @@
 {"id": "file:apps/web/lib/services/organization-usage-service.ts", "type": "file", "title": "apps/web/lib/services/organization-usage-service.ts", "path": "apps/web/lib/services/organization-usage-service.ts"}
 {"id": "file:apps/web/features/workspace-console/hooks/use-workspace-usage.ts", "type": "file", "title": "apps/web/features/workspace-console/hooks/use-workspace-usage.ts", "path": "apps/web/features/workspace-console/hooks/use-workspace-usage.ts"}
 {"id": "file:apps/web/app/api/settings/organization/usage-analytics/export/route.ts", "type": "file", "title": "apps/web/app/api/settings/organization/usage-analytics/export/route.ts", "path": "apps/web/app/api/settings/organization/usage-analytics/export/route.ts"}
-{"id": "test:apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts", "type": "test", "title": "apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts", "path": "apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts"}
 {"id": "test:apps/web/lib/services/__tests__/managed-compute-access.test.ts", "type": "test", "title": "apps/web/lib/services/__tests__/managed-compute-access.test.ts", "path": "apps/web/lib/services/__tests__/managed-compute-access.test.ts"}
 {"id": "test:apps/web/app/api/settings/organization/usage-analytics/__tests__/route.test.ts", "type": "test", "title": "apps/web/app/api/settings/organization/usage-analytics/__tests__/route.test.ts", "path": "apps/web/app/api/settings/organization/usage-analytics/__tests__/route.test.ts"}
 {"id": "test:apps/web/app/api/settings/organization/usage-analytics/export/__tests__/route.test.ts", "type": "test", "title": "apps/web/app/api/settings/organization/usage-analytics/export/__tests__/route.test.ts", "path": "apps/web/app/api/settings/organization/usage-analytics/export/__tests__/route.test.ts"}
@@ -13041,6 +13043,7 @@
 {"id": "test:apps/web/features/workspace-console/components/__tests__/WorkspaceUsageAnalytics.test.tsx", "type": "test", "title": "apps/web/features/workspace-console/components/__tests__/WorkspaceUsageAnalytics.test.tsx", "path": "apps/web/features/workspace-console/components/__tests__/WorkspaceUsageAnalytics.test.tsx"}
 {"id": "table:organization_spend_alerts", "type": "table", "title": "", "path": ""}
 {"id": "api:GET /api/settings/organization/usage-analytics", "type": "endpoint", "title": "", "path": ""}
+{"id": "test:apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts", "type": "test", "title": "", "path": ""}
 {"id": "file:apps/web/app/api/settings/organization/legal-holds/[holdId]/export/route.ts", "type": "file", "title": "apps/web/app/api/settings/organization/legal-holds/[holdId]/export/route.ts", "path": "apps/web/app/api/settings/organization/legal-holds/[holdId]/export/route.ts"}
 {"id": "file:apps/web/app/workspace/billing/page.tsx", "type": "file", "title": "apps/web/app/workspace/billing/page.tsx", "path": "apps/web/app/workspace/billing/page.tsx"}
 {"id": "file:apps/web/lib/services/ediscovery-export-service.ts", "type": "file", "title": "apps/web/lib/services/ediscovery-export-service.ts", "path": "apps/web/lib/services/ediscovery-export-service.ts"}
@@ -14099,9 +14102,7 @@
 {"id": "test:apps/extension-vscode/src/__tests__/reviewFindingsLifecycle.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/reviewFindingsLifecycle.test.ts", "path": "apps/extension-vscode/src/__tests__/reviewFindingsLifecycle.test.ts"}
 {"id": "F100-01", "type": "feature", "title": "Plans, prices and what a plan allows", "path": "20-features/100-commercial-and-administrative-components/F100-01-plans-prices-and-what-a-plan-allows.md"}
 {"id": "file:apps/web/lib/pricing.ts", "type": "file", "title": "apps/web/lib/pricing.ts", "path": "apps/web/lib/pricing.ts"}
-{"id": "file:apps/web/lib/regional-pricing.ts", "type": "file", "title": "apps/web/lib/regional-pricing.ts", "path": "apps/web/lib/regional-pricing.ts"}
 {"id": "test:apps/web/lib/__tests__/pricing.test.ts", "type": "test", "title": "apps/web/lib/__tests__/pricing.test.ts", "path": "apps/web/lib/__tests__/pricing.test.ts"}
-{"id": "test:apps/web/lib/__tests__/regional-pricing.test.ts", "type": "test", "title": "apps/web/lib/__tests__/regional-pricing.test.ts", "path": "apps/web/lib/__tests__/regional-pricing.test.ts"}
 {"id": "F100-04", "type": "feature", "title": "", "path": ""}
 {"id": "F100-02", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/web/app/api/settings/spend-limit/route.ts", "type": "file", "title": "apps/web/app/api/settings/spend-limit/route.ts", "path": "apps/web/app/api/settings/spend-limit/route.ts"}
@@ -14388,8 +14389,6 @@
 {"id": "test:apps/desktop/src/runtime/__tests__/LocalChatTurn.reopenedSources.test.tsx", "type": "test", "title": "apps/desktop/src/runtime/__tests__/LocalChatTurn.reopenedSources.test.tsx", "path": "apps/desktop/src/runtime/__tests__/LocalChatTurn.reopenedSources.test.tsx"}
 {"id": "F102-01", "type": "feature", "title": "Cloud chat answers, streamed", "path": "20-features/102-runtime-inventory/F102-01-cloud-chat-answers-streamed.md"}
 {"id": "file:apps/web/lib/api-host-route-contract.ts", "type": "file", "title": "apps/web/lib/api-host-route-contract.ts", "path": "apps/web/lib/api-host-route-contract.ts"}
-{"id": "test:apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-first.test.ts", "type": "test", "title": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-first.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-first.test.ts"}
-{"id": "test:apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-fallback.test.ts", "type": "test", "title": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-fallback.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-fallback.test.ts"}
 {"id": "test:apps/web/app/api/llm/v1/chat/completions/__tests__/stream-transform.byte-parity.test.ts", "type": "test", "title": "apps/web/app/api/llm/v1/chat/completions/__tests__/stream-transform.byte-parity.test.ts", "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/stream-transform.byte-parity.test.ts"}
 {"id": "F102-02", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/web/lib/workflows/durable-stream-liveness.ts", "type": "file", "title": "apps/web/lib/workflows/durable-stream-liveness.ts", "path": "apps/web/lib/workflows/durable-stream-liveness.ts"}
@@ -17577,6 +17576,7 @@
 {"id": "GAP-F022-04-05", "type": "gap", "title": "Chrome lacks places.v1", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-04-06", "type": "gap", "title": "The brief says mobile places are missing; code has PlacesCard", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-05-NOTBUILT", "type": "gap", "title": "Live information cards (weather, sports, markets, company, flights, packages): not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F022-05-PARTLY", "type": "gap", "title": "Live information cards (weather, sports, markets, company, flights, packages): partly built on Web, Mobile", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-05-01", "type": "gap", "title": "No weather card", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-05-02", "type": "gap", "title": "No sports schedule or score cards", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-05-03", "type": "gap", "title": "No market price chart", "path": "80-gaps/gaps.jsonl"}
@@ -17589,7 +17589,8 @@
 {"id": "GAP-F022-06-03", "type": "gap", "title": "Calendar availability grid missing", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-06-04", "type": "gap", "title": "Brief out of date for itinerary and mobile and Chrome comparison", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-06-05", "type": "gap", "title": "Desktop Tauri is not a cards path; Electron shows hosted web", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F022-06-06", "type": "gap", "title": "Cards absent in Local and own-key chat", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F022-06-06", "type": "gap", "title": "A capped card is still described to the model", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F022-06-07", "type": "gap", "title": "Cards absent in Local and own-key chat", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-07-NOTBUILT", "type": "gap", "title": "Drafts, contacts and tasks: not built on Web, Desktop, CLI", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-07-01", "type": "gap", "title": "No Send action on the email widget.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F022-07-02", "type": "gap", "title": "Contact cards not built.", "path": "80-gaps/gaps.jsonl"}
@@ -20317,7 +20318,7 @@
 {"id": "GAP-F066-07-01", "type": "gap", "title": "Cloud Plan mode has no plan-approval step; edits stay refused until the person changes mode.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-07-02", "type": "gap", "title": "Mobile has no Plan mode or per-session mode control in the code-session view.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-07-03", "type": "gap", "title": "The brief's cited line numbers for this item mostly point at unrelated code (for example dispatcher.ts:231 and :1055, chat.rs:1107 is the browser bridge).", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F066-07-04", "type": "gap", "title": "Cloud default is 'Skip approvals' when nothing is stored, which differs from the contract default of ask-every-time.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F066-07-04", "type": "gap", "title": "Cloud default is 'Run actions without asking' when nothing is stored, which differs from the contract default of ask-every-time.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-07-05", "type": "gap", "title": "Cloud web save failure shows no message, only a label rollback.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-08-NOTBUILT", "type": "gap", "title": "Usage and context-window indicator: not built on Mobile", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F066-08-PARTLY", "type": "gap", "title": "Usage and context-window indicator: partly built on Web", "path": "80-gaps/gaps.jsonl"}
@@ -21269,7 +21270,7 @@
 {"id": "GAP-F086-09-02", "type": "gap", "title": "Key rotation exists in the service but nothing reaches it.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-09-03", "type": "gap", "title": "Wording differs: web 'Delete', API and CLI 'revoke'.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-09-04", "type": "gap", "title": "No API key view on phone or Chrome.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F086-10-01", "type": "gap", "title": "A never-configured cloud account is treated as Skip approvals, and the panel labels it Default; this conflicts with the fail-closed rule and the draft's statement that the default is Ask.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F086-10-01", "type": "gap", "title": "A never-configured cloud account is treated as Run actions without asking, and the panel labels it Default; this conflicts with the fail-closed rule and the draft's statement that the default is Ask.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-10-02", "type": "gap", "title": "No one action withdraws every optional grant.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-10-03", "type": "gap", "title": "CLI, VS Code and Chrome vocabularies differ and their settings UI was not opened, so parity with the three account policies is unverified.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F086-10-04", "type": "gap", "title": "The phone history is read-only; removal of remembered approvals on the phone goes through connector detail only.", "path": "80-gaps/gaps.jsonl"}
@@ -22645,7 +22646,7 @@
 {"id": "GAP-AREA084-LW12", "type": "gap", "title": "Before the theme is known, the Appearance screen shows Dark as the selected theme, so the wrong button is highlighted for a moment on a light or system device.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA085-LW02", "type": "gap", "title": "Mobile 'Delete all local chats' copy says memory and settings stay. The wipe that the mobile storage code runs deletes memory_facts and custom_instructions. Which function the delete-all-local alert calls was not confirmed, so the copy may be wrong.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA085-LW03", "type": "gap", "title": "The temporary-chat switch comment says useConversations sends isTemporary at creation. I did not open useConversations to confirm this, so the claim is unverified.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA086-LW11", "type": "gap", "title": "Approval default mismatch: the panel starts at Skip approvals (the account default), while the server falls back to Ask before every action when the saved value cannot be read. The panel can therefore show Skip approvals while enforcement falls back to asking; there is no visible warning of the fall", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA086-LW11", "type": "gap", "title": "Approval default mismatch: the panel starts at Run actions without asking (the account default), while the server falls back to Ask before every action when the saved value cannot be read. The panel can therefore show Run actions without asking while enforcement falls back to asking; there is no vis", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA086-LW12", "type": "gap", "title": "A read has a side effect: listing sessions ends sessions past the lifetime policy and writes an audit record. Looks intentional but surprising for a GET.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA086-LW13", "type": "gap", "title": "Security email opt-out is overridden when Advanced Account Security is on, so a person who turned security email off still gets it. The Should says the person can control how they are told; the UI text states the rule but the toggle cannot stop the email.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA086-LW15", "type": "gap", "title": "Connector permission routes share the chat rate-limit bucket (chat-conversation) instead of their own name.", "path": "80-gaps/gaps.jsonl"}
@@ -23501,7 +23502,7 @@
 {"id": "GAP-CAP-recovery-and-errors-27", "type": "gap", "title": "Local model failure and offline recovery: Not established.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-recovery-and-errors-28", "type": "gap", "title": "Restart a stalled project conversation: Not established.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-01", "type": "gap", "title": "Passwordless email sign-in: No emailed secure link with cross-device code (S3.05 missing on all six apps). Mobile code step is unverified in the ledger (S3.03, S3.04).", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-account-and-sign-in-02", "type": "gap", "title": "Email and password sign-in, reset and add password: Mobile reset is unverified in the ledger. Review accounts need password sign-in (owner memory, 2026-11-20); not re-checked.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-account-and-sign-in-02", "type": "gap", "title": "Email and password sign-in, reset and add password: Mobile reset is unverified in the ledger. Review accounts need password sign-in (R-09 in docs/decisions/2026-11-28-recorded-founder-instructions.md); not re-checked.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-03", "type": "gap", "title": "Social sign-in (Google, Apple, Microsoft, GitHub): Apple (web) and Microsoft not on by default; Microsoft absent on mobile; Android has no Apple. Regional logins such as Kakao (W8) missing.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-04", "type": "gap", "title": "Phone number sign-up and phone verification: No phone-only sign-up and no phone verification. Whether to match is an owner choice.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-account-and-sign-in-05", "type": "gap", "title": "Passkeys for sign-in and as a second step: Mobile passkey sign-in and in-app enrollment missing (S86.03 mobile missing). Production setting for web sign-in not visible.", "path": "80-gaps/gaps.jsonl"}
