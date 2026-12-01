@@ -61,6 +61,11 @@ function fullStepResult(): Required<ToolLoopProviderStepResult> {
       { provider: 'google', filename: 'chart.png', containerId: 'c1', fileId: 'f1' },
     ],
     thinkingBlocks: [{ type: 'thinking', thinking: 'reasoning...', signature: 'sig' }],
+    blockOrder: [
+      { type: 'thinking', index: 0 },
+      { type: 'text', start: 0, end: 19 },
+      { type: 'tool_use', id: 'call-1' },
+    ],
     canonicalText: 'The answer is here.',
     usage: {
       providerCalls: 1,

@@ -124,7 +124,7 @@ function exceedsEditableSize(text: string): boolean {
   return new TextEncoder().encode(text).byteLength > MAX_TEXT_READ_BYTES;
 }
 
-function LocalFilePreview({
+export function LocalFilePreview({
   labelId,
   path,
   text,

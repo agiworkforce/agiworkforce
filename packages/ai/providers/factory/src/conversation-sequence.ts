@@ -84,36 +84,67 @@ function resultText(block: ToolResultBlock): string {
     : block.content.map((part) => part.text).join('\n');
 }
 
+function carriesReasoning(message: ProviderMessage): boolean {
+  return (
+    Array.isArray(message.content) &&
+    message.content.some((block) => block.type === 'thinking' || block.type === 'redacted_thinking')
+  );
+}
+
 /**
  * Tool calls and their results told as assistant text, for a request that
  * offers no tools. Anthropic refuses tool_use and tool_result blocks unless the
  * request defines tools, and other families differ, so a turn that offers none
  * (a model without tool use, a step that withholds them) carries what earlier
  * calls did in the one form every family reads. Each call becomes the text
- * `toolCallHistoryText` gives it, in place, with its result; the result blocks
- * and the reasoning that belonged to the calls are dropped.
+ * `toolCallHistoryText` gives it, in place, with its result, and its result
+ * block is dropped.
+ *
+ * An assistant message that carries reasoning is never rewritten: Anthropic
+ * rejects a latest assistant message whose thinking blocks or their order
+ * changed, and its prefix check fails when the text before a thinking block
+ * changed. Its calls and their results stay as they are.
  */
 export function toolTurnsAsText(messages: ProviderMessage[]): ProviderMessage[] {
-  if (!messages.some(carriesToolTurns)) return messages;
+  const toldCalls = new Set<string>();
+  for (const message of messages) {
+    if (
+      message.role !== 'assistant' ||
+      carriesReasoning(message) ||
+      !Array.isArray(message.content)
+    ) {
+      continue;
+    }
+    for (const block of message.content) {
+      if (block.type === 'tool_use') toldCalls.add(block.id);
+    }
+  }
+  if (toldCalls.size === 0) return messages;
+
   const results = new Map<string, string>();
   for (const message of messages) {
     if (!Array.isArray(message.content)) continue;
     for (const block of message.content) {
-      if (block.type === 'tool_result') results.set(block.toolUseId, resultText(block));
+      if (block.type === 'tool_result' && toldCalls.has(block.toolUseId)) {
+        results.set(block.toolUseId, resultText(block));
+      }
     }
   }
 
   const told: ProviderMessage[] = [];
   for (const message of messages) {
-    if (!carriesToolTurns(message) || !Array.isArray(message.content)) {
+    if (
+      !carriesToolTurns(message) ||
+      !Array.isArray(message.content) ||
+      carriesReasoning(message)
+    ) {
       told.push(message);
       continue;
     }
     const blocks: ContentBlock[] = [];
     for (const block of message.content) {
-      if (block.type === 'tool_result') continue;
-      if (block.type === 'thinking' || block.type === 'redacted_thinking') continue;
-      if (block.type === 'tool_use') {
+      if (block.type === 'tool_result' && toldCalls.has(block.toolUseId)) continue;
+      if (block.type === 'tool_use' && toldCalls.has(block.id)) {
         blocks.push({
           type: 'text',
           text: toolCallHistoryText(
