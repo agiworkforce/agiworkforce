@@ -73,12 +73,8 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
           start: () => startAgentContinuation({ request, agentId: owner.agentId, scope }),
         })
       : 'none';
-
-  const woken = await wakeAgentHome(owner);
-  if (!woken.ok) throw createError.serviceUnavailable(woken.message);
-  const started = await restartAgentHomeStream(woken.sandbox, holder);
-  if (!started.ok) throw createError.serviceUnavailable(started.message);
-  await touchAgentHome(owner, woken.sandbox);
+  // The lock has moved and any continuation has started, so the record is written now, before a
+  // wake or stream restart that can still fail.
   await recordAuditEvent({
     userId: owner.userId,
     organizationId: scope.organizationId,
@@ -91,6 +87,12 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
       ...(action === 'return' ? { reason: `continuation_${continuation}` } : {}),
     },
   });
+
+  const woken = await wakeAgentHome(owner);
+  if (!woken.ok) throw createError.serviceUnavailable(woken.message);
+  const started = await restartAgentHomeStream(woken.sandbox, holder);
+  if (!started.ok) throw createError.serviceUnavailable(started.message);
+  await touchAgentHome(owner, woken.sandbox);
 
   return NextResponse.json(
     {
