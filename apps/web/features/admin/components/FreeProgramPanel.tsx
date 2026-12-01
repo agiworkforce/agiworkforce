@@ -1,5 +1,6 @@
 'use client';
 
+import { OPERATOR_FREE_PROGRAM_PATH } from '@agiworkforce/cloud-contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -18,7 +19,7 @@ import { FREE_PROGRAM_PAUSE_PHRASE } from '../lib/operator-actions';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { adminMutate } from './admin-mutate';
 
-const ENDPOINT = '/api/admin/free-program';
+const ENDPOINT = OPERATOR_FREE_PROGRAM_PATH;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';

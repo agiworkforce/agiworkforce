@@ -1,7 +1,10 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
+import {
+  OperatorMandatoryRestrictionChangeSchema as ChangeSchema,
+  OperatorMandatoryRestrictionLiftSchema as LiftSchema,
+} from '@agiworkforce/cloud-contracts';
 
 import { restrictionLiftConfirmation } from '@/features/admin/lib/operator-actions';
 import { requirePlatformAdmin } from '@/lib/auth-guards';
@@ -20,16 +23,6 @@ export const runtime = 'nodejs';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 const RESTRICTION_EVENT = 'admin_policy_changed';
-
-const ChangeSchema = z
-  .object({
-    kind: z.enum(['route', 'model', 'developer', 'operator', 'gateway']),
-    id: z.string().trim().min(1).max(200),
-    reason: z.string().trim().min(1).max(500),
-  })
-  .strict();
-
-const LiftSchema = ChangeSchema.extend({ confirm: z.string().max(300).optional() }).strict();
 
 async function parseChange(request: NextRequest) {
   const parsed = ChangeSchema.safeParse(await request.json().catch(() => null));

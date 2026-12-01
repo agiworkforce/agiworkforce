@@ -2,6 +2,14 @@ import 'server-only';
 
 import { createHash } from 'node:crypto';
 
+import {
+  MAX_SUPPORT_ACCESS_TTL_MS,
+  MIN_SUPPORT_ACCESS_REASON_LENGTH,
+  SUPPORT_ACCESS_PURPOSES,
+  SUPPORT_ACCESS_SCOPES,
+  type SupportAccessPurpose,
+  type SupportAccessScope,
+} from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
@@ -10,28 +18,16 @@ import { MEMBERSHIP_STATUSES_THAT_MAY_ACT } from '@/lib/server/workspace-scope';
 // A refused read is appended to the trail as well as a granted one, and each
 // event carries the hash of the one before it, so a removed row leaves a break.
 
-export const SUPPORT_ACCESS_SCOPES = Object.freeze([
-  'conversations',
-  'files',
-  'projects',
-  'connectors',
-  'billing',
-  'audit_logs',
-  'workspace_settings',
-  'background_jobs',
-] as const);
-
-export type SupportAccessScope = (typeof SUPPORT_ACCESS_SCOPES)[number];
-
-export const SUPPORT_ACCESS_PURPOSES = Object.freeze([
-  'support',
-  'security',
-  'abuse',
-  'legal',
-  'customer_consent',
-] as const);
-
-export type SupportAccessPurpose = (typeof SUPPORT_ACCESS_PURPOSES)[number];
+// The scope and purpose lists, and the request bounds below, are the wire
+// contract the console builds its request from; this service enforces them.
+export {
+  MAX_SUPPORT_ACCESS_TTL_MS,
+  MIN_SUPPORT_ACCESS_REASON_LENGTH,
+  SUPPORT_ACCESS_PURPOSES,
+  SUPPORT_ACCESS_SCOPES,
+  type SupportAccessPurpose,
+  type SupportAccessScope,
+} from '@agiworkforce/cloud-contracts';
 
 // Google API Limited Use lets a person read Google user data only with the
 // user's consent, for security or abuse investigation (a bug included), or to
@@ -56,8 +52,6 @@ export type SupportAccessEventName =
   'requested' | 'approved' | 'denied' | 'revoked' | 'expired' | 'accessed' | 'refused';
 
 export const DEFAULT_SUPPORT_ACCESS_TTL_MS = 60 * 60_000;
-export const MAX_SUPPORT_ACCESS_TTL_MS = 8 * 60 * 60_000;
-export const MIN_SUPPORT_ACCESS_REASON_LENGTH = 20;
 const MAX_SUPPORT_ACCESS_REASON_LENGTH = 2_000;
 const MIN_TICKET_REF_LENGTH = 3;
 const MAX_TICKET_REF_LENGTH = 128;

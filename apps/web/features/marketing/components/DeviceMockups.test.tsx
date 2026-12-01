@@ -131,7 +131,7 @@ describe('Web and Desktop share the real app shell', () => {
   it('the web chat renders the chat strings the preview composer shows', () => {
     const page = readSource('apps/web/features/chat/pages/WebChatPage.tsx');
     expect(page).toMatch(
-      /placeholder=\{\s*studyPlaceholder \?\?\s*t\(isEmptyChat \? 'chat:placeholderEmpty' : 'chat:placeholder'\)\s*\}/u,
+      /placeholder=\{\s*studyPlaceholder \?\?\s*\(threadAgent\s*\?\s*`Message \$\{threadAgent\.name\}`\s*:\s*t\(isEmptyChat \? 'chat:placeholderEmpty' : 'chat:placeholder'\)\)\s*\}/u,
     );
     expect(page).toMatch(/<GreetingBanner\s+showWorkspace\s+agiWork=/u);
   });

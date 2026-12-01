@@ -1,0 +1,71 @@
+name: Triage
+
+# Labels issues from what the issue form says. It reads the issue through the
+# event payload inside the script, never through an expression in a shell, so
+# nothing a reporter writes is executed. It can change labels and nothing else.
+
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: triage-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  app-label:
+    name: Label the app
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Match the app picker to an app label
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const APPS = { Web: 'app: web', Desktop: 'app: desktop', Mobile: 'app: mobile', CLI: 'app: cli', Chrome: 'app: chrome', 'VS Code': 'app: vscode' };
+            const issue = context.payload.issue;
+            const body = issue.body ?? '';
+            const section = /^### App\s*\n+([^\n#]+)/m.exec(body);
+            const picked = section
+              ? section[1].split(',').map((name) => name.trim()).filter((name) => name in APPS)
+              : [];
+            const wanted = new Set(picked.map((name) => APPS[name]));
+            const current = new Set(issue.labels.map((label) => label.name));
+            const add = [...wanted].filter((name) => !current.has(name));
+            const remove = Object.values(APPS).filter((name) => current.has(name) && !wanted.has(name));
+            const target = { owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number };
+            if (add.length > 0) await github.rest.issues.addLabels({ ...target, labels: add });
+            for (const name of remove) await github.rest.issues.removeLabel({ ...target, name });
+            core.info(`Added ${add.length} and removed ${remove.length} app labels.`);
+
+  answered:
+    name: Clear needs info when the reporter answers
+    if: github.event_name == 'issue_comment' && github.event.issue.pull_request == null
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Remove the needs info label
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const NEEDS_INFO = 'needs info';
+            const { issue, comment } = context.payload;
+            if (comment.user.login !== issue.user.login) return;
+            if (!issue.labels.some((label) => label.name === NEEDS_INFO)) return;
+            await github.rest.issues.removeLabel({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              name: NEEDS_INFO,
+            });
+            core.info('The reporter answered, so the issue no longer waits on them.');

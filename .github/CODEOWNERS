@@ -14,6 +14,10 @@
 /audit/ @siddharthanagula3
 /scripts/check-*.mjs @siddharthanagula3
 
+# Public export: what leaves this repository for the public ones.
+/public-repos/ @siddharthanagula3
+/scripts/public-export/ @siddharthanagula3
+
 # Product surfaces.
 /apps/cli/ @siddharthanagula3
 /apps/desktop/ @siddharthanagula3

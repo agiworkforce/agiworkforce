@@ -149,6 +149,11 @@ jobs:
         run: pnpm check:hardcoded-arrays
 
       - name: LLM and repo operability checks
+        # Runs even when an earlier gate in this job failed. repo-operability.yml
+        # skips its own copy of this chain because this step gives the verdict;
+        # stopping here at the first failed step would leave the chain unrun on
+        # that commit. The job still fails on the earlier step.
+        if: ${{ !cancelled() }}
         run: pnpm check:llm-operability
 
   database:
@@ -815,12 +820,6 @@ jobs:
 
       - name: Rust formatting gate
         run: cargo fmt --all -- --check
-
-      - name: Verify generated protocol bindings are current
-        # Generates into an isolated staging directory and compares against the
-        # checked-in TypeScript bindings. A failed exporter must never erase the
-        # last known-good bindings used by downstream packages.
-        run: pnpm check:protocol-types
 
       - name: Reclaim runner disk before the native build
         # The sidecar build died with

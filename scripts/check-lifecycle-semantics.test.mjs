@@ -417,6 +417,23 @@ test('a join filtered on one side only is judged on both', () => {
   );
 });
 
+test('a qualified marker in the column list is not a filter', () => {
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts': `export const sql = \`
+        select c.id, c.deleted_at from web_conversations c where c.user_id = $1\`;`,
+    }),
+    ['apps/web/lib/services/thread.ts'],
+  );
+  assert.deepEqual(
+    unrecordedIn({
+      'apps/web/lib/services/thread.ts': `export const sql = \`
+        select c.id from web_conversations c where c.deleted_at is null\`;`,
+    }),
+    [],
+  );
+});
+
 test('a recursive walk is judged at every step, not only at its anchor', () => {
   assert.deepEqual(
     unrecordedIn({

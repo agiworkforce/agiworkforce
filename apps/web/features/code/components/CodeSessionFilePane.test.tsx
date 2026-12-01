@@ -6,13 +6,15 @@ import type { CodeFilePane } from '../hooks/use-code-file-pane';
 import { SessionFileError } from '../services/cloud-code-files';
 import { CodeSessionFilePane } from './CodeSessionFilePane';
 
+type CloudCodeFilesModule = typeof import('../services/cloud-code-files');
+
 const files = vi.hoisted(() => ({
   readSessionFile: vi.fn(),
   listSessionFilePaths: vi.fn(),
 }));
 
 vi.mock('../services/cloud-code-files', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../services/cloud-code-files')>()),
+  ...(await importOriginal<CloudCodeFilesModule>()),
   readSessionFile: files.readSessionFile,
   listSessionFilePaths: files.listSessionFilePaths,
 }));
