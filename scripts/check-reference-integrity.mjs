@@ -19,6 +19,11 @@ import {
   workspaceFiles,
 } from './lib/comment-scan.mjs';
 import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
+import {
+  DOCS_CONTENT_RELATIVE_DIR,
+  docsManifestPaths,
+  siteRouteResolves,
+} from '../apps/web/scripts/lib/docs-site-routes.mjs';
 
 const WRITE_BASELINE = process.argv.includes('--write-baseline');
 const AS_JSON = process.argv.includes('--json');
@@ -200,7 +205,28 @@ function scanCodeComments(file, source, index, findings) {
   }
 }
 
+const WEB_ROOT = path.join(REPO_ROOT, 'apps', 'web');
+let docsSiteRoutes;
+
+// Markdown under the docs content directory links to pages of the running site
+// (`/docs/...`, `/help/<article>`, app routes), not to repository files.
+export function siteRouteResolver(file, { webRoot = WEB_ROOT, docsDir } = {}) {
+  if (!file.startsWith(`${DOCS_CONTENT_RELATIVE_DIR}/`)) return null;
+  const contentDir = docsDir ?? path.join(webRoot, 'content', 'docs');
+  docsSiteRoutes ??= new Map();
+  let docsPaths = docsSiteRoutes.get(contentDir);
+  if (!docsPaths) {
+    docsPaths = docsManifestPaths(contentDir);
+    docsSiteRoutes.set(contentDir, docsPaths);
+  }
+  return (target) =>
+    target.startsWith('/') && !target.startsWith('//')
+      ? siteRouteResolves(target, { webRoot, docsPaths })
+      : false;
+}
+
 function scanMarkdown(file, source, index, findings) {
+  const resolvesOnSite = siteRouteResolver(file);
   for (const { line, text } of markdownProseLines(source)) {
     if (PROVENANCE_VERBS.test(text)) continue;
 
@@ -213,6 +239,7 @@ function scanMarkdown(file, source, index, findings) {
         target.startsWith('../') || target.startsWith('./')
           ? path.posix.normalize(path.posix.join(path.posix.dirname(file), target))
           : target;
+      if (resolvesOnSite?.(normalized)) continue;
       if (resolveReference(normalized, file, index, { allowDirectory: true })) continue;
       findings.push({
         kind: 'md-link',
