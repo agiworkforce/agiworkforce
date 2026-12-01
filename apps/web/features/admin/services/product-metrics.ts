@@ -55,10 +55,39 @@ function absolute(metric: ProductMetricKey, numerator: number): ProductMetricVal
   return { metric, numerator, denominator: 0, value: numerator };
 }
 
+/**
+ * An account is active when it did something in the product, whichever record
+ * of it the surface writes: an analytics event, a message it sent, or a billed
+ * provider call. The analytics stream alone reads zero for an account that chats
+ * from a surface or a consent state that emits no events, though it plainly used
+ * the product. This is the one definition of activity: the user ids over
+ * `product_analytics_events.occurred_at`, `web_messages.created_at` (role
+ * 'user', owner from `web_conversations.user_id`) and
+ * `provider_cost_events.occurred_at`, each within [from, to), where `from` and
+ * `to` name the query parameters that bound the window.
+ */
+function activityUserIds(from: string, to: string): string {
+  return `select user_id
+      from public.product_analytics_events
+     where user_id is not null
+       and occurred_at >= ${from} and occurred_at < ${to}
+    union all
+    select c.user_id
+      from public.web_messages m
+      join public.web_conversations c on c.id = m.conversation_id
+     where m.role = 'user'
+       and m.created_at >= ${from} and m.created_at < ${to}
+    union all
+    select user_id
+      from public.provider_cost_events
+     where user_id is not null
+       and occurred_at >= ${from} and occurred_at < ${to}`;
+}
+
 const ACTIVE_USERS_QUERY = `select count(distinct user_id) as users
-  from public.product_analytics_events
- where user_id is not null
-   and occurred_at >= $1 and occurred_at < $2`;
+  from (
+    ${activityUserIds('$1', '$2')}
+  ) activity`;
 
 async function activeUsers(db: DatabaseAdapter, from: Date, to: Date): Promise<number> {
   const rows = await db.query<{ users: string | number }>(ACTIVE_USERS_QUERY, [
@@ -93,10 +122,11 @@ const RETENTION_QUERY = `with cohort as (
      where created_at >= $1 and created_at < $2
   ),
   returned as (
-    select distinct e.user_id
-      from public.product_analytics_events e
-      join cohort c on c.id = e.user_id
-     where e.occurred_at >= $3 and e.occurred_at < $4
+    select distinct a.user_id
+      from (
+        ${activityUserIds('$3', '$4')}
+      ) a
+      join cohort c on c.id = a.user_id
   )
   select
     (select count(*) from cohort) as cohort_size,
