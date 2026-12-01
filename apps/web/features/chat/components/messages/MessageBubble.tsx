@@ -2475,6 +2475,7 @@ const MessageBubbleComponent = function MessageBubble({
     if (hasOpenApprovalDecision(message.metadata?.agentActivity)) return false;
     if (asksForInput) return false;
     if (hasStreamError({ metadata: message.metadata })) return false;
+    if (turnFailed) return false;
     // The persisted "no text" placeholder is a zero-width space, not "". Written
     // as escapes: the literal characters are invisible in review and in a diff,
     // so a stray edit could silently delete one and quietly break the check.
@@ -2508,6 +2509,7 @@ const MessageBubbleComponent = function MessageBubble({
     asksForInput,
     message.isStreaming,
     message.metadata,
+    turnFailed,
     cleanedContent,
     displayAttachments.length,
     deliverables.length,
@@ -2688,7 +2690,7 @@ const MessageBubbleComponent = function MessageBubble({
    */
   const hasReadableTurn =
     isUser ||
-    hasVisibleContent(message.content) ||
+    hasVisibleContent(turnFailed ? proseContent : message.content) ||
     Boolean(message.attachments?.length) ||
     Boolean(message.metadata?.imageUrl) ||
     Boolean(message.metadata?.videoUrl) ||
