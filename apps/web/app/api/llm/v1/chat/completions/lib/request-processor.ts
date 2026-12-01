@@ -150,6 +150,7 @@ import {
   classifyAttachedSearchTool,
   replaceNativeWebSearchTool,
   resolveRequiredSearchEnforcement,
+  detectFreshnessIntent,
   resolveWebSearchRequirement,
   shouldOfferWebSearchForTurn,
   webSearchToolOfferPolicyFor,
@@ -1138,7 +1139,9 @@ export function applyImplicitManagedToolIntent(
   if (
     request.web_search === undefined &&
     !hasExplicitWebSearchOptOut(context.prompt) &&
-    (context.taskType === 'research' || hasExplicitWebSearchIntent(context.prompt))
+    (context.taskType === 'research' ||
+      hasExplicitWebSearchIntent(context.prompt) ||
+      detectFreshnessIntent(context.prompt))
   ) {
     request.web_search = true;
   }
