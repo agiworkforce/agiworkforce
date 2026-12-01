@@ -235,7 +235,7 @@ test('the JavaScript test lanes together run every package and every web shard',
   assert.equal(lanes.filter((entry) => entry.lane !== 'web').length, 2);
   assert.ok(lanes.every((entry) => entry.base === 'all'));
 
-  const tests = job.steps.filter((step) => step.run?.includes('test_script=test:affected'));
+  const tests = job.steps.filter((step) => step.run?.includes('pnpm test:affected'));
   assert.equal(tests.length, 1);
   const [step] = tests;
   assert.equal(step.if, undefined);
@@ -247,16 +247,17 @@ test('the JavaScript test lanes together run every package and every web shard',
   const commands = step.run
     .split('\n')
     .map((line) => line.trim())
-    .filter((line) => line.includes('pnpm "$test_script"'));
+    .filter((line) => line.startsWith('run_tests ') || line.includes(' run_tests '));
   assert.deepEqual(commands, [
-    'AGI_VITEST_MAX_WORKERS=3 pnpm "$test_script" --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"',
-    'pnpm "$test_script" --filter=@agiworkforce/mobile',
-    "pnpm \"$test_script\" --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'",
+    'AGI_VITEST_MAX_WORKERS=3 run_tests --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"',
+    'run_tests --filter=@agiworkforce/mobile',
+    "run_tests --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'",
   ]);
-  // `all` runs the whole graph; any other base is the affected run from it.
+  // `all` runs the whole graph through the root test script; any other base
+  // is the root affected script measured from it.
   assert.match(
     step.run,
-    /if \[ "\$TEST_BASE" = all \]; then\n\s+test_script=test\n\s*else\n\s+test_script=test:affected\n\s+export TURBO_SCM_BASE="\$TEST_BASE"\n\s*fi/,
+    /if \[ "\$TEST_BASE" = all \]; then\n\s*run_tests\(\) \{ pnpm test "\$@"; \}\n\s*else\n\s*export TURBO_SCM_BASE="\$TEST_BASE"\n\s*run_tests\(\) \{ pnpm test:affected "\$@"; \}\n\s*fi/,
   );
   const root = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.match(root.scripts.test, /^turbo run test /);

@@ -222,7 +222,43 @@ test('dropping the affected test run fails', () => {
       job.steps = job.steps.filter((step) => !/pnpm test:affected/.test(step.run ?? ''));
     },
   });
-  assert.ok(errors.some((error) => /no unconditional step runs `pnpm test:affected`/.test(error)));
+  assert.ok(errors.some((error) => /runs `pnpm test:affected`, so a change to/.test(error)));
+});
+
+test('a replay gated on a lane that a routing change does not select no longer counts', () => {
+  const errors = errorsFor({
+    ci: (doc) => {
+      jobRunning(doc, /auto-route-conformance/).if =
+        "needs.scope.outputs.native_gpui_changed == 'true'";
+    },
+  });
+  assert.ok(
+    errors.some((error) =>
+      /packages\/ai\/routing\/src\/auto\.ts runs the TypeScript Auto/.test(error),
+    ),
+    errors,
+  );
+});
+
+test('a lane condition without the scope job behind it no longer counts', () => {
+  const errors = errorsFor({
+    ci: (doc) => {
+      jobRunning(doc, /auto-route-conformance/).needs = 'repo-guards';
+    },
+  });
+  assert.ok(
+    errors.some((error) => /Rust Auto resolver replay/.test(error)),
+    errors,
+  );
+});
+
+test('the affected test run behind another matrix condition no longer counts', () => {
+  const errors = errorsFor({
+    ci: (doc) => {
+      jobRunning(doc, /pnpm test:affected/).if = "github.event_name == 'push'";
+    },
+  });
+  assert.ok(errors.some((error) => /runs `pnpm test:affected`, so a change to/.test(error)));
 });
 
 test('a test:affected that stops running package suites fails', () => {

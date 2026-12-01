@@ -209,6 +209,10 @@ test('CI lane selection runs every lane whenever it cannot prove a lane unchange
         'js_lint',
         'js_typecheck',
         'js_test_web',
+        // Shared-package tests and the contract suites read files under
+        // apps/web (TEST_EXTERNAL_READS).
+        'js_test_rest',
+        'contracts',
         'js_build',
         'security',
         'web_renderer_e2e',
@@ -223,6 +227,7 @@ test('CI lane selection runs every lane whenever it cannot prove a lane unchange
         ['web 1 of 3', base],
         ['web 2 of 3', base],
         ['web 3 of 3', base],
+        ['shared packages and other apps', base],
       ],
     );
   } finally {

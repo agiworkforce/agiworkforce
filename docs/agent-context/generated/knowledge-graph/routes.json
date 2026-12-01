@@ -11663,6 +11663,16 @@
     },
     {
       "surface": "web",
+      "kind": "layout",
+      "url": "/blog/:slug",
+      "file": "apps/web/app/blog/[slug]/layout.tsx",
+      "segments": [
+        "blog",
+        "[slug]"
+      ]
+    },
+    {
+      "surface": "web",
       "kind": "page",
       "url": "/blog/:slug",
       "file": "apps/web/app/blog/[slug]/page.tsx",
@@ -12482,12 +12492,74 @@
     },
     {
       "surface": "web",
+      "kind": "endpoint",
+      "url": "/docs-markdown/:slug?",
+      "file": "apps/web/app/docs-markdown/[[...slug]]/route.ts",
+      "segments": [
+        "docs-markdown",
+        "[[...slug]]"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "page",
+      "url": "/docs/:slug*",
+      "file": "apps/web/app/docs/[...slug]/page.tsx",
+      "segments": [
+        "docs",
+        "[...slug]"
+      ]
+    },
+    {
+      "surface": "web",
       "kind": "page",
       "url": "/docs/byok-env",
       "file": "apps/web/app/docs/byok-env/page.tsx",
       "segments": [
         "docs",
         "byok-env"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/docs/llms-full.txt",
+      "file": "apps/web/app/docs/llms-full.txt/route.ts",
+      "segments": [
+        "docs",
+        "llms-full.txt"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/docs/llms.txt",
+      "file": "apps/web/app/docs/llms.txt/route.ts",
+      "segments": [
+        "docs",
+        "llms.txt"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/docs/search-index.json",
+      "file": "apps/web/app/docs/search-index.json/route.ts",
+      "segments": [
+        "docs",
+        "search-index.json"
+      ],
+      "methods": [
+        "GET"
       ]
     },
     {

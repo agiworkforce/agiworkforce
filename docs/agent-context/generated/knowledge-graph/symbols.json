@@ -6012,6 +6012,9 @@
     "ALLOWED_SHORTCUT_ACTION_TYPES": [
       "apps/extension/src/background/policy.ts"
     ],
+    "ALLOWED_SIGNERS_FILE": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "allowed_tools": [
       "apps/desktop/src-tauri/src/core/skills/skill.rs"
     ],
@@ -7092,7 +7095,8 @@
     ],
     "API_BASE_URL": [
       "apps/desktop/src/api/client.ts",
-      "apps/desktop/src/api/config.ts"
+      "apps/desktop/src/api/config.ts",
+      "apps/web/lib/developer-api/code-samples.ts"
     ],
     "API_CALL_TOOL": [
       "apps/desktop/src-tauri/src/automation/action_router/tiers.rs"
@@ -7188,6 +7192,12 @@
     "ApiClient": [
       "apps/desktop/src-tauri/src/sys/api/client.rs",
       "apps/desktop/src-tauri/src/sys/api/mod.rs"
+    ],
+    "apiCodeSample": [
+      "apps/web/lib/developer-api/code-samples.ts"
+    ],
+    "ApiCodeSampleGroup": [
+      "apps/web/lib/developer-api/code-samples.ts"
     ],
     "ApiContentPart": [
       "apps/web/features/chat/lib/persisted-attachments.ts"
@@ -7312,6 +7322,21 @@
     ],
     "APIProvider": [
       "packages/contracts/types/src/prompt-enhancement.ts"
+    ],
+    "apiReferenceIndexMarkdown": [
+      "apps/web/features/docs/site/api-reference.ts"
+    ],
+    "ApiReferenceOperation": [
+      "apps/web/features/docs/site/api-reference.ts"
+    ],
+    "apiReferenceServerUrl": [
+      "apps/web/features/docs/site/api-reference.ts"
+    ],
+    "ApiReferenceTag": [
+      "apps/web/features/docs/site/api-reference.ts"
+    ],
+    "apiReferenceTags": [
+      "apps/web/features/docs/site/api-reference.ts"
     ],
     "ApiRequest": [
       "apps/desktop/src-tauri/src/sys/api/client.rs",
@@ -14075,6 +14100,9 @@
     "BlogArticleCategory": [
       "apps/web/lib/blog/articles.ts"
     ],
+    "BlogArticleLayout": [
+      "apps/web/app/blog/[slug]/layout.tsx"
+    ],
     "BlogArticlePage": [
       "apps/web/app/blog/[slug]/page.tsx"
     ],
@@ -19053,6 +19081,9 @@
     "ChangedFile": [
       "apps/web/features/code/components/CodeDiffFile.tsx"
     ],
+    "changedFilesBetween": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "changedOrigins": [
       "apps/extension/src/features/background/pageAccessNotifier.ts"
     ],
@@ -21885,6 +21916,9 @@
     ],
     "CI_WORKFLOW": [
       "scripts/check-model-change-suites.mjs"
+    ],
+    "ciCompleteErrors": [
+      "scripts/production-deploy-scope.mjs"
     ],
     "CIPHER_EXEMPTIONS": [
       "scripts/check-security-helpers.mjs"
@@ -27497,6 +27531,9 @@
     "CODE_RUNNING_KEYS": [
       "crates/agiworkforce-worktree/src/config_guard.rs"
     ],
+    "CODE_SAMPLES": [
+      "apps/web/lib/developer-api/code-samples.ts"
+    ],
     "code_search": [
       "apps/desktop/gpui/src/lib.rs",
       "apps/desktop/src-tauri/src/sys/commands/mod.rs"
@@ -28972,6 +29009,9 @@
       "crates/agiworkforce-protocol/bindings/CommandSourceKind.ts",
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/CommandSourceKind.ts"
+    ],
+    "commandsRunFor": [
+      "scripts/check-model-change-suites.mjs"
     ],
     "CommandState": [
       "apps/cli/src/terminals.rs"
@@ -39847,6 +39887,7 @@
       "apps/web/app/billing/layout.tsx",
       "apps/web/app/billing/loading.tsx",
       "apps/web/app/billing/page.tsx",
+      "apps/web/app/blog/[slug]/layout.tsx",
       "apps/web/app/blog/[slug]/page.tsx",
       "apps/web/app/blog/error.tsx",
       "apps/web/app/blog/multi-model-ai-vs-separate-subscriptions/layout.tsx",
@@ -39931,6 +39972,7 @@
       "apps/web/app/device-auth/loading.tsx",
       "apps/web/app/device-auth/page.tsx",
       "apps/web/app/disclaimer/page.tsx",
+      "apps/web/app/docs/[...slug]/page.tsx",
       "apps/web/app/docs/byok-env/page.tsx",
       "apps/web/app/docs/loading.tsx",
       "apps/web/app/docs/page.tsx",
@@ -47196,14 +47238,38 @@
     "DocPlatform": [
       "apps/web/lib/support/doc-metadata.ts"
     ],
+    "DOCS_BASE_PATH": [
+      "apps/web/features/docs/site/docs-paths.ts"
+    ],
     "DOCS_HOME_PATH": [
       "apps/web/features/docs/lib/docs-nav.ts"
+    ],
+    "DOCS_LLMS_FULL_PATH": [
+      "apps/web/features/docs/site/docs-paths.ts"
+    ],
+    "DOCS_LLMS_PATH": [
+      "apps/web/features/docs/site/docs-paths.ts"
+    ],
+    "DOCS_MARKDOWN_EXTENSION": [
+      "apps/web/features/docs/site/docs-paths.ts"
+    ],
+    "DOCS_SEARCH_INDEX_PATH": [
+      "apps/web/features/docs/site/docs-paths.ts"
+    ],
+    "DOCS_SEARCH_RESULT_LIMIT": [
+      "apps/web/features/docs/site/docs-search.ts"
+    ],
+    "docsAbsoluteUrl": [
+      "apps/web/features/docs/site/docs-paths.ts"
     ],
     "DocsArticleBody": [
       "apps/web/features/docs/components/DocsArticleBody.tsx"
     ],
     "DocsArticleSection": [
       "apps/web/features/docs/components/DocsArticleBody.tsx"
+    ],
+    "DocsBuildError": [
+      "apps/web/scripts/build-docs-site.mjs"
     ],
     "DocsCodeBlock": [
       "apps/web/features/docs/components/DocsCodeBlock.tsx"
@@ -47217,11 +47283,17 @@
     "DocsLoading": [
       "apps/web/app/docs/loading.tsx"
     ],
+    "docsMarkdownPath": [
+      "apps/web/features/docs/site/docs-paths.ts"
+    ],
     "DocsNavGroup": [
       "apps/web/features/docs/lib/docs-nav.ts"
     ],
     "docsNavGroups": [
       "apps/web/features/docs/lib/docs-nav.ts"
+    ],
+    "docsNavGroupsForSite": [
+      "apps/web/features/docs/site/docs-site.ts"
     ],
     "DocsNavigation": [
       "apps/web/features/docs/components/DocsNavigation.tsx"
@@ -47232,14 +47304,48 @@
     "docsNeighbours": [
       "apps/web/features/docs/lib/docs-nav.ts"
     ],
+    "docsNotFoundResponse": [
+      "apps/web/features/docs/site/docs-responses.ts"
+    ],
     "DocsPage": [
-      "apps/web/app/docs/page.tsx"
+      "apps/web/app/docs/page.tsx",
+      "apps/web/features/docs/site/docs-site.ts"
+    ],
+    "docsPagePath": [
+      "apps/web/features/docs/site/docs-paths.ts"
+    ],
+    "docsPages": [
+      "apps/web/features/docs/site/docs-site.ts"
+    ],
+    "DocsPageSection": [
+      "apps/web/features/docs/site/docs-site.ts"
+    ],
+    "docsPageSections": [
+      "apps/web/features/docs/site/docs-site.ts"
     ],
     "docsRelated": [
       "apps/web/features/docs/lib/docs-nav.ts"
     ],
+    "docsSearchEntries": [
+      "apps/web/features/docs/site/docs-site.ts"
+    ],
+    "DocsSearchEntry": [
+      "apps/web/features/docs/site/docs-search.ts"
+    ],
     "docsSearchLinks": [
       "apps/web/features/docs/lib/docs-nav.ts"
+    ],
+    "DocsSearchResult": [
+      "apps/web/features/docs/site/docs-search.ts"
+    ],
+    "DocsSearchSource": [
+      "apps/web/features/docs/components/DocsNavigation.tsx"
+    ],
+    "DocsSection": [
+      "apps/web/features/docs/site/docs-site.ts"
+    ],
+    "docsSections": [
+      "apps/web/features/docs/site/docs-site.ts"
     ],
     "DocsShell": [
       "apps/web/features/docs/components/DocsShell.tsx"
@@ -47247,8 +47353,29 @@
     "DocsShellFrame": [
       "apps/web/features/docs/components/DocsShellFrame.tsx"
     ],
+    "docsShellNavigation": [
+      "apps/web/features/docs/site/docs-site.ts"
+    ],
+    "DocsShellNavigation": [
+      "apps/web/features/docs/components/DocsShell.tsx"
+    ],
     "DocsSidebar": [
       "apps/web/features/docs/components/DocsSidebar.tsx"
+    ],
+    "docsSiteNeighbours": [
+      "apps/web/features/docs/site/docs-site.ts"
+    ],
+    "DocsSitePage": [
+      "apps/web/features/docs/components/DocsSitePage.tsx"
+    ],
+    "DocsSiteRoute": [
+      "apps/web/app/docs/[...slug]/page.tsx"
+    ],
+    "DocsSiteSearch": [
+      "apps/web/features/docs/components/DocsSiteSearch.tsx"
+    ],
+    "docsTextResponse": [
+      "apps/web/features/docs/site/docs-responses.ts"
     ],
     "DocsToc": [
       "apps/web/features/docs/components/DocsToc.tsx"
@@ -48579,6 +48706,10 @@
       "apps/web/app/code/layout.tsx",
       "apps/web/app/connectors/mcp-directory/[...id]/page.tsx",
       "apps/web/app/connectors/mcp-directory/page.tsx",
+      "apps/web/app/docs-markdown/[[...slug]]/route.ts",
+      "apps/web/app/docs/llms-full.txt/route.ts",
+      "apps/web/app/docs/llms.txt/route.ts",
+      "apps/web/app/docs/search-index.json/route.ts",
       "apps/web/app/features/plugins/page.tsx",
       "apps/web/app/github/connect/page.tsx",
       "apps/web/app/login/not-me/page.tsx",
@@ -48608,6 +48739,8 @@
     ],
     "dynamicParams": [
       "apps/web/app/blog/[slug]/page.tsx",
+      "apps/web/app/docs-markdown/[[...slug]]/route.ts",
+      "apps/web/app/docs/[...slug]/page.tsx",
       "apps/web/app/help/[slug]/page.tsx",
       "apps/web/app/help/collections/[id]/page.tsx",
       "apps/web/app/legal/archive/[policy]/[date]/page.tsx",
@@ -55630,6 +55763,9 @@
     "fillAnswerBubble": [
       "apps/extension/src/features/side-panel/bubbles.ts"
     ],
+    "fillApiSample": [
+      "apps/web/lib/developer-api/code-samples.ts"
+    ],
     "fillApplicationContactBatch": [
       "apps/extension/src/features/content/autofill/contactBatch.ts"
     ],
@@ -56059,6 +56195,9 @@
     ],
     "findDirectoryTargetByRemoteUrl": [
       "apps/web/lib/connectors/mcp-directory-targets.ts"
+    ],
+    "findDocsPage": [
+      "apps/web/features/docs/site/docs-site.ts"
     ],
     "findDomainEvent": [
       "packages/contracts/cloud-contracts/src/domain-events.ts"
@@ -59991,7 +60130,8 @@
       "packages/contracts/types/src/harness-protocol.ts"
     ],
     "GATEWAY_BASE_URL": [
-      "apps/desktop/src/api/config.ts"
+      "apps/desktop/src/api/config.ts",
+      "apps/web/lib/developer-api/code-samples.ts"
     ],
     "gateway_history": [
       "apps/cli/src/cloud/chat.rs"
@@ -60558,6 +60698,7 @@
       "apps/web/app/blog/[slug]/page.tsx",
       "apps/web/app/chat/[sessionId]/page.tsx",
       "apps/web/app/connectors/mcp-directory/[...id]/page.tsx",
+      "apps/web/app/docs/[...slug]/page.tsx",
       "apps/web/app/gallery/[templateId]/page.tsx",
       "apps/web/app/help/[slug]/page.tsx",
       "apps/web/app/help/collections/[id]/page.tsx",
@@ -60619,6 +60760,8 @@
     ],
     "generateStaticParams": [
       "apps/web/app/blog/[slug]/page.tsx",
+      "apps/web/app/docs-markdown/[[...slug]]/route.ts",
+      "apps/web/app/docs/[...slug]/page.tsx",
       "apps/web/app/gallery/[templateId]/page.tsx",
       "apps/web/app/help/[slug]/page.tsx",
       "apps/web/app/help/collections/[id]/page.tsx",
@@ -61127,6 +61270,10 @@
       "apps/web/app/api/web-search/allowance/route.ts",
       "apps/web/app/auth/callback/route.ts",
       "apps/web/app/changelog/feed.xml/route.ts",
+      "apps/web/app/docs-markdown/[[...slug]]/route.ts",
+      "apps/web/app/docs/llms-full.txt/route.ts",
+      "apps/web/app/docs/llms.txt/route.ts",
+      "apps/web/app/docs/search-index.json/route.ts",
       "apps/web/app/og-image.svg/route.ts",
       "apps/web/app/operator/route.ts",
       "apps/web/app/r/[code]/route.ts"
@@ -66723,6 +66870,9 @@
     ],
     "HELP_CONTEXTS": [
       "apps/web/lib/support/help-entry-points.ts"
+    ],
+    "HELP_HOME_PATH": [
+      "apps/web/features/docs/lib/docs-nav.ts"
     ],
     "HELP_LINK_CSS": [
       "apps/extension/src/features/side-panel/helpLinks.ts"
@@ -76980,6 +77130,12 @@
     ],
     "laneMatrix": [
       "scripts/ci-lane-proof.mjs"
+    ],
+    "laneOutputName": [
+      "scripts/production-deploy-scope.mjs"
+    ],
+    "lanesFailedInEarlierAttempts": [
+      "scripts/production-deploy-scope.mjs"
     ],
     "laneSteps": [
       "scripts/ci-lane-proof.mjs"
@@ -95661,6 +95817,9 @@
     "newer": [
       "apps/cli/src/tui/prompt_history.rs"
     ],
+    "newestDocsUpdate": [
+      "apps/web/features/docs/site/docs-site.ts"
+    ],
     "newestFirst": [
       "packages/ui/ui/src/sidebar/order.ts"
     ],
@@ -112440,11 +112599,17 @@
     "PROOF_LABEL": [
       "scripts/public-runtime/proof.mjs"
     ],
+    "PROOF_NAMESPACE": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "PROOF_NOTES_REF": [
       "scripts/ci-lane-proof.mjs"
     ],
     "PROOF_ORIGIN": [
       "scripts/public-runtime/proof.mjs"
+    ],
+    "PROOF_PRINCIPAL": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "PROOF_VERSION": [
       "scripts/public-runtime/proof.mjs"
@@ -112459,6 +112624,9 @@
       "apps/web/features/marketing/components/FlagshipSections.tsx"
     ],
     "proofLanes": [
+      "scripts/ci-lane-proof.mjs"
+    ],
+    "proofPayload": [
       "scripts/ci-lane-proof.mjs"
     ],
     "ProofRow": [
@@ -114909,6 +115077,9 @@
     ],
     "rankConnectorsByConnections": [
       "apps/web/app/api/connectors/directory/popularity/ranking.ts"
+    ],
+    "rankDocsSearch": [
+      "apps/web/features/docs/site/docs-search.ts"
     ],
     "RankedSource": [
       "packages/ai/search/src/source-ranking.ts"
@@ -141161,6 +141332,9 @@
       "apps/desktop/electron/browser/envelope.ts",
       "apps/web/lib/services/audit-streaming-proxy.ts"
     ],
+    "signProofPayload": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "SignupAgeGate": [
       "apps/web/features/auth/useSignupAgeGate.ts"
     ],
@@ -151119,6 +151293,9 @@
     "test_dates": [
       ".agents/skills/pdf-creation/tests/test_localefmt.py"
     ],
+    "TEST_EXTERNAL_READS": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "test_fields_and_fill": [
       ".agents/skills/pdf-creation/tests/test_pdftools_pypdf.py"
     ],
@@ -157225,9 +157402,6 @@
     ],
     "uncommitted_paths": [
       "crates/agiworkforce-worktree/src/basic.rs"
-    ],
-    "unconditionalCommands": [
-      "scripts/check-model-change-suites.mjs"
     ],
     "UNCONFIRMED_EMAIL_CONNECT_MESSAGE": [
       "apps/web/lib/identity/client.ts"
@@ -163438,6 +163612,9 @@
     "verifyProjectKnowledgeUploadAuthorization": [
       "apps/web/lib/server/project-knowledge-object-storage.ts"
     ],
+    "verifyProofSignature": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "verifyProviderProxyToken": [
       "apps/web/lib/e2b/provider-proxy-token.ts"
     ],
@@ -168723,6 +168900,12 @@
     "WorkspaceTerminalViewport": [
       "packages/contracts/local-runtime/src/developer-sessions.ts",
       "packages/contracts/local-runtime/src/index.ts"
+    ],
+    "workspaceTestFiles": [
+      "scripts/lib/workspace-test-reads.mjs"
+    ],
+    "workspaceTestReads": [
+      "scripts/lib/workspace-test-reads.mjs"
     ],
     "WorkspaceToolRule": [
       "apps/cli/src/claude_parity.rs"

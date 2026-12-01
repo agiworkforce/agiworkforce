@@ -199,8 +199,10 @@ lane is skipped:
   API lookup or the Git diff fails, or when an input that changes every lane changed. Those inputs
   are the workflow file itself, the selector, `.github/actions/`, `patches/`, the root manifest,
   lockfile, workspace, Turbo, TypeScript, ESLint and Vitest configuration, and `.nvmrc`.
-- **Always on `main`:** repository guards (no job condition at all) and Postgres migrations and RLS
-  (`alwaysOnMain`) run on every `main` commit whatever changed.
+- **Always on `main`:** repository guards (no job condition at all), Postgres migrations and RLS,
+  contracts and schemas, and Priority Level 1 tests (`alwaysOnMain`) run on every `main` commit
+  whatever changed. Contracts and Priority Level 1 tests were unconditional on `main` before lane
+  selection, and they stay that way.
 - **Turbo base:** lint, typecheck, the JavaScript test shards and the build pass the lane's base to
   `turbo --affected` as `TURBO_SCM_BASE`. Without it, Turbo measures a push from the previous push
   and would pass over a package an earlier red commit broke. A base of `all` runs the whole graph.
@@ -208,25 +210,31 @@ lane is skipped:
   succeeds. A run whose jobs were all skipped concludes `skipped`, and the release gate accepts
   only `success`. `check-ci-guardrails.mjs` and `production-deploy-scope.test.mjs` hold this and
   forbid push path filters on those workflows.
+- **Run verdict:** a job's `if:` fails open, so a missing or garbled scope output would skip a lane
+  without failing anything. `ci-complete` in `ci.yml`, and the `complete` job in `test-l1.yml` and
+  `security-scanning.yml`, run `production-deploy-scope.mjs --ci-complete`. It fails the run unless
+  every lane output is exactly `true` or `false`, every selected lane's job ended `success`, and the
+  JavaScript test matrix matches the selected test lanes. CodeQL has no such job, because on a
+  private repository its scope step is skipped by design and its Rust output is empty.
 
 Lane inputs, in brief:
 
-| Lane                                               | Inputs                                                                            |
-| -------------------------------------------------- | --------------------------------------------------------------------------------- |
-| JS lint, typecheck                                 | any pnpm workspace package (`apps/`, `packages/`, `services/`, `infrastructure/`) |
-| JS tests, web shards                               | `apps/web`, `packages/`                                                           |
-| JS tests, mobile                                   | `apps/mobile`, `packages/`                                                        |
-| JS tests, shared packages and other apps           | every other workspace package, the database WebSocket proxy                       |
-| JS build and packaging                             | web, Chrome extension, VS Code extension, signaling server, `packages/`           |
-| Postgres migrations and RLS                        | always on `main`; on pull requests `apps/web`, `packages/`, migration tooling     |
-| Security scans (dependency audit, Semgrep)         | anything except documentation (`docs/`, `audit/`, `knowledge-base/`, root `*.md`) |
-| Contracts and schemas                              | `packages/`, the model-registry crate, Cargo and toolchain pins                   |
-| E2E lanes                                          | the matching `classifyDeployScope` surface                                        |
-| Native lanes (Linux, macOS, Windows, GPUI, clippy) | `classifyDeployScope` native inputs                                               |
-| Priority Level 1 tests                             | `apps/`, `packages/`, `crates/`, `services/`, `tools/evals`, coverage tooling     |
-| IaC scan                                           | `infrastructure/`, Dockerfiles, Terraform, YAML, scan allowlist                   |
-| Container scans                                    | what each Dockerfile copies, the scan allowlist, ZAP rules for web                |
-| CodeQL Rust                                        | `*.rs`, `Cargo.toml`, `Cargo.lock` (JavaScript, Ruby and Actions always run)      |
+| Lane                                               | Inputs                                                                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| JS lint, typecheck                                 | any pnpm workspace package (`apps/`, `packages/`, `services/`, `infrastructure/`)                                                       |
+| JS tests, web shards                               | `apps/web`, `packages/`, the shipped skill catalog, and the files its tests read elsewhere                                              |
+| JS tests, mobile                                   | `apps/mobile`, `packages/`, and the files its tests read elsewhere                                                                      |
+| JS tests, shared packages and other apps           | every other workspace package, the database WebSocket proxy, and the files its tests read elsewhere                                     |
+| JS build and packaging                             | web, Chrome extension, VS Code extension, signaling server, `packages/`, the shipped skill catalog                                      |
+| Postgres migrations and RLS                        | always on `main`; on pull requests `apps/web`, `packages/`, migration tooling                                                           |
+| Security scans (dependency audit, Semgrep)         | anything except documentation (`docs/`, `audit/`, `knowledge-base/`, root `*.md`)                                                       |
+| Contracts and schemas                              | always on `main`; on pull requests `packages/`, the files shared-package tests read, the model-registry crate, Cargo and toolchain pins |
+| E2E lanes                                          | the matching `classifyDeployScope` surface                                                                                              |
+| Native lanes (Linux, macOS, Windows, GPUI, clippy) | `classifyDeployScope` native inputs                                                                                                     |
+| Priority Level 1 tests                             | always on `main`; on pull requests every JavaScript test lane's inputs, `crates/`, `tools/evals`, coverage tooling                      |
+| IaC scan                                           | `infrastructure/`, Dockerfiles, Terraform, YAML, scan allowlist                                                                         |
+| Container scans                                    | what each Dockerfile copies, the scan allowlist, ZAP rules for web                                                                      |
+| CodeQL Rust                                        | `*.rs`, `Cargo.toml`, `Cargo.lock` (JavaScript, Ruby and Actions always run)                                                            |
 
 Native lanes run on pull requests that change a native input, so a pull request proves what
 `main` will run. Runners on this public repository cost nothing. If the repository goes private,
@@ -234,10 +242,20 @@ macOS and Windows minutes are billed, and that decision should be revisited (the
 `decideCiLane` and `check-ci-guardrails.mjs`).
 
 What a skip rests on: the lane passed on an ancestor commit, and no path its inputs name changed
-since. Two things can change a result without a path changing, and neither is caught by a skip:
-a newly published advisory (dependency audit and container scans), and a test that reads a file
-outside its lane's inputs. The weekly schedules run every lane, and Turbo's `--affected` had the
-second limit before this change.
+since. Two gaps remain, and nothing else covers them:
+
+- **Files a test reads outside its lane's inputs.** `TEST_EXTERNAL_READS` in the scope script lists
+  the files outside their packages that the JavaScript test lanes read, and
+  `production-deploy-scope.test.mjs` rescans every workspace test
+  (`scripts/lib/workspace-test-reads.mjs`) and fails when a read is unlisted. That scan is a lower
+  bound: it sees relative imports and string literals naming an existing path, not a path built at
+  run time. Contracts and Priority Level 1 tests are not exposed to this gap on `main`, because
+  they always run there. Turbo's `--affected` has the same limit inside a lane that does run: it
+  selects packages by their own files.
+- **A newly published advisory.** The dependency audit in `ci.yml` and the container scans skip
+  when their inputs did not change. `ci.yml` and `test-l1.yml` have no schedule. The weekly
+  `security-scanning.yml` and `codeql-analysis.yml` runs are not push runs, so they feed neither
+  the release gate nor any lane's baseline. They report a new finding but do not turn `main` red.
 
 GitHub's default CodeQL setup must be disabled before the advanced workflow can upload results.
 
@@ -268,9 +286,24 @@ git push origin <branch>
 writer of `refs/notes/ci-proofs`. It reads the lane's job from `ci.yml` at `HEAD` and runs its steps
 in order, with the job and step environment, for every matrix entry with base `all`. It refuses any
 action, expression or condition it cannot reproduce. The job's Postgres service has to exist
-locally: `postgres://postgres:postgres@localhost:5432/agiworkforce_test` with pgvector, or the
-steps fail and nothing is written. It writes a note on `HEAD` only when every step exited 0 and the
+locally, at the address and database (`agiworkforce_test` on `localhost:5432`, with pgvector) and
+the user the job's `services` block declares in `ci.yml`, or the steps fail and nothing is written. It writes a note on `HEAD` only when every step exited 0 and the
 worktree was clean and unchanged before and after the run.
+
+A note alone proves nothing, because anyone who can push `refs/notes/ci-proofs` could write one,
+including any workflow with `contents: write`. So each proof is signed with `ssh-keygen -Y sign` in
+the `agi-ci-proof` namespace, over its lane, key, commit, result and time.
+`.github/ci-proof-allowed-signers` holds the one accepted public key: the ed25519 key the owner
+pushes to GitHub with (fingerprint `SHA256:cGG+qbwLuy4p3iLwmdqptrdLZu+JRlkjlPLjg2mBzHA`).
+`pnpm ci:prove` signs with `AGI_CI_PROOF_SIGNING_KEY`, else Git's `user.signingkey`, else
+`~/.ssh/id_ed25519`. It refuses to write a proof that the allowed signers file would not verify.
+The scope job verifies with `ssh-keygen -Y verify`. On a pull request it reads the allowed signers
+from the target branch, so a pull request cannot add its own signer. An unsigned proof, a bad
+signature or an unknown signer means the lane runs.
+
+"Re-run all jobs" runs the scope job again. A proof is refused for any lane whose jobs failed or
+were cancelled in an earlier attempt of the same run, so a proof pushed after a CI failure cannot
+turn that run green. If the earlier attempts cannot be read, no proof is accepted.
 
 The proof's key is a SHA-256 of:
 
@@ -284,8 +317,8 @@ The proof's key is a SHA-256 of:
 The scope job computes the same key from the checked-out tree and its own Node, then fetches the
 notes ref. A lane is skipped only on a main push or a pull request, only when the note is on the
 pushed commit (the pull request head on a pull request), names that commit, records a pass, and its
-key matches. The scope job's summary then shows "verified on the laptop at <time>". A missing ref,
-missing note, malformed note, key mismatch or read error means the lane runs. A Node patch release
+key matches and its signature verifies. The scope job's summary then shows "verified on the laptop at <time>". A missing ref,
+missing note, malformed note, key mismatch, bad signature or read error means the lane runs. A Node patch release
 on the runner that the laptop does not have yet also means the lane runs. A proof always names the
 exact commit being tested, so it cannot turn a lane that failed on `main` into a skip for any other
 commit. A lane skipped this way is not a green CI run, so the next push still measures that lane
@@ -301,13 +334,13 @@ the manual step above.
 Workflow `timeout-minutes` values are per-job safety ceilings. They are not
 measured durations or a monthly usage forecast.
 
-| Change class                        | What runs                                                                                                   |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Documentation only                  | Each required workflow's scope job, repository guards, migrations and RLS, CodeQL for interpreted languages |
-| Web change                          | The above plus lint, typecheck, web test shards, build, security scans, web E2E, web container scan, L1     |
-| Native Desktop, CLI or Rust changes | The above plus the native lanes, contracts if the registry crate changed, CodeQL Rust                       |
-| Root manifest, lockfile or workflow | Every lane in that workflow, over its whole graph                                                           |
-| Weekly schedules                    | Every lane of the scheduled workflows                                                                       |
+| Change class                        | What runs                                                                                                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentation only                  | Each required workflow's scope job, repository guards, migrations and RLS, contracts, Priority Level 1 tests, CodeQL for interpreted languages                  |
+| Web change                          | The above plus lint, typecheck, all JavaScript test lanes (mobile and shared-package tests read `apps/web`), build, security scans, web E2E, web container scan |
+| Native Desktop, CLI or Rust changes | The documentation row plus the native lanes, security scans, CodeQL Rust, and any test lane whose tests read the changed files                                  |
+| Root manifest, lockfile or workflow | Every lane in that workflow, over its whole graph                                                                                                               |
+| Weekly schedules                    | Every lane of the scheduled workflows                                                                                                                           |
 
 Use completed runs for the current commit to measure runner time, and GitHub's
 billing dashboard to check the account's allowance and budget.

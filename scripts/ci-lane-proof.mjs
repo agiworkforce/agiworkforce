@@ -28,6 +28,13 @@ import {
 } from './production-deploy-scope.mjs';
 
 export const PROOF_NOTES_REF = 'refs/notes/ci-proofs';
+// A note is unauthenticated: anyone who can push the notes ref, including a
+// workflow with contents: write, could write one. So every proof carries an
+// SSH signature in this namespace, and CI accepts only a signature from the
+// principal in ALLOWED_SIGNERS_FILE (the public key the owner pushes with).
+export const PROOF_NAMESPACE = 'agi-ci-proof';
+export const PROOF_PRINCIPAL = 'agi-ci-proof-owner';
+export const ALLOWED_SIGNERS_FILE = '.github/ci-proof-allowed-signers';
 export const PROOF_WORKFLOW = 'ci.yml';
 const PROOF_VERSION = 1;
 
@@ -150,12 +157,91 @@ export function readProofNote(commit, { fetch = false, run = git } = {}) {
   }
 }
 
+// The exact bytes a proof's signature covers.
+export function proofPayload(laneId, proof) {
+  return JSON.stringify({
+    version: PROOF_VERSION,
+    namespace: PROOF_NAMESPACE,
+    lane: laneId,
+    key: proof.key,
+    commit: proof.commit,
+    result: proof.result,
+    at: proof.at,
+  });
+}
+
+function withScratch(work) {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-proof-signature-'));
+  try {
+    return work(scratch);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ssh-keygen -Y verify against the given allowed_signers text. Any error,
+// unknown signer, wrong namespace or bad signature is false.
+export function verifyProofSignature({
+  payload,
+  signature,
+  allowedSigners,
+  keygen = 'ssh-keygen',
+}) {
+  if (typeof signature !== 'string' || !signature.includes('BEGIN SSH SIGNATURE')) return false;
+  if (typeof allowedSigners !== 'string' || !allowedSigners.trim()) return false;
+  return withScratch((scratch) => {
+    const signers = path.join(scratch, 'allowed_signers');
+    const signatureFile = path.join(scratch, 'proof.sig');
+    fs.writeFileSync(signers, allowedSigners);
+    fs.writeFileSync(signatureFile, signature);
+    const result = spawnSync(
+      keygen,
+      [
+        '-Y',
+        'verify',
+        '-f',
+        signers,
+        '-I',
+        PROOF_PRINCIPAL,
+        '-n',
+        PROOF_NAMESPACE,
+        '-s',
+        signatureFile,
+      ],
+      { input: payload, encoding: 'utf8', timeout: 10000 },
+    );
+    return result.error === undefined && result.status === 0;
+  });
+}
+
+// ssh-keygen -Y sign with the owner's key. Only the key's path is passed;
+// ssh-keygen (or the SSH agent, for a .pub path) does the signing.
+export function signProofPayload({ payload, keyFile, keygen = 'ssh-keygen' }) {
+  return withScratch((scratch) => {
+    const message = path.join(scratch, 'proof.json');
+    fs.writeFileSync(message, payload);
+    const result = spawnSync(
+      keygen,
+      ['-Y', 'sign', '-f', keyFile, '-n', PROOF_NAMESPACE, message],
+      {
+        stdio: ['inherit', 'inherit', 'inherit'],
+        timeout: 120000,
+      },
+    );
+    if (result.error || result.status !== 0) {
+      throw new Error(`ssh-keygen could not sign the proof with ${keyFile}`);
+    }
+    return fs.readFileSync(`${message}.sig`, 'utf8');
+  });
+}
+
 // What CI may conclude from a note: a lane is proven only when the note sits on
-// the exact commit CI is judging, names that commit, recorded a pass, and its
-// key equals the key CI computed from the checked-out tree.
-export function provenLanes({ note, commit, keys }) {
+// the exact commit CI is judging, names that commit, recorded a pass, its key
+// equals the key CI computed from the checked-out tree, and `verify` accepts
+// its signature. Without a verifier nothing is proven.
+export function provenLanes({ note, commit, keys, verify }) {
   const proven = new Map();
-  if (!note) return proven;
+  if (!note || typeof verify !== 'function') return proven;
   for (const [laneId, key] of keys) {
     const proof = note.proofs[laneId];
     if (
@@ -164,7 +250,8 @@ export function provenLanes({ note, commit, keys }) {
       proof.commit === commit &&
       typeof proof.key === 'string' &&
       proof.key === key &&
-      typeof proof.at === 'string'
+      typeof proof.at === 'string' &&
+      verify(proofPayload(laneId, proof), proof.signature) === true
     ) {
       proven.set(laneId, { at: proof.at });
     }
@@ -176,9 +263,20 @@ export function provenLanes({ note, commit, keys }) {
 // the checked-out tree and this runner's tools, fetch the notes ref, and keep
 // only the proofs that match. `commit` is the commit the developer pushed (the
 // pull request head on a pull request).
-export async function readLaneProofs({ workflow, lanes, commit }, options = {}) {
+// `trustedRef` is where the allowed signers are read from: the target branch
+// on a pull request, so a pull request cannot add its own signer.
+export async function readLaneProofs(
+  { workflow, lanes, commit, trustedRef = 'HEAD' },
+  options = {},
+) {
   if (workflow !== PROOF_WORKFLOW) return new Map();
   const run = options.git ?? git;
+  let allowedSigners;
+  try {
+    allowedSigners = run(['show', `${trustedRef}:${ALLOWED_SIGNERS_FILE}`]);
+  } catch {
+    return new Map();
+  }
   const tree = readTree('HEAD', run);
   const workflowText = readWorkflowText('HEAD', run);
   const tools = {
@@ -191,7 +289,10 @@ export async function readLaneProofs({ workflow, lanes, commit }, options = {}) 
       .map((lane) => [lane.id, computeLaneKey({ lane, workflow, tree, workflowText, tools })]),
   );
   const note = readProofNote(commit, { fetch: options.fetch ?? true, run });
-  return provenLanes({ note, commit, keys });
+  const verify =
+    options.verify ??
+    ((payload, signature) => verifyProofSignature({ payload, signature, allowedSigners }));
+  return provenLanes({ note, commit, keys, verify });
 }
 
 const EXPRESSION = /\$\{\{\s*([^}]+?)\s*\}\}/g;
@@ -289,6 +390,19 @@ function runSteps(steps, { cwd, environment, log }) {
   }
 }
 
+// The key the owner signs with: AGI_CI_PROOF_SIGNING_KEY, else Git's SSH
+// signing key, else the default ed25519 key. Only the path is used.
+function signingKeyPath(run) {
+  if (process.env.AGI_CI_PROOF_SIGNING_KEY) return process.env.AGI_CI_PROOF_SIGNING_KEY;
+  try {
+    const configured = run(['config', '--get', 'user.signingkey']).trim();
+    if (configured) return configured.replace(/^~(?=\/)/, os.homedir());
+  } catch {
+    // not configured
+  }
+  return path.join(os.homedir(), '.ssh', 'id_ed25519');
+}
+
 function worktreeIsClean(run) {
   return run(['status', '--porcelain', '--untracked-files=normal']).trim() === '';
 }
@@ -340,7 +454,22 @@ export async function prove(laneId, options = {}) {
     proofs: {},
   };
   const at = (options.now ?? (() => new Date()))().toISOString();
-  note.proofs[laneId] = { key, commit, result: 'pass', at };
+  const proof = { key, commit, result: 'pass', at };
+  const payload = proofPayload(laneId, proof);
+  const keyFile = options.signingKey ?? signingKeyPath(run);
+  const signature = (options.sign ?? signProofPayload)({ payload, keyFile });
+  // Refuse to write a proof CI would reject: the key must be the listed one.
+  const allowedSigners = run(['show', `${commit}:${ALLOWED_SIGNERS_FILE}`]);
+  const verify =
+    options.verify ??
+    ((message, signed) =>
+      verifyProofSignature({ payload: message, signature: signed, allowedSigners }));
+  if (!verify(payload, signature)) {
+    throw new Error(
+      `${keyFile} is not the signer in ${ALLOWED_SIGNERS_FILE}; no proof was written`,
+    );
+  }
+  note.proofs[laneId] = { ...proof, signature };
   run(['notes', `--ref=${PROOF_NOTES_REF}`, 'add', '-f', '-m', JSON.stringify(note), commit]);
   log(`${laneId} passed at ${at}; proof recorded on ${commit.slice(0, 12)} in ${PROOF_NOTES_REF}.`);
   log(`Push it before the branch: git push origin ${PROOF_NOTES_REF}`);
