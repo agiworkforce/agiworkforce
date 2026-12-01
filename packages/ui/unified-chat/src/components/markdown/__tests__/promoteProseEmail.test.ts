@@ -140,3 +140,33 @@ describe('promoteProseEmailDraft with several drafts', () => {
     expect(promoteProseEmailDraft(code)).toBe(code);
   });
 });
+
+describe('promoteProseEmailDraft subject lines', () => {
+  it.each([
+    ['Subject: Heater repair', 'Heater repair'],
+    ['**Subject:** Heater repair', 'Heater repair'],
+    ['**Subject: Heater repair**', 'Heater repair'],
+    ['__Subject: Heater repair__  ', 'Heater repair'],
+    ['  subject:   Heater   repair  **  ', 'Heater   repair'],
+  ])('reads %j', (line, subject) => {
+    const draft = promoteProseEmailDraft(
+      [line, '', 'Hi Sam,', '', 'Hello there.', '', 'Thanks,', 'Alex'].join('\n'),
+    );
+    expect(/```email\nTo:\nSubject: ([^\n]*)\n/.exec(draft)?.[1]).toBe(subject);
+  });
+
+  it('finishes quickly on a subject line made of long runs of spaces', () => {
+    const lines = [
+      `Subject: a${' '.repeat(100_000)}b`,
+      `**Subject:${' \t'.repeat(50_000)}**x`,
+      `Subject: ${'** '.repeat(30_000)}tail`,
+    ];
+    for (const line of lines) {
+      const started = performance.now();
+      promoteProseEmailDraft(
+        ['Hi Sam,', '', 'Hello there.', '', line, '', 'Thanks,', 'Alex'].join('\n'),
+      );
+      expect(performance.now() - started).toBeLessThan(2000);
+    }
+  });
+});
