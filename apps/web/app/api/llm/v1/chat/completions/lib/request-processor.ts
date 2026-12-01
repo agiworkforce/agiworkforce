@@ -249,6 +249,7 @@ import {
   SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY,
   splitSystemPromptCacheBoundary,
   prependSystemPromptAdditionAfterCacheBoundary,
+  type CanonicalBlockOrderEntry,
 } from '@agiworkforce/provider-protocol';
 import { CreditService, ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
@@ -2355,6 +2356,8 @@ export type ProcessedRequest = {
         /** The effort an earlier reply ran at, on assistant messages the client replays. */
         effort?: Effort;
         __canonicalThinking?: ReasoningReplayBlock[];
+        /** Where an earlier step's reasoning, text and calls sat; see the provider protocol. */
+        __canonicalBlockOrder?: CanonicalBlockOrderEntry[];
         __retainedToolResultReference?: string;
       }
     >;
