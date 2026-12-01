@@ -3684,7 +3684,8 @@ describe('CloudCodePage', () => {
 
     const transcript = await screen.findByTestId('code-transcript');
     expect(within(transcript).getByText(label)).toBeInTheDocument();
-    expect(transcript.querySelectorAll('[role="presentation"]')).toHaveLength(0);
+    // The brand mark doubles as the running spinner, so none may outlive the turn.
+    expect(transcript.querySelectorAll('.agi-mark')).toHaveLength(0);
     expect(within(transcript).queryByRole('status')).not.toBeInTheDocument();
   });
 
