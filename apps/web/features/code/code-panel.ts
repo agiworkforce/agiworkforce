@@ -16,6 +16,7 @@ export const CODE_PANEL_COPY = {
   addRepositoryHelp: 'Starts a new session in a repository. Files here stay in this session.',
   context: 'Context',
   contextUsed: 'used',
+  contextUnderOne: 'Under 1% used',
   contextTokens: 'tokens',
   outputs: 'Outputs',
   outputsNone: 'Files this session creates or changes appear here.',

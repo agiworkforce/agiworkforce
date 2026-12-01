@@ -17,6 +17,7 @@ import styles from './CodeSessionPanel.module.css';
 
 const GLYPH_SIZE = 15;
 const HIGH_CONTEXT_PERCENT = 85;
+const MIN_VISIBLE_PERCENT = 2;
 const TOKEN_FORMAT = new Intl.NumberFormat('en-US');
 
 export function EnvironmentSection({
@@ -104,7 +105,11 @@ export function ContextSection({ reading }: { reading: ContextReading }) {
       {reading.percent !== null ? (
         <>
           <div className={styles['contextRow']}>
-            <span>{`${reading.percent}% ${CODE_PANEL_COPY.contextUsed}`}</span>
+            <span>
+              {reading.percent === 0 && reading.tokens > 0
+                ? CODE_PANEL_COPY.contextUnderOne
+                : `${reading.percent}% ${CODE_PANEL_COPY.contextUsed}`}
+            </span>
             <span className={styles['contextHint']}>
               {`${TOKEN_FORMAT.format(reading.tokens)} ${CODE_PANEL_COPY.contextTokens}`}
             </span>
@@ -119,7 +124,9 @@ export function ContextSection({ reading }: { reading: ContextReading }) {
           >
             <div
               className={`${styles['meterFill']} ${high ? styles['meterFillHigh'] : ''}`}
-              style={{ width: `${reading.percent}%` }}
+              style={{
+                width: `${reading.tokens > 0 ? Math.max(reading.percent, MIN_VISIBLE_PERCENT) : 0}%`,
+              }}
             />
           </div>
         </>

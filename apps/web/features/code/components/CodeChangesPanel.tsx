@@ -135,6 +135,7 @@ export interface CodeChangesPanelProps {
   outputPaths: readonly string[];
   onOpenFile: (path: string) => void;
   onAddRepository?: (() => void) | undefined;
+  compact?: boolean;
   canRun: boolean;
   committing: boolean;
   commitNotice: string | null;
@@ -257,6 +258,7 @@ export function CodeChangesPanel({
   outputPaths,
   onOpenFile,
   onAddRepository,
+  compact = false,
   canRun,
   committing,
   commitNotice,
@@ -364,7 +366,9 @@ export function CodeChangesPanel({
 
   return (
     <aside
-      className={`${styles['changes']} ${wide ? styles['changesWide'] : ''}`}
+      className={`${styles['changes']} ${wide ? styles['changesWide'] : ''} ${
+        compact && !wide ? panelStyles['panelCompact'] : ''
+      }`}
       aria-label={CODE_COPY.changesHeading}
     >
       <div className={styles['changesHeader']}>

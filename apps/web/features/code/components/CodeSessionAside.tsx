@@ -42,7 +42,12 @@ export function CodeSessionAside({
         />
       )}
       {changesOpen && !filePane.expanded && (
-        <CodeChangesPanel {...panel} outputPaths={outputPaths} onOpenFile={filePane.openFile} />
+        <CodeChangesPanel
+          {...panel}
+          outputPaths={outputPaths}
+          onOpenFile={filePane.openFile}
+          compact={filePane.visible}
+        />
       )}
     </>
   );
