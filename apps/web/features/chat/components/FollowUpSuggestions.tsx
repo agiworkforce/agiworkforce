@@ -23,6 +23,13 @@ export interface FollowUpSuggestionsProps {
    * temporary or the generation failed.
    */
   suggestions?: readonly string[];
+  /**
+   * Whether the keyword matcher may stand in when no model-written question
+   * arrived. Off, a turn with none shows none rather than a canned guess.
+   */
+  keywordFallback?: boolean;
+  /** The turn already searched the web. */
+  searched?: boolean;
   searchUnavailable?: boolean;
   className?: string;
 }
@@ -42,6 +49,8 @@ export function FollowUpSuggestions({
   isUserTyping = false,
   messageCount = 0,
   suggestions,
+  keywordFallback = true,
+  searched = false,
   searchUnavailable = false,
   className,
 }: FollowUpSuggestionsProps) {
@@ -53,7 +62,9 @@ export function FollowUpSuggestions({
             text,
             type: 'deeper' as FollowUpType,
           }))
-        : deriveFollowUps(lastAssistantContent, messageCount, lastUserContent);
+        : keywordFallback
+          ? deriveFollowUps(lastAssistantContent, messageCount, lastUserContent, { searched })
+          : [];
     const seen = new Set<string>();
     return candidates.flatMap((candidate) => {
       const text = markdownLineText(candidate.text);
@@ -62,7 +73,15 @@ export function FollowUpSuggestions({
       seen.add(text);
       return [{ ...candidate, text }];
     });
-  }, [suggestions, lastAssistantContent, messageCount, lastUserContent, searchUnavailable]);
+  }, [
+    suggestions,
+    keywordFallback,
+    searched,
+    lastAssistantContent,
+    messageCount,
+    lastUserContent,
+    searchUnavailable,
+  ]);
   const [dismissed, setDismissed] = useState(false);
 
   if (isGenerating || followUps.length === 0 || dismissed) {
@@ -91,7 +110,7 @@ export function FollowUpSuggestions({
               'group/pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5',
               'pointer-coarse:min-h-11',
               'border border-border/40 bg-card/50 backdrop-blur-sm',
-              'text-xs font-medium text-muted-foreground max-md:text-sm',
+              'text-sm font-medium text-muted-foreground',
               'transition-all duration-quick',
               'hover:border-primary/30 hover:bg-primary/5 hover:text-foreground hover:shadow-e1',
               'active:scale-[0.97]',
@@ -109,7 +128,7 @@ export function FollowUpSuggestions({
         className={cn(
           'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5',
           'pointer-coarse:min-h-11',
-          'text-xs text-muted-foreground',
+          'text-sm text-muted-foreground',
           'transition-colors duration-quick',
           'hover:text-muted-foreground hover:bg-muted/50',
         )}

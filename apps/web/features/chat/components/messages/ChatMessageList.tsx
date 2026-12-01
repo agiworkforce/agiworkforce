@@ -2272,6 +2272,8 @@ const ChatMessageListComponent = ({
               isUserTyping={isUserTyping}
               messageCount={messages.length}
               suggestions={generatedFollowUps}
+              keywordFallback={enableFollowUpSuggestions}
+              searched={lastTurnSearched}
               searchUnavailable={searchUnavailable}
             />
           </div>
@@ -2299,6 +2301,8 @@ const ChatMessageListComponent = ({
       followUpsPending,
       followUpsRevealed,
       searchUnavailable,
+      enableFollowUpSuggestions,
+      lastTurnSearched,
     ],
   );
 
