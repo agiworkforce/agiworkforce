@@ -65,8 +65,23 @@ function completeWords(text: string): string {
   return ENDS_AT_WORD_BOUNDARY.test(text) ? trimmed : trimmed.replace(LAST_WORD, '').trimEnd();
 }
 
+/**
+ * A tool the provider runs itself (Anthropic's web fetch) starts with a status
+ * line and no search signal, so without this the hold kept the text written
+ * before it and let the status line out first, and the text reached the reply
+ * as answer once the next paragraph released it.
+ */
+function startsProviderTool(line: string): boolean {
+  const status = parseLine(line)?.choices?.[0]?.delta?.['x_tool_status'];
+  return (
+    typeof status === 'object' &&
+    status !== null &&
+    (status as { type?: unknown }).type === 'server_tool_use'
+  );
+}
+
 function startsTool(entry: CollectedProviderLine): boolean {
-  return Boolean(entry.toolCallDelta || entry.serverToolStart);
+  return Boolean(entry.toolCallDelta || entry.serverToolStart) || startsProviderTool(entry.line);
 }
 
 export function createNarrationHold(enabled: boolean): NarrationHold {
