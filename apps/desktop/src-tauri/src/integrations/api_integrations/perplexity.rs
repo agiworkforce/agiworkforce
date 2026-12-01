@@ -355,7 +355,10 @@ mod tests {
             let refused = PerplexityClient::with_model(config, variant)
                 .err()
                 .unwrap_or_else(|| panic!("{variant:?} built a client with no model"));
-            assert!(refused.to_string().contains("unavailable"), "{refused}");
+            assert!(
+                refused.to_string().contains("unavailable"),
+                "{variant:?} was refused for a reason other than an unavailable model"
+            );
         }
     }
 
