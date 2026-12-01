@@ -29,6 +29,7 @@ import { getScheduleModelOptions } from '@/lib/schedules/schedule-models';
 
 import { AgentEditorPage } from '../components/AgentEditorPage';
 import { fakeApi, managedAgent } from './agent-test-api';
+import { useAgentRosterStore } from '../stores/agent-roster-store';
 
 function footerAction(name: string) {
   return within(screen.getByLabelText('Agent actions')).getByRole('button', { name });
@@ -378,7 +379,20 @@ describe('AgentEditorPage', () => {
     expect(push).toHaveBeenCalledWith('/chat/agents');
   });
 
+  it('offers no cloud computer to an account without it, and creates the agent in the Cloud', async () => {
+    useAgentRosterStore.setState({ cloudComputerAvailable: false, loadedAt: Date.now() });
+    const api = fakeApi();
+    render(<AgentEditorPage agentId={null} api={api} />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Site checker');
+    expect(screen.queryByText('Where it works')).toBeNull();
+    expect(screen.queryByRole('radio', { name: /Cloud computer/ })).toBeNull();
+    await userEvent.click(footerAction('Create agent'));
+    await waitFor(() => expect(api.create).toHaveBeenCalledOnce());
+    expect(vi.mocked(api.create).mock.calls[0]?.[0]).toMatchObject({ environment: 'cloud' });
+  });
+
   it('creates an agent with the chosen permission level and cloud computer', async () => {
+    useAgentRosterStore.setState({ cloudComputerAvailable: true, loadedAt: Date.now() });
     const api = fakeApi();
     render(<AgentEditorPage agentId={null} api={api} />);
     await userEvent.type(screen.getByLabelText('Name'), 'Site checker');
