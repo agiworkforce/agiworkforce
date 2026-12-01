@@ -308,20 +308,16 @@ pub trait TextToSpeech: Send + Sync {
 
 /// Default OpenAI voice model, selected from the canonical catalog.
 ///
-/// Speech synthesis has no task-routing slot, so the catalog's active balanced
+/// Speech synthesis has no task-routing slot, so the catalog's servable balanced
 /// `tts` entry is the maintained default. Returning its provider wire ID keeps
 /// `/v1/audio/speech` correct even when the internal catalog key differs.
 pub(crate) fn openai_default_tts_model() -> &'static str {
     let entry = crate::core::llm::models_config::get_all_model_entries()
         .values()
-        .filter(|entry| entry.provider == "openai" && entry.model_type == "tts")
-        .min_by_key(|entry| {
-            (
-                entry.deprecated == Some(true),
-                entry.quality_tier.as_str() != "balanced",
-                entry.id.as_str(),
-            )
-        });
+        .filter(|entry| {
+            entry.provider == "openai" && entry.model_type == "tts" && entry.is_servable()
+        })
+        .min_by_key(|entry| (entry.quality_tier.as_str() != "balanced", entry.id.as_str()));
     entry
         .map(|entry| entry.api_model_id.as_deref().unwrap_or(&entry.id))
         .unwrap_or("")

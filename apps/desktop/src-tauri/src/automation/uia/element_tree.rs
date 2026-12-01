@@ -23,6 +23,19 @@ fn element_no_longer_available(error: &anyhow::Error) -> bool {
         .is_some_and(|error| error.code() == UIA_E_ELEMENTNOTAVAILABLE)
 }
 
+// UIA_E_TIMEOUT: the provider did not answer within UI Automation's own time limit.
+#[cfg(test)]
+const UIA_E_TIMEOUT: windows::core::HRESULT = windows::core::HRESULT(0x8013_1505_u32 as i32);
+
+/// Whether a UI Automation call failed because its provider timed out, which a
+/// slow window can recover from, as opposed to any other failure.
+#[cfg(test)]
+pub(crate) fn is_uia_timeout(error: &anyhow::Error) -> bool {
+    error
+        .downcast_ref::<windows::core::Error>()
+        .is_some_and(|error| error.code() == UIA_E_TIMEOUT)
+}
+
 fn available_element<T>(result: Result<T>) -> Result<Option<T>> {
     match result {
         Ok(element) => Ok(Some(element)),
@@ -78,8 +91,13 @@ impl UIAutomationState {
 
         let condition = self.build_condition(query)?;
 
-        let collection = unsafe { parent.FindAll(TreeScope_Subtree, &condition) }
-            .map_err(|err| anyhow!("FindAll: {err:?}"))?;
+        // The message keeps the text callers already show; the typed cause stays
+        // underneath so a caller can tell a UIA timeout from any other failure.
+        let collection =
+            unsafe { parent.FindAll(TreeScope_Subtree, &condition) }.map_err(|error| {
+                let message = format!("FindAll: {error:?}");
+                anyhow::Error::new(error).context(message)
+            })?;
 
         let count = unsafe { collection.Length() }
             .map_err(|err| anyhow!("Failed to read collection length: {err:?}"))?;
@@ -299,6 +317,19 @@ mod element_availability_tests {
         assert!(!element_no_longer_available(&anyhow!(
             "CurrentControlType: HRESULT(0x80040201)"
         )));
+    }
+
+    #[test]
+    fn only_a_uia_timeout_counts_as_a_timeout() {
+        let timeout =
+            anyhow::Error::new(windows::core::Error::from(UIA_E_TIMEOUT)).context("FindAll");
+        assert!(is_uia_timeout(&timeout));
+
+        let vanished = anyhow::Error::new(windows::core::Error::from(UIA_E_ELEMENTNOTAVAILABLE))
+            .context("FindAll");
+        assert!(!is_uia_timeout(&vanished));
+
+        assert!(!is_uia_timeout(&anyhow!("FindAll: HRESULT(0x80131505)")));
     }
 
     #[test]

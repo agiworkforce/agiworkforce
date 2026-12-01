@@ -681,9 +681,7 @@ mod tests {
             .models
             .values()
             .find(|entry| {
-                entry.provider == provider.as_string()
-                    && entry.deprecated != Some(true)
-                    && predicate(entry)
+                entry.provider == provider.as_string() && entry.is_servable() && predicate(entry)
             })
             .expect("catalog must contain an active model matching the test capability")
     }
