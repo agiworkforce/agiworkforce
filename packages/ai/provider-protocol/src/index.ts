@@ -96,12 +96,14 @@ export {
   OpenAIWireAssembler,
   assembleOpenAIWireResponse,
   paragraphBreakBetween,
+  replayableStepBlocks,
 } from './openai-wire-compat';
 
 export { toolStatusPhrase } from './tool-status-phrases';
 
 export { toProviderApiModelId } from './provider-model-id';
 export type {
+  CanonicalBlockOrderEntry,
   OpenAIWireChatRequest,
   OpenAIWireMessage,
   OpenAIWireToolCall,

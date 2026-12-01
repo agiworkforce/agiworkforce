@@ -263,6 +263,16 @@ const CheckpointThinkingBlockSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
+const CheckpointBlockOrderEntrySchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('thinking'), index: z.number().int().nonnegative() }),
+  z.object({
+    type: z.literal('text'),
+    start: z.number().int().nonnegative(),
+    end: z.number().int().nonnegative(),
+  }),
+  z.object({ type: z.literal('tool_use'), id: z.string().min(1).max(256) }),
+]);
+
 const CheckpointMessageSchema = z
   .object({
     role: z.enum(['system', 'user', 'assistant', 'tool']),
@@ -270,6 +280,7 @@ const CheckpointMessageSchema = z
     tool_calls: z.array(z.unknown()).optional(),
     tool_call_id: z.string().optional(),
     __canonicalThinking: z.array(CheckpointThinkingBlockSchema).optional(),
+    __canonicalBlockOrder: z.array(CheckpointBlockOrderEntrySchema).optional(),
     __retainedToolResultReference: z.string().uuid().optional(),
   })
   .passthrough();

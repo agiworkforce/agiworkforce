@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { ChatRequest } from '@agiworkforce/types';
 
 vi.mock('server-only', () => ({}));
 
@@ -677,6 +678,154 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
     expect(output).toContain('It is noon.');
     expect(output).toContain('data: [DONE]');
     expect(output).not.toContain('sig-live-001');
+  });
+
+  describe('a reply with reasoning between its text and its call', () => {
+    // A model that writes progress updates, after a tool result: reasoning, the text it shows, a
+    // progress update (a second signed thinking block), then the call. A
+    // replay that moved the progress update ahead of the text was refused with
+    // "thinking blocks in the latest assistant message cannot be modified".
+    const DIFF_TOOL = 'mcp__github__get_pull_request_diff';
+    const interleavedReply = (callId: string) =>
+      fakeAdapterStream([
+        { type: 'thinking-delta', delta: '' },
+        { type: 'thinking-delta', delta: '', signature: `sig-${callId}-reasoning` },
+        { type: 'text-delta', delta: "The listing has no diff, so I'll " },
+        { type: 'text-delta', delta: 'open the pull request.' },
+        { type: 'thinking-delta', delta: 'Reading the diff next.' },
+        { type: 'thinking-delta', delta: '', signature: `sig-${callId}-progress` },
+        { type: 'tool-use-start', toolUseId: callId, name: DIFF_TOOL, vendorIndex: 3 },
+        { type: 'tool-use-delta', toolUseId: callId, deltaJson: '{"pull_number":1}' },
+        { type: 'tool-use-end', toolUseId: callId },
+        { type: 'stop', reason: 'tool_use' },
+      ]);
+    const asProduced = (callId: string) => [
+      { type: 'thinking', thinking: '', signature: `sig-${callId}-reasoning` },
+      { type: 'text', text: "The listing has no diff, so I'll open the pull request." },
+      { type: 'thinking', thinking: 'Reading the diff next.', signature: `sig-${callId}-progress` },
+      { type: 'tool_use', id: callId, name: DIFF_TOOL, input: { pull_number: 1 } },
+    ];
+    const answer = () =>
+      fakeAdapterStream([
+        { type: 'text-delta', delta: 'Done.' },
+        { type: 'stop', reason: 'end_turn' },
+      ]);
+
+    function reasoningReplies(request: ChatRequest) {
+      return request.messages
+        .filter(
+          (message) =>
+            message.role === 'assistant' &&
+            Array.isArray(message.content) &&
+            message.content.some((block) => block.type === 'thinking'),
+        )
+        .map((message) => message.content);
+    }
+
+    async function latestOnTheWire(request: ChatRequest) {
+      const { translateChatRequest } = await vi.importActual<
+        typeof import('@agiworkforce/providers-anthropic')
+      >('@agiworkforce/providers-anthropic');
+      return translateChatRequest(request)
+        .messages.filter((message) => message.role === 'assistant')
+        .at(-1)?.content;
+    }
+
+    it('keeps every step of a three-step loop in the order it was produced', async () => {
+      mockAnthropicStream
+        .mockImplementationOnce(
+          fakeAdapterStream([
+            { type: 'thinking-delta', delta: 'List the repository.' },
+            { type: 'thinking-delta', delta: '', signature: 'sig-step-1' },
+            { type: 'text-delta', delta: 'Listing the files.' },
+            {
+              type: 'tool-use-start',
+              toolUseId: 'call_1',
+              name: 'mcp__fs__list_directory',
+              vendorIndex: 2,
+            },
+            { type: 'tool-use-delta', toolUseId: 'call_1', deltaJson: '{"path":"/"}' },
+            { type: 'tool-use-end', toolUseId: 'call_1' },
+            { type: 'stop', reason: 'tool_use' },
+          ]),
+        )
+        .mockImplementationOnce(interleavedReply('call_2'))
+        .mockImplementationOnce(answer());
+      mockExecuteWebMcpTool.mockResolvedValue({ content: [{ type: 'text', text: 'ok' }] });
+
+      await drain(
+        runToolLoop(makeProcessed(), {
+          approvalMode: 'auto',
+          mcpTools: [
+            offeredTool('fs', 'list_directory'),
+            offeredTool('github', 'get_pull_request_diff'),
+          ],
+        }),
+      );
+
+      expect(mockAnthropicStream).toHaveBeenCalledTimes(3);
+      const step3 = mockAnthropicStream.mock.calls[2]?.[0] as ChatRequest;
+      expect(reasoningReplies(step3)).toEqual([
+        [
+          { type: 'thinking', thinking: 'List the repository.', signature: 'sig-step-1' },
+          { type: 'text', text: 'Listing the files.' },
+          { type: 'tool_use', id: 'call_1', name: 'mcp__fs__list_directory', input: { path: '/' } },
+        ],
+        asProduced('call_2'),
+      ]);
+      expect(await latestOnTheWire(step3)).toEqual(asProduced('call_2'));
+    });
+
+    it('keeps it so after an earlier turn whose tool calls are replayed', async () => {
+      mockAnthropicStream
+        .mockImplementationOnce(interleavedReply('call_1'))
+        .mockImplementationOnce(answer());
+      mockExecuteWebMcpTool.mockResolvedValue({ content: [{ type: 'text', text: 'ok' }] });
+
+      const processed = makeProcessed();
+      // An earlier turn that called a tool, as the history builder replays it.
+      const earlierCall = {
+        role: 'assistant' as const,
+        content: '',
+        tool_calls: [
+          {
+            id: 'call_earlier',
+            type: 'function',
+            function: { name: 'create_schedule', arguments: '{"everyMinutes":60}' },
+          },
+        ],
+      };
+      processed.llmRequest.messages = [
+        { role: 'user', content: 'Remind me to review pull requests every hour.' },
+        earlierCall,
+        { role: 'tool', tool_call_id: 'call_earlier', content: '{"created":true}' },
+        { role: 'assistant', content: 'Scheduled.' },
+        { role: 'user', content: 'Now show me the diff of the first one.' },
+      ];
+      await drain(
+        runToolLoop(processed, {
+          approvalMode: 'auto',
+          mcpTools: [offeredTool('github', 'get_pull_request_diff')],
+        }),
+      );
+
+      expect(mockAnthropicStream).toHaveBeenCalledTimes(2);
+      const step2 = mockAnthropicStream.mock.calls[1]?.[0] as ChatRequest;
+      expect(reasoningReplies(step2)).toEqual([asProduced('call_1')]);
+      expect(step2.messages.slice(1, 4).map((message) => message.content)).toEqual([
+        [
+          {
+            type: 'tool_use',
+            id: 'call_earlier',
+            name: 'create_schedule',
+            input: { everyMinutes: 60 },
+          },
+        ],
+        [{ type: 'tool_result', toolUseId: 'call_earlier', content: '{"created":true}' }],
+        [{ type: 'text', text: 'Scheduled.' }],
+      ]);
+      expect(await latestOnTheWire(step2)).toEqual(asProduced('call_1'));
+    });
   });
 
   it('does not attach thinking continuity when the thinking turn has no tool_use', async () => {
