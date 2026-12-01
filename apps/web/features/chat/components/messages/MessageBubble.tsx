@@ -3066,7 +3066,6 @@ const MessageBubbleComponent = function MessageBubble({
                           startedAt={seg.startedAt}
                           completedAt={seg.completedAt ?? undefined}
                           durationSeconds={seg.durationSeconds}
-                          defaultExpanded={seg.isStreaming}
                         />
                       </div>,
                     );
@@ -3121,7 +3120,6 @@ const MessageBubbleComponent = function MessageBubble({
                       startedAt={message.metadata.thinkingStartedAt}
                       completedAt={message.metadata.thinkingCompletedAt}
                       durationSeconds={message.metadata.thinkingDurationSeconds}
-                      defaultExpanded={message.metadata.isThinkingStreaming ?? false}
                     />
                   </div>
                 );
