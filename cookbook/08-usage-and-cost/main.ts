@@ -48,9 +48,10 @@ console.log('Assistant:', completion.choices[0]?.message.content);
 console.log('X-Quota-Warning:', response.headers.get('x-quota-warning') ?? 'none');
 
 // 4. Look up what it settled at. It reads "pending" for a moment, so poll.
-let settled: { status: string; credits: number | null } | null = null;
+type Settled = { status: string; credits: number | null };
+let settled = null as Settled | null;
 for (let attempt = 0; attempt < 10; attempt += 1) {
-  settled = (await usage.get(`/usage/turns/${idempotencyKey}`)) as typeof settled;
+  settled = (await usage.get(`/usage/turns/${idempotencyKey}`)) as Settled;
   if (settled?.status === 'settled') break;
   await new Promise((resolve) => setTimeout(resolve, 1000));
 }
