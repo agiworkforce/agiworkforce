@@ -42,7 +42,7 @@ test('repository guard jobs retain the complete blocking chain within a finite r
   const ciChain = workflow('ci.yml').jobs['repo-guards'].steps.find(
     (step) => step.run === 'pnpm check:llm-operability',
   );
-  assert.equal(ciChain.if, undefined);
+  assert.equal(ciChain.if, '${{ !cancelled() }}');
 });
 
 test('repo-operability runs the chain exactly when ci.yml does not', () => {

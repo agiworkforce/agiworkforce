@@ -156,7 +156,7 @@ jobs:
       - name: Enforce monotonic P0/P1 UI gap counts
         run: pnpm check:ui-gaps:monotonic
 
-      # ci.yml's Repository guards job runs this same chain, unconditionally, on
+      # ci.yml's Repository guards job runs this same chain, even after an earlier gate fails, on
       # every push to main and on every pull request it does not path-ignore,
       # and CI is the workflow the production promotion waits on. Running it
       # here as well spent about six runner minutes per commit on a verdict CI
