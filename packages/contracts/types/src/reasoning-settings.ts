@@ -73,11 +73,12 @@ export function effortLadderFor(
       ? { allowed: supported, gated: [] as Effort[] }
       : splitEffortsByEntitlement({ ...reasoning, supportedEfforts: supported }, planTier);
   const levels = split.allowed;
-  const catalogDefault = isEffort(reasoning.defaultEffort) ? reasoning.defaultEffort : undefined;
   const defaultEffort =
-    catalogDefault && levels.includes(catalogDefault)
-      ? catalogDefault
-      : (levels.find((effort) => effort !== 'none') ?? levels[0]);
+    [reasoning.chatDefaultEffort, reasoning.defaultEffort].find(
+      (effort): effort is Effort => isEffort(effort) && levels.includes(effort),
+    ) ??
+    levels.find((effort) => effort !== 'none') ??
+    levels[0];
   return { levels, gated: split.gated, defaultEffort };
 }
 
@@ -130,7 +131,10 @@ export function resolveReasoningSettings(params: {
   );
   const options = supportsEffort ? (reasoning.supportedEfforts ?? []) : [];
   const supportedRequest = options.find((effort) => effort === requestedEffort);
-  const defaultEffort = options.find((effort) => effort === reasoning.defaultEffort) ?? options[0];
+  const defaultEffort =
+    options.find((effort) => effort === reasoning.chatDefaultEffort) ??
+    options.find((effort) => effort === reasoning.defaultEffort) ??
+    options[0];
   const lowestEffort = EFFORT_ORDER.find((effort) => options.includes(effort));
   const offRequested = requestedThinking === false || requestedEffort === 'none';
   let thinkingEnabled = capable ? (alwaysOn ? true : requestedThinking) : undefined;

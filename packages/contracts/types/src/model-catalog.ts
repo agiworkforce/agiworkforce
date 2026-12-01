@@ -429,7 +429,17 @@ export interface ModelReasoning {
   capable: boolean;
   control: ReasoningControl;
   supportedEfforts?: Effort[];
+  /**
+   * The effort the provider's API runs at when a request sends none. Anthropic
+   * per-message effort counts from it, and it caps a plan without manual model
+   * selection, so it must stay the provider's own value.
+   */
   defaultEffort?: Effort;
+  /**
+   * The stop the chat composer starts on when the person has not picked one,
+   * matching the leaders' default for the model; absent, `defaultEffort`.
+   */
+  chatDefaultEffort?: Effort;
   canDisableThinking?: boolean;
   thinkingDefault?: 'disabled' | 'adaptive' | 'enabled';
   supportsManualThinking?: boolean;
@@ -2895,9 +2905,12 @@ export function resolveModelEffort(
 ): Effort | undefined {
   const options = getModelEffortOptions(modelId);
   if (requested && options.includes(requested as Effort)) return requested as Effort;
-  const defaultEffort = getModelReasoning(modelId).defaultEffort;
-  if (defaultEffort && options.includes(defaultEffort)) return defaultEffort;
-  return options[0];
+  const reasoning = getModelReasoning(modelId);
+  return (
+    [reasoning.chatDefaultEffort, reasoning.defaultEffort].find(
+      (effort): effort is Effort => effort !== undefined && options.includes(effort),
+    ) ?? options[0]
+  );
 }
 
 export function getDisplayModels(): ModelMetadata[] {

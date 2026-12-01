@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   ArrowRight,
@@ -26,13 +26,23 @@ import {
 import {
   cloudCodePullRequestLabel,
   cloudCodeRepositoryLabel,
+  type CloudCodeRuntime,
   type CloudCodeSession,
   type CloudCodeTerminalEntry,
 } from '@agiworkforce/types';
 import type { CloudCodeChanges, CloudCodePullRequestStatus } from '@agiworkforce/cloud-contracts';
+import type { CodeTurnRecord } from '@agiworkforce/cloud-contracts';
 import { CODE_COPY, CODE_LIMITS, changeStateLabel, continueInVsCodeHref } from '../code-surface';
+import { agentCommands, contextReading } from '../code-panel';
 import { diffByPath } from '../code-diff';
 import { DiffBody } from './CodeDiffFile';
+import {
+  AgentCommandBlock,
+  ContextSection,
+  EnvironmentSection,
+  OutputsSection,
+} from './CodeSessionSections';
+import panelStyles from './CodeSessionPanel.module.css';
 import { useShowTerminal } from '../use-show-terminal';
 import styles from '../CloudCodePage.module.css';
 
@@ -119,6 +129,13 @@ function ChangedFile({
 export interface CodeChangesPanelProps {
   session: CloudCodeSession;
   entries: CloudCodeTerminalEntry[];
+  turns: readonly CodeTurnRecord[];
+  runtimes: readonly CloudCodeRuntime[];
+  contextWindow: number | null;
+  outputPaths: readonly string[];
+  onOpenFile: (path: string) => void;
+  onAddRepository?: (() => void) | undefined;
+  compact?: boolean;
   canRun: boolean;
   committing: boolean;
   commitNotice: string | null;
@@ -235,6 +252,13 @@ function PullRequestChecks({
 export function CodeChangesPanel({
   session,
   entries,
+  turns,
+  runtimes,
+  contextWindow,
+  outputPaths,
+  onOpenFile,
+  onAddRepository,
+  compact = false,
   canRun,
   committing,
   commitNotice,
@@ -263,6 +287,19 @@ export function CodeChangesPanel({
   const commandFieldId = useId();
   const endRef = useRef<HTMLDivElement>(null);
 
+  const terminalItems = useMemo(() => {
+    const items = [
+      ...entries.map((entry) => ({ kind: 'user' as const, at: entry.startedAt, entry })),
+      ...agentCommands(turns).map((command) => ({
+        kind: 'agent' as const,
+        at: command.at,
+        command,
+      })),
+    ];
+    return items.sort((a, b) => a.at.localeCompare(b.at));
+  }, [entries, turns]);
+  const context = contextReading(session, contextWindow);
+
   const ready = session.state === 'ready';
   const hasRepository = Boolean(session.repositoryUrl);
   const vsCodeHref = hasRepository ? continueInVsCodeHref(session) : null;
@@ -286,7 +323,7 @@ export function CodeChangesPanel({
     if (!terminalOpen) return;
     const end = endRef.current;
     if (typeof end?.scrollIntoView === 'function') end.scrollIntoView({ block: 'nearest' });
-  }, [entries, terminalOpen, running]);
+  }, [terminalItems, terminalOpen, running]);
 
   useEffect(() => {
     if (commitNotice) setCommitMessage('');
@@ -329,7 +366,9 @@ export function CodeChangesPanel({
 
   return (
     <aside
-      className={`${styles['changes']} ${wide ? styles['changesWide'] : ''}`}
+      className={`${styles['changes']} ${wide ? styles['changesWide'] : ''} ${
+        compact && !wide ? panelStyles['panelCompact'] : ''
+      }`}
       aria-label={CODE_COPY.changesHeading}
     >
       <div className={styles['changesHeader']}>
@@ -405,7 +444,23 @@ export function CodeChangesPanel({
       </div>
 
       <div className={styles['changesBody']}>
-        {!hasRepository && (
+        <div className={panelStyles['sections']}>
+          <EnvironmentSection
+            session={session}
+            runtimes={runtimes}
+            onAddRepository={onAddRepository}
+          />
+          <ContextSection reading={context} />
+          <OutputsSection
+            sessionId={session.id}
+            paths={outputPaths}
+            hasRepository={hasRepository}
+            downloadable={session.state !== 'closed'}
+            onOpenFile={onOpenFile}
+          />
+        </div>
+
+        {!hasRepository && outputPaths.length === 0 && (
           <p className={styles['changesEmpty']}>{CODE_COPY.changesNoRepository}</p>
         )}
 
@@ -532,37 +587,48 @@ export function CodeChangesPanel({
               )}
             </span>
             <span>{CODE_COPY.terminal}</span>
+            {terminalItems.length > 0 && (
+              <span className={panelStyles['contextHint']}>{terminalItems.length}</span>
+            )}
           </button>
 
           {terminalOpen && (
             <div id={terminalRegionId} className={styles['terminalBlock']}>
               <div className={styles['terminal']} aria-live="polite">
-                {entries.length === 0 && (
+                {terminalItems.length === 0 && (
                   <p className={styles['terminalEmpty']}>{CODE_COPY.terminalEmpty}</p>
                 )}
-                {entries.map((entry) => (
-                  <div key={entry.id} className={styles['terminalEntry']}>
-                    <div className={styles['terminalCommand']}>
-                      <span className={styles['terminalPrompt']}>$ </span>
-                      {entry.command}
+                {terminalItems.map((item) =>
+                  item.kind === 'agent' ? (
+                    <div key={item.command.id} className={styles['terminalEntry']}>
+                      <AgentCommandBlock command={item.command} />
                     </div>
-                    {entry.stdout && <pre className={styles['terminalOutput']}>{entry.stdout}</pre>}
-                    {entry.stderr && (
-                      <pre className={`${styles['terminalOutput']} ${styles['terminalError']}`}>
-                        {entry.stderr}
-                      </pre>
-                    )}
-                    {showExitCodes && (
-                      <div
-                        className={`${styles['terminalExit']} ${
-                          entry.exitCode === EXIT_CODE_OK ? '' : styles['terminalError']
-                        }`}
-                      >
-                        {`exit ${entry.exitCode}`}
+                  ) : (
+                    <div key={item.entry.id} className={styles['terminalEntry']}>
+                      <div className={styles['terminalCommand']}>
+                        <span className={styles['terminalPrompt']}>$ </span>
+                        {item.entry.command}
                       </div>
-                    )}
-                  </div>
-                ))}
+                      {item.entry.stdout && (
+                        <pre className={styles['terminalOutput']}>{item.entry.stdout}</pre>
+                      )}
+                      {item.entry.stderr && (
+                        <pre className={`${styles['terminalOutput']} ${styles['terminalError']}`}>
+                          {item.entry.stderr}
+                        </pre>
+                      )}
+                      {showExitCodes && (
+                        <div
+                          className={`${styles['terminalExit']} ${
+                            item.entry.exitCode === EXIT_CODE_OK ? '' : styles['terminalError']
+                          }`}
+                        >
+                          {`exit ${item.entry.exitCode}`}
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )}
                 <div ref={endRef} />
               </div>
 

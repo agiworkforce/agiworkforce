@@ -62,6 +62,7 @@ export function createOwnedCloudCodeApi(
     deleteSession: owned((api) => api.deleteSession),
     commit: owned((api) => api.commit),
     discardChanges: owned((api) => api.discardChanges),
+    undoTurnChanges: owned((api) => api.undoTurnChanges),
     startAgentTurn: owned((api) => api.startAgentTurn),
     cancelAgentTurn: owned((api) => api.cancelAgentTurn),
     listApprovals: owned((api) => api.listApprovals),

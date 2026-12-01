@@ -82,6 +82,15 @@ import {
   type CloudCodeTaskMetrics,
   type CloudCodeValidationSummary,
 } from './cloud-code-result';
+import { agentStepChange } from './cloud-code-step-change';
+import {
+  CHECKPOINT_SKIP_REASONS,
+  isRestorableCheckpoint,
+  normalizedWorkspacePath,
+  restoreStepCheckpoint,
+  type CloudCodeCheckpointSkipReason,
+  type CloudCodeStepCheckpoint,
+} from './cloud-code-step-checkpoint';
 
 const MAX_TITLE_LENGTH = CLOUD_CODE_LIMITS.title;
 const MAX_HARNESS_CREDENTIAL_LENGTH = 4_000;
@@ -358,6 +367,9 @@ interface AgentStepRow extends Record<string, unknown> {
   tool_args: unknown;
   output: string | null;
   is_error: boolean;
+  /** The workspace path a stored checkpoint is for, and whether it can be restored; never its content. */
+  checkpoint_path: string | null;
+  checkpoint_restorable: boolean | null;
 }
 
 interface ValidatedCreateInput {
@@ -500,7 +512,10 @@ async function attachTurnSteps(
   const scopedTurns = ownerSql(owner, 2, 't');
   const idPlaceholders = turnRows.map((_, index) => `$${4 + index}`).join(', ');
   const stepRows = await db.query<AgentStepRow>(
-    `select s.turn_id, s.step_index, s.tool_name, s.tool_args, s.output, s.is_error
+    `select s.turn_id, s.step_index, s.tool_name, s.tool_args, s.output, s.is_error,
+            s.checkpoint ->> 'path' as checkpoint_path,
+            case when s.checkpoint is null then null
+                 else (s.checkpoint -> 'skipped') is null end as checkpoint_restorable
        from cloud_code_agent_steps s
        join cloud_code_agent_turns t on t.id = s.turn_id
       where t.session_id = $1 and ${scopedTurns.clause} and t.id in (${idPlaceholders})
@@ -509,15 +524,37 @@ async function attachTurnSteps(
     [sessionId, ...scopedTurns.params, ...turnRows.map((row) => row.id)],
   );
 
+  // A turn is undone to how each file stood before its first write, so a file can be put back only
+  // when the earliest checkpoint for its path is a restorable one.
+  const restorableByTurn = new Map<string, Map<string, boolean>>();
+  for (const row of stepRows) {
+    if (row.checkpoint_path === null || row.checkpoint_restorable === null) continue;
+    const restorable = restorableByTurn.get(row.turn_id) ?? new Map<string, boolean>();
+    if (!restorable.has(row.checkpoint_path))
+      restorable.set(row.checkpoint_path, row.checkpoint_restorable);
+    restorableByTurn.set(row.turn_id, restorable);
+  }
+
   const stepsByTurn = new Map<string, CloudCodeAgentStep[]>();
   for (const row of stepRows) {
     const steps = stepsByTurn.get(row.turn_id) ?? [];
+    const output = historyOutput(row.output);
+    const found = agentStepChange(row.tool_name, row.tool_args, {
+      output,
+      isError: row.is_error,
+    });
+    const changed = found ? normalizedWorkspacePath(found.path) : null;
+    const change =
+      found && changed !== null && restorableByTurn.get(row.turn_id)?.get(changed) === true
+        ? { ...found, undoable: true }
+        : found;
     steps.push({
       index: row.step_index,
       toolName: row.tool_name,
       label: agentStepLabel(row.tool_name, row.tool_args),
-      output: historyOutput(row.output),
+      output,
       isError: row.is_error,
+      ...(change ? { change } : {}),
     });
     stepsByTurn.set(row.turn_id, steps);
   }
@@ -2398,6 +2435,121 @@ export const discardCloudCodeSessionChanges = tracedCodeAction(
   },
 );
 
+const TURN_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function readStoredCheckpoint(value: unknown): CloudCodeStepCheckpoint | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const path = record['path'];
+  if (typeof path !== 'string' || path === '') return null;
+  const skipped = record['skipped'];
+  if (typeof skipped === 'string') {
+    return (CHECKPOINT_SKIP_REASONS as readonly string[]).includes(skipped)
+      ? { path, skipped: skipped as CloudCodeCheckpointSkipReason }
+      : null;
+  }
+  if (record['existed'] === false) return { path, existed: false };
+  const content = record['content'];
+  return record['existed'] === true && typeof content === 'string'
+    ? { path, existed: true, content }
+    : null;
+}
+
+/**
+ * Puts the files one turn wrote back to how they stood before that turn first
+ * wrote them: a file the turn created is deleted, one it overwrote gets its
+ * earlier text. Anything written to those files after the turn goes with them.
+ * Every file is checked before any is touched, so a file whose earlier state
+ * was not kept refuses the whole undo rather than undoing part of it.
+ */
+export const undoCloudCodeTurnFiles = tracedCodeAction(
+  'discard_changes',
+  async function undoCloudCodeTurnFiles(
+    db: DatabaseAdapter,
+    owner: CloudCodeOwner,
+    sessionId: string,
+    planTier: string,
+    turnId: string,
+    filesValue: unknown,
+  ): Promise<{ session: CloudCodeSession; restored: string[] }> {
+    if (!TURN_ID_PATTERN.test(turnId)) throw new CloudCodeValidationError('Choose a turn to undo');
+    const files = parseRequestedChangedFiles(filesValue);
+    if (!files) throw new CloudCodeValidationError('Choose the files to undo');
+    const session = await getCloudCodeSession(db, owner, sessionId);
+    assertSessionAcceptsWork(session, 'undo changes');
+
+    const scoped = ownerSql(owner, 3, 't');
+    const rows = await db.query<{ step_index: number; checkpoint: unknown }>(
+      `select s.step_index, s.checkpoint
+         from cloud_code_agent_steps s
+         join cloud_code_agent_turns t on t.id = s.turn_id
+        where t.id = $1 and t.session_id = $2 and ${scoped.clause}
+          and s.checkpoint is not null
+        order by s.step_index asc`,
+      [turnId, sessionId, ...scoped.params],
+    );
+    const earliest = new Map<string, CloudCodeStepCheckpoint>();
+    for (const row of rows) {
+      const checkpoint = readStoredCheckpoint(row.checkpoint);
+      if (checkpoint && !earliest.has(checkpoint.path)) earliest.set(checkpoint.path, checkpoint);
+    }
+    const plan = files.map((file) => {
+      const path = normalizedWorkspacePath(file);
+      const checkpoint = path === null ? undefined : earliest.get(path);
+      if (!checkpoint || !isRestorableCheckpoint(checkpoint)) {
+        throw new CloudCodeValidationError(`${file} cannot be undone`);
+      }
+      return checkpoint;
+    });
+
+    const claim = await claimCloudCodeSessionForRun(db, owner, sessionId);
+    if (!claim) {
+      throw new CloudCodeConflictError('Code session is busy; wait and try again');
+    }
+    const executor = await getE2BExecutor(
+      cloudCodeOperationScope(
+        owner.userId,
+        sessionId,
+        claim.session.networkAccess,
+        planTier,
+        claim.session.runtimeId,
+        null,
+        claim.session.extraHosts,
+      ),
+    );
+    if (!executor) {
+      await releaseCloudCodeSessionAfterRun(db, owner, sessionId, claim.leaseToken);
+      throw new CloudCodeUnavailableError('Managed Code environment could not be attached');
+    }
+
+    try {
+      for (const checkpoint of plan) {
+        try {
+          await restoreStepCheckpoint(executor, claim.session.workspacePath, checkpoint);
+        } catch (error) {
+          throw new CloudCodeValidationError(
+            error instanceof Error ? error.message : `${checkpoint.path} could not be put back`,
+          );
+        }
+      }
+      const released = await releaseCloudCodeSessionAfterRun(
+        db,
+        owner,
+        sessionId,
+        claim.leaseToken,
+      );
+      if (!released) throw new CloudCodeNotFoundError();
+      return { session: released, restored: plan.map((checkpoint) => checkpoint.path) };
+    } catch (error) {
+      await releaseCloudCodeSessionAfterRun(db, owner, sessionId, claim.leaseToken);
+      throw error;
+    } finally {
+      await executor.pause?.();
+      await executor.dispose();
+    }
+  },
+);
+
 export const closeCloudCodeSession = tracedCodeAction(
   'worktree_cleanup',
   async function closeCloudCodeSession(
@@ -2906,6 +3058,51 @@ export async function renameCloudCodeSession(
   const row = rows[0];
   if (!row) throw new CloudCodeNotFoundError();
   return mapCloudCodeSession(row);
+}
+
+const TITLE_WHITESPACE = /\s+/g;
+
+function comparableTitle(text: string): string {
+  return text.replace(TITLE_WHITESPACE, ' ').trim().toLowerCase();
+}
+
+/**
+ * Whether a session's title is still the placeholder it was given from the
+ * opening words of its first task. A title that is not the start of the task
+ * was chosen by the reader and is never replaced.
+ */
+export function isProvisionalCloudCodeTitle(title: string, goal: string): boolean {
+  const named = comparableTitle(title);
+  return named !== '' && comparableTitle(goal).startsWith(named);
+}
+
+/**
+ * Swaps the placeholder title for a generated one. It writes only while the
+ * title is still the exact placeholder that was read, so a rename that lands
+ * in between wins.
+ */
+export async function replaceProvisionalCloudCodeSessionTitle(
+  db: DatabaseAdapter,
+  owner: CloudCodeOwner,
+  sessionId: string,
+  goal: string,
+  title: string,
+): Promise<boolean> {
+  const generated = title.trim();
+  if (!generated || generated.length > MAX_TITLE_LENGTH) return false;
+  const session = await getCloudCodeSession(db, owner, sessionId);
+  if (session.state === 'closed' || session.archivedAt) return false;
+  if (!isProvisionalCloudCodeTitle(session.title, goal)) return false;
+
+  const scoped = ownerSql(owner, 4);
+  const rows = await db.query<{ id: string }>(
+    `update cloud_code_sessions
+        set title = $2, updated_at = now()
+      where id = $1 and title = $3 and ${scoped.clause}
+      returning id`,
+    [sessionId, generated, session.title, ...scoped.params],
+  );
+  return rows.length > 0;
 }
 
 /**

@@ -39,8 +39,9 @@ const byokModel: ModelInfo = {
 
 const switchableHighDefaultMetadata = requireCatalogModel(
   (model) =>
-    model.reasoning?.canDisableThinking === true && model.reasoning.defaultEffort === 'high',
-  'a switchable reasoning model whose default effort is high',
+    model.reasoning?.canDisableThinking === true &&
+    (model.reasoning.chatDefaultEffort ?? model.reasoning.defaultEffort) === 'high',
+  'a switchable reasoning model whose chat default effort is high',
 );
 const switchableHighDefaultModel = createChatModelInfo({
   id: switchableHighDefaultMetadata.id,

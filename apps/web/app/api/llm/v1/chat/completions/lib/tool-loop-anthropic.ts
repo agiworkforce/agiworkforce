@@ -16,6 +16,7 @@ import {
   planAnthropicCacheBreakpoints,
   resolveAnthropicPayloadPolicy,
   type AnthropicEphemeralCacheControl,
+  type CanonicalBlockOrderEntry,
 } from '@agiworkforce/provider-protocol';
 import { logger } from '@/lib/logger';
 import {
@@ -68,6 +69,8 @@ function applyWarmRouteProviderPinning(
 
 export interface ToolLoopStepSink {
   thinkingBlocks: ReasoningReplayBlock[];
+  /** Where the response's reasoning, text and calls sat, in arrival order. */
+  blockOrder?: CanonicalBlockOrderEntry[];
   text: string;
   providerErrorClassification?: StreamChunkErrorClassification;
   usage?: ObservedProviderUsage;
@@ -379,6 +382,7 @@ export function chunksToOpenAiSse(
         }
         if (sink) {
           sink.thinkingBlocks = assembler.canonicalThinkingBlocks();
+          sink.blockOrder = assembler.canonicalBlockOrder();
           sink.text = assembler.canonicalText();
           sink.providerTrace = providerTrace;
         }

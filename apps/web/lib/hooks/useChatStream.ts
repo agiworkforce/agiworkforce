@@ -4660,7 +4660,8 @@ export function useChatStream(
       const conversationThinkingAtSend = thinkingAtSend.byConversation[conversationId];
       const requestedThinking =
         options.thinkingEnabled ?? conversationThinkingAtSend?.enabled ?? thinkingAtSend.enabled;
-      const inheritedEffort = conversationThinkingAtSend?.effort ?? thinkingAtSend.effort;
+      const inheritedEffort =
+        conversationThinkingAtSend?.effort ?? thinkingAtSend.effort ?? undefined;
       const requestedEffort =
         options.thinkingEffort ??
         (options.thinkingEnabled === true && inheritedEffort === 'none'
@@ -5449,7 +5450,7 @@ export function useChatStream(
             replay?.thinkingEffort ??
             (replay?.thinkingEnabled === true && inherited.effort === 'none'
               ? resolveModelEffort(model, undefined)
-              : inherited.effort),
+              : (inherited.effort ?? undefined)),
         });
 
         requestAuthoritiesRef.current.set(conversationId, authority);

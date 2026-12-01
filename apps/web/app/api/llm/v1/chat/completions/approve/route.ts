@@ -42,8 +42,8 @@ import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability'
 import { loadUserConnectorToolDefs } from '@/lib/user-connector-tools';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import {
-  ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
 } from '@/lib/services/managed-usage-request-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
@@ -614,14 +614,7 @@ async function handleToolApproval(
         usage: { reason: 'provider_start_failed' },
       }).catch(() => undefined);
       await releaseClaim(db, userId, claim);
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managedError = managedUsageFailure(error, { phase: 'provider_start_mark', userId });
       return NextResponse.json(
         {
           error: {

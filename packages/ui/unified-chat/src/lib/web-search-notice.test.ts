@@ -47,6 +47,7 @@ describe('webSearchNoticeFor', () => {
       { producedNoVisibleOutput: true },
       { rendersResearchPlan: true },
       { hasStreamError: true },
+      { turnFailed: true },
       { webSearchUnavailable: true },
       { toolAwaitingApproval: true },
       { declinedSearch: true },
