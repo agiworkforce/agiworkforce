@@ -141,6 +141,7 @@ describe('a turn that failed on a thrown error', () => {
       screen.queryByText(/Response failed/, { ignore: '[role="status"], .sr-only' }),
     ).toBeNull();
     expect(screen.queryByText(/start a new chat if this response is stuck/)).toBeNull();
+    expect(screen.queryByText(/finished without returning a response/)).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Retry this response' })).toHaveLength(1);
   });
 });
