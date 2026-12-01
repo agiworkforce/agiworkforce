@@ -485,7 +485,7 @@ convert_case 0.6.0 (MIT)
   Copyright (c) 2020 David Purdum
   License text: 4
 
-cookie 0.18.2 (MIT OR Apache-2.0)
+cookie 0.18.3 (MIT OR Apache-2.0)
   https://github.com/SergioBenitez/cookie-rs
   Copyright 2017 Sergio Benitez
   Copyright 2014 Alex Chricton
@@ -622,10 +622,11 @@ ctutils 0.4.5 (Apache-2.0 OR MIT)
   Copyright (c) 2025-2026 The RustCrypto Project Developers
   License text: 1, 2
 
-curve25519-dalek 5.0.0 (BSD-3-Clause)
+curve25519-dalek 5.1.0 (BSD-3-Clause)
   https://github.com/dalek-cryptography/curve25519-dalek
   Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
   Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+  Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
   License text: 15
 
 curve25519-dalek-derive 0.1.1 (MIT/Apache-2.0)
@@ -1004,7 +1005,7 @@ foreign-types-shared 0.1.1 (MIT/Apache-2.0)
   Copyright (c) 2017 The foreign-types Developers
   License text: 1, 7
 
-form_urlencoded 1.2.2 (MIT OR Apache-2.0)
+form_urlencoded 1.2.3 (MIT OR Apache-2.0)
   https://github.com/servo/rust-url
   Copyright (c) 2013-2016 The rust-url developers
   License text: 1, 2
@@ -3089,7 +3090,7 @@ untrusted 0.9.0 (ISC)
   https://github.com/briansmith/untrusted
   License text: 39
 
-url 2.5.8 (MIT OR Apache-2.0)
+url 2.5.9 (MIT OR Apache-2.0)
   https://github.com/servo/rust-url
   Copyright (c) 2013-2025 The rust-url developers
   License text: 1, 2
