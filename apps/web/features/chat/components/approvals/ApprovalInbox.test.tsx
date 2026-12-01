@@ -53,7 +53,7 @@ describe('ApprovalInbox', () => {
         assistantMessageId: 'assistant-1',
         toolCallId: 'call-read',
         label: 'Read file',
-        input: '{\n  "path": "/tmp/report.md"\n}',
+        parameters: { path: '/tmp/report.md' },
       }),
     ]);
   });
@@ -86,7 +86,7 @@ describe('ApprovalInbox', () => {
       expect.objectContaining({
         toolCallId: 'call-shell',
         label: 'Run command',
-        input: '{\n  "command": "pnpm test"\n}',
+        parameters: { command: 'pnpm test' },
       }),
     ]);
   });
@@ -272,5 +272,46 @@ describe('ApprovalInbox', () => {
       }),
     ];
     expect(collectPendingApprovals(messages)[0]?.review?.riskTier).toBe('low');
+  });
+
+  it('shows every recipient and the whole message, the way the card does', () => {
+    const body = `Hello all,\n${'Quarterly detail. '.repeat(120)}`;
+    const messages: Message[] = [
+      assistantMessage({
+        metadata: {
+          tools: [
+            {
+              name: 'mcp__gmail__send_email',
+              status: 'awaiting_approval',
+              requiresApproval: true,
+              toolCallId: 'call-send',
+              parameters: {
+                to: ['ana@example.com', 'ben@example.com'],
+                cc: 'carla@example.com',
+                subject: 'Numbers',
+                body,
+              },
+              approvalRequest: {
+                agent: { id: 'agent-1', name: 'Inbox helper' },
+                reason: 'approval_level',
+              },
+            },
+          ],
+        },
+      }),
+    ];
+    render(<ApprovalInbox messages={messages} onResolve={vi.fn()} isApprovalLive={() => true} />);
+    fireEvent.click(screen.getByRole('button', { name: /approvals/i }));
+
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+        .filter((text) => text?.includes('@')),
+    ).toEqual(['toana@example.com', 'toben@example.com', 'cccarla@example.com']);
+    expect(
+      screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === body),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Inbox helper')).toBeInTheDocument();
   });
 });

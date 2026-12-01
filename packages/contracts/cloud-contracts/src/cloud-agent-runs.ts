@@ -131,6 +131,12 @@ export const CloudAgentRunSchema = z.object({
   requestId: z.string().min(1),
   conversationId: z.string().min(1).nullable(),
   /**
+   * The agent the run belongs to, set when the run is created and never
+   * changed; null for a run no agent owns. Optional because a server older
+   * than the field sends none, and absent means unknown, not agent-less.
+   */
+  agentId: z.string().uuid().nullable().optional(),
+  /**
    * Title of the conversation the run belongs to, so a list of runs can name
    * them. Optional: only the list endpoint joins it, and a run whose
    * conversation is gone has none.

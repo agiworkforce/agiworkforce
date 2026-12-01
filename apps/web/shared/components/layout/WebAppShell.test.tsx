@@ -485,6 +485,7 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({
 const toastState = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }));
 
 vi.mock('sonner', () => ({ toast: toastState }));
+vi.mock('@/features/agents/hooks/use-agent-nav-pins', () => ({ useAgentNavPins: () => [] }));
 
 const mediaState = vi.hoisted(() => ({
   matches: false,

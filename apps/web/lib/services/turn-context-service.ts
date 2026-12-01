@@ -29,6 +29,7 @@ import type { PastChatCitation } from '@agiworkforce/types';
 import { buildCustomInstructionsPreamble } from '@/lib/server/user-identity';
 import {
   DISABLED_MANAGED_MEMORY_POLICY,
+  conversationAgentMemory,
   disabledPastChatToggles,
   formatManagedMemorySystemPrompt,
   loadManagedMemoryPolicy,
@@ -121,14 +122,27 @@ export async function resolveInteractiveTurnContext(
     organizationContextPolicy?: OrganizationContextPolicy;
   },
 ): Promise<InteractiveTurnContext> {
-  const includeMemory =
+  const memoryWanted =
     input.policy.enabled &&
     !input.temporaryChat &&
     accountMemoryRequested(input.surface, input.memoryEnabled);
+  // A conversation an agent owns reads that agent's memory beside the account's,
+  // as the person chose on the agent's thread; the choice is read here, from the
+  // conversation, so no caller can pass a scope that skips it. With the agent's
+  // memory off, no memory of either kind is read.
   const pastChatsSwitchedOn =
     input.policy.searchPastChats && input.surface !== 'api' && input.memoryEnabled !== false;
   const pastChatsAllowed = pastChatsSwitchedOn && !input.temporaryChat;
   const includePastChats = pastChatsAllowed && input.query.length > 0;
+  const agentMemory =
+    (memoryWanted || includePastChats) && input.conversationId
+      ? await conversationAgentMemory(db, {
+          userId: input.userId,
+          conversationId: input.conversationId,
+          projectId: input.projectId,
+        })
+      : null;
+  const includeMemory = memoryWanted && agentMemory?.enabled !== false;
   if (!includeMemory && !includePastChats && !input.projectContext) {
     return {
       projectBlocks: [],
@@ -149,12 +163,23 @@ export async function resolveInteractiveTurnContext(
       : Promise.resolve(undefined),
   ]);
 
+  const memoryScope = agentMemory?.enabled ? agentMemory.scope : scope;
+  // Recall follows the same boundary as memory: an agent turn reads that agent's
+  // conversations (and plain ones only with "Use my memory" on), a plain chat
+  // reads no agent conversation. With the agent's memory off it still reads the
+  // agent's own conversations and nothing else.
+  const recallScope =
+    agentMemory && scope
+      ? agentMemory.enabled
+        ? agentMemory.scope
+        : { ...scope, agentId: agentMemory.agentId, usesAccountMemory: false }
+      : scope;
   const memoryLoader = includeMemory
     ? managedMemoryContextLoader(db, {
         userId: input.userId,
         organizationId: input.organizationId,
         suppressedSources,
-        ...(scope ? { scope } : {}),
+        ...(memoryScope ? { scope: memoryScope } : {}),
         query: input.query,
       })
     : null;
@@ -164,7 +189,7 @@ export async function resolveInteractiveTurnContext(
         query: input.query,
         organizationId: input.organizationId,
         currentConversationId: input.conversationId,
-        ...(scope ? { scope } : {}),
+        ...(recallScope ? { scope: recallScope } : {}),
       })
     : null;
   const loaders: ContextSourceLoader[] = [

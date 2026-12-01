@@ -77,6 +77,8 @@ export interface ManagedCloudAgentRunListOptions {
   limit?: number;
   cursor?: string;
   projectId?: string;
+  /** Only the runs of this agent. */
+  agentId?: string;
   q?: string;
   signal?: AbortSignal;
 }
@@ -352,6 +354,7 @@ export function createManagedCloudAgentRunClient(
       const requestId = ManagedCloudAgentRunRequestIdSchema.optional().parse(options.requestId);
       const cursor = z.string().min(1).max(512).optional().parse(options.cursor);
       const projectId = z.string().uuid().optional().parse(options.projectId);
+      const agentId = z.string().uuid().optional().parse(options.agentId);
       const q = ManagedCloudAgentRunSearchTextSchema.optional().parse(options.q);
       const limit = Math.min(100, Math.max(1, Math.trunc(options.limit ?? 25)));
       const params = new URLSearchParams();
@@ -360,6 +363,7 @@ export function createManagedCloudAgentRunClient(
       if (requestId) params.set('requestId', requestId);
       if (cursor) params.set('cursor', cursor);
       if (projectId) params.set('projectId', projectId);
+      if (agentId) params.set('agentId', agentId);
       if (q) params.set('q', q);
       const response = await request(`${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}?${params.toString()}`, {
         headers: await readHeaders(),

@@ -44,6 +44,10 @@
       "serves": "platform_only",
       "reason": "The kill switch register."
     },
+    "apps/web/app/api/admin/platform-levers/route.ts": {
+      "serves": "platform_only",
+      "reason": "Platform levers that used to be deployment variables, their stored values and who changed them last. No tenant row is read."
+    },
     "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts": {
       "serves": "platform_only",
       "reason": "The inference restrictions no deploy rollback can reopen, and their audited imposition and lift."
@@ -154,7 +158,7 @@
     },
     "apps/web/app/api/operator/route.ts": {
       "serves": "submitted_to_platform",
-      "reason": "Feedback and screenshots members sent to us through the feedback form, plus the platform's own sign-up and cost registers."
+      "reason": "Feedback and screenshots members sent to us through the feedback form, the platform's own sign-up and cost registers, and one account's plan, credit ledger, banked resets and workspace memberships for the founder console. No workspace content is read, and every read of a feedback item or an account is audited as data_accessed."
     },
     "apps/web/app/api/plugins/[id]/lifecycle/route.ts": {
       "serves": "platform_only",

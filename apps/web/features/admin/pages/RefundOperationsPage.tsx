@@ -116,7 +116,7 @@ function RequestRow({
           {request.chargeKind === 'plan' ? 'plan payment' : 'credit top-up'} on{' '}
           {formatDateTime(request.chargeCreatedAt)}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {REFUND_REQUEST_REASON_LABELS[request.reason]} · {ASSESSMENT_LABEL[request.assessment]}
           {request.assessedRefundCents !== null
             ? ` · assessed ${formatPaymentAmount(request.assessedRefundCents, request.chargeCurrency)}`
@@ -125,9 +125,9 @@ function RequestRow({
           {formatDateTime(request.createdAt)}
         </p>
         {request.details ? (
-          <p className="break-words text-xs text-muted-foreground">“{request.details}”</p>
+          <p className="break-words text-sm text-muted-foreground">“{request.details}”</p>
         ) : null}
-        <p className="font-mono text-xs text-muted-foreground">
+        <p className="font-mono text-sm text-muted-foreground">
           {request.userId} · {request.chargeId}
         </p>
       </div>
@@ -191,6 +191,16 @@ export default function RefundOperationsPage() {
   useEffect(() => {
     void loadPending();
   }, [loadPending]);
+
+  // The founder console links here with the account it was looking at.
+  useEffect(() => {
+    const preset = new URLSearchParams(window.location.search).get('account');
+    if (preset) {
+      setQuery(preset);
+      void lookUp(preset);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the link's account
+  }, []);
 
   async function lookUp(search = query) {
     const candidate = search.trim();
@@ -427,7 +437,7 @@ export default function RefundOperationsPage() {
             <h2 id="refund-decline-title" className="text-h5">
               Decline the request for {declining.chargeId}
             </h2>
-            <label className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="mt-3 flex flex-col gap-1 text-sm text-muted-foreground">
               Reason, sent to the customer
               <textarea
                 value={declineNote}
@@ -460,7 +470,7 @@ export default function RefundOperationsPage() {
                 void lookUp();
               }}
             >
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                 Email, account id, customer id, payment intent id or charge id
                 <input
                   value={query}
@@ -477,29 +487,29 @@ export default function RefundOperationsPage() {
               <div className="mt-4 space-y-4 border-t border-border pt-4">
                 <dl className="grid gap-3 text-sm sm:grid-cols-4">
                   <div>
-                    <dt className="text-xs text-muted-foreground">Email</dt>
+                    <dt className="text-sm text-muted-foreground">Email</dt>
                     <dd className="mt-1 break-words">{account.email ?? 'none'}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted-foreground">Account</dt>
-                    <dd className="mt-1 break-words font-mono text-xs">{account.userId}</dd>
+                    <dt className="text-sm text-muted-foreground">Account</dt>
+                    <dd className="mt-1 break-words font-mono text-sm">{account.userId}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted-foreground">Plan</dt>
+                    <dt className="text-sm text-muted-foreground">Plan</dt>
                     <dd className="mt-1">
                       {account.planTier ?? 'none'} · {account.subscriptionStatus ?? 'no status'}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted-foreground">Stripe customer</dt>
-                    <dd className="mt-1 break-words font-mono text-xs">
+                    <dt className="text-sm text-muted-foreground">Stripe customer</dt>
+                    <dd className="mt-1 break-words font-mono text-sm">
                       {account.stripeCustomerId ?? 'none'}
                     </dd>
                   </div>
                 </dl>
 
                 <div>
-                  <h3 className="text-xs font-medium text-muted-foreground">Payments</h3>
+                  <h3 className="text-sm font-medium text-muted-foreground">Payments</h3>
                   {account.charges.length === 0 ? (
                     <p className="mt-2 text-sm text-muted-foreground">No completed payments.</p>
                   ) : (
@@ -522,7 +532,7 @@ export default function RefundOperationsPage() {
                                 ? ` · 14-day withdrawal refund ${formatPaymentAmount(charge.withdrawalRefundCents, charge.currency)}${charge.withdrawalProrated ? ', prorated by use' : ', in full: no consent to immediate access'}`
                                 : ' · inside the 14-day withdrawal window'
                               : ''}
-                            <span className="ms-2 font-mono text-xs text-muted-foreground">
+                            <span className="ms-2 font-mono text-sm text-muted-foreground">
                               {charge.id}
                             </span>
                           </span>
@@ -542,7 +552,7 @@ export default function RefundOperationsPage() {
 
                 {account.disputes.length > 0 ? (
                   <div>
-                    <h3 className="text-xs font-medium text-muted-foreground">Disputes</h3>
+                    <h3 className="text-sm font-medium text-muted-foreground">Disputes</h3>
                     <ul className="mt-2 divide-y divide-border">
                       {account.disputes.map((dispute) => (
                         <li key={dispute.id} className="py-2 text-sm">
@@ -552,7 +562,7 @@ export default function RefundOperationsPage() {
                           {dispute.restoredAt
                             ? ` · restored ${formatDateTime(dispute.restoredAt)}`
                             : ''}
-                          <span className="ms-2 font-mono text-xs text-muted-foreground">
+                          <span className="ms-2 font-mono text-sm text-muted-foreground">
                             {dispute.id}
                           </span>
                         </li>
@@ -563,7 +573,7 @@ export default function RefundOperationsPage() {
 
                 {account.requests.length > 0 ? (
                   <div>
-                    <h3 className="text-xs font-medium text-muted-foreground">Refund requests</h3>
+                    <h3 className="text-sm font-medium text-muted-foreground">Refund requests</h3>
                     <ul className="mt-2 divide-y divide-border">
                       {account.requests.map((request) => (
                         <li key={request.id} className="py-2 text-sm">
@@ -587,7 +597,7 @@ export default function RefundOperationsPage() {
             <h2 id="refund-form-title" className="text-h5">
               Refund {target.charge.id}
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               Up to {formatPaymentAmount(target.charge.refundableCents, target.charge.currency)} can
               still be refunded.
               {target.statutoryCents !== null
@@ -595,7 +605,7 @@ export default function RefundOperationsPage() {
                 : ''}
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                 Amount ({target.charge.currency.toUpperCase()})
                 <input
                   value={amount}
@@ -604,7 +614,7 @@ export default function RefundOperationsPage() {
                   className={FIELD_CLASS}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                 Reason Stripe records
                 <select
                   value={stripeReason}
@@ -620,7 +630,7 @@ export default function RefundOperationsPage() {
                   ))}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground sm:col-span-2">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground sm:col-span-2">
                 Reason, recorded on the audit entry
                 <input
                   value={note}

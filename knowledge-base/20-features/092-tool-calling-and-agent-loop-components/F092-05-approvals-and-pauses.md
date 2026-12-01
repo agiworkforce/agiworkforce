@@ -160,7 +160,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 9, those run unasked [inferred from tool-loop-routing.ts:144-151].
+- Approval mode 'auto' is used when the turn offers only tools the policy auto-approves; combined with rank 11, those run unasked [inferred from tool-loop-routing.ts:144-151].
 - The 'allow once' and 'always allow' choices go through the scoped-approval planner (approve/route.ts:236-250,340-470) [inferred].
 
 **Proposed improvements** (suggestions, not requirements)

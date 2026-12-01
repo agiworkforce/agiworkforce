@@ -65,7 +65,11 @@ import {
   scopeConnectorPermissionsToTurn,
 } from '../lib/connector-tool-permissions';
 import { managedConversationGrantScope } from '../lib/connector-tool-session-grants';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from '../lib/tool-approval-policy';
+import {
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  turnToolApprovalPolicy,
+} from '../lib/tool-approval-policy';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
 import { applySecretHandlingToTexts } from '../lib/secret-handling-gate';
@@ -418,8 +422,11 @@ async function handleToolInputResume(
     );
   }
 
-  const toolApprovalPolicy =
-    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId));
+  const toolApprovalPolicy = turnToolApprovalPolicy(
+    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
+    processed.agentTurn,
+    'attended',
+  );
   processed.llmRequest.tools = substituteGatedWebSearchTool(processed.llmRequest.tools, {
     approvalRequired: !hostedToolRunsUnasked(
       toolApprovalPolicy,

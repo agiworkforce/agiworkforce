@@ -6,7 +6,10 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@/shared/utils/api-error';
 import {
+  canTransition,
   describeDiagnostics,
+  TICKET_STATUSES,
+  type TicketStatus,
   MAX_TICKET_MESSAGE_CHARS,
   OPEN_TICKET_STATUSES,
   RECOVERY_TICKET_SUBJECT,
@@ -25,7 +28,7 @@ const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
 const ACTION_CLASS =
-  'rounded-full border border-border px-4 py-2 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50';
+  'rounded-full border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50';
 
 const QUEUE_UNREADABLE = 'The ticket queue could not be loaded.';
 const REPLY_SAVED_UNSHOWN =
@@ -71,7 +74,7 @@ function RecoveryActions({ ticketId }: { ticketId: string }) {
     <div className={CARD_CLASS}>
       {dialog}
       <h4 className="text-sm font-medium">Restore access</h4>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground">
         Only after you have verified the requester owns this account. Each action ends every session
         signed in to it.
       </p>
@@ -121,12 +124,12 @@ function RecoveryActions({ ticketId }: { ticketId: string }) {
         </button>
       </div>
       {done ? (
-        <p role="status" className="mt-2 text-xs text-muted-foreground">
+        <p role="status" className="mt-2 text-sm text-muted-foreground">
           {done}
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-2 text-xs text-danger-text">
+        <p role="alert" className="mt-2 text-sm text-danger-text">
           {error}
         </p>
       ) : null}
@@ -157,6 +160,150 @@ function asThread(body: unknown, fallback: string): StaffTicketThread {
     throw new Error(fallback);
   }
   return { ticket: thread.ticket, replies: thread.replies };
+}
+
+const STATUS_EFFECT: Record<TicketStatus, string> = {
+  open: 'The ticket goes back to the top of the queue as unanswered.',
+  in_progress: 'The customer sees that support is working on it.',
+  resolved: 'The customer sees it as answered. They can still reply, which reopens it.',
+  closed:
+    'The ticket closes for good: neither side can reply, and the customer has to open a new one.',
+};
+
+function StaffTicketActions({
+  ticket,
+  onThread,
+}: {
+  ticket: StaffSupportTicket;
+  onThread: (next: StaffTicketThread) => void;
+}) {
+  const { confirm, dialog } = useConfirmAction();
+  const [summary, setSummary] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const targets = TICKET_STATUSES.filter((status) => canTransition(ticket.status, status));
+
+  function move(to: TicketStatus) {
+    confirm({
+      title: `Mark this ticket ${TICKET_STATUS_LABEL[to].toLowerCase()}?`,
+      description: STATUS_EFFECT[to],
+      confirmLabel: `Mark ${TICKET_STATUS_LABEL[to].toLowerCase()}`,
+      destructive: to === 'closed',
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        try {
+          const next = await requestJson(
+            supportStaffTicketPath(ticket.id),
+            {
+              method: 'PATCH',
+              headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ to }),
+            },
+            'The status did not change.',
+          );
+          onThread(asThread(next, 'The status changed, but the ticket could not be shown again.'));
+          setNotice(`Marked ${TICKET_STATUS_LABEL[to].toLowerCase()}.`);
+        } catch (moveError) {
+          setError(toUserMessage(moveError, 'The status did not change.'));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  }
+
+  function escalate() {
+    const text = summary.trim();
+    if (!text) return;
+    confirm({
+      title: 'Escalate this ticket to engineering?',
+      description:
+        'It is raised with a reference id at the severity its priority sets; an urgent or high ticket pages whoever is on call. The ticket moves to in progress.',
+      confirmLabel: 'Escalate',
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        try {
+          const result = (await requestJson(
+            `/api/support/tickets/${encodeURIComponent(ticket.id)}/escalate`,
+            {
+              method: 'POST',
+              headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ summary: text }),
+            },
+            'The ticket was not escalated.',
+          )) as { escalation?: { referenceId?: string } };
+          setSummary('');
+          setNotice(`Escalated as ${result.escalation?.referenceId ?? 'a new reference'}.`);
+        } catch (escalateError) {
+          setError(toUserMessage(escalateError, 'The ticket was not escalated.'));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  }
+
+  return (
+    <div className={CARD_CLASS}>
+      {dialog}
+      <div className="flex flex-wrap items-center gap-2">
+        {targets.map((status) => (
+          <button
+            key={status}
+            type="button"
+            disabled={busy}
+            className={ACTION_CLASS}
+            onClick={() => move(status)}
+          >
+            Mark {TICKET_STATUS_LABEL[status].toLowerCase()}
+          </button>
+        ))}
+        <a
+          href={`/admin?account=${encodeURIComponent(ticket.userId)}#accounts`}
+          className={ACTION_CLASS}
+        >
+          Account actions
+        </a>
+      </div>
+      {ticket.status !== 'closed' ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-sm font-medium">Escalation summary for engineering</span>
+            <input
+              className={FIELD_CLASS}
+              value={summary}
+              maxLength={2000}
+              disabled={busy}
+              onChange={(event) => setSummary(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={busy || !summary.trim()}
+            className={ACTION_CLASS}
+            onClick={escalate}
+          >
+            Escalate
+          </button>
+        </div>
+      ) : null}
+      {notice ? (
+        <p role="status" className="mt-2 text-sm text-muted-foreground">
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-danger-text">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function describePriority(ticket: StaffSupportTicket): string {
@@ -221,9 +368,9 @@ function StaffTicketThreadView({
       <div className={CARD_CLASS}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-h5">{ticket.subject}</h3>
-          <span className="text-xs font-medium">{TICKET_STATUS_LABEL[ticket.status]}</span>
+          <span className="text-sm font-medium">{TICKET_STATUS_LABEL[ticket.status]}</span>
         </div>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <dt>Priority</dt>
           <dd>{describePriority(ticket)}</dd>
           <dt>Raised</dt>
@@ -236,35 +383,37 @@ function StaffTicketThreadView({
         <p className="mt-3 whitespace-pre-wrap text-sm">{ticket.message}</p>
         {ticket.diagnostics ? (
           <details className="mt-3">
-            <summary className="min-h-6 cursor-pointer text-xs font-medium">
+            <summary className="min-h-6 cursor-pointer text-sm font-medium">
               Diagnostics attached to the ticket
             </summary>
-            <pre className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-muted p-3 font-mono text-xs">
+            <pre className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-muted p-3 font-mono text-sm">
               {describeDiagnostics(ticket.diagnostics)}
             </pre>
           </details>
         ) : (
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="mt-3 text-sm text-muted-foreground">
             No diagnostics were attached to this ticket.
           </p>
         )}
       </div>
+
+      <StaffTicketActions ticket={ticket} onThread={onThread} />
 
       {ticket.subject === RECOVERY_TICKET_SUBJECT && canReply ? (
         <RecoveryActions ticketId={ticket.id} />
       ) : null}
 
       {replies.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nobody has replied on this ticket yet.</p>
+        <p className="text-sm text-muted-foreground">Nobody has replied on this ticket yet.</p>
       ) : (
         <ol className="flex flex-col gap-2" aria-label="Replies">
           {replies.map((entry) => (
             <li key={entry.id} className={CARD_CLASS}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="text-xs font-medium">
+                <span className="text-sm font-medium">
                   {entry.isStaff ? 'Support' : 'Customer'}
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {formatDateTime(entry.createdAt)}
                 </span>
               </div>
@@ -275,13 +424,13 @@ function StaffTicketThreadView({
       )}
 
       {saved ? (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           {REPLY_SAVED_NOTICE}
         </p>
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-xs text-danger-text">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       ) : null}
@@ -289,7 +438,7 @@ function StaffTicketThreadView({
       {canReply ? (
         <form className="flex flex-col gap-2" onSubmit={submit}>
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium">Reply to the customer</span>
+            <span className="text-sm font-medium">Reply to the customer</span>
             <textarea
               className={FIELD_CLASS}
               rows={4}
@@ -299,7 +448,7 @@ function StaffTicketThreadView({
               onChange={(event) => setReply(event.target.value)}
             />
           </label>
-          <label className="flex min-h-6 items-center gap-2 text-xs">
+          <label className="flex min-h-6 items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={resolve}
@@ -317,7 +466,7 @@ function StaffTicketThreadView({
           </button>
         </form>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           This ticket is closed, so it takes no more replies.
         </p>
       )}
@@ -406,7 +555,7 @@ export default function SupportTicketQueuePanel() {
         <h2 id="support-ticket-queue-title" className="text-h5">
           Support tickets
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Tickets customers raised in Settings, Help that are open or in progress, newest first. A
           reply here appears on the customer&apos;s ticket straight away and is emailed to the
           contact address on the ticket.
@@ -452,11 +601,11 @@ export default function SupportTicketQueuePanel() {
                 >
                   <span className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="text-sm font-medium">{ticket.subject}</span>
-                    <span className="text-xs font-medium">
+                    <span className="text-sm font-medium">
                       {TICKET_STATUS_LABEL[ticket.status]}
                     </span>
                   </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
+                  <span className="mt-1 block text-sm text-muted-foreground">
                     {describePriority(ticket)} · raised {formatDateTime(ticket.createdAt)}
                   </span>
                 </button>

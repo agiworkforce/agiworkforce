@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+type UiModule = typeof import('@agiworkforce/ui');
+
+type ConfirmRequest = { title: string; description: string; onConfirm: () => unknown };
+
+const confirmStub = vi.hoisted(() => ({
+  confirm: vi.fn((request: ConfirmRequest) => {
+    void request.onConfirm();
+  }),
+  dialog: null as React.ReactNode,
+}));
+
+vi.mock('@agiworkforce/ui', async (importOriginal) => ({
+  ...(await importOriginal<UiModule>()),
+  useConfirmAction: () => confirmStub,
+}));
+
+const http = vi.hoisted(() => ({ requestJson: vi.fn() }));
+vi.mock('@/shared/utils/request-json', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ...http,
+}));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  addCsrfHeaders: vi.fn(async (h: unknown) => h),
+}));
+
+import KillSwitchesPanel from './KillSwitchesPanel';
+
+const CHANGE = {
+  actorId: 'user_admin',
+  at: '2026-11-30T10:00:00.000Z',
+  status: 'restored',
+  before: ['engaged'],
+  after: ['released'],
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  http.requestJson.mockImplementation(async (_url: string, init?: { method?: string }) => {
+    if (init?.method) return { flag: {} };
+    return {
+      active: [
+        {
+          key: 'model.some-model',
+          scope: 'model',
+          subject: 'some-model',
+          global: true,
+          versionRules: [],
+          lastChange: { ...CHANGE, status: 'killed', before: ['released'], after: ['engaged'] },
+        },
+      ],
+      recent: [
+        {
+          key: 'capability.can_use_voice',
+          scope: 'capability',
+          subject: 'can_use_voice',
+          lastChange: CHANGE,
+        },
+      ],
+      capabilities: ['can_use_voice', 'can_use_browser'],
+    };
+  });
+});
+
+function sent(): unknown[] {
+  return http.requestJson.mock.calls
+    .filter(([, init]) => (init as { method?: string } | undefined)?.method === 'POST')
+    .map(([, init]) => JSON.parse(String((init as { body: string }).body)));
+}
+
+describe('KillSwitchesPanel', () => {
+  it('switches a capability off only after the phrase naming it is typed', async () => {
+    render(<KillSwitchesPanel />);
+    await screen.findByText('Switched off now');
+    fireEvent.change(screen.getByLabelText('Capability'), { target: { value: 'can_use_browser' } });
+    const button = screen.getByRole('button', { name: 'Switch off' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Type turn off can_use_browser to confirm/), {
+      target: { value: 'turn off can_use_browser' },
+    });
+    fireEvent.click(button);
+
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        {
+          scope: 'capability',
+          subject: 'can_use_browser',
+          engaged: true,
+          confirm: 'turn off can_use_browser',
+        },
+      ]),
+    );
+    expect(confirmStub.confirm.mock.calls[0]?.[0].description).toMatch(/loses this capability/);
+  });
+
+  it('shows who switched a subject off and switches it back on', async () => {
+    render(<KillSwitchesPanel />);
+    const row = await screen.findByRole('group', { name: 'model some-model' });
+    expect(within(row).getByText(/Switched off by user_admin/)).toBeTruthy();
+    fireEvent.click(within(row).getByRole('button', { name: 'Switch back on' }));
+    await waitFor(() =>
+      expect(sent()).toEqual([{ scope: 'model', subject: 'some-model', engaged: false }]),
+    );
+  });
+
+  it('rolls a release back by switching off again, behind the phrase', async () => {
+    render(<KillSwitchesPanel />);
+    const row = await screen.findByRole('group', { name: 'Recent capability can_use_voice' });
+    fireEvent.change(within(row).getByLabelText(/Type turn off can_use_voice to roll back/), {
+      target: { value: 'turn off can_use_voice' },
+    });
+    fireEvent.click(within(row).getByRole('button', { name: 'Roll back: switch off again' }));
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        {
+          scope: 'capability',
+          subject: 'can_use_voice',
+          engaged: true,
+          confirm: 'turn off can_use_voice',
+        },
+      ]),
+    );
+  });
+});

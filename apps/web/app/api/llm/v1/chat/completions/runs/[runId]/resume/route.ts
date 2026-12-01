@@ -11,7 +11,6 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { PausedRunResumeRequestSchema } from '@agiworkforce/cloud-contracts';
-import { isFreeBillingPlanTier } from '@agiworkforce/types';
 import { withErrorHandler } from '@/lib/error-handler';
 import {
   handleCorsPreflightRequest,
@@ -19,29 +18,10 @@ import {
   getCorsHeaders,
   withCorsRoute,
 } from '@/lib/cors';
-import {
-  buildManagedComputeGateResponse,
-  buildOrganizationPolicyGateResponse,
-  buildSpendLimitGateResponse,
-  resolveWorkspaceControlsForRequest,
-} from '@/lib/managed-compute-gate';
-import { resolveAuthenticatedSurface } from '../../../lib/request-surface';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { runAuthGate, type AuthGateSuccess } from '../../../lib/auth-gate';
 import { withManagedTurnSlot } from '../../../lib/turn-slot';
-import { processRequest } from '../../../lib/request-processor';
-import { settleRefusedFreeTrial } from '../../../lib/settle-refused-free-trial';
-import { loadMcpToolDefs } from '../../../lib/tool-loop';
-import { loadUserConnectorToolDefs } from '@/lib/user-connector-tools';
-import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability';
-import {
-  ManagedUsageRequestError,
-  finalizeManagedUsageRequest,
-  markManagedUsageProviderStarted,
-  type ManagedUsageRequestReservation,
-} from '@/lib/services/managed-usage-request-service';
-import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import {
   CloudAgentApprovalCheckpointConflictError,
   CloudAgentApprovalCheckpointNotFoundError,
@@ -50,25 +30,17 @@ import {
   withdrawCloudAgentRunPauseRequest,
   type ClaimedCloudAgentPauseCheckpoint,
 } from '@/lib/services/cloud-agent-run-service';
-import { runCloudAgentTurn } from '@/lib/workflows/start-cloud-agent-workflow';
 import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
 import { SSE_RESPONSE_HEADERS, withSseHeartbeat } from '../../../lib/sse-heartbeat';
 import { withStreamEnvelope } from '../../../lib/stream-envelope';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
-import {
-  loadConnectorToolPermissions,
-  scopeConnectorPermissionsToTurn,
-} from '../../../lib/connector-tool-permissions';
-import { managedConversationGrantScope } from '../../../lib/connector-tool-session-grants';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from '../../../lib/tool-approval-policy';
 import {
   checkpointRequestForResume,
   checkpointTurnToolProhibition,
   restoreCheckpointedTurn,
 } from '../../../lib/approval-checkpoint-request';
 import { applySecretHandlingToTexts } from '../../../lib/secret-handling-gate';
-import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
-import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
+import { gateAgentTurn, startAgentTurn } from '../../../lib/agent-turn-start';
 
 // Same tool loop as the completions route, same limit; a literal because Next reads it statically.
 export const maxDuration = 300;
@@ -124,25 +96,12 @@ async function releaseClaim(
   });
 }
 
-async function releaseReservation(
-  managedUsage: ManagedUsageRequestReservation | undefined,
-  reason: string,
-): Promise<void> {
-  if (!managedUsage) return;
-  await finalizeManagedUsageRequest({
-    ...managedUsage,
-    outcome: 'failed',
-    actualCostCents: 0,
-    usage: { reason },
-  }).catch(() => undefined);
-}
-
 async function handlePausedRunResume(
   request: NextRequest,
   authResult: AuthGateSuccess,
   runId: string,
 ) {
-  const { userId, subscription } = authResult;
+  const { userId } = authResult;
   const { db, organizationId } = await getUserScopedDb(request);
 
   let fields;
@@ -162,31 +121,8 @@ async function handlePausedRunResume(
     );
   }
 
-  const isFreeTierRequest =
-    !subscription ||
-    !subscription.plan_tier ||
-    isFreeBillingPlanTier(subscription.plan_tier.toLowerCase());
-  const gateContext = {
-    provider: 'managed',
-    model: 'chat-completions',
-    feature: 'llm_v1_chat_completions',
-    isFreeTrial: isFreeTierRequest,
-  };
-  const managedGateResponse = buildManagedComputeGateResponse(
-    request,
-    gateContext,
-    getSecurityHeaders(),
-  );
-  if (managedGateResponse) return managedGateResponse;
-  const policyGateResponse = await buildOrganizationPolicyGateResponse(
-    userId,
-    request,
-    { ...gateContext, surface: resolveAuthenticatedSurface(request, authResult) },
-    getSecurityHeaders(),
-  );
-  if (policyGateResponse) return policyGateResponse;
-  const spendGateResponse = await buildSpendLimitGateResponse(userId);
-  if (spendGateResponse) return spendGateResponse;
+  const gated = await gateAgentTurn(request, authResult);
+  if (gated) return gated;
 
   const guidanceGate = await applySecretHandlingToTexts(userId, [fields.guidance ?? '']);
   if (guidanceGate.action === 'blocked') return jsonError(SECRET_IN_GUIDANCE_MESSAGE, 400);
@@ -206,142 +142,42 @@ async function handlePausedRunResume(
     throw error;
   }
 
-  // Resumed under the same workspace controls as the turn it continues.
-  const workspaceControls = await resolveWorkspaceControlsForRequest(
-    userId,
+  // The person pressed Resume on their own run, so the turn is attended, and it
+  // resumes under the same workspace controls as the turn it continues.
+  const started = await startAgentTurn({
     request,
-    getSecurityHeaders(),
-  );
-  if (!workspaceControls.ok) {
-    await releaseClaim(db, userId, claim);
-    return workspaceControls.response;
-  }
-  const savedContextPolicy = ContextPolicySnapshotSchema.safeParse(
-    claim.checkpoint.request[CONTEXT_POLICY_SNAPSHOT_KEY],
-  );
-  if (
-    !savedContextPolicy.success ||
-    !(await contextPolicySnapshotIsCurrent(db, userId, organizationId, savedContextPolicy.data))
-  ) {
-    await releaseClaim(db, userId, claim);
-    return jsonError(CONTEXT_POLICY_RESTART_MESSAGE, 409, CONTEXT_POLICY_RESTART_CODE);
-  }
-  const processResult = await processRequest(buildSyntheticRequest(request, claim), authResult, {
-    workspaceControls: workspaceControls.controls,
-    turnToolProhibition: checkpointTurnToolProhibition(claim.checkpoint.request),
-    contextPolicySnapshot: savedContextPolicy.data,
-    resumedCheckpoint: { guidance },
-  });
-  if (!processResult.ok) {
-    await releaseClaim(db, userId, claim);
-    return processResult.response;
-  }
-  const processed = processResult;
-  restoreCheckpointedTurn(processed, claim.checkpoint);
-
-  let discovery;
-  try {
-    const permissions = scopeConnectorPermissionsToTurn(
-      await loadConnectorToolPermissions(
-        db,
-        userId,
-        processed.organizationId ?? null,
-        managedConversationGrantScope(
-          processed.conversationId,
-          processed.conversationIsTemporary === true,
-        ),
-      ),
-      {
-        temporary: processed.conversationIsTemporary === true,
-        disabledConnectorIds: processed.chatRequest.disabled_connector_ids,
-      },
-    );
-    const connectorsAllowed =
-      processed.chatRequest.connector_tools_enabled !== false &&
-      (await connectorsAllowedForTurn(request, userId, {
-        ...processed,
-        allowSelective: !processed.agentTurn,
-      }));
-    const [operatorTools, connectorTools] = await Promise.all([
-      loadMcpToolDefs(),
-      connectorsAllowed
-        ? loadUserConnectorToolDefs(userId, {
-            customConnectorLimit: getCustomRemoteMcpLimit(processed.subscriptionTier) ?? undefined,
-            planTier: processed.subscriptionTier,
-            organizationId: processed.organizationId,
-            allowSelective: !processed.agentTurn,
-            isToolDenied: permissions.isConnectorToolDenied,
-            isConnectorDenied: permissions.isConnectorDenied,
-            googleUserDataRouted: processed.googleUserData === true,
-          })
-        : Promise.resolve([]),
-    ]);
-    discovery = { mcpTools: [...operatorTools, ...connectorTools], permissions };
-  } catch (error) {
-    await releaseReservation(processed.managedUsage, 'tool_discovery_failed');
-    await settleRefusedFreeTrial(processed, 'tool_discovery_failed');
-    await releaseClaim(db, userId, claim);
-    throw error;
-  }
-
-  if (processed.managedUsage) {
-    try {
-      await markManagedUsageProviderStarted(processed.managedUsage);
-    } catch (error) {
-      await releaseReservation(processed.managedUsage, 'provider_start_failed');
-      await releaseClaim(db, userId, claim);
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
-      return NextResponse.json(
-        {
-          error: {
-            message: managedError.message,
-            type: 'invalid_request_error',
-            code: managedError.code,
-            contract_version: managedError.contractVersion,
-          },
-        },
-        { status: managedError.status, headers: getSecurityHeaders() },
+    authResult,
+    db,
+    attendance: 'attended',
+    prepare: async () => {
+      const savedContextPolicy = ContextPolicySnapshotSchema.safeParse(
+        claim.checkpoint.request[CONTEXT_POLICY_SNAPSHOT_KEY],
       );
-    }
-  }
-
-  const toolApprovalPolicy =
-    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId));
-
-  // The checkpoint froze the client's pre-substitution tool list, so a native
-  // search the first leg withdrew returns unless it is withdrawn again here.
-  processed.llmRequest.tools = substituteGatedWebSearchTool(processed.llmRequest.tools, {
-    approvalRequired: !hostedToolRunsUnasked(
-      toolApprovalPolicy,
-      WEB_SEARCH_TOOL,
-      processed.toolLockdown === true,
-    ),
-    genericBackendConfigured: webSearchBackendConfigured(),
-  });
-
-  let turn;
-  try {
-    turn = await runCloudAgentTurn({
-      db,
-      runId,
-      userId,
-      processed,
-      mcpTools: discovery.mcpTools,
-      approvalMode: 'manual',
-      toolApprovalPolicy,
-      connectorPermissions: discovery.permissions,
+      if (
+        !savedContextPolicy.success ||
+        !(await contextPolicySnapshotIsCurrent(db, userId, organizationId, savedContextPolicy.data))
+      ) {
+        return {
+          response: jsonError(CONTEXT_POLICY_RESTART_MESSAGE, 409, CONTEXT_POLICY_RESTART_CODE),
+        };
+      }
+      return {
+        request: buildSyntheticRequest(request, claim),
+        options: {
+          turnToolProhibition: checkpointTurnToolProhibition(claim.checkpoint.request),
+          contextPolicySnapshot: savedContextPolicy.data,
+          resumedCheckpoint: { guidance },
+        },
+      };
+    },
+    afterProcess: (processed) => restoreCheckpointedTurn(processed, claim.checkpoint),
+    run: async () => ({ runId }),
+    closeRunOnStartFailure: false,
+    turn: {
       onDurableUnavailable: 'inline',
       signal: request.signal,
       completionReason: 'tool_loop_pause_resume_completed',
       cancellationReason: 'client_cancelled_tool_loop_pause_resume',
-      hasConnectorTools: discovery.mcpTools.some((tool) => tool.origin === 'connector'),
       continuation: {
         eventSessionId: claim.checkpoint.sessionId,
         eventTurnId: claim.checkpoint.turnId,
@@ -354,26 +190,12 @@ async function handlePausedRunResume(
         checkpointId: claim.checkpoint.id,
         leaseToken: claim.leaseToken,
       },
-    });
-  } catch (error) {
-    await releaseReservation(processed.managedUsage, 'workflow_start_failed');
-    await settleRefusedFreeTrial(processed, 'workflow_start_failed');
-    await releaseClaim(db, userId, claim);
-    logger.error(
-      { error, userId, requestId: processed.requestId, runId },
-      'Paused run continuation could not be started on either transport',
-    );
-    return NextResponse.json(
-      {
-        error: {
-          message: 'Agent continuation is temporarily unavailable.',
-          type: 'server_error',
-          code: 'agent_workflow_unavailable',
-        },
-      },
-      { status: 503, headers: getSecurityHeaders() },
-    );
-  }
+    },
+    onRefused: () => releaseClaim(db, userId, claim),
+    logContext: 'Paused run continuation',
+  });
+  if (!started.ok) return started.response;
+  const { processed, turn } = started;
 
   const streamHeaders: Record<string, string> = {
     ...SSE_RESPONSE_HEADERS,

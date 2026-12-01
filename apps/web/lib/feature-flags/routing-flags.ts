@@ -1,6 +1,7 @@
 import { DECISION_FLAG_PREFIX } from './decision-flags';
 import type { FlagEvaluation } from './evaluate-flags';
 import { PROVIDER_FLAG_PREFIX, TENANT_LOCKDOWN_FLAG_KEY } from './kill-switches';
+import { PLATFORM_LEVER_PREFIX } from './platform-lever-key';
 import { ROLLOUT_FLAG_PREFIX } from './rollout-rings';
 
 export const ROUTING_FLAG_PREFIX = 'routing.';
@@ -77,6 +78,7 @@ const SERVER_ONLY_FLAG_PREFIXES: readonly string[] = [
   TENANT_LOCKDOWN_FLAG_KEY,
   ROLLOUT_FLAG_PREFIX,
   DECISION_FLAG_PREFIX,
+  PLATFORM_LEVER_PREFIX,
 ];
 
 export function clientVisibleFlags(evaluations: Readonly<Record<string, FlagEvaluation>>): {

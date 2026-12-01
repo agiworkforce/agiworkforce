@@ -199,6 +199,31 @@ describe('managed Cloud agent-run client', () => {
     );
   });
 
+  it('lists the runs of one agent', async () => {
+    const agentId = '7d1b5c1e-0b3f-4a43-9a43-6b1d0f2b5f11';
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({ runs: [{ ...run(), agentId }], nextCursor: null }),
+    );
+    const page = await createManagedCloudAgentRunClient({
+      baseUrl: 'https://agi.example',
+      fetchImpl,
+    }).listRuns({ agentId, states: ['running'] });
+
+    expect(page.runs[0]?.agentId).toBe(agentId);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      `https://agi.example/api/llm/v1/chat/completions/runs?state=running&limit=25&agentId=${agentId}`,
+      expect.anything(),
+    );
+  });
+
+  it('rejects an agent id that is not a uuid before making a request', async () => {
+    const fetchImpl = vi.fn();
+    await expect(
+      createManagedCloudAgentRunClient({ fetchImpl }).listRuns({ agentId: 'agent-1' }),
+    ).rejects.toThrow();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('sends the trimmed search text and reports whether the server searched', async () => {
     const searching = vi.fn(async () =>
       jsonResponse(

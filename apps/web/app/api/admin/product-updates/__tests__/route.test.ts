@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   withRateLimit: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
   logSecurityEvent: vi.fn(),
   start: vi.fn(),
+  list: vi.fn(),
 }));
 
 vi.mock('@/lib/auth-guards', () => ({
@@ -32,11 +33,12 @@ vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ name: 'owner-db' })
 vi.mock('@/lib/services/product-update-notification-service', async (importOriginal) => ({
   ...(await importOriginal<ProductUpdateServiceModule>()),
   startProductUpdateAnnouncement: (...args: unknown[]) => mocks.start(...args),
+  listAnnounceableReleases: (...args: unknown[]) => mocks.list(...args),
 }));
 
 import { createError } from '@/lib/errors';
 import { RELEASES, releaseSlug } from '@/lib/changelog-entries';
-import { POST } from '../route';
+import { GET, POST } from '../route';
 
 type SecurityAuditModule = typeof import('@/lib/security-audit');
 type ProductUpdateServiceModule =
@@ -130,5 +132,20 @@ describe('the product update announcement route', () => {
 
     expect(response.status).toBe(400);
     expect(mocks.start).not.toHaveBeenCalled();
+  });
+});
+
+describe('the product update listing', () => {
+  it('lists the newest releases with whether each was announced, for an operator only', async () => {
+    const releases = [{ release: SLUG, date: 'x', headline: 'y', announcedAt: null }];
+    mocks.list.mockResolvedValue(releases);
+    const response = await GET(new NextRequest('http://localhost:3000/api/admin/product-updates'));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ releases });
+    expect(mocks.list).toHaveBeenCalledWith({ name: 'owner-db' }, expect.any(Number));
+
+    mocks.requirePlatformAdmin.mockRejectedValue(createError.notFound('Not found.'));
+    const refused = await GET(new NextRequest('http://localhost:3000/api/admin/product-updates'));
+    expect(refused.status).toBe(404);
   });
 });

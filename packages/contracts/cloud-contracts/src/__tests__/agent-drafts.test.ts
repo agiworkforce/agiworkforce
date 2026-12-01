@@ -39,6 +39,14 @@ describe('agent drafts', () => {
     expect(agentDraftsEqual(draft, { ...draft, conversationStarters: ['Hi'] })).toBe(false);
   });
 
+  it('starts with no agent level of its own and carries the level into a draft', () => {
+    expect(NEW_AGENT_DRAFT.approvalPolicy).toBeNull();
+    const strict: ManagedCloudAgent = { ...AGENT, approvalPolicy: 'ask_every_time' };
+    const draft = agentDraftFromAgent(strict);
+    expect(draft.approvalPolicy).toBe('ask_every_time');
+    expect(agentDraftsEqual(draft, { ...draft, approvalPolicy: null })).toBe(false);
+  });
+
   it('requires a name', () => {
     expect(agentDraftProblem(NEW_AGENT_DRAFT)).toBe('Give the agent a name.');
     expect(agentDraftProblem({ ...NEW_AGENT_DRAFT, name: 'A' })).toBeNull();

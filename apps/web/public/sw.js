@@ -60,21 +60,48 @@ function targetUrl(payload) {
   return `${RUNS_PATH}?${RUN_QUERY_PARAM}=${encodeURIComponent(runId)}`;
 }
 
+/*
+ * A push about an agent carries `agentId` and the thread's `conversationId`.
+ * While a focused, visible window of this app is on that thread, the person is
+ * looking at the news: the feed row and the card are already there, so no
+ * notification is shown. Browsers that require a notification for every push
+ * exempt a push that arrives while a window of the site is focused and visible.
+ */
+function isViewingAgentThread(payload, windows) {
+  const data = (payload && payload.data) || {};
+  const conversationId = data.conversationId;
+  if (typeof data.agentId !== 'string' || data.agentId.length === 0) return false;
+  if (typeof conversationId !== 'string' || conversationId.length === 0) return false;
+  const threadPath = `${CHAT_PATH}/${encodeURIComponent(conversationId)}`;
+  return windows.some((client) => {
+    if (!client.focused || client.visibilityState !== 'visible') return false;
+    try {
+      return new URL(client.url).pathname === threadPath;
+    } catch {
+      return false;
+    }
+  });
+}
+
 self.addEventListener('push', (event) => {
   const payload = readPayload(event) || {};
   const url = targetUrl(payload);
 
   event.waitUntil(
-    self.registration.showNotification(payload.title || FALLBACK_TITLE, {
-      body: payload.body || '',
-      icon: ICON_URL,
-      badge: BADGE_URL,
-      // One notification per run: a run that moves from "needs approval" to
-      // "finished" should replace its earlier card, not stack a second one.
-      tag: url,
-      renotify: true,
-      data: { url },
-    }),
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (isViewingAgentThread(payload, windows)) return;
+      await self.registration.showNotification(payload.title || FALLBACK_TITLE, {
+        body: payload.body || '',
+        icon: ICON_URL,
+        badge: BADGE_URL,
+        // One notification per run: a run that moves from "needs approval" to
+        // "finished" should replace its earlier card, not stack a second one.
+        tag: url,
+        renotify: true,
+        data: { url },
+      });
+    })(),
   );
 });
 

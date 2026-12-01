@@ -37,6 +37,7 @@ async function readMemories(
     `select m.id, m.content, m.updated_at::text as updated_at
        from user_memories m
       where m.user_id = $1 and ${activeMemoryPredicate('m.')}
+        and m.agent_id is null
         and ${workspaceMemoryPredicate(2, 'm.')}
       order by m.pinned desc, m.updated_at desc
       limit $3`,
