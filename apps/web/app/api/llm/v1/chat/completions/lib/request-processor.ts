@@ -150,6 +150,7 @@ import {
   classifyAttachedSearchTool,
   replaceNativeWebSearchTool,
   resolveRequiredSearchEnforcement,
+  detectFreshnessIntent,
   resolveWebSearchRequirement,
   shouldOfferWebSearchForTurn,
   webSearchToolOfferPolicyFor,
@@ -249,6 +250,7 @@ import {
   SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY,
   splitSystemPromptCacheBoundary,
   prependSystemPromptAdditionAfterCacheBoundary,
+  type CanonicalBlockOrderEntry,
 } from '@agiworkforce/provider-protocol';
 import { CreditService, ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
@@ -464,6 +466,7 @@ import {
   estimateMicrousdOf,
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
   resolveManagedQuotaRecovery,
@@ -1138,7 +1141,9 @@ export function applyImplicitManagedToolIntent(
   if (
     request.web_search === undefined &&
     !hasExplicitWebSearchOptOut(context.prompt) &&
-    (context.taskType === 'research' || hasExplicitWebSearchIntent(context.prompt))
+    (context.taskType === 'research' ||
+      hasExplicitWebSearchIntent(context.prompt) ||
+      detectFreshnessIntent(context.prompt))
   ) {
     request.web_search = true;
   }
@@ -2354,6 +2359,8 @@ export type ProcessedRequest = {
         /** The effort an earlier reply ran at, on assistant messages the client replays. */
         effort?: Effort;
         __canonicalThinking?: ReasoningReplayBlock[];
+        /** Where an earlier step's reasoning, text and calls sat; see the provider protocol. */
+        __canonicalBlockOrder?: CanonicalBlockOrderEntry[];
         __retainedToolResultReference?: string;
       }
     >;
@@ -7398,14 +7405,7 @@ async function processAdmittedRequest(
       held.reservation = managedUsage;
       estimatedCostMicrousd = estimateMicrousdOf(managedUsage);
     } catch (error) {
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
       return { ok: false, response: managedUsageErrorResponse(managedError, subscription) };
     }
 

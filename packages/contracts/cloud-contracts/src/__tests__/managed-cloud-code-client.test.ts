@@ -159,3 +159,40 @@ describe('managed Code client environments', () => {
     );
   });
 });
+
+describe('managed Code client undo', () => {
+  it('posts the turn and its files as an undo and reads the files it restored', async () => {
+    let sent: { url: string; body: unknown } | null = null;
+    const client = createManagedCloudCodeApi({
+      fetchImpl: async (input, init) => {
+        sent = { url: String(input), body: JSON.parse(String(init?.body)) };
+        return Response.json({
+          session: {
+            id: '0190a000-0000-7000-8000-000000000001',
+            title: 'Fibonacci',
+            state: 'ready',
+            repositoryUrl: null,
+            networkAccess: 'none',
+            workspacePath: '/home/user',
+            lastError: null,
+            createdAt: '2026-11-30T00:00:00.000Z',
+            updatedAt: '2026-11-30T00:00:00.000Z',
+            closedAt: null,
+          },
+          discarded: ['hello.py'],
+        });
+      },
+    });
+
+    const result = await client.undoTurnChanges('0190a000-0000-7000-8000-000000000001', {
+      turnId: '0190a000-0000-7000-8000-000000000002',
+      files: ['hello.py'],
+    });
+
+    expect(result.discarded).toEqual(['hello.py']);
+    expect(sent).toEqual({
+      url: expect.stringMatching(/\/changes$/),
+      body: { undo: { turnId: '0190a000-0000-7000-8000-000000000002', files: ['hello.py'] } },
+    });
+  });
+});

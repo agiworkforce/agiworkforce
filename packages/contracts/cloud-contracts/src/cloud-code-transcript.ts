@@ -73,7 +73,14 @@ export type CodeTranscriptItem =
       /** The turn this task began, when the session can rewind to before it. */
       rewindTurnId?: string;
     }
-  | { kind: 'steps'; id: string; at: string; steps: CloudCodeAgentStep[] }
+  | {
+      kind: 'steps';
+      id: string;
+      at: string;
+      steps: CloudCodeAgentStep[];
+      /** The server's id of the turn that ran them, which an undo names; absent for a turn still being started. */
+      turnId?: string;
+    }
   | {
       kind: 'reply';
       id: string;
@@ -117,7 +124,13 @@ export function buildCodeTranscript(
       mode: turn.mode,
     });
     if (turn.steps.length > 0) {
-      items.push({ kind: 'steps', id: `${turn.id}-steps`, at: turn.at, steps: turn.steps });
+      items.push({
+        kind: 'steps',
+        id: `${turn.id}-steps`,
+        at: turn.at,
+        steps: turn.steps,
+        ...(turn.turnId ? { turnId: turn.turnId } : {}),
+      });
     }
     if (!turn.stopReason) continue;
     const text = [turn.finalMessage, turn.errorMessage].filter(Boolean).join('\n\n');

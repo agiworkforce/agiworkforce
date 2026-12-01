@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   CLOUD_CODE_AGENT_STOP_REASONS,
+  CLOUD_CODE_CHANGE_KINDS,
   CLOUD_CODE_CHANGE_STATES,
   CLOUD_CODE_NETWORK_ACCESS,
   CLOUD_CODE_SESSION_STATES,
@@ -173,12 +174,22 @@ export const CloudCodeBranchListSchema = z.object({
   truncated: z.boolean().default(false),
 });
 
+export const CloudCodeStepChangeSchema = z.object({
+  path: z.string(),
+  kind: z.enum(CLOUD_CODE_CHANGE_KINDS),
+  added: z.number().int().nonnegative().nullable(),
+  removed: z.number().int().nonnegative().nullable(),
+  diff: z.string(),
+  undoable: z.boolean().optional(),
+});
+
 export const CloudCodeAgentStepSchema = z.object({
   index: z.number().int().nonnegative(),
   toolName: z.string(),
   label: z.string().nullable(),
   output: z.string(),
   isError: z.boolean(),
+  change: CloudCodeStepChangeSchema.nullish(),
 });
 
 export const CloudCodeAgentTurnRecordSchema = z.object({

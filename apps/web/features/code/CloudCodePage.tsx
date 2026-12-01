@@ -165,11 +165,12 @@ import {
   type CodeRepositoryEntry,
 } from './components/CodeComposer';
 import { CodeTranscript } from './components/CodeTranscript';
-import { CodeChangesPanel } from './components/CodeChangesPanel';
+import { CodeSessionAside } from './components/CodeSessionAside';
 import { securityScanPagePath } from '@/features/security-scan/routes';
 import { CodeSessionMenu } from './components/CodeSessionMenu';
 import { CodeShareDialog } from './components/CodeShareDialog';
 import { CodePageFrame, CodePaneTools, type CodePaneControls } from './components/CodePanes';
+import { useCodeFilePane } from './hooks/use-code-file-pane';
 import { useCodePanes } from './hooks/use-code-panes';
 import { useCodeFirstRun } from './hooks/use-code-first-run';
 import { CodeFirstRunWizard } from './components/CodeFirstRunWizard';
@@ -717,6 +718,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     () => sessions.find((session) => session.id === selectedId) ?? null,
     [selectedId, sessions],
   );
+  const filePane = useCodeFilePane(selectedId, selectedSession?.workspacePath);
   const backgroundTurns = useCloudCodeBackgroundTurns();
   const selectedBackgroundTurn = selectedId ? backgroundTurns.get(selectedId) : undefined;
   const activeStoredTurn = observedTurn?.sessionId === selectedId ? observedTurn : null;
@@ -1774,27 +1776,52 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, captureView, committing, loadChanges, replaceSession, selectedSession],
   );
 
+  /** Puts the files back to the last commit; true when it did, which the transcript's Undo reports. */
   const handleDiscard = useCallback(
-    async (files: string[]) => {
-      if (!selectedSession || committing || files.length === 0) return;
+    async (files: string[]): Promise<boolean> => {
+      if (!selectedSession || committing || files.length === 0) return false;
       const owner = captureView();
-      if (!owner.isCurrent()) return;
+      if (!owner.isCurrent()) return false;
       setCommitting(true);
       setError(null);
       setCommitNotice(null);
       try {
         const result = await api.discardChanges(selectedSession.id, files);
         replaceSession(result.session, owner);
-        if (!owner.isCurrent()) return;
+        if (!owner.isCurrent()) return false;
         void loadChanges(selectedSession.id);
+        return true;
       } catch (discardError) {
-        if (!owner.isCurrent()) return;
+        if (!owner.isCurrent()) return false;
         setError(friendlyError(discardError));
+        return false;
       } finally {
         if (owner.isCurrent()) setCommitting(false);
       }
     },
     [api, captureView, committing, loadChanges, replaceSession, selectedSession],
+  );
+
+  /** Puts one turn's files back to how they stood before it; true when it did. */
+  const handleUndoTurn = useCallback(
+    async (files: string[], turnId: string | null): Promise<boolean> => {
+      if (!selectedSession || committing || files.length === 0 || turnId === null) return false;
+      const owner = captureView();
+      if (!owner.isCurrent()) return false;
+      setCommitting(true);
+      setError(null);
+      try {
+        const result = await api.undoTurnChanges(selectedSession.id, { turnId, files });
+        replaceSession(result.session, owner);
+        return owner.isCurrent();
+      } catch (undoError) {
+        if (owner.isCurrent()) setError(friendlyError(undoError));
+        return false;
+      } finally {
+        if (owner.isCurrent()) setCommitting(false);
+      }
+    },
+    [api, captureView, committing, replaceSession, selectedSession],
   );
 
   const showHome = useCallback(() => {
@@ -2791,7 +2818,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
               >
                 <div
                   className={
-                    styles[showDraftTools && draftSideExpanded ? 'columnHidden' : 'column']
+                    styles[
+                      (showDraftTools && draftSideExpanded) ||
+                      (selectedSession && filePane.expanded)
+                        ? 'columnHidden'
+                        : 'column'
+                    ]
                   }
                 >
                   {selectedSession ? (
@@ -2831,6 +2863,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                               null
                             }
                             verbose={verbose}
+                            onUndoChanges={
+                              selectedSession.repositoryUrl ? handleDiscard : handleUndoTurn
+                            }
+                            undoBasis={selectedSession.repositoryUrl ? 'commit' : 'checkpoint'}
                             onDecideApproval={(approval, decision) =>
                               void handleApproval(approval, decision)
                             }
@@ -3078,11 +3114,17 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     onToolChange={changeDraftSideTool}
                   />
                 )}
-                {selectedSession && changesOpen && !localSession && (
-                  <CodeChangesPanel
+                {selectedSession && !localSession && (
+                  <CodeSessionAside
                     key={renderedSelectionRevision}
                     session={selectedSession}
                     entries={entries}
+                    turns={turns}
+                    runtimes={runtimes}
+                    contextWindow={agentContextWindow}
+                    changesOpen={changesOpen}
+                    filePane={filePane}
+                    turnRunning={selectedTurnRunning}
                     canRun={canRun}
                     committing={committing}
                     commitNotice={commitNotice}
@@ -3098,6 +3140,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     onRefreshChanges={() => void loadChanges(selectedSession.id)}
                     onCreatePullRequest={() => void handleCreatePullRequest()}
                     onLoadPullRequestStatus={api.pullRequestStatus}
+                    onAddRepository={planUpgradeRequired ? undefined : openHome}
                     onClose={() => setChangesOpen(false)}
                   />
                 )}

@@ -2,7 +2,8 @@
 
 import { useId, useState } from 'react';
 import { ChevronDown, ChevronRight } from '@agiworkforce/icons';
-import { diffLineKind } from '../code-diff';
+import { diffLineCounts, diffLineKind } from '../code-diff';
+import { CODE_COPY } from '../code-surface';
 import styles from '../CloudCodePage.module.css';
 
 const GLYPH_SIZE = 15;
@@ -35,6 +36,8 @@ export function ChangedFile({
 }) {
   const [expanded, setExpanded] = useState(initiallyExpanded);
   const regionId = useId();
+  const countsId = useId();
+  const counts = body ? diffLineCounts(body) : null;
 
   if (!body) {
     return (
@@ -51,7 +54,7 @@ export function ChangedFile({
         type="button"
         className={styles['fileRow']}
         aria-label={`${state} ${path}`}
-        aria-expanded={expanded}
+        aria-describedby={counts ? countsId : undefined}
         aria-controls={regionId}
         onClick={() => setExpanded((open) => !open)}
       >
@@ -64,6 +67,17 @@ export function ChangedFile({
         </span>
         <span className={styles['fileStatus']}>{state}</span>
         <span className={styles['fileName']}>{path}</span>
+        {counts && (
+          <>
+            <span className={styles['fileLineCounts']} aria-hidden="true">
+              <span>{`+${counts.added}`}</span>
+              <span>{`-${counts.removed}`}</span>
+            </span>
+            <span id={countsId} className="sr-only">
+              {CODE_COPY.changesLineCount(counts.added, counts.removed)}
+            </span>
+          </>
+        )}
       </button>
       {expanded && (
         <div id={regionId}>

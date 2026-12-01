@@ -36,6 +36,8 @@ export function centsMirrorOfMicrousd(microusd: number): number {
  * revoke granted credit after a payment refund and raise `credits_used`, so
  * they are deliberately not part of consumption in a window. Rows tagged
  * `is_overage` were paid from usage credits and never enter a plan window.
+ * Deductions at or before the account's latest `reset` row (an operator's
+ * "Reset usage") are cleared from every window, as admission clears them (0396).
  */
 export async function getRollingUsage(
   db: DatabaseAdapter,
@@ -54,7 +56,12 @@ export async function getRollingUsage(
               min(created_at)::text as oldest_at
        from credit_transactions
        where user_id = $1 and transaction_type = 'deduction' and created_at >= $2
-         and metadata->>'is_overage' is distinct from 'true' ${flagshipFilter}`,
+         and metadata->>'is_overage' is distinct from 'true' ${flagshipFilter}
+         and created_at > coalesce(
+           (select max(reset_row.created_at) from credit_transactions reset_row
+             where reset_row.user_id = $1 and reset_row.transaction_type = 'reset'),
+           '-infinity'::timestamptz
+         )`,
       [userId, windowStart],
     );
     // bigint arrives as a string on the wire; Number is exact well past any

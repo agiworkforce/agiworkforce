@@ -82,6 +82,10 @@ export const WIPE_TABLES = Object.freeze([
     table: 'managed_usage_plan_daily_spend',
     why: 'plan breaker: committed spend per plan and day',
   },
+  {
+    table: 'managed_usage_plan_daily_spend_changes',
+    why: 'plan breaker: settlement changes not yet folded into the plan-day spend',
+  },
   { table: 'managed_usage_plan_breaker_alerts', why: 'plan breaker: alerts and trips per day' },
   { table: 'organization_spend_alerts', why: 'spend alert state per period' },
   {
