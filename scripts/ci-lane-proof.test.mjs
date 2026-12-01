@@ -8,7 +8,12 @@ import test from 'node:test';
 import { parse as parseYaml } from 'yaml';
 
 import {
+  ALLOWED_SIGNERS_FILE,
+  PROOF_NAMESPACE,
   PROOF_NOTES_REF,
+  PROOF_PRINCIPAL,
+  proofPayload,
+  verifyProofSignature,
   computeLaneKey,
   jobDefinitionText,
   laneSteps,
@@ -19,9 +24,18 @@ import {
   readProofNote,
 } from './ci-lane-proof.mjs';
 import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
-import { CI_LANES, decideCiLane, selectCiLanes } from './production-deploy-scope.mjs';
+import {
+  CI_LANES,
+  decideCiLane,
+  lanesFailedInEarlierAttempts,
+  selectCiLanes,
+} from './production-deploy-scope.mjs';
 
 const WORKFLOW_TEXT = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
+// These tests never create key material. A fake signer stands in for
+// ssh-keygen -Y sign; the real verifier is exercised on what it must refuse.
+const fakeSign = ({ payload }) => `FAKE SIGNATURE ${payload}`;
+const fakeVerify = (payload, signature) => signature === `FAKE SIGNATURE ${payload}`;
 const sha = (character) => character.repeat(40);
 const lane = (id) => CI_LANES['ci.yml'].find((entry) => entry.id === id);
 const TOOLS = { node: 'v24.0.0', pnpm: '10.34.7' };
@@ -147,19 +161,34 @@ test('the proof runner reproduces each lane job and refuses what it cannot', () 
 test('a proof counts only for the exact commit, a pass, and the recomputed key', () => {
   const keys = new Map([['js_lint', 'k1']]);
   const note = (proof) => ({ version: 1, proofs: { js_lint: proof } });
-  const good = { key: 'k1', commit: sha('c'), result: 'pass', at: '2026-12-01T10:00:00.000Z' };
-  assert.deepEqual(provenLanes({ note: note(good), commit: sha('c'), keys }).get('js_lint'), {
-    at: good.at,
-  });
+  const unsigned = { key: 'k1', commit: sha('c'), result: 'pass', at: '2026-12-01T10:00:00.000Z' };
+  const good = { ...unsigned, signature: fakeSign({ payload: proofPayload('js_lint', unsigned) }) };
+  const verify = fakeVerify;
+  assert.deepEqual(
+    provenLanes({ note: note(good), commit: sha('c'), keys, verify }).get('js_lint'),
+    {
+      at: good.at,
+    },
+  );
   for (const bad of [
     { ...good, key: 'k2' },
     { ...good, commit: sha('d') },
     { ...good, result: 'fail' },
     { ...good, at: undefined },
+    // The signature covers the key, commit, result and time: editing any of
+    // them after signing breaks it, and so does dropping it.
+    { ...good, at: '2026-12-02T10:00:00.000Z' },
+    { ...unsigned },
+    { ...good, signature: 'not a signature' },
   ]) {
-    assert.equal(provenLanes({ note: note(bad), commit: sha('c'), keys }).size, 0);
+    assert.equal(provenLanes({ note: note(bad), commit: sha('c'), keys, verify }).size, 0);
   }
-  assert.equal(provenLanes({ note: null, commit: sha('c'), keys }).size, 0);
+  assert.equal(provenLanes({ note: null, commit: sha('c'), keys, verify }).size, 0);
+  assert.equal(
+    provenLanes({ note: note(good), commit: sha('c'), keys }).size,
+    0,
+    'without a verifier nothing is proven',
+  );
 });
 
 const mainEnvironment = {
@@ -309,7 +338,7 @@ function fixtureRepository(t) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   git(['init', '--quiet']);
-  for (const file of ['.github/workflows/ci.yml', 'package.json']) {
+  for (const file of ['.github/workflows/ci.yml', 'package.json', ALLOWED_SIGNERS_FILE]) {
     fs.mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
     fs.copyFileSync(file, path.join(directory, file));
   }
@@ -324,6 +353,9 @@ function fixtureRepository(t) {
 
 const proveOptions = (git, passes) => ({
   git,
+  sign: fakeSign,
+  verify: fakeVerify,
+  signingKey: '/nonexistent/owner-key',
   runSteps: () => passes,
   pnpmVersion: () => '10.34.7',
   nodeVersion: 'v24.0.0',
@@ -342,20 +374,27 @@ test('prove writes a proof only when every step passed, and CI reads the same ke
   const result = await prove('js_lint', proveOptions(git, true));
   assert.equal(result.proven, true);
   const note = readProofNote(commit, { run: git });
+  const recorded = { key: result.key, commit, result: 'pass', at: '2026-12-01T10:00:00.000Z' };
   assert.deepEqual(note.proofs.js_lint, {
-    key: result.key,
-    commit,
-    result: 'pass',
-    at: '2026-12-01T10:00:00.000Z',
+    ...recorded,
+    signature: fakeSign({ payload: proofPayload('js_lint', recorded) }),
   });
 
-  const read = (nodeVersion) =>
+  const read = (nodeVersion, verify = fakeVerify) =>
     readLaneProofs(
       { workflow: 'ci.yml', lanes: proofLanes(), commit },
-      { git, fetch: false, nodeVersion },
+      { git, fetch: false, nodeVersion, verify },
     );
   assert.deepEqual([...(await read('v24.0.0'))], [['js_lint', { at: '2026-12-01T10:00:00.000Z' }]]);
   assert.equal((await read('v24.0.1')).size, 0, 'another node version does not match');
+  assert.equal((await read('v24.0.0', () => false)).size, 0, 'a rejected signature');
+  // With the real verifier and the committed allowed signers, the fake
+  // signature is refused.
+  const real = await readLaneProofs(
+    { workflow: 'ci.yml', lanes: proofLanes(), commit },
+    { git, fetch: false, nodeVersion: 'v24.0.0' },
+  );
+  assert.equal(real.size, 0);
 
   await prove('js_test_mobile', proveOptions(git, true));
   assert.deepEqual(Object.keys(readProofNote(commit, { run: git }).proofs).sort(), [
@@ -405,4 +444,147 @@ test('only the proof script writes the notes ref, and CI only reads it', () => {
   const scope = parseYaml(WORKFLOW_TEXT).jobs.scope;
   const step = scope.steps.find((entry) => entry.id === 'scope');
   assert.equal(step.env.PR_HEAD_SHA, '${{ github.event.pull_request.head.sha }}');
+});
+
+test('prove refuses to record a proof the listed signer did not sign', async (t) => {
+  const { git } = fixtureRepository(t);
+  const commit = git(['rev-parse', 'HEAD']).trim();
+  await assert.rejects(
+    prove('js_lint', { ...proveOptions(git, true), verify: () => false }),
+    /is not the signer/,
+  );
+  assert.equal(readProofNote(commit, { run: git }), null);
+});
+
+test('the real verifier refuses unsigned, malformed and unlisted proofs', () => {
+  const allowedSigners = fs.readFileSync(ALLOWED_SIGNERS_FILE, 'utf8');
+  const payload = proofPayload('js_lint', { key: 'k', commit: sha('c'), result: 'pass', at: 'x' });
+  const armored = [
+    '-----BEGIN SSH SIGNATURE-----',
+    Buffer.from('SSHSIG not a real signature').toString('base64'),
+    '-----END SSH SIGNATURE-----',
+  ].join('\n');
+  for (const [signature, signers] of [
+    [undefined, allowedSigners],
+    ['', allowedSigners],
+    ['FAKE SIGNATURE', allowedSigners],
+    [armored, allowedSigners],
+    [armored, ''],
+  ]) {
+    assert.equal(verifyProofSignature({ payload, signature, allowedSigners: signers }), false);
+  }
+  assert.equal(
+    verifyProofSignature({ payload, signature: armored, allowedSigners, keygen: '/nonexistent' }),
+    false,
+  );
+});
+
+test('the allowed signers file lists only the owner principal for the proof namespace', () => {
+  const lines = fs
+    .readFileSync(ALLOWED_SIGNERS_FILE, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() && !line.startsWith('#'));
+  assert.equal(lines.length, 1);
+  assert.match(
+    lines[0],
+    new RegExp(`^${PROOF_PRINCIPAL} namespaces="${PROOF_NAMESPACE}" ssh-ed25519 [A-Za-z0-9+/=]+$`),
+  );
+});
+
+test('a pull request reads the allowed signers from its target branch', async () => {
+  let asked;
+  await selectCiLanes(
+    'ci.yml',
+    {
+      GITHUB_EVENT_NAME: 'pull_request',
+      BASE_REF: 'main',
+      PR_HEAD_SHA: sha('c'),
+    },
+    {
+      mergeBase: () => sha('b'),
+      changedFiles: () => ['apps/web/a.ts'],
+      readLaneProofs: async (request) => {
+        asked = request;
+        return new Map();
+      },
+    },
+  );
+  assert.equal(asked.trustedRef, 'origin/main');
+});
+
+function attemptsApi(attempts, { fail = false } = {}) {
+  return async (url) => {
+    if (fail) return new globalThis.Response('{}', { status: 502 });
+    const match = /\/attempts\/(\d+)\/jobs$/.exec(url.pathname);
+    if (match) {
+      return new globalThis.Response(JSON.stringify({ jobs: attempts[Number(match[1]) - 1] }));
+    }
+    const jobs = CI_LANES['ci.yml'].flatMap((entry) =>
+      entry.jobs.map((name) => ({ name, status: 'completed', conclusion: 'success' })),
+    );
+    return new globalThis.Response(
+      JSON.stringify(
+        url.pathname.endsWith('/runs')
+          ? {
+              workflow_runs: [
+                {
+                  id: 10,
+                  head_sha: sha('a'),
+                  head_branch: 'main',
+                  event: 'push',
+                  head_repository: { full_name: 'owner/repo' },
+                  path: '.github/workflows/ci.yml',
+                },
+              ],
+            }
+          : { jobs },
+      ),
+    );
+  };
+}
+
+test('a proof cannot turn a lane that failed in an earlier attempt of the run green', async () => {
+  const at = '2026-12-01T10:00:00.000Z';
+  const failedWeb = [
+    { name: 'JS tests (web 2 of 3)', status: 'completed', conclusion: 'failure' },
+    { name: 'JS lint', status: 'completed', conclusion: 'success' },
+  ];
+  const select = (attempt, fetchImpl) =>
+    selectCiLanes(
+      'ci.yml',
+      { ...mainEnvironment, GITHUB_RUN_ATTEMPT: String(attempt) },
+      {
+        fetchImpl,
+        apiUrl: 'https://api.github.test',
+        isUsableBaseline: () => true,
+        changedFiles: () => ['apps/web/a.ts', 'packages/ui/core/a.ts'],
+        readLaneProofs: async () =>
+          new Map([
+            ['js_test_web', { at }],
+            ['js_lint', { at }],
+          ]),
+      },
+    );
+  const rerun = await select(2, attemptsApi([failedWeb]));
+  assert.equal(rerun.get('js_test_web').run, true, 'failed in attempt 1');
+  assert.equal(rerun.get('js_lint').run, false, 'passed in attempt 1');
+  const first = await select(1, attemptsApi([]));
+  assert.equal(first.get('js_test_web').run, false);
+  // When the earlier attempts cannot be read, no proof is accepted.
+  let calls = 0;
+  const flaky = async (url) => {
+    if (url.pathname.includes('/attempts/')) {
+      calls += 1;
+      return new globalThis.Response('{}', { status: 502 });
+    }
+    return attemptsApi([])(url);
+  };
+  const unknown = await select(3, flaky);
+  assert.ok(calls > 0);
+  assert.equal(unknown.get('js_test_web').run, true);
+  assert.equal(unknown.get('js_lint').run, true);
+  await assert.rejects(
+    lanesFailedInEarlierAttempts('ci.yml', CI_LANES['ci.yml'], { GITHUB_RUN_ATTEMPT: '2' }),
+    /run is unknown/,
+  );
 });

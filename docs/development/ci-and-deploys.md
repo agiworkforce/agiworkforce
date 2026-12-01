@@ -290,6 +290,21 @@ locally: `postgres://postgres:postgres@localhost:5432/agiworkforce_test` with pg
 steps fail and nothing is written. It writes a note on `HEAD` only when every step exited 0 and the
 worktree was clean and unchanged before and after the run.
 
+A note alone proves nothing, because anyone who can push `refs/notes/ci-proofs` could write one,
+including any workflow with `contents: write`. So each proof is signed with `ssh-keygen -Y sign` in
+the `agi-ci-proof` namespace, over its lane, key, commit, result and time.
+`.github/ci-proof-allowed-signers` holds the one accepted public key: the ed25519 key the owner
+pushes to GitHub with (fingerprint `SHA256:cGG+qbwLuy4p3iLwmdqptrdLZu+JRlkjlPLjg2mBzHA`).
+`pnpm ci:prove` signs with `AGI_CI_PROOF_SIGNING_KEY`, else Git's `user.signingkey`, else
+`~/.ssh/id_ed25519`. It refuses to write a proof that the allowed signers file would not verify.
+The scope job verifies with `ssh-keygen -Y verify`. On a pull request it reads the allowed signers
+from the target branch, so a pull request cannot add its own signer. An unsigned proof, a bad
+signature or an unknown signer means the lane runs.
+
+"Re-run all jobs" runs the scope job again. A proof is refused for any lane whose jobs failed or
+were cancelled in an earlier attempt of the same run, so a proof pushed after a CI failure cannot
+turn that run green. If the earlier attempts cannot be read, no proof is accepted.
+
 The proof's key is a SHA-256 of:
 
 - the lane id
@@ -302,8 +317,8 @@ The proof's key is a SHA-256 of:
 The scope job computes the same key from the checked-out tree and its own Node, then fetches the
 notes ref. A lane is skipped only on a main push or a pull request, only when the note is on the
 pushed commit (the pull request head on a pull request), names that commit, records a pass, and its
-key matches. The scope job's summary then shows "verified on the laptop at <time>". A missing ref,
-missing note, malformed note, key mismatch or read error means the lane runs. A Node patch release
+key matches and its signature verifies. The scope job's summary then shows "verified on the laptop at <time>". A missing ref,
+missing note, malformed note, key mismatch, bad signature or read error means the lane runs. A Node patch release
 on the runner that the laptop does not have yet also means the lane runs. A proof always names the
 exact commit being tested, so it cannot turn a lane that failed on `main` into a skip for any other
 commit. A lane skipped this way is not a green CI run, so the next push still measures that lane
