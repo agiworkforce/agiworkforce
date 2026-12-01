@@ -692,6 +692,11 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
         { type: 'thinking-delta', delta: '', signature: `sig-${callId}-reasoning` },
         { type: 'text-delta', delta: "The listing has no diff, so I'll " },
         { type: 'text-delta', delta: 'open the pull request.' },
+        {
+          type: 'vendor-raw',
+          payload: { type: 'content_block_start', index: 2 },
+          replay: { type: 'redacted_thinking', data: `enc-${callId}-redacted` },
+        },
         { type: 'thinking-delta', delta: 'Reading the diff next.' },
         { type: 'thinking-delta', delta: '', signature: `sig-${callId}-progress` },
         { type: 'tool-use-start', toolUseId: callId, name: DIFF_TOOL, vendorIndex: 3 },
@@ -702,6 +707,7 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
     const asProduced = (callId: string) => [
       { type: 'thinking', thinking: '', signature: `sig-${callId}-reasoning` },
       { type: 'text', text: "The listing has no diff, so I'll open the pull request." },
+      { type: 'redacted_thinking', data: `enc-${callId}-redacted` },
       { type: 'thinking', thinking: 'Reading the diff next.', signature: `sig-${callId}-progress` },
       { type: 'tool_use', id: callId, name: DIFF_TOOL, input: { pull_number: 1 } },
     ];
@@ -717,7 +723,9 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
           (message) =>
             message.role === 'assistant' &&
             Array.isArray(message.content) &&
-            message.content.some((block) => block.type === 'thinking'),
+            message.content.some(
+              (block) => block.type === 'thinking' || block.type === 'redacted_thinking',
+            ),
         )
         .map((message) => message.content);
     }
@@ -773,7 +781,10 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
         ],
         asProduced('call_2'),
       ]);
-      expect(await latestOnTheWire(step3)).toEqual(asProduced('call_2'));
+      // Byte for byte: the same blocks, in the same order, with the same keys.
+      expect(JSON.stringify(await latestOnTheWire(step3))).toBe(
+        JSON.stringify(asProduced('call_2')),
+      );
     });
 
     it('keeps it so after an earlier turn whose tool calls are replayed', async () => {
@@ -824,7 +835,9 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
         [{ type: 'tool_result', toolUseId: 'call_earlier', content: '{"created":true}' }],
         [{ type: 'text', text: 'Scheduled.' }],
       ]);
-      expect(await latestOnTheWire(step2)).toEqual(asProduced('call_1'));
+      expect(JSON.stringify(await latestOnTheWire(step2))).toBe(
+        JSON.stringify(asProduced('call_1')),
+      );
     });
   });
 
