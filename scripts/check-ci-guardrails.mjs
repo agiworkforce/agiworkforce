@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
+import { parse as parseYaml } from 'yaml';
 import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
 import { tauriCargoFeatureMismatches } from './lib/tauri-cargo-features.mjs';
 
@@ -96,6 +97,67 @@ requireIncludes('.github/workflows/repo-operability.yml', 'openssl dgst -sha256 
 requireIncludes('.github/workflows/repo-operability.yml', 'openssl dgst -sha256 -verify');
 requireIncludes('.github/workflows/repo-operability.yml', 'pnpm check:llm-operability');
 
+/**
+ * repo-operability.yml skips its copy of check:llm-operability whenever ci.yml
+ * runs the same chain on the same tree: always on a push to main, and on a pull
+ * request unless every changed file matches ci.yml's paths-ignore. That is only
+ * sound while ci.yml's triggers are exactly what the skip assumes and its
+ * Repository guards job runs the chain unconditionally. A new paths-ignore
+ * entry, a push filter or a condition on the chain would leave commits that no
+ * workflow holds to the chain, so each of those fails here instead.
+ */
+function requireOperabilityChainCoveredByCi() {
+  const ciPath = '.github/workflows/ci.yml';
+  const operabilityPath = '.github/workflows/repo-operability.yml';
+  if (!exists(ciPath) || !exists(operabilityPath)) {
+    errors.push(`${ciPath} and ${operabilityPath} must both exist`);
+    return;
+  }
+  const ci = parseYaml(readText(ciPath));
+  const triggers = ci?.on ?? {};
+  const push = triggers.push ?? {};
+  const pullRequest = triggers.pull_request ?? {};
+  if (JSON.stringify(push.branches) !== JSON.stringify(['main'])) {
+    errors.push(`${ciPath} must run on every push to main`);
+  }
+  for (const filter of ['paths', 'paths-ignore', 'tags', 'tags-ignore', 'branches-ignore']) {
+    if (push[filter] !== undefined) {
+      errors.push(
+        `${ciPath} push must not declare ${filter}: ${operabilityPath} skips the chain on every push`,
+      );
+    }
+  }
+  if (pullRequest.paths !== undefined) {
+    errors.push(`${ciPath} pull_request must not declare paths`);
+  }
+  const ignored = JSON.stringify(pullRequest['paths-ignore'] ?? []);
+  const assumed = JSON.stringify(['docs/**', '*.md', '.github/ISSUE_TEMPLATE/**']);
+  if (ignored !== assumed) {
+    errors.push(
+      `${ciPath} pull_request paths-ignore is ${ignored}; ${operabilityPath} assumes ${assumed}. ` +
+        'Change both in the same commit.',
+    );
+  }
+  const chainSteps = (ci?.jobs?.['repo-guards']?.steps ?? []).filter(
+    (step) => step.run === 'pnpm check:llm-operability',
+  );
+  if (chainSteps.length !== 1 || chainSteps[0].if !== undefined || ci.jobs['repo-guards'].if) {
+    errors.push(`${ciPath} repo-guards must run pnpm check:llm-operability unconditionally`);
+  }
+  const operability = readText(operabilityPath);
+  for (const expected of [
+    "grep -Eqv '^docs/|\\.md$|^\\.github/ISSUE_TEMPLATE/'",
+    'if [ "$GITHUB_EVENT_NAME" = "push" ]; then',
+    "if: steps.chain-scope.outputs.run == 'true'",
+  ]) {
+    if (!operability.includes(expected)) {
+      errors.push(`${operabilityPath} must include ${JSON.stringify(expected)}`);
+    }
+  }
+}
+
+requireOperabilityChainCoveredByCi();
+
 requireIncludes('.github/workflows/ci.yml', 'python3 scripts/check-no-conflict-markers.py');
 requireIncludes('.github/workflows/ci.yml', 'fetch-depth: 0');
 requireIncludes('.github/workflows/ci.yml', 'pnpm audit --audit-level=critical');
@@ -163,7 +225,9 @@ for (const gate of [
 ]) {
   requireIncludes('package.json', gate);
 }
-requireIncludes('.github/workflows/ci.yml', 'pnpm check:protocol-types');
+// Reached through the chain in Repository guards, which runs on every CI run;
+// the native lane used to run a second copy of the same cargo export test.
+requireGatedByCi('pnpm check:protocol-types');
 requireIncludes('.github/workflows/ci.yml', 'image: pgvector/pgvector:pg16');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- apply --target ci');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- verify');

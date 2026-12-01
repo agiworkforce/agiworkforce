@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -37,9 +37,64 @@ test('repository guard jobs retain the complete blocking chain within a finite r
     assert.equal(job['continue-on-error'], undefined);
     const steps = job.steps.filter((step) => step.run === 'pnpm check:llm-operability');
     assert.equal(steps.length, 1);
-    assert.equal(steps[0].if, undefined);
     assert.equal(steps[0]['continue-on-error'], undefined);
   }
+  const ciChain = workflow('ci.yml').jobs['repo-guards'].steps.find(
+    (step) => step.run === 'pnpm check:llm-operability',
+  );
+  assert.equal(ciChain.if, undefined);
+});
+
+test('repo-operability runs the chain exactly when ci.yml does not', () => {
+  const job = workflow('repo-operability.yml').jobs['llm-operability'];
+  const scopeIndex = job.steps.findIndex((step) => step.id === 'chain-scope');
+  const chainIndex = job.steps.findIndex((step) => step.run === 'pnpm check:llm-operability');
+  assert.ok(scopeIndex !== -1 && scopeIndex < chainIndex);
+  assert.equal(job.steps[chainIndex].if, "steps.chain-scope.outputs.run == 'true'");
+
+  const scope = job.steps[scopeIndex];
+  const decide = (event, changed) => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'chain-scope-'));
+    try {
+      const bin = path.join(directory, 'bin');
+      mkdirSync(bin);
+      const git = path.join(bin, 'git');
+      writeFileSync(
+        git,
+        changed === null ? '#!/bin/sh\nexit 128\n' : `#!/bin/sh\nprintf '%s' "$CHANGED"\n`,
+      );
+      chmodSync(git, 0o755);
+      const output = path.join(directory, 'output');
+      writeFileSync(output, '');
+      const result = spawnSync('bash', ['-c', scope.run], {
+        env: {
+          PATH: `${bin}:${process.env.PATH}`,
+          GITHUB_EVENT_NAME: event,
+          GITHUB_OUTPUT: output,
+          BASE_REF: 'main',
+          CHANGED: changed ?? '',
+        },
+        encoding: 'utf8',
+      });
+      assert.equal(result.status, 0, result.stderr);
+      return readFileSync(output, 'utf8').trim();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  };
+
+  assert.equal(decide('push', 'apps/web/page.tsx\n'), 'run=false');
+  assert.equal(decide('pull_request', 'apps/web/page.tsx\ndocs/guide.md\n'), 'run=false');
+  assert.equal(decide('pull_request', '.github/workflows/ci.yml\n'), 'run=false');
+  // Every file is one ci.yml path-ignores, so ci.yml never starts.
+  assert.equal(decide('pull_request', 'docs/guide.md\nREADME.md\n'), 'run=true');
+  assert.equal(decide('pull_request', 'docs/data.json\n'), 'run=true');
+  assert.equal(decide('pull_request', '.github/ISSUE_TEMPLATE/bug.yml\n'), 'run=true');
+  // Broader than ci.yml's root-only *.md, so a doubt runs the chain.
+  assert.equal(decide('pull_request', 'apps/web/README.md\n'), 'run=true');
+  assert.equal(decide('pull_request', ''), 'run=true');
+  assert.equal(decide('pull_request', null), 'run=true');
+  assert.equal(decide('workflow_dispatch', 'apps/web/page.tsx\n'), 'run=true');
 });
 
 function memoryPreparation(t, overrides = {}) {
