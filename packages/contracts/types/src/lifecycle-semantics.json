@@ -706,13 +706,6 @@
       "table": "web_artifacts",
       "class": "data-export",
       "why": "An eDiscovery export under a legal hold includes what custodians withdrew, with deleted_at, so the reviewer sees the withdrawal rather than a silent gap."
-    },
-    {
-      "file": "apps/web/lib/services/agent-outputs-service.ts",
-      "table": "web_conversations",
-      "class": "defect",
-      "why": "The agent's Files list joins the thread conversation without its withdrawal marker, and deleting a chat does not withdraw its media, so files from a deleted or archived thread still list.",
-      "fix": "Add c.deleted_at is null and not c.archived to listAgentOutputs once the owner confirms a withdrawn thread's files leave the agent's Files list."
     }
   ],
   "hardDeleteStores": {

@@ -48,6 +48,16 @@ interface KillSwitchList {
   capabilities: string[];
 }
 
+/** The list as the route answers it, or null when the answer is not that shape. */
+function readKillSwitchList(body: unknown): KillSwitchList | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { active, recent, capabilities } = body as Partial<KillSwitchList>;
+  if (!Array.isArray(active) || !Array.isArray(recent) || !Array.isArray(capabilities)) {
+    return null;
+  }
+  return { active, recent, capabilities };
+}
+
 function isScope(value: string): value is Scope {
   return (SCOPES as readonly string[]).includes(value);
 }
@@ -74,7 +84,12 @@ export default function KillSwitchesPanel() {
 
   const load = useCallback(async () => {
     try {
-      setList(await requestJson<KillSwitchList>(ENDPOINT));
+      const read = readKillSwitchList(await requestJson<unknown>(ENDPOINT));
+      if (!read) {
+        setError('Could not load the kill switches.');
+        return;
+      }
+      setList(read);
       setError(null);
     } catch (e) {
       setError(toUserMessage(e, 'Could not load the kill switches.'));
