@@ -133,14 +133,14 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Cheaper Inference (operated by Keak)',
     purpose:
-      'An inference gateway AGI has configured for Cloud chat. Its routes are marked experimental, and Cloud refuses experimental routes, so it receives nothing from Cloud today. Keak’s current terms say Cheaper Inference retains request content by default (read 29 November 2026).',
+      'An inference gateway AGI has configured for Cloud chat. Its routes are not qualified for Cloud: AGI has no funded account with it, and Keak’s terms, locations and data retention do not yet meet AGI’s requirements. Cloud refuses routes that are not qualified, so it receives nothing from Cloud today. Keak’s current terms say Cheaper Inference retains request content by default (read 29 November 2026).',
     region: 'United States, Canada, Europe and other countries where Keak operates',
     registryProviderIds: ['cheaperinference', 'cheaperinference_anthropic'],
   },
   {
     name: 'Experiential Labs (operated by Resolute Labs AI, Inc.)',
     purpose:
-      'An inference gateway AGI has configured for Cloud chat. Its routes are marked experimental, and Cloud refuses experimental routes, so it receives nothing from Cloud today. The free Experiential Labs models AGI offered were removed on 27 November 2026.',
+      'An inference gateway AGI has configured for Cloud chat. Its routes are not qualified for Cloud: the operator does not publish where it processes and stores requests, how long it keeps them, or that it does not train on them. Cloud refuses routes that are not qualified, so it receives nothing from Cloud today. The free Experiential Labs models AGI offered were removed on 27 November 2026.',
     region: 'Not published by the operator',
     registryProviderIds: ['experientiallabs', 'experientiallabs_anthropic'],
   },
