@@ -3133,7 +3133,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
     expect(harness.runtime.startTurn).toHaveBeenCalledWith(
       expect.objectContaining({
-        routingTaskType: 'research',
+        routingTaskType: 'general',
         input: [
           expect.objectContaining({
             type: 'text',

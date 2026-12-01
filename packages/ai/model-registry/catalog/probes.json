@@ -176,6 +176,16 @@
       "toolOutcome": "skipped",
       "toolDetail": null
     },
+    "minimax-m3.1-flash": {
+      "routeId": "minimax/minimax-m3.1-flash",
+      "probedOn": "2026-12-01",
+      "outcome": "no_credential",
+      "ttfbMs": null,
+      "echoedModelId": null,
+      "detail": "no value for MINIMAX_API_KEY",
+      "toolOutcome": "skipped",
+      "toolDetail": null
+    },
     "openrouter-auto": {
       "routeId": "open_router/openrouter-auto",
       "probedOn": "2026-09-12",

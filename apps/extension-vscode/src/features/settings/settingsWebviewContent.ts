@@ -1411,6 +1411,23 @@ ${LOCAL_CAPABILITY_TABS.map(
                 <span class="toggle-track" aria-hidden="true"></span>
               </label>
             </div>
+            <div class="setting-row">
+              <div>
+                <label class="setting-name" for="setting-require-shell-approval">Ask before every command</label>
+                <span class="setting-description">
+                  Ask before every shell command in new turns, including commands classified as safe. Ordinary edits still run automatically in Auto. Bypass permissions remains an explicit exception. Requires a compatible AGI CLI.
+                </span>
+              </div>
+              <label class="toggle" title="Ask before every command">
+                <input
+                  id="setting-require-shell-approval"
+                  data-setting="agent.requireShellApproval"
+                  data-kind="boolean"
+                  type="checkbox"
+                />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
           </div>
 
           <div class="card">
@@ -1488,6 +1505,42 @@ ${LOCAL_CAPABILITY_TABS.map(
                 type="number"
                 min="0"
                 max="500"
+                step="1"
+              />
+            </div>
+            <div class="setting-row">
+              <div>
+                <label class="setting-name" for="setting-context-warning-percent">Context warning</label>
+                <span class="setting-description">
+                  Warn when chat context reaches this percentage of the model's context window. Set to 0 to turn off the warning.
+                </span>
+              </div>
+              <input
+                class="number-input"
+                id="setting-context-warning-percent"
+                data-setting="context.warningPercent"
+                data-kind="number"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+              />
+            </div>
+            <div class="setting-row">
+              <div>
+                <label class="setting-name" for="setting-archive-inactive-days">Archive inactive sessions</label>
+                <span class="setting-description">
+                  Archive closed Local sessions after this many inactive days. Set to 0 to keep the feature off. Unread and grouped sessions stay in the Local list. Requires a CLI that supports inactivity checks.
+                </span>
+              </div>
+              <input
+                class="number-input"
+                id="setting-archive-inactive-days"
+                data-setting="archiveInactiveSessionsDays"
+                data-kind="number"
+                type="number"
+                min="0"
+                max="365"
                 step="1"
               />
             </div>
@@ -2314,6 +2367,9 @@ ${capabilityTabs}
           'agent.mode': 'Agent mode',
           'agent.effort': 'Reasoning effort',
           'agent.thinking': 'Extended thinking',
+          'agent.requireShellApproval': 'Ask before every command',
+          'context.warningPercent': 'Context warning',
+          archiveInactiveSessionsDays: 'Archive inactive sessions',
           activateOnStartup: 'Startup connection',
           chatLocation: 'Open chat in',
           'chat.lockEditorGroups': 'Lock chat editor groups',
