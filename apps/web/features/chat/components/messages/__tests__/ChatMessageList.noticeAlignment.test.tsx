@@ -146,6 +146,36 @@ describe('a turn that failed on a thrown error', () => {
   });
 });
 
+describe('a failed turn the conversation moved past', () => {
+  const reason = 'The request could not reach the server.';
+  const storedFailure = `Error: ${reason}\n\nTry again, or start a new chat if this response is stuck.`;
+
+  it('still states its reason after a reload, with no error code saved', () => {
+    renderTranscript([
+      ...turn({}, storedFailure),
+      {
+        id: 'user-2',
+        role: 'user',
+        content: 'Try a different question.',
+        createdAt: new Date(Date.now() - 30_000).toISOString(),
+      },
+      {
+        id: 'assistant-2',
+        role: 'assistant',
+        content: 'Here is the answer to the new question.',
+        createdAt: new Date(Date.now() - 20_000).toISOString(),
+        metadata: {},
+      },
+    ] as unknown as ChatMessage[]);
+
+    expect(
+      screen.getAllByText(new RegExp(reason), { ignore: '[role="status"], .sr-only' }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/start a new chat if this response is stuck/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry this response' })).toBeNull();
+  });
+});
+
 type ReadonlyIdentityModule = typeof import('@/lib/identity/useSessionSnapshot');
 vi.mock('@/lib/identity/useSessionSnapshot', async (original) => {
   const lifetime = { isCurrent: () => true };
