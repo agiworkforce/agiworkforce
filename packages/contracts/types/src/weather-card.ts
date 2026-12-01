@@ -190,13 +190,18 @@ function temperatureText(value: WeatherCardTemperature): string {
   return value.secondary ? `${value.primary} (${value.secondary})` : value.primary;
 }
 
-const TEMPERATURE_TEXT_RE = /^(.+?)(?: \((.+)\))?$/;
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
 
+/** `54° (12°)` reads as a primary value with the other unit in brackets after it. */
 function readTemperature(text: string | undefined): WeatherCardTemperature | null {
   if (!text) return null;
-  const match = TEMPERATURE_TEXT_RE.exec(text.trim());
-  if (!match?.[1]) return null;
-  return match[2] ? { primary: match[1], secondary: match[2] } : { primary: match[1] };
+  const trimmed = text.trim();
+  if (!trimmed || LINE_TERMINATOR.test(trimmed)) return null;
+  const open = trimmed.indexOf(' (', 1);
+  if (open === -1 || !trimmed.endsWith(')') || trimmed.length - open < 4) {
+    return { primary: trimmed };
+  }
+  return { primary: trimmed.slice(0, open), secondary: trimmed.slice(open + 2, -1) };
 }
 
 export function weatherAnswerUiBody(content: WeatherCardContent): AnswerUiCardBody {

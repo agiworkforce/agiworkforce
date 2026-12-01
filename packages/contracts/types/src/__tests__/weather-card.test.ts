@@ -195,6 +195,36 @@ describe('weather card layout', () => {
     expect(weatherTemperatureLine(view!)).toEqual({ primary: '12°C', secondary: null });
   });
 
+  it.each([
+    [{ primary: '12°C' }, { primary: '12°C' }],
+    [
+      { primary: '52°F', secondary: '11°C' },
+      { primary: '52°F', secondary: '11°C' },
+    ],
+    [{ primary: 'a (b) (c)' }, { primary: 'a', secondary: 'b) (c' }],
+    [{ primary: 'a ()' }, { primary: 'a ()' }],
+    [{ primary: 'a (b' }, { primary: 'a (b' }],
+    [{ primary: '  9° (3°)  ' }, { primary: '9°', secondary: '3°' }],
+  ])('reads the temperature figures of %j', (high, read) => {
+    const view = weatherCardView(card(weatherAnswerUiBody({ ...FULL, high, low: null })));
+    expect(view?.high).toEqual(read);
+  });
+
+  it('reads a very long temperature figure without slowing down', () => {
+    for (const primary of [
+      ' ('.repeat(200_000),
+      `x${' ('.repeat(200_000)}`,
+      `(${'a ('.repeat(100_000)}`,
+    ]) {
+      const started = performance.now();
+      const view = weatherCardView(
+        card(weatherAnswerUiBody({ ...FULL, high: { primary }, low: null })),
+      );
+      expect(performance.now() - started).toBeLessThan(2000);
+      expect(view?.high?.primary.length).toBeGreaterThan(0);
+    }
+  });
+
   it('still reads a card that has no figures at all', () => {
     const view = weatherCardView(
       card(

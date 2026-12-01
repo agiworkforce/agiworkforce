@@ -90,7 +90,7 @@ export function recipeBaseServings(servings: string, text = ''): number | null {
   const fromServings = /(\d+)/.exec(servings);
   if (fromServings) return Number(fromServings[1]);
   const fromText =
-    /\b(?:makes|yields?|serves|servings?)\b[\s:*_]*(?:about|around|approximately|roughly)?\s*(\d{1,3})\b/i.exec(
+    /\b(?:makes|yields?|serves|servings?)\b[\s:*_]*(?:(?:about|around|approximately|roughly)\s*)?(\d{1,3})\b/i.exec(
       text,
     );
   return fromText ? Number(fromText[1]) : null;

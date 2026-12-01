@@ -277,7 +277,47 @@ export function richBlocksAsPlainText(markdown: string): string {
   return output.join('\n');
 }
 
-const PROSE_SUBJECT_LINE = /^\s*(?:\*\*|__)?Subject:(?:\*\*|__)?\s*(.+?)\s*(?:\*\*|__)?\s*$/i;
+const PROSE_SUBJECT_OPENING = /^\s*(?:\*\*|__)?Subject:/i;
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
+
+function startsEmphasisMarker(text: string, at: number): boolean {
+  return text.startsWith('**', at) || text.startsWith('__', at);
+}
+
+/**
+ * The text of a `Subject:` line after its opening. It is the shortest non-empty run, on one
+ * line, that leaves only whitespace and one closing `**` or `__` behind it, starting after the
+ * widest gap of spaces. The ends are found by trimming rather than by a pattern, so a long
+ * run of spaces is read once.
+ */
+function proseSubjectIn(text: string): string | null {
+  const bodyEnd = text.trimEnd().length;
+  const closingAt = bodyEnd >= 2 && startsEmphasisMarker(text, bodyEnd - 2) ? bodyEnd - 2 : -1;
+  const gapStart = closingAt === -1 ? bodyEnd : text.slice(0, closingAt).trimEnd().length;
+  for (let start = text.length - text.trimStart().length; start >= 0; start -= 1) {
+    const end =
+      closingAt !== -1 && start < closingAt
+        ? Math.max(start + 1, gapStart)
+        : Math.max(start + 1, bodyEnd);
+    if (end > text.length) continue;
+    const subject = text.slice(start, end);
+    if (!LINE_TERMINATOR.test(subject)) return subject;
+    if (end > start + 1) return null;
+  }
+  return null;
+}
+
+/** What a `Subject: ...` line holds, or null when the line is not one. */
+function proseSubject(line: string): string | null {
+  const opening = PROSE_SUBJECT_OPENING.exec(line);
+  if (!opening) return null;
+  const rest = line.slice(opening[0].length);
+  if (startsEmphasisMarker(rest, 0)) {
+    const subject = proseSubjectIn(rest.slice(2));
+    if (subject !== null) return subject;
+  }
+  return proseSubjectIn(rest);
+}
 const PROSE_GREETING_LINE =
   /^\s*(?:hi|hello|hey|dear|good (?:morning|afternoon|evening)|greetings)\b[^\n]{0,80}[,!:]?\s*$/i;
 const PROSE_SIGN_OFF_LINE =
@@ -324,7 +364,7 @@ function proseDraftAt(
   if (greetingAt < 0) return null;
   let limit = lines.length;
   for (let i = greetingAt + 1; i < lines.length; i += 1) {
-    if (inFence[i] || PROSE_SUBJECT_LINE.test(lines[i]!)) {
+    if (inFence[i] || proseSubject(lines[i]!) !== null) {
       limit = i;
       break;
     }
@@ -338,7 +378,7 @@ function proseDraftAt(
   }
   if (signOffAt < 0) return null;
   let nameLimit = limit;
-  if (limit < lines.length && PROSE_SUBJECT_LINE.test(lines[limit]!)) {
+  if (limit < lines.length && proseSubject(lines[limit]!) !== null) {
     while (nameLimit > signOffAt + 1 && lines[nameLimit - 1]!.trim() === '') nameLimit -= 1;
     nameLimit -= 1;
   }
@@ -352,7 +392,7 @@ function proseDraftAt(
     if (line === '' || line.length > PROSE_NAME_MAX_LENGTH || PROSE_LABEL_LINE.test(line)) break;
     end = i;
   }
-  const subject = PROSE_SUBJECT_LINE.exec(lines[subjectAt]!)![1]!
+  const subject = proseSubject(lines[subjectAt]!)!
     .replace(/\*\*|__/g, '')
     .trim();
   const body = lines
@@ -379,7 +419,7 @@ export function promoteProseEmailDraft(markdown: string): string {
   let promoted = false;
   for (let index = 0; index < lines.length; index += 1) {
     const draft =
-      !inFence[index] && PROSE_SUBJECT_LINE.test(lines[index]!)
+      !inFence[index] && proseSubject(lines[index]!) !== null
         ? proseDraftAt(lines, index, inFence)
         : null;
     if (draft) {

@@ -1,8 +1,9 @@
 import type { InteractiveCard, WebImagesCardBody } from './interactive-cards';
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
-const ATX_HEADING = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/;
-const BOLD_LINE = /^\s{0,3}(?:\*\*|__)(.+?)(?:\*\*|__)[\s:.]*$/;
+const ATX_OPENING = /^\s{0,3}#{1,6}(?=\s)/;
+const BOLD_OPENING = /^\s{0,3}(?:\*\*|__)/;
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
 const DAY_NUMBER = /\bday\s*(\d{1,3})\b/i;
 const MIN_WORD_LENGTH = 4;
 const MIN_SHARED_WORDS = 2;
@@ -43,6 +44,43 @@ function dayOf(text: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
+/** The end of `text` without trailing whitespace, then `#` characters, then whitespace again. */
+function headingEnd(text: string): number {
+  let end = text.trimEnd().length;
+  while (end > 0 && text[end - 1] === '#') end -= 1;
+  return text.slice(0, end).trimEnd().length;
+}
+
+/** The title of an ATX heading line (`## Day 1 ##`), or null when the line is not one. */
+function atxHeadingText(line: string): string | null {
+  const opening = ATX_OPENING.exec(line);
+  if (!opening) return null;
+  const rest = line.slice(opening[0].length);
+  const titleEnd = headingEnd(rest);
+  // The title is the shortest run that leaves only a closing sequence; it starts after the
+  // longest gap of spaces, or one character later when that run would be empty.
+  for (let start = rest.length - rest.trimStart().length; start >= 1; start -= 1) {
+    const end = Math.max(start + 1, titleEnd);
+    if (end > rest.length) continue;
+    const title = rest.slice(start, end);
+    if (!LINE_TERMINATOR.test(title)) return title;
+    if (end === titleEnd) return null;
+  }
+  return null;
+}
+
+/** The text of a line that is one bold phrase (`**Day 1: Paris**:`), or null. */
+function boldLineText(line: string): string | null {
+  const opening = BOLD_OPENING.exec(line);
+  if (!opening) return null;
+  let tail = line.length;
+  while (tail > 0 && /[\s:.]/.test(line[tail - 1]!)) tail -= 1;
+  const closing = line.slice(tail - 2, tail);
+  if (tail - 2 <= opening[0].length || (closing !== '**' && closing !== '__')) return null;
+  const text = line.slice(opening[0].length, tail - 2);
+  return LINE_TERMINATOR.test(text) ? null : text;
+}
+
 function sections(lines: readonly string[]): Section[] {
   const found: Section[] = [];
   let fence: string | null = null;
@@ -54,7 +92,7 @@ function sections(lines: readonly string[]): Section[] {
       return;
     }
     if (fence !== null) return;
-    const heading = ATX_HEADING.exec(line)?.[1] ?? BOLD_LINE.exec(line)?.[1];
+    const heading = atxHeadingText(line) ?? boldLineText(line);
     if (heading) found.push({ line: index, day: dayOf(heading), words: words(heading) });
   });
   return found;

@@ -1,5 +1,7 @@
 import { stripTrailingSlashes } from '@agiworkforce/types';
 
+import { forwardBoundary } from '../../lib/forward-boundary';
+
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
 const MARKER_RUN = /(?<!\])(?:\[\d{1,3}\])+(?![([])/g;
 const DEFINITION_LINE_START = /^\s*(?:[-*]\s+)?$/;
@@ -414,7 +416,62 @@ function replaceOutsideCode(markdown: string, replacePart: (part: string) => str
   return out.join('\n');
 }
 
-const CITATION_LINK = /([ \t]*\([ \t]*)?\[([^\]\n]*)\]\(([^)\s]+)\)([ \t]*\))?/g;
+interface CitationLink {
+  readonly start: number;
+  readonly end: number;
+  readonly label: string;
+  readonly href: string;
+  /** The `(` and spaces before the link, when it sits in brackets of its own. */
+  readonly opening: string | undefined;
+  /** The spaces and `)` after the link, when there is one. */
+  readonly closing: string | undefined;
+}
+
+function isBlank(character: string | undefined): boolean {
+  return character === ' ' || character === '\t';
+}
+
+/**
+ * Every `[label](href)` link in `markdown`, with the bracket pair that may wrap it, in order. The
+ * label ends at the first `]` or line break and the href at the first `)` or space; those ends are
+ * found by remembered forward searches, so a page of unclosed `[` is read once.
+ */
+function* citationLinks(markdown: string): Generator<CitationLink> {
+  const nextLabelEnd = forwardBoundary(markdown, /[\]\n]/g);
+  const nextHrefEnd = forwardBoundary(markdown, /[)\s]/g);
+  let consumed = 0;
+  let at = markdown.indexOf('[');
+  while (at !== -1) {
+    const labelEnd = nextLabelEnd(at + 1);
+    const hrefStart = labelEnd + 2;
+    const hrefEnd =
+      markdown[labelEnd] === ']' && markdown[labelEnd + 1] === '(' ? nextHrefEnd(hrefStart) : -1;
+    if (hrefEnd <= hrefStart || markdown[hrefEnd] !== ')') {
+      at = markdown.indexOf('[', labelEnd);
+      continue;
+    }
+    let spaceBefore = at;
+    while (spaceBefore > consumed && isBlank(markdown[spaceBefore - 1])) spaceBefore -= 1;
+    let start = at;
+    if (spaceBefore > consumed && markdown[spaceBefore - 1] === '(') {
+      start = spaceBefore - 1;
+      while (start > consumed && isBlank(markdown[start - 1])) start -= 1;
+    }
+    let closeAt = hrefEnd + 1;
+    while (isBlank(markdown[closeAt])) closeAt += 1;
+    const end = markdown[closeAt] === ')' ? closeAt + 1 : hrefEnd + 1;
+    yield {
+      start,
+      end,
+      label: markdown.slice(at + 1, labelEnd),
+      href: markdown.slice(hrefStart, hrefEnd),
+      opening: start === at ? undefined : markdown.slice(start, at),
+      closing: end === hrefEnd + 1 ? undefined : markdown.slice(hrefEnd + 1, end),
+    };
+    consumed = end;
+    at = markdown.indexOf('[', end);
+  }
+}
 
 /**
  * An answer built on one source cites it once, at its end. The same chip after
@@ -431,15 +488,14 @@ export function collapseRepeatedSoleSource(
   const fenced = fencedRegions(markdown);
   const insideFence = (at: number) => fenced.some(([start, end]) => at >= start && at <= end);
   const hits: Array<{ start: number; end: number; keep: string; key: string }> = [];
-  for (const match of markdown.matchAll(CITATION_LINK)) {
-    const start = match.index ?? 0;
-    if (insideFence(start)) continue;
-    const key = sourceKey(match[3] ?? '', match[2] ?? '');
+  for (const link of citationLinks(markdown)) {
+    if (insideFence(link.start)) continue;
+    const key = sourceKey(link.href, link.label);
     if (key === null) continue;
-    const wrapped = match[1] !== undefined && match[4] !== undefined;
-    const lead = wrapped ? '' : (match[1] ?? '');
-    const trail = wrapped ? '' : (match[4] ?? '');
-    hits.push({ start, end: start + match[0].length, keep: `${lead}${trail}`, key });
+    const wrapped = link.opening !== undefined && link.closing !== undefined;
+    const lead = wrapped ? '' : (link.opening ?? '');
+    const trail = wrapped ? '' : (link.closing ?? '');
+    hits.push({ start: link.start, end: link.end, keep: `${lead}${trail}`, key });
   }
   if (hits.length < 2 || new Set(hits.map((hit) => hit.key)).size !== 1) return markdown;
   let out = '';
