@@ -10134,7 +10134,8 @@
       "apps/extension/src/features/content/autofill/ashby.ts"
     ],
     "ask": [
-      "apps/cli/src/agent/chat.rs"
+      "apps/cli/src/agent/chat.rs",
+      "cookbook/06-auto-routing/main.py"
     ],
     "ask_always": [
       "apps/cli/src/permissions.rs"
@@ -34948,6 +34949,9 @@
     "ConversationWireDeltaSchema": [
       "packages/contracts/cloud-contracts/src/sync.ts"
     ],
+    "converse": [
+      "cookbook/04-tool-calls/main.py"
+    ],
     "convert_attachments_to_content_parts": [
       "apps/desktop/src-tauri/src/sys/commands/chat/attachments.rs"
     ],
@@ -42159,6 +42163,7 @@
       "apps/cli/src/platform/runtime/git.rs",
       "apps/cli/src/safety/filesystem_effect.rs",
       "apps/cli/src/trust/identity.rs",
+      "cookbook/09-errors-and-rate-limits/main.py",
       "crates/agiworkforce-worktree/src/basic.rs",
       "scripts/reseal-connector-secrets.mjs"
     ],
@@ -52821,6 +52826,9 @@
     "expect": [
       "apps/desktop/e2e/fixtures/index.ts"
     ],
+    "expect_error": [
+      "cookbook/09-errors-and-rate-limits/main.py"
+    ],
     "expectCloudShellReady": [
       "apps/desktop/e2e/utils/mock-cloud-api.ts"
     ],
@@ -61222,6 +61230,9 @@
       "apps/desktop/src-tauri/src/features/terminal/mod.rs",
       "apps/desktop/src-tauri/src/features/terminal/shells.rs"
     ],
+    "get_delivery_days": [
+      "cookbook/04-tool-calls/main.py"
+    ],
     "get_document": [
       "apps/desktop/src-tauri/src/features/projects/knowledge.rs"
     ],
@@ -61362,6 +61373,9 @@
     ],
     "get_or_try_insert_with": [
       "crates/agiworkforce-utils-image/src/cache.rs"
+    ],
+    "get_order_status": [
+      "cookbook/04-tool-calls/main.py"
     ],
     "get_pattern_name": [
       "tools/skill-vetting/src/skillspector/nodes/analyzers/pattern_defaults.py"
@@ -109749,7 +109763,8 @@
     ],
     "preview": [
       "apps/cli/src/app_server/cloud_projects.rs",
-      "apps/cli/src/cloud/project_files.rs"
+      "apps/cli/src/cloud/project_files.rs",
+      "cookbook/09-errors-and-rate-limits/main.py"
     ],
     "PREVIEW_EDIT_NOTICE": [
       "apps/mobile/src/features/chat/components/DraftSurfaces.tsx"
@@ -115078,6 +115093,9 @@
     "read_bstr": [
       "apps/desktop/src-tauri/src/automation/uia/mod.rs"
     ],
+    "read_buffered": [
+      "cookbook/04-tool-calls/main.py"
+    ],
     "read_bytes_within": [
       "apps/cli/src/project_text.rs"
     ],
@@ -115231,6 +115249,9 @@
     ],
     "READ_STEP": [
       "apps/desktop/src-tauri/src/automation/computer_use/step_routing.rs"
+    ],
+    "read_streamed": [
+      "cookbook/04-tool-calls/main.py"
     ],
     "read_summary": [
       "apps/cli/src/app_server/cloud_turns/journal.rs"
@@ -166482,6 +166503,9 @@
     ],
     "with_resolved_program": [
       "crates/agiworkforce-execpolicy/src/rule.rs"
+    ],
+    "with_retry": [
+      "cookbook/09-errors-and-rate-limits/main.py"
     ],
     "with_retry_after_seconds": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
