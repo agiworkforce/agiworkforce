@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-11-28
+Last updated: 2026-12-01
 
 ## Current state
 
@@ -177,53 +177,91 @@ remains unconditional and blocking in both jobs.
 
 ## Path and cancellation policy
 
-`scripts/production-deploy-scope.mjs` is the shared path classifier:
+`scripts/production-deploy-scope.mjs` owns every path list. `classifyDeployScope` decides which
+surfaces a deployment rebuilds. `CI_LANES` decides which CI jobs run, for `ci.yml`, `test-l1.yml`,
+`security-scanning.yml` and `codeql-analysis.yml`. No workflow carries its own path filter.
 
-- Web changes rebuild Web; gateway and signaling-only changes do not.
-- Service changes rebuild only the owning service.
-- Root dependency/workspace inputs and shared packages select the affected app
-  and deployment lanes. They do not rebuild Rust binaries by themselves.
-- Rust sources and Cargo inputs select the
-  expensive Linux, macOS, and Windows Rust lanes. Desktop changes independently
-  select Desktop E2E. Native execution inputs, including the main CI workflow,
-  also select native lanes. Other workflow-only, npm wrapper and Web changes
-  skip Rust unless they touch one of those inputs.
-- Documentation-only changes select no production or native lane. Web staging
-  follows every successful main CI push without a deployment hold.
+### Which CI lanes run
 
-`.github/workflows/codeql-analysis.yml` scans JavaScript/TypeScript, Ruby, and
-Actions on pushes and pull requests. Its Rust analysis runs for Rust or Cargo
-changes, analysis-workflow changes, and on the weekly scan; a Web-only push
-skips the long Rust analysis.
-The scope job treats an unavailable Git base as a Rust change so it never skips
-analysis when it cannot prove the diff. GitHub's default CodeQL setup must be
-disabled before this advanced workflow can upload results.
+Each lane is one job (or one matrix) with the inputs it reads. `decideCiLane` is the only place a
+lane is skipped:
 
-CI and security workflows cancel superseded runs for the same branch. Production,
-staging and signaling deployment groups serialize deployments without cancelling
-the active run. All four required workflows run on every push to `main`, including
-documentation-only changes. Pull-request scope still selects applicable jobs.
-Priority tests run on Linux and use the pnpm cache built into
-`actions/setup-node`. The standalone Desktop E2E schedule is weekly.
+- **Push to `main`:** a lane runs when one of its inputs changed since the last `main` commit on
+  which that same lane passed. The scope job finds that commit through the Actions API with the
+  workflow token. It reads up to 50 completed `main` push runs, judges each lane by its own jobs
+  (`filter=latest`, every job of the lane `success`), and accepts only commits that are ancestors
+  of `HEAD`. A lane that failed, was cancelled or was skipped stays measured from its last green
+  commit, so a red lane keeps running until it passes. It is never hidden behind a one-commit diff.
+- **Pull request:** a lane runs when the pull request changed one of its inputs, measured from the
+  merge base.
+- **Schedule, manual run, other branches:** every lane runs.
+- **Fail closed:** a lane runs over its whole graph when it has no green run on record, when the
+  API lookup or the Git diff fails, or when an input that changes every lane changed. Those inputs
+  are the workflow file itself, the selector, `.github/actions/`, `patches/`, the root manifest,
+  lockfile, workspace, Turbo, TypeScript, ESLint and Vitest configuration, and `.nvmrc`.
+- **Always on `main`:** repository guards (no job condition at all) and Postgres migrations and RLS
+  (`alwaysOnMain`) run on every `main` commit whatever changed.
+- **Turbo base:** lint, typecheck, the JavaScript test shards and the build pass the lane's base to
+  `turbo --affected` as `TURBO_SCM_BASE`. Without it, Turbo measures a push from the previous push
+  and would pass over a package an earlier red commit broke. A base of `all` runs the whole graph.
+- **Workflow conclusion:** every release-gate workflow keeps its scope job, which always runs and
+  succeeds. A run whose jobs were all skipped concludes `skipped`, and the release gate accepts
+  only `success`. `check-ci-guardrails.mjs` and `production-deploy-scope.test.mjs` hold this and
+  forbid push path filters on those workflows.
+
+Lane inputs, in brief:
+
+| Lane                                               | Inputs                                                                            |
+| -------------------------------------------------- | --------------------------------------------------------------------------------- |
+| JS lint, typecheck                                 | any pnpm workspace package (`apps/`, `packages/`, `services/`, `infrastructure/`) |
+| JS tests, web shards                               | `apps/web`, `packages/`                                                           |
+| JS tests, mobile                                   | `apps/mobile`, `packages/`                                                        |
+| JS tests, shared packages and other apps           | every other workspace package, the database WebSocket proxy                       |
+| JS build and packaging                             | web, Chrome extension, VS Code extension, signaling server, `packages/`           |
+| Postgres migrations and RLS                        | always on `main`; on pull requests `apps/web`, `packages/`, migration tooling     |
+| Security scans (dependency audit, Semgrep)         | anything except documentation (`docs/`, `audit/`, `knowledge-base/`, root `*.md`) |
+| Contracts and schemas                              | `packages/`, the model-registry crate, Cargo and toolchain pins                   |
+| E2E lanes                                          | the matching `classifyDeployScope` surface                                        |
+| Native lanes (Linux, macOS, Windows, GPUI, clippy) | `classifyDeployScope` native inputs                                               |
+| Priority Level 1 tests                             | `apps/`, `packages/`, `crates/`, `services/`, `tools/evals`, coverage tooling     |
+| IaC scan                                           | `infrastructure/`, Dockerfiles, Terraform, YAML, scan allowlist                   |
+| Container scans                                    | what each Dockerfile copies, the scan allowlist, ZAP rules for web                |
+| CodeQL Rust                                        | `*.rs`, `Cargo.toml`, `Cargo.lock` (JavaScript, Ruby and Actions always run)      |
+
+Native lanes run on pull requests that change a native input, so a pull request proves what
+`main` will run. Runners on this public repository cost nothing. If the repository goes private,
+macOS and Windows minutes are billed, and that decision should be revisited (the conditions live in
+`decideCiLane` and `check-ci-guardrails.mjs`).
+
+What a skip rests on: the lane passed on an ancestor commit, and no path its inputs name changed
+since. Two things can change a result without a path changing, and neither is caught by a skip:
+a newly published advisory (dependency audit and container scans), and a test that reads a file
+outside its lane's inputs. The weekly schedules run every lane, and Turbo's `--affected` had the
+second limit before this change.
+
+GitHub's default CodeQL setup must be disabled before the advanced workflow can upload results.
+
+CI and security workflows cancel superseded runs for the same branch. A cancelled lane is not a
+green run, so the next push still measures from the lane's last success. Production, staging and
+signaling deployment groups serialize deployments without cancelling the active run. Priority tests
+run on Linux and use the pnpm cache built into `actions/setup-node`. The standalone Desktop E2E
+schedule is weekly.
 
 ## Runner usage
 
 Workflow `timeout-minutes` values are per-job safety ceilings. They are not
-measured durations or a monthly usage forecast. The previous runner-minute
-projection predates the requirement to run all release gates on every main push.
+measured durations or a monthly usage forecast.
 
-| Change class                        | Required checks and additional lanes                                                                                       |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Documentation only                  | All four required workflows and repository guards and Web staging after unheld green main CI; no production or native lane |
-| Web or service changes              | All four required workflows, affected JavaScript checks and applicable staging/deployment lanes                            |
-| Native Desktop, CLI or Rust changes | All four required workflows plus applicable Linux, macOS and Windows native lanes                                          |
-| Weekly standalone Desktop E2E       | The scheduled Linux E2E workflow                                                                                           |
+| Change class                        | What runs                                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Documentation only                  | Each required workflow's scope job, repository guards, migrations and RLS, CodeQL for interpreted languages |
+| Web change                          | The above plus lint, typecheck, web test shards, build, security scans, web E2E, web container scan, L1     |
+| Native Desktop, CLI or Rust changes | The above plus the native lanes, contracts if the registry crate changed, CodeQL Rust                       |
+| Root manifest, lockfile or workflow | Every lane in that workflow, over its whole graph                                                           |
+| Weekly schedules                    | Every lane of the scheduled workflows                                                                       |
 
 Use completed runs for the current commit to measure runner time, and GitHub's
-billing dashboard to check the account's allowance and budget. Visibility, runner
-class and account plan affect billing. Cancel superseded runs and batch reviewed
-changes to avoid repeated allocations. Current monthly capacity and the final
-candidate's runner duration have not been measured here.
+billing dashboard to check the account's allowance and budget.
 
 ## Required protected configuration
 
