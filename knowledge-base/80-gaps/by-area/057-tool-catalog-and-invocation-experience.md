@@ -106,7 +106,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F055-08](../../20-features/055-connector-setup-and-account-management/F055-08-tool-permissions-and-write-approval.md), [F057-10](../../20-features/057-tool-catalog-and-invocation-experience/F057-10-agents-questions-and-approvals.md), [F057-12](../../20-features/057-tool-catalog-and-invocation-experience/F057-12-tool-call-records-cards-details-errors-and-receipt.md), [F059-05](../../20-features/059-approvals-and-human-in-the-loop-ui/F059-05-permission-modes.md), [F092-05](../../20-features/092-tool-calling-and-agent-loop-components/F092-05-approvals-and-pauses.md)
-- Detail: Tool approvals default is Ask before every action, Run read-only actions without asking, or Skip approvals Tool approvals default is Ask before every action, Run read-only actions without asking, or Skip approvals; one setting for all chats and Work.
+- Detail: Tool approvals default is Ask before every action, Run read-only actions without asking, or Run actions without asking Tool approvals default is Ask before every action, Run read-only actions without asking, or Run actions without asking; one setting for all chats and Work.
 - Evidence: packages/contracts/types/src/tool-approval-policy.ts:61; apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:1895
 
 ## CMP-WP173
@@ -116,7 +116,7 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Web
 - Features: [F055-08](../../20-features/055-connector-setup-and-account-management/F055-08-tool-permissions-and-write-approval.md), [F057-10](../../20-features/057-tool-catalog-and-invocation-experience/F057-10-agents-questions-and-approvals.md), [F057-12](../../20-features/057-tool-catalog-and-invocation-experience/F057-12-tool-call-records-cards-details-errors-and-receipt.md)
-- Detail: There is no one-click allow-all per connector A tool can be set to Allow, and the account default can be Skip approvals; there is no one-click allow-all per connector.
+- Detail: There is no one-click allow-all per connector A tool can be set to Allow, and the account default can be Run actions without asking; there is no one-click allow-all per connector.
 - Evidence: packages/contracts/types/src/tool-approval-policy.ts:71; searched: Allow all actions in features/connectors
 
 ## CMP-WP89
