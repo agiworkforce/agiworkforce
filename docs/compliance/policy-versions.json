@@ -752,6 +752,12 @@
           "date": "2026-11-30",
           "digest": "8f234768dbd98830",
           "note": "Editorial, recorded 2026-11-30. The Corrections lede now counts four reviews and names 29 November, matching the corrections this date's version already lists. No recipient, data flow or effective date changes. Needs owner review with the 2026-11-30 version before release."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "4dc458c778a74c34",
+          "note": "Recorded 2026-12-01 on the 2026-11-30 version, which has not been published: the date does not move. The Cheaper Inference and Experiential Labs rows give the reason Cloud refuses them as an unqualified route instead of an experimental one; no recipient, data flow or effective date changes. Owner approved the wording on 2026-12-01.",
+          "summary": "We correct why Cheaper Inference and Experiential Labs receive nothing from Cloud. Their routes are not qualified for Cloud: AGI has no funded account with Cheaper Inference, and its terms, locations and data retention do not yet meet AGI's requirements; Experiential Labs does not publish where it processes and stores requests, how long it keeps them, or that it does not train on them. Cloud refuses routes that are not qualified. Neither gateway receives anything from Cloud, as before."
         }
       ]
     },
