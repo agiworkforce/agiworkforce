@@ -1,5 +1,6 @@
 import type { ChatMessage } from '@agiworkforce/unified-chat';
 import { translateUi, translateUiPlural } from '@agiworkforce/ui/translate';
+import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
 import { hasStreamError, hasVisibleContent, isMessageContinuable } from './continue-generation';
 
 /**
@@ -266,6 +267,96 @@ function incompleteTurnCauseMessage(message: ChatMessage | undefined | null): st
   return translateUi('errors', 'turn.incomplete', INCOMPLETE_TURN_DEFAULT_MESSAGE);
 }
 
+const ASSISTANT_ERROR_LEAD = 'Error: ';
+const ASSISTANT_ERROR_ADVICE = 'Try again, or start a new chat if this response is stuck.';
+const PROVIDER_NOT_CONFIGURED_CODE = 'provider_not_configured';
+
+/**
+ * The text a failed turn stores as its reply. It stays in the stored reply so
+ * the history a later turn sends is unchanged; the transcript shows the reason
+ * once, on the turn's own failure row, and reads it back with
+ * {@link splitAssistantErrorContent}.
+ */
+export function assistantErrorContent(message: string, code?: string): string {
+  if (code === FREE_QUOTA_EXHAUSTED_CODE || code === PROVIDER_NOT_CONFIGURED_CODE) return message;
+  if (code && INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE[code] === 'messageLength') {
+    return `${ASSISTANT_ERROR_LEAD}${message}`;
+  }
+  return `${ASSISTANT_ERROR_LEAD}${message}\n\n${ASSISTANT_ERROR_ADVICE}`;
+}
+
+export interface AssistantErrorSplit {
+  readonly answer: string;
+  readonly reason: string | null;
+}
+
+/** The inverse of {@link assistantErrorContent}: what arrived before the failure, and its reason. */
+export function splitAssistantErrorContent(content: string): AssistantErrorSplit {
+  const withoutAdvice = content.endsWith(ASSISTANT_ERROR_ADVICE)
+    ? content.slice(0, -ASSISTANT_ERROR_ADVICE.length).trimEnd()
+    : content;
+  const leadAt = withoutAdvice.lastIndexOf(ASSISTANT_ERROR_LEAD);
+  if (leadAt === -1 || (leadAt > 0 && !withoutAdvice.slice(0, leadAt).endsWith('\n\n'))) {
+    return { answer: content, reason: null };
+  }
+  const reason = withoutAdvice.slice(leadAt + ASSISTANT_ERROR_LEAD.length).trim();
+  if (!reason || reason.includes('\n\n')) return { answer: content, reason: null };
+  return { answer: withoutAdvice.slice(0, leadAt).trimEnd(), reason };
+}
+
+function metadataRecord(message: ChatMessage): Record<string, unknown> {
+  const metadata = message.metadata as unknown;
+  return metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>) : {};
+}
+
+function activityFailed(metadata: Record<string, unknown>): boolean {
+  const activity = metadata['agentActivity'];
+  return (
+    Boolean(activity) &&
+    typeof activity === 'object' &&
+    (activity as { status?: unknown }).status === 'failed'
+  );
+}
+
+function activityErrorMessage(metadata: Record<string, unknown>): string | null {
+  const activity = metadata['agentActivity'];
+  const entries =
+    activity && typeof activity === 'object' ? (activity as { entries?: unknown }).entries : null;
+  if (!Array.isArray(entries)) return null;
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const entry = entries[index] as { kind?: unknown; message?: unknown } | null;
+    if (entry?.kind === 'error' && typeof entry.message === 'string' && entry.message.trim()) {
+      return entry.message.trim();
+    }
+  }
+  return null;
+}
+
+/**
+ * A reply that failed on a thrown error (an HTTP refusal, a dropped request)
+ * rather than a mid-stream provider error. Its own failure row states it with
+ * Retry, so the notice above the composer stays away. A turn whose next move is
+ * not Retry keeps that notice: a paywall, an image failure, a provider to
+ * configure, two-factor to turn on.
+ */
+export function turnRowOwnsFailure(message: ChatMessage | undefined | null): boolean {
+  if (!message || message.role !== 'assistant' || message.isStreaming) return false;
+  if (hasStreamError(message) || isImageGenerationFailure(message)) return false;
+  const metadata = metadataRecord(message);
+  if (metadata['paywall'] || metadata['research']) return false;
+  const errorCode = metadata['errorCode'];
+  if (errorCode === PROVIDER_NOT_CONFIGURED_CODE || turnNeedsTwoFactor(message)) return false;
+  return message.error === true || typeof errorCode === 'string' || activityFailed(metadata);
+}
+
+/** The reason a turn's failure row shows, which survives a reload. */
+export function turnFailureRowReason(message: ChatMessage): string {
+  const stated =
+    activityErrorMessage(metadataRecord(message)) ??
+    splitAssistantErrorContent(message.content).reason;
+  return stated ? withTurnErrorReference(stated, message) : incompleteTurnNoticeMessage(message);
+}
+
 export const INCOMPLETE_TURN_GRACE_MS = 45_000;
 
 export function isWithinIncompleteTurnGracePeriod(
@@ -304,6 +395,7 @@ export function resolveTurnErrorNotice({
   if (isMessageContinuable(lastMessage)) return null;
   if (hasStreamError(lastMessage)) return null;
   if (isRefusalFinish(lastMessage)) return null;
+  if (turnRowOwnsFailure(lastMessage)) return null;
   if (reportedTurnError !== null) return withTurnErrorReference(reportedTurnError, lastMessage);
   if (!isIncompleteTurn(lastMessage)) return null;
   if (lastMessage?.role === 'user' && !pastGracePeriod) return null;

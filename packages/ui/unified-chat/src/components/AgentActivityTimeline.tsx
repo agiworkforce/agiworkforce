@@ -450,6 +450,20 @@ function liveNarration(activity: AgentActivityState): string | undefined {
     : undefined;
 }
 
+/**
+ * With a failure reason on the run's own line, the placeholder that only says
+ * the response failed and the error row that repeats the reason are the same
+ * failure printed again under it.
+ */
+function restatesFailure(entry: AgentActivityEntry, failureReason: string | undefined): boolean {
+  if (!failureReason) return false;
+  if (entry.kind === 'error') {
+    const message = entry.message.trim();
+    return message.length > 0 && failureReason.includes(message);
+  }
+  return isLocalPlaceholderActivityEntry(entry);
+}
+
 function hasReportableWork(entries: readonly AgentActivityEntry[]): boolean {
   return entries.some(
     (entry) => !isLocalPlaceholderActivityEntry(entry) && !isWritingResponseEntry(entry),
@@ -1300,6 +1314,7 @@ export function AgentActivityTimeline({
   const rowEntries = activity.entries.filter(
     (entry, index) =>
       index !== planLineEntryIndex &&
+      !restatesFailure(entry, failureReason) &&
       !recoveredFailureIds.has(entry.id) &&
       !isAgiWorkGoalEntry(entry) &&
       !isAgiWorkPlanOverviewEntry(entry) &&

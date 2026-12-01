@@ -279,6 +279,7 @@ import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/Agi
 import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
 import { splitToolStepNotes } from '../../utils/tool-step-notes';
+import { splitAssistantErrorContent } from '../../lib/turn-error-notice';
 import { hasNewsIntent, selectNewsStories } from '../../utils/news-stories';
 import { NewsStoriesCard } from './cards/NewsStoriesCard';
 import { ConnectorSuggestionCard } from './cards/ConnectorSuggestionCard';
@@ -2205,7 +2206,13 @@ const MessageBubbleComponent = function MessageBubble({
   );
 
   const media = mediaTurn(message);
-  const proseContent = mediaTurnProse(message);
+  const turnFailed =
+    !isUser &&
+    (message.error === true ||
+      Boolean(message.metadata?.errorCode) ||
+      message.metadata?.agentActivity?.status === 'failed');
+  const storedProse = mediaTurnProse(message);
+  const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;
   const providerToolTextOffsets = message.metadata?.providerToolTextOffsets;
   const toolStepSplit = useMemo(
