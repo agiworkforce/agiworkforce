@@ -367,6 +367,27 @@ describe('cloud computer routes: CSRF, audit and the switch', () => {
     expect(JSON.stringify(mocks.recordAudit.mock.calls)).not.toContain(SECRET_VALUE);
   });
 
+  it('records a take-over even when the computer then fails to wake', async () => {
+    mocks.wake.mockResolvedValue({ ok: false, message: 'The cloud computer could not start.' });
+    const route = ROUTES.find((entry) => entry.name === 'control (take)')!;
+    const response = await route.handler(
+      request(route, { 'x-csrf-token': generateCsrfToken(OWNER) }),
+      agentContext(),
+    );
+
+    expect(response.status).toBe(503);
+    expect(mocks.setControl).toHaveBeenCalled();
+    expect(mocks.recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'agent_computer_changed',
+        detail: expect.objectContaining({ status: 'control_taken' }),
+      }),
+    );
+    expect(mocks.recordAudit.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.wake.mock.invocationCallOrder[0]!,
+    );
+  });
+
   it('does not record the keep-alive wake the open view sends on a timer', async () => {
     const route: MutatingRoute = { ...ROUTES[0]!, body: { action: 'wake' } };
     const response = await route.handler(
