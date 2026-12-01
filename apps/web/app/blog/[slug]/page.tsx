@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Header } from '@shared/components/layout/Header';
-import { JsonLd } from '@shared/components/seo/JsonLd';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { Breadcrumb, Eyebrow, Prose, Section, Stack } from '@/features/marketing/components/system';
 import {
@@ -13,7 +12,6 @@ import {
 } from '@/lib/blog/articles';
 import { LEGAL_ENTITY } from '@/lib/legal-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { articleSchema, breadcrumbSchema } from '@/lib/seo/structured-data';
 import '@/features/marketing/components/pages/company/company.css';
 
 type ArticleProps = { params: Promise<{ slug: string }> };
@@ -54,25 +52,12 @@ export default async function BlogArticlePage({ params }: ArticleProps) {
   const article = servableBlogArticle(slug);
   if (!article) notFound();
 
-  const path = blogArticlePath(article);
   const category = BLOG_ARTICLE_CATEGORY_LABELS[article.category];
   const date = article.published ?? article.updated;
   const titleId = `blog-article-${article.slug}`;
 
   return (
     <div data-design="agi" data-public-reference="article" className="agi-ds-page agi-co">
-      {article.status === 'published' ? (
-        <JsonLd
-          data={[
-            articleSchema({ ...article, path }),
-            breadcrumbSchema([
-              { name: 'Home', path: '/' },
-              { name: 'Blog', path: '/blog' },
-              { name: article.title, path },
-            ]),
-          ]}
-        />
-      ) : null}
       <Header />
       <main id="main-content" tabIndex={-1}>
         <article aria-labelledby={titleId}>

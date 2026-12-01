@@ -1,4 +1,5 @@
 export const DYNAMIC_PAGE_ROUTES = [
+  '/blog/[slug]',
   '/chat/[sessionId]',
   '/chat/agents/[id]',
   '/chat/agents/[id]/edit',
@@ -30,6 +31,7 @@ export const DYNAMIC_PAGE_ROUTES = [
 ] as const;
 
 export const STATIC_SEGMENTS_BESIDE_PARAMS: Readonly<Record<string, readonly string[]>> = {
+  '/blog': ['multi-model-ai-vs-separate-subscriptions'],
   '/chat': [
     'agents',
     'artifacts',
