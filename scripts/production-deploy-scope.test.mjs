@@ -7,7 +7,16 @@ import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
 
+import { parse as parseYaml } from 'yaml';
+
 import {
+  CI_LANES,
+  JS_TEST_LANES,
+  decideCiLane,
+  findLaneBaselines,
+  formatCiLaneOutputs,
+  jsTestShards,
+  selectCiLanes,
   RELEASE_READINESS,
   SURFACE_DEPLOY_JOBS,
   SURFACE_DEPLOY_WORKFLOWS,
@@ -1074,3 +1083,353 @@ for (const workflow of ['test-l1.yml', 'security-scanning.yml']) {
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// CI lane selection
+// ---------------------------------------------------------------------------
+
+const REPOSITORY = 'owner/repo';
+const sha = (character) => character.repeat(40);
+
+function expandedJobNames(job) {
+  const template = job.name;
+  if (!template) return null;
+  const matrix = job.strategy?.matrix;
+  if (!matrix || typeof matrix.include === 'string') return [template];
+  const axes = Object.entries(matrix).filter(([key]) => key !== 'include');
+  const rows = axes.reduce(
+    (combinations, [key, values]) =>
+      combinations.flatMap((row) => values.map((value) => ({ ...row, [key]: value }))),
+    [{}],
+  );
+  return rows.map((row) =>
+    template
+      .replace(/\$\{\{ matrix\.(\w+) \}\}/g, (_, key) => String(row[key]))
+      .replace('${{ strategy.job-total }}', String(rows.length)),
+  );
+}
+
+test('every CI lane names the real jobs of its workflow, and every gated job has a lane', () => {
+  for (const [workflow, lanes] of Object.entries(CI_LANES)) {
+    const { jobs } = parseYaml(fs.readFileSync(`.github/workflows/${workflow}`, 'utf8'));
+    for (const lane of lanes) {
+      const job = jobs[lane.job];
+      assert.ok(job, `${workflow} ${lane.job}`);
+      if (lane.job === 'js-verify') {
+        const shards = JS_TEST_LANES.find((entry) => entry.id === lane.id);
+        assert.deepEqual(
+          lane.jobs,
+          jsTestShards(shards).map((entry) => job.name.replace('${{ matrix.label }}', entry.label)),
+        );
+        continue;
+      }
+      assert.deepEqual(lane.jobs, expandedJobNames(job) ?? [lane.job], `${workflow} ${lane.job}`);
+    }
+    const laneJobs = new Set(lanes.map((lane) => lane.job));
+    for (const [id, job] of Object.entries(jobs)) {
+      if (typeof job.if === 'string' && /needs\.scope\.outputs/.test(job.if)) {
+        assert.ok(laneJobs.has(id), `${workflow} ${id} is gated but has no lane`);
+      }
+    }
+  }
+});
+
+test('every release-gate workflow starts on each main push and keeps a job that always runs', () => {
+  for (const workflow of RELEASE_READINESS.workflows) {
+    const document = parseYaml(fs.readFileSync(`.github/workflows/${workflow}`, 'utf8'));
+    assert.deepEqual(Object.keys(document.on.push).sort(), ['branches'], workflow);
+    assert.ok(document.on.push.branches.includes('main'), workflow);
+    assert.ok(
+      Object.values(document.jobs).some((job) => job.if === undefined),
+      `${workflow}: a run whose jobs all skip concludes skipped and blocks release`,
+    );
+  }
+});
+
+const lane = (workflow, id) => CI_LANES[workflow].find((entry) => entry.id === id);
+
+test('a pull request runs exactly the lanes whose inputs it changed', () => {
+  const context = (files) => ({ mode: 'pull_request', baseline: sha('b'), files });
+  assert.equal(
+    decideCiLane(lane('ci.yml', 'js_test_web'), 'ci.yml', context(['apps/web/a.ts'])).run,
+    true,
+  );
+  assert.equal(
+    decideCiLane(lane('ci.yml', 'js_test_mobile'), 'ci.yml', context(['apps/web/a.ts'])).run,
+    false,
+  );
+  assert.equal(
+    decideCiLane(lane('ci.yml', 'database'), 'ci.yml', context(['apps/mobile/a.ts'])).run,
+    false,
+  );
+  // Native lanes run on pull requests too (rule 6), so review proves what main runs.
+  for (const id of [
+    'rust_desktop_cli',
+    'macos_smoke',
+    'windows_smoke',
+    'native_gpui',
+    'clippy_all_features',
+  ]) {
+    assert.deepEqual(
+      decideCiLane(lane('ci.yml', id), 'ci.yml', context(['crates/agiworkforce-llm/src/lib.rs'])),
+      {
+        run: true,
+        base: sha('b'),
+        reason: 'crates/agiworkforce-llm/src/lib.rs changed',
+      },
+    );
+  }
+  // Root configuration and the lockfile run every lane over its whole graph.
+  for (const file of [
+    'pnpm-lock.yaml',
+    'package.json',
+    'turbo.json',
+    '.github/workflows/ci.yml',
+    '.github/actions/prepare-runner-memory/action.yml',
+  ]) {
+    for (const entry of CI_LANES['ci.yml']) {
+      assert.deepEqual(
+        {
+          run: decideCiLane(entry, 'ci.yml', context([file])).run,
+          base: decideCiLane(entry, 'ci.yml', context([file])).base,
+        },
+        { run: true, base: 'all' },
+        `${file} ${entry.id}`,
+      );
+    }
+  }
+});
+
+test('JavaScript lanes map to the packages they test', () => {
+  const runs = (id, file) =>
+    decideCiLane(lane('ci.yml', id), 'ci.yml', {
+      mode: 'pull_request',
+      baseline: sha('b'),
+      files: [file],
+    }).run;
+  assert.equal(runs('js_test_web', 'packages/ui/unified-chat/src/a.ts'), true);
+  assert.equal(runs('js_test_mobile', 'packages/ui/unified-chat/src/a.ts'), true);
+  assert.equal(runs('js_test_rest', 'packages/ui/unified-chat/src/a.ts'), true);
+  assert.equal(runs('js_test_rest', 'apps/extension/src/a.ts'), true);
+  assert.equal(runs('js_test_rest', 'services/signaling-server/src/a.ts'), true);
+  assert.equal(runs('js_test_rest', 'apps/web/a.ts'), false);
+  assert.equal(runs('js_test_rest', 'apps/mobile/a.ts'), false);
+  assert.equal(runs('js_test_web', 'scripts/check-em-dash.mjs'), false);
+  assert.equal(runs('contracts', 'crates/agiworkforce-model-registry/src/lib.rs'), true);
+  assert.equal(runs('contracts', 'apps/web/a.ts'), false);
+  assert.equal(runs('security', 'scripts/check-em-dash.mjs'), true);
+  assert.equal(runs('security', 'docs/development/ci-and-deploys.md'), false);
+  assert.equal(runs('security', '.agents/skills/x/SKILL.md'), true);
+});
+
+test('CodeQL Rust analysis follows Rust and Cargo files only', () => {
+  const runs = (file) =>
+    decideCiLane(lane('codeql-analysis.yml', 'codeql_rust'), 'codeql-analysis.yml', {
+      mode: 'pull_request',
+      baseline: sha('b'),
+      files: [file],
+    }).run;
+  assert.equal(runs('crates/x/src/lib.rs'), true);
+  assert.equal(runs('apps/desktop/src-tauri/Cargo.toml'), true);
+  assert.equal(runs('Cargo.lock'), true);
+  assert.equal(runs('.github/workflows/codeql-analysis.yml'), true);
+  assert.equal(runs('apps/web/a.ts'), false);
+});
+
+function laneRunsApi(runs, { failList = false } = {}) {
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url.pathname);
+    if (failList) return new globalThis.Response('{}', { status: 502 });
+    if (url.pathname.endsWith('/runs')) {
+      assert.equal(url.searchParams.get('branch'), 'main');
+      assert.equal(url.searchParams.get('event'), 'push');
+      assert.equal(url.searchParams.get('status'), 'completed');
+      return new globalThis.Response(
+        JSON.stringify({
+          workflow_runs: runs.map((run) => ({
+            id: run.id,
+            head_sha: run.sha,
+            head_branch: 'main',
+            event: 'push',
+            head_repository: { full_name: REPOSITORY },
+            path: `.github/workflows/${run.workflow ?? 'ci.yml'}@refs/heads/main`,
+          })),
+        }),
+      );
+    }
+    const id = Number(url.pathname.split('/').at(-2));
+    assert.equal(url.searchParams.get('filter'), 'latest');
+    const run = runs.find((entry) => entry.id === id);
+    return new globalThis.Response(JSON.stringify({ jobs: run.jobs }));
+  };
+  return { fetchImpl, calls };
+}
+
+const passed = (...names) =>
+  names.map((name) => ({ name, status: 'completed', conclusion: 'success' }));
+const failed = (...names) =>
+  names.map((name) => ({ name, status: 'completed', conclusion: 'failure' }));
+const allCiJobs = () => CI_LANES['ci.yml'].flatMap((entry) => entry.jobs);
+const mainEnvironment = {
+  GITHUB_EVENT_NAME: 'push',
+  GITHUB_REF: 'refs/heads/main',
+  GITHUB_REPOSITORY: REPOSITORY,
+  GITHUB_TOKEN: 'fixture-token',
+  GITHUB_RUN_ID: '900',
+};
+
+test('a lane baseline is the newest ancestor run where every one of its jobs passed', async () => {
+  const web = lane('ci.yml', 'web_a11y');
+  const api = laneRunsApi([
+    { id: 900, sha: sha('f'), jobs: passed(...web.jobs) }, // this run: ignored
+    { id: 9, sha: sha('9'), jobs: passed(web.jobs[0]) }, // one shard missing
+    {
+      id: 8,
+      sha: sha('8'),
+      jobs: [
+        ...passed(web.jobs[0]),
+        { name: web.jobs[1], status: 'completed', conclusion: 'cancelled' },
+      ],
+    },
+    { id: 7, sha: sha('7'), jobs: passed(...web.jobs) }, // not an ancestor
+    { id: 6, sha: sha('6'), jobs: passed(...web.jobs) },
+  ]);
+  const baselines = await findLaneBaselines({
+    workflow: 'ci.yml',
+    lanes: [web],
+    repository: REPOSITORY,
+    token: 'fixture-token',
+    runId: '900',
+    isUsableBaseline: (commit) => commit !== sha('7'),
+    options: { fetchImpl: api.fetchImpl, apiUrl: 'https://api.github.test' },
+  });
+  assert.equal(baselines.get('web_a11y'), sha('6'));
+});
+
+test('a foreign or malformed baseline run fails the lookup instead of being trusted', async () => {
+  const web = lane('ci.yml', 'web_renderer_e2e');
+  const api = laneRunsApi([
+    { id: 5, sha: sha('5'), workflow: 'other.yml', jobs: passed(...web.jobs) },
+  ]);
+  await assert.rejects(
+    findLaneBaselines({
+      workflow: 'ci.yml',
+      lanes: [web],
+      repository: REPOSITORY,
+      token: 'fixture-token',
+      runId: '900',
+      isUsableBaseline: () => true,
+      options: { fetchImpl: api.fetchImpl, apiUrl: 'https://api.github.test' },
+    }),
+    /invalid baseline run/,
+  );
+});
+
+function selectWith(runs, changes, extra = {}) {
+  const api = laneRunsApi(runs, extra);
+  return selectCiLanes('ci.yml', mainEnvironment, {
+    fetchImpl: api.fetchImpl,
+    apiUrl: 'https://api.github.test',
+    isUsableBaseline: () => true,
+    changedFiles: (base) => {
+      assert.ok(base in changes, `unexpected diff base ${base}`);
+      return changes[base];
+    },
+  });
+}
+
+test('worked example: a web-only main push runs the web lanes and the always-on ones', async () => {
+  const decisions = await selectWith([{ id: 10, sha: sha('a'), jobs: passed(...allCiJobs()) }], {
+    [sha('a')]: ['apps/web/app/page.tsx'],
+  });
+  const running = [...decisions].filter(([, decision]) => decision.run).map(([id]) => id);
+  assert.deepEqual(running, [
+    'database',
+    'js_lint',
+    'js_typecheck',
+    'js_test_web',
+    'js_build',
+    'security',
+    'web_renderer_e2e',
+    'web_a11y',
+  ]);
+  assert.equal(decisions.get('js_test_web').base, sha('a'));
+  assert.equal(decisions.get('rust_desktop_cli').run, false);
+});
+
+test('worked example: a documentation-only main push runs only the always-on lanes', async () => {
+  const decisions = await selectWith([{ id: 10, sha: sha('a'), jobs: passed(...allCiJobs()) }], {
+    [sha('a')]: ['docs/development/ci-and-deploys.md'],
+  });
+  const running = [...decisions].filter(([, decision]) => decision.run).map(([id]) => id);
+  assert.deepEqual(running, ['database']);
+  assert.match(decisions.get('security').reason, /no input changed since it passed/);
+});
+
+test('worked example: a lane that failed on the previous commit runs even when this push leaves it untouched', async () => {
+  const native = CI_LANES['ci.yml'].filter((entry) =>
+    entry.inputs('crates/agiworkforce-llm/src/lib.rs'),
+  );
+  const nativeJobs = new Set(native.flatMap((entry) => entry.jobs));
+  const decisions = await selectWith(
+    [
+      // HEAD^ changed Rust and the Rust lanes failed on it.
+      {
+        id: 11,
+        sha: sha('b'),
+        jobs: [
+          ...passed(...allCiJobs().filter((name) => !nativeJobs.has(name))),
+          ...failed(...nativeJobs),
+        ],
+      },
+      // The commit before that was green everywhere.
+      { id: 10, sha: sha('a'), jobs: passed(...allCiJobs()) },
+    ],
+    {
+      [sha('b')]: ['docs/notes.md'],
+      [sha('a')]: ['crates/agiworkforce-llm/src/lib.rs', 'docs/notes.md'],
+    },
+  );
+  for (const entry of native) {
+    assert.equal(decisions.get(entry.id).run, true, entry.id);
+    assert.equal(decisions.get(entry.id).base, sha('a'), entry.id);
+  }
+  // A one-commit diff would have skipped it and reported green.
+  assert.equal(
+    decideCiLane(lane('ci.yml', 'rust_desktop_cli'), 'ci.yml', {
+      mode: 'main',
+      baseline: sha('b'),
+      files: ['docs/notes.md'],
+    }).run,
+    false,
+  );
+});
+
+test('a lane with no green run on record, or a failed lookup, runs its whole graph', async () => {
+  const never = await selectWith([{ id: 10, sha: sha('a'), jobs: failed(...allCiJobs()) }], {});
+  for (const [id, decision] of never)
+    assert.deepEqual([id, decision.run, decision.base], [id, true, 'all']);
+  const broken = await selectWith([], {}, { failList: true });
+  for (const [id, decision] of broken) {
+    assert.deepEqual([id, decision.run, decision.base], [id, true, 'all']);
+    assert.match(decision.reason, /lookup failed/);
+  }
+  const output = formatCiLaneOutputs('ci.yml', broken);
+  assert.match(output, /^js_lint_base=all$/m);
+  assert.equal(JSON.parse(output.match(/^js_test_matrix=(.*)$/m)[1]).length, 5);
+});
+
+test('a skipped lane on the newest run does not hide an older change', async () => {
+  // Run 11 skipped the web lane, so its baseline stays at run 10 and the diff
+  // covers both pushes.
+  const decisions = await selectWith(
+    [
+      { id: 11, sha: sha('b'), jobs: passed('JS lint') },
+      { id: 10, sha: sha('a'), jobs: passed(...allCiJobs()) },
+    ],
+    { [sha('b')]: ['docs/x.md'], [sha('a')]: ['apps/web/a.ts', 'docs/x.md'] },
+  );
+  assert.equal(decisions.get('web_a11y').run, true);
+  assert.equal(decisions.get('js_lint').run, false);
+});
