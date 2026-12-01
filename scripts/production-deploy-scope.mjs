@@ -825,6 +825,62 @@ export async function selectCiLanes(workflow, environment = process.env, options
   return decisions;
 }
 
+// The scope job output each lane's job condition reads.
+export function laneOutputName(workflow, lane) {
+  return workflow === 'codeql-analysis.yml' ? 'rust' : `${lane.id}_changed`;
+}
+
+// The aggregate verdict of a workflow run, from `toJSON(needs)`. A job's `if:`
+// fails open: a missing or garbled scope output skips the lane, and a skipped
+// job is not a failure. So every lane output must be exactly 'true' or
+// 'false', and every lane the scope job selected must have succeeded.
+export function ciCompleteErrors(workflow, needs) {
+  const errors = [];
+  for (const [job, entry] of Object.entries(needs ?? {})) {
+    if (entry?.result === 'failure' || entry?.result === 'cancelled') {
+      errors.push(`${job} ${entry.result}`);
+    }
+  }
+  const scope = needs?.scope;
+  if (scope?.result !== 'success') {
+    errors.push(`scope did not succeed (${scope?.result ?? 'missing'})`);
+    return errors;
+  }
+  const outputs = scope.outputs ?? {};
+  for (const lane of CI_LANES[workflow] ?? []) {
+    const name = laneOutputName(workflow, lane);
+    const value = outputs[name];
+    if (value !== 'true' && value !== 'false') {
+      errors.push(`scope output ${name} is ${JSON.stringify(value ?? null)}, not true or false`);
+      continue;
+    }
+    if (value === 'true' && needs[lane.job]?.result !== 'success') {
+      errors.push(
+        `${lane.job} was selected for ${lane.id} but ended ${needs[lane.job]?.result ?? 'missing'}`,
+      );
+    }
+  }
+  if (workflow === 'ci.yml') {
+    let matrix;
+    try {
+      matrix = JSON.parse(outputs.js_test_matrix ?? '');
+    } catch {
+      matrix = null;
+    }
+    if (!Array.isArray(matrix)) {
+      errors.push('scope output js_test_matrix is not a JSON array');
+    } else {
+      const selected = JS_TEST_LANES.filter((lane) => outputs[`${lane.id}_changed`] === 'true');
+      const expected = selected.flatMap((lane) => jsTestShards(lane).map((entry) => entry.label));
+      const actual = matrix.map((entry) => entry?.label);
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+        errors.push('scope output js_test_matrix does not match the selected test lanes');
+      }
+    }
+  }
+  return errors;
+}
+
 export function formatCiLaneOutputs(workflow, decisions) {
   const lines = [];
   for (const lane of CI_LANES[workflow]) {
@@ -1269,6 +1325,21 @@ async function main() {
       expectedTarget: RELEASE_READINESS.relay.target,
     });
     console.log('The relay served and verified the candidate');
+    return;
+  }
+  const completeAt = process.argv.indexOf('--ci-complete');
+  if (completeAt !== -1) {
+    const workflow = process.argv[completeAt + 1];
+    if (!CI_LANES[workflow]) {
+      throw new Error(`--ci-complete needs one of: ${Object.keys(CI_LANES).join(', ')}`);
+    }
+    const errors = ciCompleteErrors(workflow, JSON.parse(process.env.CI_NEEDS ?? 'null'));
+    for (const error of errors) console.log(`::error::${error}`);
+    if (errors.length) {
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`Every selected lane of ${workflow} succeeded.`);
     return;
   }
   const lanesAt = process.argv.indexOf('--ci-lanes');

@@ -13,6 +13,8 @@ import {
   CI_LANES,
   JS_TEST_LANES,
   changedFilesBetween,
+  ciCompleteErrors,
+  formatCiLaneOutputs as formatLaneOutputs,
   decideCiLane,
   findLaneBaselines,
   formatCiLaneOutputs,
@@ -1484,4 +1486,86 @@ test('changed paths with spaces, quotes or non-ASCII bytes still select their la
     }).run;
   assert.equal(decide('js_test_mobile', files[0]), true);
   assert.equal(decide('js_test_web', files[1]), true);
+});
+
+function needsFor(workflow, decide, results = {}) {
+  const decisions = new Map(
+    CI_LANES[workflow].map((entry) => [entry.id, { run: decide(entry), base: 'all' }]),
+  );
+  const outputs = {};
+  for (const line of formatLaneOutputs(workflow, decisions).split('\n')) {
+    const [name, value] = [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)];
+    outputs[name.endsWith('_base') || name === 'js_test_matrix' ? name : `${name}_changed`] = value;
+  }
+  const needs = { scope: { result: 'success', outputs } };
+  for (const entry of CI_LANES[workflow]) {
+    needs[entry.job] ??= { result: decide(entry) ? 'success' : 'skipped', outputs: {} };
+  }
+  for (const [job, result] of Object.entries(results)) needs[job] = { result, outputs: {} };
+  return needs;
+}
+
+test('the run verdict fails when a lane output is missing or a selected lane did not succeed', () => {
+  const webOnly = (entry) => entry.inputs('apps/web/a.ts');
+  assert.deepEqual(ciCompleteErrors('ci.yml', needsFor('ci.yml', webOnly)), []);
+  assert.deepEqual(
+    ciCompleteErrors(
+      'ci.yml',
+      needsFor('ci.yml', () => false),
+    ),
+    [],
+  );
+
+  // A garbled or missing output skipped the lane without failing it.
+  const missing = needsFor('ci.yml', webOnly);
+  delete missing.scope.outputs.web_a11y_changed;
+  missing['web-a11y'].result = 'skipped';
+  assert.match(ciCompleteErrors('ci.yml', missing).join(), /web_a11y_changed is null/);
+  const garbled = needsFor('ci.yml', webOnly);
+  garbled.scope.outputs.security_changed = 'True';
+  assert.match(ciCompleteErrors('ci.yml', garbled).join(), /security_changed is "True"/);
+
+  // Selected but skipped, for example because a needed job was skipped.
+  assert.match(
+    ciCompleteErrors('ci.yml', needsFor('ci.yml', webOnly, { 'web-a11y': 'skipped' })).join(),
+    /web-a11y was selected for web_a11y but ended skipped/,
+  );
+  assert.match(
+    ciCompleteErrors('ci.yml', needsFor('ci.yml', webOnly, { 'js-verify': 'skipped' })).join(),
+    /js-verify was selected for js_test_web/,
+  );
+
+  // The emitted matrix has to match the selected test lanes.
+  const matrix = needsFor('ci.yml', webOnly);
+  matrix.scope.outputs.js_test_matrix = '[]';
+  assert.match(ciCompleteErrors('ci.yml', matrix).join(), /does not match/);
+  const broken = needsFor('ci.yml', webOnly);
+  broken.scope.outputs.js_test_matrix = '';
+  assert.match(ciCompleteErrors('ci.yml', broken).join(), /not a JSON array/);
+
+  const scopeFailed = needsFor('ci.yml', webOnly);
+  scopeFailed.scope = { result: 'failure', outputs: {} };
+  assert.match(ciCompleteErrors('ci.yml', scopeFailed).join(), /scope did not succeed/);
+
+  assert.match(
+    ciCompleteErrors(
+      'test-l1.yml',
+      needsFor('test-l1.yml', () => true, { 'test-l1': 'skipped' }),
+    ).join(),
+    /test-l1 was selected/,
+  );
+});
+
+test('each lane workflow runs the verdict as its always() aggregate', () => {
+  for (const workflow of ['ci.yml', 'test-l1.yml', 'security-scanning.yml']) {
+    const { jobs } = parseYaml(fs.readFileSync(`.github/workflows/${workflow}`, 'utf8'));
+    const verdict = Object.values(jobs).find((job) =>
+      job.steps?.some(
+        (step) => step.run === `node scripts/production-deploy-scope.mjs --ci-complete ${workflow}`,
+      ),
+    );
+    assert.ok(verdict, workflow);
+    assert.equal(verdict.if, 'always()', workflow);
+    for (const entry of CI_LANES[workflow]) assert.ok(verdict.needs.includes(entry.job), entry.job);
+  }
 });
