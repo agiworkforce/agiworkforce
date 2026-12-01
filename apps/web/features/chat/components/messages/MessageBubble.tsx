@@ -3902,15 +3902,6 @@ const MessageBubbleComponent = function MessageBubble({
             </p>
           )}
 
-          {!isUser && !message.isStreaming && appliedEffortReceipt && (
-            <p
-              data-testid="applied-effort-receipt"
-              className="mt-1.5 text-caption leading-4 text-[var(--chat-text-muted)]"
-            >
-              {appliedEffortReceipt}
-            </p>
-          )}
-
           {!isUser && !message.isStreaming && !fallbackNoticeDismissed && fallbackNotice && (
             <div
               role="status"
@@ -4376,6 +4367,11 @@ const MessageBubbleComponent = function MessageBubble({
                           </span>
                           {answeredByLabel && (
                             <span className="block truncate">{answeredByLabel}</span>
+                          )}
+                          {!isUser && !message.isStreaming && appliedEffortReceipt && (
+                            <span data-testid="applied-effort-receipt" className="block">
+                              {appliedEffortReceipt}
+                            </span>
                           )}
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
