@@ -43,7 +43,7 @@ export const maxDuration = 300;
  * would be silently ignored.
  *
  * `/api/cron/recover-reservations` owns the cadence of
- * `recover_stale_managed_usage_requests` at four times an hour, because a
+ * `recover_stale_managed_usage_requests` at a far shorter interval than a day, because a
  * daily run is too slow to be a reservation's path back to the user's quota.
  * The drain here is the daily backstop that runs alongside Stripe
  * reconciliation, and both are safe to overlap: rows are taken with

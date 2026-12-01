@@ -9,6 +9,7 @@ import { readAgentHomeControl } from '@/lib/e2b/agent-home-control';
 import { restartAgentHomeStream } from '@/lib/e2b/agent-home-view';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { recordAuditEvent } from '@/lib/security-audit';
 
 export const runtime = 'nodejs';
 
@@ -29,6 +30,19 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
   const started = await restartAgentHomeStream(woken.sandbox, read.control.holder);
   if (!started.ok) throw createError.serviceUnavailable(started.message);
   await touchAgentHome(owner, woken.sandbox);
+  // Opening the view mints fresh stream passwords, so who opened it, and when, is on the record.
+  await recordAuditEvent({
+    userId: owner.userId,
+    organizationId: opened.scope.organizationId,
+    eventType: 'agent_computer_changed',
+    request,
+    detail: {
+      resourceType: 'agent_computer',
+      resourceId: owner.agentId,
+      status: 'view_opened',
+      role: read.control.holder,
+    },
+  });
 
   return NextResponse.json(
     {

@@ -99,6 +99,10 @@ describe('cron routes and vercel.json schedules agree', () => {
   //
   // Adding an entry to either set needs the same test: is the cadence a
   // promise to a customer, or a choice we made for our own convenience?
+  //
+  // Until launch, several of these run less often than the promise they back,
+  // because nobody is using the product; docs/runbooks/pre-launch-cost-posture.md
+  // lists each one and the schedule to restore on launch day.
   const PRODUCT_CADENCE_CRONS = new Set([
     '/api/cron/run-schedules',
     '/api/cron/drain-audit-streams',
@@ -143,6 +147,9 @@ describe('cron routes and vercel.json schedules agree', () => {
     // A fixed minute of every hour runs once an hour. Reading it as 0 would
     // have measured an hourly schedule as more frequent than every minute.
     if (hour === '*' && /^\d+$/.test(minute)) return 60;
+    // A fixed minute of a fixed hour runs once a day. Reading it as 0 measured
+    // a daily check as more frequent than every minute.
+    if (/^\d+$/.test(minute) && hour && /^\d+$/.test(hour)) return 24 * 60;
     // A list of minutes within every hour runs on the smallest gap between two
     // of them, wrapping across the hour boundary: `5,35 * * * *` is every 30
     // minutes, not every minute and not never.
@@ -178,6 +185,24 @@ describe('cron routes and vercel.json schedules agree', () => {
     );
 
     expect(tooFrequent.map((cron) => `${cron.path} @ ${cron.schedule}`)).toEqual([]);
+  });
+
+  it('keeps every frequent job on the schedule its pre-launch runbook row names', () => {
+    const rows = readFileSync(
+      join(REPO_ROOT, 'docs', 'runbooks', 'pre-launch-cost-posture.md'),
+      'utf8',
+    )
+      .split('\n')
+      .map((line) => /^\| `(\/api\/cron\/[a-z-]+)`\s*\| `([^`]+)`\s*\| `([^`]+)`/u.exec(line))
+      .filter((match): match is RegExpExecArray => match !== null);
+    const scheduled = new Map(scheduledCrons().map((cron) => [cron.path, cron.schedule]));
+
+    // Twenty jobs ran more often than daily; the runbook must name all of them.
+    expect(rows.length).toBe(20);
+    const off = rows
+      .filter(([, path, now, launch]) => ![now, launch].includes(scheduled.get(path!)))
+      .map(([, path]) => `${path} @ ${scheduled.get(path!)}`);
+    expect(off, 'these jobs are on a schedule the runbook does not list').toEqual([]);
   });
 
   it('runs the schedule sweep at the cadence the product offers users', () => {

@@ -6,6 +6,7 @@ import { Ledger, Prose, Section, Stack } from '@/features/marketing/components/s
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { BLOG_DESCRIPTION, BLOG_POSTS } from '@/lib/blog-posts';
+import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import '@/features/marketing/components/pages/company/company.css';
 
 const RELEASE_NOTES_PATH = '/release-notes';
@@ -20,6 +21,9 @@ export const metadata = buildMetadata({
 });
 
 export default function BlogPage() {
+  const engineering = publishedBlogArticles().filter(
+    (article) => article.category === 'engineering',
+  );
   return (
     <div data-design="agi" className="agi-ds-page agi-co">
       <Header />
@@ -31,6 +35,26 @@ export default function BlogPage() {
           lede="Check what a plan includes, which models and tools fit your work, and when keeping an official app makes sense."
           ctas={[{ href: RELEASE_NOTES_PATH, label: 'Read the release notes' }]}
         />
+
+        {engineering.length > 0 ? (
+          <Section id="engineering" labelledBy="agi-blog-engineering-title" rule>
+            <Stack gap="loose">
+              <h2 className="agi-ds-h2" id="agi-blog-engineering-title">
+                Engineering
+              </h2>
+              {engineering.map((article) => (
+                <Stack key={article.slug}>
+                  <h3 className="agi-ds-h3">
+                    <Link href={blogArticlePath(article)} className="agi-ds-link">
+                      {article.title}
+                    </Link>
+                  </h3>
+                  <Prose>{article.summary}</Prose>
+                </Stack>
+              ))}
+            </Stack>
+          </Section>
+        ) : null}
 
         <Section id="guides" labelledBy="agi-blog-guides-title" rule>
           <Stack gap="loose">
