@@ -664,6 +664,55 @@
       "table": "web_messages",
       "class": "write-path",
       "why": "The title write asks whether the conversation ever held an earlier question or an answer and returns no message content. A regenerated or deleted answer still counts, or regenerating the first answer would let the title be rewritten."
+    },
+    {
+      "file": "apps/web/app/api/llm/v1/chat/completions/lib/conversation-turn-admission.ts",
+      "table": "web_conversations",
+      "class": "ownership-check",
+      "why": "Reads only which agent the caller's own conversation is bound to, so a run takes that agent's approval level; a withdrawn chat stays bound to its agent, and dropping it here would let a run escape the agent's level. It returns no content."
+    },
+    {
+      "file": "apps/web/lib/device-steps/cloud-host.ts",
+      "table": "web_conversations",
+      "class": "ownership-check",
+      "why": "Resolves which agent, and so which cloud computer and rules, the caller's own conversation is bound to; it returns ids and settings, never content, and a withdrawn chat keeps that binding."
+    },
+    {
+      "file": "apps/web/lib/services/managed-memory-context-service.ts",
+      "table": "web_conversations",
+      "class": "ownership-check",
+      "why": "Resolves which agent the caller's own conversation is bound to and that person's memory choice for it, so the turn reads the agent's memory scope rather than account memory; it returns ids and flags, never content."
+    },
+    {
+      "file": "apps/web/lib/agents/agent-thread-cards.ts",
+      "table": "web_conversations",
+      "class": "write-path",
+      "why": "The duplicate check before posting a card looks up the card's deterministic message id; a withdrawn message still holds that primary key, so the check must see it or the insert fails on the key."
+    },
+    {
+      "file": "apps/web/lib/agents/agent-thread-cards.ts",
+      "table": "web_messages",
+      "class": "write-path",
+      "why": "The duplicate check before posting a card looks up the card's deterministic message id; a withdrawn message still holds that primary key, so the check must see it or the insert fails on the key."
+    },
+    {
+      "file": "apps/web/lib/services/ediscovery-export-service.ts",
+      "table": "media_assets",
+      "class": "data-export",
+      "why": "An eDiscovery export under a legal hold includes what custodians withdrew, with deleted_at, so the reviewer sees the withdrawal rather than a silent gap."
+    },
+    {
+      "file": "apps/web/lib/services/ediscovery-export-service.ts",
+      "table": "web_artifacts",
+      "class": "data-export",
+      "why": "An eDiscovery export under a legal hold includes what custodians withdrew, with deleted_at, so the reviewer sees the withdrawal rather than a silent gap."
+    },
+    {
+      "file": "apps/web/lib/services/agent-outputs-service.ts",
+      "table": "web_conversations",
+      "class": "defect",
+      "why": "The agent's Files list joins the thread conversation without its withdrawal marker, and deleting a chat does not withdraw its media, so files from a deleted or archived thread still list.",
+      "fix": "Add c.deleted_at is null and not c.archived to listAgentOutputs once the owner confirms a withdrawn thread's files leave the agent's Files list."
     }
   ],
   "hardDeleteStores": {
