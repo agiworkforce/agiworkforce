@@ -68,9 +68,19 @@
       "scanner": "zap",
       "owner": "@siddharthanagula3",
       "expires": "2027-01-31",
-      "locations": ["http://127.0.0.1:3000/api-docs", "http://127.0.0.1:3000/gallery"],
-      "reason": "Re-triaged 2026-12-01: these are intended public samples (apps/web/content/api-docs/code-samples.json; apps/web/app/gallery/inspiration.ts and its index thumbnails), not server source. Risk: none beyond what is published on purpose; any other code on these paths, or this alert elsewhere, still fails.",
-      "evidence": ["for chunk in stream:", "for r in records:", "CREATE TABLE accounts ("]
+      "locations": [
+        "http://127.0.0.1:3000/api-docs",
+        "http://127.0.0.1:3000/gallery",
+        "http://127.0.0.1:3000/docs",
+        "http://127.0.0.1:3000/chrome-extension"
+      ],
+      "reason": "Re-triaged 2026-12-01: these are intended public samples (apps/web/content/api-docs/code-samples.json; apps/web/app/gallery/inspiration.ts and its index thumbnails; the docs site's SDK guide, its .md copy and llms-full.txt under /docs), not server source, plus the /chrome-extension install step 'Select AGI Extension from Chrome', which ZAP reads as SQL. Risk: none beyond what is published on purpose; any other code on these paths, or this alert elsewhere, still fails.",
+      "evidence": [
+        "for chunk in stream:",
+        "for r in records:",
+        "CREATE TABLE accounts (",
+        "Select AGI Extension from Chrome"
+      ]
     },
     {
       "id": "10202",
