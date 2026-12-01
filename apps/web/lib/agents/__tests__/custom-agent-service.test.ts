@@ -135,6 +135,37 @@ describe('saving the website rules of an agent', () => {
   });
 });
 
+describe('renaming an agent', () => {
+  function recordingDb() {
+    const executed: Array<{ sql: string; params: unknown[] }> = [];
+    return {
+      executed,
+      db: {
+        query: async () => [agentRow()],
+        execute: async (sql: string, params: unknown[]) => {
+          executed.push({ sql, params });
+        },
+      } as never,
+    };
+  }
+
+  it('renames the thread the owner has with it, which carries the agent name', async () => {
+    const { db, executed } = recordingDb();
+    await updateAgentDraft(db, OWNER, agentRow().id, { name: 'Chief of staff' });
+    const rename = executed.find((call) => call.sql.includes('update public.web_conversations'));
+    expect(rename?.sql).toMatch(/home\.conversation_id = conversation\.id/);
+    expect(rename?.sql).toMatch(/home\.agent_id = \$1 and home\.user_id = \$2/);
+    expect(rename?.params).toEqual([agentRow().id, OWNER, 'Chief of staff']);
+  });
+
+  it('leaves every thread alone when the name did not change', async () => {
+    const { db, executed } = recordingDb();
+    await updateAgentDraft(db, OWNER, agentRow().id, { name: agentRow().name });
+    await updateAgentDraft(db, OWNER, agentRow().id, { description: 'Something else' });
+    expect(executed.some((call) => call.sql.includes('web_conversations'))).toBe(false);
+  });
+});
+
 describe('reasoning effort of an agent', () => {
   const highestHigh = getSelectableModels().find((model) => {
     const efforts = getModelEffortOptions(model.id);
