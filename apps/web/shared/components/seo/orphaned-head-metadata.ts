@@ -6,6 +6,11 @@
  * and React's clearHydrationBoundary removes only the boundary's own nodes in <body>: the
  * hoisted tags in <head> were never owned by React, so nothing removes them and the
  * previous page's title, description, canonical and the rest stay beside the new page's.
+ *
+ * This works around React (seen with the React that Next 16.4.5 bundles). Delete this file and
+ * its mount in app/layout.tsx once clearHydrationBoundary releases hoisted head tags: then
+ * e2e/seo-content.spec.ts "connects the index, guide, metadata and discovery feeds" passes
+ * with the sweep removed.
  */
 
 const NON_METADATA_LINK_RELS = new Set([
