@@ -33,6 +33,7 @@
 {"path":"docs/agent-context/generated/knowledge-graph/files/packages__tools.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/packages__ui.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/patches.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
+{"path":"docs/agent-context/generated/knowledge-graph/files/public-repos.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/root.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/scripts.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/services.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
@@ -215,6 +216,7 @@
 {"path":"docs/runbooks/mobile-store-products.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/organization-policy-lockout.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/personal-data-breach.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/runbooks/public-front-repo.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/release-rollback.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/soc2-evidence.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/support-operations.md","unit":"docs","role":"doc","unparsed":"notCode"}

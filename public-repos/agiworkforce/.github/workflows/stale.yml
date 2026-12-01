@@ -1,0 +1,46 @@
+name: Stale
+
+# Closes an issue only when it has waited on its reporter for 14 days: it
+# carries the needs info label and nobody has touched it since. Nothing else is
+# ever closed automatically. It can comment on and close issues, nothing more.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stale
+  cancel-in-progress: false
+
+jobs:
+  close-unanswered:
+    name: Close issues that waited on the reporter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - name: Close needs info issues with no reply for 14 days
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const WAIT_DAYS = 14;
+            const LIMIT = 50;
+            const cutoff = new Date(Date.now() - WAIT_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+            const { owner, repo } = context.repo;
+            const query = `repo:${owner}/${repo} is:issue is:open label:"needs info" updated:<${cutoff}`;
+            const found = await github.rest.search.issuesAndPullRequests({ q: query, per_page: LIMIT });
+            for (const issue of found.data.items) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issue.number,
+                body: `Closing this because we have not heard back in ${WAIT_DAYS} days. Reply with the missing details and we will reopen it.`,
+              });
+              await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'not_planned' });
+            }
+            core.info(`Closed ${found.data.items.length} issues that waited on their reporter.`);

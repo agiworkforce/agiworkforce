@@ -1,0 +1,73 @@
+name: Public export
+
+# One-way copy of an allowlisted set of files to the public repositories in
+# scripts/public-export/targets.json, on each release tag or by hand. The deny
+# check runs on the assembled tree and again on the exact tree being
+# committed. Only the push step sees AGI_PUBLIC_REPOS_TOKEN, an environment
+# secret of the protected public-repos environment. Nothing is installed. The
+# public commit is named after the release tag. The job is skipped until the
+# owner sets the repository variable AGI_PUBLIC_EXPORT to on, so a release tag
+# pushed before setup neither fails nor creates the environment unprotected.
+# Runbook: docs/runbooks/public-front-repo.md.
+
+on:
+  push:
+    tags:
+      - 'v-cli-*'
+      - 'v-desktop-*'
+      - 'v-cloud-desktop-*'
+      - 'v-mobile-*'
+      - 'v-ext-*'
+      - 'v-vscode-*'
+  # Run by hand from a release tag (Use workflow from: Tags). The public-repos
+  # environment admits only release tags, as every release environment does.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    name: Export to public repositories
+    runs-on: ubuntu-latest
+    if: vars.AGI_PUBLIC_EXPORT == 'on'
+    timeout-minutes: 15
+    environment: public-repos
+    steps:
+      - name: Require a release tag and the publishing token
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TOKEN_PRESENT: ${{ secrets.AGI_PUBLIC_REPOS_TOKEN != '' }}
+        run: |
+          if [ "$REF_TYPE" != "tag" ]; then
+            echo "::error title=Not a release tag::Run this workflow from a release tag (Use workflow from: Tags)."
+            exit 1
+          fi
+          if [ "$TOKEN_PRESENT" != "true" ]; then
+            echo "::error title=AGI_PUBLIC_REPOS_TOKEN is missing::Add AGI_PUBLIC_REPOS_TOKEN as a secret of the public-repos environment. See docs/runbooks/public-front-repo.md."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Assemble and deny-check every target
+        run: node scripts/public-export/publish.mjs prepare --out "$RUNNER_TEMP/public-export"
+
+      - name: Push to the public repositories
+        env:
+          AGI_PUBLIC_REPOS_TOKEN: ${{ secrets.AGI_PUBLIC_REPOS_TOKEN }}
+          RELEASE_NAME: ${{ github.ref_name }}
+        run: node scripts/public-export/publish.mjs push --from "$RUNNER_TEMP/public-export" --release "$RELEASE_NAME"
