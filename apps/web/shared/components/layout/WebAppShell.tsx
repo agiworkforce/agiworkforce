@@ -95,6 +95,7 @@ import {
   useKeyboardShortcuts,
 } from '@/features/chat/hooks/use-keyboard-shortcuts';
 import { onAppCommand, upgradeDialogArgsFrom } from '@shared/lib/app-commands';
+import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
 import { resolveAccountIdentity, type AccountIdentity } from './account-identity';
 import { AccountFooter, AccountFooterProvider } from './AccountFooter';
 
@@ -472,6 +473,7 @@ export function WebAppShell({
   const navOverflow = useNavOverflow();
   const healthSpaceAvailable = useHealthSpaceAvailable();
   const { t } = useTranslation('common');
+  const agentPins = useAgentNavPins();
 
   const sidebarNavItems = useMemo<SidebarNavItem[]>(
     () =>
@@ -483,8 +485,18 @@ export function WebAppShell({
         disabledFeatures,
         healthSpaceAvailable,
         translate: (key, fallback) => t(key, { defaultValue: fallback }),
+        agentPins,
       }),
-    [disabledFeatures, healthSpaceAvailable, hiddenNavIds, isWorkspaceAdmin, pathname, router, t],
+    [
+      agentPins,
+      disabledFeatures,
+      healthSpaceAvailable,
+      hiddenNavIds,
+      isWorkspaceAdmin,
+      pathname,
+      router,
+      t,
+    ],
   );
 
   // ---- Account footer ----

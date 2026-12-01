@@ -131,6 +131,7 @@ describe('the sensitive-source leg of the trifecta gate', () => {
             toolApprovalPolicy: 'autonomous',
             unattended: false,
             deviceHostPresent: false,
+            cloudHostPresent: false,
             untrustedContentInContext: hasUntrustedContext({}, messages),
             sensitiveSourceAvailable: sensitiveSourceReachable({
               privateContextPresent: sensitive && hasPrivateContext({}, messages),

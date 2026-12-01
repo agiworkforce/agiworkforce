@@ -2740,9 +2740,31 @@
       "follows": "apps/web/db/neon/0452_route_restrictions_drop_stored_defaults.sql"
     },
     {
-      "path": "apps/web/db/neon/0455_feedback_triage.sql",
-      "tables": [],
+      "path": "apps/web/db/neon/0454_agi_agents.sql",
+      "tables": [
+        "public.user_agent_threads"
+      ],
       "follows": "apps/web/db/neon/0453_mandatory_inference_restrictions.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0455_agent_computer_rules.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0454_agi_agents.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0456_agent_run_task_grants.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0455_agent_computer_rules.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0457_feedback_triage.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0456_agent_run_task_grants.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0458_organization_spend_limit_microusd.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0457_feedback_triage.sql"
     },
     {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
@@ -4530,9 +4552,29 @@
       "follows": "apps/web/db/neon/down/0452_route_restrictions_drop_stored_defaults.down.sql"
     },
     {
-      "path": "apps/web/db/neon/down/0455_feedback_triage.down.sql",
+      "path": "apps/web/db/neon/down/0454_agi_agents.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0453_mandatory_inference_restrictions.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0455_agent_computer_rules.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0454_agi_agents.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0456_agent_run_task_grants.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0455_agent_computer_rules.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0457_feedback_triage.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0456_agent_run_task_grants.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0458_organization_spend_limit_microusd.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0457_feedback_triage.down.sql"
     }
   ]
 }

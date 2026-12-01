@@ -421,7 +421,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
     void run(operation, async () => {
       const response = await view.send(operation.request, managedCloudSlackRunApprovalPath(runId), {
         method: 'POST',
-        body: { decision, toolCallIds },
+        body: { decision, toolCallIds, generation: approval.generation },
       });
       operation.request.assertCurrent();
       if (!response.ok)

@@ -69,7 +69,6 @@
     "apps/web/app/api/cron/purge-temporary-chats/route.ts": "the platform scheduler authenticates with the cron secret and no tenant is on the request",
     "apps/web/app/api/cron/reap-agent-runs/route.ts": "the platform scheduler authenticates with the cron secret and no tenant is on the request",
     "apps/web/app/api/cron/reap-code-turns/route.ts": "the platform scheduler authenticates with the cron secret and no tenant is on the request",
-    "apps/web/app/api/cron/reclaim-sandboxes/route.ts": "the platform scheduler authenticates with the cron secret and no tenant is on the request",
     "apps/web/app/api/cron/reconcile-billed-plans/route.ts": "the platform scheduler authenticates with the cron secret and no tenant is on the request",
     "apps/web/app/api/cron/reconcile-credits/route.ts": "the platform scheduler authenticates with the cron secret and no tenant is on the request",
     "apps/web/app/api/cron/reconcile-provider-costs/route.ts": "the platform scheduler authenticates with the cron secret and no tenant is on the request",

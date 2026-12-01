@@ -6,6 +6,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   CallerToolResultsSchema,
   CallerToolObservationsSchema,
+  CLOUD_COMPUTER_ACTION_CLASSES,
   MAX_DEVICE_STEP_IMAGE_BASE64_LENGTH,
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
 } from '@agiworkforce/cloud-contracts';
@@ -37,6 +38,7 @@ import type { FreeTrialReservation } from '@/lib/services/free-trial-service';
 import type { ManagedUsageRequestReservation } from '@/lib/services/managed-usage-request-service';
 import { USAGE_WORKLOADS } from '@/lib/billing/usage-attribution';
 import { TOOL_APPROVAL_POLICIES, type ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
+import { MAX_RUN_TASK_TOOL_GRANTS } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import type {
   ConnectorToolPermissionEntry,
   ConnectorToolPermissions,
@@ -343,6 +345,8 @@ export interface CloudAgentWorkflowInput {
   approvalMode: ApprovalMode;
   toolApprovalPolicy?: ToolApprovalPolicy;
   connectorPermissions?: ConnectorToolPermissionEntry[];
+  /** The run's Allow for this task grants when this leg started. */
+  taskToolGrants?: string[];
   continuation?: {
     eventSessionId: string;
     eventTurnId: string;
@@ -414,6 +418,9 @@ void resumeDeviceResultSchemaCoversResult;
 const ResumeApprovalSchema = z
   .object({
     approvals: z.array(ToolApprovalDecisionSchema).min(1).max(32).optional(),
+    cloudComputerActions: z
+      .record(z.string().min(1).max(256), z.enum(CLOUD_COMPUTER_ACTION_CLASSES))
+      .optional(),
     inputResponses: z.array(ResumeInputResponseSchema).min(1).max(32).optional(),
     deviceResults: z.array(ResumeDeviceResultSchema).min(1).max(8).optional(),
     callerResults: CallerToolResultsSchema.optional(),
@@ -553,6 +560,7 @@ const CloudAgentWorkflowInputSchema = z
         }),
       )
       .optional(),
+    taskToolGrants: z.array(z.string().min(1).max(512)).max(MAX_RUN_TASK_TOOL_GRANTS).optional(),
     continuation: ContinuationSchema.optional(),
     predecessorApproval: PredecessorApprovalSchema.optional(),
     research: ResearchSchema.optional(),
@@ -638,6 +646,7 @@ export function buildCloudAgentWorkflowInput(input: {
   approvalMode: ApprovalMode;
   toolApprovalPolicy?: ToolApprovalPolicy;
   connectorPermissions?: ConnectorToolPermissions;
+  taskToolGrants?: readonly string[];
   continuation?: CloudAgentWorkflowInput['continuation'];
   predecessorApproval?: CloudAgentWorkflowInput['predecessorApproval'];
   research?: CloudAgentWorkflowResearch;
@@ -655,6 +664,7 @@ export function buildCloudAgentWorkflowInput(input: {
     approvalMode: input.approvalMode,
     toolApprovalPolicy: input.toolApprovalPolicy,
     connectorPermissions: input.connectorPermissions?.entries,
+    ...(input.taskToolGrants?.length ? { taskToolGrants: [...input.taskToolGrants] } : {}),
     continuation: input.continuation,
     predecessorApproval: input.predecessorApproval,
     research: input.research,

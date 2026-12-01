@@ -183,7 +183,7 @@ describe('cloud agent run service', () => {
     expect(run.id).toBe(RUN_ROW.id);
     expect(run.originSurface).toBe('web');
     const createSql = vi.mocked(db.query).mock.calls[0]![0];
-    expect(createSql).toMatch(/values\s*\(\$1, \$2, \$3, \$4, \$5, 'running', \$6, \$7\)/i);
+    expect(createSql).toMatch(/values\s*\(\s*\$1, \$2, \$3, \$4, \$5, 'running', \$6, \$7,/i);
     expect(createSql).toMatch(/on conflict\s*\(user_id, request_id\)\s*do nothing/i);
     expect(db.query).toHaveBeenCalledWith(
       expect.stringMatching(/insert into public\.cloud_agent_runs/i),
@@ -195,6 +195,7 @@ describe('cloud agent run service', () => {
         'agiwork',
         'anthropic',
         'claude-test',
+        null,
       ],
     );
   });

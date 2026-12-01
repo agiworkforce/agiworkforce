@@ -471,6 +471,11 @@ interface ChatComposerProps {
   /** Called when the user clicks the stop button. */
   onStop?: () => void;
   onSteerQueuedMessage?: (message: string) => Promise<string | null>;
+  /**
+   * Set in an agent's thread: a message sent while the agent works steers that
+   * run whatever the person's follow-up setting, and the field says so.
+   */
+  agentRedirect?: { agentName: string };
   /** ArrowUp on an empty composer opens the last user message for editing, as both leaders do. */
   onEditLastMessage?: () => void;
   /**
@@ -821,6 +826,7 @@ const ChatComposerNewComponent = ({
   onTypingChange,
   onStop,
   onSteerQueuedMessage,
+  agentRedirect,
   onEditLastMessage,
   onEnterVoiceMode,
   clearSignal,
@@ -1831,7 +1837,8 @@ const ChatComposerNewComponent = ({
   const activeConversationId = useChatStore((s) => s.activeConversationId);
   const newChatsTemporary = useSettingsStore((s) => s.newChatsTemporary);
   const dictationEnabled = useSettingsStore((s) => s.dictationEnabled);
-  const followUpBehavior = useSettingsStore((s) => s.followUpBehavior);
+  const followUpSetting = useSettingsStore((s) => s.followUpBehavior);
+  const followUpBehavior = agentRedirect ? 'steer' : followUpSetting;
   const sendWithEnter = useSettingsStore((s) => s.sendWithEnter);
   const dictationSwitchedOff = useBillingStore((s) =>
     dictationSwitchedOffReason(s.disabledFeatures),
@@ -4541,12 +4548,12 @@ const ChatComposerNewComponent = ({
   const canSteerQueued = useCallback(
     (queued: QueuedFollowUp) =>
       Boolean(onSteerQueuedMessage) &&
-      streamingRunId !== null &&
+      (streamingRunId !== null || (agentRedirect !== undefined && isTurnActive)) &&
       !queued.steerId &&
       queued.conversationId === (conversationId ?? null) &&
       queued.args[0].trim().length > 0 &&
       !queued.args[1]?.length,
-    [onSteerQueuedMessage, streamingRunId, conversationId],
+    [onSteerQueuedMessage, streamingRunId, agentRedirect, isTurnActive, conversationId],
   );
 
   const autoSteeredIdsRef = useRef<Set<string>>(new Set());
@@ -5079,7 +5086,7 @@ const ChatComposerNewComponent = ({
               <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">
                 {queued.steerId
-                  ? `${STEERED_ROW_LEAD}: `
+                  ? `${agentRedirect ? `Sent to ${agentRedirect.agentName}` : STEERED_ROW_LEAD}: `
                   : queuedFollowUps.length > 1
                     ? `${QUEUED_ROW_LEAD} ${index + 1} of ${queuedFollowUps.length}: `
                     : `${QUEUED_ROW_LEAD}: `}
@@ -5911,7 +5918,9 @@ const ChatComposerNewComponent = ({
                 onSlashMenuKey={(key) => slashMenuRef.current?.handleKey(key) ?? false}
                 placeholder={
                   isTurnActive && !imageMode && !videoMode
-                    ? TURN_ACTIVE_PLACEHOLDER
+                    ? agentRedirect
+                      ? `Tell ${agentRedirect.agentName} what to change`
+                      : TURN_ACTIVE_PLACEHOLDER
                     : imageMode
                       ? imageModelSupportsEdit
                         ? 'Describe or edit an image'
@@ -7373,6 +7382,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.draftReplacement === next.draftReplacement &&
     prev.onDraftReplacementApplied === next.onDraftReplacementApplied &&
     prev.onSteerQueuedMessage === next.onSteerQueuedMessage &&
+    prev.agentRedirect?.agentName === next.agentRedirect?.agentName &&
     prev.onEditLastMessage === next.onEditLastMessage &&
     prev.suppressAutoFocus === next.suppressAutoFocus &&
     prev.droppedFiles === next.droppedFiles &&

@@ -12,6 +12,7 @@ import {
   presentAgent,
   readAgentBody,
   readAgentId,
+  serviceDb,
   type AgentRouteContext,
 } from '@/lib/agents/agent-route';
 import {
@@ -51,7 +52,7 @@ async function handleDelete(request: NextRequest, context: AgentRouteContext) {
   const opened = await openAgentWrite(request);
   if ('limited' in opened) return opened.limited;
   const { db, userId } = opened.scope;
-  await deleteAgent(db, userId, agentId);
+  await deleteAgent(db, userId, agentId, serviceDb());
   return new NextResponse(null, { status: 204 });
 }
 

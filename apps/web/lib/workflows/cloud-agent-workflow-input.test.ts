@@ -135,6 +135,25 @@ describe('cloud agent workflow input', () => {
       ).llmRequest.messages.at(-1)?.__retainedToolResultReference,
     ).toBe(reference);
   });
+  it('carries the run’s Allow for this task grants across the invocation boundary', () => {
+    const input = buildCloudAgentWorkflowInput({
+      runId: RUN_ID,
+      userId: 'user-1',
+      processed: makeProcessed(),
+      mcpTools: tools,
+      approvalMode: 'manual',
+      taskToolGrants: ['write_file'],
+    });
+    const restored = parseCloudAgentWorkflowInput(JSON.parse(JSON.stringify(input)));
+    expect(restored.taskToolGrants).toEqual(['write_file']);
+    expect(() =>
+      parseCloudAgentWorkflowInput({
+        ...JSON.parse(JSON.stringify(input)),
+        taskToolGrants: Array.from({ length: 65 }, (_, index) => `tool_${index}`),
+      }),
+    ).toThrow();
+  });
+
   it('round-trips the captured managed inventory slot and trusted context through the strict transport', () => {
     const processed = makeProcessed();
     processed.managedToolInventoryVersion = 2;
@@ -498,6 +517,7 @@ describe('cloud agent workflow input', () => {
     };
     const fullResume: Required<ResumeApproval> = {
       approvals: [{ toolCallId: 'call-1', decision: 'approved' }],
+      cloudComputerActions: { 'call-1': 'send' },
       inputResponses: [
         {
           toolCallId: 'call-2',
