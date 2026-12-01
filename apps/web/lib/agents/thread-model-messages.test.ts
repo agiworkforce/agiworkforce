@@ -62,7 +62,17 @@ function dbReturning(rows: StoredRow[]): DatabaseAdapter {
   } as unknown as DatabaseAdapter;
 }
 
-async function nextTurnRequest(rows: StoredRow[]): Promise<ChatRequest> {
+/** The schedule tool as a later turn of the same agent thread offers it. */
+const SCHEDULE_TOOL = {
+  type: 'function' as const,
+  function: {
+    name: 'create_schedule',
+    description: 'Schedule a recurring task in this chat.',
+    parameters: { type: 'object' },
+  },
+};
+
+async function nextTurnRequest(rows: StoredRow[], offersTools = true): Promise<ChatRequest> {
   const { messages } = await loadThreadModelMessages(dbReturning(rows), CONVERSATION_ID);
   return openAIWireRequestToChatRequest({
     model: 'model-under-test',
@@ -70,6 +80,7 @@ async function nextTurnRequest(rows: StoredRow[]): Promise<ChatRequest> {
       ...(messages as OpenAIWireMessage[]),
       { role: 'user', content: 'What did you just schedule for me?' },
     ],
+    ...(offersTools ? { tools: [SCHEDULE_TOOL] } : {}),
   });
 }
 
@@ -210,4 +221,18 @@ describe('a later turn sees the tool calls an earlier turn made', () => {
 
     expect(parsed.success).toBe(true);
   });
+  it.each(['anthropic', 'openai'] as const)(
+    'tells %s the earlier call and its result as text on a turn that offers no tools',
+    async (providerId) => {
+      const body = JSON.stringify(
+        await sentBody(providerId, await nextTurnRequest(scheduledThread('call_1'), false)),
+      );
+
+      expect(body).not.toContain('tool_use');
+      expect(body).not.toContain('tool_calls');
+      expect(body).not.toContain('function_call');
+      expect(body).toContain('[Called create_schedule with');
+      expect(body).toContain('created');
+    },
+  );
 });

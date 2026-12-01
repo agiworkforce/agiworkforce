@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TOOL_CALL_NO_RESULT_TEXT, toolCallHistoryText } from '@agiworkforce/types';
 import { MAX_CHAT_ATTACHMENT_COUNT } from './chat-attachments';
 import {
   MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH,
@@ -76,10 +77,12 @@ function toolCallRecords(
   message: PromotionalRequestMessage,
   results: ReadonlyMap<string, string>,
 ): string[] {
-  return (message.tool_calls ?? []).map(
-    (call) =>
-      `[Called ${call.function.name} with ${call.function.arguments}. ` +
-      `It returned: ${results.get(call.id) ?? 'nothing'}]`,
+  return (message.tool_calls ?? []).map((call) =>
+    toolCallHistoryText(
+      call.function.name,
+      call.function.arguments,
+      results.get(call.id) ?? TOOL_CALL_NO_RESULT_TEXT,
+    ),
   );
 }
 
