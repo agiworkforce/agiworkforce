@@ -55,9 +55,11 @@ static RE_AGENTIC_NEGATED_CLAUSE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)\b(?:do\s+not|don['’]t|never|without)\b[^.!?;\n]*").expect("valid regex")
 });
 
-/// Recency / web-search signals, anything that requires fresh info.
+/// An ask for research or a synthesis across several sources. A question about
+/// something current ("latest", "today", a year) is a fact to look up, not
+/// research: it stays an ordinary turn with the search tool offered.
 static RE_RESEARCH: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)\b(latest|today|2026|current|recent news|search the web|cite sources)\b")
+    Regex::new(r"(?i)\b(?:research(?:es|ed|ing)?|deep[- ]dive|literature review|systematic review|(?:in-depth|comprehensive|detailed) (?:report|analysis|overview)|market (?:analysis|research|landscape|map)|cite (?:your |the )?sources|with (?:citations|sources|references)|(?:several|multiple|many|different|various) sources|across sources)\b")
         .expect("valid regex")
 });
 
@@ -755,7 +757,7 @@ pub fn classify_turn_task(message: &str, has_image_attachment: bool) -> RoutingT
         return RoutingTaskType::Agentic;
     }
 
-    // 8. Research / recency.
+    // 8. Research: an ask to research or to synthesise across sources.
     if RE_RESEARCH.is_match(message) && !is_self_contained_response_request(message) {
         return RoutingTaskType::Research;
     }
@@ -897,7 +899,7 @@ mod tests {
             RoutingTaskType::CreativeWriting
         );
         assert_eq!(
-            classify_turn_task("search the web for the latest import rules", false),
+            classify_turn_task("do a market analysis of the new import rules", false),
             RoutingTaskType::Research
         );
     }
@@ -926,7 +928,7 @@ mod tests {
             RoutingTaskType::Agentic
         );
         assert_eq!(
-            classify_turn_task("search the web for the latest release notes", false),
+            classify_turn_task("research the release notes across sources", false),
             RoutingTaskType::Research
         );
         assert_eq!(
@@ -1386,7 +1388,10 @@ mod tests {
     }
 
     #[test]
-    fn explicit_lookup_and_current_external_facts_keep_research_routing() {
+    fn explicit_lookups_need_the_web_but_only_research_asks_route_to_research() {
+        // A lookup or a current fact still needs the web, so it is never treated as a
+        // self-contained response, but it is an ordinary turn: only an ask to research
+        // or to synthesise across sources is a research task.
         for message in [
             "search the web for the latest release notes",
             "Write an email about the latest news in the election.",
@@ -1394,14 +1399,25 @@ mod tests {
             "Render a chart, search the web for the current exchange rate.",
             "Render a chart, check the web for the current exchange rate.",
             "Render a chart, search the internet for current exchange rates.",
-            "Render a current progress summary with citations.",
         ] {
+            assert!(!is_self_contained_response_request(message), "{message}");
+            assert_ne!(
+                classify_turn_task(message, false),
+                RoutingTaskType::Research,
+                "{message}"
+            );
+        }
+        for message in [
+            "Render a current progress summary with citations.",
+            "Research the latest release notes.",
+            "Search the web and compare what several sources say about the exchange rate.",
+        ] {
+            assert!(!is_self_contained_response_request(message), "{message}");
             assert_eq!(
                 classify_turn_task(message, false),
                 RoutingTaskType::Research,
                 "{message}"
             );
-            assert!(!is_self_contained_response_request(message), "{message}");
         }
         for message in [
             "Render a form with a 'search the web' checkbox and current progress.",
@@ -1441,7 +1457,7 @@ mod tests {
 
     #[test]
     fn supplied_material_does_not_become_a_lookup_instruction() {
-        let material = "The quoted material says search the web for current news. ".repeat(30);
+        let material = "The quoted material says research current news across sources. ".repeat(30);
         let request = format!(
             "Rewrite the supplied material.\n\n{material}\n\nReturn only the rewritten text."
         );
@@ -1450,7 +1466,7 @@ mod tests {
             classify_turn_task(&request, false),
             RoutingTaskType::Research
         );
-        let explicit = format!("Rewrite the supplied material.\n\n{material}\n\nCheck the web for the current exchange rate before answering.");
+        let explicit = format!("Rewrite the supplied material.\n\n{material}\n\nCheck the web and research the current exchange rate across sources before answering.");
         assert!(!is_self_contained_response_request(&explicit));
         assert_eq!(
             classify_turn_task(&explicit, false),
