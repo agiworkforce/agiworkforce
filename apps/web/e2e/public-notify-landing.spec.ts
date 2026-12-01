@@ -7,10 +7,25 @@ import {
   type Response,
 } from '@playwright/test';
 
-import { NOTIFY_CTA, NOTIFY_FORM_ID, SURFACE_STATUS } from '../lib/surface-status';
+import {
+  NOTIFY_CTA,
+  NOTIFY_FORM_ID,
+  SURFACE_STATUS,
+  isReleased,
+  surfaceCta,
+  type InstallableSurfaceId,
+} from '../lib/surface-status';
 import { mockAuthProvider } from './lib/mock-auth-provider';
 
-const NOTIFY_PAGES = ['/mobile', '/chrome-extension'] as const;
+// A surface page offers Get notified only until that surface ships; then it links the install.
+const SURFACE_PAGES: ReadonlyArray<readonly [string, InstallableSurfaceId]> = [
+  ['/mobile', 'mobile'],
+  ['/chrome-extension', 'chrome'],
+];
+const NOTIFY_PAGES = SURFACE_PAGES.filter(([, surface]) => !isReleased(surface)).map(
+  ([route]) => route,
+);
+const RELEASED_PAGES = SURFACE_PAGES.filter(([, surface]) => isReleased(surface));
 const EMAIL_LABEL = 'Email address';
 const LOADING_LABEL = 'Loading download options';
 const RETRY_LABEL = 'Retry release check';
@@ -176,6 +191,20 @@ async function expectStableEmailGeometry(email: Locator) {
     )
     .toBeGreaterThanOrEqual(3);
 }
+
+test.describe('a released surface page links its install instead of the notify form', () => {
+  for (const [route, surface] of RELEASED_PAGES) {
+    test(`${route} offers ${surfaceCta(surface).label} and no Get notified`, async ({ page }) => {
+      await mockAuthProvider(page);
+      expect((await page.goto(route, { waitUntil: 'domcontentloaded' }))?.status()).toBe(200);
+      const main = page.getByRole('main');
+      await expect(main.getByRole('link', { name: NOTIFY_CTA.label, exact: true })).toHaveCount(0);
+      await expect(
+        main.getByRole('link', { name: surfaceCta(surface).label, exact: true }).first(),
+      ).toHaveAttribute('href', surfaceCta(surface).href);
+    });
+  }
+});
 
 test.describe('Get notified lands on the form that takes the address', () => {
   for (const route of NOTIFY_PAGES) {
