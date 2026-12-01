@@ -72,6 +72,12 @@ function sent(): unknown[] {
 }
 
 describe('KillSwitchesPanel', () => {
+  it('says the list could not load when the answer is not a kill switch list', async () => {
+    http.requestJson.mockResolvedValueOnce({});
+    render(<KillSwitchesPanel />);
+    expect(await screen.findByText('Could not load the kill switches.')).toBeVisible();
+  });
+
   it('switches a capability off only after the phrase naming it is typed', async () => {
     render(<KillSwitchesPanel />);
     await screen.findByText('Switched off now');
