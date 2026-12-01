@@ -1,4 +1,5 @@
 import type { AgentTaskState } from './generated/protocol/AgentTaskState';
+import type { CloudCodeStepChange } from './cloud-code-steps';
 import { TOOL_APPROVAL_ACTION_LABELS } from './tool-approval-policy';
 
 export const CLOUD_CODE_NETWORK_ACCESS = ['none', 'trusted', 'full'] as const;
@@ -277,6 +278,8 @@ export interface CloudCodeAgentStep {
   label: string | null;
   output: string;
   isError: boolean;
+  /** What the step did to a file, for a step that wrote, edited or deleted one. */
+  change?: CloudCodeStepChange | null;
 }
 
 /**

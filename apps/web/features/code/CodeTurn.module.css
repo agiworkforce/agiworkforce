@@ -1,0 +1,213 @@
+/* The turn summary, its steps and the change chip of the Code transcript. */
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summaryRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chat-text-muted);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.summaryRow:hover {
+  color: var(--chat-text-secondary);
+}
+
+.summaryRowFailed {
+  color: var(--chat-destructive-text);
+}
+
+.summaryText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  transition: transform var(--duration-quick) var(--curve-standard);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.counts {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  font-family: var(--chat-font-mono);
+  font-size: 14px;
+}
+
+.added {
+  color: var(--chat-success);
+}
+
+.removed {
+  color: var(--chat-destructive-text);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--chat-border-subtle);
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.output {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--chat-code-border);
+  border-radius: var(--chat-radius-lg);
+  background: var(--chat-code-bg);
+  color: var(--chat-text-secondary);
+  font-family: var(--chat-font-mono);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.outputFailed {
+  color: var(--chat-destructive-text);
+}
+
+.openFile {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chat-accent-primary-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.openFile:hover {
+  text-decoration: underline;
+}
+
+.chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--chat-border-subtle);
+  border-radius: var(--chat-radius-lg);
+  background: var(--chat-surface-elevated);
+  font-size: 14px;
+}
+
+.chipFiles {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chipFile {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.chipName {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chat-text-primary);
+  font-family: var(--chat-font-mono);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chipName:hover {
+  text-decoration: underline;
+}
+
+.chipNote {
+  color: var(--chat-text-muted);
+}
+
+.chipAction {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--chat-radius-sm);
+  background: transparent;
+  color: var(--chat-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chipAction:hover:not(:disabled) {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.chipAction:disabled {
+  color: var(--chat-text-muted);
+  cursor: default;
+}
+
+.chipHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (pointer: coarse) {
+  .summaryRow,
+  .chipAction {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .chip {
+    padding: 8px 10px;
+  }
+}
