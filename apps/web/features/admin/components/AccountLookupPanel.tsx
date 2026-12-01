@@ -9,7 +9,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useSession } from '@/lib/identity/client';
 import { formatCredits } from '@agiworkforce/types';
-import { useConfirmAction } from '@agiworkforce/ui';
+import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 
 import type { FounderAccount, ResetPromotionOption } from '../services/founder-accounts';
 import { adminWrite, operatorAction, operatorRead } from '../services/founder-console-client';
@@ -364,6 +364,7 @@ export default function AccountLookupPanel() {
         </button>
       </form>
 
+      {busy && !account ? <Spinner /> : null}
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -420,7 +421,7 @@ export default function AccountLookupPanel() {
                 </dd>
               </div>
             </dl>
-            <p className="break-all font-mono text-sm text-muted-foreground">{account.id}</p>
+            <CopyAccountId accountId={account.id} />
           </Section>
 
           <Section title="Usage and credits">
@@ -754,4 +755,37 @@ async function operatorReadGrants(organizationId: string): Promise<SupportGrant[
   if (!response.ok) throw new Error(`Support access grants unreadable (${response.status})`);
   const body = (await response.json()) as { grants: SupportGrant[] };
   return body.grants;
+}
+
+/**
+ * The account id is for pasting into a ticket or a query, not for reading, so
+ * it sits behind a copy action instead of printing as body text.
+ */
+function CopyAccountId({ accountId }: { accountId: string }) {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(accountId);
+      setFailed(false);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" onClick={() => void copy()} className={ACTION_CLASS}>
+        {copied ? 'Copied' : 'Copy account ID'}
+      </button>
+      {failed ? (
+        <p role="alert" className="text-sm text-danger">
+          The browser refused the clipboard.
+        </p>
+      ) : null}
+    </div>
+  );
 }

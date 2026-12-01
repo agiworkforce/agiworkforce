@@ -40,6 +40,7 @@ export async function listAgentOutputs(
        join public.web_conversations c on c.id = m.conversation_id
       where c.agent_id = $1
         and c.user_id = $2
+        and c.deleted_at is null
         and m.user_id = $2
         and m.organization_id is not distinct from $3::uuid
         and not m.temporary_chat

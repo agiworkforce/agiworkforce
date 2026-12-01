@@ -1229,6 +1229,7 @@ describe('POST /api/media/video/generate', () => {
           provider: 'runway',
           planTier: 'max_15x',
           isFlagship: false,
+          quotaFeature: 'video',
         }),
       );
       expect(durableJobMocks.beginSubmission).toHaveBeenCalledTimes(1);

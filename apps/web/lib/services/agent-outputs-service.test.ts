@@ -44,6 +44,13 @@ describe('the files an agent generated', () => {
     expect(params.slice(0, 3)).toEqual([AGENT, USER, ORGANIZATION]);
   });
 
+  it('leaves out the files of a chat that was deleted', async () => {
+    await listAgentOutputs(db, { userId: USER, organizationId: ORGANIZATION, agentId: AGENT });
+
+    const [sql] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/c\.deleted_at is null/);
+  });
+
   it('bounds the page and clamps a size outside the cap', async () => {
     await listAgentOutputs(db, { userId: USER, organizationId: null, agentId: AGENT, limit: 10 });
     await listAgentOutputs(db, {
