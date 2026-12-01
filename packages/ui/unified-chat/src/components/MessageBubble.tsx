@@ -801,6 +801,12 @@ export function MessageBubble({
         <div className="mb-2">
           <AgentActivityTimeline
             activity={canonicalActivity}
+            {...(!isStreaming && turnCitations.length > 0
+              ? {
+                  sourceCount: turnCitations.length,
+                  citedSourceUrls: turnCitations.map((citation) => citation.url),
+                }
+              : {})}
             onApprove={
               onToolApprove ? (toolCallId) => onToolApprove(message.id, toolCallId) : undefined
             }
