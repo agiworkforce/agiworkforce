@@ -1,6 +1,8 @@
 import type { AgentEventSource } from '@agiworkforce/types';
 import { normalizeSourceUrlKey } from '@agiworkforce/utils/source-url';
 
+import { forwardBoundary } from './forward-boundary';
+
 export interface MessageResearchSource extends AgentEventSource {
   favicon?: string;
   publishedDate?: string;
@@ -72,43 +74,154 @@ export function displaySourceSnippet(value: unknown): string {
   return text && !isOpaque(text) ? plainSnippetText(text) : '';
 }
 
-const TABLE_RULE_LINE = /^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*(?::?-{2,}:?\s*)?$/;
+const TABLE_RULE_CELL = /^:?-{2,}:?$/;
 const LINE_MARKER = /^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+)/;
-const TABLE_CELL_BREAK = /\s*\|\s*/g;
-const MARKDOWN_IMAGE = /!\[([^\]]*)\]\([^)]*\)/g;
-const MARKDOWN_LINK = /\[([^\]]+)\]\([^)]*\)/g;
-const STRONG_OR_STRIKE = /(\*\*|__|~~)(?=\S)([^]*?\S)\1/g;
 const EMPHASIS = /(?<![\w*])([*_])(?=\S)([^*_\n]*?\S)\1(?![\w*])/g;
 const INLINE_CODE = /`([^`]*)`/g;
+const SPACE = /\s/;
+const EMPHASIS_DELIMITERS = ['**', '__', '~~'] as const;
+
+/** A markdown table's rule row, such as `| --- | :-: |`, which carries no text. */
+function isTableRuleLine(line: string): boolean {
+  const row = line.trim();
+  const cells = (row.startsWith('|') ? row.slice(1) : row).split('|');
+  if (cells.length < 2) return false;
+  const last = cells.length - 1;
+  return cells.every((cell, index) => {
+    const text = cell.trim();
+    return (index === last && text === '') || TABLE_RULE_CELL.test(text);
+  });
+}
+
+/** A table row as words: the outer pipes dropped and each cell break shown as a dot. */
+function plainTableRow(line: string): string {
+  const opened = line.trimStart();
+  const withoutOpening = opened.startsWith('|') ? opened.slice(1) : line;
+  const closed = withoutOpening.trimEnd();
+  const cells = (closed.endsWith('|') ? closed.slice(0, -1) : withoutOpening).split('|');
+  const last = cells.length - 1;
+  return cells
+    .map((cell, index) => {
+      const fromLeft = index > 0 ? cell.trimStart() : cell;
+      return index < last ? fromLeft.trimEnd() : fromLeft;
+    })
+    .join(' \u00b7 ');
+}
+
+/**
+ * Replaces each `opener label](target)` with its label. Both searches only move
+ * forward and remember the answer, so text full of unclosed brackets is read once.
+ */
+function withoutBracketedLinks(text: string, opener: '![' | '[', minLabelLength: number): string {
+  let out = '';
+  let copied = 0;
+  let closeAt = -2;
+  let parenAt = -2;
+  let at = text.indexOf(opener);
+  while (at !== -1) {
+    const labelStart = at + opener.length;
+    if (closeAt !== -1 && closeAt < labelStart) closeAt = text.indexOf(']', labelStart);
+    if (closeAt === -1) break;
+    let resume = at + 1;
+    if (closeAt - labelStart >= minLabelLength && text[closeAt + 1] === '(') {
+      if (parenAt !== -1 && parenAt < closeAt + 2) parenAt = text.indexOf(')', closeAt + 2);
+      if (parenAt === -1) break;
+      out += text.slice(copied, at) + text.slice(labelStart, closeAt);
+      copied = parenAt + 1;
+      resume = copied;
+    }
+    at = text.indexOf(opener, resume);
+  }
+  return out + text.slice(copied);
+}
+
+/** Replaces `**bold**`, `__bold__` and `~~struck~~` with their words, as a pass over the text. */
+function withoutStrongAndStrike(text: string): string {
+  const spent = new Set<string>();
+  let out = '';
+  let copied = 0;
+  let at = 0;
+  while (at < text.length - 1) {
+    const delimiter = EMPHASIS_DELIMITERS.find((candidate) => text.startsWith(candidate, at));
+    const opens =
+      delimiter !== undefined &&
+      !spent.has(delimiter) &&
+      at + 2 < text.length &&
+      !SPACE.test(text[at + 2]!);
+    if (opens) {
+      let close = text.indexOf(delimiter, at + 3);
+      while (close !== -1 && SPACE.test(text[close - 1]!))
+        close = text.indexOf(delimiter, close + 1);
+      if (close === -1) {
+        spent.add(delimiter);
+      } else {
+        out += text.slice(copied, at) + text.slice(at + 2, close);
+        copied = close + 2;
+        at = copied;
+        continue;
+      }
+    }
+    at += 1;
+  }
+  return out + text.slice(copied);
+}
 
 /** Source text read from a page arrives as markdown; the panel shows it as plain words. */
 function plainSnippetText(text: string): string {
-  return text
+  const lines = text
     .split('\n')
-    .filter((line) => !TABLE_RULE_LINE.test(line))
+    .filter((line) => !isTableRuleLine(line))
     .map((line) => {
       const unmarked = line.replace(LINE_MARKER, '');
-      return unmarked.includes('|')
-        ? unmarked
-            .replace(/^\s*\|/, '')
-            .replace(/\|\s*$/, '')
-            .replace(TABLE_CELL_BREAK, ' \u00b7 ')
-        : unmarked;
+      return (unmarked.includes('|') ? plainTableRow(unmarked) : unmarked).trim();
     })
-    .map((line) => line.trim())
-    .join('\n')
-    .replace(MARKDOWN_IMAGE, '$1')
-    .replace(MARKDOWN_LINK, '$1')
-    .replace(INLINE_CODE, '$1')
-    .replace(STRONG_OR_STRIKE, '$2')
+    .join('\n');
+  return withoutStrongAndStrike(
+    withoutBracketedLinks(withoutBracketedLinks(lines, '![', 0), '[', 1).replace(INLINE_CODE, '$1'),
+  )
     .replace(EMPHASIS, '$2')
     .replace(/[ \t]+/g, ' ')
     .trim();
 }
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
-const CITING_REFERENCE =
-  /(?<!\[)\[(\d{1,3})\](?![(:]|\[(?!\d{1,3}\]))|\]\((https?:\/\/[^\s)]+)[^)]*\)|<(https?:\/\/[^\s>]+)>/g;
+/** Where a citation can begin: the whole `[n]` marker, or only the opening of a link or autolink. */
+const CITING_REFERENCE_START =
+  /(?<!\[)\[(\d{1,3})\](?![(:]|\[(?!\d{1,3}\]))|\]\((https?:\/\/)(?=[^\s)])|<(https?:\/\/)(?=[^\s>])/g;
+
+type CitingReference = { readonly marker: string } | { readonly url: string };
+
+/**
+ * Every `[n]` marker, `](https://...)` link target and `<https://...>` autolink in `text`,
+ * in order. Only the fixed opening of a link is matched by pattern; its address and end are
+ * found by forward searches that are remembered, so a run of unclosed links is read once.
+ */
+function* citingReferences(text: string): Generator<CitingReference> {
+  const starts = new RegExp(CITING_REFERENCE_START.source, 'g');
+  const nextSpaceOrParen = forwardBoundary(text, /[\s)]/g);
+  const nextParen = forwardBoundary(text, /\)/g);
+  const nextSpaceOrAngle = forwardBoundary(text, /[\s>]/g);
+  for (let start = starts.exec(text); start !== null; start = starts.exec(text)) {
+    const [opening, marker, linkScheme] = start;
+    if (marker !== undefined) {
+      yield { marker };
+      continue;
+    }
+    const addressStart = start.index + (linkScheme !== undefined ? 2 : 1);
+    const addressEnd = (linkScheme !== undefined ? nextSpaceOrParen : nextSpaceOrAngle)(
+      start.index + opening.length,
+    );
+    if (linkScheme !== undefined) {
+      const close = nextParen(addressEnd);
+      if (close === text.length) continue;
+      starts.lastIndex = close + 1;
+    } else {
+      if (text[addressEnd] !== '>') continue;
+      starts.lastIndex = addressEnd + 1;
+    }
+    yield { url: text.slice(addressStart, addressEnd) };
+  }
+}
 
 function splitInlineCode(segment: string): string[] {
   return segment.split(/(`+[^`]*`+)/);
@@ -374,15 +487,13 @@ export function orderSourcesByCitation<T extends MessageResearchSource>(
 
     for (const part of splitInlineCode(line)) {
       if (part.startsWith('`')) continue;
-      for (const match of part.matchAll(CITING_REFERENCE)) {
-        const [, marker, linkUrl, autolinkUrl] = match;
-        if (marker !== undefined) {
-          const n = Number(marker);
+      for (const reference of citingReferences(part)) {
+        if ('marker' in reference) {
+          const n = Number(reference.marker);
           if (Number.isInteger(n) && n >= 1) cite(citationForMarker(citationsByMarker, n));
           continue;
         }
-        const url = linkUrl ?? autolinkUrl;
-        if (url) cite(resolveLink(url));
+        if (reference.url) cite(resolveLink(reference.url));
       }
     }
   }
@@ -406,11 +517,10 @@ function citedMarkerNumbers(content: string): number[] {
     if (insideFence) continue;
     for (const part of splitInlineCode(line)) {
       if (part.startsWith('`')) continue;
-      for (const [, marker] of part.matchAll(CITING_REFERENCE)) {
-        const n = Number(marker);
-        if (marker !== undefined && Number.isInteger(n) && n >= 1 && !numbers.includes(n)) {
-          numbers.push(n);
-        }
+      for (const reference of citingReferences(part)) {
+        if (!('marker' in reference)) continue;
+        const n = Number(reference.marker);
+        if (Number.isInteger(n) && n >= 1 && !numbers.includes(n)) numbers.push(n);
       }
     }
   }
