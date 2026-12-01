@@ -3,6 +3,12 @@ import { AGENT_COMPUTER_CONTROL_LEASE_MS } from '@agiworkforce/cloud-contracts';
 import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type LoggerModule = typeof import('@/lib/logger');
+type KeyValueModule = typeof import('@/lib/server/key-value');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+type AgentContinuationModule = typeof import('@/lib/agents/agent-continuation');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+
 const mocks = vi.hoisted(() => ({
   sleep: vi.fn(),
   start: vi.fn(),
@@ -11,25 +17,25 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
 let store: KeyValueStore | null = null;
 vi.mock('@/lib/server/key-value', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/key-value')>()),
+  ...(await importOriginal<KeyValueModule>()),
   getKeyValueStore: () => store,
 }));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   sleepAgentHome: mocks.sleep,
 }));
 vi.mock('@/lib/agents/agent-continuation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/agents/agent-continuation')>()),
+  ...(await importOriginal<AgentContinuationModule>()),
   startAgentContinuation: mocks.start,
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => ({ query: mocks.query }),
 }));
 vi.mock('@/lib/server/claimed-user-scope-db', () => ({

@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -20,11 +20,11 @@ vi.mock('@/lib/auth-guards', () => ({
   requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...args),
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: (...args: unknown[]) => mocks.requireCsrfToken(...args),
 }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: (...args: unknown[]) => mocks.withRateLimit(...args),
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
@@ -33,7 +33,7 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   logSecurityEvent: (...args: unknown[]) => mocks.logSecurityEvent(...args),
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => ({ name: 'owner-db' }),
 }));
 vi.mock('@/lib/services/product-update-notification-service', async (importOriginal) => ({
@@ -45,6 +45,11 @@ vi.mock('@/lib/services/product-update-notification-service', async (importOrigi
 import { createError } from '@/lib/errors';
 import { RELEASES, releaseSlug } from '@/lib/changelog-entries';
 import { GET, POST } from '../route';
+
+type LoggerModule = typeof import('@/lib/logger');
+type CsrfModule = typeof import('@/lib/csrf');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 
 type SecurityAuditModule = typeof import('@/lib/security-audit');
 type ProductUpdateServiceModule =

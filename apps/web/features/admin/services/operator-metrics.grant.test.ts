@@ -14,12 +14,14 @@ vi.mock('@/lib/server/neon-db', () => ({
 }));
 
 vi.mock('@/lib/services/bonus-credit-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/bonus-credit-service')>()),
+  ...(await importOriginal<BonusCreditServiceModule>()),
   grantBonusCredits: mocks.grantLot,
   bonusCreditExpiry: (at: Date) => new Date(at.getTime() + 30 * 86_400_000),
 }));
 
 import { grantBonusCredits } from './operator-metrics';
+
+type BonusCreditServiceModule = typeof import('@/lib/services/bonus-credit-service');
 
 beforeEach(() => {
   vi.clearAllMocks();

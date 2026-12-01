@@ -777,13 +777,19 @@
     "agentPermissions": {
       "route": "/agent-permissions",
       "slug": "agent-permissions",
-      "current": "2026-11-13",
+      "current": "2026-11-30",
       "versions": [
+        {
+          "date": "2026-11-30",
+          "summary": "Adds a section on agent approvals: a chat with an agent runs at the stricter of the agent's approval level and your own, Allow for this task covers one tool until the task ends and is never offered for spending money, unrecoverable deletes or steps on your computer, an approval carries a fingerprint of the exact call and is refused if the waiting call differs, only the run's owner can answer an approval and text in content never counts as one, and the approval card shows the agent, the reason, every recipient, the whole message, any amount and when the request expires.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-13",
           "summary": "Adds a Browsing history row to Computer use in Chrome. The search is off until you turn it on in the extension's settings and accept Chrome's permission prompt, the extension asks before every search, and it sends the titles, addresses and last visit times of at most 20 matching pages, with secret-looking parts of each address removed and blocked sites left out. It also corrects how the extension asks before acting: there are three permission modes, Auto is the default and asks only before crucial steps and controls it cannot identify, purchases are never completed, and an unanswered approval is skipped after 5 minutes, not denied after 30 seconds. The hosted mode is also called Cloud throughout, where it said Managed Cloud.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-11",

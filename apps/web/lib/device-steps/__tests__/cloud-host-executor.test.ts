@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   AGENT_HOME_DISPLAY: ':0',
   AGENT_HOME_SCREEN: { width: 1280, height: 800 },
   touchAgentHome: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
   agentHomeAvailable: () => true,
 }));
 vi.mock('@/lib/e2b/agent-home-control', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home-control')>()),
+  ...(await importOriginal<AgentHomeControlModule>()),
   readAgentHomeControl: vi.fn(),
 }));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({ readCloudComputerAllowed: vi.fn() }));
@@ -32,6 +32,10 @@ import {
   xKeyCombo,
   type CloudHostStepDeps,
 } from '../cloud-host-executor';
+
+type LoggerModule = typeof import('@/lib/logger');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+type AgentHomeControlModule = typeof import('@/lib/e2b/agent-home-control');
 
 const HOST: CloudHostDeclaration = {
   userId: 'user-1',

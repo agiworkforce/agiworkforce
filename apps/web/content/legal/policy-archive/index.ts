@@ -86,6 +86,7 @@ import agentPermissions_2026_09_27 from './agentPermissions/2026-09-27.json';
 import agentPermissions_2026_10_08 from './agentPermissions/2026-10-08.json';
 import agentPermissions_2026_11_01 from './agentPermissions/2026-11-01.json';
 import agentPermissions_2026_11_11 from './agentPermissions/2026-11-11.json';
+import agentPermissions_2026_11_13 from './agentPermissions/2026-11-13.json';
 
 export const ARCHIVED_POLICY_TEXT = {
   terms: {
@@ -217,5 +218,6 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-10-08': agentPermissions_2026_10_08,
     '2026-11-01': agentPermissions_2026_11_01,
     '2026-11-11': agentPermissions_2026_11_11,
+    '2026-11-13': agentPermissions_2026_11_13,
   },
 } as const;

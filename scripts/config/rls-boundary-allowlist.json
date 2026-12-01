@@ -26,8 +26,24 @@
       "reason": "RFC 8628 device flow, the row is resolved by device_id and user_code, not the caller, until the poll succeeds and a developer token is minted"
     },
     {
+      "path": "apps/web/features/admin/services/founder-accounts.ts",
+      "reason": "reached only from the platform-admin operator route, whose GET and POST call requirePlatformAdmin before any read; it looks up one named account's credits, subscription, tickets, feedback and flags and grants or applies that account's banked usage resets, cross-tenant on purpose, and the route writes each lookup and each reset action to the security audit log"
+    },
+    {
+      "path": "apps/web/features/admin/services/founder-feedback.ts",
+      "reason": "reached only from the platform-admin operator route, whose GET and POST call requirePlatformAdmin before any read; the feedback inbox reads every account's feedback and sets its triage status by design, and the route writes each inbox read and triage change to the security audit log"
+    },
+    {
       "path": "apps/web/lib/connectors/bank-accounts.ts",
       "reason": "bank tools and account erasure run with no request scope, so the Plaid items are read and changed on the owner connection, and every statement is constrained by the caller's user_id"
+    },
+    {
+      "path": "apps/web/lib/feature-flags/platform-levers.ts",
+      "reason": "reached from user paths (support agent model route, checkout switch) and the soft-deleted purge cron as well as the operator console, but it reads only the platform-wide lever definition row in feature_flag_definitions by lever key through getFlagDefinition, the same global read flag-store.ts makes; it reads no subscriptions row, that word appears only in the checkout lever's operator copy"
+    },
+    {
+      "path": "apps/web/lib/server/audit-last-change.ts",
+      "reason": "reached only from platform-admin routes gated by requirePlatformAdmin (kill switches, mandatory restrictions, platform levers, free program, upgrade access); it reads the newest security_audit_logs row per platform resource for one operator event type and the operators' own profile labels, never a customer's audit history"
     },
     {
       "path": "apps/web/lib/server/mobile-intent-tokens.ts",

@@ -65,7 +65,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
+  ...(await importOriginal<RlsDbModule>()),
   ACTIVE_ORG_HEADER: vi.fn(),
   getCurrentUserRlsDb: vi.fn(),
   getVerifiedBearerUserScopedDb: vi.fn(),
@@ -113,6 +113,8 @@ vi.mock('@/lib/slack/slack-runs', async (importOriginal) => ({
 import { createError } from '@/lib/errors';
 
 import { POST } from '../route';
+
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const RUN = '55555555-5555-4555-8555-555555555555';

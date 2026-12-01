@@ -25,18 +25,18 @@ vi.mock('@/lib/agents/agent-thread-cards', () => ({
   postAgentThreadCard: mocks.postAgentThreadCard,
 }));
 vi.mock('@/lib/jobs/job-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/jobs/job-service')>()),
+  ...(await importOriginal<JobServiceModule>()),
   enqueueJob: mocks.enqueueJob,
 }));
 vi.mock('../schedule-condition-service', () => ({
   evaluateScheduleCondition: mocks.evaluateScheduleCondition,
 }));
 vi.mock('@/lib/observability/error-capture', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/observability/error-capture')>()),
+  ...(await importOriginal<ErrorCaptureModule>()),
   captureWorkerFailure: mocks.captureWorkerFailure,
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -46,6 +46,10 @@ import {
   type ClaimedScheduleRun,
   type ScheduledTaskExecutor,
 } from '../schedule-service';
+
+type JobServiceModule = typeof import('@/lib/jobs/job-service');
+type ErrorCaptureModule = typeof import('@/lib/observability/error-capture');
+type LoggerModule = typeof import('@/lib/logger');
 
 const USER = 'user-1';
 const AGENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';

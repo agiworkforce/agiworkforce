@@ -8,6 +8,8 @@ import {
   type UpstashRedisLike,
 } from '@agiworkforce/key-value';
 
+type LoggerModule = typeof import('@/lib/logger');
+
 beforeEach(() => {
   for (const name of [...UPSTASH_REST_URL_ENV_NAMES, ...UPSTASH_REST_TOKEN_ENV_NAMES]) {
     vi.stubEnv(name, undefined);
@@ -61,7 +63,7 @@ vi.mock('@agiworkforce/key-value', async (importOriginal) => {
 });
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 

@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9274,
+      "files": 9321,
       "roles": {
         "asset": 51,
-        "config": 111,
+        "config": 112,
         "doc": 51,
         "generated": 2,
-        "migration": 820,
+        "migration": 826,
         "other": 36,
-        "source": 3827,
-        "style": 38,
-        "test": 4338
+        "source": 3843,
+        "style": 40,
+        "test": 4360
       }
     },
     {
@@ -4302,12 +4302,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1030,
+      "files": 1033,
       "roles": {
         "config": 29,
         "generated": 656,
-        "source": 186,
-        "test": 159
+        "source": 187,
+        "test": 161
       }
     },
     {
