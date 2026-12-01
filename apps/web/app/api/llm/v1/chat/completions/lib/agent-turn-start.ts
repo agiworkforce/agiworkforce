@@ -16,8 +16,8 @@ import {
 import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
 import {
-  ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
@@ -266,14 +266,7 @@ export async function startAgentTurn(input: AgentTurnStartInput): Promise<AgentT
       await markManagedUsageProviderStarted(processed.managedUsage);
     } catch (error) {
       await refuse('provider_start_failed');
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managedError = managedUsageFailure(error, { phase: 'provider_start_mark', userId });
       return {
         ok: false,
         reason: 'unavailable',

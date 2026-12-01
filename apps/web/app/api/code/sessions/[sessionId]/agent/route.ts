@@ -39,6 +39,7 @@ import {
   evaluateManagedComputeAccess,
 } from '@/lib/services/managed-compute-access';
 import { rethrowCloudCodeError } from '@/lib/services/cloud-code-session-errors';
+import { nameCodeSessionFromTask } from './lib/name-session';
 
 export const runtime = 'nodejs';
 
@@ -176,6 +177,7 @@ async function handleAgentTurn(request: NextRequest, context: RouteContext) {
       maxSteps,
       mode,
     });
+    await nameCodeSessionFromTask({ db, owner: { userId, organizationId }, sessionId, goal });
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) return managedUsageErrorResponse(error);

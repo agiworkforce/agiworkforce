@@ -46,6 +46,7 @@ import {
   ManagedUsageRequestError,
   createManagedUsageErrorBody,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageClientDelivered,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
@@ -845,14 +846,7 @@ export async function generateManagedImage(
       leaseSeconds: IMAGE_JOB_LEASE_SECONDS,
     });
   } catch (error) {
-    const managedError =
-      error instanceof ManagedUsageRequestError
-        ? error
-        : new ManagedUsageRequestError(
-            'Managed usage billing is temporarily unavailable.',
-            503,
-            'billing_unavailable',
-          );
+    const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
     return managedUsageErrorResponse(headers, managedError);
   }
 

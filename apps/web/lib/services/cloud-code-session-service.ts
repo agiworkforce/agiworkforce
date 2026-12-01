@@ -82,6 +82,7 @@ import {
   type CloudCodeTaskMetrics,
   type CloudCodeValidationSummary,
 } from './cloud-code-result';
+import { agentStepChange } from './cloud-code-step-change';
 
 const MAX_TITLE_LENGTH = CLOUD_CODE_LIMITS.title;
 const MAX_HARNESS_CREDENTIAL_LENGTH = 4_000;
@@ -512,12 +513,18 @@ async function attachTurnSteps(
   const stepsByTurn = new Map<string, CloudCodeAgentStep[]>();
   for (const row of stepRows) {
     const steps = stepsByTurn.get(row.turn_id) ?? [];
+    const output = historyOutput(row.output);
+    const change = agentStepChange(row.tool_name, row.tool_args, {
+      output,
+      isError: row.is_error,
+    });
     steps.push({
       index: row.step_index,
       toolName: row.tool_name,
       label: agentStepLabel(row.tool_name, row.tool_args),
-      output: historyOutput(row.output),
+      output,
       isError: row.is_error,
+      ...(change ? { change } : {}),
     });
     stepsByTurn.set(row.turn_id, steps);
   }
@@ -2906,6 +2913,51 @@ export async function renameCloudCodeSession(
   const row = rows[0];
   if (!row) throw new CloudCodeNotFoundError();
   return mapCloudCodeSession(row);
+}
+
+const TITLE_WHITESPACE = /\s+/g;
+
+function comparableTitle(text: string): string {
+  return text.replace(TITLE_WHITESPACE, ' ').trim().toLowerCase();
+}
+
+/**
+ * Whether a session's title is still the placeholder it was given from the
+ * opening words of its first task. A title that is not the start of the task
+ * was chosen by the reader and is never replaced.
+ */
+export function isProvisionalCloudCodeTitle(title: string, goal: string): boolean {
+  const named = comparableTitle(title);
+  return named !== '' && comparableTitle(goal).startsWith(named);
+}
+
+/**
+ * Swaps the placeholder title for a generated one. It writes only while the
+ * title is still the exact placeholder that was read, so a rename that lands
+ * in between wins.
+ */
+export async function replaceProvisionalCloudCodeSessionTitle(
+  db: DatabaseAdapter,
+  owner: CloudCodeOwner,
+  sessionId: string,
+  goal: string,
+  title: string,
+): Promise<boolean> {
+  const generated = title.trim();
+  if (!generated || generated.length > MAX_TITLE_LENGTH) return false;
+  const session = await getCloudCodeSession(db, owner, sessionId);
+  if (session.state === 'closed' || session.archivedAt) return false;
+  if (!isProvisionalCloudCodeTitle(session.title, goal)) return false;
+
+  const scoped = ownerSql(owner, 4);
+  const rows = await db.query<{ id: string }>(
+    `update cloud_code_sessions
+        set title = $2, updated_at = now()
+      where id = $1 and title = $3 and ${scoped.clause}
+      returning id`,
+    [sessionId, generated, session.title, ...scoped.params],
+  );
+  return rows.length > 0;
 }
 
 /**

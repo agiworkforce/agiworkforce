@@ -283,9 +283,11 @@ export async function resetUserUsage(
 
   if (!current) return { reset: false, clearedCredits: 0 };
 
+  // The reset row is written even when the period counter is already 0 (a
+  // renewed period, a second reset): the 5-hour and weekly windows admission
+  // enforces count only deductions after it (0396), and they can still hold
+  // usage the period counter no longer shows.
   const clearedCents = Number(current.credits_used_cents) || 0;
-  if (clearedCents === 0) return { reset: true, clearedCredits: 0 };
-
   await db.execute(
     `update public.token_credits
         set credits_used_cents = 0,
