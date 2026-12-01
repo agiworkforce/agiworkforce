@@ -35,6 +35,7 @@
     "client-failures",
     "cloud-code",
     "cloud-code-agent-model",
+    "cloud-code-steps",
     "cloud-task-handoff-uri",
     "command-capabilities",
     "concept-registry",

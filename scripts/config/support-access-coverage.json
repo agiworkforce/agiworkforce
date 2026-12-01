@@ -44,10 +44,6 @@
       "serves": "platform_only",
       "reason": "The kill switch register."
     },
-    "apps/web/app/api/admin/platform-levers/route.ts": {
-      "serves": "platform_only",
-      "reason": "Platform levers that used to be deployment variables, their stored values and who changed them last. No tenant row is read."
-    },
     "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts": {
       "serves": "platform_only",
       "reason": "The inference restrictions no deploy rollback can reopen, and their audited imposition and lift."
@@ -60,6 +56,10 @@
       "serves": "platform_only",
       "reason": "Flags nothing has evaluated lately."
     },
+    "apps/web/app/api/admin/free-program/route.ts": {
+      "serves": "platform_only",
+      "reason": "The platform's own Free program controls in free_usage_controls and a count of early access cohort members, with the audit row naming the operator who last changed them; it reads no workspace content."
+    },
     "apps/web/app/api/admin/model-rollout/route.ts": {
       "serves": "platform_only",
       "reason": "Which models are at which rollout stage."
@@ -71,6 +71,10 @@
     "apps/web/app/api/admin/observability/route.ts": {
       "serves": "platform_only",
       "reason": "Route cache and latency counters."
+    },
+    "apps/web/app/api/admin/platform-levers/route.ts": {
+      "serves": "platform_only",
+      "reason": "Platform levers that used to be deployment variables, their stored values and who changed them last. No tenant row is read."
     },
     "apps/web/app/api/admin/plugin-submissions/[id]/route.ts": {
       "serves": "submitted_to_platform",

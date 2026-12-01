@@ -3,7 +3,9 @@
   "platformAccounts": {
     "linuxbrew": "Homebrew on Linux installs under /home/linuxbrew",
     "user": "default account of hosted code sandboxes and generic examples",
-    "runner": "CI runner account"
+    "runner": "CI runner account",
+    "agent": "home directory of the agent account on the AGI cloud computer sandbox (CLOUD_HOST_HOME_DIRECTORY in apps/web/lib/device-steps/cloud-host.ts)",
+    "browser": "account that runs Chrome on the AGI cloud computer sandbox (apps/web/lib/e2b/agent-home-lockdown.ts)"
   },
   "fixtures": [
     "a",
