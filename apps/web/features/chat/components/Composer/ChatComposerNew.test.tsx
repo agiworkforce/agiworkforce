@@ -2400,7 +2400,10 @@ describe('ChatComposerNew', () => {
     const pill = screen.getByTestId('composer-research-pill');
     expect(pill).toHaveTextContent('Deep research');
     expect(screen.queryByRole('status', { name: /Active options/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add attachments and tools' })).toBeInTheDocument();
+    const plus = screen.getByRole('button', { name: 'Add attachments and tools' });
+    expect(pill.parentElement).toBe(plus.parentElement);
+    expect(pill.parentElement?.className).toMatch(/(^|\s)flex(\s|$)/);
+    expect(pill.parentElement?.className).toContain('items-center');
 
     fireEvent.click(pill);
     expect(screen.queryByTestId('composer-research-pill')).toBeNull();

@@ -294,8 +294,11 @@ export function readSharedMessageCards(message: unknown): SharedMessageCards {
   };
 }
 
-function readToolTextOffsets(metadata: unknown): number[] | undefined {
-  const raw = isRecord(metadata) ? metadata['toolTextOffsets'] : undefined;
+function readToolTextOffsets(
+  metadata: unknown,
+  key: 'toolTextOffsets' | 'providerToolTextOffsets' = 'toolTextOffsets',
+): number[] | undefined {
+  const raw = isRecord(metadata) ? metadata[key] : undefined;
   if (!Array.isArray(raw)) return undefined;
   const offsets = raw.filter((value): value is number => Number.isInteger(value));
   return offsets.length > 0 ? offsets : undefined;
@@ -311,6 +314,10 @@ export function snapshotAnswerContent(
   storedContent: string,
   storedMetadata: unknown,
 ): string | null {
-  const { notes, answer } = splitToolStepNotes(storedContent, readToolTextOffsets(storedMetadata));
+  const { notes, answer } = splitToolStepNotes(
+    storedContent,
+    readToolTextOffsets(storedMetadata),
+    readToolTextOffsets(storedMetadata, 'providerToolTextOffsets'),
+  );
   return notes.length > 0 && answer.trim() ? answer : null;
 }

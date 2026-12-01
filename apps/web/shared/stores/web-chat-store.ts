@@ -413,6 +413,8 @@ export interface MessageMetadata {
   interactiveCardTextOffsets?: Record<string, number>;
   /** Reply text length when each tool step started; text before a step is a status note. */
   toolTextOffsets?: number[];
+  /** Reply text length when each provider-run tool started; read only by the bubble. */
+  providerToolTextOffsets?: number[];
   interactiveCardsResumed?: boolean;
   interactiveCardSubmissionErrors?: Record<string, string>;
   /**

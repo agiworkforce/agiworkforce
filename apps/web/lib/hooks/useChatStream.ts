@@ -1,8 +1,7 @@
 'use client';
 
 import { RESEARCH_OFFER_HEADER, readResearchOfferHeader } from '@/lib/research-offer';
-import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
-import { INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE } from '@/features/chat/lib/turn-error-notice';
+import { assistantErrorContent } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
@@ -721,14 +720,6 @@ function readStreamErrorFrame(raw: unknown): StreamErrorInfo | undefined {
       : {}),
     ...(typeof requestId === 'string' && requestId ? { requestId } : {}),
   };
-}
-
-function buildAssistantErrorContent(message: string, code?: string): string {
-  if (code === FREE_QUOTA_EXHAUSTED_CODE || code === 'provider_not_configured') return message;
-  if (code && INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE[code] === 'messageLength') {
-    return `Error: ${message}`;
-  }
-  return `Error: ${message}\n\nTry again, or start a new chat if this response is stuck.`;
 }
 
 const STOPPED_FINISH_REASON = 'stopped';
@@ -2269,6 +2260,20 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       conversationId,
     );
   };
+  // A tool the provider runs inside its own response (Anthropic's web fetch,
+  // say) never adds a step to the activity count above, so text written before
+  // it would read as answer. Kept apart from toolTextOffsets, whose first cut
+  // the history builder reads, so this only changes what the bubble folds.
+  const providerToolTextOffsets: number[] = [...(seedMetadata?.providerToolTextOffsets ?? [])];
+  const noteProviderToolOffset = (): void => {
+    const text = readStreamedText();
+    if (!hasVisibleText(text)) return;
+    const offset = text.length;
+    if (offset <= (providerToolTextOffsets[providerToolTextOffsets.length - 1] ?? 0)) return;
+    providerToolTextOffsets.push(offset);
+    patchMessageMeta({ providerToolTextOffsets: [...providerToolTextOffsets] });
+  };
+
   if (appliedEffort && !isTurnContinuation) {
     patchMessageMeta({
       appliedEffort,
@@ -2939,6 +2944,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
     if (toolTextOffsets.length > 0) {
       metadata.toolTextOffsets = [...toolTextOffsets];
+    }
+    if (providerToolTextOffsets.length > 0) {
+      metadata.providerToolTextOffsets = [...providerToolTextOffsets];
     }
     if (interactiveCardsResumed) {
       metadata.interactiveCardsResumed = true;
@@ -3714,6 +3722,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
           const toolStatus = parsed.choices?.[0]?.delta?.x_tool_status;
           if (toolStatus?.type === 'server_tool_use') {
+            noteProviderToolOffset();
             startTool(
               toolStatus.name,
               undefined,
@@ -4210,7 +4219,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       finishRunningTools('failed', errorMessage);
       if (fullAssistantContent) {
         flushContentBuffer(true);
-        const partialContent = `${fullAssistantContent}\n\n${buildAssistantErrorContent(errorMessage)}`;
+        const partialContent = `${fullAssistantContent}\n\n${assistantErrorContent(errorMessage)}`;
         updateMessage(
           assistantMessageId,
           { isStreaming: false, content: partialContent, error: true },
@@ -5620,7 +5629,7 @@ export function useChatStream(
 
           const interrupted = findConversationMessage(conversationId, assistantMessageId);
           const streamedSoFar = interrupted?.content ?? seedContent;
-          const mergedContent = `${streamedSoFar}\n\n${buildAssistantErrorContent(errorMessage, errorCode)}`;
+          const mergedContent = `${streamedSoFar}\n\n${assistantErrorContent(errorMessage, errorCode)}`;
           const interruptedMetadata: MessageMetadata = {
             ...priorMetadata,
             ...disclosedFallbackReason(interrupted),
@@ -6853,8 +6862,8 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
 
   const priorContent = currentMessage?.content;
   const errorContent = priorContent
-    ? `${priorContent}\n\n${buildAssistantErrorContent(errorMessage, errorCode)}`
-    : buildAssistantErrorContent(errorMessage, errorCode);
+    ? `${priorContent}\n\n${assistantErrorContent(errorMessage, errorCode)}`
+    : assistantErrorContent(errorMessage, errorCode);
   const freshMetadata = findConversationMessage(conversationId, assistantMessageId)?.metadata;
   updateMessage(
     assistantMessageId,

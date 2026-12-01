@@ -193,12 +193,12 @@ describe('ComposerPlusMenu, chat mode', () => {
     });
   });
 
-  it('opens the study surface from a Study row placed after Deep Research', () => {
+  it('opens the study surface from a Study row placed after Deep research', () => {
     const { props } = renderMenu();
 
     const study = screen.getByRole('link', { name: 'Study' });
     expect(study).toHaveAttribute('href', '/chat/study');
-    const research = screen.getByRole('button', { name: 'Deep Research' });
+    const research = screen.getByRole('button', { name: 'Deep research' });
     expect(research.compareDocumentPosition(study) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(study);
     expect(props.closeMenu).toHaveBeenCalled();
@@ -415,7 +415,7 @@ describe(`ComposerPlusMenu, ${PRODUCT_NAMES.work} palette`, () => {
     const menu = palette();
     expect(within(menu).getByRole('menuitem', { name: /Add photos & files/ })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Create image' })).toBeInTheDocument();
-    expect(within(menu).getByRole('menuitem', { name: 'Deep Research' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Deep research' })).toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: 'Connectors' })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: 'Plugins' })).not.toBeInTheDocument();
     expect(within(menu).queryByText('Web search')).not.toBeInTheDocument();

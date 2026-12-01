@@ -105,6 +105,77 @@ describe('transcript notices share the message column', () => {
   });
 });
 
+describe('a turn that failed on a thrown error', () => {
+  const reason = 'Managed usage billing is temporarily unavailable.';
+  const failedRun = {
+    status: 'failed',
+    taskId: 'turn-1',
+    turnId: 'turn-1',
+    startedAtMs: 1_000,
+    updatedAtMs: 3_000,
+    completedAtMs: 3_000,
+    entries: [
+      {
+        kind: 'progress',
+        id: 'progress:local-starting',
+        progressId: 'local-starting',
+        summary: 'Response failed',
+        status: 'failed',
+        startedAtMs: 1_000,
+        completedAtMs: 3_000,
+      },
+      { kind: 'error', id: 'error:local:3000', message: reason, emittedAtMs: 3_000 },
+    ],
+  };
+
+  it('states the reason once, beside Retry, after a reload as well', () => {
+    renderTranscript(
+      turn(
+        { errorCode: 'billing_unavailable', agentActivity: failedRun },
+        `Error: ${reason}\n\nTry again, or start a new chat if this response is stuck.`,
+      ),
+    );
+
+    expect(screen.getAllByText(reason, { ignore: '[role="status"], .sr-only' })).toHaveLength(1);
+    expect(
+      screen.queryByText(/Response failed/, { ignore: '[role="status"], .sr-only' }),
+    ).toBeNull();
+    expect(screen.queryByText(/start a new chat if this response is stuck/)).toBeNull();
+    expect(screen.queryByText(/finished without returning a response/)).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Retry this response' })).toHaveLength(1);
+  });
+});
+
+describe('a failed turn the conversation moved past', () => {
+  const reason = 'The request could not reach the server.';
+  const storedFailure = `Error: ${reason}\n\nTry again, or start a new chat if this response is stuck.`;
+
+  it('still states its reason after a reload, with no error code saved', () => {
+    renderTranscript([
+      ...turn({}, storedFailure),
+      {
+        id: 'user-2',
+        role: 'user',
+        content: 'Try a different question.',
+        createdAt: new Date(Date.now() - 30_000).toISOString(),
+      },
+      {
+        id: 'assistant-2',
+        role: 'assistant',
+        content: 'Here is the answer to the new question.',
+        createdAt: new Date(Date.now() - 20_000).toISOString(),
+        metadata: {},
+      },
+    ] as unknown as ChatMessage[]);
+
+    expect(
+      screen.getAllByText(new RegExp(reason), { ignore: '[role="status"], .sr-only' }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/start a new chat if this response is stuck/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry this response' })).toBeNull();
+  });
+});
+
 type ReadonlyIdentityModule = typeof import('@/lib/identity/useSessionSnapshot');
 vi.mock('@/lib/identity/useSessionSnapshot', async (original) => {
   const lifetime = { isCurrent: () => true };

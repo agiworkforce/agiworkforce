@@ -1278,6 +1278,39 @@ describe('AgentActivityTimeline failure row', () => {
     expect(trigger.textContent).not.toContain('no usable sources');
   });
 
+  it('says a failure once: no placeholder row or error row repeating the reason under it', () => {
+    const reason = 'Managed usage billing is temporarily unavailable.';
+    const run = activity({
+      status: 'failed',
+      completedAtMs: 3_000,
+      entries: [
+        {
+          kind: 'progress',
+          id: 'progress:local-starting',
+          progressId: 'local-starting',
+          summary: 'Response failed',
+          status: 'failed',
+          startedAtMs: 1_000,
+          completedAtMs: 3_000,
+        },
+        { kind: 'error', id: 'error:local:3000', message: reason, emittedAtMs: 3_000 },
+      ],
+    });
+
+    render(
+      <AgentActivityTimeline
+        activity={run}
+        failureReason={reason}
+        failureActions={<button type="button">Retry</button>}
+      />,
+    );
+
+    const trigger = screen.getByRole('button', { name: /agent activity/i });
+    expect(trigger.textContent).toBe(reason);
+    expect(trigger.getAttribute('aria-expanded')).toBeNull();
+    expect(screen.queryByText('Response failed')).toBeNull();
+  });
+
   it('keeps the actions outside the disclosure button', () => {
     render(
       <AgentActivityTimeline
