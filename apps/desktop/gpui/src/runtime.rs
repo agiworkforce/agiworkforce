@@ -216,6 +216,7 @@ impl RuntimeSession {
                     cwd: Some(workspace.to_string_lossy().into_owned()),
                     include_archived,
                     include_cloud: false,
+                    title_query: None,
                 },
             )
             .await?;

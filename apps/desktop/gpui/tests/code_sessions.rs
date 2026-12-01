@@ -19,6 +19,7 @@ fn thread(id: &str, title: &str) -> ThreadSummary {
         updated_at: "2026-11-14T00:00:00Z".into(),
         created_by: DeveloperSessionSource::Desktop,
         status: ThreadStatus::Idle,
+        pinned: None,
         git_branch: None,
         worktree_root: None,
         client: None,
