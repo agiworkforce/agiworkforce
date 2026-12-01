@@ -5977,7 +5977,7 @@ const ChatComposerNewComponent = ({
           <div className="chat-composer-card-controls flex min-w-0 items-center gap-1">
             <div className="-ms-1.5 flex shrink-0 items-center">
               {/* + Overflow Menu Button */}
-              <div className="relative shrink-0" ref={overflowRef}>
+              <div className="relative flex shrink-0 items-center gap-1" ref={overflowRef}>
                 <button
                   ref={overflowTriggerRef}
                   onClick={() => {
