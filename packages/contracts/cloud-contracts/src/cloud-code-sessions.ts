@@ -180,6 +180,7 @@ export const CloudCodeStepChangeSchema = z.object({
   added: z.number().int().nonnegative().nullable(),
   removed: z.number().int().nonnegative().nullable(),
   diff: z.string(),
+  undoable: z.boolean().optional(),
 });
 
 export const CloudCodeAgentStepSchema = z.object({
