@@ -35,7 +35,7 @@ export interface TurnEvidence<S extends { url: string; position?: number } = Tur
 }
 
 const WORKFLOW_STEP_FAILURE_PATTERN =
-  /^(?:Fatal|Retryable)?Error:\s*Step\s+"[^"]*"\s+failed after \d+ retr(?:y|ies):\s*([\s\S]+)$/i;
+  /^(?:Fatal|Retryable)?Error:\s*Step\s+"[^"]*"\s+failed after \d+ retr(?:y|ies):([\s\S]+)$/i;
 
 const AGENT_ERROR_FALLBACK_MESSAGE =
   'The response failed. Try again, or start a new chat if this keeps happening.';

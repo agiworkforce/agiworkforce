@@ -84,6 +84,7 @@
     "llmFailuresChanged": "pnpm check:llm-failures:changed",
     "llmFailuresStrict": "pnpm check:llm-failures:strict",
     "llmOperability": "pnpm check:llm-operability",
+    "ciProve": "pnpm ci:prove <lane>",
     "docsCheck": "pnpm docs:check",
     "dbIsolation": "pnpm check:db-isolation",
     "cssTokens": "pnpm check:css-tokens",

@@ -350,7 +350,11 @@ function SlideShow({
       data-testid="rendered-deck-presenting"
     >
       <DialogTitle className="sr-only">Presenting {title}</DialogTitle>
-      <div className="flex min-h-0 flex-1 items-center justify-center px-4 pt-14" onClick={advance}>
+      <div
+        role="presentation"
+        className="flex min-h-0 flex-1 items-center justify-center px-4 pt-14"
+        onClick={advance}
+      >
         <div
           className="w-full"
           style={{

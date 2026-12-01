@@ -324,7 +324,7 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
           ref={scrollRef}
           className={cn(
             'relative min-h-0 flex-1 overflow-auto',
-            look ? 'bg-white text-black' : 'bg-background',
+            look ? 'bg-[var(--plate-fill)] text-[color:var(--plate-on-fill)]' : 'bg-background',
           )}
           data-testid={look ? 'spreadsheet-styled-sheet' : undefined}
         >
@@ -496,9 +496,9 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
                             : 'overflow-hidden',
                           choices && 'relative',
                           paint.wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-nowrap',
-                          look.gridlines && 'border-b border-r border-neutral-300',
-                          (frozenRow || frozenColumn) && 'bg-white',
-                          light && 'text-white',
+                          look.gridlines && 'border-b border-r border-[color:var(--plate-rule)]',
+                          (frozenRow || frozenColumn) && 'bg-[var(--plate-fill)]',
+                          light && 'text-[color:var(--plate-on-fill-inverse)]',
                           !paint.align && numeric && 'text-end tabular-nums',
                           isSelected && 'outline outline-2 -outline-offset-2 outline-primary',
                         )}

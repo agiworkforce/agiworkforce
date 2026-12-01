@@ -225,7 +225,7 @@ const CORRECTIONS = [
   {
     title:
       'Two gateways were described as carrying requests they no longer carry, found on 29 November 2026',
-    body: 'Cheaper Inference and Experiential Labs were described as serving Cloud chat, and Cheaper Inference as carrying the support assistant. Both gateways’ routes are marked experimental, and Cloud refuses experimental routes, so neither receives anything from Cloud. The support assistant uses an OpenAI model. Both rows stay, because the integrations are configured, and now say they receive nothing.',
+    body: 'Cheaper Inference and Experiential Labs were described as serving Cloud chat, and Cheaper Inference as carrying the support assistant. Neither gateway’s routes are qualified for Cloud, and Cloud refuses routes that are not qualified, so neither receives anything from Cloud. The support assistant uses an OpenAI model. Both rows stay, because the integrations are configured, and now say they receive nothing.',
   },
   {
     title: 'The OpenRouter entry was wider than the code, found on 29 November 2026',

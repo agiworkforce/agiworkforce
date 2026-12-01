@@ -286,7 +286,7 @@ function PriceChart({
       </svg>
       {baseline !== undefined && baselineLabel ? (
         <span
-          className="pointer-events-none absolute right-14 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-2 py-0.5 text-[11px] text-[color:var(--chat-text-muted)] tabular-nums"
+          className="pointer-events-none absolute right-14 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-2 py-0.5 text-caption text-[color:var(--chat-text-muted)] tabular-nums"
           style={{ top: `calc(${(g.y(baseline) / H) * 100}% - 22px)` }}
         >
           {baselineLabel} {money(baseline, currency)}
@@ -422,7 +422,7 @@ function Logo({ body }: { body: StockQuoteCardBody }) {
       <img
         src={body.logoUrl}
         alt=""
-        className="size-9 shrink-0 rounded-lg bg-white object-contain p-0.5"
+        className="size-9 shrink-0 rounded-lg bg-[var(--plate-fill)] object-contain p-0.5"
         onError={() => setFailed(true)}
       />
     );
@@ -508,7 +508,7 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
         {body.sample ? (
           <span
             data-testid="stock-quote-sample"
-            className="shrink-0 rounded-full border border-[var(--chat-warning-border)] bg-[var(--chat-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--chat-warning-fg)]"
+            className="shrink-0 rounded-full border border-[var(--chat-warning-border)] bg-[var(--chat-warning-bg)] px-2 py-0.5 text-caption font-medium text-[color:var(--chat-warning-fg)]"
           >
             Sample data
           </span>
@@ -649,7 +649,7 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
         </div>
       ) : null}
 
-      <p className="px-4 py-2 text-[11px] text-[color:var(--chat-text-muted)]">
+      <p className="px-4 py-2 text-caption text-[color:var(--chat-text-muted)]">
         {body.sample ? (
           'Made-up prices for testing. Not market data.'
         ) : (

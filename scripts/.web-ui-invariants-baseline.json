@@ -17,7 +17,7 @@
     "raw-palette": 783,
     "raw-bw": 54,
     "opacity-diluted-text": 18,
-    "outline-none-without-focus-ring": 19,
+    "outline-none-without-focus-ring": 17,
     "hover-only-affordance": 12,
     "tiny-type-css": 47
   },
@@ -4827,18 +4827,6 @@
       "line": 290,
       "rule": "raw-palette",
       "literal": "text-red-300"
-    },
-    {
-      "file": "packages/ui/unified-chat/src/components/ProjectCard.tsx",
-      "line": 143,
-      "rule": "outline-none-without-focus-ring",
-      "literal": "outline-none"
-    },
-    {
-      "file": "packages/ui/unified-chat/src/components/ProjectCard.tsx",
-      "line": 150,
-      "rule": "outline-none-without-focus-ring",
-      "literal": "outline-none"
     },
     {
       "file": "packages/ui/unified-chat/src/components/ProjectGallery.tsx",
