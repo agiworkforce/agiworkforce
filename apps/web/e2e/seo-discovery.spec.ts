@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { formatUpdatedLabel } from '@agiworkforce/utils/format';
 
 import { supportCollectionIndex } from '../app/help/collections';
 import { SUBSCRIPTION_GUIDE } from '../lib/blog-posts';
@@ -87,7 +88,11 @@ test('keeps article update metadata consistent with rendered content and JSON-LD
       if (article.path === SUBSCRIPTION_GUIDE.path) {
         await expect(page.locator('time')).toHaveAttribute('datetime', article.updated);
       } else {
-        await expect(page.locator('main')).toContainText(`Updated ${article.updated}`);
+        // Help articles name the date relatively, as the leading help centres do; the exact date
+        // stays on the element, so the visible label must be the one that date earns today.
+        const updated = page.locator(`main time[datetime="${article.updated}"]`);
+        await expect(updated).toHaveCount(1);
+        await expect(updated).toHaveText(formatUpdatedLabel(article.updated));
       }
     });
   }
