@@ -92,6 +92,7 @@ const allowedRootDirs = new Set([
   '_archive',
   'apps',
   'audit',
+  'cookbook',
   'crates',
   'docs',
   'examples',
