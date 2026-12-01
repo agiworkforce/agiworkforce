@@ -1378,7 +1378,7 @@ mod tests {
             .models
             .values()
             .find(|model| {
-                model.deprecated != Some(true)
+                model.is_servable()
                     && model.input_cost > 0.0
                     && model.output_cost > 0.0
                     && Provider::from_string(&model.provider).is_some()
@@ -1474,7 +1474,7 @@ mod tests {
             .models
             .values()
             .find(|model| {
-                model.deprecated != Some(true)
+                model.is_servable()
                     && (!model.input_token_pricing_tiers.is_empty() || model.long_context.is_some())
                     && Provider::from_string(&model.provider).is_some()
             })

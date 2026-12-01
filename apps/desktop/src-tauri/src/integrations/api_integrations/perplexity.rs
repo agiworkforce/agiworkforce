@@ -17,18 +17,20 @@ pub enum PerplexityModel {
 }
 
 impl PerplexityModel {
-    /// Catalog ID for this semantic search variant.
+    /// Catalog ID for this semantic search variant, or `None` when the catalog
+    /// has no servable Perplexity search model for it.
     ///
     /// Provider model names change independently of this API. Selection stays
     /// on catalog metadata so replacing a Perplexity model never requires an
-    /// edit here.
-    pub fn as_str(&self) -> &'static str {
+    /// edit here. There is no fallback to another model: Perplexity has no
+    /// default of its own, and any other default belongs to another provider.
+    pub fn as_str(&self) -> Option<&'static str> {
         use crate::core::llm::models_config;
 
         let matches_variant = |entry: &&models_config::ModelEntry| {
             if entry.provider != "perplexity"
                 || entry.model_type != "search"
-                || entry.deprecated == Some(true)
+                || !entry.is_servable()
             {
                 return false;
             }
@@ -49,17 +51,15 @@ impl PerplexityModel {
             .filter(matches_variant)
             .min_by(|left, right| left.id.cmp(&right.id))
             .map(|entry| entry.id.as_str())
-            .unwrap_or_else(|| {
-                models_config::get_default_model(&crate::core::llm::Provider::Perplexity)
-            })
     }
 
     /// ID to put on the wire. The catalog owns `apiModelId`, so a Perplexity-side
     /// rename of an ID this enum still names reaches the request body without the
     /// enum being retyped.
     ///
-    pub fn wire_id(&self) -> String {
-        crate::core::llm::models_config::get_api_model_id(self.as_str())
+    pub fn wire_id(&self) -> Option<String> {
+        self.as_str()
+            .map(crate::core::llm::models_config::get_api_model_id)
     }
 
     pub fn from_str(s: &str) -> Option<Self> {
@@ -70,7 +70,12 @@ impl PerplexityModel {
             Self::DeepResearch,
         ];
         if let Some(variant) = variants.into_iter().find(|variant| {
-            variant.as_str().eq_ignore_ascii_case(s) || variant.wire_id().eq_ignore_ascii_case(s)
+            variant
+                .as_str()
+                .is_some_and(|id| id.eq_ignore_ascii_case(s))
+                || variant
+                    .wire_id()
+                    .is_some_and(|wire| wire.eq_ignore_ascii_case(s))
         }) {
             return Some(variant);
         }
@@ -145,6 +150,14 @@ pub struct Usage {
     pub total_tokens: u32,
 }
 
+/// The catalog keeps Perplexity's search models as a disabled integration, so a
+/// variant with no servable model refuses the request instead of sending one.
+fn no_servable_model(model: PerplexityModel) -> APIError {
+    APIError::APIError(format!(
+        "Perplexity search is unavailable: the model catalog has no servable {model:?} model"
+    ))
+}
+
 impl PerplexityClient {
     pub fn new(config: RequestConfig) -> Result<Self> {
         Self::with_model(config, PerplexityModel::default())
@@ -153,6 +166,9 @@ impl PerplexityClient {
     pub fn with_model(config: RequestConfig, model: PerplexityModel) -> Result<Self> {
         if config.api_key.is_empty() {
             return Err(APIError::MissingAPIKey("Perplexity".to_string()));
+        }
+        if model.as_str().is_none() {
+            return Err(no_servable_model(model));
         }
 
         let timeout = Duration::from_secs(config.timeout_secs.unwrap_or(60));
@@ -202,7 +218,8 @@ impl PerplexityClient {
         model: PerplexityModel,
         domains: Vec<String>,
     ) -> Result<PerplexityResponse> {
-        self.send_request(&Self::search_request(model, query, domains))
+        let wire_model = model.wire_id().ok_or_else(|| no_servable_model(model))?;
+        self.send_request(&Self::search_request(wire_model, query, domains))
             .await
     }
 
@@ -210,13 +227,13 @@ impl PerplexityClient {
     /// assert a vertical's domain allowlist actually reaches the wire without
     /// performing a network round trip.
     pub fn search_request(
-        model: PerplexityModel,
+        wire_model: String,
         query: &str,
         mut domains: Vec<String>,
     ) -> PerplexityRequest {
         domains.truncate(MAX_SEARCH_DOMAIN_FILTERS);
         PerplexityRequest {
-            model: model.wire_id(),
+            model: wire_model,
             messages: vec![Message {
                 role: "user".to_string(),
                 content: query.to_string(),
@@ -283,72 +300,81 @@ impl PerplexityClient {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_perplexity_model_enum() {
-        let ids = [
-            PerplexityModel::Fast.as_str(),
-            PerplexityModel::Thorough.as_str(),
-            PerplexityModel::Reasoning.as_str(),
-            PerplexityModel::DeepResearch.as_str(),
-        ];
-        assert!(ids.iter().all(|id| !id.is_empty()));
-        let unique = ids.into_iter().collect::<std::collections::HashSet<_>>();
-        assert_eq!(
-            unique.len(),
-            4,
-            "every semantic variant needs a distinct catalog model"
-        );
-    }
+    const VARIANTS: [PerplexityModel; 4] = [
+        PerplexityModel::Fast,
+        PerplexityModel::Thorough,
+        PerplexityModel::Reasoning,
+        PerplexityModel::DeepResearch,
+    ];
 
-    /// Every variant must name a live Perplexity search model in the shared
-    /// catalog. Without this the enum can outlive a retired provider ID and keep
-    /// putting it on the wire.
+    /// A variant names only a servable Perplexity search model, each a distinct
+    /// one, or nothing. Without this the enum can outlive a retired or disabled
+    /// provider ID and keep putting it on the wire.
     #[test]
-    fn variants_exist_in_catalog() {
+    fn variants_name_only_distinct_servable_perplexity_search_models() {
         use crate::core::llm::models_config::config;
 
-        for model in [
-            PerplexityModel::Fast,
-            PerplexityModel::Thorough,
-            PerplexityModel::Reasoning,
-            PerplexityModel::DeepResearch,
-        ] {
-            let entry = config().models.get(model.as_str()).unwrap_or_else(|| {
-                panic!(
-                    "PerplexityModel::{model:?} = \"{}\" is not in models.json",
-                    model.as_str()
-                )
-            });
-            assert_eq!(entry.provider, "perplexity", "{model:?} changed provider");
+        let mut named = std::collections::HashSet::new();
+        for variant in VARIANTS {
+            let Some(id) = variant.as_str() else {
+                assert_eq!(variant.wire_id(), None, "{variant:?}");
+                continue;
+            };
+            let entry = config()
+                .models
+                .get(id)
+                .unwrap_or_else(|| panic!("{variant:?} = \"{id}\" is not in models.json"));
+            assert_eq!(entry.provider, "perplexity", "{variant:?} changed provider");
             assert_eq!(
                 entry.model_type, "search",
-                "{model:?} is not a search model"
+                "{variant:?} is not a search model"
             );
-            assert!(!model.wire_id().is_empty(), "{model:?} has no wire id");
+            assert!(entry.is_servable(), "{variant:?} names the unservable {id}");
+            assert!(
+                variant.wire_id().is_some_and(|wire| !wire.is_empty()),
+                "{variant:?} has no wire id"
+            );
+            assert!(
+                named.insert(id),
+                "{variant:?} shares {id} with another variant"
+            );
+        }
+    }
+
+    #[test]
+    fn a_variant_without_a_servable_model_refuses_the_client() {
+        for variant in VARIANTS
+            .into_iter()
+            .filter(|variant| variant.as_str().is_none())
+        {
+            let config = RequestConfig {
+                api_key: "test-key".to_string(),
+                timeout_secs: None,
+                max_retries: None,
+            };
+            let refused = PerplexityClient::with_model(config, variant)
+                .err()
+                .unwrap_or_else(|| panic!("{variant:?} built a client with no model"));
+            assert!(refused.to_string().contains("unavailable"), "{refused}");
         }
     }
 
     #[test]
     fn test_perplexity_model_from_str() {
-        let fast = PerplexityModel::Fast.as_str();
-        let pro = PerplexityModel::Thorough.as_str();
-        assert_eq!(PerplexityModel::from_str(fast), Some(PerplexityModel::Fast));
-        assert_eq!(
-            PerplexityModel::from_str(pro),
-            Some(PerplexityModel::Thorough)
-        );
-        assert_eq!(
-            PerplexityModel::from_str(&fast.to_uppercase()),
-            Some(PerplexityModel::Fast)
-        );
-        // Legacy model mapping
+        for variant in VARIANTS {
+            if let Some(id) = variant.as_str() {
+                assert_eq!(PerplexityModel::from_str(id), Some(variant));
+                assert_eq!(PerplexityModel::from_str(&id.to_uppercase()), Some(variant));
+            }
+        }
         assert_eq!(PerplexityModel::from_str("unknown"), None);
+        assert_eq!(PerplexityModel::from_str(""), None);
     }
 
     #[test]
     fn test_perplexity_request_serialization() {
         let request = PerplexityRequest {
-            model: PerplexityModel::Fast.as_str().to_string(),
+            model: "fixture-search-model".to_string(),
             messages: vec![Message {
                 role: "user".to_string(),
                 content: "What is AI?".to_string(),
@@ -367,12 +393,12 @@ mod tests {
     #[test]
     fn search_request_carries_the_domain_allowlist_and_clamps_it() {
         let request = PerplexityClient::search_request(
-            PerplexityModel::Thorough,
+            "fixture-search-model".to_string(),
             "how do I parse json in rust",
             vec!["github.com".to_string(), "docs.rs".to_string()],
         );
         assert_eq!(request.search_domain_filter, vec!["github.com", "docs.rs"]);
-        assert_eq!(request.model, PerplexityModel::Thorough.wire_id());
+        assert_eq!(request.model, "fixture-search-model");
         let json = serde_json::to_string(&request).unwrap();
         assert!(json.contains("\"search_domain_filter\""));
         assert!(json.contains("docs.rs"));
@@ -382,8 +408,11 @@ mod tests {
         let oversized: Vec<String> = (0..MAX_SEARCH_DOMAIN_FILTERS + 5)
             .map(|i| format!("example{i}.com"))
             .collect();
-        let clamped =
-            PerplexityClient::search_request(PerplexityModel::Fast, "query", oversized.clone());
+        let clamped = PerplexityClient::search_request(
+            "fixture-search-model".to_string(),
+            "query",
+            oversized.clone(),
+        );
         assert_eq!(
             clamped.search_domain_filter.len(),
             MAX_SEARCH_DOMAIN_FILTERS
