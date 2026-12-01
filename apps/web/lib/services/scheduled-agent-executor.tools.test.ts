@@ -14,6 +14,14 @@ type OriginalModule2 = typeof import('@/lib/services/spend-limit-service');
 type OriginalModule1 = typeof import('@/lib/services/provider-adapter-service');
 
 vi.mock('server-only', () => ({}));
+type OrganizationPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
+// Admission reads a workspace member's inference restrictions on the owner
+// connection, which this file does not wire; route access has its own suite
+// (admission.route-access.test.ts), so here the member carries none.
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OrganizationPolicyGateModule>()),
+  readMemberInferenceRestrictions: async () => null,
+}));
 
 const mockBuildToolLoopStream = vi.fn();
 vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop-anthropic', async (importOriginal) => ({

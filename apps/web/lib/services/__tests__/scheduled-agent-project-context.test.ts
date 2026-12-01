@@ -11,6 +11,14 @@ type ScanModule8 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loo
 type ScanModule9 = typeof import('@agiworkforce/routing');
 
 vi.mock('server-only', () => ({}));
+type OrganizationPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
+// Admission reads a workspace member's inference restrictions on the owner
+// connection, which this file does not wire; route access has its own suite
+// (admission.route-access.test.ts), so here the member carries none.
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OrganizationPolicyGateModule>()),
+  readMemberInferenceRestrictions: async () => null,
+}));
 
 const mocks = vi.hoisted(() => ({
   resolveAutoRoute: vi.fn(),
