@@ -199,8 +199,10 @@ lane is skipped:
   API lookup or the Git diff fails, or when an input that changes every lane changed. Those inputs
   are the workflow file itself, the selector, `.github/actions/`, `patches/`, the root manifest,
   lockfile, workspace, Turbo, TypeScript, ESLint and Vitest configuration, and `.nvmrc`.
-- **Always on `main`:** repository guards (no job condition at all) and Postgres migrations and RLS
-  (`alwaysOnMain`) run on every `main` commit whatever changed.
+- **Always on `main`:** repository guards (no job condition at all), Postgres migrations and RLS,
+  contracts and schemas, and Priority Level 1 tests (`alwaysOnMain`) run on every `main` commit
+  whatever changed. Contracts and Priority Level 1 tests were unconditional on `main` before lane
+  selection, and they stay that way.
 - **Turbo base:** lint, typecheck, the JavaScript test shards and the build pass the lane's base to
   `turbo --affected` as `TURBO_SCM_BASE`. Without it, Turbo measures a push from the previous push
   and would pass over a package an earlier red commit broke. A base of `all` runs the whole graph.
@@ -217,22 +219,22 @@ lane is skipped:
 
 Lane inputs, in brief:
 
-| Lane                                               | Inputs                                                                            |
-| -------------------------------------------------- | --------------------------------------------------------------------------------- |
-| JS lint, typecheck                                 | any pnpm workspace package (`apps/`, `packages/`, `services/`, `infrastructure/`) |
-| JS tests, web shards                               | `apps/web`, `packages/`                                                           |
-| JS tests, mobile                                   | `apps/mobile`, `packages/`                                                        |
-| JS tests, shared packages and other apps           | every other workspace package, the database WebSocket proxy                       |
-| JS build and packaging                             | web, Chrome extension, VS Code extension, signaling server, `packages/`           |
-| Postgres migrations and RLS                        | always on `main`; on pull requests `apps/web`, `packages/`, migration tooling     |
-| Security scans (dependency audit, Semgrep)         | anything except documentation (`docs/`, `audit/`, `knowledge-base/`, root `*.md`) |
-| Contracts and schemas                              | `packages/`, the model-registry crate, Cargo and toolchain pins                   |
-| E2E lanes                                          | the matching `classifyDeployScope` surface                                        |
-| Native lanes (Linux, macOS, Windows, GPUI, clippy) | `classifyDeployScope` native inputs                                               |
-| Priority Level 1 tests                             | `apps/`, `packages/`, `crates/`, `services/`, `tools/evals`, coverage tooling     |
-| IaC scan                                           | `infrastructure/`, Dockerfiles, Terraform, YAML, scan allowlist                   |
-| Container scans                                    | what each Dockerfile copies, the scan allowlist, ZAP rules for web                |
-| CodeQL Rust                                        | `*.rs`, `Cargo.toml`, `Cargo.lock` (JavaScript, Ruby and Actions always run)      |
+| Lane                                               | Inputs                                                                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| JS lint, typecheck                                 | any pnpm workspace package (`apps/`, `packages/`, `services/`, `infrastructure/`)                                                       |
+| JS tests, web shards                               | `apps/web`, `packages/`, the shipped skill catalog, and the files its tests read elsewhere                                              |
+| JS tests, mobile                                   | `apps/mobile`, `packages/`, and the files its tests read elsewhere                                                                      |
+| JS tests, shared packages and other apps           | every other workspace package, the database WebSocket proxy, and the files its tests read elsewhere                                     |
+| JS build and packaging                             | web, Chrome extension, VS Code extension, signaling server, `packages/`, the shipped skill catalog                                      |
+| Postgres migrations and RLS                        | always on `main`; on pull requests `apps/web`, `packages/`, migration tooling                                                           |
+| Security scans (dependency audit, Semgrep)         | anything except documentation (`docs/`, `audit/`, `knowledge-base/`, root `*.md`)                                                       |
+| Contracts and schemas                              | always on `main`; on pull requests `packages/`, the files shared-package tests read, the model-registry crate, Cargo and toolchain pins |
+| E2E lanes                                          | the matching `classifyDeployScope` surface                                                                                              |
+| Native lanes (Linux, macOS, Windows, GPUI, clippy) | `classifyDeployScope` native inputs                                                                                                     |
+| Priority Level 1 tests                             | always on `main`; on pull requests every JavaScript test lane's inputs, `crates/`, `tools/evals`, coverage tooling                      |
+| IaC scan                                           | `infrastructure/`, Dockerfiles, Terraform, YAML, scan allowlist                                                                         |
+| Container scans                                    | what each Dockerfile copies, the scan allowlist, ZAP rules for web                                                                      |
+| CodeQL Rust                                        | `*.rs`, `Cargo.toml`, `Cargo.lock` (JavaScript, Ruby and Actions always run)                                                            |
 
 Native lanes run on pull requests that change a native input, so a pull request proves what
 `main` will run. Runners on this public repository cost nothing. If the repository goes private,
@@ -240,10 +242,20 @@ macOS and Windows minutes are billed, and that decision should be revisited (the
 `decideCiLane` and `check-ci-guardrails.mjs`).
 
 What a skip rests on: the lane passed on an ancestor commit, and no path its inputs name changed
-since. Two things can change a result without a path changing, and neither is caught by a skip:
-a newly published advisory (dependency audit and container scans), and a test that reads a file
-outside its lane's inputs. The weekly schedules run every lane, and Turbo's `--affected` had the
-second limit before this change.
+since. Two gaps remain, and nothing else covers them:
+
+- **Files a test reads outside its lane's inputs.** `TEST_EXTERNAL_READS` in the scope script lists
+  the files outside their packages that the JavaScript test lanes read, and
+  `production-deploy-scope.test.mjs` rescans every workspace test
+  (`scripts/lib/workspace-test-reads.mjs`) and fails when a read is unlisted. That scan is a lower
+  bound: it sees relative imports and string literals naming an existing path, not a path built at
+  run time. Contracts and Priority Level 1 tests are not exposed to this gap on `main`, because
+  they always run there. Turbo's `--affected` has the same limit inside a lane that does run: it
+  selects packages by their own files.
+- **A newly published advisory.** The dependency audit in `ci.yml` and the container scans skip
+  when their inputs did not change. `ci.yml` and `test-l1.yml` have no schedule. The weekly
+  `security-scanning.yml` and `codeql-analysis.yml` runs are not push runs, so they feed neither
+  the release gate nor any lane's baseline. They report a new finding but do not turn `main` red.
 
 GitHub's default CodeQL setup must be disabled before the advanced workflow can upload results.
 
@@ -307,13 +319,13 @@ the manual step above.
 Workflow `timeout-minutes` values are per-job safety ceilings. They are not
 measured durations or a monthly usage forecast.
 
-| Change class                        | What runs                                                                                                   |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Documentation only                  | Each required workflow's scope job, repository guards, migrations and RLS, CodeQL for interpreted languages |
-| Web change                          | The above plus lint, typecheck, web test shards, build, security scans, web E2E, web container scan, L1     |
-| Native Desktop, CLI or Rust changes | The above plus the native lanes, contracts if the registry crate changed, CodeQL Rust                       |
-| Root manifest, lockfile or workflow | Every lane in that workflow, over its whole graph                                                           |
-| Weekly schedules                    | Every lane of the scheduled workflows                                                                       |
+| Change class                        | What runs                                                                                                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentation only                  | Each required workflow's scope job, repository guards, migrations and RLS, contracts, Priority Level 1 tests, CodeQL for interpreted languages                  |
+| Web change                          | The above plus lint, typecheck, all JavaScript test lanes (mobile and shared-package tests read `apps/web`), build, security scans, web E2E, web container scan |
+| Native Desktop, CLI or Rust changes | The documentation row plus the native lanes, security scans, CodeQL Rust, and any test lane whose tests read the changed files                                  |
+| Root manifest, lockfile or workflow | Every lane in that workflow, over its whole graph                                                                                                               |
+| Weekly schedules                    | Every lane of the scheduled workflows                                                                                                                           |
 
 Use completed runs for the current commit to measure runner time, and GitHub's
 billing dashboard to check the account's allowance and budget.

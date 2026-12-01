@@ -117,6 +117,12 @@ function isWithin(file, directory) {
   return file === directory || file.startsWith(`${directory}/`);
 }
 
+// apps/web/next.config.ts traces these into the web build: the product skill
+// catalog ships every skill skills-lock.json marks for the product.
+function isWebShippedContent(file) {
+  return isWithin(file, '.agents/skills') || file === 'skills-lock.json';
+}
+
 export function classifyDeployScope(files, { all = false } = {}) {
   if (all) {
     return {
@@ -169,6 +175,7 @@ export function classifyDeployScope(files, { all = false } = {}) {
       deployContract ||
       webDeployContract ||
       isWithin(file, 'apps/web') ||
+      isWebShippedContent(file) ||
       file === 'vercel.json' ||
       file === '.vercelignore'
     ) {
@@ -298,6 +305,94 @@ const withinAny = (file, directories) => directories.some((directory) => isWithi
 // selects packages inside these, so a JavaScript lane has no input elsewhere.
 const JS_WORKSPACE_DIRECTORIES = ['apps', 'packages', 'services', 'infrastructure'];
 
+// Repository files outside a test lane's packages that its tests read or
+// import (a test reading .github/CODEOWNERS, a web test importing a root
+// script). A lower bound: production-deploy-scope.test.mjs rescans every
+// workspace test with scripts/lib/workspace-test-reads.mjs and fails when a
+// read is missing here. A directory entry covers everything under it.
+export const TEST_EXTERNAL_READS = {
+  js_test_web: [
+    '.agents/skills',
+    '.github/CODEOWNERS',
+    '.github/cross-surface-e2e-chain.json',
+    '.github/cross-version-matrix.json',
+    '.github/workflows',
+    'CHANGELOG.md',
+    'Cargo.toml',
+    'README.md',
+    'apps',
+    'audit/decisions/founder-actions.md',
+    'audit/prior-audits/parity-implementation-matrix.md',
+    'crates/agiworkforce-agent-core/src/runaway.rs',
+    'docs/architecture/derived-state.md',
+    'docs/architecture/desktop.md',
+    'docs/architecture/execution-plan-contract.md',
+    'docs/architecture/overview.md',
+    'docs/compliance',
+    'docs/runbooks',
+    'docs/security',
+    'docs/standards/api-rate-limits.md',
+    'infrastructure/sandbox',
+    'scripts/.route-observability-ratchet.json',
+    'scripts/check-config-keys.mjs',
+    'scripts/check-neon-migrations.mjs',
+    'scripts/check-raw-error-to-user.mjs',
+    'scripts/check-trust-claims.mjs',
+    'scripts/db-restore-drill.mjs',
+    'scripts/key-rotation-drill.mjs',
+    'scripts/lib/policy-archive-extract.mjs',
+    'scripts/lib/route-states.mjs',
+    'scripts/lib/sql-constant-expansion.mjs',
+    'scripts/public-runtime/containers.mjs',
+    'scripts/public-runtime/lifecycle.mjs',
+    'scripts/public-runtime/proof.mjs',
+    'scripts/reencrypt.mjs',
+    'scripts/release/verify-desktop-mac-release.sh',
+    'scripts/report-unreleased-pairs.test.mjs',
+    'scripts/run-cross-surface-chain.test.mjs',
+    'services/upload-scanner/__tests__/fixtures/protocol-2.json',
+    'services/upload-scanner/src/config.ts',
+    'tools/evals',
+    'vercel.json',
+  ],
+  js_test_mobile: [
+    'apps/desktop/src-tauri/src/sys/security/dispatch_hmac.rs',
+    'apps/web/app',
+    'apps/web/content/support',
+    'apps/web/lib/embedded-page.ts',
+    'apps/web/lib/server/mobile-app-association.ts',
+    'docs/decisions/2026-09-15-founder-decisions.md',
+    'docs/runbooks/mobile-store-products.md',
+    'vercel.json',
+  ],
+  js_test_rest: [
+    '.agents/skills',
+    '.github/CODEOWNERS',
+    '.github/workflows/ci.yml',
+    '.github/workflows/deploy-production.yml',
+    '.github/workflows/deploy-signaling-server.yml',
+    '.github/workflows/e2e-tests.yml',
+    '.github/workflows/release-desktop.yml',
+    'AGENTS.md',
+    'CLAUDE.md',
+    'README.md',
+    'apps/mobile',
+    'apps/web',
+    'crates',
+    'docs/architecture/execution-plan-contract.md',
+    'docs/runbooks/artifact-sandbox-cloudflare.md',
+    'docs/runbooks/desktop-macos-release.md',
+    'docs/security/security.md',
+    'docs/standards/domain-events.md',
+    'scripts/lib/neon-migrations.mjs',
+    'scripts/release/verify-cli-protocol-handshake.mjs',
+    'tools/skill-vetting',
+  ],
+};
+
+const readsOutsidePackages = (laneId) => (file) =>
+  TEST_EXTERNAL_READS[laneId].some((entry) => isWithin(file, entry));
+
 // The js-verify matrix. The web suite is cut into `shards` equal parts; the
 // shard list is generated here so it is always exactly 1..shards.
 export const JS_TEST_LANES = [
@@ -306,14 +401,18 @@ export const JS_TEST_LANES = [
     lane: 'web',
     shards: 3,
     label: (shard, shards) => `web ${shard} of ${shards}`,
-    inputs: (file) => withinAny(file, ['apps/web', 'packages']),
+    inputs: (file) =>
+      withinAny(file, ['apps/web', 'packages']) ||
+      isWebShippedContent(file) ||
+      readsOutsidePackages('js_test_web')(file),
   },
   {
     id: 'js_test_mobile',
     lane: 'mobile',
     shards: 1,
     label: () => 'mobile',
-    inputs: (file) => withinAny(file, ['apps/mobile', 'packages']),
+    inputs: (file) =>
+      withinAny(file, ['apps/mobile', 'packages']) || readsOutsidePackages('js_test_mobile')(file),
   },
   {
     id: 'js_test_rest',
@@ -323,7 +422,8 @@ export const JS_TEST_LANES = [
     inputs: (file) =>
       (withinAny(file, JS_WORKSPACE_DIRECTORIES) &&
         !withinAny(file, ['apps/web', 'apps/mobile'])) ||
-      file === 'scripts/dev-db-ws-proxy.mjs',
+      file === 'scripts/dev-db-ws-proxy.mjs' ||
+      readsOutsidePackages('js_test_rest')(file),
   },
 ];
 
@@ -391,7 +491,7 @@ export const CI_LANES = {
           'apps/extension-vscode',
           'services/signaling-server',
           'packages',
-        ]),
+        ]) || isWebShippedContent(file),
     },
     {
       // Dependency audit and Semgrep read every source file and manifest.
@@ -406,8 +506,11 @@ export const CI_LANES = {
       id: 'contracts',
       job: 'contracts',
       jobs: ['Contracts and schemas'],
+      // Unconditional on main before lane selection existed; kept that way.
+      alwaysOnMain: true,
       inputs: (file) =>
         isWithin(file, 'packages') ||
+        readsOutsidePackages('js_test_rest')(file) ||
         isWithin(file, 'crates/agiworkforce-model-registry') ||
         file === 'Cargo.toml' ||
         file === 'Cargo.lock' ||
@@ -488,7 +591,11 @@ export const CI_LANES = {
       id: 'test_l1',
       job: 'test-l1',
       jobs: ['test-l1'],
+      // Runs every workspace suite, so it reads what every test lane reads.
+      // Unconditional on main before lane selection existed; kept that way.
+      alwaysOnMain: true,
       inputs: (file) =>
+        JS_TEST_LANES.some((lane) => lane.inputs(file)) ||
         withinAny(file, ['apps', 'packages', 'crates', 'services', 'tools/evals']) ||
         file.startsWith('scripts/run-coverage') ||
         file.startsWith('scripts/check-coverage-floors') ||
@@ -531,6 +638,7 @@ export const CI_LANES = {
       jobs: ['Container scan and DAST, web image'],
       inputs: (file) =>
         withinAny(file, ['apps/web', 'packages', 'scripts/lib']) ||
+        isWebShippedContent(file) ||
         file.startsWith('scripts/neon-migrate') ||
         file === '.dockerignore' ||
         file === '.github/zap-baseline-rules.tsv' ||
