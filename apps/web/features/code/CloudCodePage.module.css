@@ -50,7 +50,7 @@
 .railTitle {
   overflow: hidden;
   margin: 0;
-  font-family: var(--chat-font-display), var(--chat-font-sans);
+  font-family: var(--chat-font-sans);
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -89,6 +89,13 @@
 :global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
   .railTop[data-sidebar-region='header-first-row']
   .railTitle {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+:global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
+  .railTop[data-sidebar-region='header-first-row']
+  .railTitleGroup {
   grid-column: 1;
   grid-row: 2;
 }
@@ -171,13 +178,93 @@
 
 .railSubRow {
   padding-left: 34px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .railTopActions {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+.railTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.railSessionRow {
+  display: flex;
+  align-items: center;
+  border-radius: var(--chat-radius-md);
+}
+
+.railSessionRow:hover {
+  background: var(--chat-surface-hover);
+}
+
+.railSessionRow > .railRow {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}
+
+.railRowMenuButton {
+  display: grid;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--chat-radius-sm);
+  background: transparent;
+  color: var(--chat-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.railSessionRow:hover .railRowMenuButton,
+.railSessionRow:focus-within .railRowMenuButton,
+.railRowMenuButton[data-state='open'],
+.railRowActive .railRowMenuButton {
+  opacity: 1;
+}
+
+.railRowMenuButton:hover {
+  background: var(--chat-surface-elevated);
+  color: var(--chat-text-primary);
+}
+
+@media (pointer: coarse) {
+  .railRowMenuButton {
+    width: 44px;
+    height: 44px;
+    opacity: 1;
+  }
+}
+
+.railSectionToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--chat-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.railSectionToggle:hover {
+  color: var(--chat-text-primary);
+}
+
+.railSectionActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .railRunningDot {
@@ -211,7 +298,7 @@ svg + .menuRowLabel {
 .railRowState {
   flex: 0 0 auto;
   color: var(--chat-destructive-text);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .railRowStateQuiet {
@@ -228,8 +315,8 @@ svg + .menuRowLabel {
 }
 
 .railSectionLabel {
-  color: var(--chat-text-secondary);
-  font-size: 12px;
+  color: inherit;
+  font-size: 14px;
   font-weight: 550;
 }
 
@@ -279,7 +366,7 @@ svg + .menuRowLabel {
   gap: 8px;
   padding: 8px;
   color: var(--chat-text-muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -290,7 +377,7 @@ svg + .menuRowLabel {
   margin-top: 8px;
   padding: 0 8px 2px;
   color: var(--chat-text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .railGroupName {
@@ -350,7 +437,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -371,7 +458,7 @@ svg + .menuRowLabel {
 .railRowMeta {
   overflow: hidden;
   color: var(--chat-text-muted);
-  font-size: 12px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -381,7 +468,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-accent-primary-text);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   min-height: 24px;
   padding: 0;
   cursor: pointer;
@@ -463,7 +550,7 @@ svg + .menuRowLabel {
   border-radius: var(--chat-radius-sm);
   background: var(--chat-surface-hover);
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   text-decoration: none;
 }
 
@@ -486,7 +573,7 @@ svg + .menuRowLabel {
 
 .menuHint {
   color: var(--chat-text-muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   line-height: 1.45;
   white-space: normal;
@@ -497,6 +584,43 @@ svg + .menuRowLabel {
   min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.headerSessionTitle {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.headerTitleMenuButton {
+  display: grid;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--chat-radius-sm);
+  background: transparent;
+  color: var(--chat-text-secondary);
+  cursor: pointer;
+}
+
+.headerTitleMenuButton:hover,
+.headerTitleMenuButton[data-state='open'] {
+  background: var(--chat-surface-hover);
+  color: var(--chat-text-primary);
+}
+
+.headerTitleMenuButton:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .headerTitleMenuButton {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .headerActions {
@@ -535,7 +659,7 @@ svg + .menuRowLabel {
   overflow: auto;
   max-height: 240px;
   font-family: var(--chat-font-mono);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .headerButtonActive {
@@ -642,28 +766,74 @@ svg + .menuRowLabel {
 }
 
 .draftCanvas {
+  display: flex;
   flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
   min-height: 0;
+  padding: 16px;
+}
+
+.homeGreeting {
+  margin: 0;
+  color: var(--chat-text-secondary);
+  font-family: var(--chat-font-greeting);
+  font-size: 20px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.homeConnectLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 28rem;
+  text-align: center;
+}
+
+.homeConnect {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--chat-border-strong);
+  border-radius: var(--corner-pill);
+  background: var(--chat-surface-elevated);
+  color: var(--chat-text-primary);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.homeConnect:any-link {
+  text-decoration: none;
+}
+
+.homeConnect:hover {
+  background: var(--chat-surface-hover);
+}
+
+.homeConnect:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: 2px;
+}
+
+.homeConnectTitle {
+  font-weight: 550;
+}
+
+.homeConnectHint {
+  color: var(--chat-text-secondary);
 }
 
 .draftWorkspaceAction {
   display: flex;
   justify-content: flex-start;
   padding-block: 4px;
-}
-
-.codeEntryLinks {
-  margin-block: 4px;
-}
-
-.codeEntryLinks > summary {
-  width: fit-content;
-  cursor: pointer;
-}
-
-.codeEntryLinks > summary:focus-visible {
-  outline: 2px solid var(--chat-focus-ring);
-  outline-offset: 2px;
 }
 
 .codeSetupDialog {
@@ -756,7 +926,7 @@ svg + .menuRowLabel {
   border-radius: var(--chat-radius-lg);
   background: var(--chat-surface-elevated);
   color: var(--chat-text-secondary);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -840,7 +1010,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   opacity: 0;
 }
@@ -914,7 +1084,7 @@ svg + .menuRowLabel {
   background: var(--chat-code-bg);
   color: var(--chat-code-text);
   font-family: var(--chat-font-mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -945,7 +1115,7 @@ svg + .menuRowLabel {
 .taskMode {
   align-self: flex-end;
   color: var(--chat-text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .activityRowFailed {
@@ -954,7 +1124,7 @@ svg + .menuRowLabel {
 
 .activityExit {
   color: var(--chat-text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .replyBlock {
@@ -1003,7 +1173,7 @@ svg + .menuRowLabel {
 
 .stepError {
   color: var(--chat-destructive-text);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -1025,7 +1195,7 @@ svg + .menuRowLabel {
   margin: 2px 0 0;
   overflow: hidden;
   color: var(--chat-text-muted);
-  font-size: 13px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1056,7 +1226,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -1068,7 +1238,7 @@ svg + .menuRowLabel {
 .actionTime {
   margin-left: 4px;
   color: var(--chat-text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .approval {
@@ -1095,7 +1265,7 @@ svg + .menuRowLabel {
   background: var(--chat-code-bg);
   color: var(--chat-code-text);
   font-family: var(--chat-font-mono);
-  font-size: 13px;
+  font-size: 14px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 320px;
@@ -1123,7 +1293,7 @@ svg + .menuRowLabel {
 .followUpHint {
   margin: 4px 0 0;
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .chipRow {
@@ -1145,7 +1315,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -1207,7 +1377,7 @@ svg + .menuRowLabel {
   justify-content: space-between;
   gap: 8px;
   color: var(--chat-text-secondary);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .usageBarTrack {
@@ -1230,7 +1400,7 @@ svg + .menuRowLabel {
   gap: 8px;
   min-height: 28px;
   color: var(--chat-accent-primary-text);
-  font-size: 13px;
+  font-size: 14px;
   text-decoration: none;
 }
 
@@ -1244,7 +1414,7 @@ svg + .menuRowLabel {
   border-radius: var(--chat-radius-lg);
   background: var(--chat-surface-elevated);
   color: var(--chat-text-secondary);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -1283,13 +1453,13 @@ svg + .menuRowLabel {
   flex: none;
   padding-left: 8px;
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
 .menuItemOffer {
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -1415,11 +1585,6 @@ svg + .menuRowLabel {
   display: none;
 }
 
-.modelControlLabel {
-  color: var(--chat-text-secondary);
-  font-size: 12px;
-}
-
 .cloudModelControls > div {
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -1458,7 +1623,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-secondary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .controlButton {
@@ -1554,7 +1719,7 @@ svg + .menuRowLabel {
 
 .popoverHeading {
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -1593,7 +1758,7 @@ svg + .menuRowLabel {
 .optionLabel {
   display: block;
   color: var(--chat-text-primary);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 550;
 }
 
@@ -1601,19 +1766,17 @@ svg + .menuRowLabel {
   display: block;
   margin-top: 2px;
   color: var(--chat-text-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
-/* A menu row keeps its guidance to one line rather than wrapping to a block. */
 .optionHint {
   display: block;
-  overflow: hidden;
   margin-top: 2px;
   color: var(--chat-text-muted);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: normal;
 }
 
 .formField {
@@ -1623,13 +1786,13 @@ svg + .menuRowLabel {
 
 .formLabel {
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 550;
 }
 
 .formHelp {
   color: var(--chat-text-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -1670,7 +1833,7 @@ svg + .menuRowLabel {
   border-radius: var(--chat-radius-md);
   background: var(--chat-warning-bg);
   color: var(--chat-warning-fg);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -1696,7 +1859,7 @@ svg + .menuRowLabel {
   background: var(--chat-bg);
   color: var(--chat-text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .textInput:focus,
@@ -1712,7 +1875,7 @@ svg + .menuRowLabel {
   border-radius: var(--chat-radius-md);
   background: var(--chat-warning-bg);
   color: var(--chat-warning-fg);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -1729,7 +1892,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-accent-primary-text);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
@@ -1787,7 +1950,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
@@ -1820,7 +1983,7 @@ svg + .menuRowLabel {
   align-items: flex-start;
   padding: 10px 6px;
   color: var(--chat-text-muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -1847,7 +2010,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .primaryButton,
@@ -1860,7 +2023,7 @@ svg + .menuRowLabel {
   padding: 0 12px;
   border-radius: var(--chat-radius-md);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 550;
   cursor: pointer;
 }
@@ -1924,7 +2087,7 @@ svg + .menuRowLabel {
   min-width: 0;
   overflow: hidden;
   color: var(--chat-text-secondary);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -1946,7 +2109,7 @@ svg + .menuRowLabel {
   align-items: center;
   gap: 6px;
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 
@@ -1988,7 +2151,7 @@ svg + .menuRowLabel {
   border-radius: var(--chat-radius-sm);
   background: transparent;
   font-family: var(--chat-font-mono);
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
@@ -2021,7 +2184,7 @@ svg + .menuRowLabel {
   background: var(--chat-code-bg);
   color: var(--chat-code-text);
   font-family: var(--chat-font-mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   resize: vertical;
   tab-size: 2;
@@ -2040,7 +2203,7 @@ svg + .menuRowLabel {
   background: var(--chat-code-bg);
   color: var(--chat-code-text);
   font-family: var(--chat-font-mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   tab-size: 2;
 }
@@ -2106,7 +2269,7 @@ svg + .menuRowLabel {
   background: var(--chat-code-bg);
   color: var(--chat-code-text);
   font-family: var(--chat-font-mono);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -2156,7 +2319,7 @@ svg + .menuRowLabel {
   flex: 0 0 auto;
   gap: 5px;
   margin-inline-start: auto;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .fileLineCounts > :first-child {
@@ -2202,7 +2365,7 @@ svg + .menuRowLabel {
   background: var(--chat-code-bg);
   color: var(--chat-code-text);
   font-family: var(--chat-font-mono);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -2236,13 +2399,13 @@ svg + .menuRowLabel {
 .terminalExit {
   margin-top: 4px;
   color: var(--chat-text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .terminalEmpty {
   color: var(--chat-text-muted);
   font-family: var(--chat-font-sans);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* ---------- workspace panels ---------- */
@@ -2296,7 +2459,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -2395,7 +2558,7 @@ svg + .menuRowLabel {
   flex: none;
   padding: 0 4px;
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .terminalTabs {
@@ -2555,7 +2718,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -2645,7 +2808,7 @@ svg + .menuRowLabel {
   background: var(--chat-surface-elevated);
   color: var(--chat-text-primary);
   font-family: var(--chat-font-sans);
-  font-size: 13px;
+  font-size: 14px;
   white-space: normal;
 }
 
@@ -2843,7 +3006,7 @@ svg + .menuRowLabel {
   background: transparent;
   color: var(--chat-text-secondary);
   font-family: var(--chat-font-mono);
-  font-size: 13px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
@@ -2996,15 +3159,6 @@ svg + .menuRowLabel {
 }
 
 /* ---------- empty home setup links ---------- */
-
-.setupLabel {
-  color: var(--chat-text-secondary);
-  font-size: 14px;
-}
-
-.setupChips {
-  display: contents;
-}
 
 .setupChip {
   display: inline-flex;
@@ -3246,7 +3400,7 @@ svg + .menuRowLabel {
 .wizardOptionCopy {
   margin: 0;
   color: var(--chat-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 21px;
 }
 
@@ -3318,14 +3472,6 @@ svg + .menuRowLabel {
   .greeting {
     flex-direction: column;
     gap: 12px;
-  }
-
-  .setupChips {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
   }
 
   .setupChip {
