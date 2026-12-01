@@ -429,8 +429,10 @@ test('every file beside the page is stripped from the Vercel origin or is the pa
     'utf8',
   );
   const servedByVercel = new Set(['index.html', 'vercel.json']);
+  // `pnpm install` creates node_modules here; the Vercel CLI never uploads it.
+  const neverUploaded = new Set(['node_modules']);
   for (const name of await readdir(new URL('.', import.meta.url))) {
-    if (servedByVercel.has(name) || name === 'package.json') continue;
+    if (servedByVercel.has(name) || neverUploaded.has(name) || name === 'package.json') continue;
     assert(workflow.includes(name), `${name} would be served from the Vercel origin`);
   }
 });
