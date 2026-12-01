@@ -172,3 +172,70 @@ describe('MessageBubble, sources of a turn with canonical activity', () => {
     ).toEqual(['Open citation: Docs.rs']);
   });
 });
+
+describe('MessageBubble, the source count on the collapsed search summary', () => {
+  afterEach(cleanup);
+
+  const ONE_SOURCE: AgentEvent[] = [
+    {
+      type: 'tool-execution-start',
+      toolCallId: 'search-1',
+      name: 'web_search',
+      category: 'web-search',
+      summary: 'Searching official sources',
+      input: { query: 'AGI official documentation' },
+    },
+    {
+      type: 'source-list',
+      toolCallId: 'search-1',
+      query: 'AGI official documentation',
+      sources: [{ url: 'https://example.com/agi-docs', title: 'Official AGI documentation' }],
+    },
+    {
+      type: 'tool-execution-end',
+      toolCallId: 'search-1',
+      name: 'web_search',
+      output: { matches: 1 },
+      isError: false,
+    },
+    { type: 'stop', reason: 'end-turn' },
+  ];
+
+  function summary(): string {
+    return screen.getByRole('button', { name: /agent activity/i }).textContent ?? '';
+  }
+
+  it('states the one source the turn lists under its answer', () => {
+    render(
+      <MessageBubble
+        message={assistantMessage({ metadata: { agentActivity: activityFrom(ONE_SOURCE) } })}
+      />,
+    );
+    expect(summary()).toBe('Searched the web · 1 source');
+  });
+
+  it('counts the linked sources in the plural, not the one with no web address', () => {
+    render(
+      <MessageBubble
+        message={assistantMessage({
+          metadata: {
+            agentActivity: activityFrom([...SEARCH_TURN, { type: 'stop', reason: 'end-turn' }]),
+          },
+        })}
+      />,
+    );
+    expect(summary()).toBe('Searched the web · 2 sources');
+  });
+
+  it('adds no count while the answer is still streaming', () => {
+    render(
+      <MessageBubble
+        message={assistantMessage({
+          isStreaming: true,
+          metadata: { agentActivity: activityFrom(ONE_SOURCE) },
+        })}
+      />,
+    );
+    expect(summary()).not.toContain('source');
+  });
+});
