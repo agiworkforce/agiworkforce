@@ -1,4 +1,5 @@
 import { settingsSectionPath } from '@/features/settings/lib/web-settings-sections';
+import { GITHUB_APP_INSTALLATIONS_SETTINGS_URL } from '@/lib/github-installation-access';
 import { sessionTitleMatches } from '@agiworkforce/local-runtime-contract';
 import {
   buildVsCodeCloudTaskHandoffUri,
@@ -28,7 +29,7 @@ export const CODE_ROUTES = {
   connectors: '/connectors',
   usage: settingsSectionPath('usage'),
   githubInstall: '/api/github/install/start',
-  githubManageInstallations: 'https://github.com/settings/installations',
+  githubManageInstallations: GITHUB_APP_INSTALLATIONS_SETTINGS_URL,
   cli: '/cli',
 } as const;
 
@@ -98,6 +99,7 @@ export const CODE_COPY = {
   toChat: 'Go to chat',
   toCode: 'Code',
   newSession: 'New',
+  newSessionTitle: 'New session',
   artifacts: 'Artifacts',
   search: 'Search',
   plugins: 'Plugins',
@@ -126,8 +128,6 @@ export const CODE_COPY = {
   retryTask: 'Run this task again',
   dismiss: 'Dismiss',
   composerPlaceholder: CLOUD_CODE_SESSION_COPY.composerPlaceholder,
-  greetingWithName: "What's up next, {name}?",
-  greeting: "What's up next?",
   send: 'Start the task',
   sendOptions: 'Send options',
   sendAndStay: 'Send and stay here',
@@ -146,7 +146,7 @@ export const CODE_COPY = {
   repositoryBranchLabel: 'Branch',
   repositoryBranchPlaceholder: 'Leave empty for the default branch',
   repositoryApply: 'Use this repository',
-  repositoryClear: 'Clear repository',
+  repositoryClear: 'No repository',
   openEmptyEnvironment: 'Open an empty environment',
   environmentHeading: 'Network access',
   environmentImageHeading: 'Coding harness',
@@ -239,18 +239,20 @@ export const CODE_COPY = {
   sessionsIdle: 'Idle',
   sessionOpenBadge: 'Open',
 
-  modeMenu: 'Mode',
+  approvalDefaultsHeading: 'Account approval defaults',
+  approvalTaskHeading: 'Task mode',
   planMode: 'Plan',
   planModeHint: 'Reads the code and proposes changes without making any',
   attachMenu: 'Add to this session',
   addConnectors: 'Add connectors',
   mcpServers: 'MCP servers',
   microphoneMenu: 'Microphone',
+  modelControl: 'Model',
   usageMenu: 'Usage',
   contextWindow: 'Context window',
   planUsage: 'Plan usage limits',
   usageDetail: 'See detailed breakdown',
-  usageSession: 'Five hour limit',
+  usageSession: '5-hour usage',
   usageWeekly: 'Weekly, all models',
   usageFlagship: 'Weekly, top model',
   usageResetPrefix: 'Resets in',
@@ -286,6 +288,8 @@ export const CODE_COPY = {
   repositoryTruncated: 'More repositories exist. Search to narrow the list.',
   repositoryUnreachablePrefix: 'These installations could not be read:',
   repositoryPrivate: 'Private',
+  repositoryRefresh: 'Refresh repositories',
+  repositoryClose: 'Close repository picker',
   repositoryUrlInvalid:
     'Only public HTTPS GitHub repository URLs in owner/repository form are supported.',
   repositoryBranchInvalid:
@@ -307,6 +311,7 @@ export const CODE_COPY = {
   githubReauthorizeCopy:
     'GitHub authorization expired, was revoked, or has to be confirmed again before repositories can be listed.',
   githubReauthorizeAction: 'Reconnect GitHub',
+  githubSeparateTab: 'Your draft stays here. Finish in the new tab, then refresh repositories.',
   environmentNotReady:
     'The environment is still being prepared. Run the task again once it is ready.',
   sessionFailed: 'The environment could not be prepared.',
@@ -335,7 +340,6 @@ export const CODE_COPY = {
   wizardGithubOption: 'Install the GitHub app',
   wizardGithubOptionCopy: 'Pick repositories on GitHub. Organization ones may need admin approval.',
   wizardSkip: 'Skip this step',
-  wizardChecking: 'Checking your setup',
   wizardStepOf: 'Step {step} of {total}',
 
   runningPlaceholder: CLOUD_CODE_SESSION_COPY.runningPlaceholder,

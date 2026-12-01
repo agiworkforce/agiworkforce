@@ -39,8 +39,8 @@ your startup files alone and prints the line to add instead.
 `agi update --install` installs that release after verifying its signature with
 the key built into your `agi`. The Desktop app is built to carry its own copy of
 `agi` for coding sessions on your machine, and the VS Code extension offers
-**Install AGI CLI** when it cannot find one. Desktop is {{STATUS.desktop}} and VS
-Code is {{STATUS.vscode}}.
+**Install AGI CLI** when it cannot find one. Desktop is {{STATUS.desktop}}.
+VS Code is {{STATUS.vscode}}.
 
 `agi` is the primary command. `agiworkforce` remains available as a
 backward-compatible alias.
@@ -95,7 +95,8 @@ Managed cloud access from the CLI requires one of these plans:
 {{PLANS.developer_surfaces}}. Local mode and BYOK work on any account, whatever
 its plan.
 
-The pricing page lists it once the CLI or the VS Code extension is released.
+See [Pricing](https://agiworkforce.com/pricing) for the plans that include
+managed cloud in the CLI and VS Code.
 
 {{/purchase}}
 

@@ -24,3 +24,4 @@ export function gitHubInstallationAccessDenied(status: number): boolean {
 }
 
 export const GITHUB_RECONNECT_REQUIRED_REASON = 'github_reconnect_required';
+export const GITHUB_APP_INSTALLATIONS_SETTINGS_URL = 'https://github.com/settings/installations';

@@ -59,7 +59,7 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     slug: 'startups',
     metaTitle: 'Startups: ship faster, spend deliberately',
     metaDescription:
-      'How startups use AGI: multi-provider AI on the web, with BYOK, VS Code support and a CLI that fits CI coming soon.',
+      'How startups use AGI on the web and in VS Code, with local models and provider keys for coding.',
     eyebrow: 'Use case · startups',
     title: 'Ship faster. Spend deliberately.',
     lede: `Use the CLI in CI, the Desktop app for cloud work once it ships, and the Chrome side panel for inbox and docs once it ships. Provider spend stays under your control through your own keys in the CLI. ${BYOK_SURFACES.availability}`,

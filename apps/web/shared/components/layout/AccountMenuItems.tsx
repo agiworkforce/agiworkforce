@@ -15,6 +15,7 @@ import {
   MessageSquareText,
   BookOpen,
   LayoutList,
+  Activity,
 } from '@agiworkforce/icons';
 import {
   DropdownMenuItem,
@@ -26,12 +27,16 @@ import {
   shortcutLabel,
 } from '@agiworkforce/ui';
 import { CANONICAL_POLICY_ROUTES, contactMailto } from '@/lib/legal-constants';
+import {
+  settingsSectionPath,
+  type WebSettingsContentSection,
+} from '@/features/settings/lib/web-settings-sections';
 import { WorkspaceMenuItems } from '@/features/workspaces/components/WorkspaceMenuItems';
 
 export interface AccountMenuItemsProps {
   email?: string | null;
   onManageWorkspace: () => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (section: WebSettingsContentSection) => void;
   onOpenHelp: () => void;
   onOpenFeedback: () => void;
   onOpenKeyboardShortcuts: () => void;
@@ -61,7 +66,7 @@ export function AccountMenuItems({
   onUpgrade,
   onLogout,
 }: AccountMenuItemsProps) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['common', 'settings']);
 
   return (
     <>
@@ -82,9 +87,21 @@ export function AccountMenuItems({
           <WorkspaceMenuItems onManage={onManageWorkspace} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
-      <DropdownMenuItem onClick={onOpenSettings}>
+      <DropdownMenuItem onClick={() => onOpenSettings('general')}>
         <Settings className="me-2 h-4 w-4" />
         {t('common:settings')}
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild>
+        <Link
+          href={settingsSectionPath('usage')}
+          onNavigate={(event) => {
+            event.preventDefault();
+            onOpenSettings('usage');
+          }}
+        >
+          <Activity className="me-2 h-4 w-4" aria-hidden="true" />
+          {t('settings:nav.usage')}
+        </Link>
       </DropdownMenuItem>
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
