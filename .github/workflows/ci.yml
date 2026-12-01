@@ -1592,6 +1592,7 @@ jobs:
             seo-content.spec.ts \
             seo-discovery.spec.ts \
             shared-link-pages.spec.ts \
+            signed-out-entry-pages.spec.ts \
             status-first-screen.spec.ts \
             support-only.spec.ts \
             trial-cancel.spec.ts \
