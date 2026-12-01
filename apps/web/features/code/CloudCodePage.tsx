@@ -8,12 +8,12 @@ import { useSession } from '@/lib/identity/client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  Code2,
+  GitBranch,
+  List,
   PanelLeft,
-  PanelsTopLeft,
   RefreshCw,
   Search,
-  TerminalSquare,
+  Share2,
   TriangleAlert,
   X,
 } from '@agiworkforce/icons';
@@ -113,7 +113,6 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import type { ThreadDeleteResponse } from '@agiworkforce/types/protocol';
 import {
-  ContinueOnDesktop,
   deleteDeveloperThread,
   listDeveloperModels,
   listDeveloperSessions,
@@ -173,7 +172,6 @@ import { CodePageFrame, CodePaneTools, type CodePaneControls } from './component
 import { useCodePanes } from './hooks/use-code-panes';
 import { useCodeFirstRun } from './hooks/use-code-first-run';
 import { CodeFirstRunWizard } from './components/CodeFirstRunWizard';
-import { CodeUsageDashboard } from './components/CodeUsageDashboard';
 import {
   CodeDraftSidePanel,
   useCodeSideTools,
@@ -651,7 +649,16 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (!current()) return;
         setAvailability(body.availability);
         setRuntimes(body.runtimes);
-        setSessions(body.sessions);
+        // A session opened by its URL can sit outside the listed filter (archived, closed, past
+        // the page); dropping it here would turn the open session back into the start screen.
+        setSessions((current) => {
+          const opened = current.find(
+            (session) =>
+              session.id === selectionRef.current &&
+              !body.sessions.some((listed) => listed.id === session.id),
+          );
+          return opened ? [opened, ...body.sessions] : body.sessions;
+        });
         setDraft((current) => ({
           ...current,
           runtimeId:
@@ -1841,8 +1848,8 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   }, [api, captureView, replaceSession, selectedSession, titleDraft]);
 
   const handleSetArchived = useCallback(
-    async (archived: boolean) => {
-      const session = selectedSession;
+    async (archived: boolean, target?: CloudCodeSession) => {
+      const session = target ?? selectedSession;
       if (!session) return;
       const owner = captureView();
       if (!owner.isCurrent()) return;
@@ -1867,30 +1874,33 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, captureView, replaceSession, selectedSession],
   );
 
-  const requestDelete = useCallback(() => {
-    const session = selectedSession;
-    if (!session) return;
-    const owner = captureView();
-    if (!owner.isCurrent()) return;
-    confirm({
-      title: CODE_COPY.deleteSessionTitle,
-      description: CODE_COPY.deleteSessionDescription,
-      confirmLabel: CODE_COPY.deleteSessionConfirm,
-      destructive: true,
-      onConfirm: async () => {
-        if (!owner.isCurrent()) return;
-        try {
-          await api.deleteSession(session.id);
-          if (!owner.accountCurrent()) return;
-          setSessions((current) => current.filter((entry) => entry.id !== session.id));
-          if (owner.isCurrent()) openHome();
-        } catch (deleteError) {
+  const requestDelete = useCallback(
+    (target?: CloudCodeSession) => {
+      const session = target ?? selectedSession;
+      if (!session) return;
+      const owner = captureView();
+      if (!owner.isCurrent()) return;
+      confirm({
+        title: CODE_COPY.deleteSessionTitle,
+        description: CODE_COPY.deleteSessionDescription,
+        confirmLabel: CODE_COPY.deleteSessionConfirm,
+        destructive: true,
+        onConfirm: async () => {
           if (!owner.isCurrent()) return;
-          setError(friendlyError(deleteError));
-        }
-      },
-    });
-  }, [api, captureView, confirm, openHome, selectedSession]);
+          try {
+            await api.deleteSession(session.id);
+            if (!owner.accountCurrent()) return;
+            setSessions((current) => current.filter((entry) => entry.id !== session.id));
+            if (owner.isCurrent() && selectionRef.current === session.id) openHome();
+          } catch (deleteError) {
+            if (!owner.isCurrent()) return;
+            setError(friendlyError(deleteError));
+          }
+        },
+      });
+    },
+    [api, captureView, confirm, openHome, selectedSession],
+  );
 
   const requestClose = useCallback(() => {
     const session = selectedSession;
@@ -2004,6 +2014,24 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       setFilters((current) => ({ ...current, ...patch }));
     },
     onNewSession: planUpgradeRequired ? null : openHome,
+    sessionActions: {
+      onRename: (session: CloudCodeSession) =>
+        leaveLocalEdits(() => {
+          if (localSession) closeLocalSession();
+          if (selectionRef.current !== session.id) openSession(session.id);
+          setTitleDraft(session.title);
+          setRenaming(true);
+        }),
+      onShare: (session: CloudCodeSession) =>
+        leaveLocalEdits(() => {
+          if (localSession) closeLocalSession();
+          if (selectionRef.current !== session.id) openSession(session.id);
+          setShareOpen(true);
+        }),
+      onSetArchived: (session: CloudCodeSession, next: boolean) =>
+        void handleSetArchived(next, session),
+      onDelete: (session: CloudCodeSession) => requestDelete(session),
+    },
     onSelectSession: (id: string, options?: { split: boolean }) =>
       leaveLocalEdits(() => {
         if (localSession) closeLocalSession();
@@ -2104,7 +2132,8 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const draftFolder = localFolderChoice(local.groups, draft.localRootId);
   const folderChoices = localFolderChoices(local.groups);
   const desktopCode = desktopHost?.shell === 'electron';
-  const codeDraft = !pane && !localSession && !selectedSession;
+  const openingSession = selectedId !== null && !selectedSession && !localSession;
+  const codeDraft = !pane && !localSession && !selectedSession && !openingSession;
   const desktopDraft = desktopCode && codeDraft;
   const showDraftTools = desktopDraft;
   const draftTools = useCodeSideTools(showDraftTools);
@@ -2558,7 +2587,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       <span className={styles['appBarTitle']}>
         {codeDraft ? CODE_COPY.newSessionTitle : CODE_COPY.surface}
       </span>
-      {codeDraft && <CodeUsageDashboard planTier={accountPlanTier} linkOnly collapsed />}
       {draftPanelButton}
     </div>
   ) : null;
@@ -2572,15 +2600,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       onClose={panes.closePrimary}
     />
   ) : null;
-
-  const showSetupLinks =
-    codeDraft &&
-    !desktopDraft &&
-    !planUpgradeRequired &&
-    !pageLoading &&
-    sessions.length === 0 &&
-    statusFilter === 'open' &&
-    !hiddenSessionsExist;
 
   return (
     <CodePageFrame
@@ -2697,15 +2716,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       {codeDraft ? CODE_COPY.newSessionTitle : CODE_COPY.surface}
                     </h1>
                   )}
-                  {codeDraft && !sessionListInAppHeader && (
-                    <CodeUsageDashboard planTier={accountPlanTier} collapsed />
-                  )}
                   {!sessionListInAppHeader && draftPanelButton}
                   {selectedSession && (
                     <>
-                      <span className={styles['headerGlyph']}>
-                        <TerminalSquare size={HEADER_GLYPH_SIZE} aria-hidden="true" />
-                      </span>
                       {renaming ? (
                         <input
                           className={`${styles['headerTitle']} ${styles['headerTitleInput']}`}
@@ -2731,8 +2744,32 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                           }}
                         />
                       ) : (
-                        <h1 className={styles['headerTitle']}>{selectedSession.title}</h1>
+                        <h1 className={`${styles['headerTitle']} ${styles['headerSessionTitle']}`}>
+                          {selectedSession.title}
+                        </h1>
                       )}
+                      <CodeSessionMenu
+                        verbose={verbose}
+                        closed={closed}
+                        archived={archived}
+                        deletable={closed || archived}
+                        securityScanHref={
+                          selectedSession.repositoryUrl && !closed && !archived
+                            ? securityScanPagePath(selectedSession.id)
+                            : null
+                        }
+                        onOpenTerminal={() => setChangesOpen(true)}
+                        onSetVerbose={setVerbose}
+                        onEditEnvironment={() => setChangesOpen(true)}
+                        onRename={() => {
+                          setTitleDraft(selectedSession.title);
+                          setRenaming(true);
+                        }}
+                        onShare={() => setShareOpen(true)}
+                        onSetArchived={(next) => void handleSetArchived(next)}
+                        onDeleteSession={() => requestDelete()}
+                        onCloseSession={requestClose}
+                      />
                       <span className={styles['headerChip']}>
                         <span className={styles['headerChipText']}>
                           {sessionContextChip(selectedSession)}
@@ -2741,37 +2778,41 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       <div className={styles['headerActions']}>
                         <button
                           type="button"
+                          className={styles['headerButton']}
+                          aria-label={CODE_COPY.share}
+                          title={CODE_COPY.share}
+                          onClick={() => setShareOpen(true)}
+                        >
+                          <Share2 size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className={`${styles['headerButton']} ${
+                            verbose ? styles['headerButtonActive'] : ''
+                          }`}
+                          aria-label={CODE_COPY.showEveryStep}
+                          title={CODE_COPY.showEveryStep}
+                          aria-pressed={verbose}
+                          onClick={() => setVerbose((current) => !current)}
+                        >
+                          <List size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
                           className={`${styles['headerButton']} ${
                             changesOpen ? styles['headerButtonActive'] : ''
                           }`}
                           aria-label={CODE_COPY.changes}
+                          title={CODE_COPY.changes}
                           aria-pressed={changesOpen}
                           onClick={() => setChangesOpen((open) => !open)}
                         >
-                          <PanelsTopLeft size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+                          <PanelLeft
+                            className={styles['glyphPanelRight']}
+                            size={HEADER_GLYPH_SIZE}
+                            aria-hidden="true"
+                          />
                         </button>
-                        <CodeSessionMenu
-                          verbose={verbose}
-                          closed={closed}
-                          archived={archived}
-                          deletable={closed || archived}
-                          securityScanHref={
-                            selectedSession.repositoryUrl && !closed && !archived
-                              ? securityScanPagePath(selectedSession.id)
-                              : null
-                          }
-                          onOpenTerminal={() => setChangesOpen(true)}
-                          onSetVerbose={setVerbose}
-                          onEditEnvironment={() => setChangesOpen(true)}
-                          onRename={() => {
-                            setTitleDraft(selectedSession.title);
-                            setRenaming(true);
-                          }}
-                          onShare={() => setShareOpen(true)}
-                          onSetArchived={(next) => void handleSetArchived(next)}
-                          onDeleteSession={requestDelete}
-                          onCloseSession={requestClose}
-                        />
                         <CodeShareDialog
                           key={renderedSelectionRevision}
                           session={selectedSession}
@@ -2880,63 +2921,56 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                         </Link>
                       </div>
                     </div>
+                  ) : openingSession ? (
+                    <div className={styles['draftCanvas']} data-testid="code-opening">
+                      <div className={styles['notice']} role="status">
+                        <Spinner size="sm" aria-label={CODE_COPY.openingSession} />
+                        <span>{CODE_COPY.openingSession}</span>
+                      </div>
+                    </div>
                   ) : (
-                    <div className={styles['draftCanvas']} data-testid="code-home" />
+                    <div className={styles['draftCanvas']} data-testid="code-home">
+                      {firstRun.state === 'show' ? (
+                        <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
+                          <DialogTrigger asChild>
+                            <button type="button" className={styles['homeConnect']}>
+                              <GitBranch size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+                              <span className={styles['homeConnectTitle']}>
+                                {CODE_COPY.homeConnectGithub}
+                              </span>
+                              <span className={styles['homeConnectHint']}>
+                                {CODE_COPY.homeConnectGithubHint}
+                              </span>
+                            </button>
+                          </DialogTrigger>
+                          <DialogContent
+                            aria-describedby={undefined}
+                            className={styles['codeSetupDialog']}
+                          >
+                            <DialogTitle className="sr-only">
+                              {CODE_COPY.wizardIntroTitle}
+                            </DialogTitle>
+                            <CodeFirstRunWizard
+                              onExit={() => setSetupOpen(false)}
+                              onFinish={() => {
+                                setSetupOpen(false);
+                                firstRun.finish();
+                              }}
+                            />
+                          </DialogContent>
+                        </Dialog>
+                      ) : (
+                        !pageLoading &&
+                        firstRun.state !== 'checking' && (
+                          <p className={styles['homeGreeting']}>{CODE_COPY.homeGreeting}</p>
+                        )
+                      )}
+                    </div>
                   )}
 
                   <div className={styles['noticeArea']} data-testid="code-notices">
                     <div className={styles['center']}>
                       {notices}
-                      {codeDraft && firstRun.state === 'show' && (
-                        <div className={styles['draftWorkspaceAction']}>
-                          <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
-                            <DialogTrigger asChild>
-                              <button type="button" className={styles['setupChip']}>
-                                {CODE_COPY.wizardIntroTitle}
-                              </button>
-                            </DialogTrigger>
-                            <DialogContent
-                              aria-describedby={undefined}
-                              className={styles['codeSetupDialog']}
-                            >
-                              <DialogTitle className="sr-only">
-                                {CODE_COPY.wizardIntroTitle}
-                              </DialogTitle>
-                              <CodeFirstRunWizard
-                                onExit={() => setSetupOpen(false)}
-                                onFinish={() => {
-                                  setSetupOpen(false);
-                                  firstRun.finish();
-                                }}
-                              />
-                            </DialogContent>
-                          </Dialog>
-                        </div>
-                      )}
-                      {showSetupLinks && (
-                        <details className={styles['codeEntryLinks']}>
-                          <summary className={styles['setupLabel']}>{CODE_COPY.setupLabel}</summary>
-                          <nav className={styles['setupChips']} aria-label={CODE_COPY.setupLabel}>
-                            <Link href={CODE_ROUTES.cli} className={styles['setupChip']}>
-                              <TerminalSquare size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-                              {CODE_COPY.setupTerminal}
-                            </Link>
-                            <Link
-                              href={CODE_ROUTES.editorExtension}
-                              className={styles['setupChip']}
-                            >
-                              <Code2 size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-                              {CODE_COPY.setupEditor}
-                            </Link>
-                            <ContinueOnDesktop
-                              label={CODE_COPY.setupDesktop}
-                              fallbackHref={CODE_ROUTES.desktop}
-                              glyphSize={NOTICE_GLYPH_SIZE}
-                              className={styles['setupChip']}
-                            />
-                          </nav>
-                        </details>
-                      )}
                       {desktopDraft && needsLocalFolder && !planUpgradeRequired && (
                         <div className={styles['draftWorkspaceAction']}>
                           <button
@@ -2961,7 +2995,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     </div>
                   </div>
 
-                  {planUpgradeRequired ? null : archived ? (
+                  {planUpgradeRequired || openingSession ? null : archived ? (
                     <div className={styles['composerArea']} data-testid="code-composer-area">
                       <div className={styles['center']}>
                         <div className={styles['closedBanner']} role="status">
