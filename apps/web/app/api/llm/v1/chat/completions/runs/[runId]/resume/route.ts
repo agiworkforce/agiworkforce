@@ -19,6 +19,7 @@ import {
   withCorsRoute,
 } from '@/lib/cors';
 import { logger } from '@/lib/logger';
+import { recordAuditEvent } from '@/lib/security-audit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { runAuthGate, type AuthGateSuccess } from '../../../lib/auth-gate';
 import { withManagedTurnSlot } from '../../../lib/turn-slot';
@@ -115,6 +116,13 @@ async function handlePausedRunResume(
 
   const withdrawn = await withdrawCloudAgentRunPauseRequest(db, { userId, runId });
   if (withdrawn) {
+    await recordAuditEvent({
+      userId,
+      organizationId,
+      eventType: 'agent_run_lifecycle_changed',
+      request,
+      detail: { resourceId: runId, status: 'pause_withdrawn' },
+    });
     return NextResponse.json(
       { run: withdrawn },
       { headers: { ...getCorsHeaders(request), ...getSecurityHeaders() } },
@@ -196,6 +204,13 @@ async function handlePausedRunResume(
   });
   if (!started.ok) return started.response;
   const { processed, turn } = started;
+  await recordAuditEvent({
+    userId,
+    organizationId,
+    eventType: 'agent_run_lifecycle_changed',
+    request,
+    detail: { resourceId: runId, status: 'resumed' },
+  });
 
   const streamHeaders: Record<string, string> = {
     ...SSE_RESPONSE_HEADERS,

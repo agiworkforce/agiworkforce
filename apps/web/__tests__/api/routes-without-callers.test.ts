@@ -116,6 +116,10 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
     why: 'authenticated API that imports a Claude Code agent file; no first-party screen names it yet',
   },
   {
+    url: '/api/custom-agents/assistant',
+    why: 'authenticated API that makes the one personal assistant per workspace (agi-agents R25); no first-party screen names it yet',
+  },
+  {
     url: '/api/github/issues',
     why: 'authenticated GitHub integration API for issue readers and comment clients',
   },

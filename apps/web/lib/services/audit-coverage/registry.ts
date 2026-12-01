@@ -116,12 +116,12 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'usage/discrepancy/route.ts', reason: 'dedicated_record' },
   { route: 'voice/transcribe/route.ts', reason: 'dedicated_record' },
   { route: 'voice/live/sessions/[sessionId]/settings/route.ts', reason: 'own_content' },
-  // Closing settles the session and extending funds its next block; each writes
-  // the managed usage request and cost ledger rows that record it.
+  // Moves the person's own live call to another model; the session row keeps every backend it
+  // used, and the call is priced from that record.
+  { route: 'voice/live/sessions/[sessionId]/backend/route.ts', reason: 'own_content' },
+  // Closing settles the session and writes the managed usage request and cost
+  // ledger rows that record it.
   { route: 'voice/live/sessions/[sessionId]/close/route.ts', reason: 'dedicated_record' },
-  { route: 'voice/live/sessions/[sessionId]/extend/route.ts', reason: 'dedicated_record' },
-  { route: 'media/image/retry/route.ts', reason: 'own_content' },
-  { route: 'projects/[id]/memory/edit/route.ts', reason: 'own_content' },
   { route: 'waitlist/public/route.ts', reason: 'pre_account' },
   { route: 'waitlist/route.ts', reason: 'pre_account' },
   { route: 'web-push/route.ts', reason: 'no_governed_state' },
@@ -161,10 +161,13 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'custom-agents/[id]/conversations/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/files/[fileId]/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/files/route.ts', reason: 'own_content' },
+  { route: 'custom-agents/[id]/memory/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/publish/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/restore/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/status/route.ts', reason: 'own_content' },
+  { route: 'custom-agents/[id]/thread/route.ts', reason: 'own_content' },
+  { route: 'custom-agents/assistant/route.ts', reason: 'own_content' },
   { route: 'custom-agents/import/route.ts', reason: 'own_content' },
   { route: 'custom-agents/route.ts', reason: 'own_content' },
   { route: 'developers/prompts/[promptId]/cases/[caseId]/route.ts', reason: 'own_content' },
@@ -295,6 +298,24 @@ export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = 
     route: 'llm/v1/chat/completions/runs/[runId]/pause/route.ts',
     eventTypes: ['agent_run_lifecycle_changed'],
   },
+  {
+    route: 'llm/v1/chat/completions/runs/[runId]/resume/route.ts',
+    eventTypes: ['agent_run_lifecycle_changed'],
+  },
+  { route: 'custom-agents/[id]/computer/route.ts', eventTypes: ['agent_computer_changed'] },
+  {
+    route: 'custom-agents/[id]/computer/control/route.ts',
+    eventTypes: ['agent_computer_changed'],
+  },
+  {
+    route: 'custom-agents/[id]/computer/credential/route.ts',
+    eventTypes: ['agent_computer_changed'],
+  },
+  {
+    route: 'custom-agents/[id]/computer/rules/route.ts',
+    eventTypes: ['agent_computer_changed'],
+  },
+  { route: 'custom-agents/[id]/computer/view/route.ts', eventTypes: ['agent_computer_changed'] },
   {
     route: 'llm/v1/chat/completions/runs/[runId]/route.ts',
     eventTypes: ['agent_run_lifecycle_changed'],

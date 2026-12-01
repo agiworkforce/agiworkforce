@@ -18,6 +18,7 @@ import { resumeWaitingRun } from '@/lib/agents/agent-computer-resume';
 import { restartAgentHomeStream } from '@/lib/e2b/agent-home-view';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { recordAuditEvent } from '@/lib/security-audit';
 
 export const runtime = 'nodejs';
 
@@ -78,6 +79,18 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
   const started = await restartAgentHomeStream(woken.sandbox, holder);
   if (!started.ok) throw createError.serviceUnavailable(started.message);
   await touchAgentHome(owner, woken.sandbox);
+  await recordAuditEvent({
+    userId: owner.userId,
+    organizationId: scope.organizationId,
+    eventType: 'agent_computer_changed',
+    request,
+    detail: {
+      resourceType: 'agent_computer',
+      resourceId: owner.agentId,
+      status: action === 'take' ? 'control_taken' : 'control_returned',
+      ...(action === 'return' ? { reason: `continuation_${continuation}` } : {}),
+    },
+  });
 
   return NextResponse.json(
     {
