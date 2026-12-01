@@ -2327,9 +2327,9 @@
       "lanes": [
         "release-ci"
       ],
-      "files": 53,
+      "files": 54,
       "roles": {
-        "config": 42,
+        "config": 43,
         "doc": 8,
         "other": 3
       }
@@ -2622,7 +2622,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9321,
+      "files": 9323,
       "roles": {
         "asset": 51,
         "config": 112,
@@ -2632,7 +2632,7 @@
         "other": 36,
         "source": 3843,
         "style": 40,
-        "test": 4360
+        "test": 4362
       }
     },
     {
@@ -2657,6 +2657,28 @@
         "other": 7,
         "source": 6,
         "test": 3
+      }
+    },
+    {
+      "path": "cookbook",
+      "name": "agiworkforce-cookbook",
+      "kind": "directory",
+      "purpose": "Runnable examples for the AGI Workforce OpenAI-compatible gateway.",
+      "owner": null,
+      "trustBoundary": null,
+      "status": null,
+      "entry": [],
+      "agentsDoc": "AGENTS.md",
+      "checks": [],
+      "dependsOn": [],
+      "dependents": [],
+      "lanes": [],
+      "files": 44,
+      "roles": {
+        "config": 2,
+        "doc": 10,
+        "other": 14,
+        "source": 18
       }
     },
     {
@@ -2702,12 +2724,12 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 273,
+      "files": 275,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 204,
-        "generated": 46,
+        "doc": 205,
+        "generated": 47,
         "other": 1
       }
     },
@@ -5117,6 +5139,31 @@
       }
     },
     {
+      "path": "public-repos",
+      "name": "public-repos",
+      "kind": "directory",
+      "purpose": null,
+      "owner": null,
+      "trustBoundary": null,
+      "status": null,
+      "entry": [],
+      "agentsDoc": "AGENTS.md",
+      "checks": [
+        "bash scripts/check-action-pins.sh",
+        "pnpm check:llm-operability"
+      ],
+      "dependsOn": [],
+      "dependents": [],
+      "lanes": [
+        "release-ci"
+      ],
+      "files": 12,
+      "roles": {
+        "config": 7,
+        "doc": 5
+      }
+    },
+    {
       "path": "scripts",
       "name": "scripts",
       "kind": "scripts",
@@ -5130,13 +5177,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 758,
+      "files": 764,
       "roles": {
-        "config": 69,
+        "config": 70,
         "doc": 1,
         "other": 21,
-        "source": 396,
-        "test": 271
+        "source": 400,
+        "test": 272
       }
     },
     {

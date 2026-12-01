@@ -17,7 +17,7 @@ import { PLATFORM_POLICY_REFUSAL, moderateManagedPrompt } from '@/lib/moderation
 import { classifyModerationText } from '@/lib/moderation/text-classifier';
 import { REDUCED_SENSITIVE_CONTENT_WEB_REFUSAL } from '@/lib/services/managed-content-safety-service';
 import { resolveSubscriptionAccess } from '@/lib/services/subscription-access-policy';
-import { RELEASED_SURFACES } from '@/lib/surface-status';
+import { RELEASED_SURFACES, surfaceCta } from '@/lib/surface-status';
 import { SUPPORTED_BROWSERS, UNSUPPORTED_BROWSER_NOTICE } from '@/lib/browser-support';
 import { SELECTABLE_LANGUAGES } from '@agiworkforce/i18n/languages';
 import {
@@ -341,8 +341,24 @@ describe('the two help articles', () => {
     expect(worker).not.toMatch(/addEventListener\('fetch'|caches\./u);
   });
 
-  it('publishes requirements for the web app alone because it is the only release', () => {
-    expect([...RELEASED_SURFACES]).toEqual(['web']);
+  it('publishes requirements for every app that has shipped, read from its manifest', () => {
+    const text = readFileSync(article('system-requirements'), 'utf8');
+    const released = [...RELEASED_SURFACES];
+    expect(released).toEqual(['web', 'vscode', 'chrome']);
+
+    const vscode = JSON.parse(read('../extension-vscode/package.json')) as {
+      engines: { vscode: string };
+    };
+    const minimumVsCode = /^\^(\d+\.\d+)\.\d+$/u.exec(vscode.engines.vscode)?.[1];
+    expect(minimumVsCode).toBeDefined();
+    expect(text).toContain(`Needs VS Code ${minimumVsCode} or later.`);
+    expect(text).toContain(`(${surfaceCta('vscode').href})`);
+
+    const chrome = JSON.parse(read('../extension/manifest.json')) as {
+      minimum_chrome_version: string;
+    };
+    expect(text).toContain(`Needs Chrome ${chrome.minimum_chrome_version} or later.`);
+    expect(text).toContain(`(${surfaceCta('chrome').href})`);
   });
 
   it('prints crisis numbers and keeps crisis copy off the web chat page', () => {

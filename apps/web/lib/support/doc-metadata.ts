@@ -75,15 +75,23 @@ export const MANAGED_CLOUD_ONLY_PLATFORMS: readonly DocPlatform[] = Object.freez
   'chrome',
 ]);
 
-// A capability reached only through managed cloud is no more mature than managed cloud itself.
+// A capability reached only through managed cloud is no more mature than managed
+// cloud itself: on a released platform that has no other way to run, or, when the
+// plans are known, on any platform when every plan it applies to is a cloud plan.
 export function publishedMaturity(
   maturity: DocMaturity,
   platforms: readonly DocPlatform[],
+  plans?: readonly BillingPlanTier[],
 ): DocMaturity {
   const released = platforms.filter((platform) => RELEASED_DOC_PLATFORMS.includes(platform));
+  const cloudPlansOnly =
+    plans !== undefined &&
+    plans.length > 0 &&
+    plans.every((plan) => CLOUD_DOC_PLANS.includes(plan));
   const managedCloudOnly =
     released.length > 0 &&
-    released.every((platform) => MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform));
+    (cloudPlansOnly ||
+      released.every((platform) => MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)));
   if (!managedCloudOnly) return maturity;
   return DOC_MATURITIES.indexOf(maturity) < DOC_MATURITIES.indexOf(MANAGED_CLOUD_MATURITY)
     ? MANAGED_CLOUD_MATURITY
@@ -212,9 +220,15 @@ export const SUPPORT_DOC_METADATA: Readonly<Record<string, DocMetadata>> = Objec
   'keyboard-shortcuts': metadata('ga', 'user', ['web', 'desktop'], ALL_DOC_PLANS),
   library: metadata('ga', 'user', ['web'], CLOUD_DOC_PLANS),
   'local-mode': metadata('beta', 'developer', ['cli'], KEY_BEARING_DOC_PLANS),
-  'managed-cloud': metadata('ga', 'developer', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, {
-    apiVersions: ['v1'],
-  }),
+  'managed-cloud': metadata(
+    MANAGED_CLOUD_MATURITY,
+    'developer',
+    ALL_DOC_PLATFORMS,
+    CLOUD_DOC_PLANS,
+    {
+      apiVersions: ['v1'],
+    },
+  ),
   'mcp-connections': metadata('ga', 'developer', ALL_DOC_PLATFORMS, CLOUD_DOC_PLANS, CONNECTOR_DOC),
   memory: metadata('ga', 'user', ['web', 'desktop'], CLOUD_DOC_PLANS),
   'models-and-reasoning': metadata('ga', 'user', ALL_DOC_PLATFORMS, ALL_DOC_PLANS),
@@ -262,11 +276,11 @@ export function hasReleasedPlatform(platforms: readonly DocPlatform[]): boolean 
 }
 
 export function describeReleaseState(metadata: DocMetadata): string {
-  const { platforms } = metadata.applicability;
+  const { platforms, plans } = metadata.applicability;
   if (metadata.featureReleased === false || !hasReleasedPlatform(platforms)) {
     return COMING_SOON_LABEL;
   }
-  return DOC_MATURITY_LABELS[publishedMaturity(metadata.maturity, platforms)];
+  return DOC_MATURITY_LABELS[publishedMaturity(metadata.maturity, platforms, plans)];
 }
 
 export function describePlatforms(platforms: readonly DocPlatform[]): string {

@@ -52,6 +52,17 @@ test('the configured exact extension origin reaches both framing and actual rend
   assert(result.html.includes('event.source !== window.parent'));
 });
 
+test('the deployed header admits no developer machine as a parent', () => {
+  // These bytes ship unchanged to production, where a localhost parent is any
+  // user's own machine; the page's own check already refuses one.
+  const policy = configuration.headers
+    .flatMap((rule) => rule.headers)
+    .find((header) => header.key === 'Content-Security-Policy').value;
+  const ancestors = /frame-ancestors ([^;]+)/u.exec(policy)?.[1] ?? '';
+  assert.doesNotMatch(ancestors, /localhost|127\.0\.0\.1|\[::1\]/u);
+  assert.match(ancestors, /https:\/\/agiworkforce\.com/u);
+});
+
 test('refuses wildcard, URL, missing and malformed extension identities', () => {
   for (const id of [
     undefined,

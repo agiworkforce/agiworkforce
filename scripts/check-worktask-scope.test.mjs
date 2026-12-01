@@ -188,6 +188,49 @@ export function reap(db) {
   assert.match(result.output, /other-reaper\.ts/);
 });
 
+const AGENT_STOP_READ = `
+export function runsOf(db, agentId, states) {
+  return db.query(
+    \`select id, user_id from public.cloud_agent_runs
+       where agent_id = $1 and state = any($2::text[])
+       order by created_at asc limit 500\`,
+    [agentId, states],
+  );
+}
+`;
+
+test('lets the agent stop read every member run of one agent while it names the agent and caps rows', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/run.ts': SCOPED,
+      'apps/web/lib/agents/agent-stop.ts': AGENT_STOP_READ,
+    }),
+  );
+  assert.equal(result.code, 0, result.output);
+});
+
+test('fails an agent stop read that drops the agent or the row cap', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/run.ts': SCOPED,
+      'apps/web/lib/agents/agent-stop.ts': AGENT_STOP_READ.replace(' limit 500', ''),
+    }),
+  );
+  assert.equal(result.code, 1);
+  assert.match(result.output, /agent stop must name the agent and cap the rows/);
+});
+
+test('does not extend the agent stop exemption to any other module', () => {
+  const result = run(
+    fixture({
+      'apps/web/lib/services/run.ts': SCOPED,
+      'apps/web/lib/agents/agent-pause.ts': AGENT_STOP_READ,
+    }),
+  );
+  assert.equal(result.code, 1);
+  assert.match(result.output, /agent-pause\.ts/);
+});
+
 test('fails when no Work task statement is found at all', () => {
   const result = run(
     fixture({ 'apps/web/lib/services/noop.ts': 'export const noop = () => null;\n' }),

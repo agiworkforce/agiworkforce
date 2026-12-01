@@ -26,6 +26,7 @@ import {
   hasReleasedPlatform,
   publishedMaturity,
   segmentsForPlans,
+  type DocPlatform,
 } from '@/lib/support/doc-metadata';
 import { COMING_SOON_LABEL } from '@/lib/surface-status';
 
@@ -87,7 +88,11 @@ describe('support doc metadata', () => {
       } else if (hasReleasedPlatform(metadata.applicability.platforms)) {
         expect(describeReleaseState(metadata), docId).toBe(
           DOC_MATURITY_LABELS[
-            publishedMaturity(metadata.maturity, metadata.applicability.platforms)
+            publishedMaturity(
+              metadata.maturity,
+              metadata.applicability.platforms,
+              metadata.applicability.plans,
+            )
           ],
         );
       } else {
@@ -106,18 +111,30 @@ describe('support doc metadata', () => {
 
   it('never labels a managed cloud document as more mature than managed cloud itself', () => {
     expect(MANAGED_CLOUD_STATUS).toBe(`public ${MANAGED_CLOUD_MATURITY}`);
-    expect(
-      RELEASED_DOC_PLATFORMS.every((platform) => MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)),
-    ).toBe(true);
+    // A document is a managed cloud one when every released platform it names
+    // runs only through managed cloud, or when every plan it applies to is a
+    // cloud plan. A released platform with a BYOK or local route (VS Code) is
+    // neither by itself.
+    const isManagedCloudDocument = (
+      platforms: readonly DocPlatform[],
+      plans: readonly string[],
+    ) => {
+      const released = platforms.filter((platform) => RELEASED_DOC_PLATFORMS.includes(platform));
+      return (
+        released.length > 0 &&
+        (released.every((platform) => MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)) ||
+          plans.every((plan) => (CLOUD_DOC_PLANS as readonly string[]).includes(plan)))
+      );
+    };
 
     const ceiling = DOC_MATURITIES.indexOf(MANAGED_CLOUD_MATURITY);
     let checked = 0;
     for (const [docId, metadata] of Object.entries(SUPPORT_DOC_METADATA)) {
-      const { platforms } = metadata.applicability;
-      if (!hasReleasedPlatform(platforms)) continue;
+      const { platforms, plans } = metadata.applicability;
+      if (!hasReleasedPlatform(platforms) || !isManagedCloudDocument(platforms, plans)) continue;
       checked += 1;
       expect(
-        DOC_MATURITIES.indexOf(publishedMaturity(metadata.maturity, platforms)),
+        DOC_MATURITIES.indexOf(publishedMaturity(metadata.maturity, platforms, plans)),
         docId,
       ).toBeGreaterThanOrEqual(ceiling);
       if (MANAGED_CLOUD_MATURITY !== 'ga') {
@@ -125,8 +142,12 @@ describe('support doc metadata', () => {
       }
     }
     expect(checked).toBeGreaterThan(0);
+    const managedCloud = SUPPORT_DOC_METADATA['managed-cloud'];
+    expect(managedCloud?.maturity).toBe(MANAGED_CLOUD_MATURITY);
+    expect(describeReleaseState(managedCloud!)).toBe(DOC_MATURITY_LABELS[MANAGED_CLOUD_MATURITY]);
     expect(publishedMaturity('ga', ['cli'])).toBe('ga');
     expect(publishedMaturity('alpha', ['web'])).toBe('alpha');
+    expect(publishedMaturity('ga', ['vscode'], CLOUD_DOC_PLANS)).toBe(MANAGED_CLOUD_MATURITY);
   });
 
   it('labels the connector articles with the connector release state', () => {
