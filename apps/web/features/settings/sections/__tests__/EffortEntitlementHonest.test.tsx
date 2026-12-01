@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   initialized: true,
   setEffort: vi.fn(),
   setEnabled: vi.fn(),
-  gated: ['xhigh', 'max'] as string[],
 }));
 
 vi.mock('@shared/hooks/useAppTheme', () => ({
@@ -35,10 +34,24 @@ vi.mock('@/app/settings/_lib/preferences-client', async (importOriginal) => ({
 vi.mock('@/features/settings/services/user-preferences', () => ({
   settingsService: { uploadAvatar: vi.fn(), updateProfile: vi.fn() },
 }));
-vi.mock('@shared/stores/model-store', () => ({
-  useModelStore: (selector: (s: unknown) => unknown) =>
-    selector({ selectedModelId: 'auto', setSelectedModel: vi.fn(), availableModels: [] }),
-}));
+// The row draws the selected model's own effort ladder, so the test selects a
+// catalog model whose Free ladder gates the stops above its default.
+vi.mock('@shared/stores/model-store', async () => {
+  const types = await vi.importActual<typeof import('@agiworkforce/types')>('@agiworkforce/types');
+  const gatedOnFree = types.listCanonicalModels().find((model) => {
+    const split = types.splitEffortsByEntitlement(types.getModelReasoning(model.id), 'free');
+    return (
+      types.getEffortLadder(model.id, null).levels.length > 0 &&
+      split.allowed.includes('high') &&
+      split.gated.includes('max')
+    );
+  });
+  if (!gatedOnFree) throw new Error('the catalog has no model whose Free ladder gates max');
+  return {
+    useModelStore: (selector: (s: unknown) => unknown) =>
+      selector({ selectedModelId: gatedOnFree.id, setSelectedModel: vi.fn(), availableModels: [] }),
+  };
+});
 vi.mock('@shared/stores/thinking-store', () => ({
   useThinkingStore: (selector: (s: unknown) => unknown) =>
     selector({
@@ -47,14 +60,6 @@ vi.mock('@shared/stores/thinking-store', () => ({
       setEnabled: mocks.setEnabled,
       setEffort: mocks.setEffort,
     }),
-}));
-vi.mock('@shared/config/llm', async (importOriginal) => ({
-  ...(await importOriginal()),
-  getModelReasoning: () => ({ supportedEfforts: ['low', 'medium', 'high', 'xhigh', 'max'] }),
-  splitEffortsByEntitlement: () => ({
-    allowed: ['low', 'medium', 'high'],
-    gated: mocks.gated,
-  }),
 }));
 vi.mock('@shared/stores/web-settings-store', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
@@ -107,7 +112,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.tier = 'free';
   mocks.initialized = true;
-  mocks.gated = ['xhigh', 'max'];
 });
 
 // CAP-020: the composer split efforts by entitlement and this picker offered

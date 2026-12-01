@@ -443,7 +443,8 @@ describe('WEB-CONNECTORS-NO-RUNTIME-EFFECT-01 · connectors reach the turn', () 
 
     expect(connectorCatalogMocks.load).not.toHaveBeenCalled();
     expect(toolPolicyMocks.loadPolicy).toHaveBeenCalledTimes(1);
-    expect(toolPolicyMocks.loadPolicy).toHaveBeenCalledWith(expect.anything(), USER_ID);
+    // A plain chat turn carries no agent, so no agent approval level applies.
+    expect(toolPolicyMocks.loadPolicy).toHaveBeenCalledWith(expect.anything(), USER_ID, null);
     expect(toolPolicyMocks.loadTurn).not.toHaveBeenCalled();
   });
 });

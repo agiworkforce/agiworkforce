@@ -110,14 +110,16 @@ describe('free-now agreement between the OpenAI-compatible list and the catalogu
       ).filter((modelId) => SURFACE_MODEL_IDS.has(modelId)),
     );
 
-    const withdrawn = [...admittedEverywhere].find((modelId) => {
-      const routes = listManagedRoutesForModel(modelId);
-      return routes.length > 0 && routes.every((route) => route.provider === routes[0]?.provider);
-    });
+    const withdrawn = [...admittedEverywhere].find(
+      (modelId) => listManagedRoutesForModel(modelId).length > 0,
+    );
     expect(withdrawn).toBeDefined();
 
-    const soleProvider = listManagedRoutesForModel(withdrawn as string)[0]?.provider as string;
-    const reduced = new Set([...providers].filter((provider) => provider !== soleProvider));
+    // Every provider that routes the model goes unconfigured, however many there are.
+    const itsProviders = new Set(
+      listManagedRoutesForModel(withdrawn as string).map((route) => route.provider),
+    );
+    const reduced = new Set([...providers].filter((provider) => !itsProviders.has(provider)));
     mockConfiguredProviders.mockReturnValue(reduced);
 
     expect(await freeModelIdsFromOpenAiRoute()).not.toContain(withdrawn);
@@ -126,19 +128,20 @@ describe('free-now agreement between the OpenAI-compatible list and the catalogu
 
   it('withholds from the OpenAI list what the catalogue marks temporarily unavailable, and names it', async () => {
     mockConfiguredProviders.mockReturnValue(everyRoutedProvider());
-    const withheld = (await freeModelIdsFromOpenAiRoute()).find((modelId) => {
-      const routes = listManagedRoutesForModel(modelId);
-      return routes.length > 0 && routes.every((route) => route.provider === routes[0]?.provider);
-    });
+    const withheld = (await freeModelIdsFromOpenAiRoute()).find(
+      (modelId) => listManagedRoutesForModel(modelId).length > 0,
+    );
     expect(withheld).toBeDefined();
-    const soleProvider = listManagedRoutesForModel(withheld as string)[0]?.provider as string;
-    mockAvailability.mockResolvedValue({
-      [soleProvider]: {
-        state: 'degraded',
-        reason: 'This provider is temporarily unavailable.',
-        until: new Date(Date.now() + 60_000).toISOString(),
-      },
-    });
+    const degraded = {
+      state: 'degraded',
+      reason: 'This provider is temporarily unavailable.',
+      until: new Date(Date.now() + 60_000).toISOString(),
+    };
+    mockAvailability.mockResolvedValue(
+      Object.fromEntries(
+        listManagedRoutesForModel(withheld as string).map((route) => [route.provider, degraded]),
+      ),
+    );
 
     const list = (await (
       await listOpenAiModels(new NextRequest('https://agiworkforce.com/api/llm/v1/models'))

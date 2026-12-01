@@ -93,7 +93,8 @@ describe('priceServerToolUsage', () => {
       providerMicrousd: 0,
       chargeMicrousd: 0,
     });
-    expect(priceServerToolUsage({ provider: 'google', webSearchRequests: 4 })).toEqual({
+    // Google grounding is priced per query; DeepSeek offers no native web tool.
+    expect(priceServerToolUsage({ provider: 'deepseek', webSearchRequests: 4 })).toEqual({
       providerMicrousd: 0,
       chargeMicrousd: 0,
     });
