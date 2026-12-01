@@ -286,8 +286,8 @@ git push origin <branch>
 writer of `refs/notes/ci-proofs`. It reads the lane's job from `ci.yml` at `HEAD` and runs its steps
 in order, with the job and step environment, for every matrix entry with base `all`. It refuses any
 action, expression or condition it cannot reproduce. The job's Postgres service has to exist
-locally: `postgres://postgres:postgres@localhost:5432/agiworkforce_test` with pgvector, or the
-steps fail and nothing is written. It writes a note on `HEAD` only when every step exited 0 and the
+locally, at the address and database (`agiworkforce_test` on `localhost:5432`, with pgvector) and
+the user the job's `services` block declares in `ci.yml`, or the steps fail and nothing is written. It writes a note on `HEAD` only when every step exited 0 and the
 worktree was clean and unchanged before and after the run.
 
 A note alone proves nothing, because anyone who can push `refs/notes/ci-proofs` could write one,
