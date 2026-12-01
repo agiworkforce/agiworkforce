@@ -486,7 +486,11 @@ export function TasksPage({
       try {
         await getClient().resumeRun(
           run.id,
-          pending.toolCalls.map((call) => ({ toolCallId: call.toolCallId, decision })),
+          pending.toolCalls.map((call) => ({
+            toolCallId: call.toolCallId,
+            decision,
+            ...(decision === 'approved' && call.actionHash ? { actionHash: call.actionHash } : {}),
+          })),
           guidance ? { guidance } : {},
         );
         setGuidanceByRunId((current) => {
