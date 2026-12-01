@@ -44,3 +44,29 @@ describe('createNarrationHold, reasoning before the answer', () => {
     ]);
   });
 });
+
+describe('createNarrationHold, a tool the provider runs itself', () => {
+  it('turns the text before a provider-run fetch into narration, not answer', () => {
+    const hold = createNarrationHold(true);
+    const note = "Now I'll open the store's product page to confirm the price.";
+    const status = {
+      line: `data: ${JSON.stringify({
+        choices: [
+          {
+            index: 0,
+            delta: {
+              x_tool_status: { type: 'server_tool_use', name: 'web_fetch', status: 'fetching' },
+            },
+          },
+        ],
+      })}\n\n`,
+    } as CollectedProviderLine;
+
+    expect(hold.accept(textLine(note)).emit).toEqual([]);
+    const started = hold.accept(status);
+
+    expect(started.narration).toBe(note);
+    expect(started.emit).toEqual([status]);
+    expect(hold.narrated).toBe(true);
+  });
+});
