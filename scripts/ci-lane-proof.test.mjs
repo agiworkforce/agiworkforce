@@ -97,10 +97,11 @@ test('the key changes with any input file, the command, the lockfile or a tool v
     [
       'the command',
       key({
-        workflowText: WORKFLOW_TEXT.replace(
-          'pnpm "$test_script" --filter=@agiworkforce/mobile',
-          'pnpm "$test_script" --filter=@agiworkforce/mobile --bail',
-        ),
+        workflowText: (() => {
+          const needle = 'run_tests --filter=@agiworkforce/mobile';
+          assert.ok(WORKFLOW_TEXT.includes(needle), 'the mutated command must exist in ci.yml');
+          return WORKFLOW_TEXT.replace(needle, `${needle} --bail`);
+        })(),
       }),
     ],
     ['the node version', key({ tools: { ...TOOLS, node: 'v24.0.1' } })],
