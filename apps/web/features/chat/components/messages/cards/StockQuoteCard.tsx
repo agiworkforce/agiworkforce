@@ -422,7 +422,7 @@ function Logo({ body }: { body: StockQuoteCardBody }) {
       <img
         src={body.logoUrl}
         alt=""
-        className="size-9 shrink-0 rounded-lg bg-white object-contain p-0.5"
+        className="size-9 shrink-0 rounded-lg bg-[var(--plate-fill)] object-contain p-0.5"
         onError={() => setFailed(true)}
       />
     );

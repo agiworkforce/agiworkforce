@@ -66,7 +66,7 @@ export function InlineInteractiveArtifact({
         </button>
       </figcaption>
       {runtimeError ? <ArtifactRuntimeErrorNotice error={runtimeError} /> : null}
-      <div className="h-[min(28rem,70vh)] w-full bg-white">
+      <div className="h-[min(28rem,70vh)] w-full bg-[var(--plate-fill)]">
         {payload ? (
           <SandboxedIframe
             payload={payload}

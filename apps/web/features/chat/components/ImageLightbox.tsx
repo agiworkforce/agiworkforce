@@ -136,7 +136,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
           disabled={zoom <= MIN_ZOOM}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
             'disabled:opacity-30 disabled:cursor-not-allowed',
           )}
           aria-label="Zoom out"
@@ -154,7 +154,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
           disabled={zoom >= MAX_ZOOM}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
             'disabled:opacity-30 disabled:cursor-not-allowed',
           )}
           aria-label="Zoom in"
@@ -167,7 +167,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
           onClick={() => setZoom(DEFAULT_ZOOM)}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
           )}
           aria-label="Reset zoom"
         >
@@ -182,7 +182,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
             onClick={onEdit}
             className={cn(
               'flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium',
-              'bg-white/10 text-white hover:bg-white/20 transition-colors',
+              'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
             )}
             aria-label="Edit image"
           >
@@ -196,7 +196,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
           onClick={handleDownload}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
           )}
           aria-label="Download image"
         >
@@ -208,7 +208,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
           onClick={onClose}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
           )}
           aria-label="Close preview"
         >
@@ -226,7 +226,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
             className={cn(
               'absolute left-4 top-1/2 z-[var(--z-control)] -translate-y-1/2',
               'flex h-11 w-11 items-center justify-center rounded-full',
-              'bg-white/10 text-white hover:bg-white/20 transition-colors',
+              'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
             )}
             aria-label="Previous image"
@@ -239,7 +239,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: Ima
             className={cn(
               'absolute right-4 top-1/2 z-[var(--z-control)] -translate-y-1/2',
               'flex h-11 w-11 items-center justify-center rounded-full',
-              'bg-white/10 text-white hover:bg-white/20 transition-colors',
+              'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
             )}
             aria-label="Next image"
