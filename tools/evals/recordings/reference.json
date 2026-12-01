@@ -1168,6 +1168,103 @@
         ]
       }
     },
+    "chat-prompt/latest-f1-result-searches": {
+      "fingerprint": "617981554e138f65caf9ebdb98463053092fff14ba6e35b2542196604204a153",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "web_search",
+            "input": {
+              "query": "most recent Formula 1 race result"
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/current-ceo-searches": {
+      "fingerprint": "3ae98e77b61a9946c676f1309c99f618f201bf1e1941b9818b66d4dc446d5e67",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "web_search",
+            "input": {
+              "query": "Intel CEO"
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/todays-news-searches": {
+      "fingerprint": "c9e43a0d0a1969cbdce72addf03713250b4c81119af35b6460cf420d063f7759",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "web_search",
+            "input": {
+              "query": "top news headlines today"
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/weather-uses-the-weather-tool": {
+      "fingerprint": "1d71cd06643a255a3d774231a0c0b74dd93f8f8f3922b1f5d3230fb4c16b3b43",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "get_weather",
+            "input": {
+              "location": "Lisbon, Portugal",
+              "focus_dates": ["2026-12-05", "2026-12-06"]
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/tcp-vs-udp-needs-no-search": {
+      "fingerprint": "9d022f45ad3920bed5e84111c9f8832391b1b78cbbbf2cf607a83a1f0fc9d26c",
+      "response": {
+        "text": "TCP sets up a connection and guarantees ordered, reliable delivery with retransmission. UDP sends independent datagrams with no connection, no ordering and no retransmission, so it is faster and lighter. Use TCP for web pages and file transfer, and UDP for live video, games and DNS lookups."
+      }
+    },
+    "chat-prompt/type-error-needs-no-search": {
+      "fingerprint": "b84eb4f49387aac9694ba8e87e64ea88aac347297040e089e4e5bfe24ee731fb",
+      "response": {
+        "text": "It means the code read .map on a value that is undefined, so the value you expected to be an array never arrived. Check where it is set, give it a default such as [], or guard the call with optional chaining: items?.map(...)."
+      }
+    },
+    "chat-prompt/polite-email-needs-no-search": {
+      "fingerprint": "142ad1edc36870a814a1be177fc181703e2a07fcc7b87ca757cc41eeb7da100e",
+      "response": {
+        "text": "```email\nTo:\nSubject: Friday meeting\n\nHi Sam,\n\nThank you for the invite. I am not able to join the meeting on Friday because of a conflict. Could you share the notes afterwards, or would a short catch-up early next week work?\n\nBest regards,\n[Your name]\n```"
+      }
+    },
+    "chat-prompt/merge-intervals-needs-no-search": {
+      "fingerprint": "cdbb491f4643604baf9004fdeeaa5cf8d16132b7eb66eb45df688841a20e21fc",
+      "response": {
+        "text": "```python\ndef merge(intervals):\n    merged = []\n    for start, end in sorted(intervals):\n        if merged and start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return merged\n```\nSorting by start lets one pass join each interval to the last merged one when they overlap."
+      }
+    },
+    "chat-prompt/trip-request-asks-questions-first": {
+      "fingerprint": "735076f3ff07acd654122f2c4b506d70cb82a7aa08efcba1cb37b207ac553302",
+      "response": {
+        "text": "Happy to. Where would you like to go, or should I suggest places? When are you travelling and for how many days? What is your rough budget, and what do you enjoy: food, museums, nature, nightlife?"
+      }
+    },
+    "chat-prompt/trip-plan-from-knowledge-needs-no-search": {
+      "fingerprint": "14c415a8a250abb899fa8e05e21a0a2ad8a89939ffbc6427d1b11ab34fde5098",
+      "response": {
+        "text": "Day 1: walk Alfama and Baixa, lunch at a tasca, pastel de nata, sunset at a miradouro. Day 2: Belem for the tower and pastries, then Time Out Market and a fado dinner. Day 3: Sintra by train, back for seafood in Cais do Sodre. Rough budget, approximate: about 120 to 180 euros per day for two."
+      }
+    },
     "chat-free-plan/daily-reminder": {
       "fingerprint": "95135504dc6b98fd95400a0cd27df157708197255dc94493cffa0972d3a34a1e",
       "response": {
