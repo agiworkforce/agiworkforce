@@ -1,0 +1,46 @@
+{
+  "sections": [
+    {
+      "id": "get-started",
+      "label": "Get started",
+      "pages": [
+        { "slug": "web" },
+        { "slug": "desktop" },
+        { "slug": "mobile" },
+        { "slug": "cli" },
+        { "slug": "chrome" },
+        { "slug": "vscode" }
+      ]
+    },
+    {
+      "id": "models",
+      "label": "Models",
+      "pages": [{ "slug": "auto-routing" }]
+    },
+    {
+      "id": "data",
+      "label": "Data and privacy",
+      "pages": [{ "slug": "where-work-runs" }]
+    },
+    {
+      "id": "workspace",
+      "label": "Projects, memory and files",
+      "pages": [{ "slug": "projects-memory-files" }]
+    },
+    {
+      "id": "code",
+      "label": "Code",
+      "pages": [{ "slug": "cloud-sessions" }, { "slug": "environments" }, { "slug": "approvals" }]
+    },
+    {
+      "id": "api",
+      "label": "API",
+      "pages": [{ "slug": "openai-sdks" }, { "slug": "reference", "generated": "api-reference" }]
+    },
+    {
+      "id": "playbooks",
+      "label": "Playbooks",
+      "pages": [{ "slug": "prompting" }, { "slug": "building-agents" }]
+    }
+  ]
+}

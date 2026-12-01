@@ -1,6 +1,8 @@
 import {
+  agiCodeMinimumPlan,
   BILLING_PLAN_CAPABILITY_TIERS,
   BILLING_PLAN_PRICING,
+  COMPANY_SITE_NAME,
   billingPlanCapabilityPlanLabels,
   CONNECTORS_COMING_SOON_DETAIL,
   CONNECTORS_COMING_SOON_MESSAGE,
@@ -12,11 +14,13 @@ import { STATUTORY_RECORD_RETENTION_DAYS } from '@/lib/billing/financial-record-
 import { CATALOG_SCOPES } from '@/lib/catalog-scopes';
 import { CONTACT_EMAIL } from '@/lib/legal-constants';
 import {
+  BYOK_SURFACES,
   CLI_AVAILABILITY_NOTE,
   MARKETING,
   POSITIONING,
   surfaceAvailabilitySummary,
 } from '@/lib/marketing-constants';
+import { SITE_URL } from '@/lib/seo/site';
 import { SURFACE_IDS, SURFACE_NAMES, SURFACE_STATUS, joinSurfaceNames } from '@/lib/surface-status';
 import type { CorpusChunk } from '../types';
 import { buildStaticDataChunks } from './static-data-source';
@@ -41,6 +45,8 @@ const CAPABILITY_PLAN_TOKENS: Readonly<Record<string, string>> = Object.fromEntr
   ]),
 );
 
+const CODE_MINIMUM_PLAN = agiCodeMinimumPlan();
+
 const FACT_TOKENS: Readonly<Record<string, string>> = Object.freeze({
   ...SURFACE_STATUS_TOKENS,
   ...PLAN_LABEL_TOKENS,
@@ -58,6 +64,13 @@ const FACT_TOKENS: Readonly<Record<string, string>> = Object.freeze({
   'AVAILABILITY.connectorApps': connectorsReleased() ? '' : CONNECTORS_COMING_SOON_DETAIL,
   'SURFACES.names': joinSurfaceNames(SURFACE_IDS.map((surface) => SURFACE_NAMES[surface])),
   'CONTACT.email': CONTACT_EMAIL,
+  'NAME.company': COMPANY_SITE_NAME,
+  'BYOK.surfaces': BYOK_SURFACES.label,
+  'BYOK.availability': BYOK_SURFACES.availability,
+  'PLAN.code_minimum': CODE_MINIMUM_PLAN ? BILLING_PLAN_PRICING[CODE_MINIMUM_PLAN].label : '',
+  'URL.site': SITE_URL,
+  'URL.api': `${SITE_URL}/api`,
+  'URL.gateway': `${SITE_URL}/api/llm/v1`,
   'RETENTION.statutoryRecordYears': String(Math.round(STATUTORY_RECORD_RETENTION_DAYS / 365.25)),
 });
 

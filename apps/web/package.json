@@ -21,6 +21,8 @@
     "check:no-hex-web": "node scripts/check-no-hex-colors.mjs",
     "build:support-corpus": "node scripts/build-support-corpus.mjs",
     "check:support-corpus": "node scripts/build-support-corpus.mjs --check",
+    "build:docs-site": "node scripts/build-docs-site.mjs",
+    "check:docs-site": "node scripts/build-docs-site.mjs --check",
     "analyze": "next analyze --output",
     "verify:object-storage": "tsx scripts/verify-object-storage.ts"
   },
