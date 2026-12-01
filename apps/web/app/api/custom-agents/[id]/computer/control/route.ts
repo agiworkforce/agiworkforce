@@ -18,6 +18,7 @@ import { resumeWaitingRun } from '@/lib/agents/agent-computer-resume';
 import { restartAgentHomeStream } from '@/lib/e2b/agent-home-view';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { recordAuditEvent } from '@/lib/security-audit';
 
 export const runtime = 'nodejs';
 
@@ -72,6 +73,20 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
           start: () => startAgentContinuation({ request, agentId: owner.agentId, scope }),
         })
       : 'none';
+  // The lock has moved and any continuation has started, so the record is written now, before a
+  // wake or stream restart that can still fail.
+  await recordAuditEvent({
+    userId: owner.userId,
+    organizationId: scope.organizationId,
+    eventType: 'agent_computer_changed',
+    request,
+    detail: {
+      resourceType: 'agent_computer',
+      resourceId: owner.agentId,
+      status: action === 'take' ? 'control_taken' : 'control_returned',
+      ...(action === 'return' ? { reason: `continuation_${continuation}` } : {}),
+    },
+  });
 
   const woken = await wakeAgentHome(owner);
   if (!woken.ok) throw createError.serviceUnavailable(woken.message);

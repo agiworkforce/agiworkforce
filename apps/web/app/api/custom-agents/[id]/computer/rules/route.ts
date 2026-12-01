@@ -8,6 +8,7 @@ import { readAgentBody, type AgentRouteContext } from '@/lib/agents/agent-route'
 import { NO_STORE_HEADERS, openComputerAgent } from '@/lib/agents/computer-route';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { recordAuditEvent } from '@/lib/security-audit';
 import {
   readAgentComputerRules,
   writeAgentComputerRules,
@@ -47,6 +48,18 @@ async function handlePut(request: NextRequest, context: AgentRouteContext) {
     rules,
   );
   if (!saved) throw createError.conflict(NO_THREAD);
+  await recordAuditEvent({
+    userId: opened.owner.userId,
+    organizationId: opened.scope.organizationId,
+    eventType: 'agent_computer_changed',
+    request,
+    detail: {
+      resourceType: 'agent_computer',
+      resourceId: opened.owner.agentId,
+      status: 'rules_replaced',
+      changedKeys: Object.keys(saved).sort(),
+    },
+  });
   return NextResponse.json({ rules: saved }, { headers: NO_STORE_HEADERS });
 }
 
