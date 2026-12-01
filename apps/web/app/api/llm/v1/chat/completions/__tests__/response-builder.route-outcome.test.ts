@@ -12,6 +12,7 @@ vi.mock('@/lib/cors', () => ({
 }));
 vi.mock('@/lib/secure-random', () => ({
   secureToken: vi.fn(() => 'FIXEDTOKEN'),
+  secureRandomFloat: vi.fn(() => 0.5),
 }));
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),

@@ -22,6 +22,63 @@ function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1 ');
 }
 
+/**
+ * A standalone root is example code a customer copies out of the repository:
+ * it has its own package.json, belongs to no pnpm workspace package, and no
+ * product module imports it. The contract lists each one with a reason, and
+ * `checkStandaloneRoots` proves the three facts, so the list cannot hide product code.
+ */
+export function standaloneRootsOf(contract) {
+  return (contract.standaloneRoots ?? []).map((entry) => entry.root);
+}
+
+export function isStandalonePath(relativePath, standaloneRoots) {
+  return standaloneRoots.some((root) => relativePath.startsWith(root));
+}
+
+function workspaceGlobs(repoRoot) {
+  let source;
+  try {
+    source = readFileSync(path.join(repoRoot, 'pnpm-workspace.yaml'), 'utf8');
+  } catch {
+    return [];
+  }
+  const block = /^packages:\s*\n((?:[ \t]+-[^\n]*\n?)+)/m.exec(source);
+  if (block === null) return [];
+  return [...block[1].matchAll(/-\s*['"]?([^'"\n#]+?)['"]?\s*$/gm)].map((match) => match[1]);
+}
+
+function globCoversDirectory(glob, directory) {
+  const globSegments = glob.split('/').filter(Boolean);
+  const segments = directory.split('/').filter(Boolean);
+  return (
+    globSegments.length === segments.length &&
+    globSegments.every((segment, index) => segment === '*' || segment === segments[index])
+  );
+}
+
+export function checkStandaloneRoots({ contract, repoRoot, files, errors }) {
+  const fileSet = new Set(files);
+  const globs = workspaceGlobs(repoRoot);
+  for (const entry of contract.standaloneRoots ?? []) {
+    const root = entry.root;
+    if (typeof entry.why !== 'string' || entry.why.trim().length === 0) {
+      errors.push(`${CONTRACT_PATH}: standalone root ${root} carries no reason.`);
+    }
+    if (!fileSet.has(`${root}package.json`)) {
+      errors.push(
+        `${CONTRACT_PATH}: standalone root ${root} has no package.json of its own, so it is not standalone.`,
+      );
+    }
+    const directory = root.replace(/\/$/, '');
+    if (globs.some((glob) => globCoversDirectory(glob, directory))) {
+      errors.push(
+        `${CONTRACT_PATH}: standalone root ${root} is a pnpm workspace package. Product code may use it, so it is not standalone.`,
+      );
+    }
+  }
+}
+
 function isNonProductionPath(relativePath) {
   return (
     /\.(test|spec|bench|stories)\.[cm]?tsx?$/.test(relativePath) ||
@@ -37,11 +94,12 @@ export function loadContract(repoRoot = REPO_ROOT) {
 }
 
 /** Every import specifier in a production module, comments removed. */
-export function readImports({ repoRoot = REPO_ROOT, files }) {
+export function readImports({ repoRoot = REPO_ROOT, files, standaloneRoots = [] }) {
   const imports = new Map();
   for (const relativePath of files) {
     if (!SOURCE_EXTENSIONS.has(path.extname(relativePath))) continue;
     if (isNonProductionPath(relativePath)) continue;
+    if (isStandalonePath(relativePath, standaloneRoots)) continue;
     let source;
     try {
       source = stripComments(readFileSync(path.join(repoRoot, relativePath), 'utf8'));
@@ -235,8 +293,9 @@ export function checkDependencyDirection(repoRoot = REPO_ROOT) {
   const errors = [];
   const contract = loadContract(repoRoot);
   const files = repositoryFiles(repoRoot);
-  const imports = readImports({ repoRoot, files });
+  const imports = readImports({ repoRoot, files, standaloneRoots: standaloneRootsOf(contract) });
 
+  checkStandaloneRoots({ contract, repoRoot, files, errors });
   checkForbidden({ contract, imports, errors });
   checkDomainIsLeaf({ contract, imports, errors });
   checkPermittedDirections({ contract, repoRoot, imports, errors });
