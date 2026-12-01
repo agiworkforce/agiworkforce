@@ -628,6 +628,43 @@ describe('runToolLoop, a tool the person declined', () => {
     expect(messages.slice(0, 3).map((message) => message.content)).toEqual(kept);
     expect(messages[3]?.content).not.toBe('x'.repeat(2_000));
   });
+
+  it('offers a tool again on a new turn after an earlier turn declined it', async () => {
+    mockBuildToolLoopStream.mockResolvedValueOnce(answerStep('Answered.'));
+    await drain(
+      runToolLoop(processedWith([USER_PROMPT, assistantCall('call_1', MAP_TOOL)]), {
+        approvalMode: 'manual',
+        userId: 'user-1',
+        mcpTools: MCP_TOOLS,
+        connectorExecutor,
+        resume: { approvals: [{ toolCallId: 'call_1', decision: 'rejected' }] },
+      }),
+    );
+    const declined = stepMessages(0).find((message) => message.tool_call_id === 'call_1')
+      ?.content as string;
+    mockBuildToolLoopStream.mockReset();
+    mockBuildToolLoopStream.mockResolvedValueOnce(answerStep('Here are the coffee shops.'));
+
+    await drain(
+      runToolLoop(
+        processedWith([
+          USER_PROMPT,
+          assistantCall('call_1', MAP_TOOL),
+          { role: 'tool', content: declined, tool_call_id: 'call_1' },
+          { role: 'assistant', content: 'You declined the search, so I did not run it.' },
+          { role: 'user', content: 'Go ahead and search the map now.' },
+        ]),
+        {
+          approvalMode: 'manual',
+          userId: 'user-1',
+          mcpTools: MCP_TOOLS,
+          connectorExecutor,
+        },
+      ),
+    );
+
+    expect(offeredToolNames(0)).toContain(MAP_TOOL);
+  });
 });
 
 type ImportedModule0 = typeof import('@/lib/mcp-tool-executor');

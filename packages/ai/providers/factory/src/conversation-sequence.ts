@@ -1,10 +1,13 @@
-import type {
-  ChatRequest,
-  ContentBlock,
-  ProviderAdapter,
-  ProviderMessage,
-  StreamChunk,
-  TextBlock,
+import {
+  TOOL_CALL_NO_RESULT_TEXT,
+  toolCallHistoryText,
+  type ChatRequest,
+  type ContentBlock,
+  type ProviderAdapter,
+  type ProviderMessage,
+  type StreamChunk,
+  type TextBlock,
+  type ToolResultBlock,
 } from '@agiworkforce/types';
 
 /**
@@ -68,13 +71,78 @@ export function normalizeConversationSequence(messages: ProviderMessage[]): Prov
   ];
 }
 
-/** The adapter, with every request's turns put in that shape before it is sent. */
+function carriesToolTurns(message: ProviderMessage): boolean {
+  return (
+    Array.isArray(message.content) &&
+    message.content.some((block) => block.type === 'tool_use' || block.type === 'tool_result')
+  );
+}
+
+function resultText(block: ToolResultBlock): string {
+  return typeof block.content === 'string'
+    ? block.content
+    : block.content.map((part) => part.text).join('\n');
+}
+
+/**
+ * Tool calls and their results told as assistant text, for a request that
+ * offers no tools. Anthropic refuses tool_use and tool_result blocks unless the
+ * request defines tools, and other families differ, so a turn that offers none
+ * (a model without tool use, a step that withholds them) carries what earlier
+ * calls did in the one form every family reads. Each call becomes the text
+ * `toolCallHistoryText` gives it, in place, with its result; the result blocks
+ * and the reasoning that belonged to the calls are dropped.
+ */
+export function toolTurnsAsText(messages: ProviderMessage[]): ProviderMessage[] {
+  if (!messages.some(carriesToolTurns)) return messages;
+  const results = new Map<string, string>();
+  for (const message of messages) {
+    if (!Array.isArray(message.content)) continue;
+    for (const block of message.content) {
+      if (block.type === 'tool_result') results.set(block.toolUseId, resultText(block));
+    }
+  }
+
+  const told: ProviderMessage[] = [];
+  for (const message of messages) {
+    if (!carriesToolTurns(message) || !Array.isArray(message.content)) {
+      told.push(message);
+      continue;
+    }
+    const blocks: ContentBlock[] = [];
+    for (const block of message.content) {
+      if (block.type === 'tool_result') continue;
+      if (block.type === 'thinking' || block.type === 'redacted_thinking') continue;
+      if (block.type === 'tool_use') {
+        blocks.push({
+          type: 'text',
+          text: toolCallHistoryText(
+            block.name,
+            JSON.stringify(block.input),
+            results.get(block.id) ?? TOOL_CALL_NO_RESULT_TEXT,
+          ),
+        });
+        continue;
+      }
+      blocks.push(block);
+    }
+    if (blocks.length > 0) told.push({ ...message, content: blocks });
+  }
+  return told;
+}
+
+/**
+ * The adapter, with every request's turns put in that shape before it is sent,
+ * and earlier tool calls told as text when the request offers no tools.
+ */
 export function withNormalizedConversation(adapter: ProviderAdapter): ProviderAdapter {
   return {
     ...adapter,
     stream(request: ChatRequest, signal: AbortSignal): AsyncIterable<StreamChunk> {
+      const messages =
+        (request.tools?.length ?? 0) > 0 ? request.messages : toolTurnsAsText(request.messages);
       return adapter.stream(
-        { ...request, messages: normalizeConversationSequence(request.messages) },
+        { ...request, messages: normalizeConversationSequence(messages) },
         signal,
       );
     },

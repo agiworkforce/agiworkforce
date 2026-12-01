@@ -196,7 +196,11 @@ function boundArgValue(value: unknown, depth = 0): unknown {
   return undefined;
 }
 
-function boundTools(value: unknown): unknown {
+/**
+ * The tool rows a stored turn keeps. Exported so a reader that replays a live
+ * turn (the model history builder) sends what a reload would read back.
+ */
+export function boundPersistedToolEntries(value: unknown): unknown {
   if (!Array.isArray(value)) return undefined;
   const out: unknown[] = [];
   for (const entry of value.slice(0, PERSISTED_METADATA_MAX_TOOLS)) {
@@ -531,7 +535,7 @@ const KEY_BOUNDERS: Record<string, (value: unknown) => unknown> = {
   projectSources: (value) => parseProjectFileCitations(value),
   searchResults: boundSearchResults,
   citations: boundCitations,
-  tools: boundTools,
+  tools: boundPersistedToolEntries,
   thinkingSegments: boundThinkingSegments,
   codeExecutionResult: boundCodeExecutionResult,
   attachments: boundAttachments,
