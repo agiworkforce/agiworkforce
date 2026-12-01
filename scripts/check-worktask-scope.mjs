@@ -32,6 +32,18 @@ const STATEMENT = /\b(select|insert|update|delete)\b/i;
 const SWEEP_MODULES = new Set(['apps/web/lib/services/cloud-agent-run-reaper.ts']);
 const SWEEP_BOUNDS = [/\blimit\b/i, /\bupdated_at\s*<|\bcreated_at\s*</i];
 
+// Stopping a deleted agent must reach every member's runs of it, in every
+// workspace: leaving one live is the worse failure, because nothing is left to
+// hold that run to the agent's approval level (approved 2026-12-01). The
+// exemption is held to statements that name the agent and cap the rows.
+const AGENT_STOP_MODULES = new Map([
+  [
+    'apps/web/lib/agents/agent-stop.ts',
+    "stopping a deleted agent reaches every member's runs of it in every workspace",
+  ],
+]);
+const AGENT_STOP_BOUNDS = [/\bagent_id\s*=\s*\$\d+/i, /\blimit\b/i];
+
 function sourceFiles() {
   const out = [];
   const step = (dir) => {
@@ -91,6 +103,11 @@ for (const file of sourceFiles()) {
     scanned += 1;
     if (isScoped(sql)) continue;
     const excerpt = sql.replace(/\s+/g, ' ').trim().slice(0, 140);
+    if (AGENT_STOP_MODULES.has(file)) {
+      if (AGENT_STOP_BOUNDS.every((bound) => bound.test(sql))) continue;
+      findings.push(`${file}: an agent stop must name the agent and cap the rows: ${excerpt}`);
+      continue;
+    }
     if (SWEEP_MODULES.has(file)) {
       if (SWEEP_BOUNDS.every((bound) => bound.test(sql))) continue;
       findings.push(`${file}: unbounded sweep, needs a staleness bound and a limit: ${excerpt}`);
