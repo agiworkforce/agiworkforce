@@ -1604,8 +1604,10 @@ describe('CloudCodePage', () => {
     await user.type(field, 'print the node version');
     await user.click(screen.getByRole('button', { name: 'Start the task' }));
 
-    const row = await screen.findByRole('button', { name: 'node --version' });
-    await user.click(row);
+    await user.click(await screen.findByRole('button', { name: 'Ran a command' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Ran node --version and showed its output' }),
+    );
     expect(await screen.findByText(/v22\.11\.0/)).toBeInTheDocument();
   });
 
@@ -1756,7 +1758,7 @@ describe('CloudCodePage', () => {
       },
     ];
     expect(
-      await screen.findByRole('button', { name: testStep.label }, { timeout: 6000 }),
+      await screen.findByRole('button', { name: 'Ran a command' }, { timeout: 6000 }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Stop the task' })).toBeVisible();
     expect(screen.getAllByText(goal)).toHaveLength(1);
@@ -1973,7 +1975,7 @@ describe('CloudCodePage', () => {
     await openSession(user, session.title);
 
     expect(await screen.findByText('print the node version')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'node --version' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Ran a command' })).toBeInTheDocument();
     expect(await screen.findByText('Node 22 is installed.')).toBeInTheDocument();
   });
 
