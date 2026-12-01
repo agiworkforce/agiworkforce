@@ -18,8 +18,9 @@ describe('deriveFollowUps() · guard clauses', () => {
   });
 
   it('returns results when content is exactly 20 chars', () => {
-    const result = deriveFollowUps('x'.repeat(20), 0);
-    expect(result.length).toBeGreaterThan(0);
+    const content = 'fix the crash on it.';
+    expect(content).toHaveLength(20);
+    expect(deriveFollowUps(content, 0).length).toBeGreaterThan(0);
   });
 });
 
@@ -186,11 +187,7 @@ describe('deriveFollowUps() · topic patterns', () => {
 
     expect(texts).not.toContain('What edge cases should I add tests for?');
     expect(texts).not.toContain('How can I reduce overfitting?');
-    expect(texts).toEqual([
-      'Can you give an example?',
-      'What are the next steps?',
-      'How can I apply this?',
-    ]);
+    expect(texts).toEqual([]);
   });
 
   it('matches API/REST pattern', () => {
@@ -399,35 +396,13 @@ describe('deriveFollowUps() · content cap at 4000 chars', () => {
   });
 });
 
-describe('deriveFollowUps() · generic fallback', () => {
-  it('returns generic suggestions when no topic matches and content >= 20 chars', () => {
-    const result = deriveFollowUps('xxxxxxxxxxxxxxxxxxxxxxxxx', 0);
-    expect(result.length).toBeGreaterThan(0);
-    const genericTexts = [
-      'Tell me more about this',
-      'Can you give an example?',
-      'What are the next steps?',
-      'How can I apply this?',
-      'What should I watch out for?',
-      'Can you summarize the key points?',
-    ];
-    for (const item of result) {
-      expect(genericTexts).toContain(item.text);
-    }
+describe('deriveFollowUps() · nothing earns a suggestion', () => {
+  it('offers none, never a generic stand-in, for a short neutral answer', () => {
+    expect(deriveFollowUps('xxxxxxxxxxxxxxxxxxxxxxxxx', 0)).toEqual([]);
   });
 
-  it('uses summary-style generics for long content (> 500 chars)', () => {
-    const longNeutral = 'z'.repeat(501);
-    const result = deriveFollowUps(longNeutral, 0);
-    const texts = result.map((f) => f.text);
-    expect(texts).toContain('Tell me more about this');
-  });
-
-  it('uses example-style generics for short content (<= 500 chars)', () => {
-    const shortNeutral = 'z'.repeat(25);
-    const result = deriveFollowUps(shortNeutral, 0);
-    const texts = result.map((f) => f.text);
-    expect(texts).not.toContain('Tell me more about this');
+  it('offers none for a long neutral answer', () => {
+    expect(deriveFollowUps('z'.repeat(501), 0)).toEqual([]);
   });
 
   it('only fires generic fallback when matched.length < 2', () => {
@@ -554,6 +529,20 @@ describe('FollowUpSuggestions component', () => {
     );
 
     expect(screen.queryByText('Search the web to verify')).toBeNull();
+  });
+
+  it('shows nothing when no question was written and the matcher may not stand in', () => {
+    const { container } = render(
+      <FollowUpSuggestions
+        lastAssistantContent={
+          'According to the tracker, here is the function:\n\n```python\nprint(sum(range(10)))\n```'
+        }
+        onSelect={vi.fn()}
+        keywordFallback={false}
+        searched
+      />,
+    );
+    expect(container.firstChild).toBeNull();
   });
 
   it('returns null when isGenerating is true', () => {
