@@ -170,9 +170,9 @@ describe('surface availability', () => {
     expect(SURFACE_STATUS.cli).not.toMatch(/\d+\.\d+\.\d+/);
   });
 
-  it('marks the published Chrome extension available and keeps Mobile and VS Code coming soon', () => {
+  it('marks the published Chrome and VS Code extensions available and keeps Mobile coming soon', () => {
     expect(SURFACE_STATUS.mobile).toBe(COMING_SOON_LABEL);
-    expect(SURFACE_STATUS.vscode).toBe(COMING_SOON_LABEL);
+    expect(SURFACE_STATUS.vscode).toBe(AVAILABLE_NOW_LABEL);
     expect(SURFACE_STATUS.chrome).toBe(AVAILABLE_NOW_LABEL);
   });
 

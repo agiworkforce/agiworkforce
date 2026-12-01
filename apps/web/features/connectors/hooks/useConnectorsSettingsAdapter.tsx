@@ -3,6 +3,7 @@
 import { Button, Spinner, Switch, translateUiPlural } from '@agiworkforce/ui';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
+  CLOUD_CODE_PAGE_ROUTE,
   ErrorCode,
   billingPlanCapabilityUpgradeMessage,
   connectorsReleased,
@@ -61,6 +62,7 @@ import {
 } from '@/features/connectors/lib/plaid-link';
 import { accountUrlConnector } from '@/lib/connectors/account-url-connectors';
 import { getCsrfToken } from '@/lib/client/csrf';
+import { GITHUB_APP_INSTALLATIONS_SETTINGS_URL } from '@/lib/github-installation-access';
 import { toUserMessage } from '@/lib/user-error-message';
 import {
   CONNECTOR_NOT_RESPONDING_COPY,
@@ -75,11 +77,15 @@ import {
 import { lockConnectorDirectory } from '../lib/connector-release-lock';
 import { planLockConnectorDirectory } from '@/features/directory/services/connectors-directory';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { SettingsPageLink } from '@/features/settings/components/SettingsSectionLink';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
 
 export const CONNECTOR_DETAIL_FOOTER_TESTID = 'connector-detail-footer';
 
+const GITHUB_INSTALLATIONS_LABEL = 'Verified GitHub App installations';
+const GITHUB_REPOSITORY_ACCESS_LINK = 'Check repository access in Code';
+const GITHUB_MANAGE_ACCESS_LINK = 'Manage repository access on GitHub';
 const GITHUB_PR_REVIEW_LABEL = 'Review pull requests';
 const GITHUB_PR_REVIEW_HINT =
   'When a pull request opens on an account below, AGI reviews it and posts the review as a comment.';
@@ -1195,11 +1201,30 @@ export function useConnectorsSettingsAdapter({
             />
             <McpResourceList connectorId={connectorId} />
             {connectorId === 'github' && githubInstallations.length > 0 ? (
-              <div
+              <section
+                aria-label={GITHUB_INSTALLATIONS_LABEL}
                 className="rounded-lg border border-border px-3 py-2"
                 data-testid="github-pr-review-settings"
               >
-                <p className="text-xs font-medium text-foreground">{GITHUB_PR_REVIEW_LABEL}</p>
+                <p className="text-xs font-medium text-foreground">{GITHUB_INSTALLATIONS_LABEL}</p>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  <SettingsPageLink
+                    href={CLOUD_CODE_PAGE_ROUTE}
+                    prefetch={false}
+                    className="inline-flex min-h-7 items-center text-foreground underline underline-offset-2 pointer-coarse:min-h-11"
+                  >
+                    {GITHUB_REPOSITORY_ACCESS_LINK}
+                  </SettingsPageLink>
+                  <a
+                    href={GITHUB_APP_INSTALLATIONS_SETTINGS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-7 items-center text-foreground underline underline-offset-2 pointer-coarse:min-h-11"
+                  >
+                    {GITHUB_MANAGE_ACCESS_LINK}
+                  </a>
+                </div>
+                <p className="mt-3 text-xs font-medium text-foreground">{GITHUB_PR_REVIEW_LABEL}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{GITHUB_PR_REVIEW_HINT}</p>
                 <ul className="mt-2 flex flex-col gap-1.5">
                   {githubInstallations.map((installation) => (
@@ -1231,7 +1256,7 @@ export function useConnectorsSettingsAdapter({
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             ) : null}
             <ConnectorGrantedScopeList
               scopes={

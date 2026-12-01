@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Globe, Smartphone, TerminalSquare } from '@agiworkforce/icons';
+import { Folder, Globe, Smartphone, TerminalSquare } from '@agiworkforce/icons';
 import { LOCAL_CODE_COPY, LOCAL_PANEL_COPY } from '../local-code';
 import { SIMULATOR_PANE_COPY } from '../simulator-pane';
 import styles from '../CloudCodePage.module.css';
@@ -11,12 +11,14 @@ const TOOL_GLYPH_SIZE = 14;
 export function CodeToolSwitcher({
   active,
   onBrowser,
+  onFiles,
   onSimulator,
   onTerminal,
   terminalUnavailableReason,
 }: {
-  active: 'browser' | 'simulator';
+  active: 'browser' | 'files' | 'simulator';
   onBrowser?: () => void;
+  onFiles?: () => void;
   onSimulator?: () => void;
   onTerminal?: () => void;
   terminalUnavailableReason?: string;
@@ -37,6 +39,17 @@ export function CodeToolSwitcher({
         >
           <Globe size={TOOL_GLYPH_SIZE} aria-hidden="true" />
           {LOCAL_CODE_COPY.browser}
+        </button>
+      )}
+      {onFiles && (
+        <button
+          type="button"
+          className={styles['sideToolButton']}
+          aria-pressed={active === 'files'}
+          onClick={active === 'files' ? undefined : onFiles}
+        >
+          <Folder size={TOOL_GLYPH_SIZE} aria-hidden="true" />
+          {LOCAL_CODE_COPY.files}
         </button>
       )}
       {onSimulator && (

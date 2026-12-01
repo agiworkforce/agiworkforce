@@ -125,10 +125,11 @@ export function __resetManagedUsageSummaryForTest(): void {
   shared = { usage: null, loading: false, error: null, lastUpdatedAt: null, stale: false };
 }
 
-export function useManagedUsageSummary(): ManagedUsageSummaryState {
+export function useManagedUsageSummary(enabled = true): ManagedUsageSummaryState {
   const [snapshot, setSnapshot] = useState<SharedUsageState>(shared);
 
   useEffect(() => {
+    if (!enabled) return;
     const notify = () => setSnapshot(shared);
     subscribers.add(notify);
     startRevalidating();
@@ -138,7 +139,7 @@ export function useManagedUsageSummary(): ManagedUsageSummaryState {
       subscribers.delete(notify);
       if (subscribers.size === 0) stopRevalidating();
     };
-  }, []);
+  }, [enabled]);
 
   const refresh = useCallback(() => loadUsage(false), []);
 

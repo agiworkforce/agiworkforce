@@ -14,6 +14,7 @@ import {
   Archive,
   ArrowRight,
   ArrowUp,
+  ChevronDown,
   ChevronLeft,
   Code2,
   GitBranch,
@@ -36,6 +37,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Spinner,
   useConfirmAction,
 } from '@agiworkforce/ui';
@@ -80,7 +84,12 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { getModelMetadata } from '@shared/config/llm';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { safePlatform } from '@shared/utils/browser-utils';
-import { CODE_COPY, CODE_LIMITS, continueLocalSessionInVsCodeHref } from '../code-surface';
+import {
+  CODE_COPY,
+  CODE_LIMITS,
+  contextWindowLabel,
+  continueLocalSessionInVsCodeHref,
+} from '../code-surface';
 import {
   LOCAL_CLI_PROGRAM,
   LOCAL_CODE_COPY,
@@ -156,6 +165,7 @@ import styles from '../CloudCodePage.module.css';
 
 const HEADER_GLYPH_SIZE = 16;
 const SEND_GLYPH_SIZE = 16;
+const SESSION_DETAILS_LABEL = 'Session details';
 const SUBMIT_KEY = 'Enter';
 
 const SUBAGENT_STATE_ORDER = Object.keys(
@@ -1015,6 +1025,8 @@ function LocalSessionView({
       : LOCAL_CODE_COPY.queuePlaceholder;
   const headerTitleClass = `${styles['headerTitle']} ${styles['localHeaderTitle']}`;
   const sessionContext = localSessionContext(session, group);
+  const sessionContextId = useId();
+  const contextWindow = getModelMetadata(activeModel)?.contextWindow ?? null;
 
   return (
     <>
@@ -1060,9 +1072,49 @@ function LocalSessionView({
             )}
           </h1>
         )}
-        <span className={styles['headerChip']} title={sessionContext}>
-          <span className={styles['headerChipText']}>{sessionContext}</span>
-        </span>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className={`${styles['headerChip']} min-h-8 text-left focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11`}
+              aria-label={SESSION_DETAILS_LABEL}
+              aria-describedby={sessionContextId}
+              title={sessionContext}
+            >
+              <span id={sessionContextId} className={styles['headerChipText']}>
+                {sessionContext}
+              </span>
+              <ChevronDown size={HEADER_GLYPH_SIZE} className="shrink-0" aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            aria-label={SESSION_DETAILS_LABEL}
+            className="w-[min(20rem,calc(100vw-2rem))] p-0"
+          >
+            <div className={styles['popover']}>
+              <h2 className={styles['popoverHeading']}>{SESSION_DETAILS_LABEL}</h2>
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">{LOCAL_CODE_COPY.approvalFolder}</dt>
+                <dd className="m-0 break-all">{session.cwd || folder}</dd>
+                {group.branch && (
+                  <>
+                    <dt className="text-muted-foreground">{CODE_COPY.repositoryBranchLabel}</dt>
+                    <dd className="m-0 break-all">{group.branch}</dd>
+                  </>
+                )}
+                {state.contextTokens !== null && contextWindow !== null && contextWindow > 0 && (
+                  <>
+                    <dt className="text-muted-foreground">{CODE_COPY.contextWindow}</dt>
+                    <dd className="m-0">
+                      {contextWindowLabel(state.contextTokens, contextWindow)}
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </div>
+          </PopoverContent>
+        </Popover>
         <div className={styles['headerActions']}>
           <LocalExtensionsControl rootId={session.rootId} />
           {memoryAvailable && <LocalMemoryControl rootId={session.rootId} />}
@@ -1884,7 +1936,8 @@ function LocalSessionView({
                   <span className={styles['controlSpacer']} />
                   <UsageRing
                     contextTokens={state.contextTokens}
-                    contextWindow={getModelMetadata(activeModel)?.contextWindow ?? null}
+                    contextWindow={contextWindow}
+                    showManagedUsage={session.trustMode !== 'local' && session.trustMode !== 'byok'}
                   />
                   <span className="sr-only" role="status">
                     {modeAnnouncement}
