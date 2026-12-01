@@ -77,7 +77,7 @@ function LeverCard({
       ) : null}
       <p className="mt-3 text-sm text-muted-foreground">
         {lever.lastChange
-          ? `${turnedLabel(lever.lastChange.after[0])} by ${lever.lastChange.actorId ?? 'an unknown operator'} on ${formatDateTime(lever.lastChange.at)}${lever.lastChange.status === 'rolled_back' ? ' (a rollback)' : ''}.`
+          ? `${turnedLabel(lever.lastChange.after[0])} by ${lever.lastChange.actorLabel ?? 'an unknown operator'} on ${formatDateTime(lever.lastChange.at)}${lever.lastChange.status === 'rolled_back' ? ' (a rollback)' : ''}.`
           : 'Never changed in this console.'}
       </p>
       {phrase ? (

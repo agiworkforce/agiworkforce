@@ -60,6 +60,7 @@ vi.mock('@/lib/server/audit-last-change', () => ({
       if (last) {
         changes.set(id, {
           actorId: last.userId,
+          actorLabel: last.userId,
           at: '2026-11-30T00:00:00.000Z',
           status: last.detail['status'],
           before: last.detail['changesBefore'],
