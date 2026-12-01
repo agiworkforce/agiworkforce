@@ -14,6 +14,8 @@ interface PkgConfigContrib {
   type: string;
   default?: unknown;
   description?: string;
+  enum?: string[];
+  enumDescriptions?: string[];
   deprecationMessage?: string;
   readOnly?: boolean;
   scope?: string;
@@ -164,15 +166,18 @@ describe('Config DEFAULTS ↔ package.json parity', () => {
   });
 
   it('describes Auto mode by what the CLI runs without asking under it', () => {
-    const description = pkgSettings['agiWorkforce.agent.mode']?.description ?? '';
+    const setting = pkgSettings['agiWorkforce.agent.mode'];
+    const description = setting?.description ?? '';
+    const autoDescription = setting?.enumDescriptions?.[setting.enum?.indexOf('auto') ?? -1] ?? '';
     const commandSetup = fs.readFileSync(
       path.resolve(__dirname, '../core/commandSetup.ts'),
       'utf8',
     );
 
-    expect(description).toContain('reads and edits files without asking');
-    expect(description).toContain(
-      'running commands and changing git hooks or MCP settings still ask first',
+    expect(description).toContain('Auto also applies ordinary workspace edits without prompting');
+    expect(autoDescription).toContain('run commands classified as safe without prompting');
+    expect(pkgSettings['agiWorkforce.agent.requireShellApproval']?.description).toContain(
+      'including commands classified as safe',
     );
     expect(description).not.toContain('writes and commands still require approval');
     expect(commandSetup).not.toContain('Edits run without confirmation');
