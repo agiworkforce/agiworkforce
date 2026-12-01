@@ -49,9 +49,32 @@ describe('reasoning while the model is still thinking', () => {
     );
 
     expect(headerLabel()).toBe('Thinking');
-    expect(screen.getByTestId('activity-live-reasoning').textContent).toBe(
-      'The snake moves on a 20 by 20 grid.',
+    expect(screen.getByTestId('activity-live-reasoning').textContent).toBe('Laying out the board');
+  });
+
+  it('keeps the live line to one line, never the thought itself', () => {
+    const startedAtMs = Date.now();
+    const activity = replay([{ type: 'reasoning-delta', delta: 'x' }], startedAtMs);
+    render(
+      <AgentActivityTimeline
+        activity={activity}
+        reasoning={[
+          {
+            id: 'r1',
+            content:
+              'The first run reuses 3 and adds 6-9. The third runs 10-13 plus a reused 1, so I will cite those numbers. Next I am pulling the facts toget',
+            isStreaming: true,
+            startedAtMs,
+          },
+        ]}
+      />,
     );
+
+    const line = screen.getByTestId('activity-live-reasoning');
+    expect(line.textContent).toBe(
+      'The third runs 10-13 plus a reused 1, so I will cite those numbers.',
+    );
+    expect(line.className).toContain('truncate');
   });
 
   it('folds to Thought for Ns and drops the live text once the answer starts', () => {
@@ -85,18 +108,27 @@ describe('reasoning while the model is still thinking', () => {
 });
 
 describe('liveReasoningExcerpt', () => {
-  it('keeps the newest paragraph as written, without markdown markers', () => {
-    expect(liveReasoningExcerpt('## Plan\n\nCheck **python.org** for `3.15`.')).toBe(
+  it('names the latest heading the model gave its thinking', () => {
+    expect(
+      liveReasoningExcerpt(
+        '## Plan\n\nCheck **python.org** for `3.15`.\n\n**Comparing releases**\n\nThe',
+      ),
+    ).toBe('Comparing releases');
+  });
+
+  it('shows the latest finished sentence without markdown markers when there is no heading', () => {
+    expect(liveReasoningExcerpt('Check **python.org** for `3.15`. Then the docs')).toBe(
       'Check python.org for 3.15.',
     );
   });
 
-  it('shows the end of a long paragraph from a word boundary', () => {
+  it('cuts a long line at a word boundary', () => {
     const words = Array.from({ length: 80 }, (_, index) => `word${index}`).join(' ');
     const excerpt = liveReasoningExcerpt(words);
-    expect(excerpt.startsWith('…word')).toBe(true);
-    expect(excerpt.endsWith('word79')).toBe(true);
-    expect(words.endsWith(excerpt.slice(1))).toBe(true);
+    expect(excerpt.startsWith('word0 word1')).toBe(true);
+    expect(excerpt.endsWith('…')).toBe(true);
+    expect(excerpt.length).toBeLessThanOrEqual(121);
+    expect(words.startsWith(excerpt.slice(0, -1))).toBe(true);
   });
 
   it('returns nothing for empty reasoning', () => {

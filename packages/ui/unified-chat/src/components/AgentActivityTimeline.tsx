@@ -64,11 +64,13 @@ const NO_NOTES: readonly string[] = [];
 const NO_REASONING: readonly AgentActivityReasoning[] = [];
 const THOUGHT_PREFIX = 'Thought for';
 const THOUGHT_FALLBACK_LABEL = 'Thought process';
-const LIVE_REASONING_TAIL_CHARS = 240;
+const LIVE_REASONING_TICKER_CHARS = 120;
 const LIVE_REASONING_ELLIPSIS = '…';
 const REASONING_PARAGRAPH_BREAK = /\n\s*\n/u;
 const REASONING_MARKDOWN_MARKERS = /\*\*|__|`|^#{1,6}\s+/gmu;
 const REASONING_WHITESPACE = /\s+/gu;
+const REASONING_HEADING = /^(?:#{1,6}\s+\S.*|(\*\*|__)[^\n]+\1)$/u;
+const REASONING_SENTENCE = /(?:[^.!?]|[.!?](?=\S))+[.!?]+(?=\s|$)/gu;
 const INPUT_WAIT_LABEL = 'Waiting for your input';
 const STEP_FAVICON_MAX = 3;
 const WRITING_ANNOUNCEMENT = 'Agent working: writing the answer';
@@ -958,18 +960,31 @@ function placeReasoning(
   return slots;
 }
 
+function plainReasoning(text: string): string {
+  return text.replace(REASONING_MARKDOWN_MARKERS, '').replace(REASONING_WHITESPACE, ' ').trim();
+}
+
+/**
+ * The one line shown under "Thinking" while the model thinks, as Claude shows
+ * a short ticker rather than the thought itself: the latest heading the model
+ * gave its thinking, or else the latest finished sentence. The full text opens
+ * only when the reader asks for it.
+ */
 export function liveReasoningExcerpt(content: string): string {
   const paragraphs = content
     .split(REASONING_PARAGRAPH_BREAK)
-    .map((paragraph) =>
-      paragraph.replace(REASONING_MARKDOWN_MARKERS, '').replace(REASONING_WHITESPACE, ' ').trim(),
-    )
+    .map((paragraph) => paragraph.trim())
     .filter(Boolean);
-  const latest = paragraphs[paragraphs.length - 1] ?? '';
-  if (latest.length <= LIVE_REASONING_TAIL_CHARS) return latest;
-  const tail = latest.slice(-LIVE_REASONING_TAIL_CHARS);
-  const wordStart = tail.indexOf(' ');
-  return `${LIVE_REASONING_ELLIPSIS}${wordStart >= 0 ? tail.slice(wordStart + 1) : tail}`;
+  const heading = [...paragraphs].reverse().find((paragraph) => REASONING_HEADING.test(paragraph));
+  const latest = plainReasoning(paragraphs[paragraphs.length - 1] ?? '');
+  const sentences = latest.match(REASONING_SENTENCE);
+  const line = heading
+    ? plainReasoning(heading)
+    : (sentences?.[sentences.length - 1]?.trim() ?? latest);
+  if (line.length <= LIVE_REASONING_TICKER_CHARS) return line;
+  const cut = line.slice(0, LIVE_REASONING_TICKER_CHARS);
+  const wordEnd = cut.lastIndexOf(' ');
+  return `${(wordEnd > 0 ? cut.slice(0, wordEnd) : cut).trimEnd()}${LIVE_REASONING_ELLIPSIS}`;
 }
 
 function LiveReasoning({ content }: { content: string }) {
@@ -978,7 +993,7 @@ function LiveReasoning({ content }: { content: string }) {
   return (
     <p
       data-testid="activity-live-reasoning"
-      className="mb-1 break-words text-sm text-muted-foreground"
+      className="mb-1 truncate text-sm text-muted-foreground"
     >
       {excerpt}
     </p>
