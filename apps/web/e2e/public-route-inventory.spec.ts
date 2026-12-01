@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { isAuthPath, isProductPath } from '@agiworkforce/types/product-routes';
 import { supportCollectionIndex } from '../app/help/collections';
 import { INSPIRATION, inspirationPath } from '../app/gallery/inspiration';
+import { blogArticlePath, publishedBlogArticles } from '../lib/blog/articles';
 import { RELEASES, releasePath } from '../lib/changelog-entries';
 import {
   archivedVersionHref,
@@ -25,6 +26,11 @@ test('canonical content owners and their path helpers populate current generated
     INSPIRATION.map((template) => inspirationPath(template.id)).sort(),
   );
   expect(pathsFor('/release-notes/[slug]')).toEqual(RELEASES.map(releasePath).sort());
+  expect(pathsFor('/blog/[slug]')).toEqual(publishedBlogArticles().map(blogArticlePath).sort());
+  expect(result.generatedPatterns.find((route) => route.pattern === '/blog/[slug]')).toMatchObject({
+    pathCount: publishedBlogArticles().length,
+    sourceFiles: [expect.stringMatching(/blog/)],
+  });
   expect(pathsFor('/legal/archive/[policy]')).toEqual(
     policyHistories().map(policyHistoryHref).sort(),
   );
