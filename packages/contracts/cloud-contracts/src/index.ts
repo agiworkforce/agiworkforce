@@ -107,6 +107,7 @@ export * from './mobile-push';
 export * from './mobile-intent';
 export * from './bank-accounts';
 export * from './waitlist';
+export * from './operator-console';
 export * from './localized-pricing';
 
 export * from './workspaces';

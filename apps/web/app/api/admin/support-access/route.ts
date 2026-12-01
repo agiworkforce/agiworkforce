@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { z } from 'zod';
+import { OperatorSupportAccessBodySchema } from '@agiworkforce/cloud-contracts';
 
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -12,10 +12,6 @@ import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
   DEFAULT_SUPPORT_ACCESS_TTL_MS,
-  MAX_SUPPORT_ACCESS_TTL_MS,
-  MIN_SUPPORT_ACCESS_REASON_LENGTH,
-  SUPPORT_ACCESS_PURPOSES,
-  SUPPORT_ACCESS_SCOPES,
   SupportAccessRequestError,
   approveSupportAccess,
   denySupportAccess,
@@ -32,22 +28,7 @@ import {
 
 const GRANT_STATUSES = ['pending', 'approved', 'denied', 'revoked', 'expired'] as const;
 
-const requestSchema = z.object({
-  action: z.literal('request'),
-  organizationId: z.string().uuid(),
-  reason: z.string().min(MIN_SUPPORT_ACCESS_REASON_LENGTH).max(2_000),
-  ticketRef: z.string().min(3).max(128),
-  purpose: z.enum(SUPPORT_ACCESS_PURPOSES),
-  scopes: z.array(z.enum(SUPPORT_ACCESS_SCOPES)).min(1),
-});
-
-const decisionSchema = z.object({
-  action: z.enum(['approve', 'deny', 'revoke']),
-  grantId: z.string().uuid(),
-  ttlMs: z.number().int().positive().max(MAX_SUPPORT_ACCESS_TTL_MS).optional(),
-});
-
-const bodySchema = z.discriminatedUnion('action', [requestSchema, decisionSchema]);
+const bodySchema = OperatorSupportAccessBodySchema;
 
 function errorResponse(err: AppError): NextResponse {
   return NextResponse.json(
