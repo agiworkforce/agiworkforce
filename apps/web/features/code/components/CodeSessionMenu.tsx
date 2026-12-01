@@ -5,9 +5,9 @@ import Link from 'next/link';
 import {
   Archive,
   ArchiveRestore,
+  ChevronDown,
   LibraryBig,
   Link2,
-  MoreHorizontal,
   Pencil,
   ShieldCheck,
   Terminal,
@@ -70,11 +70,16 @@ export function CodeSessionMenu({
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={styles['headerButton']} aria-label={CODE_COPY.sessionMenu}>
-          <MoreHorizontal size={GLYPH_SIZE} aria-hidden="true" />
+        <button
+          type="button"
+          className={styles['headerTitleMenuButton']}
+          aria-label={CODE_COPY.sessionMenu}
+          title={CODE_COPY.sessionMenu}
+        >
+          <ChevronDown size={GLYPH_SIZE} aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuItem asChild>
           <Link href={CODE_ROUTES.artifacts}>
             <LibraryBig size={MENU_GLYPH_SIZE} aria-hidden="true" />

@@ -9,6 +9,12 @@ export interface WebSearchNoticeTurn {
   producedNoVisibleOutput: boolean;
   rendersResearchPlan: boolean;
   hasStreamError: boolean;
+  /**
+   * The turn failed before or while answering: a refused request, an HTTP
+   * error or a failed run. Its row holds an error, so "Search the web" under it
+   * would offer a retry of a search that was never the problem.
+   */
+  turnFailed?: boolean;
   declinedSearch?: boolean;
   webSearchUnavailable: boolean;
   toolAwaitingApproval: boolean;
@@ -23,7 +29,7 @@ export function webSearchNoticeFor(turn: WebSearchNoticeTurn): WebSearchNotice |
   if (!turn.webSearchRequested) return null;
   if (turn.producedNoVisibleOutput) return null;
   if (turn.rendersResearchPlan) return null;
-  if (turn.hasStreamError) return null;
+  if (turn.hasStreamError || turn.turnFailed) return null;
   if (turn.declinedSearch) return null;
   if (!turn.webSearchAskedInText) return null;
   if (turn.webSearchUnavailable) return null;

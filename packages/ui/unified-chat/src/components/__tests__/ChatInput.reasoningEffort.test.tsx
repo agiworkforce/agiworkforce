@@ -15,8 +15,9 @@ import { requireCatalogModel } from '../../test/modelCatalogFixtures';
 // not the duplicated thinking state AUDIT-FIX CMP-24 had to unpick.
 const metadata = requireCatalogModel(
   (model) =>
-    model.reasoning?.canDisableThinking === true && model.reasoning.defaultEffort === 'high',
-  'a switchable reasoning model whose default effort is high',
+    model.reasoning?.canDisableThinking === true &&
+    (model.reasoning.chatDefaultEffort ?? model.reasoning.defaultEffort) === 'high',
+  'a switchable reasoning model whose chat default effort is high',
 );
 const model = createChatModelInfo({
   id: metadata.id,

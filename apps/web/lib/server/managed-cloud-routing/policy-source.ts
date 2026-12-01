@@ -12,9 +12,10 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { readProviderTrainingOptOut } from '@/lib/server/provider-training-opt-out';
 import { resolveEffectiveSubscription } from '@/lib/services/entitlement-resolution';
 import { conversationKeepsOutOfTraining } from '@/lib/services/health-space-service';
-import type { RouteAccessPolicy } from '@agiworkforce/routing';
+import { isCredentialUnfunded, type RouteAccessPolicy } from '@agiworkforce/routing';
 import { readRouteAccessPolicy } from '@/lib/services/route-access-policy-service';
 import { resolveZeroDataRetentionPolicy } from '@/lib/services/organization-policy-gate';
+import { getCredentialCooldownSnapshot } from '@/lib/services/free-lane/runtime-state-service';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { resolveUserRoutingPreferences } from '@/lib/services/user-routing-preferences';
 import { resolveZeroDataRetentionProviderOverrides } from '@/lib/services/zero-data-retention-provider-overrides';
@@ -52,6 +53,12 @@ export interface ManagedCloudPolicySource {
   killSwitches(account: ManagedCloudAccount | null): Promise<InferenceKillSwitchRead>;
   deploymentRegion(): string | null;
   availableProviderIds(): ReadonlySet<string>;
+  /**
+   * Of these providers, the ones whose managed key is out of funds, as the
+   * chat route recorded it. A store that cannot answer reports none, as the
+   * chat route's own health read does.
+   */
+  unfundedProviderIds(providerIds: readonly string[]): Promise<ReadonlySet<string>>;
   zeroDataRetentionProviders(): ReadonlySet<string>;
 }
 
@@ -118,5 +125,17 @@ export const productionPolicySource: ManagedCloudPolicySource = {
     }),
   deploymentRegion: () => managedCloudDataRegion(),
   availableProviderIds: () => listAvailableManagedProviderIds(),
+  async unfundedProviderIds(providerIds) {
+    try {
+      const snapshots = await getCredentialCooldownSnapshot(providerIds);
+      return new Set(providerIds.filter((id) => isCredentialUnfunded(snapshots[id])));
+    } catch (error) {
+      logger.warn(
+        { error },
+        '[managed-cloud-routing] credential funding unreadable; none excluded',
+      );
+      return new Set();
+    }
+  },
   zeroDataRetentionProviders: () => resolveZeroDataRetentionProviderOverrides(),
 };

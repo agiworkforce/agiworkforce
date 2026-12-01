@@ -1933,6 +1933,31 @@ const V29_SECTIONS: ChatSystemPromptSections = {
     'one line per cited source in number order with its title and full URL.',
 };
 
+/**
+ * v30 is v26 with the search section written as concrete lists a small model
+ * can follow, from the 2026-11-30 side-by-side with claude.ai on Sonnet 5.5 and
+ * Haiku 5.5: search for what changes or must be checked (results, office
+ * holders and executives, prices, versions, schedules, rules, anything asked as
+ * latest or current), not for what does not (definitions, how things work, code
+ * errors, writing); a weather, stock, currency or time card instead of a search;
+ * and one plain sentence for what the sources did not confirm. Every other
+ * section renders as v26.
+ */
+const V30_SECTIONS: ChatSystemPromptSections = {
+  ...V26_SECTIONS,
+  search:
+    'Web search is on. Search before you answer when the answer can change or must be ' +
+    'checked: news, scores and results, who holds an office or runs a company, prices and ' +
+    'rates, versions and releases, schedules and opening hours, laws and rules, anything asked ' +
+    'as latest, current, now or today, and anything the user asks you to look up, check or ' +
+    'source. Do not search for what does not change: definitions, how things work, history, ' +
+    'math, code and error messages, writing, plans and ideas, or a drawing of something you ' +
+    'know. For weather, a stock price, an exchange rate or the time somewhere, show the card ' +
+    'when it is listed instead of searching. One reliable source is enough for a single fact; ' +
+    'prefer the official or primary source and give the date you checked. If your sources do ' +
+    'not confirm part of the answer, say so in one sentence instead of filling it from memory.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -1963,6 +1988,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 27, sections: V27_SECTIONS },
   { version: 28, sections: V28_SECTIONS },
   { version: 29, sections: V29_SECTIONS },
+  { version: 30, sections: V30_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

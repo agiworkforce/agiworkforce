@@ -1913,7 +1913,7 @@ const ChatComposerNewComponent = ({
   const responseLength = useStyleStore((s) => s.length);
   const activeCustomStyleId = useStyleStore((s) => s.activeCustomStyleId);
   const globalThinkingEnabled = useThinkingStore((s) => s.enabled);
-  const globalThinkingEffort = useThinkingStore((s) => s.effort);
+  const globalThinkingEffort = useThinkingStore((s) => s.effort) ?? undefined;
   const conversationThinking = useThinkingStore((s) => s.byConversation?.[toggleBucketKey]);
   const thinkingEnabled = conversationThinking?.enabled ?? globalThinkingEnabled;
   const thinkingEffort = conversationThinking?.effort ?? globalThinkingEffort;
