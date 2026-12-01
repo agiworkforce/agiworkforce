@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 22. Rich answers and structured result widgets
 
-103 open gaps that touch this area. Area page: [20-features/022-rich-answers-and-structured-result-widgets](../../20-features/022-rich-answers-and-structured-result-widgets/README.md).
+105 open gaps that touch this area. Area page: [20-features/022-rich-answers-and-structured-result-widgets](../../20-features/022-rich-answers-and-structured-result-widgets/README.md).
 
 ## CMP-M33
 
@@ -635,7 +635,17 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F022-05](../../20-features/022-rich-answers-and-structured-result-widgets/F022-05-live-information-cards-weather-sports-markets-comp.md)
 - Requirement items: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21
-- Detail: Web: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Desktop: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Mobile: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; CLI: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; VS Code: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Chrome: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21
+- Detail: Web: S22.12, S22.13, S22.14, S22.16, S22.20, S22.21; Desktop: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Mobile: S22.12, S22.13, S22.14, S22.16, S22.20, S22.21; CLI: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; VS Code: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21; Chrome: S22.12, S22.13, S22.14, S22.15, S22.16, S22.20, S22.21
+
+## GAP-F022-05-PARTLY
+
+**Live information cards (weather, sports, markets, company, flights, packages): partly built on Web, Mobile**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Mobile
+- Features: [F022-05](../../20-features/022-rich-answers-and-structured-result-widgets/F022-05-live-information-cards-weather-sports-markets-comp.md)
+- Requirement items: S22.15
+- Detail: Web S22.15: Native or web card renders a supplied stock chart. Verify that the configured market-data provider returns a chart and a second range in a signed-in Cloud conversation. | Mobile S22.15: Native or web card renders a supplied stock chart. Verify that the configured market-data provider returns a chart and a second range in a signed-in Cloud conversation.
 
 ## GAP-F022-06-01
 
@@ -684,6 +694,15 @@ revision: "f51d16e747"
 
 ## GAP-F022-06-06
 
+**A capped card is still described to the model**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F022-06](../../20-features/022-rich-answers-and-structured-result-widgets/F022-06-shopping-travel-and-booking.md)
+- Detail: Affects: All apps. Work needed: Apply the cap in the tool loop and tell the model
+- Evidence: known flaw WEB-CAPPED-CARD-STILL-DESCRIBED-01
+
+## GAP-F022-06-07
+
 **Cards absent in Local and own-key chat**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
@@ -699,7 +718,7 @@ revision: "f51d16e747"
 - Apps: Web, Desktop, CLI, VS Code
 - Features: [F022-06](../../20-features/022-rich-answers-and-structured-result-widgets/F022-06-shopping-travel-and-booking.md)
 - Requirement items: S22.17, S22.18, S22.19, S22.22, S22.23
-- Detail: Web: S22.18, S22.19, S22.22, S22.23; Desktop: S22.18, S22.19, S22.22, S22.23; CLI: S22.17, S22.18, S22.19, S22.22, S22.23; VS Code: S22.17, S22.18, S22.19, S22.22, S22.23
+- Detail: Web: S22.18, S22.22, S22.23; Desktop: S22.18, S22.22, S22.23; CLI: S22.17, S22.18, S22.19, S22.22, S22.23; VS Code: S22.17, S22.18, S22.19, S22.22, S22.23
 
 ## GAP-F022-07-01
 

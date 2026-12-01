@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import * as vscode from 'vscode';
 import {
   getScheduleActionAvailability,
+  managedCloudScheduleRunApproval,
   type ManagedCloudScheduleRun,
   type ManagedCloudSchedulesClient,
   type ManagedCloudScheduleTask,
@@ -184,10 +185,11 @@ export async function resolveScheduleApprovalInteractively(
       ? `${PRODUCT_NAMES.code}: approving the step "${scheduleTitle(task)}" is waiting on…`
       : `${PRODUCT_NAMES.code}: denying the step "${scheduleTitle(task)}" is waiting on…`,
     async () => {
-      const resolved = await client.resolveRunApproval(task.id, run.id, {
-        decision,
-        toolCallIds: pending.toolCalls.map((call) => call.id),
-      });
+      const resolved = await client.resolveRunApproval(
+        task.id,
+        run.id,
+        managedCloudScheduleRunApproval(pending, decision),
+      );
       void vscode.window.showInformationMessage(
         `${PRODUCT_NAMES.code}: ${scheduleRunLabel(resolved).toLowerCase()}.`,
       );

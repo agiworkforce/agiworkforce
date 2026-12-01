@@ -24,6 +24,7 @@ import {
   listAgentThreadConversationIds,
 } from '@/lib/services/custom-agent-service';
 import { readAgentPresences } from '@/lib/services/cloud-agent-run-service';
+import { readCloudComputerAvailability } from '@/lib/agents/computer-availability';
 
 export const runtime = 'nodejs';
 
@@ -36,22 +37,26 @@ async function handleList(request: NextRequest) {
   if ('limited' in opened) return opened.limited;
   const { db, userId, organizationId } = opened.scope;
   const rows = await listAgentRows(db, userId, organizationId);
-  const [presences, threads] = await Promise.all([
+  const [presences, threads, cloudComputerAvailable] = await Promise.all([
     readAgentPresences(db, userId, organizationId, rows),
     listAgentThreadConversationIds(
       db,
       userId,
       rows.map((row) => row.id),
     ),
+    readCloudComputerAvailability(db, userId),
   ]);
   const agents: ManagedCloudAgent[] = (await presentAgents(userId, rows)).map((agent) => ({
     ...agent,
     presence: presences.get(agent.id) ?? agentPresenceFor([], agent.status),
     threadConversationId: threads.get(agent.id) ?? null,
   }));
-  return NextResponse.json(ManagedCloudAgentListResponseSchema.parse({ agents }), {
-    headers: { 'Cache-Control': 'private, no-store' },
-  });
+  return NextResponse.json(
+    ManagedCloudAgentListResponseSchema.parse({ agents, cloudComputerAvailable }),
+    {
+      headers: { 'Cache-Control': 'private, no-store' },
+    },
+  );
 }
 
 async function handleCreate(request: NextRequest) {
@@ -63,6 +68,9 @@ async function handleCreate(request: NextRequest) {
     throw createError.validation(
       'The personal assistant is created from POST /api/custom-agents/assistant.',
     );
+  }
+  if (input.environment === 'computer' && !(await readCloudComputerAvailability(db, userId))) {
+    throw createError.forbidden('The cloud computer is not available on your account.');
   }
   const row = await createAgent(db, userId, organizationId, input);
   const agent = await presentAgent(userId, row);

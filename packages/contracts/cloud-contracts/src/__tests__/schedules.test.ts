@@ -7,6 +7,7 @@ import {
   ManagedCloudScheduleRunResponseSchema,
   ManagedCloudScheduleTaskSchema,
   managedCloudSchedulePath,
+  managedCloudScheduleRunApproval,
   managedCloudScheduleRunsPath,
 } from '../schedules';
 import { MANAGED_CLOUD_DEFAULT_MODEL_SELECTION } from '../conversations';
@@ -221,5 +222,48 @@ describe('managed schedule action availability', () => {
     expect(
       getScheduleActionAvailability({ status: 'paused', isEnabled: false, actionType: 'workflow' }),
     ).toEqual({ canRun: false, canEdit: false, canToggle: false });
+  });
+});
+
+describe('managedCloudScheduleRunApproval', () => {
+  const pending = {
+    requestedAt: '2026-11-30T09:00:00.000Z',
+    expiresAt: '2026-12-01T09:00:00.000Z',
+    toolCalls: [
+      {
+        id: 'call-1',
+        name: 'send_email',
+        summary: 'Send',
+        input: null,
+        actionHash: 'c'.repeat(64),
+      },
+      { id: 'call-2', name: 'read_file', summary: 'Read', input: null },
+    ],
+  };
+
+  it('names each shown action by its hash when approving', () => {
+    expect(managedCloudScheduleRunApproval(pending, 'approved')).toEqual({
+      decision: 'approved',
+      toolCallIds: ['call-1', 'call-2'],
+      actionHashes: { 'call-1': 'c'.repeat(64) },
+    });
+  });
+
+  it('sends no hash with a denial', () => {
+    expect(managedCloudScheduleRunApproval(pending, 'rejected')).toEqual({
+      decision: 'rejected',
+      toolCallIds: ['call-1', 'call-2'],
+    });
+  });
+
+  it('sends no hash map when the run showed none', () => {
+    const bare = {
+      ...pending,
+      toolCalls: [{ id: 'call-2', name: 'read_file', summary: 'Read', input: null }],
+    };
+    expect(managedCloudScheduleRunApproval(bare, 'approved')).toEqual({
+      decision: 'approved',
+      toolCallIds: ['call-2'],
+    });
   });
 });

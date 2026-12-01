@@ -108,6 +108,8 @@ export type ManagedCloudAgentRunApprovalDecision = 'approved' | 'rejected';
 export interface ManagedCloudAgentRunApproval {
   toolCallId: string;
   decision: ManagedCloudAgentRunApprovalDecision;
+  /** The `actionHash` the request carried; an approval of an agent-bound run needs it. */
+  actionHash?: string;
 }
 
 export interface ManagedCloudAgentRunInputAnswer {
@@ -411,6 +413,9 @@ export function createManagedCloudAgentRunClient(
         tool_approvals: approvals.map((approval) => ({
           tool_call_id: approval.toolCallId,
           decision: approval.decision,
+          ...(approval.decision === 'approved' && approval.actionHash
+            ? { action_hash: approval.actionHash }
+            : {}),
         })),
         ...(guidance ? { guidance } : {}),
         detached: true,
