@@ -154,9 +154,9 @@ export default function AgiCodePage() {
         <FinalCta
           eyebrow="Code"
           title="Bring the agent to your repo."
-          body={`The CLI is ${SURFACE_STATUS.cli.toLowerCase()} and Code for VS Code is ${SURFACE_STATUS.vscode.toLowerCase()}. The download page shows what is published and takes an email to tell you when the VS Code extension is ready to install. Choose the route for every task: local models, your own keys, or Cloud, which is in public alpha and included with ${DEVELOPER_SURFACE_PLANS} on these two surfaces.`}
+          body={`Code for VS Code is available in preview from the Visual Studio Marketplace. Choose the route for every task: local models, your own keys, or Cloud, which is in public alpha and included with ${DEVELOPER_SURFACE_PLANS} on these two surfaces.`}
           ctas={[
-            { href: '/download', label: 'Check availability' },
+            surfaceCta('vscode'),
             { href: '/cli', label: 'See the CLI' },
             { href: '/get-started', label: 'Get Started' },
           ]}

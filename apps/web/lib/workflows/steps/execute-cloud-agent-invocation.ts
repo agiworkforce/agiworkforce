@@ -304,6 +304,18 @@ const ThinkingBlockSchema = z.discriminatedUnion('type', [
   RedactedThinkingBlockSchema,
 ]);
 
+const BlockOrderEntrySchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('thinking'), index: z.number().int().nonnegative() }).strict(),
+  z
+    .object({
+      type: z.literal('text'),
+      start: z.number().int().nonnegative(),
+      end: z.number().int().nonnegative(),
+    })
+    .strict(),
+  z.object({ type: z.literal('tool_use'), id: z.string().min(1) }).strict(),
+]);
+
 const ProviderStreamErrorSchema = z
   .object({
     message: z.string(),
@@ -356,6 +368,7 @@ const ProviderStepResultSchema = z
     publicTextTail: z.string(),
     generatedFileRefs: z.array(GeneratedFileRefSchema),
     thinkingBlocks: z.array(ThinkingBlockSchema),
+    blockOrder: z.array(BlockOrderEntrySchema).optional(),
     canonicalText: z.string(),
     usage: UsageSchema,
     providerTrace: ProviderStreamShapeSchema.optional(),
@@ -452,6 +465,7 @@ const ResearchTurnRecordSchema = z
     completionTokens: z.number().nonnegative(),
     canonicalText: z.string(),
     thinkingBlocks: z.array(ThinkingBlockSchema),
+    blockOrder: z.array(BlockOrderEntrySchema).optional(),
     sourceAdds: z.array(ResearchSourceAddSchema),
     usage: UsageSchema,
   })

@@ -39,6 +39,7 @@ import {
   createManagedUsageErrorBody,
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
@@ -229,14 +230,7 @@ async function handleEmbeddings(request: NextRequest): Promise<Response> {
       isFlagship: isFlagshipModel(model.id),
     });
   } catch (error) {
-    const managedError =
-      error instanceof ManagedUsageRequestError
-        ? error
-        : new ManagedUsageRequestError(
-            'Managed usage billing is temporarily unavailable.',
-            503,
-            'billing_unavailable',
-          );
+    const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
     return managedUsageErrorResponse(request, managedError);
   }
 

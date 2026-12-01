@@ -166,6 +166,14 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
     source.estimatedCostMicrousd ?? Math.round(source.estimatedCostCents) * 10_000,
 
   ManagedUsageRequestError: MockManagedUsageRequestError,
+  managedUsageFailure: (error: unknown) =>
+    error instanceof MockManagedUsageRequestError
+      ? error
+      : new MockManagedUsageRequestError(
+          'Managed usage billing is temporarily unavailable.',
+          503,
+          'billing_unavailable',
+        ),
   fingerprintManagedUsageRequest: () => 'a'.repeat(64),
   reserveManagedUsageRequest: mockReserve,
   markManagedUsageProviderStarted: mockMarkProviderStarted,

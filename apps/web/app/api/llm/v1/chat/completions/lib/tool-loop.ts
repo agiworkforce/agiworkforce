@@ -84,7 +84,12 @@ import {
   INVALID_REQUEST_FIELD_CODE,
   type ClassifiedError,
 } from '@agiworkforce/provider-runtime';
-import { paragraphBreakBetween, toolStatusPhrase } from '@agiworkforce/provider-protocol';
+import {
+  paragraphBreakBetween,
+  toolStatusPhrase,
+  type CanonicalBlockOrderEntry,
+} from '@agiworkforce/provider-protocol';
+import { replayedAssistantStep } from './assistant-step-replay';
 import type {
   AgentEventEnvelope,
   AgentEventStopReason,
@@ -103,7 +108,6 @@ import {
   isImageChatToolName,
   isPhoneWriteStep,
   isEffort,
-  isReplayableReasoningBlock,
   resolveMaxOutputTokens,
   resolveModelOutputTokenLimit,
   resolveOutputLimitRetryCeiling,
@@ -875,6 +879,7 @@ export interface ToolLoopProviderStepResult {
   publicTextTail: string;
   generatedFileRefs: GeneratedFileRef[];
   thinkingBlocks: ReasoningReplayBlock[];
+  blockOrder?: CanonicalBlockOrderEntry[];
   canonicalText: string;
   usage: ObservedProviderUsage;
   providerTrace?: ProviderStreamShape;
@@ -5127,6 +5132,7 @@ export async function* runToolLoop(
           return {
             ...collected,
             thinkingBlocks: stepSink.thinkingBlocks,
+            ...(stepSink.blockOrder ? { blockOrder: stepSink.blockOrder } : {}),
             canonicalText: stepSink.text,
             usage: stepUsage,
             providerTrace: stepSink.providerTrace,
@@ -8806,13 +8812,10 @@ export async function* runToolLoop(
               step < maxSteps &&
               artifactRepairsInTurn(messages) < MAX_ARTIFACT_REPAIRS_PER_TURN
             ) {
-              const pageThinking = providerStep.thinkingBlocks.filter(isReplayableReasoningBlock);
-              const pageMessage: (typeof messages)[number] = {
+              messages.push({
                 role: 'assistant',
-                content: pageThinking.length > 0 ? providerStep.canonicalText : textContent,
-              };
-              if (pageThinking.length > 0) pageMessage.__canonicalThinking = pageThinking;
-              messages.push(pageMessage);
+                ...replayedAssistantStep(providerStep, textContent),
+              });
               messages.push({ role: 'user', content: artifactRepairDirective(pageCheck.failures) });
               continue;
             }
@@ -8833,13 +8836,10 @@ export async function* runToolLoop(
             ? await options.takeSteerMessages()
             : [];
         if (lateSteers.length > 0) {
-          const answerThinking = providerStep.thinkingBlocks.filter(isReplayableReasoningBlock);
-          const answerMessage: (typeof messages)[number] = {
+          messages.push({
             role: 'assistant',
-            content: answerThinking.length > 0 ? providerStep.canonicalText : textContent,
-          };
-          if (answerThinking.length > 0) answerMessage.__canonicalThinking = answerThinking;
-          messages.push(answerMessage);
+            ...replayedAssistantStep(providerStep, textContent),
+          });
           yield* applySteerMessages(lateSteers);
           continue;
         }
@@ -8852,15 +8852,11 @@ export async function* runToolLoop(
         type: 'function' as const,
         function: { name: tc.qualifiedName, arguments: JSON.stringify(tc.args) },
       }));
-      const signedThinking = providerStep.thinkingBlocks.filter(isReplayableReasoningBlock);
       const assistantMessage: (typeof messages)[number] = {
         role: 'assistant',
-        content: signedThinking.length > 0 ? providerStep.canonicalText : textContent,
+        ...replayedAssistantStep(providerStep, textContent),
         tool_calls: assistantToolCalls as unknown[],
       };
-      if (signedThinking.length > 0) {
-        assistantMessage.__canonicalThinking = signedThinking;
-      }
       messages.push(assistantMessage);
 
       const prohibitedCalls = pendingToolCalls.filter((tc) =>

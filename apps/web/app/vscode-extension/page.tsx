@@ -4,7 +4,9 @@ import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { DevBand, FinalCta, TrustTriptych } from '@/features/marketing/components/SurfaceSections';
 import { ProductFrame } from '@/features/marketing/components/ProductFrame';
-import { NOTIFY_CTA, SURFACE_STATUS } from '../../lib/marketing-constants';
+import { SURFACE_STATUS, surfaceCta } from '@/lib/surface-status';
+
+const vscodeCta = surfaceCta('vscode');
 
 export const metadata = buildMetadata({
   title: 'Code for VS Code: the @agi chat participant',
@@ -36,8 +38,8 @@ export default function VscodeExtensionPage() {
                 Code for VS Code
               </h1>
               <div className="agi-fl-cta-row">
-                <Link href={NOTIFY_CTA.href} className="agi-fl-cta agi-fl-cta--primary">
-                  {NOTIFY_CTA.label}
+                <Link href={vscodeCta.href} className="agi-fl-cta agi-fl-cta--primary">
+                  {vscodeCta.label}
                 </Link>
                 <Link href="/agi-code" className="agi-fl-cta agi-fl-cta--secondary">
                   Explore Code
@@ -56,7 +58,7 @@ export default function VscodeExtensionPage() {
         <TrustTriptych
           eyebrow="In the preview"
           title="A focused start, on the suite's rules."
-          lede="Code for VS Code ships the way every AGI surface does: visible context, reviewable changes, no silent routing. No VSIX has been published yet; here is what the preview build carries."
+          lede="The Marketplace preview shows what context it uses, lets you review proposed edits, and follows the model route you select."
           cards={[
             {
               mode: '@agi chat',
@@ -68,7 +70,7 @@ export default function VscodeExtensionPage() {
                 'Adds diagnostics, open files, and project structure',
                 'Pinned files travel with the conversation',
               ],
-              cta: NOTIFY_CTA,
+              cta: vscodeCta,
             },
             {
               mode: 'Diff review',
@@ -133,9 +135,9 @@ export default function VscodeExtensionPage() {
         <FinalCta
           eyebrow={SURFACE_STATUS.vscode}
           title="Bring @agi into your editor."
-          body={`Code for VS Code is in developer preview and will ship as a VSIX. ${NOTIFY_CTA.label} takes you to the form on the download page, where you leave an email to hear when it is published. Pair it with Desktop and the CLI when they are released.`}
+          body="Install the preview from the Visual Studio Marketplace. Open AGI Code from the Activity Bar. If the CLI is missing, run Install AGI CLI from the Command Palette."
           ctas={[
-            NOTIFY_CTA,
+            vscodeCta,
             { href: '/cli', label: 'See the CLI' },
             { label: 'Discuss Enterprise access', waitlist: true },
           ]}

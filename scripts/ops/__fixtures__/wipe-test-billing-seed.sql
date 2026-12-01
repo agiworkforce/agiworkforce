@@ -119,6 +119,8 @@ insert into public.managed_usage_plan_daily_accounts (plan_tier, day, user_id, l
 insert into public.managed_usage_plan_daily_spend (plan_tier, day, committed_microusd)
   values ('pro', current_date, 10)
   on conflict (plan_tier, day) do nothing;
+insert into public.managed_usage_plan_daily_spend_changes (plan_tier, day, delta_microusd)
+  values ('pro', current_date, -10);
 insert into public.managed_usage_plan_breaker_alerts (plan_tier, day, kind, committed_microusd,
                                                       threshold_microusd)
   values ('pro', current_date, 'alert', 10, 5);

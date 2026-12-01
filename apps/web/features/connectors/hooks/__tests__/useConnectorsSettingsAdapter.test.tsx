@@ -540,8 +540,8 @@ describe('github pull request review setting', () => {
     return footerFor({ connected: true, name: 'GitHub' }, 'github');
   }
 
-  it('offers a per-installation toggle in the github connector detail', async () => {
-    stubGithubFetch(true);
+  it('shows verified GitHub installations with repository access links and the review toggle', async () => {
+    const calls = stubGithubFetch(true);
     renderAdapter();
 
     await waitFor(() => expect(directoryOptions.current).not.toBeNull());
@@ -550,6 +550,16 @@ describe('github pull request review setting', () => {
       expect(screen.getByTestId('github-pr-review-111')).toBeTruthy();
     });
     expect(screen.getByTestId('github-pr-review-111')).not.toBeChecked();
+    const section = screen.getByRole('region', { name: 'Verified GitHub App installations' });
+    expect(section).toHaveTextContent('acme');
+    expect(screen.getByRole('link', { name: 'Check repository access in Code' })).toHaveAttribute(
+      'href',
+      '/code',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Manage repository access on GitHub' }),
+    ).toHaveAttribute('href', 'https://github.com/settings/installations');
+    expect(calls.some(({ url }) => url.includes('/api/github/repositories'))).toBe(false);
   });
 
   it('writes the setting through the installations route with the csrf header', async () => {

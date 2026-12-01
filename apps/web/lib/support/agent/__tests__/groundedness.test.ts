@@ -43,7 +43,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'troubleshooting',
-    'The Chrome extension is available now. To install the Chrome extension, open the Chrome extension page and choose Add to Chrome. The VS Code extension is coming soon.',
+    'The Chrome extension and the VS Code extension are available now. To install the VS Code extension, open the VS Code extension page and choose Install for VS Code.',
   ],
   [
     'account-security',

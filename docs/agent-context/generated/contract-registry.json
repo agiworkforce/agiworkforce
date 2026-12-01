@@ -285,6 +285,7 @@
     "sync",
     "terms-acceptance",
     "tool-access-setting",
+    "tool-approval-action-hash",
     "tool-approval-presentation",
     "tool-approval-resume",
     "tool-call-limits",
