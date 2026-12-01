@@ -1820,6 +1820,28 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, captureView, committing, loadChanges, replaceSession, selectedSession],
   );
 
+  /** Puts one turn's files back to how they stood before it; true when it did. */
+  const handleUndoTurn = useCallback(
+    async (files: string[], turnId: string | null): Promise<boolean> => {
+      if (!selectedSession || committing || files.length === 0 || turnId === null) return false;
+      const owner = captureView();
+      if (!owner.isCurrent()) return false;
+      setCommitting(true);
+      setError(null);
+      try {
+        const result = await api.undoTurnChanges(selectedSession.id, { turnId, files });
+        replaceSession(result.session, owner);
+        return owner.isCurrent();
+      } catch (undoError) {
+        if (owner.isCurrent()) setError(friendlyError(undoError));
+        return false;
+      } finally {
+        if (owner.isCurrent()) setCommitting(false);
+      }
+    },
+    [api, captureView, committing, replaceSession, selectedSession],
+  );
+
   const showHome = useCallback(() => {
     draftRevision.current += 1;
     if (paneRef.current) {
@@ -2924,8 +2946,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                             verbose={verbose}
                             onOpenFile={filePane.openFile}
                             onUndoChanges={
-                              selectedSession.repositoryUrl ? handleDiscard : undefined
+                              selectedSession.repositoryUrl ? handleDiscard : handleUndoTurn
                             }
+                            undoBasis={selectedSession.repositoryUrl ? 'commit' : 'checkpoint'}
                             onDecideApproval={(approval, decision) =>
                               void handleApproval(approval, decision)
                             }

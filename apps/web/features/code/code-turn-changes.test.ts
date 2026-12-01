@@ -27,8 +27,8 @@ describe('codeTurnFileChanges', () => {
     ]);
 
     expect(files).toEqual([
-      { path: 'a.py', kind: 'created', added: 12, removed: 1 },
-      { path: 'b.py', kind: 'wrote', added: null, removed: null },
+      { path: 'a.py', kind: 'created', added: 12, removed: 1, undoable: false },
+      { path: 'b.py', kind: 'wrote', added: null, removed: null, undoable: false },
     ]);
   });
 
@@ -50,5 +50,21 @@ describe('codeTurnTouchedPaths', () => {
     ]);
 
     expect(paths).toEqual(['a.py', 'src/x.ts']);
+  });
+});
+
+describe('codeTurnFileChanges undoable', () => {
+  it('is true only when every step that wrote the file kept how it stood before', () => {
+    const files = codeTurnFileChanges([
+      step(change({ undoable: true })),
+      step(change({ undoable: true, kind: 'edited' })),
+      step(change({ path: 'b.py', undoable: true })),
+      step(change({ path: 'b.py' })),
+    ]);
+
+    expect(files.map((file) => [file.path, file.undoable])).toEqual([
+      ['a.py', true],
+      ['b.py', false],
+    ]);
   });
 });

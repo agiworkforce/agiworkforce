@@ -13,6 +13,7 @@ export interface InMemoryPolicy {
   switchedOff?: Partial<InferenceSwitchedOff> | 'unverifiable';
   deploymentRegion?: string | null;
   availableProviderIds: ReadonlySet<string>;
+  unfundedProviderIds?: ReadonlySet<string>;
   zeroDataRetentionProviders?: ReadonlySet<string>;
 }
 
@@ -46,6 +47,10 @@ export function inMemoryPolicySource(policy: InMemoryPolicy): ManagedCloudPolicy
       ),
     deploymentRegion: () => policy.deploymentRegion ?? null,
     availableProviderIds: () => policy.availableProviderIds,
+    unfundedProviderIds: (providerIds) =>
+      Promise.resolve(
+        new Set(providerIds.filter((id) => policy.unfundedProviderIds?.has(id) === true)),
+      ),
     zeroDataRetentionProviders: () => policy.zeroDataRetentionProviders ?? new Set(),
   };
 }

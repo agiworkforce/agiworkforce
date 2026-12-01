@@ -90,6 +90,12 @@ import {
   validateCloudCodeSessionId,
 } from './cloud-code-session-service';
 import { agentStepChange } from './cloud-code-step-change';
+import {
+  captureStepCheckpoint,
+  checkpointPathFor,
+  isRestorableCheckpoint,
+  type CloudCodeStepCheckpoint,
+} from './cloud-code-step-checkpoint';
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 
@@ -802,13 +808,37 @@ async function runClaimedAgentTurn(
 
   const steps: CloudCodeAgentStep[] = [];
 
+  // How each file stood before this turn first wrote it, so the turn can be undone. Only the
+  // first write to a path is kept: a later one would store the turn's own earlier output.
+  const firstTouch = new Map<string, CloudCodeStepCheckpoint>();
+  const checkpointsByStep = new Map<number, CloudCodeStepCheckpoint>();
+  const keepCheckpoint = async (event: CloudCodeAgentEvent): Promise<void> => {
+    // A coding-agent runtime edits files itself, so there is no moment before its write to read.
+    if (harness) return;
+    const path = checkpointPathFor(event.toolName ?? '', event.toolArgs);
+    if (path === null || firstTouch.has(path)) return;
+    const checkpoint = await captureStepCheckpoint(
+      executor,
+      session.workspacePath,
+      event.toolName ?? '',
+      event.toolArgs,
+    );
+    if (!checkpoint) return;
+    firstTouch.set(path, checkpoint);
+    checkpointsByStep.set(event.stepIndex, checkpoint);
+  };
+
   const recordStep = async (event: CloudCodeAgentEvent): Promise<void> => {
+    if (event.type === 'tool-start') return keepCheckpoint(event);
     if (event.type !== 'tool-end') return;
     stepIndex += 1;
     const toolName = event.toolName ?? UNKNOWN_TOOL_NAME;
     const output = (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH);
     const isError = event.isError ?? false;
-    const change = agentStepChange(toolName, event.toolArgs, { output, isError });
+    const found = agentStepChange(toolName, event.toolArgs, { output, isError });
+    const kept = firstTouch.get(checkpointPathFor(toolName, event.toolArgs) ?? '');
+    const change =
+      found && kept && isRestorableCheckpoint(kept) ? { ...found, undoable: true } : found;
     steps.push({
       index: stepIndex,
       toolName,
@@ -817,10 +847,12 @@ async function runClaimedAgentTurn(
       isError,
       ...(change ? { change } : {}),
     });
+    const checkpoint = checkpointsByStep.get(event.stepIndex);
+    checkpointsByStep.delete(event.stepIndex);
     await db.query(
       `insert into cloud_code_agent_steps
-         (turn_id, step_index, tool_name, tool_args, output, is_error, completed_at)
-       values ($1, $2, $3, $4::jsonb, $5, $6, now())
+         (turn_id, step_index, tool_name, tool_args, output, is_error, checkpoint, completed_at)
+       values ($1, $2, $3, $4::jsonb, $5, $6, $7::jsonb, now())
        on conflict (turn_id, step_index) do nothing`,
       [
         turnId,
@@ -829,6 +861,7 @@ async function runClaimedAgentTurn(
         JSON.stringify(event.toolArgs ?? {}),
         (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH),
         event.isError ?? false,
+        checkpoint ? JSON.stringify(checkpoint) : null,
       ],
     );
   };

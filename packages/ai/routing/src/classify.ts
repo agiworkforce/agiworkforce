@@ -94,7 +94,15 @@ const RE_AGENTIC =
 const RE_AGENTIC_CLAUSE_SEPARATOR = /[.!?;\n]|\b(?:but|however|instead)\b/i;
 const RE_AGENTIC_NEGATED_CLAUSE = /\b(?:do\s+not|don['’]t|never|without)\b[^.!?;\n]*/i;
 
-const RE_RESEARCH = /\b(latest|today|2026|current|recent news|search the web|cite sources)\b/i;
+/**
+ * A research task asks for research or a synthesis across several sources. A
+ * question about something current ("latest", "today", a year, a sitting
+ * office holder) is a fact to look up, not research: it stays an ordinary turn
+ * with the search tool offered, so it is not routed to the search-premium
+ * slots, given the deep-research web allowance or offered Deep Research.
+ */
+const RE_RESEARCH =
+  /\b(?:research(?:es|ed|ing)?|deep[- ]dive|literature review|systematic review|(?:in-depth|comprehensive|detailed) (?:report|analysis|overview)|market (?:analysis|research|landscape|map)|cite (?:your |the )?sources|with (?:citations|sources|references)|(?:several|multiple|many|different|various) sources|across sources)\b/i;
 
 const RE_CREATIVE_WRITING =
   /\b(write|draft|compose)[ \t]{1,32}(a|an|the)?[ \t]{0,32}(story|poem|email|essay|tweet|blog)/i;

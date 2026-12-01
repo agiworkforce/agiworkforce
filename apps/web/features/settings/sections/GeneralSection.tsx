@@ -469,7 +469,7 @@ const DEFAULT_EFFORT_STOPS: readonly EffortLevel[] = [
  */
 function ReasoningEffortRow() {
   const enabled = useThinkingStore((state) => state.enabled);
-  const effort = useThinkingStore((state) => state.effort);
+  const pickedEffort = useThinkingStore((state) => state.effort);
   const setEnabled = useThinkingStore((state) => state.setEnabled);
   const setEffort = useThinkingStore((state) => state.setEffort);
   const tier = useBillingStore((state) => state.subscription?.tier ?? null);
@@ -484,6 +484,7 @@ function ReasoningEffortRow() {
     [billingReady, selectedModelId, tier],
   );
   const gatedEfforts = useMemo(() => new Set<string>(ladder.gated), [ladder]);
+  const effort = pickedEffort ?? ladder.defaultEffort ?? 'none';
   const stops = useMemo(() => {
     const offered = ladder.levels.length > 0 ? ladder.levels : DEFAULT_EFFORT_STOPS;
     const withOff = offered.includes('none') ? offered : (['none', ...offered] as const);

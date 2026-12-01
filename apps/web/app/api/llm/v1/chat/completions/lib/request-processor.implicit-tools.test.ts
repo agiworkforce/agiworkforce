@@ -319,6 +319,21 @@ describe('implicit managed-tool intent', () => {
     expect(chatRequest.web_search).toBe(true);
   });
 
+  it.each(['Who is the CEO of Microsoft?', "What's the latest stable version of Next.js?"])(
+    'offers web search for a current-fact question the classifier leaves ordinary: %s',
+    (prompt) => {
+      const chatRequest = request();
+
+      applyImplicitManagedToolIntent()(chatRequest, {
+        prompt,
+        taskType: 'simple_chat',
+        planTier: 'free',
+      });
+
+      expect(chatRequest.web_search).toBe(true);
+    },
+  );
+
   it('leaves web search alone for a turn that asks for nothing current', () => {
     const chatRequest = request();
 
