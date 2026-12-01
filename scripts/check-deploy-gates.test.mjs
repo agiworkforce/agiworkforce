@@ -556,14 +556,28 @@ test('removing the rollback step entirely fails', () => {
 });
 
 test('a workflow with nothing that promotes fails rather than passing vacuously', () => {
+  // Every deploy tool the workflow invokes becomes `echo`. Replacing only
+  // `vercel` went stale once the sandbox job gained `wrangler deploy`: the
+  // fixture still promoted, so the guard rightly never reported it as empty.
+  // The fixture now proves its own premise before asserting the guard.
+  let deploying = null;
   const errors = errorsAfter((document) => {
     for (const job of Object.values(document.jobs)) {
       for (const step of job.steps ?? []) {
-        if (typeof step.run === 'string') step.run = step.run.replace(/vercel/g, 'echo');
+        if (typeof step.run === 'string') {
+          step.run = step.run.replace(/\b(?:vercel|wrangler|flyctl|railway)\b/g, 'echo');
+        }
       }
     }
+    deploying = Object.entries(document.jobs)
+      .filter(([, job]) => isDeployJob(job))
+      .map(([name]) => name);
   });
-  assert.ok(errors.some((error) => /declares no job that promotes/.test(error)));
+  assert.deepEqual(deploying, [], 'the fixture must leave no job that promotes');
+  assert.ok(
+    errors.some((error) => /declares no job that promotes/.test(error)),
+    errors,
+  );
 });
 
 test('a contract gate carrying no reason fails', () => {
