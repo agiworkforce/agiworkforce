@@ -48,6 +48,8 @@ export interface CloudCodeStepChange {
   kind: CloudCodeChangeKind;
   added: number | null;
   removed: number | null;
+  /** True when how the file stood before the turn was kept, so Undo can put it back. */
+  undoable?: boolean;
   /** Unified-diff lines (`@@`, `+`, `-`, space) of what the step wrote, bounded; empty when unknown. */
   diff: string;
 }
