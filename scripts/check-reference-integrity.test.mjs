@@ -6,6 +6,7 @@ import {
   ignoreQueryMap,
   isIntentional,
   ratchetBaseline,
+  siteRouteResolver,
   validateAllowlist,
 } from './check-reference-integrity.mjs';
 import {
@@ -215,4 +216,24 @@ test('each query maps back to the reference it came from', () => {
       ['c/', 'c/'],
     ],
   );
+});
+
+test('resolves docs content links as site routes and still fails a page that does not exist', () => {
+  const resolves = siteRouteResolver('apps/web/content/docs/code/approvals.md');
+  assert.ok(resolves);
+  assert.equal(resolves('/docs/code/cloud-sessions'), true);
+  assert.equal(resolves('/docs/code/cloud-sessions#review-and-ship'), true);
+  assert.equal(resolves('/docs'), true);
+  assert.equal(resolves('/help/memory'), true);
+  assert.equal(resolves('/pricing'), true);
+  assert.equal(resolves('/openapi.json'), true);
+  assert.equal(resolves('/docs/code/no-such-page'), false);
+  assert.equal(resolves('/help/no-such-article'), false);
+  assert.equal(resolves('/no-such-route'), false);
+  assert.equal(resolves('apps/web/package.json'), false);
+});
+
+test('leaves markdown outside the docs content directory to repository path resolution', () => {
+  assert.equal(siteRouteResolver('docs/development/setup.md'), null);
+  assert.equal(siteRouteResolver('apps/web/content/support/memory.md'), null);
 });

@@ -3,12 +3,11 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { docsManifestPaths, siteRouteResolves } from './lib/docs-site-routes.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = resolve(HERE, '..');
 const CONTENT_DIR = join(WEB_ROOT, 'content', 'docs');
-const SUPPORT_DIR = join(WEB_ROOT, 'content', 'support');
-const APP_DIR = join(WEB_ROOT, 'app');
 const DEFAULT_OUT = join(WEB_ROOT, 'features', 'docs', 'site', 'docs-content.generated.json');
 const MANIFEST_FILE = 'sections.json';
 
@@ -17,7 +16,6 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DESCRIPTION_MAX_CHARS = 200;
 const REQUIRED_KEYS = ['title', 'description', 'updated'];
 const GENERATED_PAGE_KINDS = new Set(['api-reference']);
-const DOCS_PREFIX = '/docs';
 const CODE_SAMPLES_FILE = join(WEB_ROOT, 'content', 'api-docs', 'code-samples.json');
 const SAMPLE_FENCE = /^```([a-z]+) sample=([^/\n]+)\/([^\n]+)\n\s*```$/gm;
 
@@ -130,16 +128,7 @@ function checkSamples(body, file) {
   }
 }
 
-function appRouteExists(path) {
-  const segments = path === '/' ? [] : path.slice(1).split('/');
-  return existsSync(join(APP_DIR, ...segments, 'page.tsx'));
-}
-
-function helpArticleExists(slug) {
-  return existsSync(join(SUPPORT_DIR, `${slug}.md`));
-}
-
-function checkLinks(body, file, docPaths) {
+function checkLinks(body, file, docsPaths) {
   for (const match of stripCode(body).matchAll(/\]\(([^)\s]+)\)/g)) {
     const target = match[1];
     if (/^https:\/\//.test(target) || target.startsWith('#') || target.startsWith('mailto:')) {
@@ -148,27 +137,15 @@ function checkLinks(body, file, docPaths) {
     if (!target.startsWith('/')) {
       throw new DocsBuildError(`${file}: link "${target}" must be absolute (start with /)`);
     }
-    const path = target.split('#')[0].split('?')[0];
-    if (path === DOCS_PREFIX || path.startsWith(`${DOCS_PREFIX}/`)) {
-      if (path === DOCS_PREFIX || docPaths.has(path) || appRouteExists(path)) continue;
-      throw new DocsBuildError(`${file}: link "${target}" names no docs page`);
+    if (!siteRouteResolves(target, { webRoot: WEB_ROOT, docsPaths })) {
+      throw new DocsBuildError(`${file}: link "${target}" does not resolve to a page`);
     }
-    const help = /^\/help\/([a-z0-9-]+)$/.exec(path);
-    if (help) {
-      if (helpArticleExists(help[1])) continue;
-      throw new DocsBuildError(`${file}: link "${target}" names no help article`);
-    }
-    if (path === '/openapi.json' || appRouteExists(path)) continue;
-    throw new DocsBuildError(`${file}: link "${target}" does not resolve to a page`);
   }
 }
 
 export function buildDocsSite(contentDir = CONTENT_DIR) {
   const manifest = readManifest(contentDir);
-  const docPaths = new Set();
-  for (const section of manifest.sections) {
-    for (const page of section.pages) docPaths.add(`${DOCS_PREFIX}/${section.id}/${page.slug}`);
-  }
+  const docsPaths = docsManifestPaths(contentDir);
 
   const expectedFiles = new Set();
   const sections = manifest.sections.map((section) => ({
@@ -181,7 +158,7 @@ export function buildDocsSite(contentDir = CONTENT_DIR) {
       if (!existsSync(file)) throw new DocsBuildError(`${MANIFEST_FILE}: missing ${name}`);
       const { data, body } = parseFrontmatter(readFileSync(file, 'utf8'), name);
       checkBody(body, name);
-      checkLinks(body, name, docPaths);
+      checkLinks(body, name, docsPaths);
       checkSamples(body, name);
       return {
         slug: page.slug,
