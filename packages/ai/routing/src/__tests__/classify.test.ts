@@ -520,7 +520,7 @@ describe('classifyTaskLocally, coding', () => {
   });
 
   it('lets a stronger signal win over a weak coding word', () => {
-    expect(classify('import tariffs in the latest budget').type).toBe('research');
+    expect(classify('import tariffs: a market analysis').type).toBe('research');
     expect(classify('write a poem about a class reunion').type).toBe('creative_writing');
   });
 
@@ -626,44 +626,45 @@ describe('classifyTaskLocally, agentic', () => {
 });
 
 describe('classifyTaskLocally, research', () => {
-  it('matches "latest" keyword', () => {
-    expect(classify("what's the latest in AI").type).toBe('research');
+  it('matches an ask to research a subject', () => {
+    expect(classify('Research the EV battery supply chain').type).toBe('research');
+    expect(classify('do a deep dive on solid-state batteries').type).toBe('research');
   });
 
-  it('matches "today" keyword', () => {
-    expect(classify('what happened in markets today').type).toBe('research');
-  });
-
-  it('matches "2026" keyword', () => {
-    expect(classify('top phones in 2026').type).toBe('research');
-  });
-
-  it('matches "current" keyword', () => {
-    expect(classify('current weather in Tokyo').type).toBe('research');
-  });
-
-  it('matches "recent news" phrase', () => {
-    expect(classify('any recent news on Mars').type).toBe('research');
-  });
-
-  it('matches "search the web"', () => {
-    expect(classify('search the web for that paper').type).toBe('research');
-  });
-
-  it('matches "cite sources"', () => {
+  it('matches a synthesis across sources', () => {
     expect(classify('explain and cite sources').type).toBe('research');
+    expect(classify('compare what several sources say about it').type).toBe('research');
+    expect(classify('what do several sources say about intermittent fasting').type).toBe(
+      'research',
+    );
   });
 
   it('returns confidence 0.85', () => {
-    expect(classify('latest news').confidence).toBe(0.85);
+    expect(classify('research this').confidence).toBe(0.85);
   });
 
-  it('case-insensitive on Latest', () => {
-    expect(classify('Latest releases').type).toBe('research');
+  it('leaves a question about something current an ordinary turn', () => {
+    for (const question of [
+      "what's the latest in AI",
+      'what happened in markets today',
+      'top phones in 2026',
+      'current weather in Tokyo',
+      'any recent news on Mars',
+      'Latest releases',
+      'Who won the most recent Formula 1 Grand Prix?',
+      'Who is the CEO of Microsoft?',
+      "What's the latest stable version of Next.js?",
+    ]) {
+      expect(classify(question).type, question).not.toBe('research');
+    }
   });
 
-  it('does NOT match "current" inside word', () => {
-    expect(classify('concurrentMap implementation').type).not.toBe('research');
+  it('leaves an ask to search an ordinary turn, since search alone is not research', () => {
+    expect(classify('search the web for that paper').type).not.toBe('research');
+  });
+
+  it('does NOT match a word that only contains "research"', () => {
+    expect(classify('researcher salaries').type).not.toBe('research');
   });
 });
 
@@ -812,7 +813,7 @@ describe('classifyTaskLocally, priority order', () => {
   });
 
   it('research > creative_writing', () => {
-    expect(classify('draft a story about the latest news').type).toBe('research');
+    expect(classify('research recent news and draft a story').type).toBe('research');
   });
 
   it('creative_writing > simple_chat', () => {
@@ -1352,7 +1353,7 @@ describe('classifier, additional priority pairs', () => {
   });
 
   it('research > simple_chat (research keywords beat short)', () => {
-    expect(classify('latest news').type).toBe('research');
+    expect(classify('research this').type).toBe('research');
   });
 });
 
