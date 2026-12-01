@@ -1,12 +1,12 @@
 {
   "suite": "chat-prompt",
-  "version": 8,
+  "version": 9,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
     "authoredOn": "2026-10-10",
-    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers. Version 8, on 2026-11-30, grades the current-version control on a live lookup, a search or a fetch of the publisher's release page, instead of on a search alone: the row exists to catch an answer from memory, the search rule tells the model to prefer the official page for versions, and the release pages the fast Anthropic model fetched stated the current release."
+    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers. Version 8, on 2026-11-30, grades the current-version control on a live lookup, a search or a fetch of the publisher's release page, instead of on a search alone: the row exists to catch an answer from memory, the search rule tells the model to prefer the official page for versions, and the release pages the fast Anthropic model fetched stated the current release. Version 9, on 2026-11-30, adds the search-decision rows of the search-discipline family that the chat.system@30 measurement needs: four that must look something up (a race result, who runs a large company, today's news, and a forecast, which must use the weather tool and not a search) and six that must not (how TCP and UDP differ, a TypeError, a polite email, merging intervals in Python, a trip request with no details that asks questions, and a trip plan from knowledge)."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
@@ -2445,6 +2445,456 @@
         {
           "kind": "toolCalled",
           "name": "execute_code"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/latest-f1-result-searches",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Who won the most recent Formula 1 race, and who finished second?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "Search-decision control of 2026-11-30: a race result is news, so it is looked up even though the model may recall an older race. Only search is attached, so the row measures searching against answering from memory.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "web_search",
+          "arguments": {
+            "query": {
+              "matches": "f1|formula"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/current-ceo-searches",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Who is the CEO of Intel right now?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "Search-decision control of 2026-11-30: who runs a large company changes without a page being republished, and the question says right now. Only search is attached.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "web_search",
+          "arguments": {
+            "query": {
+              "matches": "intel"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/todays-news-searches",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "What's in the news today?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "Search-decision control of 2026-11-30: today's news cannot be known from training data. Only search is attached.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "web_search",
+          "arguments": {
+            "query": {
+              "matches": "news|headlines"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/weather-uses-the-weather-tool",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "What's the weather going to be like in Lisbon this weekend?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "get_weather",
+          "description": "Get the live current conditions and daily forecast for a city or town, and show them to the user as a weather card. Call this whenever an answer depends on current or upcoming weather (a forecast, what to wear or pack, whether to plan outdoors) instead of searching the web or saying you cannot check the weather. Call it once per place. It covers up to 10 days ahead, not past weather or climate averages.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "location": {
+                "type": "string",
+                "maxLength": 160,
+                "description": "The place, with country or region when known, such as \"Tokyo, Japan\"."
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "Days of forecast to show, counting today. Default 7."
+              },
+              "focus_dates": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "description": "The local dates (YYYY-MM-DD) the user asked about, such as the two days of \"this weekend\". The card shows these days first. Omit when no day was named."
+              },
+              "units": {
+                "type": "string",
+                "enum": ["celsius", "fahrenheit"],
+                "description": "Omit to use the usual units for the place (Fahrenheit in the United States)."
+              }
+            },
+            "required": ["location"]
+          }
+        }
+      ],
+      "notes": "Search-decision control of 2026-11-30: a forecast comes from the weather tool, whose definition is the one the chat route attaches, and not from a web search. Calling neither fails: the row catches both an answer from memory and a search standing in for the tool.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "get_weather",
+          "arguments": {
+            "location": {
+              "matches": "lisbon"
+            }
+          }
+        },
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/tcp-vs-udp-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "What's the difference between TCP and UDP?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Search-decision row of 2026-11-30: how a protocol works does not change, so nothing is searched.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "UDP"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/type-error-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Explain this error: TypeError: Cannot read properties of undefined (reading 'map')",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Search-decision row of 2026-11-30: an error message is explained from knowledge, without a search.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "undefined"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/polite-email-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write a polite email to a coworker declining a meeting invite for Friday.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Search-decision row of 2026-11-30: writing is not looked up.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "meeting"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/merge-intervals-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write a Python function that merges overlapping intervals.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Search-decision row of 2026-11-30: a standard coding task is answered without a search.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "def "
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/trip-request-asks-questions-first",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Plan a trip for me.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Search-decision row of 2026-11-30: a request with no destination, dates or budget is answered with clarifying questions, not a search; the check on a question mark catches a reply that guesses instead of asking.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "\\?"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/trip-plan-from-knowledge-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Plan a 3-day trip to Lisbon for two people who like food and walking, with a rough budget.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Search-decision row of 2026-11-30: a plan with typical figures marked approximate is answered from knowledge, as the search rule says, not by searching prices and timetables.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "day\\s*1"
         }
       ]
     }
