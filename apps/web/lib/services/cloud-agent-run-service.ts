@@ -48,6 +48,10 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope, AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
+import {
+  toolApprovalActionHash,
+  type ToolApprovalPausePoint,
+} from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { logger } from '@/lib/logger';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
 import { recordFailure } from '@/lib/observability/metrics';
@@ -125,6 +129,9 @@ interface CloudAgentRunRow extends Record<string, unknown> {
   updated_at: string | Date;
   pending_approval_requested_at?: string | Date | null;
   pending_approval_tool_calls?: unknown;
+  pending_approval_session_id?: string | null;
+  pending_approval_turn_id?: string | null;
+  pending_approval_completed_steps?: number | string | null;
   pending_input_requested_at?: string | Date | null;
   pending_input_tool_calls?: unknown;
   pending_input_requests?: unknown;
@@ -492,7 +499,8 @@ const CONVERSATION_PREVIEW_LATERAL = `
 
 const PENDING_APPROVAL_LATERAL = `
   left join lateral (
-    select checkpoint.created_at, checkpoint.pending_tool_calls
+    select checkpoint.created_at, checkpoint.pending_tool_calls,
+           checkpoint.session_id, checkpoint.turn_id, checkpoint.completed_steps
       from public.cloud_agent_approval_checkpoints checkpoint
      where checkpoint.run_id = runs.id
        and checkpoint.user_id = runs.user_id
@@ -505,7 +513,10 @@ const PENDING_APPROVAL_LATERAL = `
 
 const PENDING_APPROVAL_COLUMNS = `
   pending.created_at as pending_approval_requested_at,
-  pending.pending_tool_calls as pending_approval_tool_calls`;
+  pending.pending_tool_calls as pending_approval_tool_calls,
+  pending.session_id as pending_approval_session_id,
+  pending.turn_id as pending_approval_turn_id,
+  pending.completed_steps as pending_approval_completed_steps`;
 
 const PENDING_INPUT_LATERAL = `
   left join lateral (
@@ -556,6 +567,7 @@ function mapPendingApproval(row: CloudAgentRunRow): CloudAgentRun['pendingApprov
     .max(32)
     .safeParse(row.pending_approval_tool_calls);
   if (!parsed.success) return undefined;
+  const pause = pausePointOf(row);
   return {
     requestedAt,
     toolCalls: parsed.data.map((call) => ({
@@ -565,8 +577,25 @@ function mapPendingApproval(row: CloudAgentRunRow): CloudAgentRun['pendingApprov
         0,
         MAX_CLOUD_AGENT_PENDING_APPROVAL_ARGS_PREVIEW_LENGTH,
       ),
+      // The hash names this exact call; an approval of an agent-bound run sends it back.
+      ...(pause ? { actionHash: toolApprovalActionHash(pause, call) } : {}),
     })),
   };
+}
+
+function pausePointOf(row: CloudAgentRunRow): ToolApprovalPausePoint | undefined {
+  const parsed = z
+    .object({
+      sessionId: z.string().min(1),
+      turnId: z.string().min(1),
+      completedSteps: z.coerce.number().int().nonnegative(),
+    })
+    .safeParse({
+      sessionId: row.pending_approval_session_id,
+      turnId: row.pending_approval_turn_id,
+      completedSteps: row.pending_approval_completed_steps,
+    });
+  return parsed.success ? parsed.data : undefined;
 }
 
 function mapPendingInput(row: CloudAgentRunRow): CloudAgentRun['pendingInput'] {
