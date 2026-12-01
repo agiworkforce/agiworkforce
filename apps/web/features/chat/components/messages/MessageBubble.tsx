@@ -589,6 +589,7 @@ interface Message {
     sharedAttachments?: StoreMessageMetadata['sharedAttachments'];
     finishReason?: StoreMessageMetadata['finishReason'];
     streamError?: StoreMessageMetadata['streamError'];
+    errorCode?: StoreMessageMetadata['errorCode'];
     /** The run a Task feedback report is filed against. */
     cloudAgentRun?: StoreMessageMetadata['cloudAgentRun'];
     cloudApproval?: StoreMessageMetadata['cloudApproval'];
@@ -2783,12 +2784,9 @@ const MessageBubbleComponent = function MessageBubble({
         producedNoVisibleOutput,
         rendersResearchPlan: rendersResearchPlan(message.metadata?.research),
         hasStreamError: hasStreamError({ metadata: message.metadata }),
-        // A failed send keeps `error` only in memory; after a reload the saved
-        // error code and the failed run are what say the turn failed.
-        turnFailed:
-          message.error === true ||
-          Boolean(message.metadata?.errorCode) ||
-          canonicalActivity?.status === 'failed',
+        // A failed turn saves its error code and ends its run as failed; the
+        // transcript row carries both, live and after a reload.
+        turnFailed: Boolean(message.metadata?.errorCode) || canonicalActivity?.status === 'failed',
         declinedSearch: turnDeclinedSearch(canonicalActivity),
         webSearchUnavailable: hasUnavailableWebSearch(canonicalActivity),
         toolAwaitingApproval:
@@ -2802,7 +2800,6 @@ const MessageBubbleComponent = function MessageBubble({
       isUser,
       awaitingApproval,
       message.isStreaming,
-      message.error,
       message.metadata,
       canonicalActivity,
       attemptedSearch,

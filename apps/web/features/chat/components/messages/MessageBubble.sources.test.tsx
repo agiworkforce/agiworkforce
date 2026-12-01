@@ -255,22 +255,17 @@ describe('MessageBubble paused approval presentation', () => {
     expect(screen.getByRole('button', { name: 'Regenerate response' })).toBeInTheDocument();
   });
 
-  it('offers no search hint under a failed turn, live or reloaded', () => {
+  it('offers no search hint under a failed turn', () => {
     const searchMetadata = { webSearchRequested: true, webSearchAskedInText: true };
     const failed = {
       ...assistantMessage({ ...searchMetadata, errorCode: 'billing_unavailable' }),
       content: 'Managed usage billing is temporarily unavailable.',
     };
-    const rendered = render(
-      <MessageBubble message={{ ...failed, error: true }} onRegenerate={vi.fn()} />,
-    );
+    const rendered = render(<MessageBubble message={failed} onRegenerate={vi.fn()} />);
     expect(screen.queryByText('Answered without a web search.')).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Send this turn again with a web search required' }),
     ).toBeNull();
-
-    rendered.rerender(<MessageBubble message={failed} onRegenerate={vi.fn()} />);
-    expect(screen.queryByText('Answered without a web search.')).toBeNull();
 
     rendered.rerender(
       <MessageBubble message={assistantMessage(searchMetadata)} onRegenerate={vi.fn()} />,
