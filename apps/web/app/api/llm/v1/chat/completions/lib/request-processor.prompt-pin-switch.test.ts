@@ -26,6 +26,10 @@ const CHECKPOINT_RESUME_ROUTES = [
 const TOOL_RESULT_RESUME_ROUTES = ['resume-device/route.ts', 'resume-caller/route.ts'];
 
 const RESTORE_CALL = 'restoreCheckpointedTurn(processed, claim.checkpoint);';
+/** The shared agent turn start runs this hook on the processed request before anything sends. */
+const RESTORE_HOOK =
+  'afterProcess: (processed) => restoreCheckpointedTurn(processed, claim.checkpoint),';
+const HOOK_RUNNER = 'lib/agent-turn-start.ts';
 
 describe('moving the chat system prompt pin under existing conversations', () => {
   it('never takes a signed thinking block from the client history of a later turn', () => {
@@ -56,8 +60,14 @@ describe('moving the chat system prompt pin under existing conversations', () =>
     '%s resumes a paused turn from the messages its checkpoint stored, system text included',
     (route) => {
       const source = readFileSync(path.join(COMPLETIONS_DIR, route), 'utf8');
-      const processedAt = source.indexOf('const processed');
-      const restoredAt = source.indexOf(RESTORE_CALL);
+      const runsHook = source.includes(RESTORE_HOOK);
+      const owner = runsHook
+        ? readFileSync(path.join(COMPLETIONS_DIR, HOOK_RUNNER), 'utf8')
+        : source;
+      const processedAt = owner.indexOf('const processed');
+      const restoredAt = owner.indexOf(
+        runsHook ? 'input.afterProcess?.(processed);' : RESTORE_CALL,
+      );
 
       expect(processedAt).toBeGreaterThan(-1);
       expect(restoredAt).toBeGreaterThan(processedAt);
