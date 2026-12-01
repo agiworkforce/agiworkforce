@@ -4,9 +4,9 @@ import type { E2BExecutor } from '@/lib/e2b/types';
 
 /** A file bigger than this is not kept, so no turn's record grows by more than this per file. */
 export const CHECKPOINT_MAX_BYTES = 128 * 1024;
-const TEST_EXISTS_COMMAND_TIMEOUT_MS = 10_000;
-const FILE_EXISTS_EXIT_CODE = 0;
-const FILE_MISSING_EXIT_CODE = 1;
+const EXISTS_COMMAND_TIMEOUT_MS = 10_000;
+const PRESENT_MARKER = 'agi-file-present';
+const ABSENT_MARKER = 'agi-file-absent';
 const FILE_TOOLS: ReadonlySet<string> = new Set([WRITE_FILE_TOOL, EDIT_FILE_TOOL]);
 
 export const CHECKPOINT_SKIP_REASONS = ['binary', 'oversized', 'unreadable'] as const;
@@ -56,15 +56,21 @@ export function checkpointPathFor(toolName: string, toolArgs: unknown): string |
   return typeof raw === 'string' ? normalizedWorkspacePath(raw) : null;
 }
 
+/**
+ * Whether a path exists, read from what the command prints rather than its exit
+ * code: a sandbox that failed to run it reports a failing exit code too, and
+ * that must never read as "the file is not there". Null when it cannot be told.
+ */
 async function fileExists(executor: E2BExecutor, absolute: string): Promise<boolean | null> {
   if (!executor.runCommand) return null;
   try {
     const result = await executor.runCommand({
-      command: `test -e -- ${shellQuote(absolute)}`,
-      timeoutMs: TEST_EXISTS_COMMAND_TIMEOUT_MS,
+      command: `if [ -e ${shellQuote(absolute)} ]; then echo ${PRESENT_MARKER}; else echo ${ABSENT_MARKER}; fi`,
+      timeoutMs: EXISTS_COMMAND_TIMEOUT_MS,
     });
-    if (result.exitCode === FILE_EXISTS_EXIT_CODE) return true;
-    return result.exitCode === FILE_MISSING_EXIT_CODE ? false : null;
+    const printed = result.stdout.trim();
+    if (printed === PRESENT_MARKER) return true;
+    return printed === ABSENT_MARKER ? false : null;
   } catch {
     return null;
   }
