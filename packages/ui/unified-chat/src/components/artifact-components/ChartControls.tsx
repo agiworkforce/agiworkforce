@@ -21,8 +21,9 @@ export type ChartView = 'chart' | 'table';
 export function chartFileName(name: string, extension: 'png' | 'csv' = 'png'): string {
   const slug = name
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join('-');
   return `${slug || 'chart'}.${extension}`;
 }
 
