@@ -61,7 +61,7 @@ import {
   requireBillingPlanTier,
 } from '@agiworkforce/types';
 import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
-import { ToolCallResponseSchema } from '@/lib/validations/tool-calls';
+import { ToolCallResponseArraySchema } from '@/lib/validations/tool-calls';
 import { modelSupportsResearch } from '@/features/chat/lib/research-capability-gate';
 import { readActiveStudyInstruction } from '@/features/study/server/study-session-store';
 import { AgiWorkGoalSchema, AgiWorkSuppliedPlanSchema } from './agiwork-plan';
@@ -755,7 +755,7 @@ export const ChatCompletionRequestSchema = z
           ),
         ]),
         name: z.string().optional(),
-        tool_calls: z.array(ToolCallResponseSchema).max(32).optional(),
+        tool_calls: ToolCallResponseArraySchema.optional(),
         tool_call_id: z.string().max(256).optional(),
         // On an assistant message: the effort its turn ran at, from the reply's
         // stored X-AGI-Effort-Applied. Providers that change effort by message

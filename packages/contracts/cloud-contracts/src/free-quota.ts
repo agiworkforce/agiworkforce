@@ -37,30 +37,96 @@ export type FreeLimitReason = FreeLimit['reason'];
 export type FreeQuotaMessageContent =
   string | Array<{ type: 'text'; text: string } | { type: 'file'; file: { asset_id: string } }>;
 
+interface PromotionalToolCall {
+  id: string;
+  function: { name: string; arguments: string };
+}
+
 interface PromotionalRequestMessage {
   role: string;
   content: string | Array<{ type: string; text?: string }>;
+  tool_calls?: readonly PromotionalToolCall[];
+  tool_call_id?: string;
 }
 
 const OMITTED_ATTACHMENT_NOTE =
   '[An attachment in this earlier message is unavailable in this turn.]';
 
+function textOf(content: PromotionalRequestMessage['content']): string {
+  return typeof content === 'string'
+    ? content
+    : content
+        .filter((part) => part.type === 'text')
+        .map((part) => part.text ?? '')
+        .join('\n');
+}
+
+function withoutToolFields<T extends PromotionalRequestMessage>(message: T): T {
+  if (message.tool_calls === undefined && message.tool_call_id === undefined) return message;
+  const { tool_calls: _calls, tool_call_id: _callId, ...rest } = message;
+  return rest as T;
+}
+
+/**
+ * The free-quota protocol carries only system, person and assistant text, so a
+ * reply that called tools is told as text on the assistant's side: each call,
+ * its arguments and what it returned, ahead of the reply's own words.
+ */
+function toolCallRecords(
+  message: PromotionalRequestMessage,
+  results: ReadonlyMap<string, string>,
+): string[] {
+  return (message.tool_calls ?? []).map(
+    (call) =>
+      `[Called ${call.function.name} with ${call.function.arguments}. ` +
+      `It returned: ${results.get(call.id) ?? 'nothing'}]`,
+  );
+}
+
 export function normalizePromotionalChatHistory<T extends PromotionalRequestMessage>(
   messages: T[],
 ): T[] {
   const currentUserIndex = messages.map((message) => message.role).lastIndexOf('user');
-  return messages.map((message, index) => {
-    if (typeof message.content === 'string' || index === currentUserIndex) return message;
-    const text = message.content
-      .filter((part) => part.type === 'text')
-      .map((part) => part.text ?? '')
-      .join('\n');
-    const omitted = message.content.some((part) => part.type !== 'text');
-    return {
-      ...message,
-      content: omitted ? [text, OMITTED_ATTACHMENT_NOTE].filter(Boolean).join('\n') : text,
-    } as T;
+  const results = new Map<string, string>();
+  for (const message of messages) {
+    if (message.role === 'tool' && message.tool_call_id) {
+      results.set(message.tool_call_id, textOf(message.content));
+    }
+  }
+
+  const normalized: T[] = [];
+  let pendingRecords: string[] = [];
+  messages.forEach((message, index) => {
+    if (message.role === 'tool') return;
+    if (message.role === 'assistant' && (message.tool_calls?.length ?? 0) > 0) {
+      const text = textOf(message.content).trim();
+      pendingRecords.push(...(text ? [text] : []), ...toolCallRecords(message, results));
+      return;
+    }
+
+    let next = withoutToolFields(message);
+    if (typeof next.content !== 'string' && index !== currentUserIndex) {
+      const text = textOf(next.content);
+      const omitted = next.content.some((part) => part.type !== 'text');
+      next = {
+        ...next,
+        content: omitted ? [text, OMITTED_ATTACHMENT_NOTE].filter(Boolean).join('\n') : text,
+      } as T;
+    }
+    if (pendingRecords.length > 0) {
+      if (next.role === 'assistant') {
+        next = { ...next, content: [...pendingRecords, textOf(next.content)].join('\n\n') } as T;
+      } else {
+        normalized.push({ role: 'assistant', content: pendingRecords.join('\n\n') } as T);
+      }
+      pendingRecords = [];
+    }
+    normalized.push(next);
   });
+  if (pendingRecords.length > 0) {
+    normalized.push({ role: 'assistant', content: pendingRecords.join('\n\n') } as T);
+  }
+  return normalized;
 }
 
 const FreeOfferingContentSchema = z.union([

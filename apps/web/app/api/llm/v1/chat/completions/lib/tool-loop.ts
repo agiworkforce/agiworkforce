@@ -421,7 +421,7 @@ import {
   type WebSearchSpend,
 } from '@/lib/web-search/web-search-tool';
 import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
-import { readTurnToolHistory } from './turn-tool-history';
+import { currentTurnMessages, currentTurnOpening, readTurnToolHistory } from './turn-tool-history';
 import {
   isRequiredSearchToolChoice,
   REQUIRED_SEARCH_RETRY_DIRECTIVE,
@@ -4716,7 +4716,14 @@ export async function* runToolLoop(
   const observedUsage = options.usage ?? createObservedProviderUsage();
 
   const messages: ProcessedRequest['llmRequest']['messages'] = [...llmRequest.messages];
-  const declinedTools = toolNamesWithResult(messages, (content) => content === TOOL_DENIED_MESSAGE);
+  // Earlier turns' tool calls and results are history: what this turn declined,
+  // loaded or was offered is read from its own messages only.
+  const turnOpening = currentTurnOpening(messages);
+  const thisTurnMessages = () => currentTurnMessages(messages, turnOpening);
+  const declinedTools = toolNamesWithResult(
+    thisTurnMessages(),
+    (content) => content === TOOL_DENIED_MESSAGE,
+  );
   // Hidden from the model, not removed from availableTools: the document
   // skills declare create_office_file as a requirement and load only while it is granted.
   let officeFileToolHidden =
@@ -4726,7 +4733,7 @@ export async function* runToolLoop(
     availableTools.has(RENDER_PAGES_TOOL) &&
     availableTools.has(SKILL_TOOL_NAME) &&
     !modelNeedsPreloadedFormatSkill(getModelMetadataById(llmRequest.model)?.capabilities) &&
-    !messages.some(
+    !thisTurnMessages().some(
       (message) =>
         message.role === 'tool' &&
         typeof message.content === 'string' &&
@@ -4734,12 +4741,16 @@ export async function* runToolLoop(
     );
   const toolsDeclinedThisTurn = new Set([
     ...declinedTools,
-    ...toolNamesWithResult(messages, (content) => content === TOOL_DENIED_WITH_GUIDANCE_MESSAGE),
+    ...toolNamesWithResult(
+      thisTurnMessages(),
+      (content) => content === TOOL_DENIED_WITH_GUIDANCE_MESSAGE,
+    ),
   ]);
   let declinedWithNothingRunSince = false;
-  let mapSearchFoundNoPlaces = toolNamesWithResult(messages, isMapSearchNoPlacesResult).has(
-    MAP_SEARCH_TOOL_NAME,
-  );
+  let mapSearchFoundNoPlaces = toolNamesWithResult(
+    thisTurnMessages(),
+    isMapSearchNoPlacesResult,
+  ).has(MAP_SEARCH_TOOL_NAME);
   const storedResultsNotice = earlierToolResultsNotice(earlierStoredResults);
   if (storedResultsNotice) {
     placeTurnSystemNotices(messages, [storedResultsNotice]);
@@ -5841,13 +5852,18 @@ export async function* runToolLoop(
     largeFileStagingNotes = [];
     return { ...result, content: `${notes}\n\n${result.content}` };
   }
-  const skillBodyInContext = (name: string): boolean =>
-    messages.some(
-      (message) =>
-        (message.role === 'tool' || message.role === 'system') &&
-        typeof message.content === 'string' &&
-        message.content.includes(skillBodyOpening(name)),
+  // A skill preloaded into the system messages is in context for the whole
+  // conversation; one loaded by a tool call counts only on the turn that loaded
+  // it, since an earlier turn's result is replayed as a stored preview.
+  const skillBodyInContext = (name: string): boolean => {
+    const opening = skillBodyOpening(name);
+    const carries = (message: { content: unknown }) =>
+      typeof message.content === 'string' && message.content.includes(opening);
+    return (
+      messages.some((message) => message.role === 'system' && carries(message)) ||
+      thisTurnMessages().some((message) => message.role === 'tool' && carries(message))
     );
+  };
   // A create_office_file put on the turn for discovery stays out of the
   // model's tool list until a skill that requires it is loaded, here or earlier.
   let officeFileToolDeferred =

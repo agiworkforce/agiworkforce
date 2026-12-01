@@ -752,4 +752,51 @@ describe('managed Cloud Skill tool loop', () => {
     const toolResult = providerRequests[0]!.messages.find((message) => message.role === 'tool');
     expect(toolResult?.content).toContain('Inspect the rendered interface');
   });
+
+  it('sends the body again when only an earlier turn replayed a preview of it', async () => {
+    const providerRequests: ProcessedRequest['llmRequest'][] = [];
+    provider.stream
+      .mockImplementationOnce(async () => toolCallStream('design-review'))
+      .mockImplementationOnce(async (...args: unknown[]) => {
+        providerRequests.push(
+          JSON.parse(JSON.stringify(args[2])) as ProcessedRequest['llmRequest'],
+        );
+        return finalAnswerStream('Done.');
+      });
+
+    const replayed = makeProcessed(root);
+    const [skillsPrompt, currentUser] = replayed.llmRequest.messages;
+    replayed.llmRequest.messages = [
+      skillsPrompt!,
+      { role: 'user', content: 'Review the old UI.' },
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          {
+            id: 'call_earlier_skill',
+            type: 'function',
+            function: {
+              name: 'skill',
+              arguments: JSON.stringify({ action: 'load', name: 'design-review' }),
+            },
+          },
+        ],
+      },
+      {
+        role: 'tool',
+        tool_call_id: 'call_earlier_skill',
+        content: `<skill_result untrusted="true" name="design-review" version="1.0.0" content_hash="sha256:${'0'.repeat(20)}`,
+      },
+      { role: 'assistant', content: 'Reviewed.' },
+      currentUser!,
+    ];
+    await collect(runToolLoop(replayed, { approvalMode: 'auto' }));
+
+    const toolResult = providerRequests[0]!.messages.find(
+      (message) => message.role === 'tool' && message.tool_call_id === 'call_skill_1',
+    );
+    expect(toolResult?.content).toContain('Inspect the rendered interface');
+    expect(toolResult?.content).not.toContain('already loaded in this turn');
+  });
 });
