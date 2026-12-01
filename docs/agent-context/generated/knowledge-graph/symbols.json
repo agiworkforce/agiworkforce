@@ -3959,10 +3959,17 @@
       "apps/web/features/agents/components/AgentConfigForm.tsx"
     ],
     "AgentCommand": [
-      "apps/desktop/src-tauri/src/core/agent/background_agent.rs"
+      "apps/desktop/src-tauri/src/core/agent/background_agent.rs",
+      "apps/web/features/code/code-panel.ts"
+    ],
+    "AgentCommandBlock": [
+      "apps/web/features/code/components/CodeSessionSections.tsx"
     ],
     "AgentCommandResult": [
       "apps/mobile/services/companion.ts"
+    ],
+    "agentCommands": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "agentCommandSandboxStatus": [
       "apps/desktop/src/features/settings/AgentExecutionSettings.tsx"
@@ -4810,6 +4817,9 @@
       "packages/ui/unified-chat/src/components/AgentQuestionCard.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
+    "agentRan": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "AgentReasoningDeltaEvent": [
       "crates/agiworkforce-protocol/bindings/AgentReasoningDeltaEvent.ts",
       "crates/agiworkforce-protocol/src/protocol.rs",
@@ -5048,6 +5058,9 @@
     "agentStatusText": [
       "packages/ui/unified-chat/src/components/agents/AgentStatusPill.tsx",
       "packages/ui/unified-chat/src/index.ts"
+    ],
+    "agentStepChange": [
+      "apps/web/lib/services/cloud-code-step-change.ts"
     ],
     "agentStepLabel": [
       "apps/web/lib/services/cloud-code-session-service.ts"
@@ -13852,6 +13865,9 @@
       "packages/client/ide-runtime/src/index.ts",
       "packages/client/ide-runtime/src/workspace.ts"
     ],
+    "binaryFile": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "BinaryRow": [
       "tools/evals/semantic-decisions/bench-scoring.mts"
     ],
@@ -14231,6 +14247,9 @@
     ],
     "boundPageText": [
       "apps/extension/src/features/content/in-page-panel/pageActions.ts"
+    ],
+    "boundPersistedToolEntries": [
+      "packages/contracts/cloud-contracts/src/message-metadata-projection.ts"
     ],
     "BoundPresignDownload": [
       "packages/platform/object-storage/src/index.ts",
@@ -15887,6 +15906,7 @@
       "packages/ai/model-registry/scripts/families.mjs"
     ],
     "buildFileTree": [
+      "apps/web/features/code/code-panel.ts",
       "packages/ui/ui/src/directory/filtering.ts",
       "packages/ui/ui/src/directory/index.ts",
       "packages/ui/ui/src/index.ts"
@@ -16123,6 +16143,9 @@
     "buildMobileHeartbeat": [
       "apps/mobile/src/features/device-registry/heartbeat.ts",
       "apps/mobile/src/features/device-registry/index.ts"
+    ],
+    "buildModelHistory": [
+      "apps/web/features/chat/lib/model-history.ts"
     ],
     "buildModelPickerShortList": [
       "packages/ai/routing/src/model-picker.ts"
@@ -17650,6 +17673,10 @@
     "canonicalApprovalSummary": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"
     ],
+    "CanonicalBlockOrderEntry": [
+      "packages/ai/provider-protocol/src/index.ts",
+      "packages/ai/provider-protocol/src/openai-wire-compat.ts"
+    ],
     "CanonicalChatMessage": [
       "apps/mobile/types/chat.ts"
     ],
@@ -18458,6 +18485,9 @@
     "captureServerError": [
       "apps/web/lib/observability/error-capture.ts"
     ],
+    "captureStepCheckpoint": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
+    ],
     "captureStepUpIdentity": [
       "apps/mobile/src/features/auth/services/stepUp.ts"
     ],
@@ -19042,6 +19072,7 @@
     ],
     "changes": [
       "apps/desktop/gpui/src/lib.rs",
+      "apps/web/features/code/code-panel.ts",
       "crates/agiworkforce-worktree/src/checkpoint.rs"
     ],
     "Changes": [
@@ -21051,6 +21082,9 @@
     "CHECKPOINT_LIST": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
     ],
+    "CHECKPOINT_MAX_BYTES": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
+    ],
     "checkpoint_picker": [
       "apps/cli/src/tui/widgets/mod.rs"
     ],
@@ -21060,6 +21094,9 @@
     ],
     "CHECKPOINT_REVERT": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
+    ],
+    "CHECKPOINT_SKIP_REASONS": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
     ],
     "CHECKPOINT_STAGE": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
@@ -21106,6 +21143,9 @@
     "CheckpointLog": [
       "apps/cli/src/agent/checkpoints.rs",
       "apps/cli/src/agent/mod.rs"
+    ],
+    "checkpointPathFor": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
     ],
     "CheckpointPickerView": [
       "apps/cli/src/tui/widgets/checkpoint_picker.rs"
@@ -23970,6 +24010,9 @@
     "closePairingWindow": [
       "apps/desktop/electron/remote/pairingWindow.ts"
     ],
+    "closePane": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "closePanelWindow": [
       "apps/web/features/desktop-host/lib/panel-windows.ts"
     ],
@@ -23985,6 +24028,9 @@
     ],
     "closeSupportTicket": [
       "apps/mobile/src/features/support/service.ts"
+    ],
+    "closeTab": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "closeUnterminatedCodeFence": [
       "packages/platform/utils/src/markdownSource.ts"
@@ -24124,11 +24170,17 @@
     "CLOUD_CODE_BUILT_IN_ENVIRONMENT": [
       "packages/contracts/types/src/cloud-code.ts"
     ],
+    "CLOUD_CODE_CHANGE_KINDS": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
+    ],
     "CLOUD_CODE_CHANGE_STATE_LABELS": [
       "apps/mobile/src/features/cloud-code/presentation.ts"
     ],
     "CLOUD_CODE_CHANGE_STATES": [
       "packages/contracts/types/src/cloud-code.ts"
+    ],
+    "CLOUD_CODE_CHANGE_VERBS": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
     ],
     "CLOUD_CODE_CHANGES_CARD_PREVIEW_ROWS": [
       "apps/mobile/src/features/cloud-code/presentation.ts"
@@ -24309,6 +24361,9 @@
     ],
     "CLOUD_CODE_STATE_BADGE_COLORS": [
       "apps/mobile/src/features/cloud-code/presentation.ts"
+    ],
+    "CLOUD_CODE_STEP_KINDS": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
     ],
     "CLOUD_CODE_STOP_ERROR": [
       "apps/mobile/src/features/cloud-code/service.ts"
@@ -25311,6 +25366,9 @@
     "CloudCodeChangedFileSchema": [
       "packages/contracts/cloud-contracts/src/cloud-code-sessions.ts"
     ],
+    "CloudCodeChangeKind": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
+    ],
     "CloudCodeChanges": [
       "packages/contracts/cloud-contracts/src/cloud-code-sessions.ts"
     ],
@@ -25336,16 +25394,21 @@
       "apps/mobile/src/features/cloud-code/useCloudCodeChanges.ts"
     ],
     "cloudCodeChangeTotals": [
-      "apps/mobile/src/features/cloud-code/presentation.ts"
+      "apps/mobile/src/features/cloud-code/presentation.ts",
+      "packages/contracts/types/src/cloud-code-steps.ts"
     ],
     "CloudCodeChangeTotals": [
-      "apps/mobile/src/features/cloud-code/presentation.ts"
+      "apps/mobile/src/features/cloud-code/presentation.ts",
+      "packages/contracts/types/src/cloud-code-steps.ts"
     ],
     "CloudCodeCheckKind": [
       "apps/web/lib/services/cloud-code-result.ts"
     ],
     "CloudCodeCheckOutcome": [
       "apps/web/lib/services/cloud-code-result.ts"
+    ],
+    "CloudCodeCheckpointSkipReason": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
     ],
     "CloudCodeCheckResult": [
       "apps/web/lib/services/cloud-code-result.ts"
@@ -25739,6 +25802,24 @@
     "CloudCodeSharingForbiddenError": [
       "apps/web/lib/services/cloud-code-session-sharing.ts"
     ],
+    "CloudCodeStepChange": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
+    ],
+    "CloudCodeStepChangeSchema": [
+      "packages/contracts/cloud-contracts/src/cloud-code-sessions.ts"
+    ],
+    "CloudCodeStepCheckpoint": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
+    ],
+    "cloudCodeStepKind": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
+    ],
+    "CloudCodeStepKind": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
+    ],
+    "cloudCodeStepSentence": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
+    ],
     "cloudCodeStopReasonIsFailure": [
       "packages/contracts/types/src/cloud-code.ts"
     ],
@@ -25826,6 +25907,9 @@
     ],
     "CloudCodeTurnStillRunningError": [
       "apps/web/lib/services/cloud-code-turn-transport.ts"
+    ],
+    "cloudCodeTurnSummary": [
+      "packages/contracts/types/src/cloud-code-steps.ts"
     ],
     "CloudCodeTurnTransport": [
       "apps/web/lib/workflows/start-cloud-code-turn-workflow.ts"
@@ -27246,6 +27330,9 @@
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/largePaste.ts"
     ],
+    "CODE_FILE_LINK_PREFIX": [
+      "apps/web/features/code/code-file-links.ts"
+    ],
     "CODE_FORGE_DOMAINS": [
       "apps/web/lib/connectors/directory/hosts.ts"
     ],
@@ -27291,8 +27378,14 @@
     "CODE_NETWORK_OPTIONS": [
       "apps/web/features/code/code-surface.ts"
     ],
+    "CODE_NEXT_STEP_COPY": [
+      "apps/web/features/code/code-next-step.ts"
+    ],
     "CODE_PAGE_ROUTE": [
       "apps/cli/src/cloud/code_sessions.rs"
+    ],
+    "CODE_PANEL_COPY": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "code_permission_profile": [
       "apps/cli/src/permissions.rs"
@@ -27403,6 +27496,9 @@
     "CODE_TIMING": [
       "apps/web/features/code/code-surface.ts"
     ],
+    "CODE_TURN_COPY": [
+      "apps/web/features/code/code-turn-copy.ts"
+    ],
     "CODE_UI_EDIT_FILE": [
       "apps/desktop/electron/__tests__/fixtures/code-ui.mjs"
     ],
@@ -27508,6 +27604,12 @@
     ],
     "codeChallengeFor": [
       "apps/web/lib/server/account-security/secrets.ts"
+    ],
+    "CodeChangeChip": [
+      "apps/web/features/code/components/CodeChangeChip.tsx"
+    ],
+    "CodeChangeChipProps": [
+      "apps/web/features/code/components/CodeChangeChip.tsx"
     ],
     "codeChangedFileCount": [
       "apps/mobile/src/features/companion/components/codeSessionTimeline.ts"
@@ -27689,6 +27791,15 @@
     "codeFileFor": [
       "packages/ui/unified-chat/src/components/markdown/codeFileName.ts"
     ],
+    "codeFileHref": [
+      "apps/web/features/code/code-file-links.ts"
+    ],
+    "CodeFilePane": [
+      "apps/web/features/code/hooks/use-code-file-pane.ts"
+    ],
+    "codeFilePathFromHref": [
+      "apps/web/features/code/code-file-links.ts"
+    ],
     "CodeFirstRunState": [
       "apps/web/features/code/hooks/use-code-first-run.ts"
     ],
@@ -27771,6 +27882,9 @@
       "apps/desktop/src-tauri/src/core/artifacts/types.rs",
       "apps/desktop/src/api/artifacts.ts"
     ],
+    "codeNextStepSuggestion": [
+      "apps/web/features/code/code-next-step.ts"
+    ],
     "codeOfCall": [
       "apps/web/lib/identity/log-hygiene.ts",
       "scripts/check-log-redaction.mjs"
@@ -27825,6 +27939,9 @@
       "apps/web/features/code/code-surface.ts"
     ],
     "CodeRailProps": [
+      "apps/web/features/code/components/CodeRail.tsx"
+    ],
+    "CodeRailSessionActions": [
       "apps/web/features/code/components/CodeRail.tsx"
     ],
     "CodeRange": [
@@ -27922,11 +28039,20 @@
     "codeSessionActivityNotice": [
       "packages/contracts/cloud-contracts/src/local-code-session-activity.ts"
     ],
+    "CodeSessionAside": [
+      "apps/web/features/code/components/CodeSessionAside.tsx"
+    ],
+    "CodeSessionAsideProps": [
+      "apps/web/features/code/components/CodeSessionAside.tsx"
+    ],
     "CodeSessionChangesSheet": [
       "apps/mobile/src/features/companion/components/CodeSessionChangesSheet.tsx"
     ],
     "CodeSessionDetail": [
       "apps/cli/src/cloud/code_sessions.rs"
+    ],
+    "CodeSessionFilePane": [
+      "apps/web/features/code/components/CodeSessionFilePane.tsx"
     ],
     "CodeSessionFilters": [
       "apps/web/features/code/code-surface.ts"
@@ -28072,17 +28198,26 @@
     "CodeTurn": [
       "apps/cli/src/cloud/code_sessions.rs"
     ],
+    "CodeTurnFileChange": [
+      "apps/web/features/code/code-turn-changes.ts"
+    ],
+    "codeTurnFileChanges": [
+      "apps/web/features/code/code-turn-changes.ts"
+    ],
     "CodeTurnRecord": [
       "packages/contracts/cloud-contracts/src/cloud-code-transcript.ts"
+    ],
+    "CodeTurnSteps": [
+      "apps/web/features/code/components/CodeTurnSteps.tsx"
+    ],
+    "codeTurnTouchedPaths": [
+      "apps/web/features/code/code-turn-changes.ts"
     ],
     "codeUiAliases": [
       "apps/desktop/electron/__tests__/fixtures/code-ui.mjs"
     ],
     "codeUiEntry": [
       "apps/desktop/electron/__tests__/fixtures/code-ui.mjs"
-    ],
-    "CodeUsageDashboard": [
-      "apps/web/features/code/components/CodeUsageDashboard.tsx"
     ],
     "CodeUsageWarning": [
       "apps/web/features/code/components/CodeComposer.tsx"
@@ -28292,6 +28427,9 @@
     ],
     "collapse": [
       "apps/cli/src/tui/composer_edits.rs"
+    ],
+    "collapsePane": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "collapseRepeatedSoleSource": [
       "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
@@ -28678,6 +28816,9 @@
     "CommandExecutionResult": [
       "apps/web/lib/e2b/types.ts"
     ],
+    "commandFailed": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "CommandFailure": [
       "apps/cli/src/browser_bridge.rs"
     ],
@@ -28703,6 +28844,9 @@
     ],
     "commandNameFromPath": [
       "apps/web/features/plugins/command-name.ts"
+    ],
+    "commandNoOutput": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "CommandOption": [
       "apps/desktop/src/features/chat/CommandPalette.tsx",
@@ -33730,6 +33874,12 @@
     "ContextProvenance": [
       "packages/contracts/context/src/context-source.ts"
     ],
+    "contextReading": [
+      "apps/web/features/code/code-panel.ts"
+    ],
+    "ContextReading": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "ContextResolution": [
       "packages/platform/context-engine/src/engine.ts"
     ],
@@ -33741,6 +33891,9 @@
     ],
     "ContextScope": [
       "packages/platform/context-engine/src/types.ts"
+    ],
+    "ContextSection": [
+      "apps/web/features/code/components/CodeSessionSections.tsx"
     ],
     "ContextSensitivity": [
       "packages/contracts/context/src/context-source.ts"
@@ -34952,6 +35105,9 @@
     ],
     "CopyPageButton": [
       "apps/web/features/docs/components/CopyPageButton.tsx"
+    ],
+    "copyPath": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "copyPrivateObjectIfUnchanged": [
       "apps/web/lib/server/object-storage.ts"
@@ -37769,6 +37925,12 @@
     ],
     "currentStripePriceRegistry": [
       "apps/web/lib/stripe-price-registry.ts"
+    ],
+    "currentTurnMessages": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-history.ts"
+    ],
+    "currentTurnStart": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-history.ts"
     ],
     "currentTurnTiming": [
       "apps/web/app/api/llm/v1/chat/completions/lib/turn-timing.ts"
@@ -45877,6 +46039,9 @@
     "DirectoryNetworkTransport": [
       "apps/web/lib/connectors/mcp-directory-targets.ts"
     ],
+    "directoryOf": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "DirectoryOpenEntry": [
       "packages/ui/ui/src/directory/index.ts",
       "packages/ui/ui/src/directory/types.ts",
@@ -47521,7 +47686,8 @@
       "apps/desktop/src-tauri/src/integrations/cloud/dropbox.rs",
       "apps/desktop/src-tauri/src/integrations/cloud/google_drive.rs",
       "apps/desktop/src-tauri/src/integrations/cloud/mod.rs",
-      "apps/desktop/src-tauri/src/integrations/cloud/one_drive.rs"
+      "apps/desktop/src-tauri/src/integrations/cloud/one_drive.rs",
+      "apps/web/features/code/code-panel.ts"
     ],
     "Download": [
       "apps/extension/src/assets/icons.ts",
@@ -48471,6 +48637,9 @@
     "earlierToolResultsNotice": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-result-store.ts"
     ],
+    "earlierTurnMessages": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-history.ts"
+    ],
     "earliestCloudSyncRetryAt": [
       "apps/extension/src/features/background/conversation-history.ts"
     ],
@@ -48923,6 +49092,9 @@
     ],
     "EFFORT_VALUES": [
       "packages/contracts/types/src/design-system/effort.ts"
+    ],
+    "EffortChoice": [
+      "apps/web/shared/stores/thinking-store.ts"
     ],
     "effortDescriptionKey": [
       "packages/contracts/types/src/design-system/effort.ts"
@@ -50540,6 +50712,9 @@
     ],
     "environmentRoutes": [
       "apps/desktop/scripts/check-no-devtools.mjs"
+    ],
+    "EnvironmentSection": [
+      "apps/web/features/code/components/CodeSessionSections.tsx"
     ],
     "EnvironmentSetup": [
       "apps/cli/src/repo/mod.rs",
@@ -52615,6 +52790,9 @@
     ],
     "expandOrganizationPermissions": [
       "packages/contracts/types/src/enterprise/permissions.ts"
+    ],
+    "expandPane": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "expandProjectReadScope": [
       "scripts/lib/project-scope-sql.mjs"
@@ -55048,6 +55226,9 @@
       "apps/web/lib/redaction/index.ts",
       "packages/ui/unified-chat/src/lib/filename.ts"
     ],
+    "fileNameOf": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "FileNode": [
       "apps/desktop/src/features/code/FileTree.tsx"
     ],
@@ -55117,6 +55298,9 @@
     ],
     "FileProcessingHealth": [
       "apps/web/features/admin/services/service-health-metrics.ts"
+    ],
+    "fileReadFailed": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "FileReadingBudget": [
       "apps/web/lib/server/tools/file-search-tool.ts"
@@ -55304,6 +55488,15 @@
     ],
     "FileTree": [
       "apps/desktop/src/features/code/FileTree.tsx"
+    ],
+    "fileTreeLabel": [
+      "apps/web/features/code/code-panel.ts"
+    ],
+    "FileTreeNode": [
+      "apps/web/features/code/code-panel.ts"
+    ],
+    "fileTreeUnavailable": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "FileType": [
       "apps/extension-vscode/src/__tests__/__mocks__/vscode.ts"
@@ -66593,6 +66786,12 @@
     "HideDecision": [
       "apps/desktop/electron/windowLifecycle.ts"
     ],
+    "hideFileTree": [
+      "apps/web/features/code/code-panel.ts"
+    ],
+    "hideOutput": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "hideQuickAsk": [
       "apps/desktop/electron/quickAsk.ts"
     ],
@@ -74443,6 +74642,9 @@
       "packages/contracts/compliance/src/index.ts",
       "packages/contracts/compliance/src/provider-jurisdiction.ts"
     ],
+    "isProvisionalCloudCodeTitle": [
+      "apps/web/lib/services/cloud-code-session-service.ts"
+    ],
     "isProxyTrusted": [
       "services/signaling-server/src/client-ip.ts"
     ],
@@ -74618,6 +74820,9 @@
     ],
     "isRestorable": [
       "apps/desktop/electron/runtime/permissionCore.ts"
+    ],
+    "isRestorableCheckpoint": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
     ],
     "isRestorableRoute": [
       "apps/desktop/electron/windowState.ts"
@@ -78022,6 +78227,9 @@
     "linkSlackAccount": [
       "apps/web/lib/slack/slack-links.ts"
     ],
+    "linkTouchedFiles": [
+      "apps/web/features/code/code-file-links.ts"
+    ],
     "linkVerifiedGitHubInstallation": [
       "apps/web/lib/github-install-app-return.ts"
     ],
@@ -79128,6 +79336,9 @@
     ],
     "listSessionDownloads": [
       "apps/extension/src/features/browser-tools/downloads.ts"
+    ],
+    "listSessionFilePaths": [
+      "apps/web/features/code/services/cloud-code-files.ts"
     ],
     "listSharedArtifacts": [
       "apps/web/lib/services/org-shared-artifact-service.ts"
@@ -81387,6 +81598,9 @@
       "apps/web/features/code/components/LocalFileEditor.tsx"
     ],
     "LocalFileEditorProps": [
+      "apps/web/features/code/components/LocalFileEditor.tsx"
+    ],
+    "LocalFilePreview": [
       "apps/web/features/code/components/LocalFileEditor.tsx"
     ],
     "LocalFilesPanel": [
@@ -85599,6 +85813,9 @@
     "managedUsageErrorResponse": [
       "apps/web/lib/services/cloud-code-route-errors.ts"
     ],
+    "managedUsageFailure": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
+    ],
     "ManagedUsageFinalization": [
       "apps/web/lib/services/managed-usage-request-service.ts"
     ],
@@ -87927,6 +88144,9 @@
     ],
     "MAX_TITLE_LENGTH": [
       "apps/desktop/src-tauri/src/sys/commands/chat/types.rs"
+    ],
+    "MAX_TOOL_CALLS_PER_MESSAGE": [
+      "apps/web/lib/validations/tool-calls.ts"
     ],
     "MAX_TOOL_DESCRIPTION_LENGTH": [
       "apps/web/lib/security/mcp-tool-inspection.ts"
@@ -93316,6 +93536,21 @@
     "ModelFormat": [
       "apps/mobile/storage/types.ts"
     ],
+    "ModelHistoryContent": [
+      "apps/web/features/chat/lib/model-history.ts"
+    ],
+    "ModelHistoryContentMode": [
+      "apps/web/features/chat/lib/model-history.ts"
+    ],
+    "ModelHistoryMessage": [
+      "apps/web/features/chat/lib/model-history.ts"
+    ],
+    "ModelHistoryOptions": [
+      "apps/web/features/chat/lib/model-history.ts"
+    ],
+    "ModelHistoryToolCall": [
+      "apps/web/features/chat/lib/model-history.ts"
+    ],
     "modelIdAliases": [
       "packages/contracts/types/src/model-catalog.ts"
     ],
@@ -93910,6 +94145,9 @@
     "MORE_ARTIFACT_ACTIONS_LABEL": [
       "apps/web/features/chat/components/artifacts/ArtifactMoreMenu.tsx"
     ],
+    "moreActions": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "MoreHorizontal": [
       "packages/ui/icons/src/glyphs/Actions.tsx"
     ],
@@ -94098,6 +94336,9 @@
       "apps/cli/src/sandbox.rs",
       "apps/desktop/src-tauri/src/core/mcp/extensions/package.rs",
       "crates/agiworkforce-protocol/src/agent_path.rs"
+    ],
+    "nameCodeSessionFromTask": [
+      "apps/web/app/api/code/sessions/[sessionId]/agent/lib/name-session.ts"
     ],
     "NAMED": [
       "apps/cli/src/platform/runtime/git.rs"
@@ -95911,6 +96152,9 @@
     ],
     "NormalizedWithdrawalConsent": [
       "apps/web/lib/server/payments/domain.ts"
+    ],
+    "normalizedWorkspacePath": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
     ],
     "normalizeEditInstruction": [
       "packages/ui/unified-chat/src/lib/artifact-edit-request.ts"
@@ -98858,6 +99102,9 @@
     "openExtraSection": [
       "packages/ui/unified-chat/src/lib/message-format-cards.ts"
     ],
+    "openFile": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "OpenFile": [
       "apps/desktop/src/stores/codeStore.ts"
     ],
@@ -98866,6 +99113,9 @@
     ],
     "openFileToolDefinition": [
       "apps/web/lib/server/tools/file-search-tool.ts"
+    ],
+    "openFileTree": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "openGrantedFolder": [
       "apps/web/features/desktop-host/lib/open-granted-folder.ts"
@@ -98887,6 +99137,9 @@
     ],
     "OPENING_USER_PLACEHOLDER": [
       "packages/ai/providers/factory/src/conversation-sequence.ts"
+    ],
+    "openingFile": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "OpeningTag": [
       "packages/ui/unified-chat/src/lib/artifact-sandbox.ts"
@@ -100539,8 +100792,14 @@
     "OutputsList": [
       "apps/web/features/chat/components/work-session/OutputsList.tsx"
     ],
+    "outputsNoRepository": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "OutputsPopoverButton": [
       "apps/web/features/chat/components/work-session/OutputsPopover.tsx"
+    ],
+    "OutputsSection": [
+      "apps/web/features/code/components/CodeSessionSections.tsx"
     ],
     "OutputStyle": [
       "apps/cli/src/output_styles.rs",
@@ -101350,6 +101609,9 @@
     ],
     "PANEL_SLIDE_MS": [
       "apps/extension/src/features/content/in-page-panel/panelStyles.ts"
+    ],
+    "paneLabel": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "PanelAggregation": [
       "apps/web/lib/observability/dashboards.ts"
@@ -104992,6 +105254,9 @@
     ],
     "PickerRow": [
       "apps/cli/src/tui/widgets/model_picker.rs"
+    ],
+    "pickFile": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "pickFreePoolModel": [
       "apps/web/features/chat/lib/eligible-model.ts"
@@ -116167,6 +116432,9 @@
       "packages/contracts/types/src/lifecycle-status.ts",
       "services/signaling-server/src/release.ts"
     ],
+    "readOnly": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "ReadOnlyAccess": [
       "crates/agiworkforce-protocol/src/protocol.rs"
     ],
@@ -116801,6 +117069,9 @@
     ],
     "readSessionFactorAge": [
       "apps/web/lib/server/step-up/session-proof.ts"
+    ],
+    "readSessionFile": [
+      "apps/web/features/code/services/cloud-code-files.ts"
     ],
     "readSessionGroups": [
       "apps/extension-vscode/src/features/surfaces/sessionGroups.ts"
@@ -122141,6 +122412,9 @@
     "replaceProjectConversationMembership": [
       "apps/web/lib/services/project-membership-service.ts"
     ],
+    "replaceProvisionalCloudCodeSessionTitle": [
+      "apps/web/lib/services/cloud-code-session-service.ts"
+    ],
     "replaces": [
       "apps/cli/src/path_security/file_authority/download.rs"
     ],
@@ -122178,11 +122452,18 @@
     "REPLAY_USER_ID": [
       "apps/web/lib/services/__tests__/billing-ledger-replay-scenarios.ts"
     ],
+    "replayableStepBlocks": [
+      "packages/ai/provider-protocol/src/index.ts",
+      "packages/ai/provider-protocol/src/openai-wire-compat.ts"
+    ],
     "replayClock": [
       "apps/web/lib/services/__tests__/billing-ledger-replay-scenarios.ts"
     ],
     "ReplayClock": [
       "apps/web/lib/services/__tests__/billing-ledger-replay-scenarios.ts"
+    ],
+    "replayedAssistantStep": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/assistant-step-replay.ts"
     ],
     "replayedReplyEffort": [
       "packages/contracts/types/src/design-system/effort.ts"
@@ -127082,6 +127363,9 @@
     ],
     "restoreScheduledTaskAlarms": [
       "apps/extension/src/features/background/tasks.ts"
+    ],
+    "restoreStepCheckpoint": [
+      "apps/web/lib/services/cloud-code-step-checkpoint.ts"
     ],
     "restoreStoredLanguage": [
       "apps/mobile/src/i18n/index.ts"
@@ -136868,8 +137152,14 @@
     "SessionBindingSchema": [
       "apps/extension-vscode/src/protocol/webviewMessages.ts"
     ],
+    "sessionBusy": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "SessionClient": [
       "crates/agiworkforce-protocol/src/code_domain.rs"
+    ],
+    "sessionClosed": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "SessionCompletionAlerts": [
       "packages/contracts/local-runtime/src/host-bridge.ts",
@@ -136943,6 +137233,15 @@
     ],
     "SessionExpiredView": [
       "apps/mobile/src/features/companion/components/ConnectionStateViews.tsx"
+    ],
+    "SessionFileContent": [
+      "apps/web/features/code/services/cloud-code-files.ts"
+    ],
+    "sessionFileDownloadUrl": [
+      "apps/web/features/code/services/cloud-code-files.ts"
+    ],
+    "SessionFileError": [
+      "apps/web/features/code/services/cloud-code-files.ts"
     ],
     "SessionFingerprint": [
       "apps/cli/src/platform/runtime/session.rs"
@@ -137054,6 +137353,9 @@
       "apps/extension-vscode/src/features/surfaces/index.ts",
       "apps/extension-vscode/src/features/surfaces/sessionRows.ts"
     ],
+    "sessionOutputPaths": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "sessionPartCount": [
       "apps/web/app/api/files/uploads/resumable-upload.ts"
     ],
@@ -137084,6 +137386,9 @@
     ],
     "SessionRecovery": [
       "apps/web/app/session-expired/SessionRecovery.tsx"
+    ],
+    "sessionRelativePath": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "SessionRenewal": [
       "apps/desktop/src-tauri/src/sys/account/mod.rs"
@@ -139924,6 +140229,9 @@
     "showDevicePrompt": [
       "apps/desktop/electron/runtime/devicePrompts.ts"
     ],
+    "showFileTree": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "showHelpMenu": [
       "apps/extension-vscode/src/features/help/helpMenu.ts"
     ],
@@ -139974,6 +140282,9 @@
     ],
     "shownWebImages": [
       "apps/mobile/src/features/chat/components/cards/webImages.ts"
+    ],
+    "showOutput": [
+      "apps/web/features/code/code-panel.ts"
     ],
     "showPairingWindow": [
       "apps/desktop/electron/remote/pairingWindow.ts"
@@ -149934,7 +150245,8 @@
     "terminal": [
       "apps/desktop/gpui/src/lib.rs",
       "apps/desktop/src-tauri/src/features/mod.rs",
-      "apps/desktop/src-tauri/src/sys/commands/mod.rs"
+      "apps/desktop/src-tauri/src/sys/commands/mod.rs",
+      "apps/web/features/code/code-panel.ts"
     ],
     "Terminal": [
       "apps/desktop/src/features/terminal/Terminal.tsx",
@@ -151415,9 +151727,6 @@
     "ThreadMemoryMode": [
       "crates/agiworkforce-protocol/src/protocol.rs"
     ],
-    "ThreadModelMessage": [
-      "apps/web/lib/agents/thread-model-messages.ts"
-    ],
     "ThreadNameUpdatedEvent": [
       "crates/agiworkforce-protocol/bindings/ThreadNameUpdatedEvent.ts",
       "crates/agiworkforce-protocol/src/protocol.rs",
@@ -152664,6 +152973,9 @@
     "TOOL_AUTH_KINDS": [
       "packages/contracts/types/src/tool-primitive.ts"
     ],
+    "TOOL_CALL_ARGUMENTS_MAX_LENGTH": [
+      "apps/web/lib/validations/tool-calls.ts"
+    ],
     "TOOL_CALL_DEADLINE_MS": [
       "apps/web/lib/deadline-policy.ts"
     ],
@@ -152674,8 +152986,21 @@
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"
     ],
     "TOOL_CALL_ID_MAX_LENGTH": [
+      "apps/web/lib/validations/tool-calls.ts",
       "packages/contracts/cloud-contracts/src/tool-approval-resume.ts",
       "packages/contracts/cloud-contracts/src/tool-call-limits.ts"
+    ],
+    "TOOL_CALL_ID_PATTERN": [
+      "apps/web/lib/validations/tool-calls.ts"
+    ],
+    "TOOL_CALL_NAME_MAX_LENGTH": [
+      "apps/web/lib/validations/tool-calls.ts"
+    ],
+    "TOOL_CALL_NAME_PATTERN": [
+      "apps/web/lib/validations/tool-calls.ts"
+    ],
+    "TOOL_CALL_NO_RESULT_TEXT": [
+      "packages/contracts/types/src/provider-adapter.ts"
     ],
     "TOOL_CALL_STATUS_LABELS": [
       "packages/contracts/types/src/conversation.ts"
@@ -153261,6 +153586,9 @@
     ],
     "ToolCallGateVerdict": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"
+    ],
+    "toolCallHistoryText": [
+      "packages/contracts/types/src/provider-adapter.ts"
     ],
     "toolCallIdsIn": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"
@@ -153978,6 +154306,9 @@
     "ToolTurnGovernor": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-turn-governor.ts"
     ],
+    "toolTurnsAsText": [
+      "packages/ai/providers/factory/src/conversation-sequence.ts"
+    ],
     "ToolUseBlock": [
       "packages/contracts/types/src/provider-adapter.ts"
     ],
@@ -154240,6 +154571,9 @@
     ],
     "touchAgentHome": [
       "apps/web/lib/e2b/agent-home.ts"
+    ],
+    "touchedPathForMention": [
+      "apps/web/features/code/code-file-links.ts"
     ],
     "touchesActiveOrganizationNamespace": [
       "apps/web/lib/services/active-workspace-service.ts"
@@ -154919,6 +155253,15 @@
     "treeRef": [
       "apps/web/features/plugins/server/directory/inspection.ts"
     ],
+    "treeTip": [
+      "apps/web/features/code/code-panel.ts"
+    ],
+    "treeTipAction": [
+      "apps/web/features/code/code-panel.ts"
+    ],
+    "treeTipDismiss": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "trend_axis_floor": [
       ".agents/skills/spreadsheet-creation/scripts/recalc.py"
     ],
@@ -155421,6 +155764,9 @@
     "try_read_within": [
       "apps/cli/src/project_text.rs"
     ],
+    "tryAgain": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "tryOpenDeviceAuthorizationUrl": [
       "apps/extension-vscode/src/features/account-auth/deviceAuth.ts"
     ],
@@ -155840,6 +156186,9 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/TurnOutputDeltaNotification.ts"
     ],
+    "turnOutputPaths": [
+      "apps/web/features/code/code-panel.ts"
+    ],
     "TurnOutputSignals": [
       "apps/mobile/src/features/chat/utils/messageStreamError.ts"
     ],
@@ -155959,6 +156308,9 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/TurnSteerParams.ts",
       "packages/contracts/types/src/index.ts"
+    ],
+    "turnStepsHaveSummary": [
+      "apps/web/features/code/components/CodeTurnSteps.tsx"
     ],
     "TurnSummary": [
       "crates/agiworkforce-protocol/bindings/TurnSummary.ts",
@@ -156609,6 +156961,9 @@
     ],
     "UndoCleanupProgress": [
       "apps/web/lib/server/account-security/store.ts"
+    ],
+    "undoCloudCodeTurnFiles": [
+      "apps/web/lib/services/cloud-code-session-service.ts"
     ],
     "UndoCompletedEvent": [
       "crates/agiworkforce-protocol/bindings/UndoCompletedEvent.ts",
@@ -159463,6 +159818,9 @@
     ],
     "useCodeComposerDrafts": [
       "apps/web/features/code/CodeComposerDrafts.tsx"
+    ],
+    "useCodeFilePane": [
+      "apps/web/features/code/hooks/use-code-file-pane.ts"
     ],
     "useCodeFirstRun": [
       "apps/web/features/code/hooks/use-code-first-run.ts"
@@ -167745,6 +168103,9 @@
     ],
     "workspacePackages": [
       "scripts/check-package-runtimes.mjs"
+    ],
+    "workspacePathKey": [
+      "apps/web/features/code/code-turn-changes.ts"
     ],
     "WorkspacePeoplePage": [
       "apps/web/app/workspace/people/page.tsx"
