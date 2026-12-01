@@ -55,7 +55,7 @@ function isScope(value: string): value is Scope {
 function changeLine(change: LastAuditedChange | null): string {
   if (!change) return 'No change recorded in this console.';
   const what = change.after[0] === ENGAGED ? 'Switched off' : 'Switched back on';
-  return `${what} by ${change.actorId ?? 'an unknown operator'} on ${formatDateTime(change.at)}.`;
+  return `${what} by ${change.actorLabel ?? 'an unknown operator'} on ${formatDateTime(change.at)}.`;
 }
 
 /**

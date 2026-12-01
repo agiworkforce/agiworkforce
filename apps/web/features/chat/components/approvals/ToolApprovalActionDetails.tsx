@@ -20,13 +20,13 @@ export function ToolApprovalActionDetails({
   ];
 
   if (view.recipients.length + view.content.length + rows.length === 0) {
-    return <p className="mt-3 text-xs text-muted-foreground">{TOOL_APPROVAL_NO_PARAMETERS}</p>;
+    return <p className="mt-3 text-sm text-muted-foreground">{TOOL_APPROVAL_NO_PARAMETERS}</p>;
   }
 
   return (
     <>
       {view.recipients.length > 0 ? (
-        <ul aria-label="Recipients and destinations" className="mt-3 space-y-1 text-xs">
+        <ul aria-label="Recipients and destinations" className="mt-3 space-y-1 text-sm">
           {view.recipients.map(({ field, value }, index) => (
             <li key={`${field}:${index}`} className="flex gap-3">
               <span className="min-w-12 shrink-0 font-mono text-muted-foreground">{field}</span>
@@ -37,7 +37,7 @@ export function ToolApprovalActionDetails({
       ) : null}
 
       {view.content.map(({ field, text }) => (
-        <div key={field} className="mt-3 text-xs">
+        <div key={field} className="mt-3 text-sm">
           <p className="font-mono text-muted-foreground">{field}</p>
           <p
             tabIndex={0}
@@ -50,7 +50,7 @@ export function ToolApprovalActionDetails({
       ))}
 
       {rows.length > 0 ? (
-        <dl className="mt-3 grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+        <dl className="mt-3 grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
           {rows.map(({ key, value }) => (
             <div key={key} className="contents">
               <dt className="truncate font-mono text-muted-foreground">{key}</dt>

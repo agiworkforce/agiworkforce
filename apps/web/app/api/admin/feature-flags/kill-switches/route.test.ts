@@ -354,6 +354,7 @@ describe('typed confirmation for switching something off', () => {
 describe('kill switch listing', () => {
   const CHANGE = {
     actorId: 'operator_1',
+    actorLabel: 'ops@example.com',
     at: '2026-11-30T10:00:00.000Z',
     status: 'restored',
     before: ['engaged'],
