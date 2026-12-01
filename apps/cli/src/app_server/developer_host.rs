@@ -67,7 +67,6 @@ use agiworkforce_protocol::protocol::{
 use agiworkforce_protocol::task_state::AgentTaskState;
 use agiworkforce_protocol::user_input::UserInput;
 use agiworkforce_protocol::workspace_files::*;
-#[cfg(unix)]
 use agiworkforce_protocol::workspace_terminal::*;
 #[cfg(unix)]
 use agiworkforce_protocol::worktree_apply::*;
