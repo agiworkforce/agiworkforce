@@ -50,6 +50,7 @@ import { fetchPreferenceNamespace } from '@/app/settings/_lib/preferences-client
 import { listLocalBranches, listWorkspaceFiles, switchLocalBranch } from '@/features/desktop-host';
 import { CloudCodePage } from './CloudCodePage';
 import { CodeComposerDraftProvider } from './CodeComposerDrafts';
+import { CODE_NEXT_STEP_COPY } from './code-next-step';
 import { CodeComposer, EMPTY_CODE_DRAFT, type CodeLocalState } from './components/CodeComposer';
 import { forgetLocalSession } from './local-session-memory';
 import {
@@ -3329,6 +3330,64 @@ describe('CloudCodePage', () => {
     expect(within(opening).queryByRole('status')).not.toBeInTheDocument();
     await user.click(leave);
     expect(push).toHaveBeenCalledWith('/code');
+  });
+
+  it('offers the next step as the composer placeholder after a turn that changed a file', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+      startAgentTurn: vi.fn(async () => ({
+        turnId: '33333333-3333-4333-8333-333333333333',
+        stopReason: 'done' as const,
+        stepsUsed: 1,
+        finalMessage: 'Wrote hello.py.',
+        steps: [
+          {
+            index: 0,
+            toolName: 'write_file',
+            label: 'write_file hello.py',
+            output: 'Wrote hello.py',
+            isError: false,
+            change: {
+              path: 'hello.py',
+              kind: 'wrote' as const,
+              added: 12,
+              removed: null,
+              diff: '',
+            },
+          },
+        ],
+      })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+
+    const field = await enabledComposer();
+    expect(field).toHaveAttribute('placeholder', CODE_COPY.composerPlaceholder);
+    await user.type(field, 'Write hello.py{Enter}');
+
+    const expected = session.repositoryUrl
+      ? CODE_NEXT_STEP_COPY.commit
+      : CODE_NEXT_STEP_COPY.explain;
+    await waitFor(() => expect(field).toHaveAttribute('placeholder', expected));
+    await user.click(field);
+    await user.keyboard('{Tab}');
+    expect(field).toHaveValue(expected);
+  });
+
+  it('keeps the usual placeholder after a turn that changed nothing', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+
+    const field = await enabledComposer();
+    await user.type(field, 'Run the tests{Enter}');
+    await waitFor(() => expect(api.startAgentTurn).toHaveBeenCalled());
+    await screen.findByText('Installed dependencies and ran the tests.');
+    expect(field).toHaveAttribute('placeholder', CODE_COPY.composerPlaceholder);
   });
 
   it('puts share, every step and the side panel at the right of the session header', async () => {

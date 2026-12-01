@@ -170,6 +170,7 @@ import { CodeSessionMenu } from './components/CodeSessionMenu';
 import { CodeShareDialog } from './components/CodeShareDialog';
 import { CodePageFrame, CodePaneTools, type CodePaneControls } from './components/CodePanes';
 import { useCodeFilePane } from './hooks/use-code-file-pane';
+import { codeNextStepSuggestion } from './code-next-step';
 import { useCodePanes } from './hooks/use-code-panes';
 import { useCodeFirstRun } from './hooks/use-code-first-run';
 import { CodeFirstRunWizard } from './components/CodeFirstRunWizard';
@@ -922,6 +923,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           : turns,
       ),
     [entries, selectedBackgroundTurn, selectedId, turns],
+  );
+  const nextStep = useMemo(
+    () => codeNextStepSuggestion(transcript, selectedSession, busy || selectedTurnRunning),
+    [busy, selectedSession, selectedTurnRunning, transcript],
   );
 
   useEffect(() => {
@@ -2917,6 +2922,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                               null
                             }
                             verbose={verbose}
+                            onOpenFile={filePane.openFile}
                             onUndoChanges={
                               selectedSession.repositoryUrl ? handleDiscard : undefined
                             }
@@ -3156,6 +3162,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       contextWindow={agentContextWindow}
                       turnControls={turnControls}
                       turnMode={turnMode}
+                      suggestion={nextStep}
                       onTurnModeChange={setTurnMode}
                     />
                   )}
