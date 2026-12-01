@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CODE_COPY } from '../code-surface';
+import { CODE_COPY, contextWindowLabel } from '../code-surface';
 import { UsageRing } from './CodeComposer';
 
 const push = vi.fn();
@@ -59,6 +59,25 @@ describe('UsageRing', () => {
     expect(screen.getByText('64%')).toBeInTheDocument();
     expect(screen.getByText(CODE_COPY.usageWeekly)).toBeInTheDocument();
     expect(screen.getByText(CODE_COPY.usageDetail)).toBeInTheDocument();
+  });
+
+  it('omits the five-hour meter when the account has no five-hour cap', async () => {
+    usage = { ...summary('max_15x'), session_usage_percentage: 0, credits: { five_hour: null } };
+    await openRing();
+
+    expect(await screen.findByText(CODE_COPY.usageWeekly)).toBeInTheDocument();
+    expect(screen.queryByText(CODE_COPY.usageSession)).not.toBeInTheDocument();
+  });
+
+  it('shows the context window without billing meters in a session outside managed Cloud', async () => {
+    usage = summary('pro');
+    const user = userEvent.setup();
+    render(<UsageRing contextTokens={256} contextWindow={1024} showManagedUsage={false} />);
+    await user.click(screen.getByRole('button', { name: CODE_COPY.contextWindow }));
+
+    expect(await screen.findByText(contextWindowLabel(256, 1024))).toBeInTheDocument();
+    expect(screen.queryByText(CODE_COPY.planUsage)).not.toBeInTheDocument();
+    expect(screen.queryByText(CODE_COPY.usageDetail)).not.toBeInTheDocument();
   });
 
   it('shows a Free plan only Upgrade, never a meter or a percentage', async () => {

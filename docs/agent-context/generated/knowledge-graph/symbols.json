@@ -3915,6 +3915,9 @@
       "packages/contracts/types/src/agent.ts",
       "packages/contracts/types/src/index.ts"
     ],
+    "agentAudienceLabel": [
+      "apps/web/features/agents/lib/agent-display.ts"
+    ],
     "AgentAvatar": [
       "apps/mobile/src/features/agents/components/AgentAvatar.tsx",
       "apps/web/features/agents/components/AgentAvatar.tsx"
@@ -4852,6 +4855,9 @@
     "AgentRestoreRequestSchema": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
+    "AgentRoster": [
+      "apps/web/features/agents/services/agents-client.ts"
+    ],
     "AgentRoute": [
       "apps/web/app/chat/agents/[id]/page.tsx"
     ],
@@ -4870,10 +4876,16 @@
     "agentRunLabelFor": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
+    "agentRunLabelOfRun": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
     "AgentRunLabelSchema": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "agentRunLabelText": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "agentRunLabelTextOfRun": [
       "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "AgentRunNotice": [
@@ -11060,6 +11072,9 @@
     ],
     "attemptsInstructionOverride": [
       "apps/web/lib/context/precedence.ts"
+    ],
+    "ATTENDED_REPLY_WORK_MODE": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "AttentionBadge": [
       "apps/extension-vscode/src/features/sidebar-webview/attentionBadge.ts"
@@ -25866,6 +25881,9 @@
     "cloudComputerApprovalNotice": [
       "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts"
     ],
+    "CloudComputerAvailabilityDeps": [
+      "apps/web/lib/agents/computer-availability.ts"
+    ],
     "CloudComputerCredentialRequest": [
       "packages/contracts/cloud-contracts/src/cloud-computer-safety.ts"
     ],
@@ -26180,9 +26198,6 @@
     ],
     "cloudHostStepToolDefs": [
       "apps/web/lib/device-steps/cloud-host.ts"
-    ],
-    "cloudInvite": [
-      "apps/web/lib/marketing-constants.ts"
     ],
     "CloudLanguage": [
       "apps/mobile/services/cloudSettingsMapping.ts"
@@ -27706,6 +27721,9 @@
     ],
     "CodeFullScreen": [
       "apps/mobile/src/features/chat/components/CodeFullScreen.tsx"
+    ],
+    "CodeGitHubAuthorizationLink": [
+      "apps/web/features/code/components/CodeGitHubAuthorizationLink.tsx"
     ],
     "CodeHarnessCeilingDecision": [
       "apps/web/lib/e2b/provider-proxy-budget.ts"
@@ -63651,6 +63669,9 @@
     "GITHUB_API_USER_AGENT": [
       "apps/web/features/plugins/server/directory/constants.ts"
     ],
+    "GITHUB_APP_INSTALLATIONS_SETTINGS_URL": [
+      "apps/web/lib/github-installation-access.ts"
+    ],
     "GITHUB_AUTHENTICATED_INSPECTIONS_PER_RUN": [
       "apps/web/features/plugins/server/directory/constants.ts"
     ],
@@ -84636,6 +84657,9 @@
     "ManagedCloudScheduleRun": [
       "packages/contracts/cloud-contracts/src/schedules.ts"
     ],
+    "managedCloudScheduleRunApproval": [
+      "packages/contracts/cloud-contracts/src/schedules.ts"
+    ],
     "ManagedCloudScheduleRunApproval": [
       "packages/contracts/cloud-contracts/src/schedules.ts"
     ],
@@ -96319,6 +96343,9 @@
     ],
     "NOT_THIS_APP": [
       "apps/desktop/electron/runtime/dialogText.ts"
+    ],
+    "notAgentScheduleRunChatSql": [
+      "apps/web/lib/agents/schedule-run-chat-visibility.ts"
     ],
     "NotAsked": [
       "apps/desktop/src-tauri/src/sys/native_confirm.rs"
@@ -115269,6 +115296,9 @@
     "readCloudComputerAllowed": [
       "apps/web/lib/feature-flags/cloud-computer-gate.ts"
     ],
+    "readCloudComputerAvailability": [
+      "apps/web/lib/agents/computer-availability.ts"
+    ],
     "readCloudHandoffFile": [
       "apps/desktop/src/features/context-handoff/cloudHandoffGrant.ts"
     ],
@@ -124562,6 +124592,9 @@
     ],
     "resolveActiveStreamMessageId": [
       "apps/desktop/src/lib/streamLifecycle.ts"
+    ],
+    "resolveActorLabels": [
+      "apps/web/lib/server/audit-last-change.ts"
     ],
     "resolveAllowedOrigins": [
       "services/signaling-server/src/index.ts"
@@ -152901,6 +152934,7 @@
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts"
     ],
     "ToolApprovalActionHashSchema": [
+      "packages/contracts/cloud-contracts/src/tool-approval-action-hash.ts",
       "packages/contracts/cloud-contracts/src/tool-approval-resume.ts"
     ],
     "ToolApprovalActionVerb": [

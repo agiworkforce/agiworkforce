@@ -13,6 +13,7 @@ const {
   mockRunTurn,
   mockGetSubscription,
   mockEvaluateAccess,
+  mockNameSession,
 } = vi.hoisted(() => ({
   mockGetUserScopedDb: vi.fn(),
   mockRateLimit: vi.fn(),
@@ -22,6 +23,7 @@ const {
   mockRunTurn: vi.fn(),
   mockGetSubscription: vi.fn(),
   mockEvaluateAccess: vi.fn(),
+  mockNameSession: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -38,6 +40,7 @@ vi.mock('@/lib/e2b/gate', () => ({
 vi.mock('@/lib/managed-compute-gate', () => ({
   isManagedComputePrivateBetaEnabled: mockBetaEnabled,
 }));
+vi.mock('./lib/name-session', () => ({ nameCodeSessionFromTask: mockNameSession }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: mockGetSubscription },
@@ -113,6 +116,32 @@ describe('POST /api/code/sessions/[sessionId]/agent', () => {
         planTier: 'pro',
       }),
     );
+  });
+
+  it('names the session from its task once the turn has settled', async () => {
+    await POST(turnRequest(), context);
+    expect(mockRunTurn.mock.invocationCallOrder[0]).toBeLessThan(
+      mockNameSession.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(mockNameSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: SESSION_ID,
+        goal: 'fix the failing test',
+        owner: { userId: 'user-1', organizationId: null },
+      }),
+    );
+  });
+
+  it('does not name a session whose turn failed', async () => {
+    mockRunTurn.mockRejectedValue(new CloudCodeNotFoundError());
+    await POST(turnRequest(), context);
+    expect(mockNameSession).not.toHaveBeenCalled();
+  });
+
+  it('does not name a session for a task the gate refused', async () => {
+    mockBetaEnabled.mockReturnValue(false);
+    await POST(turnRequest(), context);
+    expect(mockNameSession).not.toHaveBeenCalled();
   });
 
   it('refuses when managed Code is not enabled for this deployment', async () => {

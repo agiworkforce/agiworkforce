@@ -115,10 +115,15 @@ function admitPaid(userId: string, key: string, estimate: number, dailyMax: numb
   );
 }
 
+/** The breaker's view of the plan's day: its counter plus the settlement changes admission has not folded yet (0459). */
 async function planCommitted(): Promise<string | undefined> {
   const [row] = await serviceDb.query<{ committed: string }>(
-    `select committed_microusd::text as committed
-       from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
+    `select (spend.committed_microusd + coalesce((
+              select sum(change.delta_microusd)
+                from public.managed_usage_plan_daily_spend_changes change
+               where change.plan_tier = spend.plan_tier and change.day = spend.day
+            ), 0))::text as committed
+       from public.managed_usage_plan_daily_spend spend where spend.plan_tier = 'pro'`,
   );
   return row?.committed;
 }
@@ -148,7 +153,8 @@ function begin(userId: string, requestId: string, estimatedMicrousd?: number) {
 
 async function resetFixture(): Promise<void> {
   await serviceDb.execute(
-    `truncate public.managed_usage_plan_daily_spend, public.managed_usage_plan_breaker_holds,
+    `truncate public.managed_usage_plan_daily_spend, public.managed_usage_plan_daily_spend_changes,
+              public.managed_usage_plan_breaker_holds,
               public.managed_usage_plan_daily_accounts, public.subscriptions,
               public.managed_usage_requests,
               public.managed_usage_plan_breaker_alerts,
@@ -514,6 +520,74 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       [payer],
     );
     expect(unbound[0]?.error_code).toBe('PLATFORM_BREAKER_UNCONFIGURED');
+  });
+
+  it('decides on settlement changes it folds in, not on a counter settlement never locks (0459)', async () => {
+    const WEEKLY = 2_500_000;
+    const [first, second] = await payingAccounts('ea-fold', 2);
+    // Two accounts trip at 1.5 x 2 x WEEKLY: three holds fill it exactly.
+    for (const key of ['fold-a', 'fold-b']) {
+      expect(await admitPaid(first!, `${key}-${first}`, WEEKLY, WEEKLY)).toEqual([]);
+    }
+    expect(await admitPaid(second!, `fold-c-${second}`, WEEKLY, WEEKLY)).toEqual([]);
+    const counter = async () => {
+      const [row] = await serviceDb.query<{ committed: string }>(
+        `select committed_microusd::text as committed
+           from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
+      );
+      return row?.committed;
+    };
+    const pendingChanges = async () => {
+      const [row] = await serviceDb.query<{ n: number }>(
+        `select count(*)::int as n from public.managed_usage_plan_daily_spend_changes
+          where plan_tier = 'pro'`,
+      );
+      return row?.n;
+    };
+    expect(await counter()).toBe(String(3 * WEEKLY));
+
+    // One request finishes: its hold leaves as an appended change; the
+    // plan-day row is not written, so settlement never waits on it.
+    await serviceDb.execute(
+      `insert into public.managed_usage_requests
+         (user_id, idempotency_key, request_hash, provider, model, estimated_cost_cents,
+          lease_token, lease_expires_at, status, estimated_cost_microusd)
+       values ($1, $2, $3, 'openai', 'fixture', 250, 'lease', now() + interval '1 hour',
+               'reserved', $4)`,
+      [first, `fold-a-${first}`, 'f'.repeat(64), WEEKLY],
+    );
+    await serviceDb.execute(
+      `update public.managed_usage_requests set status = 'released'
+        where user_id = $1 and idempotency_key = $2`,
+      [first, `fold-a-${first}`],
+    );
+    expect(await counter()).toBe(String(3 * WEEKLY));
+    expect(await pendingChanges()).toBe(1);
+    expect(await planCommitted()).toBe(String(2 * WEEKLY));
+
+    // Only with the release folded in does the next hold fit under the trip.
+    expect(await admitPaid(second!, `fold-d-${second}`, WEEKLY, WEEKLY)).toEqual([]);
+    expect(await counter()).toBe(String(3 * WEEKLY));
+    expect(await pendingChanges()).toBe(0);
+
+    // A cost row adds what AGI paid the same way, and the next admission trips on it.
+    const { recordSettledProviderCost } = await import('@/lib/services/cogs-ledger-service');
+    await recordSettledProviderCost({
+      userId: first!,
+      organizationId: null,
+      provider: 'openai',
+      model: MODEL,
+      actualCostCents: 0,
+      providerEstimatedCostMicrousd: 1_000,
+      sourceRef: `managed_usage:${first}:fold-a-${first}:${'f'.repeat(64)}`,
+      taskOutcome: 'delivered',
+      usage: { operation: 'chat' },
+      db: serviceDb,
+    });
+    expect(await pendingChanges()).toBe(1);
+    const refused = await admitPaid(second!, `fold-e-${second}`, 1, WEEKLY);
+    expect(refused[0]?.error_code).toBe('PLATFORM_DAILY_LIMIT_REACHED');
+    expect(await counter()).toBe(String(3 * WEEKLY + 1_000));
   });
 
   it('sums what AGI pays: estimates leave on completion, cost and absorbed rows add', async () => {

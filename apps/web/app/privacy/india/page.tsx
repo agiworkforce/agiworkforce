@@ -75,7 +75,7 @@ const MODES: readonly LedgerRow[] = [
         What we hold: not the provider key or prompt traffic. BYOK is part of the CLI, which stores
         provider credentials in the operating system credential store, or in owner-only files on
         Linux or when the keyring is turned off, and calls the provider directly. The VS Code
-        extension is coming soon; Desktop and web do not expose provider-key entry.
+        extension uses the CLI for BYOK. Desktop and web do not expose provider-key entry.
       </>
     ),
   },

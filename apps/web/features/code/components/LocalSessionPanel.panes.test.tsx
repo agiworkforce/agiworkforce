@@ -172,6 +172,27 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('shows the current folder and branch in session details and restores keyboard focus', async () => {
+  const user = userEvent.setup();
+  renderPanel();
+
+  const trigger = screen.getByRole('button', { name: 'Session details' });
+  expect(trigger).toHaveAccessibleDescription('qa-project · main · Local');
+  expect(screen.queryByRole('dialog', { name: 'Session details' })).not.toBeInTheDocument();
+
+  trigger.focus();
+  await user.keyboard('{Enter}');
+
+  const details = within(screen.getByRole('dialog', { name: 'Session details' }));
+  expect(details.getByText('/work/qa-project')).toBeInTheDocument();
+  expect(details.getByText('main')).toBeInTheDocument();
+  expect(details.queryByText('Context window')).not.toBeInTheDocument();
+
+  await user.keyboard('{Escape}');
+  expect(trigger).toHaveFocus();
+  expect(screen.queryByRole('dialog', { name: 'Session details' })).not.toBeInTheDocument();
+});
+
 describe('the iOS Simulator pane of a local session', () => {
   it('opens supported tools from the Side panel without adding shortcuts for unsupported tools', async () => {
     const user = userEvent.setup();
