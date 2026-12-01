@@ -41,8 +41,10 @@ const fixture = vi.hoisted(() => {
   };
 });
 
+type ArticlesModule = typeof import('@/lib/blog/articles');
+
 vi.mock('@/lib/blog/articles', async (importActual) => {
-  const actual = await importActual<typeof import('@/lib/blog/articles')>();
+  const actual = await importActual<ArticlesModule>();
   const articles = [fixture.draft, fixture.published] as readonly BlogArticle[];
   return {
     ...actual,
@@ -57,6 +59,7 @@ import { changelogFeed } from '@/app/release-notes/changelog-feed';
 import SitemapPage from '@/app/sitemap-page/page';
 import sitemap from '@/app/sitemap';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
+import BlogArticleLayout from '../[slug]/layout';
 import BlogArticlePage, {
   dynamicParams,
   generateMetadata,
@@ -68,6 +71,11 @@ const draftPath = blogArticlePath(fixture.draft);
 const publishedPath = blogArticlePath(fixture.published);
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) });
 const NOT_FOUND_DIGEST = /NEXT_HTTP_ERROR_FALLBACK;404/;
+
+async function renderArticle(slug: string): Promise<string> {
+  const page = await BlogArticlePage(params(slug));
+  return renderToStaticMarkup(await BlogArticleLayout({ children: page, ...params(slug) }));
+}
 
 async function digestOf(work: Promise<unknown>): Promise<string> {
   try {
@@ -96,7 +104,7 @@ describe('blog drafts in a production build', () => {
   it('serves an approved article with default indexing with its structured data', async () => {
     const metadata = await generateMetadata(params(fixture.published.slug));
     expect(metadata.robots).toBeUndefined();
-    const html = renderToStaticMarkup(await BlogArticlePage(params(fixture.published.slug)));
+    const html = await renderArticle(fixture.published.slug);
     expect(html).toContain(fixture.published.title);
     expect(html).toContain('Fixture approved article body.');
     expect(html).toContain('"@type":"Article"');
@@ -140,7 +148,7 @@ describe('blog drafts under next dev', () => {
     expect(generateStaticParams()).toContainEqual({ slug: fixture.draft.slug });
     const metadata = await generateMetadata(params(fixture.draft.slug));
     expect(metadata.robots).toMatchObject({ index: false, follow: false });
-    const html = renderToStaticMarkup(await BlogArticlePage(params(fixture.draft.slug)));
+    const html = await renderArticle(fixture.draft.slug);
     expect(html).toContain('Engineering draft');
     expect(html).not.toContain('application/ld+json');
   });
