@@ -10,6 +10,10 @@ import {
   opened,
 } from '@/app/api/custom-agents/__tests__/agent-route-kit';
 
+type CustomAgentServiceModule = typeof import('@/lib/services/custom-agent-service');
+type ManagedMemoryContextServiceModule =
+  typeof import('@/lib/services/managed-memory-context-service');
+
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 
 const mocks = vi.hoisted(() => ({
@@ -29,7 +33,7 @@ vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   openAgentWrite: mocks.openWrite,
 }));
 vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/custom-agent-service')>()),
+  ...(await importOriginal<CustomAgentServiceModule>()),
   requireReadableAgent: mocks.requireReadable,
 }));
 vi.mock('@/lib/services/agent-memory-service', () => ({
@@ -38,7 +42,7 @@ vi.mock('@/lib/services/agent-memory-service', () => ({
   listAgentMemories: mocks.list,
 }));
 vi.mock('@/lib/services/managed-memory-context-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/managed-memory-context-service')>()),
+  ...(await importOriginal<ManagedMemoryContextServiceModule>()),
   readAgentMemoryChoice: mocks.choice,
 }));
 

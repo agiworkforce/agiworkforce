@@ -8,6 +8,8 @@ import {
   refused,
 } from '@/app/api/custom-agents/__tests__/agent-route-kit';
 
+type CloudAgentRunServiceModule = typeof import('@/lib/services/cloud-agent-run-service');
+
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 type AgentServiceModule = typeof import('@/lib/services/custom-agent-service');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
@@ -30,7 +32,7 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   readOwnerNames: mocks.readOwnerNames,
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
+  ...(await importOriginal<CloudAgentRunServiceModule>()),
   readAgentPresence: mocks.readAgentPresence,
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({

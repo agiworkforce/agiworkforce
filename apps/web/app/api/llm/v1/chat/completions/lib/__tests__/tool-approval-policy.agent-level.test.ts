@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
@@ -16,7 +16,7 @@ vi.mock('@/lib/services/governing-organizations', () => ({
   resolveGoverningOrganizationIds: organizations.resolveGoverningOrganizationIds,
 }));
 vi.mock('@/lib/services/organization-policy-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/organization-policy-service')>()),
+  ...(await importOriginal<OrganizationPolicyServiceModule>()),
   readOrganizationPolicy: organizations.readOrganizationPolicy,
 }));
 
@@ -28,6 +28,9 @@ import {
   withAgentToolApprovalLevel,
 } from '../tool-approval-policy';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
+
+type LoggerModule = typeof import('@/lib/logger');
+type OrganizationPolicyServiceModule = typeof import('@/lib/services/organization-policy-service');
 
 function dbWithStoredPolicy(defaultPolicy: ToolApprovalPolicy): DatabaseAdapter {
   const query = vi.fn(async (sql: string) =>

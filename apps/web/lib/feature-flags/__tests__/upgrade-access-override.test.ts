@@ -8,12 +8,14 @@ const store = vi.hoisted(() => ({
 }));
 vi.mock('../flag-store', () => store);
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: vi.fn(async () => undefined),
 }));
 
 import { BILLING_UPGRADES_OPEN_FLAG_KEY } from '../billing-upgrades';
 import { setFlagOverride } from '../flag-admin-service';
+
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 const actor = { userId: 'operator_1', request: new Request('http://localhost/api') };
 

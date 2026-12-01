@@ -28,12 +28,14 @@ vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitledPlanTier: mocks.planTier,
 }));
 
 import { CREATE_SCHEDULE_TOOL_NAME } from '@/lib/server/tools/schedule-tool';
 import { executeOfferedToolCall } from './tool-loop';
+
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 
 const AGENT_ID = '0190a000-0000-7000-8000-0000000000a1';
 const ARGS = {

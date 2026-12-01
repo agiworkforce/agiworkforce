@@ -9,7 +9,7 @@ vi.mock('@/lib/server/claimed-user-scope-db', async (importOriginal) => ({
   createClaimedUserScopedDb: vi.fn((db: DatabaseAdapter) => db),
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -20,6 +20,8 @@ import {
   claimScheduleRunApproval,
   mapScheduleRun,
 } from '../schedule-service';
+
+type LoggerModule = typeof import('@/lib/logger');
 
 const USER = 'user-1';
 const AGENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';

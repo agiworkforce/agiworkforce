@@ -4,17 +4,17 @@ import { NextRequest } from 'next/server';
 vi.mock('server-only', () => ({}));
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
 
 vi.mock('@/lib/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn(async () => null),
 }));
 
@@ -37,7 +37,7 @@ vi.mock('@/lib/auth-guards', () => ({
 }));
 
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   BLOCK_APPEAL_PATH: '/support',
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: (...args: unknown[]) => mocks.recordAuditEvent(...args),
@@ -61,6 +61,11 @@ import { createError } from '@/lib/errors';
 import { GET as listFlags, POST as createFlag } from '../route';
 import { DELETE as archiveFlag, PATCH as killSwitch, PUT as updateFlag } from '../[key]/route';
 import { DELETE as removeOverride, PUT as setOverride } from '../[key]/overrides/route';
+
+type LoggerModule = typeof import('@/lib/logger');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type CsrfModule = typeof import('@/lib/csrf');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 const KEY = 'composer.voice_mode';
 const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';

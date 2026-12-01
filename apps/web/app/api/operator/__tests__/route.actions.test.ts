@@ -2,15 +2,15 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn(async () => null),
 }));
 vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn(async () => ({ userId: 'operator_1' })) }));
@@ -20,7 +20,7 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/api-auth', () => auth);
 vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/account-security/gate')>()),
+  ...(await importOriginal<GateModule>()),
   assertAccountSecurity: vi.fn(async () => undefined),
   isPasskeyRequiredError: vi.fn(() => false),
   PasskeyRequiredError: class PasskeyRequiredError extends Error {},
@@ -29,7 +29,7 @@ vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
 
 const securityEvents: Array<Record<string, unknown>> = [];
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: vi.fn(async () => undefined),
   logSecurityEvent: vi.fn(async (e: Record<string, unknown>) => {
     securityEvents.push(e);
@@ -59,6 +59,12 @@ process.env[PLATFORM_ADMIN_ENV_VAR] = 'operator_1';
 import { NextRequest } from 'next/server';
 import { BULK_RESET_CONFIRMATION } from '@/features/admin/lib/operator-actions';
 import { POST } from '../route';
+
+type LoggerModule = typeof import('@/lib/logger');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type CsrfModule = typeof import('@/lib/csrf');
+type GateModule = typeof import('@/lib/server/account-security/gate');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 function post(body: unknown): NextRequest {
   return new NextRequest('http://localhost:3000/api/operator', {

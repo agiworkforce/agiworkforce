@@ -1,19 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { crons } from '../../../../../vercel.json';
 
+type LoggerModule = typeof import('@/lib/logger');
+type GateModule = typeof import('../gate');
+type ComputeMeteringModule = typeof import('../compute-metering');
+type TemplatesModule = typeof import('../templates');
+type SessionStoreModule = typeof import('../session-store');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 vi.mock('../gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../gate')>()),
+  ...(await importOriginal<GateModule>()),
   e2bExecutionEnabled: vi.fn(() => true),
 }));
 
 const meterSandboxComputeInterval = vi.fn(async (_interval: unknown) => 5);
 vi.mock('../compute-metering', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../compute-metering')>()),
+  ...(await importOriginal<ComputeMeteringModule>()),
   meterSandboxComputeInterval: (interval: unknown) => meterSandboxComputeInterval(interval),
 }));
 
@@ -26,7 +32,7 @@ const templateComputeShape = vi.fn(
   }),
 );
 vi.mock('../templates', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../templates')>()),
+  ...(await importOriginal<TemplatesModule>()),
   templateComputeShape: (templateId: unknown) => templateComputeShape(templateId),
 }));
 
@@ -43,7 +49,7 @@ const getE2BSession = vi.fn(
 );
 const deleteE2BSession = vi.fn(async (_scope?: unknown) => {});
 vi.mock('../session-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../session-store')>()),
+  ...(await importOriginal<SessionStoreModule>()),
   AGENT_HOME_METADATA_KEY: 'agentHome',
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
   getE2BSession: (scope: unknown) =>

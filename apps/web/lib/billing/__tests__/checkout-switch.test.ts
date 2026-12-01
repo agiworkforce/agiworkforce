@@ -9,13 +9,15 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => ({}),
 }));
 const store = vi.hoisted(() => ({ getFlagDefinition: vi.fn() }));
 vi.mock('@/lib/feature-flags/flag-store', () => store);
 
 import { checkoutChargesEnabled } from '../checkout-switch';
+
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 
 function stored(variant: 'on' | 'off') {
   return { key: 'platform.checkout', killSwitch: false, defaultVariant: variant, archivedAt: null };

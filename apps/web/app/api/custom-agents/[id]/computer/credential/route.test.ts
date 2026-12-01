@@ -9,6 +9,12 @@ import {
   opened,
 } from '@/app/api/custom-agents/__tests__/agent-route-kit';
 
+type LoggerModule = typeof import('@/lib/logger');
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+type AgentHomeControlModule = typeof import('@/lib/e2b/agent-home-control');
+type CloudHostInspectModule = typeof import('@/lib/device-steps/cloud-host-inspect');
+
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 
 const mocks = vi.hoisted(() => ({
@@ -24,7 +30,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: mocks.warn, error: mocks.warn, info: vi.fn() },
 }));
 vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
@@ -33,25 +39,25 @@ vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   openAgentWrite: mocks.openWrite,
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitledPlanTier: mocks.plan,
 }));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({
   readCloudComputerAllowed: mocks.allowed,
 }));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   AGENT_HOME_DISPLAY: ':0',
   agentHomeAvailable: () => true,
   wakeAgentHome: mocks.wake,
   touchAgentHome: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/e2b/agent-home-control', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home-control')>()),
+  ...(await importOriginal<AgentHomeControlModule>()),
   readAgentHomeControl: mocks.readControl,
 }));
 vi.mock('@/lib/device-steps/cloud-host-inspect', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host-inspect')>()),
+  ...(await importOriginal<CloudHostInspectModule>()),
   inspectCloudHostPage: mocks.inspect,
 }));
 

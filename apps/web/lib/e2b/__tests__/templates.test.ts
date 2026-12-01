@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
 }));
 
 const mockHasServerProviderKey = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/provider-adapter-service')>()),
+  ...(await importOriginal<ProviderAdapterServiceModule>()),
   hasServerProviderKey: mockHasServerProviderKey,
 }));
 
@@ -24,6 +24,9 @@ import {
   listCloudCodeRuntimes,
   templateComputeShape,
 } from '../templates';
+
+type LoggerModule = typeof import('@/lib/logger');
+type ProviderAdapterServiceModule = typeof import('@/lib/services/provider-adapter-service');
 
 const ORIGINAL_ENV = { ...process.env };
 
