@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-12-01
 
 ## Monorepo Shape
 
@@ -198,7 +198,8 @@ transitions with leases (`apps/web/lib/server/chat-file-intake/`):
    the `202` ends the row `cancelled: client` and refunds the bytes not yet
    stored.
 
-The cron `sweep-chat-file-intakes` runs every 5 minutes whenever 0422 is
+The cron `sweep-chat-file-intakes` runs hourly (every 5 minutes after launch, see
+`docs/runbooks/pre-launch-cost-posture.md`) whenever 0422 is
 present, with the flag on or off: it re-dispatches rows past their lease,
 cancels uploads idle for 2 hours, fails rows with no progress for 24 hours,
 purges their objects and deletes orphaned preparations.

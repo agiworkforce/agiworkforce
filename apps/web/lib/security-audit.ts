@@ -211,6 +211,13 @@ export type AuditEventType =
   | 'connector_setting_changed'
   | 'code_session_lifecycle_changed'
   | 'agent_run_lifecycle_changed'
+  /**
+   * The person acted on an agent's cloud computer: paused or rebuilt it, took
+   * or returned control, opened the live view, typed a credential into it or
+   * replaced its rules. Kept apart from `computer_use_action`, which counts the
+   * steps an automation took and feeds tool health and product analytics.
+   */
+  | 'agent_computer_changed'
   | 'member_invited'
   | 'member_role_changed'
   | 'member_removed'
@@ -775,6 +782,8 @@ function inferResourceType(eventType: AuditEventType): string {
       return 'code_session';
     case 'agent_run_lifecycle_changed':
       return 'agent_run';
+    case 'agent_computer_changed':
+      return 'agent_computer';
     case 'member_invited':
     case 'member_role_changed':
     case 'member_removed':

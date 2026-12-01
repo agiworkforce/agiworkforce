@@ -148,14 +148,17 @@ const TOPIC_FOLLOW_UPS: TopicEntry[] = [
   },
 ];
 
-const GENERIC_FOLLOW_UPS: Array<{ text: string; type: FollowUpType }> = [
-  { text: 'Tell me more about this', type: 'deeper' },
-  { text: 'Can you give an example?', type: 'apply' },
-  { text: 'What are the next steps?', type: 'apply' },
-  { text: 'How can I apply this?', type: 'apply' },
-  { text: 'What should I watch out for?', type: 'deeper' },
-  { text: 'Can you summarize the key points?', type: 'alternative' },
-];
+/**
+ * Code a reader could run, by its fence's language. A diagram, data or prose
+ * fence (mermaid, json, markdown) is not code to run.
+ */
+const RUNNABLE_FENCE =
+  /```(?:python|py|javascript|js|jsx|typescript|ts|tsx|bash|sh|shell|zsh|ruby|rb|go|rust|rs|java|kotlin|swift|c|cpp|c\+\+|csharp|cs|php|r|sql|lua|perl)[ \t]*\n[\s\S]{10,}?```/i;
+
+export interface FollowUpTurn {
+  /** The turn already searched the web, so "verify it on the web" asks for what it did. */
+  searched?: boolean;
+}
 
 const USER_HIT_WEIGHT = 2;
 const ASSISTANT_HIT_WEIGHT = 1;
@@ -180,10 +183,16 @@ function countDistinctMatches(text: string, matcher: RegExp): number {
   return seen.size;
 }
 
+/**
+ * Suggestions matched from what the turn actually contains. Nothing generic is
+ * added to fill the row: when nothing in the turn earns a suggestion, there are
+ * none, as Claude shows none.
+ */
 export function deriveFollowUps(
   content: string,
   messageCount: number,
   lastUserContent?: string,
+  turn: FollowUpTurn = {},
 ): FollowUp[] {
   if (!content || content.trim().length < 20) return [];
 
@@ -229,11 +238,12 @@ export function deriveFollowUps(
     if (matched.length >= 5) break;
   }
 
-  if (/```[\s\S]{10,}```/.test(sample)) {
+  if (RUNNABLE_FENCE.test(sample)) {
     addUnique({ text: 'Run this code', type: 'apply' });
   }
 
   if (
+    !turn.searched &&
     /\b(according to|studies show|research indicates|data suggests|as of \d{4})\b/i.test(sample)
   ) {
     addUnique({ text: 'Search the web to verify', type: 'discover' });
@@ -241,18 +251,6 @@ export function deriveFollowUps(
 
   if (messageCount >= 10) {
     addUnique({ text: 'Summarize this conversation', type: 'apply' });
-  }
-
-  if (matched.length < 2) {
-    const contentIsLong = content.length > 500;
-    const genericPool = contentIsLong
-      ? GENERIC_FOLLOW_UPS.filter((_, i) => i < 3)
-      : GENERIC_FOLLOW_UPS.filter((_, i) => i >= 1 && i <= 4);
-
-    for (const g of genericPool) {
-      addUnique(g);
-      if (matched.length >= 3) break;
-    }
   }
 
   const selected = matched.slice(0, 3);

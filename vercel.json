@@ -12,11 +12,11 @@
   "crons": [
     {
       "path": "/api/cron/live-artifacts-refresh",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 7 * * *"
     },
     {
       "path": "/api/cron/notify-upgrade-waitlist",
-      "schedule": "4,19,34,49 * * * *"
+      "schedule": "2 7 * * *"
     },
     {
       "path": "/api/cron/reset-credits",
@@ -44,7 +44,7 @@
     },
     {
       "path": "/api/cron/remind-trials",
-      "schedule": "13 * * * *"
+      "schedule": "6 7 * * *"
     },
     {
       "path": "/api/cron/run-schedules",
@@ -56,27 +56,27 @@
     },
     {
       "path": "/api/cron/reap-code-turns",
-      "schedule": "5,20,35,50 * * * *"
+      "schedule": "5 * * * *"
     },
     {
       "path": "/api/cron/index-retrieval-documents",
-      "schedule": "*/10 * * * *"
+      "schedule": "1 * * * *"
     },
     {
       "path": "/api/cron/sweep-chat-file-intakes",
-      "schedule": "*/5 * * * *"
+      "schedule": "2 * * * *"
     },
     {
       "path": "/api/cron/reap-agent-runs",
-      "schedule": "10,25,40,55 * * * *"
+      "schedule": "10 * * * *"
     },
     {
       "path": "/api/cron/recover-reservations",
-      "schedule": "0,15,30,45 * * * *"
+      "schedule": "0 * * * *"
     },
     {
       "path": "/api/cron/run-auto-reloads",
-      "schedule": "7,17,27,37,47,57 * * * *"
+      "schedule": "4 7 * * *"
     },
     {
       "path": "/api/cron/purge-deleted-media",
@@ -112,11 +112,11 @@
     },
     {
       "path": "/api/cron/evaluate-slo-burn",
-      "schedule": "5,35 * * * *"
+      "schedule": "5 * * * *"
     },
     {
       "path": "/api/cron/replicate-object-backups",
-      "schedule": "6 * * * *"
+      "schedule": "10 7 * * *"
     },
     {
       "path": "/api/cron/expire-organization-invitations",
@@ -184,7 +184,7 @@
     },
     {
       "path": "/api/cron/remind-free-quota-renewal",
-      "schedule": "5 * * * *"
+      "schedule": "8 7 * * *"
     },
     {
       "path": "/api/cron/roll-up-product-metrics",

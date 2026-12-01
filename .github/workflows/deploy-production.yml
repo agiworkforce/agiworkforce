@@ -617,11 +617,56 @@ jobs:
       PRODUCTION_SANDBOX_URL: >-
         ${{ vars.PRODUCTION_SANDBOX_URL || 'https://sandbox.agiworkforce.com' }}
       CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+      # Where the origin is served from: `vercel` until the cutover in
+      # docs/runbooks/artifact-sandbox-cloudflare.md, then `cloudflare`. The
+      # unset default is Vercel, so merging this changes nothing by itself.
+      SANDBOX_DEPLOY_TARGET: ${{ vars.SANDBOX_DEPLOY_TARGET || 'vercel' }}
+      # `true` only once the agiworkforce.com zone is active on Cloudflare and
+      # the custom domain may be attached. Until then the Worker answers on
+      # workers.dev and SANDBOX_CLOUDFLARE_URL names that address.
+      SANDBOX_CLOUDFLARE_ATTACH_DOMAIN: ${{ vars.SANDBOX_CLOUDFLARE_ATTACH_DOMAIN || 'false' }}
+      SANDBOX_CLOUDFLARE_URL: ${{ vars.SANDBOX_CLOUDFLARE_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Checkout the CI-verified commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Choose where the sandbox origin is served from
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$SANDBOX_DEPLOY_TARGET" in
+            vercel) ;;
+            cloudflare)
+              for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+                if [ -z "${!name:-}" ]; then
+                  echo "::error::$name is required in the production-web environment when SANDBOX_DEPLOY_TARGET is cloudflare"
+                  exit 1
+                fi
+              done
+              case "$SANDBOX_CLOUDFLARE_ATTACH_DOMAIN" in
+                true) echo "SANDBOX_VERIFY_URL=$PRODUCTION_SANDBOX_URL" >> "$GITHUB_ENV" ;;
+                false)
+                  if [ -z "${SANDBOX_CLOUDFLARE_URL:-}" ]; then
+                    echo "::error::SANDBOX_CLOUDFLARE_URL (the workers.dev address) is required until the custom domain is attached"
+                    exit 1
+                  fi
+                  echo "SANDBOX_VERIFY_URL=$SANDBOX_CLOUDFLARE_URL" >> "$GITHUB_ENV"
+                  ;;
+                *)
+                  echo "::error::SANDBOX_CLOUDFLARE_ATTACH_DOMAIN must be true or false"
+                  exit 1
+                  ;;
+              esac
+              ;;
+            *)
+              echo "::error::SANDBOX_DEPLOY_TARGET must be vercel or cloudflare, not $SANDBOX_DEPLOY_TARGET"
+              exit 1
+              ;;
+          esac
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -632,6 +677,7 @@ jobs:
         run: node --test --test-concurrency=1 infrastructure/sandbox/configure.test.mjs
 
       - name: Require the protected Vercel deployment contract
+        if: env.SANDBOX_DEPLOY_TARGET == 'vercel'
         shell: bash
         run: |
           set -euo pipefail
@@ -652,6 +698,7 @@ jobs:
       # link`'s working tree, so reading it here would ENOENT on every fresh
       # checkout. Project and org ids are configuration, not credentials.
       - name: Resolve the sandbox project link
+        if: env.SANDBOX_DEPLOY_TARGET == 'vercel'
         shell: bash
         run: |
           set -euo pipefail
@@ -674,6 +721,7 @@ jobs:
       # 58.4.0 exactly, as deploy-web pins it. Newer globals die during packaging
       # with a misleading `"maxDuration" is not a number`.
       - name: Install pinned Vercel CLI
+        if: env.SANDBOX_DEPLOY_TARGET == 'vercel'
         run: npm install --global vercel@58.4.0
 
       # `vercel deploy` run anywhere inside this checkout picks up the repo's git
@@ -684,6 +732,7 @@ jobs:
       # own, so it is staged into RUNNER_TEMP instead, where no ancestor is a git
       # worktree, and the check below proves that rather than assuming it.
       - name: Stage the sandbox origin outside the git worktree
+        if: env.SANDBOX_DEPLOY_TARGET == 'vercel'
         shell: bash
         run: |
           set -euo pipefail
@@ -697,7 +746,7 @@ jobs:
           # build-time configuration; it has no business being fetchable.
           rm -f "$staging/deploy-target.json"
           node infrastructure/sandbox/configure.mjs "$staging"
-          rm -f "$staging/configure.mjs" "$staging/configure.test.mjs" "$staging/dev.mjs"
+          rm -f "$staging/configure.mjs" "$staging/configure.test.mjs" "$staging/dev.mjs" "$staging/wrangler.json"
 
           if git -C "$staging" rev-parse --git-dir >/dev/null 2>&1; then
             echo "::error::staged sandbox tree is still inside a git worktree; deploy would be BLOCKED"
@@ -705,10 +754,12 @@ jobs:
           fi
 
       - name: Pull production project settings
+        if: env.SANDBOX_DEPLOY_TARGET == 'vercel'
         working-directory: ${{ runner.temp }}/sandbox-origin
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Build the production artifact
+        if: env.SANDBOX_DEPLOY_TARGET == 'vercel'
         working-directory: ${{ runner.temp }}/sandbox-origin
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
@@ -718,8 +769,38 @@ jobs:
           GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
         run: node scripts/production-deploy-scope.mjs --release-ready --no-wait
 
+      # The Worker is assets only: the bundle holds index.html and a _headers
+      # file rendered from vercel.json by configure.mjs, so the isolation
+      # headers have one definition on both hosts. Wrangler is pinned the way
+      # the Vercel CLI is, and the same version is in the runbook.
+      - name: Stage the Cloudflare Worker bundle
+        if: env.SANDBOX_DEPLOY_TARGET == 'cloudflare'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/sandbox-cloudflare"
+          rm -rf "$bundle"
+          flag=""
+          if [ "$SANDBOX_CLOUDFLARE_ATTACH_DOMAIN" = "true" ]; then flag="--attach-domain"; fi
+          node infrastructure/sandbox/configure.mjs --cloudflare "$bundle" $flag
+
+      - name: Install pinned Wrangler
+        if: env.SANDBOX_DEPLOY_TARGET == 'cloudflare'
+        run: npm install --global wrangler@4.167.0
+
+      - name: Deploy the Cloudflare Worker
+        id: deploy-cloudflare
+        if: env.SANDBOX_DEPLOY_TARGET == 'cloudflare'
+        working-directory: ${{ runner.temp }}/sandbox-cloudflare
+        shell: bash
+        run: |
+          set -euo pipefail
+          wrangler deploy
+          echo "url=$SANDBOX_VERIFY_URL" >> "$GITHUB_OUTPUT"
+
       - name: Deploy the prebuilt artifact
         id: deploy
+        if: env.SANDBOX_DEPLOY_TARGET == 'vercel'
         working-directory: ${{ runner.temp }}/sandbox-origin
         shell: bash
         run: |
@@ -742,14 +823,30 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
 
-          const config = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/sandbox-origin/vercel.json`, 'utf8'));
-          const expected = new Map(
-            config.headers.flatMap((rule) => rule.headers.map(({ key, value }) => [key.toLowerCase(), value])),
-          );
-          const origin = process.env.PRODUCTION_SANDBOX_URL;
+          // On Cloudflare the expectation is the _headers file that was just
+          // deployed, read back through the same parser the tests use against
+          // vercel.json, and the probe goes to the Worker's own address until
+          // the custom domain is attached.
+          const cloudflare = process.env.SANDBOX_DEPLOY_TARGET === 'cloudflare';
+          const origin = cloudflare ? process.env.SANDBOX_VERIFY_URL : process.env.PRODUCTION_SANDBOX_URL;
+
+          async function expectedHeaders() {
+            if (cloudflare) {
+              const { parseCloudflareHeadersFile } = await import(
+                `${process.cwd()}/infrastructure/sandbox/configure.mjs`
+              );
+              return parseCloudflareHeadersFile(
+                fs.readFileSync(`${process.env.RUNNER_TEMP}/sandbox-cloudflare/public/_headers`, 'utf8'),
+              );
+            }
+            const config = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/sandbox-origin/vercel.json`, 'utf8'));
+            return new Map(
+              config.headers.flatMap((rule) => rule.headers.map(({ key, value }) => [key.toLowerCase(), value])),
+            );
+          }
           const normalize = (value) => value.replace(/\s+/g, ' ').trim();
 
-          async function drifted() {
+          async function drifted(expected) {
             const response = await fetch(origin, { redirect: 'manual' });
             if (response.status >= 400) {
               return [`${origin} answered ${response.status}`];
@@ -767,8 +864,9 @@ jobs:
           }
 
           async function main() {
+            const expected = await expectedHeaders();
             for (let attempt = 1; attempt <= 5; attempt += 1) {
-              const differences = await drifted();
+              const differences = await drifted(expected);
               if (differences.length === 0) {
                 console.log(`${origin} serves all ${expected.size} isolation headers from the repo`);
                 return;
@@ -790,16 +888,16 @@ jobs:
           NODE
 
       - name: Record deployment summary
-        if: ${{ !cancelled() && steps.deploy.outputs.url != '' }}
+        if: ${{ !cancelled() && (steps.deploy.outputs.url != '' || steps.deploy-cloudflare.outputs.url != '') }}
         env:
-          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url || steps.deploy-cloudflare.outputs.url }}
           DEPLOYMENT_SHA: ${{ github.event.workflow_run.head_sha }}
           VERIFY_OUTCOME: ${{ steps.verify.outcome }}
         shell: bash
         run: |
           set -euo pipefail
           if [ "$VERIFY_OUTCOME" = "success" ]; then
-            isolation="repo isolation headers verified on $PRODUCTION_SANDBOX_URL"
+            isolation="repo isolation headers verified on ${SANDBOX_VERIFY_URL:-$PRODUCTION_SANDBOX_URL}"
           else
             isolation="FAILED ($VERIFY_OUTCOME); the artifact origin may not be enforcing the repo CSP"
             echo "::error::$isolation"
@@ -808,6 +906,7 @@ jobs:
             echo "## Artifact sandbox origin deployment"
             echo
             echo "- Commit: \`$DEPLOYMENT_SHA\`"
+            echo "- Host: $SANDBOX_DEPLOY_TARGET"
             echo "- Artifact: prebuilt from infrastructure/sandbox, staged outside the git worktree"
             echo "- URL: $DEPLOYMENT_URL"
             echo "- Origin: $PRODUCTION_SANDBOX_URL"

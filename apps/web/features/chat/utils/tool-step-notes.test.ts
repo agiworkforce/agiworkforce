@@ -41,4 +41,28 @@ describe('splitToolStepNotes', () => {
   it('ignores an offset of zero, which means the step ran before any text', () => {
     expect(splitToolStepNotes(ANSWER, [0])).toEqual({ notes: [], answer: ANSWER });
   });
+
+  it('folds every paragraph written before the last step, even when a step between them left no offset', () => {
+    const first =
+      "I'll check Micro Center's Mac Studio pricing for Cyber Monday, November 30, 2026.";
+    const second =
+      "Micro Center's own Mac comparison page lists sale prices for every configuration, so I'll open it to get the full set.";
+    const third =
+      "Micro Center's pages won't load directly, so I'll search for its M5 Ultra pricing and any current base-model price.";
+    const content = `${first}\n\n${second}\n\n${third}`;
+    expect(splitToolStepNotes(content, [first.length, content.length])).toEqual({
+      notes: [first, second, third],
+      answer: '',
+    });
+  });
+
+  it('merges cuts from more than one list of offsets', () => {
+    const note = 'The calendar is clear, so I am opening the recruiter email.';
+    const content = `${OPENING}\n\n${note}\n\n${ANSWER}`;
+    const noteEnd = OPENING.length + 2 + note.length;
+    expect(splitToolStepNotes(content, [OPENING.length], [noteEnd])).toEqual({
+      notes: [OPENING, note],
+      answer: ANSWER,
+    });
+  });
 });
