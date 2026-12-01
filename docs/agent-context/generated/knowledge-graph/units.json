@@ -2724,12 +2724,12 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 286,
+      "files": 278,
       "roles": {
         "asset": 1,
         "config": 21,
         "doc": 207,
-        "generated": 56,
+        "generated": 48,
         "other": 1
       }
     },
