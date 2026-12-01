@@ -23,6 +23,12 @@ const mocks = vi.hoisted(() => ({
   reserveManagedUsage: vi.fn(),
 }));
 
+// The member layers of the route policy are read on the service connection
+// (readRouteAccessPolicy); this workspace sets none of them.
+vi.mock('@/lib/server/neon-db', () => ({
+  getNeonDb: () => ({ query: async () => [], execute: async () => 0 }),
+}));
+
 vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: vi.fn(async () => ({
     db: { query: mocks.scopedQuery },

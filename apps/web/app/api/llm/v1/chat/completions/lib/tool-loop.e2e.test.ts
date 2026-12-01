@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
-import { listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
+import {
+  chargeMicrousdForProviderCost,
+  listCanonicalModels,
+  type ModelMetadata,
+} from '@agiworkforce/types';
+import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 type ScanModule0 = typeof import('@/lib/server/container-files');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
@@ -844,11 +849,21 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.llmRequest.model = FREE_QWEN_MODEL;
     processed.llmRequest.max_tokens = 8_192;
     processed.maxTokens = 8_192;
+    // Room for the first step's observed usage and about half its output cap
+    // again, priced on the model the fixture picked, so the second step is
+    // re-fitted below the first whatever that model costs.
+    const reservedMicrousd = chargeMicrousdForProviderCost(
+      LLMCostCalculator.calculateCostMicrousd('qwen', FREE_QWEN_MODEL, {
+        promptTokens: 10_000,
+        completionTokens: 9_000 + 4_096,
+        totalTokens: 10_000 + 9_000 + 4_096,
+      }),
+    );
     processed.freeTrial = {
       kind: 'free_trial',
       userId: 'free-user',
       requestId: 'free-loop',
-      reservedMicrousd: 5_000,
+      reservedMicrousd,
     };
 
     const providerExecutor = vi.fn<ToolLoopProviderExecutor>(async (input) => {
