@@ -341,6 +341,11 @@ export async function managedCloudRoutingRequest(
   };
 
   const managedProviders = await providersThatCanServe(call, source);
+  // An empty list reads as "not known" further on; for a utility call it means
+  // no managed provider can serve it at all.
+  if (call.kind === 'utility' && managedProviders.size === 0) {
+    return refused(call, 'no_route', 'no_eligible_route');
+  }
   const noTrainingProviders = new Set(
     [...managedProviders].filter(providerKeepsInputsOutOfTraining),
   );
