@@ -222,6 +222,14 @@ describe('distribution state matches the release-state registry', () => {
 });
 
 describe('public links', () => {
+  it('links the available VS Code extension to its published Marketplace item', () => {
+    expect(SURFACE_STATUS.vscode).toBe(AVAILABLE_NOW_LABEL);
+    expect(surfaceCta('vscode')).toEqual({
+      label: 'Install for VS Code',
+      href: 'https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce',
+    });
+  });
+
   it('links the available Chrome extension to its published Chrome Web Store item', () => {
     expect(SURFACE_STATUS.chrome).toBe(AVAILABLE_NOW_LABEL);
     expect(surfaceCta('chrome')).toEqual({

@@ -641,6 +641,38 @@ svg + .menuRowLabel {
   overflow-y: auto;
 }
 
+.draftCanvas {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.draftWorkspaceAction {
+  display: flex;
+  justify-content: flex-start;
+  padding-block: 4px;
+}
+
+.codeEntryLinks {
+  margin-block: 4px;
+}
+
+.codeEntryLinks > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.codeEntryLinks > summary:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: 2px;
+}
+
+.codeSetupDialog {
+  height: min(640px, calc(100dvh - 32px));
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
+}
+
 .greeting {
   display: flex;
   align-items: center;
@@ -1355,6 +1387,60 @@ svg + .menuRowLabel {
   padding: 0;
 }
 
+.draftComposerFooter > .chipRow,
+.draftComposerFooter > .controlRow {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.draftComposerFooter > .chipRow > * {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.draftComposerFooter > .controlRow > .modelControls {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.modelControls:empty {
+  display: none;
+}
+
+.modelControlLabel {
+  color: var(--chat-text-secondary);
+  font-size: 12px;
+}
+
+.cloudModelControls > div {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.localModelTrigger {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.localModelTrigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.localModelTrigger > svg {
+  flex: none;
+}
+
 .controlSpacer {
   flex: 1;
   min-width: 8px;
@@ -1939,6 +2025,47 @@ svg + .menuRowLabel {
   line-height: 20px;
   resize: vertical;
   tab-size: 2;
+}
+
+.filePreview {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--chat-border-subtle);
+  border-radius: var(--chat-radius-md);
+  background: var(--chat-code-bg);
+  color: var(--chat-code-text);
+  font-family: var(--chat-font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  tab-size: 2;
+}
+
+.filePreview:focus-visible {
+  outline: 2px solid var(--chat-focus-ring);
+  outline-offset: 2px;
+}
+
+.filePreviewLineNumbers,
+.filePreviewCode {
+  margin: 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.filePreviewLineNumbers {
+  min-width: 2ch;
+  color: var(--chat-code-lang-label);
+  text-align: end;
+  user-select: none;
+}
+
+.filePreviewCode code {
+  font: inherit;
 }
 
 .extensionRow {
@@ -2870,15 +2997,6 @@ svg + .menuRowLabel {
 
 /* ---------- empty home setup links ---------- */
 
-.setupLinks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 20px;
-}
-
 .setupLabel {
   color: var(--chat-text-secondary);
   font-size: 14px;
@@ -3202,11 +3320,6 @@ svg + .menuRowLabel {
     gap: 12px;
   }
 
-  .setupLinks {
-    flex-direction: column;
-    gap: 12px;
-  }
-
   .setupChips {
     display: flex;
     flex-wrap: wrap;
@@ -3286,15 +3399,13 @@ svg + .menuRowLabel {
   }
 }
 
-/* A short phone has room for the greeting, the usage row and the composer, not
-   for the links to the other Code surfaces as well. */
-@media (max-width: 767px) and (max-height: 620px) {
-  .setupLinks {
-    display: none;
-  }
-}
-
 @media (pointer: coarse) {
+  .draftComposerFooter > .chipRow > button,
+  .draftComposerFooter > .controlRow > .controlButton,
+  .localModelTrigger {
+    min-height: 44px;
+  }
+
   .headerButton,
   .controlIconButton,
   .sendButton,

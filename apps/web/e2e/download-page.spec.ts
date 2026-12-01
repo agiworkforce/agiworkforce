@@ -34,6 +34,42 @@ async function overflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
 
+test('offers the published VS Code preview from the product and download pages', async ({
+  page,
+}) => {
+  const marketplace =
+    'https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce';
+
+  expect((await page.goto('/vscode-extension'))?.status()).toBe(200);
+  await expect(page.getByText('Code for VS Code · Available now', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Get notified', exact: true })).toHaveCount(0);
+  const installs = page.getByRole('link', { name: 'Install for VS Code', exact: true });
+  await expect(installs).toHaveCount(3);
+  for (const link of await installs.all()) {
+    await expect(link).toHaveAttribute('href', marketplace);
+  }
+  await page.route(marketplace, (route) => route.fulfill({ body: 'Visual Studio Marketplace' }));
+  await installs.first().click();
+  await expect(page).toHaveURL(marketplace);
+
+  expect((await page.goto('/agi-code'))?.status()).toBe(200);
+  await expect(page.getByRole('link', { name: 'Install for VS Code' }).first()).toHaveAttribute(
+    'href',
+    marketplace,
+  );
+
+  expect((await page.goto('/download'))?.status()).toBe(200);
+  const vscode = page.locator('[data-surface="vscode"]');
+  await expect(vscode.getByText('Available now', { exact: true })).toBeVisible();
+  await expect(vscode.getByRole('link', { name: 'Install for VS Code' })).toHaveAttribute(
+    'href',
+    marketplace,
+  );
+  await expect(
+    page.locator('[data-surface="mobile"]').getByRole('link', { name: /Get notified/ }),
+  ).toBeVisible();
+});
+
 for (const colorScheme of ['dark', 'light'] as const) {
   test.describe(`/download, ${colorScheme} theme`, () => {
     test.use({ colorScheme });
