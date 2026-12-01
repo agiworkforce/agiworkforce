@@ -7,6 +7,8 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { parse as parseYaml } from 'yaml';
 
+import { CI_LANES, decideCiLane } from './production-deploy-scope.mjs';
+
 const WORKFLOW = path.join(process.cwd(), '.github/workflows/ci.yml');
 const AGGREGATE = 'ci-complete';
 
@@ -87,7 +89,7 @@ function lanesOf(job) {
 
 const jobs = parseJobs(fs.readFileSync(WORKFLOW, 'utf8'));
 
-test('CI change detection selects every lane when the prior commit is unavailable', () => {
+test('CI lane selection runs every lane whenever it cannot prove a lane unchanged', () => {
   const step = parseYaml(fs.readFileSync(WORKFLOW, 'utf8')).jobs.scope.steps.find(
     (entry) => entry.id === 'scope',
   );
@@ -115,14 +117,6 @@ test('CI change detection selects every lane when the prior commit is unavailabl
   try {
     fs.writeFileSync(environment.GIT_CONFIG_GLOBAL, '');
     git('init', '--quiet');
-    fs.mkdirSync(path.join(directory, 'apps/web'), { recursive: true });
-    fs.writeFileSync(path.join(directory, 'apps/web/fixture.txt'), 'before');
-    git('add', 'apps/web/fixture.txt');
-    git('commit', '--quiet', '-m', 'fixture: before');
-    const before = git('rev-parse', 'HEAD');
-    git('update-ref', 'refs/remotes/origin/main', before);
-    fs.writeFileSync(path.join(directory, 'apps/web/fixture.txt'), 'after');
-    git('commit', '--quiet', '-am', 'fixture: after');
     for (const file of [
       'scripts/production-deploy-scope.mjs',
       'scripts/lib/git-output.mjs',
@@ -132,53 +126,94 @@ test('CI change detection selects every lane when the prior commit is unavailabl
       fs.mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
       fs.copyFileSync(path.join(process.cwd(), file), path.join(directory, file));
     }
+    fs.mkdirSync(path.join(directory, 'apps/web'), { recursive: true });
+    fs.writeFileSync(path.join(directory, 'apps/web/fixture.txt'), 'before');
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'fixture: before');
+    git('update-ref', 'refs/remotes/origin/main', git('rev-parse', 'HEAD'));
+    fs.writeFileSync(path.join(directory, 'apps/web/fixture.txt'), 'after');
+    git('commit', '--quiet', '-am', 'fixture: after');
 
-    for (const [event, prior, all] of [
-      ['push', 'f'.repeat(40), true],
-      ['push', '0'.repeat(40), true],
-      ['push', '', true],
-      ['push', before, false],
-      ['pull_request', '', false],
-    ]) {
+    const run = (event, extra = {}) => {
       const output = path.join(directory, 'github-output');
       fs.writeFileSync(output, '');
-      const result = spawnSync(
-        'bash',
-        ['-e', '-o', 'pipefail', '-c', step.run.replaceAll('${{ github.event_name }}', event)],
-        {
-          cwd: directory,
-          env: {
-            ...environment,
-            GITHUB_EVENT_NAME: event,
-            BEFORE_SHA: prior,
-            BASE_REF: 'main',
-            GITHUB_OUTPUT: output,
-          },
-          encoding: 'utf8',
-          timeout: 5000,
+      const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', step.run], {
+        cwd: directory,
+        env: {
+          ...environment,
+          GITHUB_EVENT_NAME: event,
+          GITHUB_REF: event === 'pull_request' ? 'refs/pull/1/merge' : 'refs/heads/main',
+          BASE_REF: 'main',
+          GITHUB_OUTPUT: output,
+          ...extra,
         },
-      );
+        encoding: 'utf8',
+        timeout: 20000,
+      });
       assert.equal(result.error, undefined);
       assert.equal(result.signal, null);
-      assert.equal(result.status, 0, `${event}/${prior}: ${result.stderr}`);
-      const flags = Object.fromEntries(
+      assert.equal(result.status, 0, `${event}: ${result.stderr}`);
+      return Object.fromEntries(
         fs
           .readFileSync(output, 'utf8')
           .trim()
           .split('\n')
-          .map((line) => line.split('=')),
+          .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
       );
-      assert.deepEqual(flags, {
-        web: 'true',
-        signaling: String(all),
-        sandbox: String(all),
-        desktop: String(all),
-        native: String(all),
-        extension: String(all),
-        vscode: String(all),
-        mobile: String(all),
-      });
+    };
+    const lanes = Object.keys(run('schedule')).filter(
+      (key) => !key.endsWith('_base') && key !== 'js_test_matrix',
+    );
+    assert.ok(lanes.length >= 20, `expected every ci.yml lane, saw ${lanes.length}`);
+
+    // No token, an unreachable API, or another event: every lane runs whole.
+    for (const [event, extra] of [
+      ['push', {}],
+      [
+        'push',
+        {
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'fixture',
+          GITHUB_API_URL: 'http://127.0.0.1:9',
+        },
+      ],
+      ['schedule', {}],
+      ['workflow_dispatch', {}],
+    ]) {
+      const flags = run(event, extra);
+      for (const lane of lanes) {
+        assert.equal(flags[lane], 'true', `${event} ${lane}`);
+        assert.equal(flags[`${lane}_base`], 'all', `${event} ${lane}`);
+      }
+      assert.equal(JSON.parse(flags.js_test_matrix).length, 5);
     }
+
+    // A pull request that touched only apps/web selects only what reads it,
+    // measured from the merge base.
+    const flags = run('pull_request');
+    const base = git('rev-parse', 'origin/main');
+    for (const lane of lanes) {
+      const expected = [
+        'database',
+        'js_lint',
+        'js_typecheck',
+        'js_test_web',
+        'js_build',
+        'security',
+        'web_renderer_e2e',
+        'web_a11y',
+      ].includes(lane);
+      assert.equal(flags[lane], String(expected), lane);
+    }
+    assert.equal(flags.js_lint_base, base);
+    assert.deepEqual(
+      JSON.parse(flags.js_test_matrix).map((entry) => [entry.label, entry.base]),
+      [
+        ['web 1 of 3', base],
+        ['web 2 of 3', base],
+        ['web 3 of 3', base],
+      ],
+    );
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
@@ -418,25 +453,41 @@ ${step.run}`,
   }
 });
 
-test('security scans cover source and canonical container inputs on pull requests', () => {
+test('security scans cover source and canonical container inputs', () => {
   const workflow = parseYaml(fs.readFileSync('.github/workflows/security-scanning.yml', 'utf8'));
-  for (const source of [
-    'apps/web/**',
-    'services/signaling-server/**',
-    'packages/**',
-    'infrastructure/**',
-    'patches/**',
-    '**/Dockerfile*',
-    '**/*.tf',
-    'package.json',
-    'pnpm-lock.yaml',
-    '.github/zap-baseline-rules.tsv',
-    '.dockerignore',
+  assert.equal(workflow.on.pull_request, null, 'the selector owns the scan inputs');
+  assert.equal(workflow.on.push.paths, undefined);
+  const lanes = CI_LANES['security-scanning.yml'];
+  for (const [source, scans] of [
+    ['apps/web/app/page.tsx', ['web_image_scan']],
+    ['services/signaling-server/src/index.ts', ['signaling_image_scan']],
+    ['packages/ui/core/src/index.ts', ['web_image_scan']],
+    ['infrastructure/sandbox/vercel.json', ['iac_scan']],
+    ['patches/some-package.patch', ['iac_scan', 'signaling_image_scan', 'web_image_scan']],
+    ['apps/web/Dockerfile', ['iac_scan', 'web_image_scan']],
+    ['services/upload-scanner/Dockerfile', ['iac_scan']],
+    ['infra/main.tf', ['iac_scan']],
+    ['package.json', ['iac_scan', 'signaling_image_scan', 'web_image_scan']],
+    ['pnpm-lock.yaml', ['iac_scan', 'signaling_image_scan', 'web_image_scan']],
+    ['.github/zap-baseline-rules.tsv', ['web_image_scan']],
+    ['.dockerignore', ['iac_scan', 'signaling_image_scan', 'web_image_scan']],
+    ['scripts/scan-allowlist.json', ['iac_scan', 'signaling_image_scan', 'web_image_scan']],
+    [
+      '.github/workflows/security-scanning.yml',
+      ['iac_scan', 'signaling_image_scan', 'web_image_scan'],
+    ],
   ]) {
-    assert.ok(
-      workflow.on.pull_request.paths.includes(source),
-      `scanner input ${source} is omitted`,
-    );
+    const selected = lanes
+      .filter(
+        (lane) =>
+          decideCiLane(lane, 'security-scanning.yml', {
+            mode: 'pull_request',
+            baseline: 'a'.repeat(40),
+            files: [source],
+          }).run,
+      )
+      .map((lane) => lane.id);
+    for (const scan of scans) assert.ok(selected.includes(scan), `${source} must select ${scan}`);
   }
 });
 
