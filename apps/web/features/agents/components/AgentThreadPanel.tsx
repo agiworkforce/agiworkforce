@@ -108,11 +108,14 @@ function AgentPanelBody({
   }, [anyActive, reloadActivity, tab]);
 
   const loadUpcoming = useCallback(async () => {
-    const page = await scheduleApi.listSchedules({ limit: SCHEDULE_PAGE, offset: 0 });
+    const page = await scheduleApi.listSchedules({
+      limit: SCHEDULE_PAGE,
+      offset: 0,
+      agentId: agent.id,
+    });
     return page.schedules.filter(
       (schedule: ManagedCloudScheduleTask) =>
-        schedule.agentId === agent.id &&
-        (schedule.status === 'active' || schedule.status === 'paused'),
+        schedule.status === 'active' || schedule.status === 'paused',
     );
   }, [agent.id]);
   const [upcoming] = useSection<ManagedCloudScheduleTask>(
