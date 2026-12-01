@@ -3870,6 +3870,7 @@
     ],
     "agentActivityStatusForTaskState": [
       "packages/client/client-runtime/src/agentActivity.ts",
+      "packages/client/client-runtime/src/desktop-index.ts",
       "packages/client/client-runtime/src/index.ts"
     ],
     "AgentActivityStepStatus": [
@@ -21392,6 +21393,9 @@
     ],
     "checkSseReaders": [
       "scripts/check-sse-readers.mjs"
+    ],
+    "checkStandaloneRoots": [
+      "scripts/check-dependency-direction.mjs"
     ],
     "checksum": [
       "apps/cli/src/cloud/project_files/upload.rs",
@@ -47241,6 +47245,9 @@
     "DOCS_BASE_PATH": [
       "apps/web/features/docs/site/docs-paths.ts"
     ],
+    "DOCS_CONTENT_RELATIVE_DIR": [
+      "apps/web/scripts/lib/docs-site-routes.mjs"
+    ],
     "DOCS_HOME_PATH": [
       "apps/web/features/docs/lib/docs-nav.ts"
     ],
@@ -47252,6 +47259,9 @@
     ],
     "DOCS_MARKDOWN_EXTENSION": [
       "apps/web/features/docs/site/docs-paths.ts"
+    ],
+    "DOCS_ROUTE_PREFIX": [
+      "apps/web/scripts/lib/docs-site-routes.mjs"
     ],
     "DOCS_SEARCH_INDEX_PATH": [
       "apps/web/features/docs/site/docs-paths.ts"
@@ -47282,6 +47292,9 @@
     ],
     "DocsLoading": [
       "apps/web/app/docs/loading.tsx"
+    ],
+    "docsManifestPaths": [
+      "apps/web/scripts/lib/docs-site-routes.mjs"
     ],
     "docsMarkdownPath": [
       "apps/web/features/docs/site/docs-paths.ts"
@@ -60643,6 +60656,9 @@
     "GeneratedMediaProvenanceError": [
       "apps/web/lib/server/generated-media-provenance.ts"
     ],
+    "GeneratedPublicPattern": [
+      "apps/web/e2e/lib/public-route-inventory.ts"
+    ],
     "GeneratedScimToken": [
       "apps/web/lib/server/scim/scim-token-service.ts"
     ],
@@ -72365,6 +72381,9 @@
     "is_sensitive_title": [
       "apps/desktop/src-tauri/src/automation/computer_use/app_permissions.rs"
     ],
+    "is_servable": [
+      "apps/desktop/src-tauri/src/core/llm/models_config.rs"
+    ],
     "is_session_approved": [
       "apps/desktop/src-tauri/src/sys/commands/tool_confirmation.rs"
     ],
@@ -72450,6 +72469,10 @@
     ],
     "is_tui_visible": [
       "crates/agiworkforce-protocol/src/config_types.rs"
+    ],
+    "is_uia_timeout": [
+      "apps/desktop/src-tauri/src/automation/uia/element_tree.rs",
+      "apps/desktop/src-tauri/src/automation/uia/mod.rs"
     ],
     "is_undo_key": [
       "apps/cli/src/tui/composer_edits.rs"
@@ -72579,6 +72602,7 @@
     ],
     "isAgentActivityTerminal": [
       "packages/client/client-runtime/src/agentActivity.ts",
+      "packages/client/client-runtime/src/desktop-index.ts",
       "packages/client/client-runtime/src/index.ts"
     ],
     "isAggregatorDomain": [
@@ -75454,6 +75478,9 @@
     "isStaleCloudAccountOperation": [
       "apps/mobile/src/features/auth/services/cloudAccountSession.ts"
     ],
+    "isStandalonePath": [
+      "scripts/check-dependency-direction.mjs"
+    ],
     "isStaticMarkup": [
       "scripts/lib/raw-html-sinks.mjs"
     ],
@@ -75757,6 +75784,7 @@
     ],
     "isToolDraftActivityEntry": [
       "packages/client/client-runtime/src/agentActivity.ts",
+      "packages/client/client-runtime/src/desktop-index.ts",
       "packages/client/client-runtime/src/index.ts"
     ],
     "isToolOffered": [
@@ -128373,6 +128401,9 @@
     "retry_size": [
       "apps/desktop/gpui/src/terminal_view.rs"
     ],
+    "retry_transient": [
+      "apps/desktop/src-tauri/src/automation/integration_fixture.rs"
+    ],
     "RetryableRead": [
       "apps/mobile/src/shared/hooks/useRetryableRead.ts"
     ],
@@ -141675,6 +141706,9 @@
     "SiteRequestAuthority": [
       "apps/mobile/src/features/sites/service.ts"
     ],
+    "siteRouteResolves": [
+      "apps/web/scripts/lib/docs-site-routes.mjs"
+    ],
     "SiteRules": [
       "apps/cli/src/features/exec/tools/web/site_rules.rs"
     ],
@@ -144764,6 +144798,9 @@
     ],
     "standalone_prompt_submitted": [
       "apps/desktop/src-tauri/src/ui/hooks/lifecycle.rs"
+    ],
+    "standaloneRootsOf": [
+      "scripts/check-dependency-direction.mjs"
     ],
     "standard": [
       "apps/cli/src/tool_search.rs",
@@ -153551,6 +153588,7 @@
     ],
     "TOOL_DRAFT_PROGRESS_PREFIX": [
       "packages/client/client-runtime/src/agentActivity.ts",
+      "packages/client/client-runtime/src/desktop-index.ts",
       "packages/client/client-runtime/src/index.ts"
     ],
     "tool_error": [
@@ -167200,6 +167238,9 @@
     "withIsoTimestamps": [
       "apps/web/lib/server/iso-timestamps.ts"
     ],
+    "withLocalParent": [
+      "apps/web/e2e/lib/renderer-sandbox-server.mjs"
+    ],
     "withLockedConnectorOAuthGrant": [
       "apps/web/lib/connectors/oauth-store.ts"
     ],
@@ -169591,6 +169632,7 @@
     ],
     "WRITING_RESPONSE_PROGRESS_SUMMARY": [
       "packages/client/client-runtime/src/agentActivity.ts",
+      "packages/client/client-runtime/src/desktop-index.ts",
       "packages/client/client-runtime/src/index.ts"
     ],
     "WRITING_STYLE_STORAGE_KEY": [
