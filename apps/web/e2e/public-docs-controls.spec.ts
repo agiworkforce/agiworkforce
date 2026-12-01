@@ -34,6 +34,7 @@ import {
 } from './lib/public-page-readiness';
 import { getPublicRouteInventory } from './lib/public-route-inventory';
 import { helpArticlePath } from '../lib/support/help-paths';
+import { docsPages } from '../features/docs/site/docs-site';
 
 test('Docs hard document fragment stays visible under delayed hydration', async ({
   browser,
@@ -231,19 +232,18 @@ for (const viewport of [
         await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none');
         await page.setViewportSize(viewport);
         await trigger.click();
-        const guide = drawer.getByRole('link', {
-          name: 'Search: the web, your chats and the help centre',
-          exact: true,
-        });
-        await expect(guide).toHaveAttribute('href', helpArticlePath('search'));
+        const [guidePage] = docsPages();
+        if (!guidePage) throw new Error('The documentation site has no pages');
+        const guide = drawer.getByRole('link', { name: guidePage.title, exact: true });
+        await expect(guide).toHaveAttribute('href', guidePage.path);
         await guide.click();
-        await expect(page).toHaveURL(new RegExp(`${helpArticlePath('search')}$`, 'u'));
+        await expect(page).toHaveURL(new RegExp(`${guidePage.path}$`, 'u'));
         await expect(drawer).toHaveCount(0);
         await expectNavigationRestored();
         await expect(
           page.getByRole('heading', {
             level: 1,
-            name: 'Search: the web, your chats and the help centre',
+            name: guidePage.title,
             exact: true,
           }),
         ).toBeVisible();
