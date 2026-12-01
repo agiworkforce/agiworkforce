@@ -74,6 +74,7 @@ const MessageSchema = z
     tool_call_id: z.string().optional(),
     effort: z.custom<Effort>((value) => isEffort(value)).optional(),
     __canonicalThinking: z.array(z.unknown()).optional(),
+    __canonicalBlockOrder: z.array(z.unknown()).optional(),
     __retainedToolResultReference: z.string().uuid().optional(),
     name: z.literal(MANAGED_TOOL_INVENTORY_MESSAGE_NAME).optional(),
     __managedToolInventoryVersion: ManagedToolInventoryVersionSchema.optional(),

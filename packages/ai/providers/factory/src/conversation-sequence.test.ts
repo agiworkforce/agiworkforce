@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ChatRequest, ProviderMessage } from '@agiworkforce/types';
-import { OPENING_USER_PLACEHOLDER, normalizeConversationSequence } from './conversation-sequence';
+import {
+  OPENING_USER_PLACEHOLDER,
+  normalizeConversationSequence,
+  toolTurnsAsText,
+} from './conversation-sequence';
 import { PROVIDER_ADAPTER_IDS, createProviderAdapter } from './index';
 
 const user = (content: ProviderMessage['content']): ProviderMessage => ({ role: 'user', content });
@@ -187,14 +191,10 @@ describe('what each provider family is sent for a thread of cards', () => {
   );
 });
 
-/**
- * An earlier turn that called a tool, as the server sends it on a later turn.
- * The model's reasoning before the call rides on the same assistant message.
- */
+/** An earlier turn that called a tool, as the history builder replays it. */
 const TOOL_HISTORY: ProviderMessage[] = [
   user('Every 15 minutes, post the UTC time here.'),
   assistant([
-    { type: 'thinking', thinking: 'Schedule it.', signature: 'sig' },
     { type: 'text', text: 'Setting that up.' },
     {
       type: 'tool_use',
@@ -276,6 +276,25 @@ describe('earlier tool calls on a request that offers no tools', () => {
     expect(body).toContain('"tool_use"');
     expect(body).toContain('"tool_result"');
     expect(body).not.toContain('[Called create_schedule');
+  });
+
+  it('never rewrites a reply that carries reasoning, so its blocks reach the provider as produced', async () => {
+    const reply: ProviderMessage = assistant([
+      { type: 'thinking', thinking: '', signature: 'sig-reasoning' },
+      { type: 'text', text: 'The page failed, so I will search.' },
+      { type: 'thinking', thinking: 'Searching instead.', signature: 'sig-progress' },
+      { type: 'tool_use', id: 'call_search', name: 'web_search', input: { query: 'q' } },
+    ]);
+    const result: ProviderMessage = user([
+      { type: 'tool_result', toolUseId: 'call_search', content: 'results' },
+    ]);
+    const messages = [...TOOL_HISTORY.slice(0, -1), user('Search for it.'), reply, result];
+
+    const told = toolTurnsAsText(messages);
+
+    expect(told.slice(-2)).toEqual([reply, result]);
+    expect(told.at(-2)).toBe(reply);
+    expect(JSON.stringify(told.slice(0, -2))).toContain('[Called create_schedule');
   });
 
   it('tells the same history the same way on every request', async () => {
