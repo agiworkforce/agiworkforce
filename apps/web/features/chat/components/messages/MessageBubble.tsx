@@ -2783,6 +2783,12 @@ const MessageBubbleComponent = function MessageBubble({
         producedNoVisibleOutput,
         rendersResearchPlan: rendersResearchPlan(message.metadata?.research),
         hasStreamError: hasStreamError({ metadata: message.metadata }),
+        // A failed send keeps `error` only in memory; after a reload the saved
+        // error code and the failed run are what say the turn failed.
+        turnFailed:
+          message.error === true ||
+          Boolean(message.metadata?.errorCode) ||
+          canonicalActivity?.status === 'failed',
         declinedSearch: turnDeclinedSearch(canonicalActivity),
         webSearchUnavailable: hasUnavailableWebSearch(canonicalActivity),
         toolAwaitingApproval:
@@ -2796,6 +2802,7 @@ const MessageBubbleComponent = function MessageBubble({
       isUser,
       awaitingApproval,
       message.isStreaming,
+      message.error,
       message.metadata,
       canonicalActivity,
       attemptedSearch,
