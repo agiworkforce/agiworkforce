@@ -46,6 +46,39 @@ export function findAnnounceableRelease(slug: unknown): Release | null {
   return RELEASES.find((release) => releaseSlug(release) === slug) ?? null;
 }
 
+export interface AnnounceableRelease {
+  release: string;
+  date: string;
+  headline: string;
+  announcedAt: string | null;
+}
+
+/** The newest release notes and when each one's announcement was started, if it was. */
+export async function listAnnounceableReleases(
+  db: DatabaseAdapter,
+  limit: number,
+): Promise<AnnounceableRelease[]> {
+  const releases = RELEASES.slice(0, limit);
+  const keys = releases.map((release) => productUpdateDedupeKey(releaseSlug(release)));
+  const rows = await db.query<{ idempotency_key: string; created_at: string | Date }>(
+    `select idempotency_key, created_at
+       from public.background_jobs
+      where kind = $1 and idempotency_key = any($2::text[])`,
+    [PRODUCT_UPDATE_JOB_KIND, keys],
+  );
+  const started = new Map(rows.map((row) => [row.idempotency_key, row.created_at]));
+  return releases.map((release) => {
+    const slug = releaseSlug(release);
+    const at = started.get(productUpdateDedupeKey(slug));
+    return {
+      release: slug,
+      date: release.date,
+      headline: release.headline,
+      announcedAt: at === undefined ? null : new Date(at).toISOString(),
+    };
+  });
+}
+
 const PUSH_BODY = 'Tap to read what is new.';
 
 function announcementCopy(release: Release): { title: string; summary: string } {

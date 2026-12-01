@@ -330,6 +330,50 @@ describe('schedule form contract', () => {
   });
 });
 
+describe('a monitor draft', () => {
+  const monitor = (overrides: Partial<typeof INITIAL_SCHEDULE_DRAFT> = {}) =>
+    draft({
+      monitor: true,
+      recurrence: 'interval',
+      intervalValue: '1',
+      intervalUnit: 'hours',
+      conditionUrl: 'https://example.com/releases.atom',
+      ...overrides,
+    });
+
+  it('becomes a schedule with a page condition the server checks', () => {
+    const result = validateAndBuildScheduleRequest(monitor());
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.payload.condition).toEqual({
+        kind: 'url_changed',
+        url: 'https://example.com/releases.atom',
+      });
+      expect(result.payload.intervalMs).toBe(3_600_000);
+    }
+  });
+
+  it('refuses a monitor with no page to watch', () => {
+    const result = validateAndBuildScheduleRequest(monitor({ conditionUrl: '' }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.conditionUrl).toMatch(/page to watch/i);
+  });
+
+  it('refuses a monitor that would check once', () => {
+    const result = validateAndBuildScheduleRequest(monitor({ recurrence: 'once' }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.recurrence).toMatch(/how often/i);
+  });
+
+  it('is what a schedule with a page condition reopens as', () => {
+    const watching = task({
+      condition: { kind: 'url_changed', url: 'https://example.com/releases.atom' },
+    });
+    expect(scheduleToDraft(watching).monitor).toBe(true);
+    expect(scheduleToDraft(task()).monitor).toBe(false);
+  });
+});
+
 // sched-gap-08: the schedule name was a required field that had to be typed even
 // though the task's own instructions already say what it is.
 describe('deriveScheduleName', () => {

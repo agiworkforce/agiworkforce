@@ -244,6 +244,7 @@ export async function loadProjectContext(
          from web_conversations c
         where c.project_id = $1
           and c.user_id = $2
+          and c.agent_id is null
           and c.deleted_at is null
           and c.google_user_data_at is null
           and c.is_temporary = false

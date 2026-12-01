@@ -34,6 +34,7 @@ const ESCALATING_TURN: ToolCallGateContext = {
   toolApprovalPolicy: WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY,
   unattended: false,
   deviceHostPresent: false,
+  cloudHostPresent: false,
   untrustedContentInContext: true,
   sensitiveSourceAvailable: true,
 };

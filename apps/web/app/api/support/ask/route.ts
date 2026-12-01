@@ -91,7 +91,7 @@ function modelCallGate(request: NextRequest, userId: string | null): SupportMode
 }
 
 async function handleAsk(request: NextRequest) {
-  if (!isSupportAgentEnabled()) {
+  if (!(await isSupportAgentEnabled())) {
     return NextResponse.json(
       { error: { code: 'SUPPORT_AGENT_DISABLED', message: 'Automated answers are turned off.' } },
       { status: 501, headers: { 'cache-control': 'no-store' } },

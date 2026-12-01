@@ -24,7 +24,7 @@ const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
-const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-xs text-muted-foreground';
+const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-sm text-muted-foreground';
 const CELL_CLASS = 'p-3 align-top';
 const NUMERIC_CELL_CLASS = 'p-3 align-top tabular-nums';
 const HEADER_CELL_CLASS = 'p-3 font-medium';
@@ -208,7 +208,7 @@ export default function EconomicsSummaryPanel() {
 
       {summary ? (
         <>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Subscription revenue basis: {summary.subscriptionRevenueBasis}. Store commission is an
             estimate from the published Apple and Google rates. Legacy ledger rows without a
             customer figure: {formatCount(summary.totals.legacyRows)}.

@@ -35,14 +35,14 @@ const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
 const GHOST_BUTTON_CLASS =
-  'rounded-full border border-border px-3 py-1 text-xs transition-colors hover:border-foreground/30 disabled:opacity-50';
+  'rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
 
 function Figure({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
-      {sub ? <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p> : null}
+      {sub ? <p className="mt-0.5 text-sm text-muted-foreground">{sub}</p> : null}
     </div>
   );
 }
@@ -54,7 +54,7 @@ function CostWindowCard({ costWindow }: { costWindow: OperatorCostWindow }) {
     <div className={CARD_CLASS}>
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-h5">Last {costWindow.days} days</h3>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {formatDateTime(costWindow.from)} to {formatDateTime(costWindow.to)}
         </span>
       </div>
@@ -141,13 +141,13 @@ function OrganizationSpendTable({
                 <tr key={organization.organizationId} className="border-t border-border align-top">
                   <td className="max-w-xs p-3">
                     <p className="truncate">{organization.organizationName ?? 'Unnamed'}</p>
-                    <p className="truncate font-mono text-xs text-muted-foreground">
+                    <p className="truncate font-mono text-sm text-muted-foreground">
                       {organization.organizationId}
                     </p>
                   </td>
                   <td className="p-3">
                     <p>{organization.billingState}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {organization.ceilingSource ?? 'no ceiling'}
                     </p>
                   </td>
@@ -172,7 +172,7 @@ function OrganizationSpendTable({
                   <td className="p-3">
                     <ul className="flex flex-col gap-1">
                       {organization.topMembers.map((member) => (
-                        <li key={member.userId} className="flex justify-between gap-3 text-xs">
+                        <li key={member.userId} className="flex justify-between gap-3 text-sm">
                           <span className="max-w-[12rem] truncate font-mono">{member.userId}</span>
                           <span className="tabular-nums">
                             {formatCents(centsOf(member.settledMicrousd + member.heldMicrousd))}
@@ -294,7 +294,7 @@ export default function OperatorCostsPanel() {
                 role="tab"
                 aria-selected={dimension === value}
                 onClick={() => setDimension(value)}
-                className={`rounded-full border px-3 py-1 text-xs capitalize transition-colors ${
+                className={`rounded-full border px-3 py-1 text-sm capitalize transition-colors ${
                   dimension === value
                     ? 'border-primary bg-primary/10'
                     : 'border-border bg-card hover:border-foreground/20'
@@ -341,7 +341,7 @@ export default function OperatorCostsPanel() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.key} className="border-t border-border">
-                    <td className="max-w-xs truncate p-3 font-mono text-xs">{row.key}</td>
+                    <td className="max-w-xs truncate p-3 font-mono text-sm">{row.key}</td>
                     <td className="p-3 tabular-nums">{formatCount(row.requests)}</td>
                     <td className="p-3 tabular-nums">{formatRate(row.cacheHitRate)}</td>
                     <td className="p-3 tabular-nums">{formatCents(row.actualCostCents)}</td>
@@ -371,12 +371,12 @@ export default function OperatorCostsPanel() {
 
       <div className={CARD_CLASS}>
         <h3 className="text-h5">Explain one request</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           The breakdown above aggregates; this answers what one request actually did, which route
           served it, whether it fell back and why, and what it cost against retail.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Account id
             <input
               value={explainUserId}
@@ -384,7 +384,7 @@ export default function OperatorCostsPanel() {
               className={FIELD_CLASS}
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Idempotency key
             <input
               value={explainKey}
@@ -395,7 +395,7 @@ export default function OperatorCostsPanel() {
           <button
             onClick={() => void runExplain()}
             disabled={explaining}
-            className="rounded-full border border-border px-4 py-2 text-xs transition-colors hover:border-foreground/30 disabled:opacity-50"
+            className="rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50"
           >
             {explaining ? 'Explaining…' : 'Explain'}
           </button>
@@ -410,43 +410,43 @@ export default function OperatorCostsPanel() {
         {explain ? (
           <dl className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
             <div>
-              <dt className="text-xs text-muted-foreground">Served route</dt>
-              <dd className="mt-1 font-mono text-xs">{explain.routeId}</dd>
+              <dt className="text-sm text-muted-foreground">Served route</dt>
+              <dd className="mt-1 font-mono text-sm">{explain.routeId}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Fell back</dt>
+              <dt className="text-sm text-muted-foreground">Fell back</dt>
               <dd className="mt-1 text-sm">
                 {explain.fallbackOccurred ? (explain.fallbackReason ?? 'yes') : 'no'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Status</dt>
+              <dt className="text-sm text-muted-foreground">Status</dt>
               <dd className="mt-1 text-sm">{explain.status}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Actual cost</dt>
+              <dt className="text-sm text-muted-foreground">Actual cost</dt>
               <dd className="mt-1 text-sm tabular-nums">{formatCents(explain.actualCostCents)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Retail cost</dt>
+              <dt className="text-sm text-muted-foreground">Retail cost</dt>
               <dd className="mt-1 text-sm tabular-nums">{formatCents(explain.retailCostCents)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Latency</dt>
+              <dt className="text-sm text-muted-foreground">Latency</dt>
               <dd className="mt-1 text-sm tabular-nums">{formatLatencyMs(explain.latencyMs)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Cache read / write tokens</dt>
+              <dt className="text-sm text-muted-foreground">Cache read / write tokens</dt>
               <dd className="mt-1 text-sm tabular-nums">
                 {formatCount(explain.cacheReadTokens)} / {formatCount(explain.cacheWriteTokens)}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Input tokens</dt>
+              <dt className="text-sm text-muted-foreground">Input tokens</dt>
               <dd className="mt-1 text-sm tabular-nums">{formatCount(explain.inputTokens)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Received</dt>
+              <dt className="text-sm text-muted-foreground">Received</dt>
               <dd className="mt-1 text-sm">{formatDateTime(explain.createdAt)}</dd>
             </div>
           </dl>

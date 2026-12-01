@@ -1,9 +1,13 @@
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
-import { creditsFromCents, creditsFromMicrousd } from '@agiworkforce/types';
+import { creditsFromMicrousd } from '@agiworkforce/types';
 
 import { getNeonDb } from '@/lib/server/neon-db';
+import {
+  isFeedbackTriageStatus,
+  type FeedbackTriageStatus,
+} from '@/features/admin/lib/feedback-triage';
 import {
   bonusCreditExpiry,
   grantBonusCredits as grantBonusCreditLot,
@@ -49,6 +53,10 @@ export interface FeedbackRow {
   pagePath: string | null;
   screenshotKey: string | null;
   context: FeedbackReportContext;
+  triageStatus: FeedbackTriageStatus;
+  triagedAt: string | null;
+  triagedBy: string | null;
+  supportTicketId: string | null;
 }
 
 function feedbackReportContext(metadata: Record<string, unknown> | null): FeedbackReportContext {
@@ -166,8 +174,13 @@ export async function readRecentFeedback(limit = 50): Promise<FeedbackRow[]> {
     message: string;
     created_at: string;
     metadata: Record<string, unknown> | null;
+    triage_status: string;
+    triaged_at: string | null;
+    triaged_by: string | null;
+    support_ticket_id: string | null;
   }>(
-    `select f.id, f.user_id, p.email, f.subject, f.message, f.created_at, f.metadata
+    `select f.id, f.user_id, p.email, f.subject, f.message, f.created_at, f.metadata,
+            f.triage_status, f.triaged_at, f.triaged_by, f.support_ticket_id
        from public.feedback f
        left join public.profiles p on p.id = f.user_id
       order by f.created_at desc
@@ -185,6 +198,10 @@ export async function readRecentFeedback(limit = 50): Promise<FeedbackRow[]> {
     screenshotKey:
       typeof row.metadata?.['screenshot_key'] === 'string' ? row.metadata['screenshot_key'] : null,
     context: feedbackReportContext(row.metadata),
+    triageStatus: isFeedbackTriageStatus(row.triage_status) ? row.triage_status : 'new',
+    triagedAt: row.triaged_at ? new Date(row.triaged_at).toISOString() : null,
+    triagedBy: row.triaged_by,
+    supportTicketId: row.support_ticket_id,
   }));
 }
 
@@ -386,16 +403,20 @@ export interface GoodwillGrant {
   expiresAt: string | null;
 }
 
+/**
+ * The amount is in micro-dollars, the unit the bonus ledger stores. A credit is
+ * half a cent, so a whole-cent amount cannot carry an odd number of credits.
+ */
 export async function grantBonusCredits(
   userId: string,
-  amountCents: number,
+  amountMicrousd: number,
   actorId: string,
 ): Promise<GoodwillGrant> {
-  if (!Number.isInteger(amountCents) || amountCents <= 0) {
-    throw new Error('Bonus credit must be a positive whole number of cents.');
+  if (!Number.isSafeInteger(amountMicrousd) || amountMicrousd <= 0) {
+    throw new Error('Bonus credit must be a positive whole number of micro-dollars.');
   }
   const db = getNeonDb();
-  const credits = creditsFromCents(amountCents);
+  const credits = creditsFromMicrousd(amountMicrousd);
   const [account] = await db.query<{ id: string }>(
     `select id from public.token_credits
       where user_id = $1 and period_end > now()

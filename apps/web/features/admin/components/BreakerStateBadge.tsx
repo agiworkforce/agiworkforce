@@ -20,7 +20,7 @@ export default function BreakerStateBadge({ state }: { state: RouteBreakerState 
   return (
     <span
       data-breaker-state={state}
-      className={`whitespace-nowrap rounded-md border px-2 py-1 text-xs ${STATE_CLASS[state]}`}
+      className={`whitespace-nowrap rounded-md border px-2 py-1 text-sm ${STATE_CLASS[state]}`}
     >
       {STATE_LABEL[state]}
     </span>

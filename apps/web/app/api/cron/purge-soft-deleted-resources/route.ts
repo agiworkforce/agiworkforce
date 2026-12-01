@@ -2,6 +2,7 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 
+import { platformLeverOn, SOFT_DELETED_PURGE_LEVER } from '@/lib/feature-flags/platform-levers';
 import { logger } from '@/lib/logger';
 import { purgeSoftDeletedResources } from '@/lib/resources/purge-soft-deleted';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
@@ -10,11 +11,6 @@ import { getNeonDb } from '@/lib/server/neon-db';
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
-// Off until an operator turns it on: it destroys rows that nothing purged before this route existed.
-function purgeEnabled(): boolean {
-  return process.env['SOFT_DELETED_RESOURCE_PURGE_ENABLED']?.trim().toLowerCase() === 'true';
-}
-
 // Runs after the media purge, which owns the two stores addressing object storage.
 export async function GET(request: NextRequest) {
   if (!verifyCronRequest(request)) {
@@ -22,7 +18,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  if (!purgeEnabled()) {
+  // Off until an operator turns it on in the founder console or the deployment
+  // sets SOFT_DELETED_RESOURCE_PURGE_ENABLED=true; an explicit false there wins
+  // over the console, and an unreadable lever reads off.
+  if (!(await platformLeverOn(SOFT_DELETED_PURGE_LEVER))) {
     logger.info({ event: 'soft_deleted_resources_purge_disabled' }, 'Soft-deleted purge is off');
     return NextResponse.json({ message: 'Soft-deleted resource purge is disabled', purged: 0 });
   }

@@ -1,6 +1,10 @@
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { ChatCompletionRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
-import { agentTurnEffort, type AgentConfig } from '@agiworkforce/cloud-contracts';
+import {
+  agentTurnEffort,
+  type AgentConfig,
+  type AgentEnvironment,
+} from '@agiworkforce/cloud-contracts';
 import { isAutoModeModelId, microusdFromCredits, type Effort } from '@agiworkforce/types';
 
 import {
@@ -9,6 +13,7 @@ import {
   effectiveAgentConfig,
   readAgentFileTexts,
   readAgentRow,
+  readAgentThreadSettings,
   type AgentRow,
 } from '@/lib/services/custom-agent-service';
 
@@ -25,6 +30,12 @@ export interface AgentTurnConfig {
   agentId: string;
   config: AgentConfig;
   files: readonly { name: string; content: string }[];
+  /** The agent's own tool approval level (the published one for a member), or null for none. */
+  approvalPolicy: NonNullable<AgentConfig['approvalPolicy']> | null;
+  environment: AgentEnvironment;
+  /** The person's own choices from their thread row, never the builder's. */
+  memoryEnabled: boolean;
+  usesAccountMemory: boolean;
 }
 
 export type AgentTurnLoad =
@@ -98,9 +109,21 @@ export async function loadAgentTurnConfig(
       };
     }
   }
+  const [files, thread] = await Promise.all([
+    readAgentFileTexts(db, agentId),
+    readAgentThreadSettings(db, agentId, userId),
+  ]);
   return {
     ok: true,
-    turn: { agentId, config, files: boundedFiles(await readAgentFileTexts(db, agentId)) },
+    turn: {
+      agentId,
+      config,
+      files: boundedFiles(files),
+      approvalPolicy: config.approvalPolicy ?? null,
+      environment: row.environment,
+      memoryEnabled: thread.memoryEnabled,
+      usesAccountMemory: thread.usesAccountMemory,
+    },
   };
 }
 

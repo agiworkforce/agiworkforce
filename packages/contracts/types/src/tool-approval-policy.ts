@@ -26,6 +26,7 @@ export const TOOL_APPROVAL_ACTION_LABELS = Object.freeze({
   allowForConversation: 'Allow for this chat',
   alwaysAllow: 'Always allow',
   allowForChat: 'Allow for this chat',
+  allowForTask: 'Allow for this task',
   ask: 'Ask',
   deny: 'Deny',
   approve: 'Approve',

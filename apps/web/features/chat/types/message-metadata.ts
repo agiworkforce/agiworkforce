@@ -5,7 +5,12 @@ import {
   type CloudWorkModeRequest,
   type Effort,
 } from '@agiworkforce/types';
-import type { FreeLimitReason, WorkWithheldReason } from '@agiworkforce/cloud-contracts';
+import type {
+  FreeLimitReason,
+  ToolApprovalRequestContext,
+  ToolApprovalReview,
+  WorkWithheldReason,
+} from '@agiworkforce/cloud-contracts';
 import type { ArtifactDerivationPolicy } from '@agiworkforce/artifacts';
 import { isChatOutputFormat, type ChatOutputFormat } from '@/lib/chat-output-format';
 export type { SearchResponse, SearchResult, MediaGenerationResult } from './search-media';
@@ -150,10 +155,50 @@ export interface PaywallSlot {
 }
 
 export interface ToolEntry {
+  id?: string;
   name: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
+  status:
+    | 'pending'
+    | 'running'
+    | 'completed'
+    | 'failed'
+    | 'awaiting_approval'
+    | 'awaiting_device'
+    | 'awaiting_input';
   durationMs?: number;
   args?: string;
+  parameters?: Record<string, unknown>;
+  parallelGroup?: string;
+  error?: string;
+  connectorId?: string;
+  inputRequests?: Record<string, unknown>;
+  /** When true, this tool call is blocked on user approval before execution. */
+  requiresApproval?: boolean;
+  /** Approval decision recorded by the user (true = approved, false = rejected). */
+  approved?: boolean;
+  /** Raw tool_call_id from the model, used for the approval round-trip. */
+  toolCallId?: string;
+  /** The server's risk review of a call awaiting approval, and the scopes it may be granted for. */
+  approvalReview?: ToolApprovalReview;
+  /** The agent, reason, expiry and action hash the server sent with the request. */
+  approvalRequest?: ToolApprovalRequestContext;
+  /** JSON-serialized args from the model, for display in the approval card. */
+  rawArgs?: Record<string, unknown>;
+  /** Tool result content after execution. */
+  result?: string;
+  /** Playful action phrase shown in the timeline running-state header (e.g. "Running code"). */
+  statusPhrase?: string;
+  /** Host-authored one line naming what a device step runs and where. */
+  summary?: string;
+  /** Which machine a device step is waiting on, for the surfaces that are not it. */
+  deviceName?: string;
+  /**
+   * The picture a screen step returned, as a data URL. Held only here, on the
+   * machine that captured it: it travels to the model as the step's result and
+   * is never persisted with the transcript, so a reload shows the step without
+   * it rather than a stale image of someone's desktop.
+   */
+  resultImage?: string;
 }
 
 export interface ThinkingSegment {

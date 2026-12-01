@@ -70,7 +70,7 @@ function shortSha(value: string | null): string {
 function Claim({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <div className="rounded-compact border border-border p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className={warn ? 'mt-1 text-sm text-danger-text' : 'mt-1 text-sm text-foreground'}>
         {value}
       </p>
@@ -124,7 +124,7 @@ export default function ReleaseDashboardPage() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="mt-4 rounded-compact border border-input px-3 py-1 text-xs text-foreground disabled:opacity-50"
+            className="mt-4 rounded-compact border border-input px-3 py-1 text-sm text-foreground disabled:opacity-50"
           >
             Refresh
           </button>
@@ -207,7 +207,7 @@ export default function ReleaseDashboardPage() {
                   warn={drillStale}
                 />
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">
+              <p className="mt-3 text-sm text-muted-foreground">
                 The trail is append-only and rows cannot be removed for {data.retentionDays} days.
               </p>
             </section>
@@ -230,7 +230,7 @@ export default function ReleaseDashboardPage() {
                       <p className="text-sm text-foreground">
                         {entry.surface} at {shortSha(entry.commitSha)}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {formatTimestamp(entry.verifiedAt)} · migration {entry.headFilename} ·{' '}
                         {entry.appliedCount} applied
                         {entry.deploymentRef ? ` · ${entry.deploymentRef}` : ''}
@@ -259,20 +259,20 @@ export default function ReleaseDashboardPage() {
                           <span className="ms-2 text-danger-text">failed</span>
                         ) : null}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm text-muted-foreground">
                         {formatTimestamp(event.recordedAt)} · {event.actor} via {event.source} ·{' '}
                         {shortSha(event.commitSha)}
                         {event.previousDeploymentId ? ` · from ${event.previousDeploymentId}` : ''}
                       </p>
                       {event.reason ? (
-                        <p className="mt-1 text-xs text-muted-foreground">{event.reason}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{event.reason}</p>
                       ) : null}
                       {event.runUrl ? (
                         <a
                           href={event.runUrl}
                           rel="noreferrer noopener"
                           target="_blank"
-                          className="mt-1 inline-block text-xs text-foreground underline"
+                          className="mt-1 inline-block text-sm text-foreground underline"
                         >
                           Workflow run
                         </a>

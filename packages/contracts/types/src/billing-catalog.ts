@@ -363,6 +363,20 @@ export function canUseBillingPlanCapability(
   return BILLING_PLAN_CAPABILITY_TIERS[capability].includes(plan);
 }
 
+/**
+ * Plans that may run an agent on its own cloud computer. Held apart from
+ * BILLING_PLAN_CAPABILITY_TIERS until launch, because that table is what plan
+ * comparisons advertise; it moves there when the feature ships.
+ */
+export const CLOUD_COMPUTER_PLAN_TIERS: readonly BillingPlanTier[] = Object.freeze([
+  'max',
+  'max_15x',
+]);
+
+export function canUseCloudComputer(plan: string | null | undefined): boolean {
+  return isBillingPlanTier(plan) && CLOUD_COMPUTER_PLAN_TIERS.includes(plan);
+}
+
 export function billingPlanCapabilityWireTiers(
   capability: BillingPlanCapability,
 ): BillingPlanTier[] {

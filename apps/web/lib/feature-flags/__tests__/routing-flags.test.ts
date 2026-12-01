@@ -65,4 +65,13 @@ describe('client-visible flags', () => {
     expect(Object.keys(visible.enabled)).toEqual(['composer.voice']);
     expect(Object.keys(visible.variants)).toEqual(['composer.voice']);
   });
+
+  it('never exposes a platform lever, which is operator state rather than a client feature', () => {
+    const visible = clientVisibleFlags({
+      'platform.soft_deleted_purge': evaluation('platform.soft_deleted_purge', 'on'),
+      'composer.voice': evaluation('composer.voice', 'on'),
+    });
+
+    expect(Object.keys(visible.enabled)).toEqual(['composer.voice']);
+  });
 });

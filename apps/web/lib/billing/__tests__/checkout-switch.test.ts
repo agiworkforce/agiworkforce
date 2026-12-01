@@ -1,0 +1,49 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/logger', () => ({
+  PINO_LEVELS: vi.fn(),
+  loggerOptions: vi.fn(),
+  resolveLogLevel: vi.fn(),
+  shouldUsePrettyLogTransport: vi.fn(),
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({}) }));
+const store = vi.hoisted(() => ({ getFlagDefinition: vi.fn() }));
+vi.mock('@/lib/feature-flags/flag-store', () => store);
+
+import { checkoutChargesEnabled } from '../checkout-switch';
+
+function stored(variant: 'on' | 'off') {
+  return { key: 'platform.checkout', killSwitch: false, defaultVariant: variant, archivedAt: null };
+}
+
+beforeEach(() => {
+  store.getFlagDefinition.mockReset();
+  store.getFlagDefinition.mockResolvedValue(null);
+  vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_fixture');
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('checkoutChargesEnabled', () => {
+  it('is open by default when Stripe is configured', async () => {
+    await expect(checkoutChargesEnabled()).resolves.toBe(true);
+  });
+
+  it('closes when the founder console turns checkout off', async () => {
+    store.getFlagDefinition.mockResolvedValue(stored('off'));
+    await expect(checkoutChargesEnabled()).resolves.toBe(false);
+  });
+
+  it('stays closed when the deployment says off, whatever the console stored', async () => {
+    vi.stubEnv('STRIPE_CHECKOUT_ENABLED', 'false');
+    store.getFlagDefinition.mockResolvedValue(stored('on'));
+    await expect(checkoutChargesEnabled()).resolves.toBe(false);
+  });
+
+  it('stays closed without a Stripe key', async () => {
+    vi.stubEnv('STRIPE_SECRET_KEY', '');
+    await expect(checkoutChargesEnabled()).resolves.toBe(false);
+  });
+});

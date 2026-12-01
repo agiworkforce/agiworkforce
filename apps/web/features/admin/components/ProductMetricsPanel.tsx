@@ -22,7 +22,7 @@ const MONEY_FRACTION_DIGITS = 2;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
-const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-xs text-muted-foreground';
+const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-sm text-muted-foreground';
 
 /** Shown for a zero-denominator ratio, which the service reports as null. */
 const NOTHING_TO_MEASURE = 'nothing to measure';
@@ -254,12 +254,12 @@ function MetricCard({ entry }: { entry: ProductMetricValue }) {
   const basis = describeBasis(entry, descriptor.shape);
   return (
     <div className="rounded-xl border border-border bg-background p-4">
-      <p className="text-xs text-muted-foreground">{descriptor.label}</p>
+      <p className="text-sm text-muted-foreground">{descriptor.label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">
         {formatMetric(entry, descriptor.shape)}
       </p>
-      {basis ? <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">{basis}</p> : null}
-      <p className="mt-1 text-xs text-muted-foreground">{descriptor.meaning}</p>
+      {basis ? <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">{basis}</p> : null}
+      <p className="mt-1 text-sm text-muted-foreground">{descriptor.meaning}</p>
     </div>
   );
 }
@@ -315,7 +315,7 @@ export default function ProductMetricsPanel() {
         <h2 id="product-metrics-title" className="text-h5">
           Product metrics
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Engagement, retention, the paid funnel and answer quality, each computed from rows the
           product already holds. A ratio with no population reports {NOTHING_TO_MEASURE} rather than
           a zero that would read as a result.
@@ -349,7 +349,7 @@ export default function ProductMetricsPanel() {
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-2 inline-flex min-h-6 items-center text-xs font-medium underline"
+            className="mt-2 inline-flex min-h-6 items-center text-sm font-medium underline"
           >
             Try again
           </button>
@@ -366,7 +366,7 @@ export default function ProductMetricsPanel() {
         </p>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {formatDateTime(summary.from)} to {formatDateTime(summary.to)}
           </p>
 
@@ -384,7 +384,7 @@ export default function ProductMetricsPanel() {
                 <h3 id={`product-metrics-${group.id}`} className="text-h5">
                   {group.title}
                 </h3>
-                <p className="mt-1 text-xs text-muted-foreground">{group.description}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{group.description}</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {entries.map((entry) => (
                     <MetricCard key={entry.metric} entry={entry} />
@@ -395,7 +395,7 @@ export default function ProductMetricsPanel() {
           })}
 
           {unexpected.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {unexpected.length} metric(s) arrived that this panel does not group yet:{' '}
               {unexpected.join(', ')}.
             </p>

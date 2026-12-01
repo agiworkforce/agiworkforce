@@ -444,6 +444,7 @@ export async function sendConversationMail(
       toolApprovalPolicy: await loadToolApprovalPolicy(scope.db, scope.userId),
       unattended: false,
       deviceHostPresent: false,
+      cloudHostPresent: false,
       untrustedContentInContext: true,
       sensitiveSourceAvailable: true,
     },

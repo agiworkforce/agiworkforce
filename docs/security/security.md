@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead, with Legal/compliance co-owning section 1
-Last updated: 2026-11-27
+Last updated: 2026-11-30
 Rotation cadence: every 12 months per key, plus immediately on suspected exposure
 
 The single security document for this repository. Four live policies live here as
@@ -46,23 +46,41 @@ The gate is `resolveToolCallGate()` in
 `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts`, a table of
 ranks that `tool-loop.ts` calls once per tool call. Precedence, highest first:
 
-| Rank | Condition                                                                               | Verdict                                                | Machine reason               |
-| ---- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------- |
-| 1    | User saved `deny` for the tool                                                          | deny                                                   | `blocked_by_user_permission` |
-| 2    | A device-step tool on a turn that carries a device host                                 | allow                                                  | `auto_approval_mode`         |
-| 3    | User saved `allow`, and the trifecta triple holds                                       | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`            |
-| 4    | User saved `allow`                                                                      | allow                                                  | `always_allow`               |
-| 5    | User saved `ask`                                                                        | ask                                                    | `user_requires_approval`     |
-| 6    | `approvalMode` is `manual`, no trifecta, and the account policy auto-approves this tool | allow                                                  | `account_default_read_only`  |
-| 7    | `approvalMode` is `manual`                                                              | ask                                                    | `manual_approval_mode`       |
-| 8    | Trifecta triple holds                                                                   | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`            |
-| 9    | otherwise                                                                               | allow                                                  | `auto_approval_mode`         |
+| Rank | Condition                                                                                                                                                                                                                                           | Verdict                                                | Machine reason                     |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------- |
+| 1    | User saved `deny` for the tool                                                                                                                                                                                                                      | deny                                                   | `blocked_by_user_permission`       |
+| 2    | A device-step tool on a cloud-computer turn that the person's rule for its action refuses, or a navigation to a blocked address                                                                                                                     | deny                                                   | `cloud_computer_blocked`           |
+| 3    | A device-step tool on a cloud-computer turn that reaches a password, one-time code, card field or CAPTCHA, or a page still holding a typed password                                                                                                 | deny; the person is asked to take over                 | `cloud_computer_takeover`          |
+| 4    | A device-step tool on a cloud-computer turn that is not a listed screen, navigation or read step, that the model marked for review, whose page reads as a submission, send, purchase, account change or unreadable, or that reaches the gate unread | ask; unattended: pause if it can checkpoint, else deny | `cloud_computer_requires_approval` |
+| 5    | Any other device-step tool on a cloud-computer turn                                                                                                                                                                                                 | allow                                                  | `cloud_computer_screen_step`       |
+| 6    | A device-step tool on a turn that carries a device host                                                                                                                                                                                             | allow                                                  | `auto_approval_mode`               |
+| 7    | User saved `allow`, and the trifecta triple holds                                                                                                                                                                                                   | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
+| 8    | User saved `allow`                                                                                                                                                                                                                                  | allow                                                  | `always_allow`                     |
+| 9    | User saved `ask`                                                                                                                                                                                                                                    | ask                                                    | `user_requires_approval`           |
+| 10   | `approvalMode` is `manual`, no trifecta, and the account policy auto-approves this tool                                                                                                                                                             | allow                                                  | `account_default_read_only`        |
+| 11   | `approvalMode` is `manual`                                                                                                                                                                                                                          | ask                                                    | `manual_approval_mode`             |
+| 12   | Trifecta triple holds                                                                                                                                                                                                                               | ask; unattended: pause if it can checkpoint, else deny | `lethal_trifecta`                  |
+| 13   | otherwise                                                                                                                                                                                                                                           | allow                                                  | `auto_approval_mode`               |
 
-Ranks 3 and 8 have the outcome `escalate`, which `resolveToolCallGate` turns
+Ranks 4, 7 and 12 have the outcome `escalate`, which `resolveToolCallGate` turns
 into a verdict. An attended turn asks. An unattended run has nobody to ask, so
 it pauses at an approval checkpoint when the run can save one
 (`unattendedEscalationPauses` with an `onApprovalCheckpoint` in `tool-loop.ts`),
 and otherwise denies. An escalation never falls through to an allow.
+
+Ranks 2 to 5 decide every device step on a turn that drives the user's cloud
+computer (the agent home, `lib/device-steps/cloud-host-steps.ts`), so none of
+them reaches rank 6, which trusts a paired device's own grant. Commands, file
+writes, review-flagged steps and unlisted steps ask, whatever the account policy
+or a saved allow says. A click, drag, keystroke, typed text or navigation is
+first read against the page in front by the cloud computer's safety plane
+(section 1.1e), and its reading decides between ranks 2 to 5; one that reaches
+the gate unread asks. Screenshots, waits, scrolling and file reads run. The
+trifecta does not escalate cloud-computer steps: a screenshot is both untrusted
+and private, so it would escalate every click after the first capture. For
+screen steps the page reading asks before submissions, sends, payments and
+account changes instead; it does not stop text typed into a page, or an address
+the agent opens, from carrying data out (section 1.1e).
 
 `approvalMode` comes from `classifyToolLoopInputs` in `tool-loop-routing.ts`. It
 is `manual` when the turn offers an MCP or connector tool, and also whenever any
@@ -205,7 +223,7 @@ scheduled runs. Only a
 critical tool is refused a standing allow and asks on every call.
 
 The `device_*` steps run on the user's own computer through the desktop app. On
-a turn that carries a device host they pass at rank 2 and the desktop asks
+a turn that carries a device host they pass at rank 6 and the desktop asks
 before any step it reviews; once untrusted content is in the turn the server
 words that review itself for navigate, click, drag, type and key steps. No
 account policy auto-approves a device step. A device step that reads files, the
@@ -287,6 +305,137 @@ A provider timeout after the provider accepted the message is still reported
 as a failure, and neither Gmail nor Outlook takes an idempotency key, so a
 person who presses Send again after that failure can send a second copy. Bodies
 are plain text; the request schema has no HTML field.
+
+#### 1.1d Agent approval level and exact-action consent
+
+**Level.** `withAgentToolApprovalLevel` in `tool-approval-policy.ts` runs a turn
+bound to an agent (`processed.agentTurn`) at the strictest of the agent's
+`approvalPolicy` and the account policy, which `loadToolApprovalPolicy` has
+already resolved against every governing workspace. The agent can only tighten
+it, so a shared agent never makes a member's turn more permissive than that
+member's own account. An unset agent level is the account level in an attended
+turn; in an unattended turn it is `auto_approve_read_only` (spec Q4), and only an
+explicit `autonomous` agent level lets unattended work act on changes, still
+capped by the account. The agent's level is the one `loadAgentTurnConfig` reads
+from the agent row, or from the published version for a member. The level is
+applied in request processing, where it decides whether provider-native web
+search, page fetch and code execution may run unasked, in the completions
+route's tool loop and research loop, `/approve`, `/resume-input`,
+`/runs/[runId]/resume`, and the device and caller-result resumes, all attended.
+Scheduled runs still run at the account level, as
+WEB-AGENT-APPROVAL-LEVEL-WIRING-01 in `audit/registers/known-flaws.md` records.
+
+**Exact action.** Each `x_tool_approval_request` from `tool-loop.ts` carries an
+`action_hash`: SHA-256 over the pause point (event session, turn and completed
+steps), the tool call id, the qualified tool name and the arguments with their
+keys sorted (`tool-approval-action.ts`). `/approve` recomputes it from the
+claimed checkpoint. A decision whose hash does not match is refused with 409
+`tool_approval_action_mismatch` and the checkpoint is put back, so a card shown
+for another call or an earlier pause approves nothing. On an agent-bound run an
+approving decision without a hash is refused with 400
+`tool_approval_action_required`; a Deny needs none.
+Other runs still accept a decision without a hash, because the mobile, Chrome,
+VS Code, CLI and native desktop clients do not send one yet; the web app sends it
+with every decision and keeps it in the persisted approval projection.
+A Slack approval carries a generation built from the action hash of every
+waiting call (`slackApprovalGeneration` in `slack-runs.ts`), on the Slack button
+and in Settings, and an approval without a matching one is refused.
+
+**Owner only.** `claimCloudAgentApprovalCheckpoint` matches the run, its latest
+pending checkpoint and the signed-in user, so a decision from another account
+finds nothing (404) and an answered checkpoint cannot be claimed again (409).
+It and the input, device, caller and Resume-after-Pause claims all refuse a run
+whose cancellation was requested, such as one whose agent was deleted. The signed-in user is whoever the auth gate resolves: a session, or
+an API key of that account with `inference:write`.
+
+**Text never approves.** A decision reaches the tool loop only from an approval
+route: `/approve`, the schedule approval route, or a Slack approval button
+(`slack-assistant.ts`). Text in a prompt, a saved schedule, a tool result or a
+page is model input, and the gate never reads it as a decision
+(`tool-loop.exact-action-approval.test.ts`).
+
+**Allow for this task.** An attended approval request offers it when the
+agent-capped level asked for the call (`runTaskGrantEligible` in
+`tool-approval-action.ts`): never at `ask_every_time`, never for a critical tool,
+a step on the person's own computer or a browser command, and never in an
+unattended run. `/approve` rechecks that, refuses it for a tool with a saved
+choice, and saves the tool on the run (`cloud_agent_runs.task_tool_grants`,
+`cloud-agent-run-task-grants.ts`). Later calls of that tool in the same run then
+pass at the saved-allow rank, so a critical tool still asks every call and an
+injection escalation still asks. The grant is read only while the run has not
+ended and no cancellation was requested, so it ends with the run.
+
+**The card.** `ToolApprovalCard` and the approvals inbox both render
+`ToolApprovalActionDetails`: every recipient or destination field (`to`, `cc`,
+`bcc`, attendees, channel, URL and the like) one per row in full, the full
+subject and body of a send, any amount with its currency, and every other
+parameter untruncated, with the agent and why the call asks (from the gate
+reason and risk tier). The card also shows when the request expires (24 hours
+after it was made, `APPROVAL_CHECKPOINT_TTL_HOURS`), and an expired request
+offers no decision. The mobile card still shortens long values.
+
+**Still open.** The "Allow for this agent" scope (spec Phase 2), the wider class
+of actions spec section 5.5 adds to the critical tier, and hash binding on the
+schedule approval path are listed under the same row.
+
+#### 1.1e Cloud computer safety plane
+
+The agent's cloud computer (the agent home, `docs/specs/cloud-computer-agent/README.md`) is
+locked down from the server, and each screen step is read against the page in front before
+it runs.
+
+**In the home.** On every wake the server installs and runs the lockdown in
+`lib/e2b/agent-home-lockdown.ts` as root and refuses the wake when any of its checks fails.
+An nftables rule refuses every user but root the loopback, private, link-local,
+carrier-grade and multicast ranges, the cloud metadata address 169.254.169.254 among them.
+E2B's own `denyOut` is a second layer: on 2026-11-30 it let the agent user reach the metadata
+service, which the provider answers inside the machine. The X server runs as root and admits
+only holders of its cookie, root and the `browser` user, so the `agent` shell cannot read the
+screen or the keys the person types during a take-over. Screen steps run as root. System
+paths lose world-write on every wake and files the agent or browser user planted in them are
+moved aside; before this, `/usr/local/bin` sat writable ahead of `/usr/bin` on root's path.
+Chrome runs as `browser` under a page probe that holds the DevTools protocol on a pipe and
+never on a TCP port. Its managed policy blocks `file://`, browser-internal pages (the DevTools
+window among them), `localhost` and the metadata address, and turns off the password manager,
+card and address autofill, downloads, the file chooser and printing.
+
+**Screen steps.** A click, drag, keystroke, typed text or navigation is read by the page probe
+and classed (`lib/device-steps/cloud-host-safety.ts`); the class, the person's rules and the
+turn's approval level choose among ranks 2 to 5 of the table above. A password, one-time code
+or card field, a CAPTCHA, or a page still holding a password the person typed hands the
+computer to the person, and the step never runs. Submitting a form, sending or posting,
+paying or ordering, changing an account or accepting terms, and a page the probe could not
+read ask through the approval card, which shows the page's origin, the control's label as the
+page's own words, and where its form goes. At Ask every time, ordinary clicks and typing ask
+too. A navigation to a local, private, metadata or single-label address, or to a site the
+workspace's site rules deny, is refused without waking the computer. The executor reads the
+page again just before it acts, and an approved step runs only while the page still reads as
+the class it was approved as.
+
+**Rules.** The person's rules for an agent's computer (`user_agent_threads.computer_rules`,
+migration 0455) set ordinary input, form submission, sending, purchasing or account changes
+to ask, take over or never. A rule only tightens the default, and only the person's own
+`PUT /api/custom-agents/[id]/computer/rules` writes one. A rule of never refuses the step in
+attended and unattended runs alike. A turn whose rules cannot be read runs without the
+computer.
+
+**Credentials.** The private credential form (`/api/custom-agents/[id]/computer/credential`)
+types only while the person holds control, and only into a focused password, code or
+sign-in name field on the origin the person was shown. The value travels in the request body
+to a root-only file in the home, is typed by root and deleted, and is never put in a command
+line, a log, the database or the conversation.
+
+**Limits.** Text the agent types into a page's field and the address it opens leave the
+computer with no ask, so a page that persuades the agent can still carry data out through
+them; whether screen steps escalate on untrusted content is the founder's open decision. The
+page writes the DOM the probe reads, so the classes hold for honest pages and are a hurdle for
+hostile ones: a form submission asks whatever its label says, password, card and CAPTCHA
+fields are recognised by type and attributes, and labels are matched in English. The probe
+reads the page, not native windows over it; Chrome's file chooser and printing are turned off
+so that no such window opens from a page. A port in the home is reachable by the agent and the
+browser, as by anyone, through the sandbox's public address; no unauthenticated service
+listens there today. Typing into Chrome's own address bar meets Chrome's policy but not the workspace's site rules.
+A schedule or Slack approval carries the page class from the stored checkpoint, as `/approve` does. A model review of screen steps is not built.
 
 ---
 

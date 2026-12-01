@@ -60,7 +60,7 @@ async function handleGetMemory(request: NextRequest, context: RouteContext) {
   const [data] = await db.query<MemoryRow>(
     `select ${MEMORY_COLUMNS}
      from user_memories
-     where id = $1 and user_id = $2 and ${unexpiredMemoryPredicate()}
+     where id = $1 and user_id = $2 and agent_id is null and ${unexpiredMemoryPredicate()}
        and ${workspaceMemoryPredicate(3)}
      limit 1`,
     [id, userId, organizationId ?? null],
@@ -137,6 +137,7 @@ async function handleUpdateMemory(request: NextRequest, context: RouteContext) {
     `update user_memories
      set ${assignments.join(', ')}, updated_at = now()
      where id = $${params.length - 2} and user_id = $${params.length - 1}
+       and agent_id is null
        and ${unexpiredMemoryPredicate()} and ${workspaceMemoryPredicate(params.length)}
      returning ${MEMORY_COLUMNS}`,
     params,
@@ -163,7 +164,7 @@ async function handleDeleteMemory(request: NextRequest, context: RouteContext) {
     await db.execute(
       `update user_memories
        set ${DELETED_MEMORY_ASSIGNMENTS}
-       where id = $1 and user_id = $2 and is_deleted = false
+       where id = $1 and user_id = $2 and is_deleted = false and agent_id is null
          and ${workspaceMemoryPredicate(3)}`,
       [id, userId, organizationId ?? null],
     );

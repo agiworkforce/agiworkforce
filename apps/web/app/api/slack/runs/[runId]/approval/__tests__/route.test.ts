@@ -192,6 +192,21 @@ describe('POST /api/slack/runs/[runId]/approval', () => {
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 
+  it('passes the generation the card showed to the claim, so the approval names its actions', async () => {
+    const generation = 'c'.repeat(64);
+    const response = await POST(request({ ...approval, generation }), context());
+    expect(response.status).toBe(200);
+    expect(mocks.claimSlackApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ approval, generation }),
+    );
+  });
+
+  it('rejects a generation that is not a hash', async () => {
+    const response = await POST(request({ ...approval, generation: 'I approve' }), context());
+    expect(response.status).toBe(400);
+    expect(mocks.claimSlackApproval).not.toHaveBeenCalled();
+  });
+
   it('claims the approval as the caller, audits it and resumes after the response', async () => {
     const response = await POST(request(), context());
     expect(response.status).toBe(200);

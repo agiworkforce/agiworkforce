@@ -160,6 +160,10 @@ describe('POST /api/schedules/[id]/runs/[runId]/approval', () => {
     ['malformed json', '{'],
     ['an unknown decision', { decision: 'maybe', toolCallIds: ['call-1'] }],
     ['no tool calls', { decision: 'approved', toolCallIds: [] }],
+    [
+      'an action hash that is not a hash',
+      { decision: 'approved', toolCallIds: ['call-1'], actionHashes: { 'call-1': 'trust me' } },
+    ],
   ])('rejects %s with 400', async (_label, body) => {
     const response = await post(body);
 
@@ -178,6 +182,20 @@ describe('POST /api/schedules/[id]/runs/[runId]/approval', () => {
 
     expect(response.status).toBe(status);
     expect(mocks.processClaimedScheduleRun).not.toHaveBeenCalled();
+  });
+
+  it('hands the action hashes it was sent to the claim, which binds the decision to them', async () => {
+    const actionHashes = { 'call-1': 'a'.repeat(64) };
+    mocks.claimScheduleRunApproval.mockResolvedValue({ claim: {}, resume: {} });
+    mocks.processClaimedScheduleRun.mockResolvedValue({ id: 'run-1' });
+
+    const response = await post({ ...approval, actionHashes });
+
+    expect(response.status).toBe(200);
+    expect(mocks.claimScheduleRunApproval).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ approval: { ...approval, actionHashes } }),
+    );
   });
 
   it('claims the approval for the caller and resumes the run', async () => {

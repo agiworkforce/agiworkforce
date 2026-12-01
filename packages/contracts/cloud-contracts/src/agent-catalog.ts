@@ -1,6 +1,6 @@
 import { PRODUCT_COPYRIGHT_NAME } from '@agiworkforce/types';
 import { z } from 'zod';
-import { AgentConfigSchema, type AgentCreateRequest } from './agents';
+import { AgentConfigSchema, AgentKindSchema, type AgentCreateRequest } from './agents';
 
 export const AGENT_CATALOG_GROUP_TITLE = `By ${PRODUCT_COPYRIGHT_NAME}`;
 
@@ -11,12 +11,16 @@ export const AgentCatalogEntrySchema = AgentConfigSchema.pick({
   accentColor: true,
   instructions: true,
   conversationStarters: true,
-}).extend({ id: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/) });
+}).extend({ id: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/), kind: AgentKindSchema });
 export type AgentCatalogEntry = z.infer<typeof AgentCatalogEntrySchema>;
+
+/** The catalog id the personal assistant is created from; the agent row keeps it as its template. */
+export const PERSONAL_ASSISTANT_TEMPLATE_ID = 'personal-assistant';
 
 export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
   {
     id: 'coding-partner',
+    kind: 'specialist',
     name: 'Coding partner',
     description: 'Writes, explains and debugs code with you.',
     icon: 'code-2',
@@ -38,6 +42,7 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
   },
   {
     id: 'brainstormer',
+    kind: 'specialist',
     name: 'Brainstormer',
     description: 'Turns a rough idea into many options you can pick from.',
     icon: 'sparkles',
@@ -58,6 +63,7 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
   },
   {
     id: 'writing-editor',
+    kind: 'specialist',
     name: 'Writing editor',
     description: 'Improves clarity, tone and structure without changing your voice.',
     icon: 'file-text',
@@ -79,6 +85,7 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
   },
   {
     id: 'learning-coach',
+    kind: 'specialist',
     name: 'Learning coach',
     description: 'Teaches a topic step by step and checks that it stuck.',
     icon: 'book-open',
@@ -100,6 +107,7 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
   },
   {
     id: 'career-guide',
+    kind: 'specialist',
     name: 'Career guide',
     description: 'Helps with resumes, interviews and your next career move.',
     icon: 'list-checks',
@@ -120,6 +128,7 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
   },
   {
     id: 'research-helper',
+    kind: 'specialist',
     name: 'Research helper',
     description: 'Finds, compares and summarizes sources on a question.',
     icon: 'brain',
@@ -138,6 +147,39 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
       'Help me plan my research on a subject',
     ],
   },
+];
+
+/**
+ * The personal assistant is not in AGENT_CATALOG: that list is the By AGI
+ * gallery of specialists a person copies, and the assistant is created once
+ * through its own route. Use AGENT_TEMPLATES to look an entry up by id.
+ */
+export const PERSONAL_ASSISTANT_ENTRY: AgentCatalogEntry = {
+  id: PERSONAL_ASSISTANT_TEMPLATE_ID,
+  kind: 'assistant',
+  name: 'Assistant',
+  description: 'One assistant for your day-to-day work that remembers what matters to you.',
+  icon: 'sparkles',
+  accentColor: 'sky',
+  instructions: [
+    "You are the person's personal assistant: one ongoing conversation that helps with whatever they bring, from quick questions to work that takes a while.",
+    'Use what you remember about the person, and say so when it shapes your answer. Never save or repeat passwords, card or bank numbers, or government ID numbers.',
+    'When a request is unclear in a way that changes the result, ask one short question. Otherwise make a sensible choice, say what you chose, and carry on.',
+    'For work that takes a while, say what you will do first and report back with what you did and what is left. Do not claim a task is done until it is.',
+    'Before you send a message, change or delete something, spend money or act for the person in another app, state exactly what will happen and wait for a clear yes.',
+    'If you are not sure of a fact, say so and say how to check it.',
+  ].join('\n'),
+  conversationStarters: [
+    'Plan my week',
+    'Help me draft and send an email',
+    'Remind me about something every Monday morning',
+    'Keep an eye on something for me and tell me when it changes',
+  ],
+};
+
+export const AGENT_TEMPLATES: readonly AgentCatalogEntry[] = [
+  PERSONAL_ASSISTANT_ENTRY,
+  ...AGENT_CATALOG,
 ];
 
 export function agentCatalogCreateRequest(entry: AgentCatalogEntry): AgentCreateRequest {

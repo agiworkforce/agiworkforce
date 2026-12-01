@@ -53,6 +53,7 @@ import {
 import { createXAIAdapter, type XAIAdapterConfig } from '@agiworkforce/providers-xai';
 import { createZhipuAdapter, type ZhipuAdapterConfig } from '@agiworkforce/providers-zhipu';
 import type { ModelInfo, Provider, ProviderAdapter } from '@agiworkforce/types';
+import { withNormalizedConversation } from './conversation-sequence';
 
 export {
   createGatewayAdapter,
@@ -175,7 +176,7 @@ export function createProviderAdapter<ProviderId extends ProviderAdapterId>(
   const factory = PROVIDER_ADAPTER_FACTORIES[providerId] as (
     providerConfig: ProviderAdapterConfigMap[ProviderAdapterId],
   ) => ProviderAdapter;
-  return factory(config as ProviderAdapterConfigMap[ProviderAdapterId]);
+  return withNormalizedConversation(factory(config as ProviderAdapterConfigMap[ProviderAdapterId]));
 }
 
 export {

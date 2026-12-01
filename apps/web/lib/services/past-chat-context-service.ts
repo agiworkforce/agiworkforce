@@ -167,10 +167,39 @@ export function formatRecentChatsContext(excerpts: readonly PastChatExcerpt[]): 
   return fenced ? `${RECENT_CHATS_CONTEXT_RULES}\n${fenced}` : null;
 }
 
-function conversationScopePredicate(scope: MemoryScope, projectParamIndex: number): string {
-  if (!scope.projectId) return 'and c.project_id is null';
-  if (!scope.usesGlobalMemory) return `and c.project_id = $${projectParamIndex}::uuid`;
-  return `and (c.project_id is null or c.project_id = $${projectParamIndex}::uuid)`;
+/**
+ * Which conversations recall may read. A plain chat's recall never reads a
+ * conversation an agent owns, so what a person told an agent stays in that
+ * agent's thread. An agent turn's recall reads that person's conversations with
+ * that agent, and the plain ones only when the person lets the agent use their
+ * account memory. Another agent's conversations are never readable.
+ */
+function conversationScopePredicate(
+  scope: MemoryScope,
+  projectParamIndex: number,
+  agentParamIndex = 0,
+): string {
+  const plain = `c.agent_id is null and ${plainProjectCondition(scope, projectParamIndex)}`;
+  if (!scope.agentId) return `and ${plain}`;
+  if (!agentParamIndex) throw new Error('A scope that names an agent needs its parameter index');
+  const own = `c.agent_id = $${agentParamIndex}::uuid`;
+  return scope.usesAccountMemory === true ? `and (${own} or (${plain}))` : `and ${own}`;
+}
+
+/** The predicate for a statement whose parameters are collected in `values`. */
+function conversationScopeFilter(scope: MemoryScope, values: unknown[]): string {
+  const projectIndex = scope.projectId ? values.push(scope.projectId) : 0;
+  return conversationScopePredicate(
+    scope,
+    projectIndex,
+    scope.agentId ? values.push(scope.agentId) : 0,
+  );
+}
+
+function plainProjectCondition(scope: MemoryScope, projectParamIndex: number): string {
+  if (!scope.projectId) return 'c.project_id is null';
+  if (!scope.usesGlobalMemory) return `c.project_id = $${projectParamIndex}::uuid`;
+  return `(c.project_id is null or c.project_id = $${projectParamIndex}::uuid)`;
 }
 
 export interface PastChatLookup {
@@ -237,10 +266,7 @@ async function hydratePastChatMessages(
     params.currentConversationId ?? null,
     [...messageIds],
   ];
-  const projectFilter = conversationScopePredicate(
-    scope,
-    scope.projectId ? values.push(scope.projectId) : 0,
-  );
+  const projectFilter = conversationScopeFilter(scope, values);
   return db.query<PastChatMessageRow>(
     `select m.id,
             m.conversation_id,
@@ -319,10 +345,7 @@ async function loadKeywordPastChatExcerpts(
     params.organizationId ?? null,
     params.currentConversationId ?? null,
   ];
-  const projectFilter = conversationScopePredicate(
-    scope,
-    scope.projectId ? values.push(scope.projectId) : 0,
-  );
+  const projectFilter = conversationScopeFilter(scope, values);
   const termFilter = terms
     .map((term) => `m.content ilike $${values.push(`%${term}%`)}`)
     .join(' or ');
@@ -504,10 +527,7 @@ async function loadRecentChatExcerpts(
 ): Promise<PastChatExcerptSource[]> {
   const scope = params.scope ?? GLOBAL_MEMORY_SCOPE;
   const values: unknown[] = [params.userId, params.organizationId ?? null];
-  const projectFilter = conversationScopePredicate(
-    scope,
-    scope.projectId ? values.push(scope.projectId) : 0,
-  );
+  const projectFilter = conversationScopeFilter(scope, values);
   const rows = await db.query<PastChatMessageRow>(
     `select m.id,
             m.conversation_id,

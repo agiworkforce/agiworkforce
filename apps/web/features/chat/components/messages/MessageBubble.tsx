@@ -224,6 +224,8 @@ import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { AGI_WORK_FEEDBACK_LABEL, DELIVERABLES_LABEL } from '../../lib/agi-work';
 import { DeliverableCard } from './DeliverableCard';
+import { AgentThreadCard } from '@agiworkforce/unified-chat';
+import { readAgentThreadCard } from '@agiworkforce/cloud-contracts';
 import {
   useToolApprovalResolver,
   useToolInputResolver,
@@ -1106,6 +1108,7 @@ const MessageBubbleComponent = function MessageBubble({
           toolLabel={described?.toolLabel}
           parameters={tool.parameters}
           review={tool.approvalReview}
+          request={tool.approvalRequest}
           decided={tool.approved !== undefined || tool.status !== 'awaiting_approval'}
           onDecide={handleToolDecision}
         />
@@ -2542,6 +2545,7 @@ const MessageBubbleComponent = function MessageBubble({
   const voiceModeActive = useVoiceModeActive();
   const setVoiceActivityMessageId = useVoiceSessionStore((state) => state.setActivityMessageId);
   const canonicalActivity = !isUser ? message.metadata?.agentActivity : undefined;
+  const agentThreadCard = isUser ? null : readAgentThreadCard(message.metadata);
   const previewedFile = useMemo(() => {
     if (message.isStreaming) return null;
     const entries = canonicalActivity?.entries ?? [];
@@ -3218,6 +3222,8 @@ const MessageBubbleComponent = function MessageBubble({
                   icon={CircleAlert}
                   message="The model finished without returning a response. Use Regenerate below to run it again."
                 />
+              ) : agentThreadCard ? (
+                <AgentThreadCard card={agentThreadCard} className="not-prose" />
               ) : (
                 (() => {
                   const markdown = proseIsStreaming ? (

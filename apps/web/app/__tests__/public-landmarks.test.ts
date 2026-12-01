@@ -96,7 +96,8 @@ function landmarkReport(fileName: string, source: string): LandmarkReport {
 const UNTARGETED_MAIN_ALLOWLIST: Record<string, string> = {
   'app/dev/token-probe/page.tsx': 'development-only probe, not reachable in production',
   'app/operator/support/page.tsx': 'signed-in operator console, no marketing chrome',
-  'features/admin/pages/AdminConsolePage.tsx': 'signed-in admin console, no marketing chrome',
+  'features/admin/pages/OperatorDashboardPage.tsx':
+    'signed-in founder console, no marketing chrome',
   'features/admin/pages/DirectorySyncAdminPage.tsx': 'signed-in admin console, no marketing chrome',
   'features/admin/pages/PluginModerationPage.tsx': 'signed-in admin console, no marketing chrome',
   'features/admin/pages/RefundOperationsPage.tsx': 'signed-in admin console, no marketing chrome',

@@ -28,6 +28,7 @@ import {
   readPersonalSpendState,
   readSpendState,
   SPEND_CACHE_TTL_MS,
+  upsertSpendLimit,
   upsertPersonalSpendLimit,
 } from '../spend-limit-service';
 
@@ -51,7 +52,7 @@ function harness({
     const ceiling = ceilingCents ?? (governed ? cap : null);
     return [
       {
-        monthly_cap_cents: cap,
+        monthly_cap_microusd: cap === null ? null : cap * MICROUSD_PER_LEDGER_CENT,
         enforcement: cap === null ? null : enforcement,
         alert_threshold_pct: cap === null ? null : threshold,
         spent_microusd: typeof spent === 'string' ? spent : spent * MICROUSD_PER_LEDGER_CENT,
@@ -130,6 +131,28 @@ describe('readSpendState', () => {
     expect(state.spentCredits).toBe(creditsFromCents(5_000));
     expect(state).not.toHaveProperty('monthlyCapCents');
     expect(state).not.toHaveProperty('spentCents');
+  });
+
+  it('reads a cap of an odd number of credits exactly, in micro-dollars', async () => {
+    // A credit is half a cent: a cap stored in whole cents turned 5 credits into 6.
+    const h = harness();
+    h.query.mockResolvedValueOnce([
+      {
+        monthly_cap_microusd: microusdFromCredits(5),
+        enforcement: 'block',
+        alert_threshold_pct: 80,
+        spent_microusd: microusdFromCredits(5),
+        governed: true,
+        billing_state: 'not_invoiced',
+        ceiling_microusd: microusdFromCredits(5),
+        ceiling_source: 'customer_limit',
+      },
+    ]);
+    const state = await readSpendState(ORG);
+
+    expect(state.monthlyCapCredits).toBe(5);
+    expect(state.overCap).toBe(true);
+    expect(String(h.query.mock.calls[0]?.[0])).toContain('l.monthly_cap_microusd');
   });
 
   it('computes the used percentage against the cap', async () => {
@@ -403,3 +426,32 @@ describe('personal spend limit', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/server/neon-db');
+
+describe('upsertSpendLimit', () => {
+  it('stores the cap in micro-dollars, so an odd number of credits is kept exactly', async () => {
+    const query = vi.fn(async (_sql?: string, _params?: unknown[]) => [
+      {
+        organization_id: ORG,
+        monthly_cap_microusd: String(microusdFromCredits(5)),
+        enforcement: 'block',
+        alert_threshold_pct: 80,
+        updated_by_user_id: 'user_admin',
+        updated_at: new Date('2026-11-30T00:00:00Z'),
+      },
+    ]);
+    const db = { query, execute: vi.fn() } as unknown as DatabaseAdapter;
+
+    const limit = await upsertSpendLimit(
+      db,
+      ORG,
+      { monthlyCapMicrousd: microusdFromCredits(5), enforcement: 'block', alertThresholdPct: 80 },
+      'user_admin',
+    );
+
+    expect(String(query.mock.calls[0]?.[0])).toContain('monthly_cap_microusd');
+    // A cap written in micro-dollars clears the cents an older release wrote.
+    expect(String(query.mock.calls[0]?.[0])).toMatch(/monthly_cap_cents\s*= null/);
+    expect(query.mock.calls[0]?.[1]?.[1]).toBe(microusdFromCredits(5));
+    expect(limit.monthlyCapMicrousd).toBe(microusdFromCredits(5));
+  });
+});

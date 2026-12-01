@@ -11,12 +11,12 @@ requirement_items: ["S4.33", "S4.34"]
 depends_on: ["surface:web", "surface:mobile", "surface:cli", "api:GET /api/custom-agents", "api:POST /api/custom-agents", "table:user_agents", "SYS-model-catalog-and-routing", "SYS-memory-projects-and-context", "SYS-connectors-plugins-and-skills", "F004-12"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-11-30"
 revision: "f51d16e747"
 ---
 # F004-11 Agents (custom assistants)
 
-Agents are the person's own assistants with their own instructions, conversation starters, model, tools, files and limits. On the web a list page and an editor create, edit, publish, share and delete them through /api/custom-agents; the phone has screens too. The CLI's agents are a different thing: local files.
+Agents are the person's own assistants with their own instructions, conversation starters, model, tools, permissions, files and limits, and (since AGI Agents phase 1, 2026-11-30) one ongoing thread per person, their own memory and a live status. On the web the Agents home lists them with status, creates the personal assistant, starts from templates and opens each agent's thread; the settings page edits, publishes, shares and deletes them through /api/custom-agents. The phone has screens too. The CLI's agents are a different thing: local files.
 
 Area: [4. Signed-in application destinations](README.md). Requirement items: [S4.33](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s433), [S4.34](../../10-requirements/capabilities/004-signed-in-application-destinations.md#s434).
 
@@ -60,7 +60,10 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web: /chat/agents list titled 'Agents', 'New agent' and 'Import' buttons; /chat/agents/new and /chat/agents/<id> editor (apps/web/features/agents/components/AgentsPage.tsx:188); nav entry /chat/agents (apps/web/shared/components/layout/app-nav-items.ts:175).
+- Web sidebar: the person's assistant is the first row under New chat, then up to three agents they have a thread with; a dot after the name shows Working, Needs input, Ready for review or Paused (read out with the name). 'Agents' is a direct sidebar row, no longer under More (apps/web/shared/components/layout/app-nav-items.ts; apps/web/features/agents/lib/agent-nav.ts).
+- /chat/agents: the Agents home (apps/web/features/agents/components/AgentsPage.tsx).
+- /chat/agents/<id>: opens the person's thread with the agent (POST /api/custom-agents/<id>/thread) and replaces itself with /chat/<thread id>; notifications of kind agent link here (apps/web/features/agents/components/AgentThreadOpener.tsx).
+- /chat/agents/<id>/edit: the agent's settings (the editor); /chat/agents/new creates one.
 - Desktop: through the hosted web app (doc: AGENTS.md section 5).
 - Mobile: Agents in the drawer under the folded menu (apps/mobile/src/features/drawer/components/DrawerContent.tsx:140) with routes /(app)/agents and /(app)/agents/[id] (apps/mobile/app/(app)/agents/index.tsx).
 - CLI: local agent definition files via /agents in the session and discover_agents (apps/cli/src/agents.rs:258); not the cloud agents.
@@ -68,30 +71,30 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Before you start**
 
-- Signed in. No plan check found.
+- Signed in. No plan check for agents; the cloud computer environment needs the flag and a Max or Ultra plan, enforced by the computer routes, not by the editor.
 
 **Screens and controls**
 
-- List: heading 'Agents', text 'Assistants with their own instructions, tools and files.', empty state 'No agents yet' with 'Create an agent'; per row 'Edit <name>' and 'Chat with <name>' (apps/web/features/agents/components/AgentsPage.tsx:158).
-- Editor: description 'What it does, in one line', Icon, Colour, instructions, 'Conversation starters' (up to 6), model, 'Web search', 'Code execution', 'Image generation', 'Websites', 'Connectors', skills and daily limits with 'No limit' placeholders (apps/web/features/agents/components/AgentConfigForm.tsx:392).
-- Manage panel: transfer ownership, retire, delete ('Delete agent') (apps/web/features/agents/components/AgentManagePanel.tsx:239).
-- Panels for knowledge files, publish, deployments.
+- Agents home: heading 'Agents', 'Import' and 'New agent'. Without an assistant, a 'Your assistant' block with 'Create assistant'. 'Your agents' and 'Shared with you' list one row per agent: icon, name (a link to its thread), a status pill when not Idle, and one line that is 'Now: <task>' while it works or 'Last: <task> · <age>' from its newest run, else its description; owners get a 'Settings for <name>' button. 'Start from a template' lists the catalog until the person has four agents of their own; a template opens the person's existing copy or makes one.
+- Agent thread (/chat/<thread id>): the header shows the agent's icon, name and status pill instead of the chat title menu; the trailing controls are Take over (only for a cloud computer agent), '<name> settings' and the panel button. The panel (a side panel, a sheet on a phone) has tabs Activity (runs with status, a run opens in Tasks), Upcoming (the agent's routines and next time), Memory (list, Delete, Delete all, 'Use memory' switch), Outputs (files the agent made, each opens in the Library) and Computer (cloud computer agents only). A message sent while the agent works redirects that run: the field reads 'Tell <name> what to change' and the message is steered into the run whatever the follow-up setting; attachments wait for the run to end. Results and updates the agent posts appear as cards.
+- Settings (editor): identity, behaviour, model and tools, 'Permissions' with 'When it acts' (Same as my account, or one of the account's three levels) and 'Where it works' (Cloud or Cloud computer, chosen at creation and shown read-only after), connectors and skills, knowledge files, publish and sharing, and Manage: transfer, retire and 'Delete'.
+- Delete asks first: 'Its memories and routines are deleted and cannot be restored. Its thread moves to Recently deleted. Finished files and chats are kept. Actions it already took in other apps cannot be undone.'
+- Tasks board: an 'Agent' filter in the Board layout; /tasks?agent=<id> opens it filtered.
 
 **Journey**
 
-1. Open Agents; press 'New agent'.
-2. Fill in name, instructions, starters, model and tools.
-3. Save; the agent appears in the list.
-4. Press 'Chat with <name>' to use it, or edit, publish or share.
-5. To remove, open Manage and Delete; the confirm says it is deleted for everyone and cannot be recovered.
+1. Open Agents from the sidebar; press 'Create assistant'. Its thread opens and it is pinned in the sidebar.
+2. Talk to it. While it works, a new message changes its course; its panel shows the run, its memory and its files.
+3. For another job, start from a template or 'New agent', set permissions and where it works, save, then 'Chat'.
+4. To remove one, open its settings, 'Delete', confirm. Its thread is in Settings, Recently deleted.
 
 **What the person sees and gets**
 
-- 'Loading agents' skeleton; error with 'Try again'; import errors; delete confirmation text.
+- 'Loading agents' skeleton; errors with 'Try again'; '/chat/agents/<id>' for an agent that cannot be opened says so with 'Try again' and 'Back to Agents'.
 
 **Settings**
 
-- Daily turn limit and monthly credit limit per agent (apps/web/lib/services/custom-agent-service.ts:50).
+- Daily turn limit and monthly credit limit per agent (apps/web/lib/services/custom-agent-service.ts:50); per person and agent, the memory switch on the thread row.
 
 ## 3. Current implementation
 
@@ -99,7 +102,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web list and editor pages (apps/web/app/chat/agents/page.tsx:1).
+- Web Agents home, thread opener, settings page and agent thread chrome (apps/web/app/chat/agents; apps/web/features/agents), the agent roster shared by the sidebar, the chat page, the home and the task board (apps/web/features/agents/stores/agent-roster-store.ts).
 - API: list, create, get, update, delete, import, export, publish, status, share, files, versions, restore, usage, activity, conversations, transfer under /api/custom-agents (apps/web/app/api/custom-agents).
 - Mobile service mirrors the same contract: list, get, create, import, update, files, share, usage, versions (apps/mobile/src/features/agents/service.ts:1).
 - Starter cap AGENT_STARTERS_MAX is 6 (packages/contracts/cloud-contracts/src/agents.ts:20).
@@ -166,7 +169,12 @@ From reading the code. Not a test result.
 | screen | AgentsScreen / AgentEditorScreen | `apps/mobile/src/features/agents/AgentsScreen.tsx` | Mobile list and editor. |
 | service | mobile agents service | `apps/mobile/src/features/agents/service.ts` | Mobile API calls. |
 | command | CLI agent definitions | `apps/cli/src/agents.rs` | Local markdown agents and /agents commands. |
-| config | app-nav-items | `apps/web/shared/components/layout/app-nav-items.ts` | Nav entry for /chat/agents. |
+| config | app-nav-items | `apps/web/shared/components/layout/app-nav-items.ts` | Agents entry and the pinned agent rows. |
+| screen | AgentThreadOpener | `apps/web/features/agents/components/AgentThreadOpener.tsx` | /chat/agents/[id]: opens the thread. |
+| component | AgentThreadHeader | `apps/web/features/agents/components/AgentThreadHeader.tsx` | Agent identity, status and controls in the chat header. |
+| component | AgentThreadPanel | `apps/web/features/agents/components/AgentThreadPanel.tsx` | Activity, Upcoming, Memory, Outputs, Computer. |
+| store | agent-roster-store | `apps/web/features/agents/stores/agent-roster-store.ts` | One roster read with presence and thread. |
+| test | agents journey | `apps/web/e2e/agi-agents-journey.spec.ts` | Phase 1 journey steps without a provider. |
 
 ## 6. Execution and data flow
 
@@ -218,7 +226,8 @@ What has actually been seen by a person is in the Status table above. This secti
 
 **Existing tests**
 
-- `apps/web/features/agents/__tests__/AgentsPage.test.tsx`: List page.
+- `apps/web/features/agents/__tests__/AgentsPage.test.tsx`: Agents home (roster, now line, assistant, templates, import).
+- `apps/web/e2e/agi-agents-journey.spec.ts`: create the assistant and see it pinned, redirect a running run, delete a memory, a result card, delete a second agent and find its thread in Recently deleted, the task board agent filter (local build, seeded account).
 - `apps/web/features/agents/__tests__/AgentEditorPage.test.tsx`: Editor page.
 - `apps/web/features/agents/__tests__/AgentKnowledgePanel.test.tsx`: Knowledge files.
 - `apps/web/features/agents/__tests__/AgentPublishPanel.test.tsx`: Publish.

@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { AgentHeaderControls } from '@agiworkforce/unified-chat';
 import { Button, Label, Spinner, useConfirmAction } from '@agiworkforce/ui';
 import type {
   AgentActivityResponse,
@@ -235,23 +236,15 @@ export function AgentManagePanel({
   };
 
   const remove = () =>
-    confirm({
-      title: `Delete ${agent.name}?`,
-      description:
-        'The agent, its versions, its files and its sharing are deleted for everyone and cannot be recovered. Chats with it stay in each person’s history but stop running as the agent, and its routines stop. Retire it instead if you might want it back.',
-      confirmLabel: 'Delete agent',
-      destructive: true,
-      onConfirm: () =>
-        run(
-          'delete',
-          async () => {
-            await api.remove(agent.id);
-            toast.success(`Deleted ${agent.name}.`);
-            onDeleted();
-          },
-          'The agent could not be deleted.',
-        ),
-    });
+    run(
+      'delete',
+      async () => {
+        await api.remove(agent.id);
+        toast.success(`Deleted ${agent.name}.`);
+        onDeleted();
+      },
+      'The agent could not be deleted.',
+    );
 
   const exportFile = () =>
     run(
@@ -337,16 +330,15 @@ export function AgentManagePanel({
           </Button>
         </div>
       ) : null}
-      <div>
-        <Button
-          variant="destructive"
-          className="pointer-coarse:min-h-11"
-          disabled={busy !== null}
-          onClick={remove}
-        >
-          {busy === 'delete' ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
-          Delete agent
-        </Button>
+      <div className="flex flex-col gap-1">
+        <AgentHeaderControls
+          agentName={agent.name}
+          onDelete={remove}
+          className="-ms-3 [&_button]:text-danger-text"
+        />
+        <p className="text-sm text-muted-foreground">
+          Deletes its memories and routines. Its thread moves to Recently deleted.
+        </p>
       </div>
     </section>
   );

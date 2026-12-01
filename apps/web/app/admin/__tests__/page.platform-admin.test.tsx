@@ -54,7 +54,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/features/admin', () => ({
-  AdminConsolePage: () => 'admin console body',
+  FounderConsolePage: () => 'admin console body',
 }));
 
 import AdminPage from '../page';

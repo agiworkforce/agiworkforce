@@ -7,6 +7,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import type { FlagDefinition, FlagOverride } from '@/lib/feature-flags/flag-definition';
 import { STORE_TEST_PURCHASES_FLAG_KEY } from '@/lib/feature-flags/store-test-purchases';
+import { isPlatformLeverKey } from '@/lib/feature-flags/platform-lever-key';
 import { formatDateTime, NONE } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 
@@ -282,7 +283,7 @@ export default function FeatureFlagsPanel() {
         <h2 id="feature-flags-title" className="text-h5">
           Feature flags
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Rollout targeting by user, workspace, role, plan, region, country, surface, client version
           and percentage, with experiment variants and a kill switch. Flags decide who has received
           a change yet; what a workspace is allowed to do stays in workspace policy.
@@ -328,70 +329,76 @@ export default function FeatureFlagsPanel() {
               {flags.map((flag) => (
                 <tr key={flag.key} className="border-t border-border align-top">
                   <td className="p-3">
-                    <div className="font-mono text-xs">{flag.key}</div>
-                    <div className="text-xs text-muted-foreground">{flag.description || NONE}</div>
+                    <div className="font-mono text-sm">{flag.key}</div>
+                    <div className="text-sm text-muted-foreground">{flag.description || NONE}</div>
                   </td>
-                  <td className="p-3 text-xs">{flagState(flag, nowMs)}</td>
-                  <td className="p-3 font-mono text-xs">{flag.defaultVariant}</td>
+                  <td className="p-3 text-sm">{flagState(flag, nowMs)}</td>
+                  <td className="p-3 font-mono text-sm">{flag.defaultVariant}</td>
                   <td className="p-3 tabular-nums">{flag.rules.length}</td>
-                  <td className="p-3 text-xs">
+                  <td className="p-3 text-sm">
                     {flag.expiresAt ? formatDateTime(flag.expiresAt) : NONE}
                   </td>
                   <td className="p-3 tabular-nums">{flag.version}</td>
                   <td className="p-3">
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        className={ACTION_CLASS}
-                        disabled={busy}
-                        onClick={() => {
-                          setForm(formFor(flag));
-                          setEditingVersion(flag.version);
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className={ACTION_CLASS}
-                        disabled={busy}
-                        onClick={() => void toggleKillSwitch(flag)}
-                      >
-                        {flag.killSwitch ? 'Restore' : 'Kill'}
-                      </button>
-                      <button
-                        className={ACTION_CLASS}
-                        disabled={busy}
-                        onClick={() => void openOverrides(flag.key)}
-                      >
-                        Overrides
-                      </button>
-                      <button
-                        className={DESTRUCTIVE_CLASS}
-                        disabled={busy}
-                        onClick={() => void archive(flag)}
-                      >
-                        Archive
-                      </button>
-                    </div>
+                    {isPlatformLeverKey(flag.key) ? (
+                      <p className="text-sm text-muted-foreground">
+                        Change it under Platform levers.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          className={ACTION_CLASS}
+                          disabled={busy}
+                          onClick={() => {
+                            setForm(formFor(flag));
+                            setEditingVersion(flag.version);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className={ACTION_CLASS}
+                          disabled={busy}
+                          onClick={() => void toggleKillSwitch(flag)}
+                        >
+                          {flag.killSwitch ? 'Restore' : 'Kill'}
+                        </button>
+                        <button
+                          className={ACTION_CLASS}
+                          disabled={busy}
+                          onClick={() => void openOverrides(flag.key)}
+                        >
+                          Overrides
+                        </button>
+                        <button
+                          className={DESTRUCTIVE_CLASS}
+                          disabled={busy}
+                          onClick={() => void archive(flag)}
+                        >
+                          Archive
+                        </button>
+                      </div>
+                    )}
                     {openFlag === flag.key ? (
                       <div className="mt-3 border-t border-border pt-3">
                         {overrides === null ? (
                           <div className="flex items-center gap-2">
                             <Spinner size="sm" />
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-sm text-muted-foreground">
                               Reading overrides…
                             </span>
                           </div>
                         ) : (
                           <ul className="flex flex-col gap-2">
                             {overrides.length === 0 ? (
-                              <li className="text-xs text-muted-foreground">
+                              <li className="text-sm text-muted-foreground">
                                 No override; every subject answers to the rules above.
                               </li>
                             ) : null}
                             {overrides.map((override) => (
                               <li
                                 key={`${override.subject}:${override.subjectId}`}
-                                className="flex flex-wrap items-center gap-2 text-xs"
+                                className="flex flex-wrap items-center gap-2 text-sm"
                               >
                                 <span className="font-mono">
                                   {override.subject}:{override.subjectId}
@@ -409,7 +416,7 @@ export default function FeatureFlagsPanel() {
                           </ul>
                         )}
                         <div className="mt-3 grid gap-2 sm:grid-cols-[auto_1fr_auto_auto] sm:items-end">
-                          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                             Subject
                             <select
                               className={FIELD_CLASS}
@@ -425,7 +432,7 @@ export default function FeatureFlagsPanel() {
                               <option value="workspace">Workspace</option>
                             </select>
                           </label>
-                          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                             Subject id
                             <input
                               className={FIELD_CLASS}
@@ -438,7 +445,7 @@ export default function FeatureFlagsPanel() {
                               }
                             />
                           </label>
-                          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                             Variant
                             <select
                               className={FIELD_CLASS}
@@ -477,14 +484,14 @@ export default function FeatureFlagsPanel() {
 
       <div className={CARD_CLASS}>
         <h3 className="text-h5">Store test purchases</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           App Review and Play license testers buy in the stores' test environments, where nothing is
           charged. Production grants such a purchase only to an account named here, and refuses it
           for everyone else. Name the review account before submitting a build, and remove its
           override on <span className="font-mono">{STORE_TEST_PURCHASES_FLAG_KEY}</span> afterwards.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Account user id
             <input
               className={FIELD_CLASS}
@@ -505,7 +512,7 @@ export default function FeatureFlagsPanel() {
       <div className={CARD_CLASS}>
         <h3 className="text-h5">{editingVersion === null ? 'New flag' : `Editing ${form.key}`}</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Key
             <input
               className={FIELD_CLASS}
@@ -514,7 +521,7 @@ export default function FeatureFlagsPanel() {
               onChange={(event) => setForm((current) => ({ ...current, key: event.target.value }))}
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Description
             <input
               className={FIELD_CLASS}
@@ -524,7 +531,7 @@ export default function FeatureFlagsPanel() {
               }
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Variants, comma separated, including off
             <input
               className={FIELD_CLASS}
@@ -534,7 +541,7 @@ export default function FeatureFlagsPanel() {
               }
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Default variant
             <input
               className={FIELD_CLASS}
@@ -544,7 +551,7 @@ export default function FeatureFlagsPanel() {
               }
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Expires
             <input
               type="datetime-local"
@@ -556,11 +563,11 @@ export default function FeatureFlagsPanel() {
             />
           </label>
         </div>
-        <label className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
+        <label className="mt-3 flex flex-col gap-1 text-sm text-muted-foreground">
           Rules, in order: the first whose conditions match and whose rollout bucket includes the
           subject wins
           <textarea
-            className={`${FIELD_CLASS} min-h-40 font-mono text-xs`}
+            className={`${FIELD_CLASS} min-h-40 font-mono text-sm`}
             value={form.rules}
             onChange={(event) => setForm((current) => ({ ...current, rules: event.target.value }))}
           />
