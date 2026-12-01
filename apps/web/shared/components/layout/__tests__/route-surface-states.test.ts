@@ -102,6 +102,8 @@ const declaresTitle = (segment: Segment) =>
  * them unlisted fails, which is the point of holding the list here.
  */
 const ROUTES_WITHOUT_A_LOADING_BOUNDARY: Record<string, string> = {
+  'blog/[slug]':
+    'answers a draft or unknown article with a real 404, which a streamed loading boundary turns into a 200',
   'auth/desktop': 'awaits only its own searchParams, so there is no request to wait on',
   'auth/sso-callback': 'awaits only its own searchParams, so there is no request to wait on',
   'legal/archive/[policy]':

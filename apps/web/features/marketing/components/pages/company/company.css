@@ -194,10 +194,6 @@
   text-wrap: wrap;
 }
 
-[data-design='agi'].agi-ds-page.agi-co main .agi-ds-section .agi-ds-prose code {
-  font-family: var(--agi-font-mono);
-}
-
 [data-design='agi'].agi-ds-page.agi-co main .agi-ds-section .agi-ds-prose strong {
   font-weight: 600;
   color: var(--chat-text-primary);
