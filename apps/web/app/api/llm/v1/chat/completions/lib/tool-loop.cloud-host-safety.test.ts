@@ -9,37 +9,37 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockBuildToolLoopStream = vi.fn();
 vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./tool-loop-anthropic')>()),
+  ...(await importOriginal<ToolLoopAnthropicModule>()),
   buildToolLoopStream: (...args: unknown[]) => mockBuildToolLoopStream(...args),
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
 
 vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/runtime')>()),
+  ...(await importOriginal<RuntimeModule>()),
   getE2BExecutor: vi.fn(),
   pauseE2BSession: vi.fn(),
 }));
 
 const mockExecuteCloudHostStep = vi.fn();
 vi.mock('@/lib/device-steps/cloud-host-executor', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host-executor')>()),
+  ...(await importOriginal<CloudHostExecutorModule>()),
   executeCloudHostStep: (...args: unknown[]) => mockExecuteCloudHostStep(...args),
 }));
 
 const mockInspect = vi.fn();
 vi.mock('@/lib/device-steps/cloud-host-inspect', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host-inspect')>()),
+  ...(await importOriginal<CloudHostInspectModule>()),
   inspectCloudHostPage: (...args: unknown[]) => mockInspect(...args),
 }));
 
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   wakeAgentHome: vi.fn(async () => ({ ok: true, sandbox: { sandboxId: 'sbx' }, created: false })),
   touchAgentHome: vi.fn(async () => undefined),
 }));
 
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',
@@ -47,6 +47,13 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
 
 import { runToolLoop } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
+
+type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
+type RuntimeModule = typeof import('@/lib/e2b/runtime');
+type CloudHostExecutorModule = typeof import('@/lib/device-steps/cloud-host-executor');
+type CloudHostInspectModule = typeof import('@/lib/device-steps/cloud-host-inspect');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 function sseStreamFrom(lines: string[]): ReadableStream {
   const encoder = new TextEncoder();

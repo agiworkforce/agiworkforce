@@ -9,6 +9,12 @@ import {
   opened,
 } from '@/app/api/custom-agents/__tests__/agent-route-kit';
 
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+type AgentHomeControlModule = typeof import('@/lib/e2b/agent-home-control');
+type AgentContinuationModule = typeof import('@/lib/agents/agent-continuation');
+type AgentHomeViewModule = typeof import('@/lib/e2b/agent-home-view');
+
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 
 const mocks = vi.hoisted(() => ({
@@ -34,20 +40,20 @@ vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   openAgentWrite: mocks.openWrite,
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitledPlanTier: mocks.plan,
 }));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({
   readCloudComputerAllowed: mocks.allowed,
 }));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   agentHomeAvailable: () => true,
   wakeAgentHome: mocks.wake,
   touchAgentHome: mocks.touch,
 }));
 vi.mock('@/lib/e2b/agent-home-control', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home-control')>()),
+  ...(await importOriginal<AgentHomeControlModule>()),
   readAgentHomeControl: mocks.readControl,
   setAgentHomeControl: mocks.setControl,
   markContinuationOwed: mocks.markOwed,
@@ -55,11 +61,11 @@ vi.mock('@/lib/e2b/agent-home-control', async (importOriginal) => ({
   settleOwedContinuation: mocks.settle,
 }));
 vi.mock('@/lib/agents/agent-continuation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/agents/agent-continuation')>()),
+  ...(await importOriginal<AgentContinuationModule>()),
   startAgentContinuation: mocks.startContinuation,
 }));
 vi.mock('@/lib/e2b/agent-home-view', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home-view')>()),
+  ...(await importOriginal<AgentHomeViewModule>()),
   restartAgentHomeStream: mocks.restart,
 }));
 

@@ -2,21 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   agentHomeAvailable: () => true,
 }));
 vi.mock('@/lib/server/data-region', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/data-region')>()),
+  ...(await importOriginal<DataRegionModule>()),
   managedCloudDataRegion: () => 'us',
 }));
 
 const evaluateFlagsForSubject = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/feature-flags/flag-evaluation-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/feature-flags/flag-evaluation-service')>()),
+  ...(await importOriginal<FlagEvaluationServiceModule>()),
   evaluateFlagsForSubject,
 }));
 
@@ -24,6 +24,11 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { cloudHostStepToolDefs, resolveCloudHostForTurn } from '../cloud-host';
 import { CLOUD_HOST_STEP_TOOLS } from '../cloud-host-steps';
+
+type LoggerModule = typeof import('@/lib/logger');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+type DataRegionModule = typeof import('@/lib/server/data-region');
+type FlagEvaluationServiceModule = typeof import('@/lib/feature-flags/flag-evaluation-service');
 
 const CONVERSATION = '00000000-0000-4000-8000-0000000000aa';
 

@@ -10,11 +10,11 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn(async () => null),
 }));
 
@@ -49,7 +49,7 @@ vi.mock('@/lib/auth-guards', async () => {
 });
 
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   BLOCK_APPEAL_PATH: '/support',
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: vi.fn(
@@ -60,7 +60,7 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/audit-last-change')>()),
+  ...(await importOriginal<AuditLastChangeModule>()),
   readLastAuditedChanges: vi.fn(async (_type: string, ids: readonly string[]) => {
     const changes = new Map();
     for (const id of ids) {
@@ -81,12 +81,12 @@ vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => ({}),
 }));
 
 vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/feature-flags/flag-store')>()),
+  ...(await importOriginal<FlagStoreModule>()),
   getFlagDefinition: vi.fn(async (key: string) => state.definitions.get(key) ?? null),
   ensureFlagDefinition: vi.fn(async (input: StoredDefinition) => {
     const existing = state.definitions.get(input.key);
@@ -115,6 +115,13 @@ import {
   SOFT_DELETED_PURGE_PHRASE,
 } from '@/lib/feature-flags/platform-levers';
 import { GET, POST } from '../route';
+
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type CsrfModule = typeof import('@/lib/csrf');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type AuditLastChangeModule = typeof import('@/lib/server/audit-last-change');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type FlagStoreModule = typeof import('@/lib/feature-flags/flag-store');
 
 function post(body: unknown): NextRequest {
   return new NextRequest('http://localhost:3000/api/admin/platform-levers', {

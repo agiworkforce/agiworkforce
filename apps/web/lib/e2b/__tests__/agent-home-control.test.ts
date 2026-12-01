@@ -4,13 +4,13 @@ import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
 let store: KeyValueStore | null = null;
 vi.mock('@/lib/server/key-value', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/key-value')>()),
+  ...(await importOriginal<KeyValueModule>()),
   getKeyValueStore: () => store,
 }));
 
@@ -22,6 +22,9 @@ import {
   setAgentHomeControl,
   settleOwedContinuation,
 } from '../agent-home-control';
+
+type LoggerModule = typeof import('@/lib/logger');
+type KeyValueModule = typeof import('@/lib/server/key-value');
 
 beforeEach(() => {
   store = createMemoryKeyValueStore();

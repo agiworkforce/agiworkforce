@@ -9,6 +9,9 @@ import {
   opened,
 } from '@/app/api/custom-agents/__tests__/agent-route-kit';
 
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 
 const mocks = vi.hoisted(() => ({
@@ -25,14 +28,14 @@ vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   openAgentWrite: mocks.openWrite,
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitledPlanTier: mocks.plan,
 }));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({
   readCloudComputerAllowed: mocks.allowed,
 }));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   agentHomeAvailable: () => true,
 }));
 

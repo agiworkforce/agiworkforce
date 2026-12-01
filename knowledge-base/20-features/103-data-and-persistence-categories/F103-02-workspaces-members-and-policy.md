@@ -61,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: Settings pages /settings/team, /settings/general, /settings/privacy and the admin console (apps/web/app/settings; apps/web/features/admin/pages/AdminConsolePage.tsx). Exact visible labels of the workspace policy screens: unknown, not opened.
+- Web: Settings pages /settings/team, /settings/general, /settings/privacy and the organisation admin pages under /admin such as directory sync (apps/web/app/settings; apps/web/features/admin/pages/DirectorySyncAdminPage.tsx). Exact visible labels of the workspace policy screens: unknown, not opened.
 - Desktop, Mobile, CLI, VS Code, Chrome: they read workspace policy through the API (policy flags allow_cli_cloud_sync, allow_vscode_cloud_sync, allow_chrome_cloud_sync exist in apps/web/lib/services/organization-policy-service.ts:376). Visible screens: unknown.
 
 **Before you start**
@@ -176,7 +176,7 @@ From reading the code. Not a test result.
 | service | workspace-revision | `apps/web/lib/server/workspace-revision.ts` | Reads the revision, builds and checks If-Match tags. |
 | service | organization-erasure | `apps/web/lib/server/organization-erasure.ts` | Lists tables removed or anonymised on workspace erasure. |
 | service | deletion-manifest | `apps/web/lib/services/deletion-manifest.ts` | Classifies workspace and policy tables (lines 188-208). |
-| component | AdminConsolePage | `apps/web/features/admin/pages/AdminConsolePage.tsx` | Admin screen (labels not opened). |
+| component | DirectorySyncAdminPage | `apps/web/features/admin/pages/DirectorySyncAdminPage.tsx` | Organisation admin directory sync screen under /admin. |
 | component | WorkspaceDeletionPage | `apps/web/features/admin/pages/WorkspaceDeletionPage.tsx` | Workspace deletion UI. |
 
 ## 6. Execution and data flow

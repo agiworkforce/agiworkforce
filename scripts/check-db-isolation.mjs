@@ -201,6 +201,14 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'withhold, so it can only hide content, never expose a row',
   },
   {
+    match: /features\/admin\/services\/product-metrics\.ts$/,
+    reason:
+      'platform product metrics count active accounts across every workspace by design; it is ' +
+      'reached only from the admin product-metrics and operator routes, both behind ' +
+      'requirePlatformAdmin, and from the product-metrics rollup cron, and it returns counts, ' +
+      'never a row',
+  },
+  {
     match: /lib\/services\/tier-unit-quota-service\.ts$/,
     reason:
       'a Free daily cap limits the account, not one workspace: it counts the messages and ' +

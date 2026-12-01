@@ -1539,6 +1539,12 @@
           "date": "2026-11-13",
           "digest": "20646e46fb1ed111",
           "note": "Editorial, recorded 2026-11-27. Label change in commit 38e9965dc7 (2026-11-26): the Tool Approvals setting the product called Skip approvals is now named Run actions without asking, the label web, mobile and the extensions share. The default-authority section label, its prose and the workspace-decision sentence quote the new name. No rule, permission or enforcement changes, so the date does not move."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "12d8c273255c37e2",
+          "summary": "Adds a section on agent approvals: a chat with an agent runs at the stricter of the agent's approval level and your own, Allow for this task covers one tool until the task ends and is never offered for spending money, unrecoverable deletes or steps on your computer, an approval carries a fingerprint of the exact call and is refused if the waiting call differs, only the run's owner can answer an approval and text in content never counts as one, and the approval card shows the agent, the reason, every recipient, the whole message, any amount and when the request expires.",
+          "note": "Substantive, recorded 2026-11-30. Commits e5fb6953ab, 61b1278b4d, 9db67a7173 and 74e9d4018c add the An approval covers one exact action section and reorder the alternating section backgrounds; no existing rule's wording changes. The owner approved shipping this text with the 2026-11-30 release, so POLICY_LAST_UPDATED.agentPermissions is 2026-11-30; if the release slips, the date and this version move to the day it ships. Needs owner and human legal review before release."
         }
       ]
     },

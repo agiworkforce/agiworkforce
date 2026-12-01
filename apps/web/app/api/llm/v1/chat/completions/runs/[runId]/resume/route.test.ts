@@ -18,12 +18,12 @@ const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000004';
 
 const mockRunAuthGate = vi.fn();
 vi.mock('../../../lib/auth-gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../lib/auth-gate')>()),
+  ...(await importOriginal<AuthGateModule>()),
   runAuthGate: (...args: unknown[]) => mockRunAuthGate(...args),
 }));
 
 vi.mock('../../../lib/turn-slot', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../lib/turn-slot')>()),
+  ...(await importOriginal<TurnSlotModule>()),
   withManagedTurnSlot: (_slot: unknown, run: () => Promise<Response>) => run(),
 }));
 
@@ -32,7 +32,7 @@ const workspaceControls = vi.hoisted(() =>
 );
 
 vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/managed-compute-gate')>()),
+  ...(await importOriginal<ManagedComputeGateModule>()),
   resolveWorkspaceControlsForRequest: (...args: unknown[]) => workspaceControls(...args),
   buildWorkspaceFeatureGateResponse: vi.fn(async () => null),
   buildManagedComputeGateResponse: vi.fn(() => null),
@@ -75,19 +75,19 @@ const secretGate = vi.hoisted(() => ({
   apply: vi.fn(async (_userId: string, texts: string[]) => ({ action: 'allowed', texts })),
 }));
 vi.mock('../../../lib/secret-handling-gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../lib/secret-handling-gate')>()),
+  ...(await importOriginal<SecretHandlingGateModule>()),
   applySecretHandlingToTexts: secretGate.apply,
 }));
 
 const workflowMocks = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/workflows/start-cloud-agent-workflow')>()),
+  ...(await importOriginal<StartCloudAgentWorkflowModule>()),
   runCloudAgentTurn: workflowMocks.start,
 }));
 
 const db = { query: vi.fn(), transaction: vi.fn() };
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({ db, userId: 'user-1', organizationId: null })),
 }));
 
@@ -124,6 +124,13 @@ import type { ModelSelection } from '../../../lib/capability-preamble';
 import type { ChatCompletionRequest } from '../../../lib/request-processor';
 import { loadMcpToolDefs } from '../../../lib/tool-loop';
 import { POST } from './route';
+
+type AuthGateModule = typeof import('../../../lib/auth-gate');
+type TurnSlotModule = typeof import('../../../lib/turn-slot');
+type ManagedComputeGateModule = typeof import('@/lib/managed-compute-gate');
+type SecretHandlingGateModule = typeof import('../../../lib/secret-handling-gate');
+type StartCloudAgentWorkflowModule = typeof import('@/lib/workflows/start-cloud-agent-workflow');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const pausedMessages = [
   { role: 'user', content: 'research the market' },

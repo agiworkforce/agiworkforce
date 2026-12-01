@@ -37,7 +37,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Gives operators three tools: a content report queue (Content report queue panel in /admin), a rights-notice queue ('Rights notices' in the /operator content tab), and a takedown panel ('Public content takedown') (apps/web/features/admin/pages/AdminConsolePage.tsx:303; apps/web/features/admin/pages/OperatorDashboardPage.tsx:501-503).
+**What it does.** Gives operators three tools: a content report queue (Content report queue panel), a rights-notice queue ('Rights notices'), and a takedown panel ('Public content takedown'), all in the Safety and trust section of the founder console at /admin (apps/web/features/admin/pages/OperatorDashboardPage.tsx:443-446).
 
 **Why it exists.** Brief S107.23: platform staff review reported public content, decide on it and take it down. Reports need a state and a reviewer, not just a log (apps/web/db/neon/0124_content_report_triage.sql header).
 
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web: /admin page, section 'Content report queue' (title id content-report-queue-title) (AdminConsolePage.tsx:303; ContentReportQueuePanel.tsx:162-168).
+- Web: /admin page, section 'Content report queue' (title id content-report-queue-title) (OperatorDashboardPage.tsx:444; ContentReportQueuePanel.tsx:102-106).
 - Web: /operator, tab 'content': 'Rights notices' and 'Public content takedown' (OperatorDashboardPage.tsx:501-503).
 - Desktop: shows the hosted web app, so the same screens apply if the admin routes are reachable in its window [inferred; not verified].
 - Mobile and CLI: not applicable.
@@ -167,8 +167,7 @@ From reading the code. Not a test result.
 | component | ContentReportQueuePanel | `apps/web/features/admin/components/ContentReportQueuePanel.tsx` | Report queue UI. |
 | component | CopyrightNoticeQueuePanel | `apps/web/features/admin/components/CopyrightNoticeQueuePanel.tsx` | Rights notices UI with confirmations. |
 | component | ContentTakedownPanel | `apps/web/features/admin/components/ContentTakedownPanel.tsx` | Takedown look-up and unpublish UI. |
-| screen | AdminConsolePage | `apps/web/features/admin/pages/AdminConsolePage.tsx` | Mounts the report queue. |
-| screen | OperatorDashboardPage | `apps/web/features/admin/pages/OperatorDashboardPage.tsx` | Mounts notices and takedown on tab content. |
+| screen | OperatorDashboardPage | `apps/web/features/admin/pages/OperatorDashboardPage.tsx` | The founder console at /admin; its Safety and trust section mounts the report queue, notices and takedown. |
 | screen | Admin page gate | `apps/web/app/admin/page.tsx` | Redirects non-platform-admins. |
 | table | content_reports | `apps/web/db/neon/0124_content_report_triage.sql` | Triage columns. |
 | table | copyright_notices | `apps/web/db/neon/0122_copyright_notices.sql` | Notices table (type column added in 0312). |

@@ -21,7 +21,7 @@ const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000004';
 
 const mockRunAuthGate = vi.fn();
 vi.mock('../lib/auth-gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/auth-gate')>()),
+  ...(await importOriginal<AuthGateModule>()),
   runAuthGate: (...args: unknown[]) => mockRunAuthGate(...args),
 }));
 
@@ -32,7 +32,7 @@ const gateMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/managed-compute-gate')>()),
+  ...(await importOriginal<ManagedComputeGateModule>()),
   resolveWorkspaceControlsForRequest: async () => ({ ok: true, controls: null }),
   buildWorkspaceFeatureGateResponse: vi.fn(async () => null),
   buildManagedComputeGateResponse: gateMocks.managedCompute,
@@ -56,13 +56,13 @@ const toolMocks = vi.hoisted(() => ({
   loadConnectorTools: vi.fn(async (): Promise<unknown[]> => []),
 }));
 vi.mock('../lib/tool-loop', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/tool-loop')>()),
+  ...(await importOriginal<ToolLoopModule>()),
   runToolLoop: (...args: unknown[]) => mockRunToolLoop(...args),
   loadMcpToolDefs: toolMocks.loadOperatorTools,
 }));
 
 vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/user-connector-tools')>()),
+  ...(await importOriginal<UserConnectorToolsModule>()),
   loadUserConnectorToolDefs: toolMocks.loadConnectorTools,
   makeUserConnectorExecutor: vi.fn(),
 }));
@@ -75,7 +75,7 @@ vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => 
 
 const db = { query: vi.fn(), transaction: vi.fn() };
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({ db, userId: 'user-1', organizationId: null })),
 }));
 
@@ -139,6 +139,12 @@ import {
 } from '@/lib/services/cloud-agent-run-service';
 import { toolApprovalActionHash } from '../lib/tool-approval-action';
 import { POST } from './route';
+
+type AuthGateModule = typeof import('../lib/auth-gate');
+type ManagedComputeGateModule = typeof import('@/lib/managed-compute-gate');
+type ToolLoopModule = typeof import('../lib/tool-loop');
+type UserConnectorToolsModule = typeof import('@/lib/user-connector-tools');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 type TypesModule = typeof import('@agiworkforce/types');
 

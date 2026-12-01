@@ -47,7 +47,7 @@ vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => {
   return { ...actual, evaluateManagedComputeAccess: mockEvaluateAccess };
 });
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/services/cloud-code-session-service')>();
+  const actual = await importOriginal<CloudCodeSessionServiceModule>();
   return {
     ...actual,
     undoCloudCodeTurnFiles: mockUndo,
@@ -57,6 +57,8 @@ vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
 
 import { CloudCodeValidationError } from '@/lib/services/cloud-code-session-service';
 import { POST } from './route';
+
+type CloudCodeSessionServiceModule = typeof import('@/lib/services/cloud-code-session-service');
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const TURN_ID = '22222222-2222-4222-8222-222222222222';

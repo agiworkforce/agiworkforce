@@ -24,7 +24,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
   killE2BSession: vi.fn(),
 }));
 vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
+  ...(await importOriginal<SessionStoreModule>()),
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
   managedCloudCodeSessionScope: vi.fn(() => ({ scope: 'test' })),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
@@ -110,6 +110,8 @@ import {
   CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
 } from '@/lib/services/cloud-code-turn-budget';
 import { executePersistedAgentTurn } from '@/lib/services/cloud-code-agent-service';
+
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
 
 const FLAT_RESERVATION_CENTS = 25;
 

@@ -4,7 +4,7 @@ import { createDatabaseAdapterFake } from '@/test/database-adapter-fake';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitledPlanTier: vi.fn(),
 }));
 vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
@@ -19,6 +19,8 @@ import {
   createSchedule,
   ScheduleLimitError,
 } from '@/lib/services/schedule-service';
+
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 
 // The real service imports this tool through its worker before the partial mock settles.
 vi.resetModules();

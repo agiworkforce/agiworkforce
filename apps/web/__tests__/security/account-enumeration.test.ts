@@ -29,6 +29,11 @@ const LOOKUPS: Record<string, { count: number; reason: string }> = {
     reason:
       'Runs only after organizationOwnsEmailDomain accepts the address, and the refusal before it is word for word the same whether or not an account uses the address.',
   },
+  'features/admin/services/founder-accounts.ts': {
+    count: 1,
+    reason:
+      'lookupFounderAccount is reached only from the founder console view on /api/operator after requirePlatformAdmin, and the route writes every lookup to the security audit log, so only a platform operator can ask.',
+  },
   'lib/server/scim/scim-provisioning-service.ts': {
     count: 1,
     reason:
