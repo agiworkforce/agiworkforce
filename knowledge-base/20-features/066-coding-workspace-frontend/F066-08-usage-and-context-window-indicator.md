@@ -2,7 +2,7 @@
 id: "F066-08"
 type: "feature"
 title: "Usage and context-window indicator"
-aliases: ["Usage ring", "UsageRing", "Usage menu", "Context window bar", "Plan usage limits", "CodeUsageWarning", "CodeUsageDashboard", "Context-usage indicator (S66.27)", "Usage/cost indicator (S66.28)", "token counter"]
+aliases: ["Usage ring", "UsageRing", "Usage menu", "Context window bar", "Plan usage limits", "CodeUsageWarning", "Context-usage indicator (S66.27)", "Usage/cost indicator (S66.28)", "token counter"]
 area: "66 Coding-workspace frontend"
 available_on: ["web", "desktop", "mobile", "cli", "vscode"]
 implementation: {web: "partial", desktop: "built", mobile: "partial", cli: "built", vscode: "built", chrome: "n/a"}
@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web Code page (cloud): ring button labelled 'Usage' in the composer controls row (CodeComposer.tsx:2162); context numbers come from the selected cloud session (apps/web/features/code/CloudCodePage.tsx:2861-2866).
 - Web Code page (local session, desktop): the same ring in the local session panel (apps/web/features/code/components/LocalSessionPanel.tsx:1885-1887).
-- Usage dashboard: a collapsible block on the Code page (CloudCodePage.tsx:2762, component CodeUsageDashboard.tsx). The popover link 'See detailed breakdown' goes to Settings, Usage (CodeComposer.tsx:1640-1646; code-surface.ts:29).
+- Usage history: the Code page shows no usage dashboard (removed 2026-11-30 to match Claude Code's start screen); history lives in Settings, Usage, reached from the ring popover's 'See detailed breakdown' link (CodeComposer.tsx UsageRing; code-surface.ts CODE_ROUTES.usage).
 - Mobile: in the cloud task options sheet, rows for 'Context window' and the managed usage buckets (apps/mobile/src/features/cloud-code/components/CloudCodeTaskOptionsSheet.tsx:149,215-250); in the remote code session menu, an action to the cloud usage settings (apps/mobile/src/features/companion/components/CodeSessionView.tsx:296-298).
 - CLI: header meter 'context [bar] N%' and 'ctx' bar, with 'catalog est.' wording when the session is Local (apps/cli/src/tui/tui_app.rs:2573-2580,3513-3530); token counts 'in X · out Y' (tui_app.rs:3419-3425).
 - VS Code: status bar token counter (apps/extension-vscode/src/data/tokenCounter.ts) and a context usage line in the chat panel (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4478-4500).
@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web: ring, popover, plan bars, free-plan Upgrade-only, warning banner and dashboard (CodeComposer.tsx:1521-1680; CodeUsageDashboard.tsx).
+- Web: ring, popover, plan bars, free-plan Upgrade-only and warning banner (CodeComposer.tsx UsageRing and CodeUsageWarning).
 - Web: usage is fetched from GET /api/usage and shared between components, revalidated every 300000 ms while the user is active, and a failed background poll keeps the old reading and marks it stale (apps/web/lib/hooks/useManagedUsageSummary.ts:22,31-64).
 - Web local: context tokens arrive in the CLI turn event and are stored by the session hook (apps/web/features/code/hooks/use-local-session.ts:759-760; apps/cli/src/app_server/developer_host.rs:4667-4829).
 - Web cloud: context uses the session's stored input and output token totals (apps/web/features/code/CloudCodePage.tsx:2861-2864; apps/web/lib/services/cloud-code-agent-service.ts:462).
@@ -163,7 +163,6 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | component | UsageRing | `apps/web/features/code/components/CodeComposer.tsx` | Ring, popover, context bar, plan bars (line 1521). |
 | component | CodeUsageWarning | `apps/web/features/code/components/CodeComposer.tsx` | Warning banner (line 1654); mounted at line 1897. |
-| component | CodeUsageDashboard | `apps/web/features/code/components/CodeUsageDashboard.tsx` | Usage history block on the Code page; fetches /api/usage/history. |
 | hook | useManagedUsageSummary | `apps/web/lib/hooks/useManagedUsageSummary.ts` | Shared fetch and revalidation of /api/usage. |
 | endpoint | GET /api/usage | `apps/web/app/api/usage/route.ts` | Returns the managed usage summary; scope usage:read for API keys. |
 | service | getManagedUsageSummary | `apps/web/lib/services/managed-usage-summary-service.ts` | Builds the summary returned by the route. |
@@ -238,7 +237,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `apps/web/features/code/components/CodeUsageRing.test.tsx`: Paid plan meters with reset times; Free plan Upgrade only; unrecognised plan shows no meter.
 - `apps/web/features/code/components/CodeUsageWarning.test.tsx`: Hidden while comfortable; warns near a limit with reset text; Upgrade opens plan flow.
-- `apps/web/features/code/components/CodeUsageDashboard.test.tsx`: Usage dashboard block.
 - `packages/ui/unified-chat/src/components/__tests__/UsageWarningBanner.test.tsx`: Shared banner component.
 - `packages/contracts/types/src/__tests__/usage-vocabulary.test.ts`: Shared usage wording and warning selection.
 - `apps/extension-vscode/src/__tests__/tokenCounter.test.ts`: VS Code token counter.

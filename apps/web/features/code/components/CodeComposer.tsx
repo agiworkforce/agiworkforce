@@ -488,7 +488,7 @@ function LocalFolderChip({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+    <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -525,7 +525,7 @@ function WorktreeChip({
   const name = LOCAL_REVIEW_COPY.worktreeHeading;
   const label = `${name}: ${LOCAL_PLACEMENT_LABELS[placement]}`;
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -594,7 +594,7 @@ function EnvironmentChip({
 
   return (
     <>
-      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <button type="button" className={styles['chip']}>
             {isLocal ? (
@@ -606,18 +606,30 @@ function EnvironmentChip({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="top" className="w-72">
-          {local.supported && (
-            <>
-              <DropdownMenuLabel>{CODE_COPY.environmentLocal}</DropdownMenuLabel>
-              <LocalFolderItems
-                local={local}
-                selectedRootId={isLocal ? draft.localRootId : null}
-                onDraftChange={onDraftChange}
-                onCloseMenu={() => setMenuOpen(false)}
-              />
-              <DropdownMenuSeparator />
-            </>
+          <DropdownMenuLabel>{CODE_COPY.environmentLocal}</DropdownMenuLabel>
+          {local.supported ? (
+            <LocalFolderItems
+              local={local}
+              selectedRootId={isLocal ? draft.localRootId : null}
+              onDraftChange={onDraftChange}
+              onCloseMenu={() => setMenuOpen(false)}
+            />
+          ) : (
+            <DropdownMenuItem asChild>
+              <Link href={CODE_ROUTES.desktop}>
+                <Monitor size={CHIP_GLYPH_SIZE} aria-hidden="true" />
+                <span className={styles['menuRowLabel']}>
+                  <span className={styles['optionLabel']}>
+                    {CODE_COPY.environmentLocalDownload}
+                  </span>
+                  <span className={styles['optionCopy']}>
+                    {CODE_COPY.environmentLocalDesktopOnly}
+                  </span>
+                </span>
+              </Link>
+            </DropdownMenuItem>
           )}
+          <DropdownMenuSeparator />
 
           <DropdownMenuLabel>{CODE_COPY.environmentCloud}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
@@ -1484,7 +1496,7 @@ function ApprovalModeControl({
   );
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -1526,7 +1538,7 @@ function ApprovalModeControl({
           {TOOL_APPROVAL_POLICY_OPTIONS.map((option, index) => (
             <DropdownMenuRadioItem key={option.policy} value={option.policy}>
               <span className={styles['menuRowLabel']}>
-                <span className={styles['optionLabel']}>{option.label}</span>
+                <span className={styles['optionLabel']}>{option.shortLabel}</span>
                 <span className={styles['optionHint']}>{option.hint}</span>
               </span>
               <DropdownMenuShortcut>{index + FIRST_SHORTCUT}</DropdownMenuShortcut>
@@ -1565,7 +1577,7 @@ function AttachMenu({
   const localMcp = useDeveloperCapabilities().has('mcp_servers');
   const { openSettings } = useSettingsModal();
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -1812,6 +1824,8 @@ export interface CodeComposerProps {
   turnControls: boolean;
   turnMode: CloudCodeTurnMode;
   onTurnModeChange: (mode: CloudCodeTurnMode) => void;
+  /** A next step to offer once a turn ends; Tab in an empty field takes it. */
+  suggestion?: string | null;
 }
 
 export function CodeComposer({
@@ -1842,6 +1856,7 @@ export function CodeComposer({
   turnControls,
   turnMode,
   onTurnModeChange,
+  suggestion = null,
 }: CodeComposerProps) {
   const [focused, setFocused] = useState(false);
   const [pointerFocused, setPointerFocused] = useState(false);
@@ -1974,9 +1989,17 @@ export function CodeComposer({
     return true;
   };
 
+  const offeredSuggestion =
+    !busy && !disabled && value.length === 0 ? suggestion?.trim() || null : null;
+
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (isImeComposingKey(event.nativeEvent)) return;
     if (handleCommandKey(event)) return;
+    if (offeredSuggestion && event.key === 'Tab' && !event.shiftKey) {
+      event.preventDefault();
+      onChange(offeredSuggestion);
+      return;
+    }
     if (event.key !== ENTER_KEY || event.shiftKey) return;
     event.preventDefault();
     if (!sendable) return;
@@ -2064,7 +2087,11 @@ export function CodeComposer({
               }}
               onKeyDown={handleKeyDown}
               onPaste={localDraft ? images.onPaste : undefined}
-              placeholder={busy ? CODE_COPY.runningPlaceholder : CODE_COPY.composerPlaceholder}
+              placeholder={
+                busy
+                  ? CODE_COPY.runningPlaceholder
+                  : (offeredSuggestion ?? CODE_COPY.composerPlaceholder)
+              }
               maxLength={CODE_LIMITS.task}
               disabled={disabled}
               rows={1}
@@ -2091,7 +2118,7 @@ export function CodeComposer({
             ) : hasDraft ? (
               <>
                 {onSubmitInBackground && (
-                  <DropdownMenu>
+                  <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
@@ -2241,6 +2268,30 @@ export function CodeComposer({
               />
             ) : (
               <>
+                <div
+                  className={styles['modelControls']}
+                  role={hasModelControl ? 'group' : undefined}
+                  aria-label={hasModelControl ? CODE_COPY.modelControl : undefined}
+                >
+                  {hasModelControl &&
+                    (localDraft ? (
+                      <LocalModelChip
+                        choices={local.models}
+                        setups={local.setups}
+                        selected={local.modelId}
+                        unreachable={local.modelUnreachable}
+                        disabled={busy}
+                        onSelect={local.onModelChange}
+                      />
+                    ) : (
+                      <ComposerFooter
+                        inline
+                        className={styles['cloudModelControls']}
+                        showStyleSelector={false}
+                        onUpgradeRequest={requestUpgrade}
+                      />
+                    ))}
+                </div>
                 {localDraft ? (
                   <span
                     className={
@@ -2261,41 +2312,11 @@ export function CodeComposer({
                     />
                   )
                 )}
-                <div
-                  className={styles['modelControls']}
-                  role={hasModelControl ? 'group' : undefined}
-                  aria-label={hasModelControl ? CODE_COPY.modelControl : undefined}
-                >
-                  {hasModelControl && (
-                    <>
-                      <span className={styles['modelControlLabel']} aria-hidden="true">
-                        {CODE_COPY.modelControl}
-                      </span>
-                      {localDraft ? (
-                        <LocalModelChip
-                          choices={local.models}
-                          setups={local.setups}
-                          selected={local.modelId}
-                          unreachable={local.modelUnreachable}
-                          disabled={busy}
-                          onSelect={local.onModelChange}
-                        />
-                      ) : (
-                        <ComposerFooter
-                          inline
-                          className={styles['cloudModelControls']}
-                          showStyleSelector={false}
-                          onUpgradeRequest={requestUpgrade}
-                        />
-                      )}
-                    </>
-                  )}
-                  <UsageRing
-                    contextTokens={contextTokens}
-                    contextWindow={contextWindow}
-                    showManagedUsage={showManagedUsage}
-                  />
-                </div>
+                <UsageRing
+                  contextTokens={contextTokens}
+                  contextWindow={contextWindow}
+                  showManagedUsage={showManagedUsage}
+                />
               </>
             )}
           </div>
