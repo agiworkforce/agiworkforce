@@ -227,7 +227,7 @@ to `computer`; open that agent's thread.
   page shows it. A return to whoever already holds control leaves the epoch alone.
 - **The control lease**: each `wake` the page sends renews a lease of three beats
   (`AGENT_COMPUTER_CONTROL_LEASE_MS` in the contract, which also owns the beat). The reclaim cron,
-  which already sweeps agent homes and now runs every ten minutes, returns control whose lease
+  which already sweeps agent homes (hourly, as the privacy and security pages state), returns control whose lease
   lapsed, pauses the computer and claims the owed continuation the same way a return does, and
   retries a continuation whose turn did not start. A person who closes the tab or loses the network
   therefore leaves the agent waiting at most one sweep plus the lease. The closing release sends the
@@ -281,7 +281,8 @@ workspace's site rules for addresses typed into Chrome's own address bar; non-En
 
 1. Seeing the continuation work in the running app (lead, at integration). Control stuck with the
    person after a crash or a lost network is returned by the lease sweep, not at once: the agent
-   waits up to one sweep (ten minutes) plus the lease.
+   waits up to one sweep (an hour) plus the lease. A faster sweep needs the privacy and security
+   pages' cron wording changed, with legal review, before the computer is turned on for users.
    The computer page does not yet show what WP9c added: the take-over prompt (a `progress-update`
    whose id starts `computer-takeover:`), the private credential form (GET then POST
    `/api/custom-agents/[id]/computer/credential`, showing the field and origin GET returns), and

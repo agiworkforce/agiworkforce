@@ -359,6 +359,7 @@ export function AgentConfigForm({
   skills,
   onChange,
   environment,
+  showEnvironment,
   onEnvironmentChange,
 }: {
   draft: AgentConfig;
@@ -368,6 +369,8 @@ export function AgentConfigForm({
   skills: AgentChoiceList;
   onChange: (patch: Partial<AgentConfig>) => void;
   environment: AgentEnvironment;
+  /** False for a new agent on an account without the cloud computer: it works in the Cloud. */
+  showEnvironment: boolean;
   /** Absent once the agent exists: where an agent works is chosen when it is created. */
   onEnvironmentChange?: (environment: AgentEnvironment) => void;
 }) {
@@ -687,41 +690,45 @@ export function AgentConfigForm({
               'Follows your account. Routines and other work you are not watching ask before changes.'}
           </p>
         </div>
-        <fieldset className={FIELD_GAP}>
-          <legend className="mb-1.5 text-sm font-medium text-foreground">Where it works</legend>
-          {AGENT_ENVIRONMENT_OPTIONS.map((option) => {
-            const selected = environment === option.value;
-            const locked = !onEnvironmentChange;
-            if (locked && !selected) return null;
-            return (
-              <label
-                key={option.value}
-                className={cn(
-                  'flex items-start gap-3 rounded-lg border border-border p-3',
-                  selected && !locked && 'border-foreground',
-                  locked ? 'cursor-default' : 'cursor-pointer',
-                )}
-              >
-                {locked ? null : (
-                  <input
-                    type="radio"
-                    name={`${id}-environment`}
-                    value={option.value}
-                    checked={selected}
-                    disabled={disabled}
-                    onChange={() => onEnvironmentChange(option.value)}
-                    className="mt-1 h-4 w-4 accent-[var(--chat-accent-primary)]"
-                  />
-                )}
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-sm font-medium text-foreground">{option.label}</span>
-                  <span className={HELP}>{option.description}</span>
-                </span>
-              </label>
-            );
-          })}
-          {onEnvironmentChange ? null : <p className={HELP}>Chosen when the agent was created.</p>}
-        </fieldset>
+        {showEnvironment ? (
+          <fieldset className={FIELD_GAP}>
+            <legend className="mb-1.5 text-sm font-medium text-foreground">Where it works</legend>
+            {AGENT_ENVIRONMENT_OPTIONS.map((option) => {
+              const selected = environment === option.value;
+              const locked = !onEnvironmentChange;
+              if (locked && !selected) return null;
+              return (
+                <label
+                  key={option.value}
+                  className={cn(
+                    'flex items-start gap-3 rounded-lg border border-border p-3',
+                    selected && !locked && 'border-foreground',
+                    locked ? 'cursor-default' : 'cursor-pointer',
+                  )}
+                >
+                  {locked ? null : (
+                    <input
+                      type="radio"
+                      name={`${id}-environment`}
+                      value={option.value}
+                      checked={selected}
+                      disabled={disabled}
+                      onChange={() => onEnvironmentChange(option.value)}
+                      className="mt-1 h-4 w-4 accent-[var(--chat-accent-primary)]"
+                    />
+                  )}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-sm font-medium text-foreground">{option.label}</span>
+                    <span className={HELP}>{option.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+            {onEnvironmentChange ? null : (
+              <p className={HELP}>Chosen when the agent was created.</p>
+            )}
+          </fieldset>
+        ) : null}
       </section>
 
       <section aria-labelledby={`${id}-access`} className={SECTION}>

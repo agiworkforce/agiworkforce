@@ -1,5 +1,5 @@
 import { z } from 'zod';
-
+import { ToolApprovalActionHashSchema } from './tool-approval-action-hash';
 import {
   CLOUD_COMPUTER_ACTION_CLASSES,
   type CloudComputerActionClass,
@@ -36,9 +36,7 @@ export function isApprovingToolDecision(decision: ToolApprovalDecisionValue): bo
   return decision !== 'rejected';
 }
 
-// SHA-256 over the paused checkpoint and the exact call (name and arguments),
-// sent with the approval request and returned with the decision.
-export const ToolApprovalActionHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
+export { ToolApprovalActionHashSchema } from './tool-approval-action-hash';
 
 export const ToolApprovalDecisionSchema = z.object({
   tool_call_id: z.string().min(1).max(TOOL_CALL_ID_MAX_LENGTH),

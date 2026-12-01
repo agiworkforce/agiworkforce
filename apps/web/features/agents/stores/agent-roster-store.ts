@@ -17,6 +17,8 @@ const BUSY_PRESENCES: ReadonlySet<AgentPresence> = new Set(['working', 'needs_in
 
 interface AgentRosterState {
   agents: ManagedCloudAgent[] | null;
+  /** Whether the account may give an agent its own cloud computer; false until read. */
+  cloudComputerAvailable: boolean;
   error: unknown;
   loadedAt: number;
   inFlight: Promise<ManagedCloudAgent[]> | null;
@@ -38,6 +40,7 @@ interface AgentRosterState {
  */
 export const useAgentRosterStore = create<AgentRosterState>((set, get) => ({
   agents: null,
+  cloudComputerAvailable: false,
   error: null,
   loadedAt: 0,
   inFlight: null,
@@ -45,9 +48,9 @@ export const useAgentRosterStore = create<AgentRosterState>((set, get) => ({
     const running = get().inFlight;
     if (running) return running;
     const request = api
-      .list()
-      .then((agents) => {
-        set({ agents, error: null, loadedAt: Date.now(), inFlight: null });
+      .roster()
+      .then(({ agents, cloudComputerAvailable }) => {
+        set({ agents, cloudComputerAvailable, error: null, loadedAt: Date.now(), inFlight: null });
         return agents;
       })
       .catch((error: unknown) => {

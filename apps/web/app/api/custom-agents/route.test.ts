@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   serviceQuery: vi.fn(),
   listAgentThreadConversationIds: vi.fn(),
   readAgentPresences: vi.fn(),
+  readCloudComputerAvailability: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -38,6 +39,9 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   readAgentPresences: mocks.readAgentPresences,
+}));
+vi.mock('@/lib/agents/computer-availability', () => ({
+  readCloudComputerAvailability: mocks.readCloudComputerAvailability,
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
@@ -58,6 +62,41 @@ describe('/api/custom-agents', () => {
     mocks.createAgent.mockResolvedValue(agentRow());
     mocks.listAgentThreadConversationIds.mockResolvedValue(new Map());
     mocks.readAgentPresences.mockResolvedValue(new Map());
+    mocks.readCloudComputerAvailability.mockResolvedValue(false);
+  });
+
+  it('GET says whether the account may give an agent a cloud computer', async () => {
+    const closed = await GET(agentRequest(PATH, 'GET'));
+    expect(
+      ((await closed.json()) as { cloudComputerAvailable: boolean }).cloudComputerAvailable,
+    ).toBe(false);
+    mocks.readCloudComputerAvailability.mockResolvedValue(true);
+    const open = await GET(agentRequest(PATH, 'GET'));
+    expect(
+      ((await open.json()) as { cloudComputerAvailable: boolean }).cloudComputerAvailable,
+    ).toBe(true);
+  });
+
+  it('POST refuses a cloud computer agent for an account without the cloud computer', async () => {
+    const response = await POST(
+      agentRequest(PATH, 'POST', { name: 'Site checker', environment: 'computer' }),
+    );
+    expect(response.status).toBe(403);
+    expect(mocks.createAgent).not.toHaveBeenCalled();
+  });
+
+  it('POST creates a cloud computer agent when the account has the cloud computer', async () => {
+    mocks.readCloudComputerAvailability.mockResolvedValue(true);
+    const response = await POST(
+      agentRequest(PATH, 'POST', { name: 'Site checker', environment: 'computer' }),
+    );
+    expect(response.status).toBe(201);
+    expect(mocks.createAgent).toHaveBeenCalledWith(
+      expect.anything(),
+      OWNER,
+      ORGANIZATION_ID,
+      expect.objectContaining({ environment: 'computer' }),
+    );
   });
 
   it('GET lists the agents the caller can see in their workspace, uncached', async () => {

@@ -239,6 +239,33 @@ describe('cloud task detail', () => {
     );
   });
 
+  it('echoes the action hash the run showed with an approval and sends none with a rejection', async () => {
+    const actionHash = 'b'.repeat(64);
+    const run = makeRun({
+      pendingApproval: {
+        ...PENDING_APPROVAL,
+        toolCalls: [{ ...PENDING_APPROVAL.toolCalls[0]!, actionHash }],
+      },
+    });
+    const client = makeDetailClient(run);
+
+    await decideCloudRunApproval(client, run, 'approved');
+    await decideCloudRunApproval(client, run, 'rejected');
+
+    expect(client.resumeRun).toHaveBeenNthCalledWith(
+      1,
+      run.id,
+      [{ toolCallId: 'call_1', decision: 'approved', actionHash }],
+      {},
+    );
+    expect(client.resumeRun).toHaveBeenNthCalledWith(
+      2,
+      run.id,
+      [{ toolCallId: 'call_1', decision: 'rejected' }],
+      {},
+    );
+  });
+
   it('sends nothing when the run has no pending approval', async () => {
     const run = makeRun();
     const client = makeDetailClient(run);

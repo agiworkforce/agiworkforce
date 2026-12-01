@@ -12,15 +12,15 @@ What has been documented, read in the code, tested by a person, and what is stil
 | Measure | Count |
 |---|---:|
 | Product areas | 106 |
-| Requirement items | 3466 |
+| Requirement items | 3468 |
 | Features with a stable identifier | 1157 |
 | Area pages written from the code | 106 |
 | Feature pages with all ten sections | 1148 |
 | Hands-on test items (item x app) | 7200 |
 | ...with a path whose labels are confirmed in the code | 5818 |
-| Built in the code (item x app) | 7202 |
+| Built in the code (item x app) | 7215 |
 | ...seen working by a person | 149 |
-| Open gaps linked to an area | 8548 |
+| Open gaps linked to an area | 8550 |
 
 ## By area
 
@@ -46,7 +46,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 19 | [Streaming and response-presentation states](../20-features/019-streaming-and-response-presentation-states/README.md) | 29 | 8 | yes | 8 | 158 | 136 | 158 | 4 | 87 |
 | 20 | [Markdown and text rendering](../20-features/020-markdown-and-text-rendering/README.md) | 30 | 9 | yes | 9 | 154 | 103 | 154 | 16 | 67 |
 | 21 | [Code blocks and executable code presentation](../20-features/021-code-blocks-and-executable-code-presentation/README.md) | 30 | 11 | yes | 11 | 81 | 64 | 81 | 2 | 93 |
-| 22 | [Rich answers and structured result widgets](../20-features/022-rich-answers-and-structured-result-widgets/README.md) | 38 | 11 | yes | 11 | 61 | 51 | 61 | 0 | 103 |
+| 22 | [Rich answers and structured result widgets](../20-features/022-rich-answers-and-structured-result-widgets/README.md) | 38 | 11 | yes | 11 | 61 | 51 | 71 | 0 | 105 |
 | 23 | [Project workspace](../20-features/023-project-workspace/README.md) | 38 | 9 | yes | 9 | 84 | 77 | 84 | 5 | 108 |
 | 24 | [Library and file-management experience](../20-features/024-library-and-file-management-experience/README.md) | 40 | 12 | yes | 12 | 48 | 47 | 48 | 7 | 93 |
 | 25 | [File previews and readers](../20-features/025-file-previews-and-readers/README.md) | 31 | 10 | yes | 10 | 46 | 40 | 46 | 3 | 79 |
@@ -106,7 +106,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 82 | [Usage dashboard and limit UI](../20-features/082-usage-dashboard-and-limit-ui/README.md) | 33 | 12 | yes | 12 | 125 | 114 | 125 | 1 | 107 |
 | 83 | [Billing and subscription screens](../20-features/083-billing-and-subscription-screens/README.md) | 33 | 11 | yes | 11 | 77 | 68 | 77 | 0 | 86 |
 | 84 | [General and appearance settings](../20-features/084-general-and-appearance-settings/README.md) | 27 | 13 | yes | 12 | 57 | 55 | 58 | 0 | 94 |
-| 85 | [Personalization and data settings](../20-features/085-personalization-and-data-settings/README.md) | 26 | 12 | yes | 12 | 73 | 66 | 73 | 1 | 107 |
+| 85 | [Personalization and data settings](../20-features/085-personalization-and-data-settings/README.md) | 28 | 12 | yes | 12 | 73 | 66 | 76 | 1 | 107 |
 | 86 | [Security and connected-access settings](../20-features/086-security-and-connected-access-settings/README.md) | 26 | 12 | yes | 12 | 69 | 68 | 69 | 1 | 103 |
 | 87 | [Enterprise administration screens](../20-features/087-enterprise-administration-screens/README.md) | 42 | 13 | yes | 12 | 81 | 78 | 81 | 0 | 187 |
 | 88 | [Support, trust, and policy product](../20-features/088-support-trust-and-policy-product/README.md) | 32 | 12 | yes | 11 | 81 | 69 | 81 | 6 | 81 |
@@ -135,10 +135,10 @@ What has been documented, read in the code, tested by a person, and what is stil
 
 ## Checks on this knowledge base
 
-- Pages: 2062 (0 without a metadata header).
-- Links checked: 28058; broken: 0.
-- References to project files checked: 37154; not found: 100 ({'00-start': 11, '20-features': 1, '30-surfaces': 17, '40-systems': 48, '50-competitors': 14, '60-engineering': 6, '70-qa': 3}).
+- Pages: 2079 (9 without a metadata header).
+- Links checked: 28098; broken: 0.
+- References to project files checked: 37167; not found: 82 ({'00-start': 11, '20-features': 1, '30-surfaces': 13, '40-systems': 42, '50-competitors': 6, '60-engineering': 1, '70-qa': 8}).
 - Duplicate identifiers: 0.
-- Relationship map: 24996 nodes, 87849 edges.
+- Relationship map: 24997 nodes, 87855 edges.
 
 Details: [checks.json](checks.json).

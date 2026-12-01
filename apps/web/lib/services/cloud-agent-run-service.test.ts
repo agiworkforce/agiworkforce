@@ -12,6 +12,7 @@ vi.mock('./agent-notification-service', () => ({
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { TERMINAL_AGENT_TASK_STATES, AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import { checkToolApprovalActions } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import {
   APPROVAL_CHECKPOINT_TTL_HOURS,
   EXECUTOR_HELD_TASK_STATES,
@@ -443,6 +444,43 @@ describe('cloud agent run service', () => {
           },
         ],
       });
+    });
+
+    it('names each pending call by the hash the approval route accepts', async () => {
+      const pause = { sessionId: 'session-1', turnId: 'turn-1', completedSteps: 2 };
+      vi.mocked(db.query).mockResolvedValueOnce([
+        {
+          ...PENDING_ROW,
+          pending_approval_session_id: pause.sessionId,
+          pending_approval_turn_id: pause.turnId,
+          pending_approval_completed_steps: String(pause.completedSteps),
+        },
+      ]);
+
+      const result = await listCloudAgentRuns(db, { userId: 'user-1', states: ['awaiting_input'] });
+
+      const call = result.runs[0]?.pendingApproval?.toolCalls[0];
+      const pending = PENDING_ROW.pending_approval_tool_calls[0]!;
+      expect(call?.actionHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(
+        checkToolApprovalActions(
+          pause,
+          [pending],
+          [{ tool_call_id: 'call-1', decision: 'approved', action_hash: call?.actionHash }],
+          { requireHash: true },
+        ),
+      ).toEqual({ ok: true });
+    });
+
+    it('reads the pause point from the same checkpoint row as the pending calls', async () => {
+      vi.mocked(db.query).mockResolvedValueOnce([PENDING_ROW]);
+
+      await listCloudAgentRuns(db, { userId: 'user-1', states: ['awaiting_input'] });
+
+      const [sql] = vi.mocked(db.query).mock.calls[0]!;
+      expect(sql).toMatch(/pending\.session_id as pending_approval_session_id/);
+      expect(sql).toMatch(/pending\.turn_id as pending_approval_turn_id/);
+      expect(sql).toMatch(/pending\.completed_steps as pending_approval_completed_steps/);
     });
 
     it('truncates the argument preview server-side rather than shipping whole tool payloads', async () => {

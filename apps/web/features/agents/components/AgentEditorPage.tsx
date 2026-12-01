@@ -151,6 +151,15 @@ export function AgentEditorPage({
   const [saved, setSaved] = useState<AgentConfig>(NEW_AGENT_DRAFT);
   const [saving, setSaving] = useState(false);
   const [environment, setEnvironment] = useState<AgentEnvironment>('cloud');
+  const computerAvailable = useAgentRosterStore((state) => state.cloudComputerAvailable);
+  useEffect(() => {
+    if (useAgentRosterStore.getState().loadedAt === 0) {
+      useAgentRosterStore
+        .getState()
+        .refresh(api)
+        .catch(() => undefined);
+    }
+  }, [api]);
   const [formError, setFormError] = useState<string | null>(null);
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -292,7 +301,8 @@ export function AgentEditorPage({
       skills={skills}
       onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
       environment={agent ? (agent.environment ?? 'cloud') : environment}
-      {...(agent ? {} : { onEnvironmentChange: setEnvironment })}
+      showEnvironment={agent !== null || computerAvailable}
+      {...(agent || !computerAvailable ? {} : { onEnvironmentChange: setEnvironment })}
     />
   );
   const saveAction = !readOnly ? (

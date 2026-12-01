@@ -510,6 +510,41 @@ describe('managed Cloud agent-run client', () => {
       expect(cancelled).toBe(true);
     });
 
+    it('echoes the action hash of each approved call and sends none with a denial', async () => {
+      const hash = 'a'.repeat(64);
+      const { client, fetchImpl } = resumeClient(jsonResponse({}));
+
+      await client.resumeRun(RUN_ID, [
+        { toolCallId: 'call-1', decision: 'approved', actionHash: hash },
+        { toolCallId: 'call-2', decision: 'rejected', actionHash: hash },
+      ]);
+
+      expect(fetchImpl).toHaveBeenCalledWith(
+        '/api/llm/v1/chat/completions/approve',
+        expect.objectContaining({
+          body: JSON.stringify({
+            run_id: RUN_ID,
+            tool_approvals: [
+              { tool_call_id: 'call-1', decision: 'approved', action_hash: hash },
+              { tool_call_id: 'call-2', decision: 'rejected' },
+            ],
+            detached: true,
+          }),
+        }),
+      );
+    });
+
+    it('refuses a malformed action hash before it reaches the network', async () => {
+      const { client, fetchImpl } = resumeClient(jsonResponse({}));
+
+      await expect(
+        client.resumeRun(RUN_ID, [
+          { toolCallId: 'call-1', decision: 'approved', actionHash: 'not-a-hash' },
+        ]),
+      ).rejects.toBeTruthy();
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
     it('carries steering guidance to the resume endpoint', async () => {
       const { client, fetchImpl } = resumeClient(jsonResponse({}));
 
