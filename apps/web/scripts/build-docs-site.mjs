@@ -19,7 +19,7 @@ const REQUIRED_KEYS = ['title', 'description', 'updated'];
 const GENERATED_PAGE_KINDS = new Set(['api-reference']);
 const DOCS_PREFIX = '/docs';
 const CODE_SAMPLES_FILE = join(WEB_ROOT, 'content', 'api-docs', 'code-samples.json');
-const SAMPLE_FENCE = /^```([a-z]+) sample=([^/\n]+)\/([^\n]+)\n```$/gm;
+const SAMPLE_FENCE = /^```([a-z]+) sample=([^/\n]+)\/([^\n]+)\n\s*```$/gm;
 
 export class DocsBuildError extends Error {}
 

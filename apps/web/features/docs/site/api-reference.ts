@@ -81,11 +81,8 @@ function typeLabel(value: Json | undefined): string {
   return [type || 'object', format ? `(${format})` : ''].filter(Boolean).join(' ');
 }
 
-function cell(value: string): string {
-  return value
-    .replace(/\|/g, '\\|')
-    .replace(/\s*\n\s*/g, ' ')
-    .trim();
+function inline(value: string): string {
+  return value.replace(/\s*\n\s*/g, ' ').trim();
 }
 
 function propertyRows(value: Json | undefined, prefix: string, depth: number): string[] {
@@ -98,7 +95,7 @@ function propertyRows(value: Json | undefined, prefix: string, depth: number): s
     const resolved = mergedSchema(property);
     const field = `${prefix}${name}`;
     rows.push(
-      `| \`${field}\` | ${cell(typeLabel(property))} | ${required.has(name) ? 'Yes' : 'No'} | ${cell(text(resolved['description']))} |`,
+      fieldLine(field, typeLabel(property), required.has(name), text(resolved['description'])),
     );
     if (depth + 1 < SCHEMA_TABLE_DEPTH) {
       const nested =
@@ -110,12 +107,15 @@ function propertyRows(value: Json | undefined, prefix: string, depth: number): s
   return rows;
 }
 
+function fieldLine(name: string, type: string, required: boolean, description: string): string {
+  const detail = [type, required ? 'required' : 'optional'].join(', ');
+  const tail = description ? ` ${inline(description)}` : '';
+  return `- \`${name}\` (${inline(detail)}).${tail}`;
+}
+
 function schemaTable(value: Json | undefined): string {
   const rows = propertyRows(value, '', 0);
-  if (rows.length === 0) return `Type: ${typeLabel(value)}.`;
-  return ['| Field | Type | Required | Description |', '| --- | --- | --- | --- |', ...rows].join(
-    '\n',
-  );
+  return rows.length === 0 ? `Type: ${typeLabel(value)}.` : rows.join('\n');
 }
 
 function credentialLine(operation: JsonObject): string {
@@ -142,14 +142,16 @@ function parameterTable(operation: JsonObject, pathItem: JsonObject): string | n
     ...(Array.isArray(operation['parameters']) ? operation['parameters'] : []),
   ].map((parameter) => resolveRef(parameter));
   if (parameters.length === 0) return null;
-  return [
-    '| Name | In | Type | Required | Description |',
-    '| --- | --- | --- | --- | --- |',
-    ...parameters.map(
-      (parameter) =>
-        `| \`${text(parameter['name'])}\` | ${text(parameter['in'])} | ${cell(typeLabel(parameter['schema']))} | ${parameter['required'] === true ? 'Yes' : 'No'} | ${cell(text(parameter['description']))} |`,
-    ),
-  ].join('\n');
+  return parameters
+    .map((parameter) =>
+      fieldLine(
+        text(parameter['name']),
+        `${typeLabel(parameter['schema'])} in ${text(parameter['in'])}`,
+        parameter['required'] === true,
+        text(parameter['description']),
+      ),
+    )
+    .join('\n');
 }
 
 function bodyContent(container: Json | undefined): { type: string; schema: Json | undefined }[] {
@@ -180,13 +182,14 @@ function operationMarkdown(
   }
   const responses = operation['responses'];
   if (isObject(responses)) {
-    lines.push('### Responses', '', '| Status | Meaning | Body |', '| --- | --- | --- |');
+    lines.push('### Responses', '');
     for (const [status, raw] of Object.entries(responses)) {
       const response = resolveRef(raw);
       const body = bodyContent(response)
         .map(({ schema }) => typeLabel(schema))
         .join(', ');
-      lines.push(`| ${status} | ${cell(text(response['description']))} | ${cell(body)} |`);
+      const meaning = inline(text(response['description']));
+      lines.push(`- **${status}**${meaning ? ` ${meaning}.` : ''}${body ? ` Body: ${body}.` : ''}`);
     }
     lines.push('');
   }

@@ -17,9 +17,9 @@ for (const viewport of [
       test('finds an article by body text and supports keyboard navigation and focus restoration', async ({
         page,
       }, testInfo) => {
-        expect((await page.goto('/docs'))?.status()).toBe(200);
+        expect((await page.goto('/help/getting-started'))?.status()).toBe(200);
         await expect(
-          page.getByRole('heading', { level: 1, name: 'Documentation', exact: true }),
+          page.getByRole('heading', { level: 1, name: 'Getting started with AGI', exact: true }),
         ).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await expect(
@@ -27,29 +27,29 @@ for (const viewport of [
         ).toBeVisible();
         const navigation = page.getByRole('complementary');
         const trigger = navigation.getByRole('button', {
-          name: 'Browse documentation',
+          name: 'Browse help',
           exact: true,
         });
         const desktopSearch = navigation.getByRole('button', {
-          name: 'Search documentation',
+          name: 'Search help',
           exact: true,
         });
         const phone = await trigger.isVisible();
         const openFromNavigation = async () => {
           if (await trigger.isVisible()) {
             await trigger.click();
-            const drawer = page.getByRole('dialog', { name: 'Documentation', exact: true });
+            const drawer = page.getByRole('dialog', { name: 'Help', exact: true });
             await expect(drawer).toBeVisible();
-            await drawer.getByRole('button', { name: 'Search documentation', exact: true }).click();
+            await drawer.getByRole('button', { name: 'Search help', exact: true }).click();
             await expect(drawer).toHaveCount(0);
           } else {
             await desktopSearch.click();
           }
         };
         await openFromNavigation();
-        await expect(page.getByRole('dialog', { name: 'Search documentation' })).toBeVisible();
+        await expect(page.getByRole('dialog', { name: 'Search help' })).toBeVisible();
         await page.keyboard.press('Escape');
-        await expect(page.getByRole('dialog', { name: 'Search documentation' })).toHaveCount(0);
+        await expect(page.getByRole('dialog', { name: 'Search help' })).toHaveCount(0);
         await expect(phone ? trigger : desktopSearch).toBeFocused();
         if (phone) {
           await trigger.focus();
@@ -58,22 +58,20 @@ for (const viewport of [
             page.getByRole('searchbox', { name: 'Search the help centre' }),
           ).toBeFocused();
           await page.keyboard.press('Escape');
-          await expect(page.getByRole('dialog', { name: 'Search documentation' })).toHaveCount(0);
+          await expect(page.getByRole('dialog', { name: 'Search help' })).toHaveCount(0);
           await expect(trigger).toBeFocused();
           await trigger.click();
           await page
-            .getByRole('dialog', { name: 'Documentation', exact: true })
-            .getByRole('button', { name: 'Search documentation', exact: true })
+            .getByRole('dialog', { name: 'Help', exact: true })
+            .getByRole('button', { name: 'Search help', exact: true })
             .focus();
         } else {
           await desktopSearch.focus();
         }
         await page.keyboard.press('Control+k');
-        const dialog = page.getByRole('dialog', { name: 'Search documentation', exact: true });
+        const dialog = page.getByRole('dialog', { name: 'Search help', exact: true });
         await expect(dialog).toHaveCount(1);
-        await expect(page.getByRole('dialog', { name: 'Documentation', exact: true })).toHaveCount(
-          0,
-        );
+        await expect(page.getByRole('dialog', { name: 'Help', exact: true })).toHaveCount(0);
         const input = dialog.getByRole('searchbox', { name: 'Search the help centre' });
         await expect(input).toBeFocused();
         let searches = 0;
@@ -92,9 +90,7 @@ for (const viewport of [
         await expect(match).toHaveAttribute('href', /^\/help\/search(?:#[a-z0-9-]+)?$/);
         await expect(dialog.getByRole('status')).toHaveAttribute('aria-live', 'polite');
         await page.keyboard.press('Shift+Tab');
-        await expect(
-          dialog.getByRole('button', { name: 'Close documentation search' }),
-        ).toBeFocused();
+        await expect(dialog.getByRole('button', { name: 'Close help search' })).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(input).toBeFocused();
         const results = dialog.getByRole('link');
@@ -190,7 +186,7 @@ for (const viewport of [
             exact: true,
           }),
         ).toBeVisible();
-        await expect(page.getByRole('dialog', { name: 'Search documentation' })).toHaveCount(0);
+        await expect(page.getByRole('dialog', { name: 'Search help' })).toHaveCount(0);
         if (new URL(page.url()).hash) {
           expect(
             await page.evaluate(

@@ -76,7 +76,7 @@ Send an `Idempotency-Key` header with each request. A retry with the same key an
 
 ```
 
-You can also estimate a request before sending it, and read your balance. The estimate needs a model id from `GET /models`; it answers 400 to `auto`, because Auto has not chosen a model yet.
+You can also estimate a request before sending it, and read your balance. The estimate needs a model id from `GET /models`: `auto` is not a model id, so it answers 400.
 
 ```bash sample=http/Estimate
 
@@ -97,7 +97,7 @@ You can also estimate a request before sending it, and read your balance. The es
 | 422    | `model_route_unavailable`   | The model id is unknown, or no route can serve it for you. Use an id from `GET /models`, or `auto`. |
 | 429    |                             | You hit a rate limit. Wait for `Retry-After` and retry with the same `Idempotency-Key`.             |
 
-Rate limits are per account and grow with your plan. Every response carries `X-RateLimit-Limit` and `X-RateLimit-Remaining`, so read the limit from there rather than assuming one.
+Chat completions are limited per account, and that limit grows with your plan. Other endpoints have their own limits. The `X-RateLimit-Limit` and `X-RateLimit-Remaining` headers on a limited response tell you where you stand, so read the limit from them rather than assuming one.
 
 ## Next
 

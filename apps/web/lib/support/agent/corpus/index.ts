@@ -67,7 +67,9 @@ const FACT_TOKENS: Readonly<Record<string, string>> = Object.freeze({
   'NAME.company': COMPANY_SITE_NAME,
   'BYOK.surfaces': BYOK_SURFACES.label,
   'BYOK.availability': BYOK_SURFACES.availability,
-  'PLAN.code_minimum': CODE_MINIMUM_PLAN ? BILLING_PLAN_PRICING[CODE_MINIMUM_PLAN].label : '',
+  ...(CODE_MINIMUM_PLAN
+    ? { 'PLAN.code_minimum': BILLING_PLAN_PRICING[CODE_MINIMUM_PLAN].label }
+    : {}),
   'URL.site': SITE_URL,
   'URL.api': `${SITE_URL}/api`,
   'URL.gateway': `${SITE_URL}/api/llm/v1`,
