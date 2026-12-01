@@ -12,6 +12,7 @@ import { parse as parseYaml } from 'yaml';
 import {
   CI_LANES,
   JS_TEST_LANES,
+  changedFilesBetween,
   decideCiLane,
   findLaneBaselines,
   formatCiLaneOutputs,
@@ -1432,4 +1433,55 @@ test('a skipped lane on the newest run does not hide an older change', async () 
   );
   assert.equal(decisions.get('web_a11y').run, true);
   assert.equal(decisions.get('js_lint').run, false);
+});
+
+test('changed paths with spaces, quotes or non-ASCII bytes still select their lane', (t) => {
+  const directory = fs.mkdtempSync(join(tmpdir(), 'ci-quoted-paths-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const environment = {
+    ...process.env,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: devNull,
+    GIT_AUTHOR_NAME: 'Fixture',
+    GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+    GIT_COMMITTER_NAME: 'Fixture',
+    GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+  };
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd: directory, env: environment, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  git('init', '--quiet');
+  fs.writeFileSync(join(directory, 'seed.txt'), 'x');
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'seed');
+  const base = git('rev-parse', 'HEAD');
+  const files = [
+    'apps/mobile/app/caf\u00e9.tsx',
+    'apps/web/a "quoted" name.ts',
+    'apps/web/tab\tname.ts',
+  ];
+  for (const file of files) {
+    fs.mkdirSync(join(directory, file, '..'), { recursive: true });
+    fs.writeFileSync(join(directory, file), 'x');
+  }
+  git('add', '.');
+  git('commit', '--quiet', '-m', 'odd names');
+  const previous = process.env.GIT_CONFIG_GLOBAL;
+  process.env.GIT_CONFIG_GLOBAL = devNull;
+  try {
+    assert.deepEqual(changedFilesBetween(base, directory).sort(), [...files].sort());
+  } finally {
+    if (previous === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = previous;
+  }
+  const decide = (id, file) =>
+    decideCiLane(lane('ci.yml', id), 'ci.yml', {
+      mode: 'pull_request',
+      baseline: sha('b'),
+      files: [file],
+    }).run;
+  assert.equal(decide('js_test_mobile', files[0]), true);
+  assert.equal(decide('js_test_web', files[1]), true);
 });

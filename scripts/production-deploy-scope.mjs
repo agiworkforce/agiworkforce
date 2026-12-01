@@ -695,8 +695,9 @@ export async function findLaneBaselines({
   return baselines;
 }
 
-function gitText(args) {
+function gitText(args, cwd = undefined) {
   return execFileSync('git', args, {
+    cwd,
     encoding: 'utf8',
     maxBuffer: GIT_MAX_BUFFER,
     stdio: ['ignore', 'pipe', 'ignore'],
@@ -713,9 +714,13 @@ function isAncestorOfHead(sha) {
 }
 
 // Renames are listed as a deletion plus an addition, so a file moved out of a
-// lane still selects it.
-function changedFilesBetween(base) {
-  return gitText(['diff', '--no-renames', '--name-only', base, 'HEAD']).split(/\r?\n/);
+// lane still selects it. -z keeps paths verbatim: without it Git C-quotes any
+// path with a space, quote or non-ASCII byte, and the quoted form matches no
+// lane input.
+export function changedFilesBetween(base, cwd = undefined) {
+  return gitText(['diff', '-z', '--no-renames', '--name-only', base, 'HEAD'], cwd)
+    .split('\0')
+    .filter(Boolean);
 }
 
 export async function selectCiLanes(workflow, environment = process.env, options = {}) {
