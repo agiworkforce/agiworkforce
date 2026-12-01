@@ -38,6 +38,14 @@ export type { ManagedCloudAccount, ManagedCloudPolicySource } from './policy-sou
 const UTILITY_SELECTION = 'auto';
 const UTILITY_TIER = 'free';
 const UTILITY_TASK_TYPE: RoutingTaskType = 'simple_chat';
+/**
+ * Every slot the economy tier may use, in the registry's order. Offered to a
+ * utility call as its slot preference so the slot walk reaches the tier's
+ * other providers when the first slot's provider has no funded key; the task
+ * policy alone names only the first.
+ */
+const UTILITY_SLOTS: readonly string[] =
+  modelRegistry.policies.auto.tierAllowedSlots[UTILITY_TIER] ?? [];
 
 /**
  * The resolver honours `usOnly` only on the plans that offer it, judged by the
@@ -296,6 +304,23 @@ export interface ManagedCloudRoutingRequest {
   withoutTrainingRule: () => AutoRoutingRequest;
 }
 
+/**
+ * The providers a call may be dispatched to. A utility call also leaves out a
+ * provider whose key the chat route found out of funds: it is a background
+ * nicety with no one to retry it, so it goes to a funded provider instead.
+ */
+async function providersThatCanServe(
+  call: ManagedCloudCall | ManagedFixedModelCall,
+  source: ManagedCloudPolicySource,
+): Promise<ReadonlySet<string>> {
+  const available = source.availableProviderIds();
+  if (call.kind !== 'utility' || available.size === 0) return available;
+  const unfunded = await source.unfundedProviderIds([...available]);
+  return unfunded.size === 0
+    ? available
+    : new Set([...available].filter((id) => !unfunded.has(id)));
+}
+
 export async function managedCloudRoutingRequest(
   call: ManagedCloudCall | ManagedFixedModelCall,
   source: ManagedCloudPolicySource = productionPolicySource,
@@ -315,7 +340,7 @@ export async function managedCloudRoutingRequest(
     noTrainingOnly: read.noTrainingOnly || need.keepOutOfTraining === true,
   };
 
-  const managedProviders = source.availableProviderIds();
+  const managedProviders = await providersThatCanServe(call, source);
   const noTrainingProviders = new Set(
     [...managedProviders].filter(providerKeepsInputsOutOfTraining),
   );
@@ -339,7 +364,11 @@ export async function managedCloudRoutingRequest(
       noTrainingOnly,
       switchedOff: killSwitches.switchedOff,
       ...(requiredRouteId ? { requiredRouteId } : {}),
-      ...(need.preferSlots ? { preferSlots: need.preferSlots } : {}),
+      ...(need.preferSlots
+        ? { preferSlots: need.preferSlots }
+        : call.kind === 'utility'
+          ? { preferSlots: UTILITY_SLOTS }
+          : {}),
     }),
     ...(call.kind === 'utility' && policy.usOnly
       ? { excludedProviders: US_ONLY_EXCLUDED_PROVIDERS }
@@ -449,6 +478,15 @@ export async function admitManagedCloudRoute(
     );
   }
 
+  // Auto still returns a parked route when nothing it may use has a funded key;
+  // a utility call would only fail on it, so it is refused here instead.
+  if (
+    call.kind === 'utility' &&
+    request.availableProviderIds &&
+    !request.availableProviderIds.has(decision.provider)
+  ) {
+    return refused(call, 'no_route', 'no_eligible_route');
+  }
   const dispatchProvider = dispatchProviderForSelectedRoute(decision);
   if (policy.noTrainingOnly && !keepsOutOfTraining(decision, dispatchProvider)) {
     return refused(call, 'no_training_route');
