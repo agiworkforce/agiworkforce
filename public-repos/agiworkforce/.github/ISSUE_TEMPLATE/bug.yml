@@ -1,0 +1,75 @@
+name: Bug report
+description: Something in AGI does not work the way it should.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Issues are public, so never paste a password, an API key or private data.
+        For a security problem, do not use this form: follow SECURITY.md instead.
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      description: Which app did this happen in?
+      options:
+        - Web
+        - Desktop
+        - Mobile
+        - CLI
+        - Chrome
+        - VS Code
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The app version, or the page address for Web.
+      placeholder: 'For example 0.0.6, or agiworkforce.com/chat'
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Device and system
+      description: Operating system and browser or device, with versions.
+      placeholder: 'For example macOS 15.5 with Chrome 142, or iPhone 16 with iOS 26'
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, step by step?
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include any error message exactly as shown.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, logs or how often it happens. Remove anything private first.

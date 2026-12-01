@@ -1,0 +1,13 @@
+{"$generated":"GENERATED FILE, do not edit. Run `node scripts/generate-agent-context-indexes.mjs` after tracked files change; it renders from git ls-files, so a file that is not committed is not in the graph, and `pnpm check:agent-context-indexes` byte-compares this against a fresh render."}
+{"path":"public-repos/agiworkforce/.github/ISSUE_TEMPLATE/answer-quality.yml","unit":"public-repos","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/.github/ISSUE_TEMPLATE/bug.yml","unit":"public-repos","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/.github/ISSUE_TEMPLATE/config.yml","unit":"public-repos","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/.github/ISSUE_TEMPLATE/docs.yml","unit":"public-repos","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/.github/ISSUE_TEMPLATE/feature.yml","unit":"public-repos","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/.github/workflows/stale.yml","unit":"public-repos","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/.github/workflows/triage.yml","unit":"public-repos","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/CODE_OF_CONDUCT.md","unit":"public-repos","role":"doc","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/LICENSE.md","unit":"public-repos","role":"doc","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/README.md","unit":"public-repos","role":"doc","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/SECURITY.md","unit":"public-repos","role":"doc","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":"public-repos/agiworkforce/SUPPORT.md","unit":"public-repos","role":"doc","lanes":["release-ci"],"unparsed":"notCode"}

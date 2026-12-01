@@ -1,0 +1,54 @@
+{
+  "$comment": "Public repositories this private repository exports to, one way, on each release. Each target publishes exactly the files in `allow`: the tracked files of its staging folder plus the named generated files. scripts/public-export/deny-check.mjs refuses anything else, and refuses the never-export list whatever this file says. `pendingOwnerApproval` names files the owner has not yet approved; publish refuses to push while it is not empty. Runbook: docs/runbooks/public-front-repo.md.",
+  "siteUrl": "https://agiworkforce.com",
+  "targets": [
+    {
+      "id": "front",
+      "repo": "agiworkforce/agiworkforce",
+      "branch": "main",
+      "enabled": true,
+      "staging": "public-repos/agiworkforce",
+      "generated": {
+        "CHANGELOG.md": "changelog",
+        "install.sh": "install-sh"
+      },
+      "allow": [
+        ".github/ISSUE_TEMPLATE/answer-quality.yml",
+        ".github/ISSUE_TEMPLATE/bug.yml",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/ISSUE_TEMPLATE/docs.yml",
+        ".github/ISSUE_TEMPLATE/feature.yml",
+        ".github/workflows/stale.yml",
+        ".github/workflows/triage.yml",
+        "CHANGELOG.md",
+        "CODE_OF_CONDUCT.md",
+        "LICENSE.md",
+        "README.md",
+        "SECURITY.md",
+        "SUPPORT.md",
+        "install.sh"
+      ],
+      "pendingOwnerApproval": ["LICENSE.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "SUPPORT.md"]
+    },
+    {
+      "id": "skills",
+      "repo": "agiworkforce/skills",
+      "branch": "main",
+      "enabled": false,
+      "staging": "public-repos/skills",
+      "generated": {},
+      "allow": [],
+      "pendingOwnerApproval": ["LICENSE"]
+    },
+    {
+      "id": "cookbook",
+      "repo": "agiworkforce/cookbook",
+      "branch": "main",
+      "enabled": false,
+      "staging": "public-repos/cookbook",
+      "generated": {},
+      "allow": [],
+      "pendingOwnerApproval": ["LICENSE"]
+    }
+  ]
+}

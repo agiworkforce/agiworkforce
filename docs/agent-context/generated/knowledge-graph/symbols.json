@@ -7393,6 +7393,9 @@
     "app_permissions_set": [
       "apps/desktop/src-tauri/src/sys/commands/computer_use.rs"
     ],
+    "APP_PICKER": [
+      "scripts/public-export/check-public-export.mjs"
+    ],
     "APP_REQUIRED": [
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",
       "apps/desktop/src-tauri/src/automation/computer_use/targeted_input.rs"
@@ -10256,6 +10259,9 @@
     ],
     "assemblesSystemMessage": [
       "scripts/lib/prompt-layer-assembly.mjs"
+    ],
+    "assembleTarget": [
+      "scripts/public-export/assemble.mjs"
     ],
     "assemblySites": [
       "scripts/lib/prompt-layer-assembly.mjs"
@@ -14127,6 +14133,12 @@
     ],
     "BOT_CHALLENGED_ROUTES": [
       "apps/web/lib/security/bot-challenge-routes.ts"
+    ],
+    "BOT_EMAIL": [
+      "scripts/public-export/publish.mjs"
+    ],
+    "BOT_NAME": [
+      "scripts/public-export/publish.mjs"
     ],
     "BOT_PROTECTION_ENV_VAR": [
       "apps/web/lib/security/bot-protection.ts"
@@ -41792,6 +41804,9 @@
     "DenyBrowserAuthorizer": [
       "crates/agiworkforce-mcp/src/hooks.rs"
     ],
+    "denyCheck": [
+      "scripts/public-export/deny-check.mjs"
+    ],
     "denying_domain_rule": [
       "apps/cli/src/permissions.rs"
     ],
@@ -60579,6 +60594,9 @@
     "GENERATOR_PATH": [
       "scripts/generate-surface-feature-matrix.mjs"
     ],
+    "GENERATORS": [
+      "scripts/public-export/assemble.mjs"
+    ],
     "GENERIC_CODE_EXECUTION_UNAVAILABLE": [
       "apps/web/lib/e2b/unavailability.ts"
     ],
@@ -75280,6 +75298,9 @@
     "issueDomainVerificationToken": [
       "apps/web/lib/server/sso/domain-verification.ts"
     ],
+    "issueFormProblems": [
+      "scripts/public-export/check-public-export.mjs"
+    ],
     "issueMobileIntentToken": [
       "apps/web/lib/server/mobile-intent-tokens.ts"
     ],
@@ -80993,6 +81014,9 @@
     ],
     "loadSuppressedMemorySources": [
       "apps/web/lib/services/managed-memory-context-service.ts"
+    ],
+    "loadTargets": [
+      "scripts/public-export/assemble.mjs"
     ],
     "loadTaskViews": [
       "packages/ui/unified-chat/src/components/tasks/task-display.ts"
@@ -87517,6 +87541,9 @@
     ],
     "max_file_bytes": [
       "apps/cli/src/cloud/project_files.rs"
+    ],
+    "MAX_FILE_BYTES": [
+      "scripts/public-export/deny-check.mjs"
     ],
     "MAX_FILE_EXTRACT_CHARS": [
       "apps/desktop/src-tauri/src/sys/commands/chat/state.rs"
@@ -95076,6 +95103,9 @@
     ],
     "NEVER_SURVIVING_SEGMENTS": [
       "apps/web/lib/observability/log-field-policy.ts"
+    ],
+    "neverExportCategories": [
+      "scripts/public-export/deny-check.mjs"
     ],
     "neverLoggedSet": [
       "apps/web/lib/observability/log-field-policy.ts"
@@ -109289,7 +109319,8 @@
       "apps/cli/src/app_server/project_uploads.rs",
       "apps/cli/src/app_server/worktree_apply.rs",
       "apps/cli/src/cloud/image.rs",
-      "scripts/prepare-linux-sandbox.py"
+      "scripts/prepare-linux-sandbox.py",
+      "scripts/public-export/publish.mjs"
     ],
     "prepare_input": [
       "apps/cli/src/terminals.rs"
@@ -113372,6 +113403,9 @@
     "PublicWaitlistTokenResponseSchema": [
       "packages/contracts/cloud-contracts/src/waitlist.ts"
     ],
+    "publicWorkflowProblems": [
+      "scripts/public-export/check-public-export.mjs"
+    ],
     "publish": [
       "apps/cli/src/cloud/artifacts.rs",
       "apps/web/features/agents/services/agents-client.ts"
@@ -113827,7 +113861,8 @@
       "apps/desktop/gpui/src/integration.rs",
       "crates/agiworkforce-command-registry/src/lib.rs",
       "crates/agiworkforce-llm/src/decode.rs",
-      "crates/agiworkforce-mcp/src/transport/sse_stream.rs"
+      "crates/agiworkforce-mcp/src/transport/sse_stream.rs",
+      "scripts/public-export/publish.mjs"
     ],
     "PUSH": [
       "crates/agiworkforce-worktree/src/config_guard.rs"
@@ -113963,6 +113998,9 @@
     ],
     "pushRegistrationPostsSettled": [
       "apps/mobile/services/pushRegistrationPosts.ts"
+    ],
+    "pushTarget": [
+      "scripts/public-export/publish.mjs"
     ],
     "PushTokenCleanupCredentialRejectedError": [
       "apps/mobile/src/features/auth/services/signOutPushTokenCleanup.ts"
@@ -116364,6 +116402,9 @@
     "readMessageResearchStatus": [
       "packages/ui/unified-chat/src/components/ResearchStatusChip.tsx",
       "packages/ui/unified-chat/src/index.ts"
+    ],
+    "readmeStatusProblems": [
+      "scripts/public-export/check-public-export.mjs"
     ],
     "readMeteredOperations": [
       "scripts/check-voice-session-metering.mjs"
@@ -120541,6 +120582,9 @@
     "release_machine_stream": [
       "apps/cli/src/agent_events.rs"
     ],
+    "RELEASE_NAME": [
+      "scripts/public-export/publish.mjs"
+    ],
     "RELEASE_NOTES": [
       "apps/web/app/release-notes/release-notes-data.ts"
     ],
@@ -122668,6 +122712,7 @@
       "scripts/lib/project-context-boundary.mjs",
       "scripts/lib/research-run-bounds.mjs",
       "scripts/probe-models.mjs",
+      "scripts/public-export/assemble.mjs",
       "scripts/release/check-release-environments.mjs"
     ],
     "REPO_ROOTS": [
@@ -132579,7 +132624,8 @@
     ],
     "scanSecrets": [
       "packages/platform/utils/src/index.ts",
-      "packages/platform/utils/src/logger.ts"
+      "packages/platform/utils/src/logger.ts",
+      "scripts/public-export/deny-check.mjs"
     ],
     "scanSkipSites": [
       "scripts/check-llm-failure-guardrails.mjs"
@@ -141234,6 +141280,9 @@
     "SitesSharedWithMePage": [
       "apps/mobile/src/features/sites/service.ts"
     ],
+    "siteSurfaceStatus": [
+      "scripts/public-export/check-public-export.mjs"
+    ],
     "SiteTabCandidate": [
       "apps/extension/src/features/options/site-allowlist.ts"
     ],
@@ -144202,6 +144251,12 @@
     ],
     "STAGING_PREFIX": [
       "apps/cli/src/path_security/file_authority.rs"
+    ],
+    "STAGING_ROOT": [
+      "scripts/public-export/assemble.mjs"
+    ],
+    "stagingFiles": [
+      "scripts/public-export/assemble.mjs"
     ],
     "StagingOutcome": [
       "apps/web/lib/e2b/attachment-staging.ts"
@@ -148352,7 +148407,8 @@
     "SURFACE_STATUS": [
       "apps/mobile/__tests__/mobile-release-state.test.ts",
       "apps/web/lib/marketing-constants.ts",
-      "apps/web/lib/surface-status.ts"
+      "apps/web/lib/surface-status.ts",
+      "scripts/public-export/check-public-export.mjs"
     ],
     "SURFACE_TOKEN_CLAIM": [
       "packages/contracts/types/src/surface-binding.ts"
@@ -149444,6 +149500,9 @@
     ],
     "targets_for": [
       "apps/cli/src/tui/widgets/approval_overlay.rs"
+    ],
+    "TARGETS_PATH": [
+      "scripts/public-export/assemble.mjs"
     ],
     "task": [
       "crates/agiworkforce-protocol/src/code_domain.rs"
@@ -152673,6 +152732,9 @@
     ],
     "token_counter_tests": [
       "apps/desktop/src-tauri/src/core/llm/tests/mod.rs"
+    ],
+    "TOKEN_ENV": [
+      "scripts/public-export/publish.mjs"
     ],
     "token_path": [
       "apps/desktop/src-tauri/src/integrations/native_messaging/endpoint.rs"
@@ -164816,6 +164878,9 @@
       "scripts/check-connector-tool-gate.mjs",
       "scripts/check-mcp-dial-egress.mjs",
       "scripts/check-tool-registry.mjs"
+    ],
+    "walkTree": [
+      "scripts/public-export/deny-check.mjs"
     ],
     "WallClock": [
       "packages/platform/utils/src/scheduling/zoned-time.ts"

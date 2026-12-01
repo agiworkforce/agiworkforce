@@ -887,6 +887,24 @@ function requireNativeLanesAgree() {
 
 requireNativeLanesAgree();
 
+// The public export is the only path from this repository to a public one. These keep its token
+// on the push step behind the protected environment, its checkout without stored credentials, and
+// the deny check on both the assembled tree and the tree it commits.
+requireIncludes('.github/workflows/public-export.yml', 'environment: public-repos');
+requireIncludes('.github/workflows/public-export.yml', 'persist-credentials: false');
+requireIncludes(
+  '.github/workflows/public-export.yml',
+  'node scripts/public-export/publish.mjs prepare --out',
+);
+requireIncludes(
+  '.github/workflows/public-export.yml',
+  'node scripts/public-export/publish.mjs push --from',
+);
+requireIncludes('.github/workflows/public-export.yml', 'title=AGI_PUBLIC_REPOS_TOKEN is missing');
+requireNotIncludes('.github/workflows/public-export.yml', 'pnpm install');
+requireNotIncludes('.github/workflows/public-export.yml', '--force');
+requireIncludes('scripts/public-export/publish.mjs', 'const errors = denyCheck(work, manifest);');
+
 requireNotIncludes('.github/workflows/ci.yml', '--filter web');
 
 // The scanners that cannot run inside the JS test suite. Each one must reach the

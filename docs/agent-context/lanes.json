@@ -349,6 +349,8 @@
       "ownerRole": "Release owner",
       "ownedWritePaths": [
         ".github/**",
+        "public-repos/**",
+        "scripts/public-export/**",
         "scripts/release.sh",
         "scripts/launch-*.sh",
         "apps/desktop/src-tauri/tauri.conf.json"
