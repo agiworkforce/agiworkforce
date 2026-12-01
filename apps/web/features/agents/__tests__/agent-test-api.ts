@@ -41,7 +41,7 @@ export function managedAgent(patch: Partial<ManagedCloudAgent> = {}): ManagedClo
 
 export function fakeApi(patch: Partial<AgentsApi> = {}): AgentsApi {
   const agent = managedAgent();
-  return {
+  const api: AgentsApi = {
     list: vi.fn(async () => [agent]),
     get: vi.fn(async () => agent),
     create: vi.fn(async (input) => managedAgent({ ...(input as Partial<AgentConfig>) })),
@@ -105,6 +105,8 @@ export function fakeApi(patch: Partial<AgentsApi> = {}): AgentsApi {
     outputs: vi.fn(async () => []),
     exportHref: vi.fn(() => '/api/custom-agents/x/export'),
     exportMarkdown: vi.fn(async () => '---\nname: x\n---\n'),
+    roster: vi.fn(async () => ({ agents: await api.list(), cloudComputerAvailable: false })),
     ...patch,
   };
+  return api;
 }
