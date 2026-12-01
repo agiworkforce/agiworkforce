@@ -191,6 +191,23 @@ describe('turn evidence', () => {
     expect(errors[0] && 'message' in errors[0] ? errors[0].message : '').not.toMatch(/Step "/);
   });
 
+  it('reads a long step failure message without slowing down', () => {
+    const messages = [
+      `Error: Step "execute" failed after 3 retries:${' '.repeat(200_000)}`,
+      `Error: Step "execute" failed after 3 retries:${' \t'.repeat(100_000)}provider timed out`,
+      `Error:${' '.repeat(200_000)}Step "execute" failed after 3 retries`,
+    ];
+    for (const message of messages) {
+      const started = performance.now();
+      const evidence = foldTurnEvidence([
+        envelope(2, { type: 'lifecycle', phase: 'started' }),
+        envelope(3, { type: 'error', message }),
+      ]);
+      expect(performance.now() - started).toBeLessThan(1000);
+      expect(evidence.agentActivity?.entries.some((entry) => entry.kind === 'error')).toBe(true);
+    }
+  });
+
   it('closes the steps of a turn whose stream ended without a terminal event', () => {
     const open = foldTurnEvidence(SEARCH_TURN.slice(0, 7)).agentActivity!;
     expect(open.status).toBe('running');

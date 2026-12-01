@@ -25,6 +25,13 @@ const RENEWAL_WINDOW_SECONDS = 3_600;
 const ABSOLUTE_CEILING_SECONDS = 86_400;
 const SEEDED_CREDIT_CENTS = 100_000;
 const ESTIMATE_CENTS = 25;
+// The plan breaker (0441) refuses a provider step that arrives without the
+// per-account daily bound; the application sends it with every step through
+// withPlanBreakerAllowance (lib/server/plan-spend-breaker.ts). The probe sends
+// 'unbounded' because a numeric bound books every step into the shared
+// plan-day counter, which deleting the probe's own rows cannot take back out
+// of a branch database. The breaker itself is not what this probe measures.
+const BREAKER_DAILY_MAX = 'unbounded';
 
 function parseTarget(argv) {
   let target = process.env.AGI_LEASE_PROBE_TARGET;
@@ -136,11 +143,17 @@ async function markProviderStarted(client, fixture, key) {
 }
 
 async function providerStep(client, fixture, key, step) {
+  // Set transaction-local in the same statement, as the application does: the
+  // client autocommits, so a separate set_config would be gone by the call.
   const result = await client.query(
-    `select * from public.extend_managed_usage_request_provider_step(
-       $1::text, $2::text, $3::text, $4::text, $5::text,
-       $6::integer, $7::integer, $8::integer, $9::integer, $10::boolean
-     )`,
+    `select step.*
+       from (select set_config('agi.breaker_user_daily_max_microusd', $11::text, true) as applied)
+            breaker_bound
+       cross join lateral public.extend_managed_usage_request_provider_step(
+         (case when breaker_bound.applied is not null then $1 end)::text,
+         $2::text, $3::text, $4::text, $5::text,
+         $6::integer, $7::integer, $8::integer, $9::integer, $10::boolean
+       ) step`,
     [
       fixture.userId,
       key,
@@ -152,6 +165,7 @@ async function providerStep(client, fixture, key, step) {
       null,
       null,
       false,
+      BREAKER_DAILY_MAX,
     ],
   );
   return result.rows[0];

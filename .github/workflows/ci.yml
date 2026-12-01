@@ -23,45 +23,64 @@ jobs:
     name: Change scope
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # Reads this workflow's earlier main runs to find, per lane, the last commit
+    # on which that lane passed. It always runs and succeeds, so the workflow
+    # never concludes `skipped`, which the release gate would refuse.
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      web_changed: ${{ steps.scope.outputs.web }}
-      desktop_changed: ${{ steps.scope.outputs.desktop }}
-      native_changed: ${{ steps.scope.outputs.native }}
-      extension_changed: ${{ steps.scope.outputs.extension }}
-      vscode_changed: ${{ steps.scope.outputs.vscode }}
-      mobile_changed: ${{ steps.scope.outputs.mobile }}
+      database_changed: ${{ steps.scope.outputs.database }}
+      js_lint_changed: ${{ steps.scope.outputs.js_lint }}
+      js_typecheck_changed: ${{ steps.scope.outputs.js_typecheck }}
+      js_test_web_changed: ${{ steps.scope.outputs.js_test_web }}
+      js_test_mobile_changed: ${{ steps.scope.outputs.js_test_mobile }}
+      js_test_rest_changed: ${{ steps.scope.outputs.js_test_rest }}
+      js_build_changed: ${{ steps.scope.outputs.js_build }}
+      security_changed: ${{ steps.scope.outputs.security }}
+      contracts_changed: ${{ steps.scope.outputs.contracts }}
+      rust_desktop_cli_changed: ${{ steps.scope.outputs.rust_desktop_cli }}
+      desktop_e2e_changed: ${{ steps.scope.outputs.desktop_e2e }}
+      browser_extension_e2e_changed: ${{ steps.scope.outputs.browser_extension_e2e }}
+      vscode_extension_e2e_changed: ${{ steps.scope.outputs.vscode_extension_e2e }}
+      mobile_e2e_changed: ${{ steps.scope.outputs.mobile_e2e }}
+      web_renderer_e2e_changed: ${{ steps.scope.outputs.web_renderer_e2e }}
+      web_a11y_changed: ${{ steps.scope.outputs.web_a11y }}
+      clippy_all_features_changed: ${{ steps.scope.outputs.clippy_all_features }}
+      macos_smoke_changed: ${{ steps.scope.outputs.macos_smoke }}
+      windows_smoke_changed: ${{ steps.scope.outputs.windows_smoke }}
+      native_gpui_changed: ${{ steps.scope.outputs.native_gpui }}
+      js_lint_base: ${{ steps.scope.outputs.js_lint_base }}
+      js_typecheck_base: ${{ steps.scope.outputs.js_typecheck_base }}
+      js_build_base: ${{ steps.scope.outputs.js_build_base }}
+      js_test_matrix: ${{ steps.scope.outputs.js_test_matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Turborepo --affected needs the actual merge base. Two commits are
-          # insufficient for multi-commit pull requests and silently degrade
-          # affected selection to a full or incorrect graph.
+          # A lane is measured from the last main commit where it passed, which
+          # can be many commits back, so selection needs every commit and tree
+          # (but not the content of every historical file).
           fetch-depth: 0
-          # Lane selection reads changed paths, which needs every commit and
-          # tree but not the content of every historical file.
           filter: blob:none
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
 
-      - name: Select expensive CI lanes
+      - name: Select CI lanes
         id: scope
+        # scripts/production-deploy-scope.mjs owns every lane's inputs and the
+        # skip rule. On a push to main a lane runs when an input changed since
+        # the last main commit where that lane passed; a failed lookup runs
+        # every lane. On a pull request it runs when the pull request changed
+        # an input. A lint, typecheck or JavaScript test lane is also skipped
+        # when refs/notes/ci-proofs holds a passing laptop proof of the pushed
+        # commit whose key matches this checkout (scripts/ci-lane-proof.mjs).
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git diff --name-only "origin/$BASE_REF"...HEAD \
-              | node scripts/production-deploy-scope.mjs >> "$GITHUB_OUTPUT"
-          elif [ -n "${BEFORE_SHA:-}" ] && ! [[ "$BEFORE_SHA" =~ ^0+$ ]] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
-            git diff --name-only "$BEFORE_SHA" HEAD \
-              | node scripts/production-deploy-scope.mjs >> "$GITHUB_OUTPUT"
-          else
-            node scripts/production-deploy-scope.mjs --all >> "$GITHUB_OUTPUT"
-          fi
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/production-deploy-scope.mjs --ci-lanes ci.yml >> "$GITHUB_OUTPUT"
 
   repo-guards:
     name: Repository guards
@@ -159,6 +178,8 @@ jobs:
   database:
     name: Postgres migrations and RLS
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.database_changed == 'true'
     timeout-minutes: 30
     services:
       postgres:
@@ -218,6 +239,8 @@ jobs:
   js-lint:
     name: JS lint
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.js_lint_changed == 'true'
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -247,11 +270,25 @@ jobs:
         # Wave 1.5 prevention layer: ESLint `no-restricted-syntax` rule
         # (eslint.config.mjs §"PREVENTION LAYER") flags hardcoded model
         # IDs + direct cloud database clients across TS/JS.
-        run: pnpm exec turbo run lint --affected
+        # The lane's base is the last main commit where this lane passed (or the
+        # pull request's merge base), never just the previous push, so a package
+        # broken by an earlier commit stays selected until it passes.
+        env:
+          CI_LANE_BASE: ${{ needs.scope.outputs.js_lint_base }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$CI_LANE_BASE" = all ]; then
+            pnpm exec turbo run lint
+          else
+            TURBO_SCM_BASE="$CI_LANE_BASE" pnpm exec turbo run lint --affected
+          fi
 
   js-typecheck:
     name: JS typecheck
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.js_typecheck_changed == 'true'
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -286,7 +323,15 @@ jobs:
         # unable to pass CI, and therefore unable to deploy.
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-        run: pnpm exec turbo run typecheck --affected
+          CI_LANE_BASE: ${{ needs.scope.outputs.js_typecheck_base }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$CI_LANE_BASE" = all ]; then
+            pnpm exec turbo run typecheck
+          else
+            TURBO_SCM_BASE="$CI_LANE_BASE" pnpm exec turbo run typecheck --affected
+          fi
 
       - name: VS Code extension project-reference DAG check
         # `turbo run typecheck --affected` runs each package's own
@@ -303,35 +348,18 @@ jobs:
   js-verify:
     name: JS tests (${{ matrix.label }})
     runs-on: ubuntu-24.04
+    needs: scope
+    # A job-level `if` cannot read `matrix`, so the scope job emits the matrix
+    # itself: only the selected test lanes, each with the base it measures
+    # from. JS_TEST_LANES in scripts/production-deploy-scope.mjs owns the
+    # lanes and generates every web shard 1..shards, which
+    # scripts/ci-infrastructure.test.mjs holds.
+    if: needs.scope.outputs.js_test_matrix != '[]'
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      # One package's suite per runner. The web suite is the largest by an
-      # order of magnitude, so it is cut into `shards` equal parts; the three
-      # web entries must stay exactly 1..shards or part of the suite never
-      # runs, which scripts/ci-infrastructure.test.mjs holds.
       matrix:
-        include:
-          - lane: web
-            label: web 1 of 3
-            shard: 1
-            shards: 3
-          - lane: web
-            label: web 2 of 3
-            shard: 2
-            shards: 3
-          - lane: web
-            label: web 3 of 3
-            shard: 3
-            shards: 3
-          - lane: mobile
-            label: mobile
-            shard: 1
-            shards: 1
-          - lane: rest
-            label: shared packages and other apps
-            shard: 1
-            shards: 1
+        include: ${{ fromJSON(needs.scope.outputs.js_test_matrix) }}
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -449,18 +477,27 @@ jobs:
           TEST_LANE: ${{ matrix.lane }}
           TEST_SHARD: ${{ matrix.shard }}
           TEST_SHARDS: ${{ matrix.shards }}
+          TEST_BASE: ${{ matrix.base }}
         shell: bash
         run: |
           set -euo pipefail
+          # `all` runs the lane's whole graph; otherwise turbo measures from the
+          # lane's base, the last main commit where it passed or the merge base.
+          if [ "$TEST_BASE" = all ]; then
+            test_script=test
+          else
+            test_script=test:affected
+            export TURBO_SCM_BASE="$TEST_BASE"
+          fi
           case "$TEST_LANE" in
             web)
-              AGI_VITEST_MAX_WORKERS=3 pnpm test:affected --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"
+              AGI_VITEST_MAX_WORKERS=3 pnpm "$test_script" --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"
               ;;
             mobile)
-              pnpm test:affected --filter=@agiworkforce/mobile
+              pnpm "$test_script" --filter=@agiworkforce/mobile
               ;;
             rest)
-              pnpm test:affected --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'
+              pnpm "$test_script" --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'
               ;;
             *)
               echo "::error::Unknown test lane $TEST_LANE"
@@ -478,6 +515,8 @@ jobs:
   js-build:
     name: JS build and release packaging
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.js_build_changed == 'true'
     timeout-minutes: 45
     services:
       postgres:
@@ -553,12 +592,21 @@ jobs:
       - name: Build affected deployable JavaScript surfaces
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-        run: >-
-          pnpm exec turbo run build --affected
-          --filter=@agiworkforce/signaling-server
-          --filter=@agiworkforce/extension
-          --filter=@agiworkforce/web
-          --filter=agi-workforce
+          CI_LANE_BASE: ${{ needs.scope.outputs.js_build_base }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          surfaces=(
+            --filter=@agiworkforce/signaling-server
+            --filter=@agiworkforce/extension
+            --filter=@agiworkforce/web
+            --filter=agi-workforce
+          )
+          if [ "$CI_LANE_BASE" = all ]; then
+            pnpm exec turbo run build "${surfaces[@]}"
+          else
+            TURBO_SCM_BASE="$CI_LANE_BASE" pnpm exec turbo run build --affected "${surfaces[@]}"
+          fi
 
       - name: Package browser and VS Code release artifacts
         # The package commands enforce release-only contents. Running only the
@@ -581,6 +629,8 @@ jobs:
   security:
     name: Security scans
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.security_changed == 'true'
     timeout-minutes: 60
     env:
       SEMGREP_VERSION: '1.178.0'
@@ -692,6 +742,8 @@ jobs:
   contracts:
     name: Contracts and schemas
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.contracts_changed == 'true'
     # One stage for every declared shape the product is held to: the model
     # registry's JSON Schema, the provider-adapter contract, the chat
     # completion, connector and billing contracts in packages/contracts, and
@@ -702,8 +754,8 @@ jobs:
     # packages only when `--affected` happened to select them, and the Rust half
     # of the conformance replay only when a native file changed - so a
     # TypeScript-only change to the resolver skipped the half that would have
-    # caught divergence. Nothing here is change-gated for that reason: a schema
-    # is a promise to other surfaces, and it is cheap to keep it.
+    # caught divergence. So the whole stage is one lane: any input of either
+    # half (packages/, the registry crate, Cargo or toolchain pins) runs both.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -760,13 +812,10 @@ jobs:
     name: Rust desktop and CLI (default features)
     runs-on: ubuntu-24.04
     needs: scope
-    # Rust builds every crate in the workspace from source and is the
-    # slowest thing in CI by an order of magnitude. It only covers desktop
-    # and CLI, which are built and tested locally before they ship, so on
-    # pull requests the cost buys almost nothing. Running it on main keeps
-    # the gate: a native regression still blocks the production promotion,
-    # it is just caught at merge instead of at review.
-    if: needs.scope.outputs.native_changed == 'true' && github.ref == 'refs/heads/main'
+    # Runs on pull requests too when a native input changed, so a pull
+    # request proves what main will run (public runners cost nothing). On
+    # main it runs when a native input changed since it last passed.
+    if: needs.scope.outputs.rust_desktop_cli_changed == 'true'
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -955,7 +1004,7 @@ jobs:
     name: Desktop E2E (deterministic mocks)
     runs-on: ubuntu-24.04
     needs: scope
-    if: needs.scope.outputs.desktop_changed == 'true'
+    if: needs.scope.outputs.desktop_e2e_changed == 'true'
     timeout-minutes: 30
     env:
       # Keep deterministic-mock E2E independent of repository secrets.
@@ -1054,7 +1103,7 @@ jobs:
     name: Chrome extension E2E (real Chromium)
     runs-on: ubuntu-24.04
     needs: scope
-    if: needs.scope.outputs.extension_changed == 'true'
+    if: needs.scope.outputs.browser_extension_e2e_changed == 'true'
     timeout-minutes: 30
     env:
       # Public, non-routable fixtures. This produces a structurally valid ZIP
@@ -1088,7 +1137,7 @@ jobs:
     name: VS Code + CLI clean-profile E2E
     runs-on: ubuntu-24.04
     needs: scope
-    if: needs.scope.outputs.vscode_changed == 'true'
+    if: needs.scope.outputs.vscode_extension_e2e_changed == 'true'
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1140,7 +1189,7 @@ jobs:
     # ever builds. macos-26 ships the Xcode 26 line that understands it.
     runs-on: macos-26
     needs: scope
-    if: needs.scope.outputs.mobile_changed == 'true'
+    if: needs.scope.outputs.mobile_e2e_changed == 'true'
     timeout-minutes: 75
     env:
       APP_ENV: development
@@ -1227,7 +1276,7 @@ jobs:
     name: Web renderer fixtures
     runs-on: ubuntu-24.04
     needs: scope
-    if: needs.scope.outputs.web_changed == 'true'
+    if: needs.scope.outputs.web_renderer_e2e_changed == 'true'
     timeout-minutes: 20
     services:
       postgres:
@@ -1327,7 +1376,7 @@ jobs:
     name: Web E2E and accessibility audit (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-24.04
     needs: scope
-    if: needs.scope.outputs.web_changed == 'true'
+    if: needs.scope.outputs.web_a11y_changed == 'true'
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -1583,13 +1632,10 @@ jobs:
     name: Clippy (all features)
     runs-on: ubuntu-24.04
     needs: scope
-    # Rust builds every crate in the workspace from source and is the
-    # slowest thing in CI by an order of magnitude. It only covers desktop
-    # and CLI, which are built and tested locally before they ship, so on
-    # pull requests the cost buys almost nothing. Running it on main keeps
-    # the gate: a native regression still blocks the production promotion,
-    # it is just caught at merge instead of at review.
-    if: needs.scope.outputs.native_changed == 'true' && github.ref == 'refs/heads/main'
+    # Runs on pull requests too when a native input changed, so a pull
+    # request proves what main will run (public runners cost nothing). On
+    # main it runs when a native input changed since it last passed.
+    if: needs.scope.outputs.clippy_all_features_changed == 'true'
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1674,13 +1720,10 @@ jobs:
     name: macOS Rust smoke (cargo check + clippy)
     runs-on: macos-15
     needs: scope
-    # Rust builds every crate in the workspace from source and is the
-    # slowest thing in CI by an order of magnitude. It only covers desktop
-    # and CLI, which are built and tested locally before they ship, so on
-    # pull requests the cost buys almost nothing. Running it on main keeps
-    # the gate: a native regression still blocks the production promotion,
-    # it is just caught at merge instead of at review.
-    if: needs.scope.outputs.native_changed == 'true' && github.ref == 'refs/heads/main'
+    # Runs on pull requests too when a native input changed, so a pull
+    # request proves what main will run (public runners cost nothing). On
+    # main it runs when a native input changed since it last passed.
+    if: needs.scope.outputs.macos_smoke_changed == 'true'
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1733,13 +1776,10 @@ jobs:
     name: Windows Rust smoke (cargo check + tests, --skip linux-only)
     runs-on: windows-latest
     needs: scope
-    # Rust builds every crate in the workspace from source and is the
-    # slowest thing in CI by an order of magnitude. It only covers desktop
-    # and CLI, which are built and tested locally before they ship, so on
-    # pull requests the cost buys almost nothing. Running it on main keeps
-    # the gate: a native regression still blocks the production promotion,
-    # it is just caught at merge instead of at review.
-    if: needs.scope.outputs.native_changed == 'true' && github.ref == 'refs/heads/main'
+    # Runs on pull requests too when a native input changed, so a pull
+    # request proves what main will run (public runners cost nothing). On
+    # main it runs when a native input changed since it last passed.
+    if: needs.scope.outputs.windows_smoke_changed == 'true'
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1787,10 +1827,9 @@ jobs:
     name: Native GPUI desktop (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     needs: scope
-    # Same cost policy as the other Rust lanes: native regressions block the
-    # production promotion at merge. macOS is covered by macos-smoke, whose
-    # workspace check builds this crate with its default native UI.
-    if: needs.scope.outputs.native_changed == 'true' && github.ref == 'refs/heads/main'
+    # Same policy as the other Rust lanes. macOS is covered by macos-smoke,
+    # whose workspace check builds this crate with its default native UI.
+    if: needs.scope.outputs.native_gpui_changed == 'true'
     timeout-minutes: 90
     strategy:
       fail-fast: false

@@ -39,7 +39,7 @@ export function FaviconImage({
       aria-hidden="true"
       loading="lazy"
       {...(size ? { width: size, height: size } : {})}
-      className={cn('bg-white object-contain', className)}
+      className={cn('bg-[var(--plate-fill)] object-contain', className)}
       onError={() => setFailedSrc(src)}
     />
   );

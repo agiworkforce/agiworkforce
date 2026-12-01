@@ -370,6 +370,148 @@ test('an element Tab never reaches owes no focus indicator, but a neighbour cann
   assert.equal(neighbour.code, 1, "a sibling's tabIndex must not excuse the input");
 });
 
+// A className long enough that the attribute sits well past any fixed number of lines from the
+// tag opener, which is what the old window could not see across.
+const LONG_CLASS_LINES = Array.from({ length: 16 }, (_, index) => `      'p-${index}',`).join('\n');
+
+test('the focus rule judges the element it finds, however many lines its attributes take', () => {
+  const farTabIndex = check(
+    `export const A = () => (\n  <div\n    tabIndex={isOverlay ? -1 : undefined}\n    className={cn(\n${LONG_CLASS_LINES}\n      'outline-none',\n    )}\n  />\n);\n`,
+  );
+  assert.equal(farTabIndex.code, 0, 'a tabIndex of -1 on the same element counts at any distance');
+
+  const farRing = check(
+    `export const A = () => (\n  <input\n    className={cn(\n      'outline-none',\n${LONG_CLASS_LINES}\n      'focus-visible:ring-2',\n    )}\n  />\n);\n`,
+  );
+  assert.equal(farRing.code, 0, 'a ring in the same attribute counts at any distance');
+
+  const absent = check(
+    `export const A = () => (\n  <>\n    <div tabIndex={-1} className="focus-visible:ring-2" />\n    <div\n      className={cn(\n${LONG_CLASS_LINES}\n        'outline-none',\n      )}\n    />\n  </>\n);\n`,
+  );
+  assert.equal(absent.code, 1, 'a long element with neither a ring nor a -1 tabIndex still fails');
+  assert.match(absent.out, /outline-none-without-focus-ring/);
+
+  const focusable = check(
+    `export const A = () => <div tabIndex={0} className="outline-none" />;\n`,
+  );
+  assert.equal(focusable.code, 1, 'a tabIndex of 0 is reached by Tab and owes an indicator');
+});
+
+test('a ring drawn on a pseudo-element counts, an always-on one or a suppressed one does not', () => {
+  const stretched = check(
+    `export const A = () => <a className="focus-visible:outline-none focus-visible:after:ring-2 after:absolute after:inset-0" />;\n`,
+  );
+  assert.equal(stretched.code, 0, 'a stretched link rings its ::after');
+
+  const suppressed = check(
+    `export const A = () => <a className="focus-visible:outline-none focus-visible:after:outline-none" />;\n`,
+  );
+  assert.equal(suppressed.code, 1);
+
+  const alwaysOn = check(
+    `export const A = () => <a className="outline-none after:ring-2 after:absolute" />;\n`,
+  );
+  assert.equal(alwaysOn.code, 1, 'a ring that is not tied to focus is not a focus indicator');
+
+  const otherVariant = check(
+    `export const A = () => <a className="outline-none focus-visible:hover:ring-2" />;\n`,
+  );
+  assert.equal(otherVariant.code, 1, 'only the pseudo-element variants are accepted');
+});
+
+test('a focus-within ring counts on an ancestor of the element and nowhere else', () => {
+  const wrapperFarAway = check(
+    `export const A = () => (\n  <label className="focus-within:ring-2">\n    <span\n${Array.from({ length: 16 }, (_, i) => `      data-a${i}="x"`).join('\n')}\n    >\n      x\n    </span>\n    <input className="outline-none" />\n  </label>\n);\n`,
+  );
+  assert.equal(wrapperFarAway.code, 0, 'the ancestor owns the ring, however many lines away');
+
+  const sibling = check(
+    `export const A = () => (\n  <div>\n    <div className="focus-within:ring-2" />\n    <input className="outline-none" />\n  </div>\n);\n`,
+  );
+  assert.equal(sibling.code, 1, 'a sibling that rings itself does nothing for the input');
+
+  const notFocus = check(
+    `export const A = () => (\n  <div className="hover:ring-2">\n    <input className="outline-none" />\n  </div>\n);\n`,
+  );
+  assert.equal(notFocus.code, 1, 'a hover ring on the wrapper is not a focus indicator');
+});
+
+test('the shared DialogContent is script-focused, but only that one and only without its own tabIndex', () => {
+  const shared = check(
+    `import { DialogContent } from '@agiworkforce/ui';\nexport const A = () => <DialogContent className="outline-none" />;\n`,
+  );
+  assert.equal(shared.code, 0, 'Radix FocusScope renders the content with tabIndex -1');
+
+  const elsewhere = check(
+    `import { DialogContent } from './my-dialog';\nexport const A = () => <DialogContent className="outline-none" />;\n`,
+  );
+  assert.equal(elsewhere.code, 1, 'the name alone proves nothing about where it comes from');
+
+  const reachable = check(
+    `import { DialogContent } from '@agiworkforce/ui';\nexport const A = () => <DialogContent tabIndex={0} className="outline-none" />;\n`,
+  );
+  assert.equal(reachable.code, 1, 'a caller that makes the content tabbable owes it an indicator');
+
+  const otherComponent = check(
+    `import { Panel } from '@agiworkforce/ui';\nexport const A = () => <Panel className="outline-none" />;\n`,
+  );
+  assert.equal(otherComponent.code, 1);
+});
+
+test('outline-none is read in class strings, not in comments', () => {
+  const commented = check(`// outline-none is removed below\nexport const A = () => <p>x</p>;\n`);
+  assert.equal(commented.code, 0);
+
+  const constant = check(`export const BAD = 'outline-none border';\n`);
+  assert.equal(constant.code, 1, 'a class constant is judged on its own line');
+
+  const constantWithRing = check(`export const OK = 'outline-none focus-visible:ring-2';\n`);
+  assert.equal(constantWithRing.code, 0);
+});
+
+test('a local identifier called rounded is not a radius class', () => {
+  const identifier = check(
+    `export function f(x: number) {\n  const rounded = Math.round(x);\n  if (rounded === 0) return 0;\n  return rounded;\n}\n`,
+  );
+  assert.equal(identifier.code, 0);
+
+  const classString = check(`export const A = () => <div className="rounded border" />;\n`);
+  assert.equal(classString.code, 1);
+  assert.match(classString.out, /bare-radius-utility/);
+
+  const template = check('export const A = ({ on }) => <div className={`rounded ${on}`} />;\n');
+  assert.equal(template.code, 1, 'a template literal is a class string too');
+
+  const both = check(
+    `export function A({ x }) {\n  const rounded = Math.round(x);\n  return <div data-n={rounded} className="rounded-t" />;\n}\n`,
+  );
+  assert.equal(both.code, 1, 'the identifier is ignored, the class beside it is not');
+  assert.match(both.out, /Fixture\.tsx:3 /);
+  assert.doesNotMatch(both.out, /Fixture\.tsx:[12] /);
+});
+
+test('a pointer-coarse fallback is the touch path for a hover-gated action', () => {
+  const reachable = check(
+    `export const A = () => <button className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100">x</button>;\n`,
+  );
+  assert.equal(reachable.code, 0);
+
+  const hiddenOnTouch = check(
+    `export const A = () => <button className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-0">x</button>;\n`,
+  );
+  assert.equal(hiddenOnTouch.code, 1, 'a coarse pointer that keeps it hidden is still hover-only');
+
+  const wrongVariant = check(
+    `export const A = () => <button className="opacity-0 group-hover:opacity-100 pointer-fine:opacity-100">x</button>;\n`,
+  );
+  assert.equal(wrongVariant.code, 1, 'only the coarse pointer is a touch path');
+
+  const prefixed = check(
+    `export const A = () => <button className="opacity-0 group-hover:opacity-100 max-md:pointer-coarse:opacity-100">x</button>;\n`,
+  );
+  assert.equal(prefixed.code, 0, 'a screen-size prefix on the same variant still reaches touch');
+});
+
 test('a baselined rule with no reason fails, so the list cannot become an allowlist', () => {
   const { code, out } = runGuard(
     seedFixture({
