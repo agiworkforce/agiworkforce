@@ -464,6 +464,7 @@ import {
   estimateMicrousdOf,
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
   resolveManagedQuotaRecovery,
@@ -7398,14 +7399,7 @@ async function processAdmittedRequest(
       held.reservation = managedUsage;
       estimatedCostMicrousd = estimateMicrousdOf(managedUsage);
     } catch (error) {
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
       return { ok: false, response: managedUsageErrorResponse(managedError, subscription) };
     }
 
