@@ -91,8 +91,15 @@ function agentPath(agentId: string, leaf = ''): string {
   return `${MANAGED_CLOUD_AGENTS_PATH}/${encodeURIComponent(agentId)}${leaf ? `/${leaf}` : ''}`;
 }
 
+export interface AgentRoster {
+  agents: ManagedCloudAgent[];
+  cloudComputerAvailable: boolean;
+}
+
 export interface AgentsApi {
   list(): Promise<ManagedCloudAgent[]>;
+  /** The list with what the account may give an agent, for the roster and the editor. */
+  roster(): Promise<AgentRoster>;
   get(agentId: string): Promise<ManagedCloudAgent>;
   create(input: AgentCreateRequest): Promise<ManagedCloudAgent>;
   importMarkdown(markdown: string): Promise<ManagedCloudAgent>;
@@ -129,6 +136,14 @@ export interface AgentsApi {
 export const agentsApi: AgentsApi = {
   list: async () =>
     (await sendJson(ManagedCloudAgentListResponseSchema, MANAGED_CLOUD_AGENTS_PATH, 'GET')).agents,
+  roster: async () => {
+    const body = await sendJson(
+      ManagedCloudAgentListResponseSchema,
+      MANAGED_CLOUD_AGENTS_PATH,
+      'GET',
+    );
+    return { agents: body.agents, cloudComputerAvailable: body.cloudComputerAvailable === true };
+  },
   get: async (agentId) =>
     (await sendJson(ManagedCloudAgentResponseSchema, agentPath(agentId), 'GET')).agent,
   create: async (input) =>
