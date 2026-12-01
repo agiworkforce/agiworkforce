@@ -30,21 +30,31 @@ export function isAssistant(agent: Pick<ManagedCloudAgent, 'kind' | 'isOwner'>):
   return agent.kind === 'assistant' && agent.isOwner;
 }
 
-export function agentStateLabel(
-  agent: Pick<
-    ManagedCloudAgent,
-    'status' | 'isOwner' | 'publishedVersion' | 'hasUnpublishedChanges' | 'visibility' | 'ownerName'
-  >,
-): string {
-  if (agent.status === 'paused') return 'Paused';
-  if (agent.status === 'retired') return 'Retired';
+type AgentAudienceFields = Pick<
+  ManagedCloudAgent,
+  'status' | 'isOwner' | 'publishedVersion' | 'hasUnpublishedChanges' | 'visibility' | 'ownerName'
+>;
+
+/**
+ * Who can use the agent, which is the one thing a never-published agent leaves
+ * to say once its lifecycle (Active, Paused, Retired) is shown beside it.
+ */
+export function agentAudienceLabel(agent: AgentAudienceFields): string {
   if (!agent.isOwner) return agent.ownerName ? `Shared by ${agent.ownerName}` : 'Shared with you';
-  if (agent.publishedVersion === null) return 'Draft';
   const sharing =
     agent.visibility === 'workspace'
       ? 'Shared with workspace'
       : agent.visibility === 'people'
         ? 'Shared with people'
         : 'Only you';
-  return agent.hasUnpublishedChanges ? `${sharing} · Unpublished changes` : sharing;
+  return agent.publishedVersion !== null && agent.hasUnpublishedChanges
+    ? `${sharing} · Unpublished changes`
+    : sharing;
+}
+
+export function agentStateLabel(agent: AgentAudienceFields): string {
+  if (agent.status === 'paused') return 'Paused';
+  if (agent.status === 'retired') return 'Retired';
+  if (agent.isOwner && agent.publishedVersion === null) return 'Draft';
+  return agentAudienceLabel(agent);
 }

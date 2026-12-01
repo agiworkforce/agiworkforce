@@ -18,11 +18,42 @@ import {
   agentPresenceText,
   agentLabelText,
   agentRunLabelFor,
+  agentRunLabelOfRun,
   agentRunLabelText,
+  agentRunLabelTextOfRun,
+  ATTENDED_REPLY_WORK_MODE,
   readAgentThreadCard,
 } from '../agent-presence';
 
 const ALL_STATES = AgentTaskStateSchema.options;
+
+describe('the label of one run', () => {
+  it('reads an attended reply that finished as Done, never Ready for review', () => {
+    const reply = { workMode: ATTENDED_REPLY_WORK_MODE, state: 'ready_for_review' as const };
+    expect(agentRunLabelOfRun(reply)).toBe('done');
+    expect(agentRunLabelTextOfRun(reply)).toBe('Done');
+  });
+
+  it('keeps Ready for review for background work, and every other state as mapped', () => {
+    const background = { workMode: 'agiwork', state: 'ready_for_review' as const };
+    expect(agentRunLabelOfRun(background)).toBe('ready_for_review');
+    expect(agentRunLabelTextOfRun(background)).toBe('Ready for review');
+    for (const state of ALL_STATES.filter((candidate) => candidate !== 'ready_for_review')) {
+      expect(agentRunLabelOfRun({ workMode: ATTENDED_REPLY_WORK_MODE, state }), state).toBe(
+        agentRunLabelFor(state),
+      );
+    }
+  });
+
+  it('follows the run work state when it differs from the stored state', () => {
+    const run = {
+      workMode: 'chat',
+      state: 'awaiting_input' as const,
+      workState: 'awaiting_approval' as const,
+    };
+    expect(agentRunLabelOfRun(run)).toBe('needs_input');
+  });
+});
 
 describe('agent run labels', () => {
   it('maps every run state to exactly one known label', () => {

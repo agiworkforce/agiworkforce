@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { notAgentScheduleRunChatSql } from '@/lib/agents/schedule-run-chat-visibility';
 import { stripCitationMarkup } from '@agiworkforce/provider-protocol';
 import type { ArtifactType } from '@agiworkforce/types';
 import { markSyncedConversationsGoogleUserData } from '@/lib/connectors/google-user-data';
@@ -129,6 +130,7 @@ async function handlePull(request: NextRequest) {
                created_at, updated_at, deleted_at, server_version
         from web_conversations
         where user_id = $1 and server_version > $2 and is_temporary = false
+          and ${notAgentScheduleRunChatSql('web_conversations')}
         order by server_version asc
         limit ${MAX_CONVERSATIONS_PULL}
       `,
@@ -146,6 +148,7 @@ async function handlePull(request: NextRequest) {
         from web_messages m
         join web_conversations c on c.id = m.conversation_id
         where c.user_id = $1 and m.server_version > $2 and c.is_temporary = false
+          and ${notAgentScheduleRunChatSql('c')}
         order by m.server_version asc
         limit ${MAX_MESSAGES_PULL}
       `,

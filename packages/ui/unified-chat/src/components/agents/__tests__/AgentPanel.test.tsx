@@ -181,6 +181,17 @@ describe('AgentPanel tabs', () => {
 });
 
 describe('AgentPanel sections', () => {
+  it('reads a finished reply the person watched as Done, and background work as Ready for review', () => {
+    const runs = [
+      run('r1', { conversationTitle: 'A reply', workMode: 'chat', state: 'ready_for_review' }),
+      run('r2', { conversationTitle: 'A delegated task', state: 'ready_for_review' }),
+    ];
+    render(<AgentPanel {...props({ activity: { status: 'ready', items: runs } })} />);
+
+    expect(screen.getByText('Done')).toBeTruthy();
+    expect(screen.getByText('Ready for review')).toBeTruthy();
+  });
+
   it('lists runs with their status word and opens one', () => {
     const onOpenRun = vi.fn();
     const runs = [
@@ -331,6 +342,42 @@ describe('AgentPanel memory', () => {
       'false',
     );
     expect(screen.getByText(/Memory is off/)).toBeTruthy();
+  });
+
+  it('lets the person choose whether the agent also uses their account memory', () => {
+    const onUsesAccountMemoryChange = vi.fn();
+    const { rerender } = render(
+      <AgentPanel {...memoryProps({ usesAccountMemory: true, onUsesAccountMemoryChange })} />,
+    );
+
+    const toggle = screen.getByRole('switch', { name: 'Use my account memory' });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(toggle.getAttribute('aria-describedby')).toBeTruthy();
+    expect(
+      screen.getByText('Also lets Research assistant read what you saved in your account memory.'),
+    ).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(onUsesAccountMemoryChange).toHaveBeenCalledWith(false);
+
+    rerender(
+      <AgentPanel {...memoryProps({ usesAccountMemory: false, onUsesAccountMemoryChange })} />,
+    );
+    expect(
+      screen.getByRole('switch', { name: 'Use my account memory' }).getAttribute('aria-checked'),
+    ).toBe('false');
+  });
+
+  it('offers the account memory choice only while memory is on and the host can change it', () => {
+    const onUsesAccountMemoryChange = vi.fn();
+    const { rerender } = render(<AgentPanel {...memoryProps()} />);
+    expect(screen.queryByRole('switch', { name: 'Use my account memory' })).toBeNull();
+
+    rerender(
+      <AgentPanel
+        {...memoryProps({ enabled: false, usesAccountMemory: true, onUsesAccountMemoryChange })}
+      />,
+    );
+    expect(screen.queryByRole('switch', { name: 'Use my account memory' })).toBeNull();
   });
 
   it('confirms before deleting one item, then deletes that item', async () => {
