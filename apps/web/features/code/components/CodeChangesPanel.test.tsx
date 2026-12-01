@@ -109,6 +109,17 @@ describe('CodeChangesPanel session sections', () => {
     expect(props.onAddRepository).toHaveBeenCalled();
   });
 
+  it('says under one percent for a small context reading', () => {
+    renderPanel({
+      session: {
+        ...session,
+        contextInputTokens: 250,
+        contextOutputTokens: 50,
+      } as CloudCodeSession,
+    });
+    expect(screen.getByText('Under 1% used')).toBeInTheDocument();
+  });
+
   it('opens the environment settings read-only', async () => {
     const user = userEvent.setup();
     renderPanel();

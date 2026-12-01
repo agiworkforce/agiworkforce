@@ -294,7 +294,7 @@
 
 .pane {
   display: flex;
-  flex: 1 1 520px;
+  flex: 1 0.3 520px;
   flex-direction: column;
   min-width: 320px;
   min-height: 0;
@@ -435,7 +435,7 @@
 
 .tree {
   display: flex;
-  flex: 0 0 220px;
+  flex: 0 0 170px;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -521,6 +521,14 @@
   color: var(--chat-text-muted);
   font-size: 14px;
   text-align: center;
+}
+
+@media (min-width: 901px) {
+  aside.panelCompact {
+    flex: 0 1 340px;
+    max-width: 340px;
+    min-width: 300px;
+  }
 }
 
 @media (max-width: 900px) {
