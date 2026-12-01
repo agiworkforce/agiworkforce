@@ -10659,6 +10659,9 @@
     "assertValidTotpKeysource": [
       "apps/web/lib/crypto/totp-keysource.ts"
     ],
+    "assertWorkerObservabilityOff": [
+      "infrastructure/sandbox/configure.mjs"
+    ],
     "assertWorkspaceCodeAccess": [
       "apps/web/lib/services/organization-policy-code-gate.ts"
     ],
@@ -10743,6 +10746,12 @@
     ],
     "AssistantDraftScopeValue": [
       "apps/mobile/src/features/chat/components/AssistantDraftScope.tsx"
+    ],
+    "assistantErrorContent": [
+      "apps/web/features/chat/lib/turn-error-notice.ts"
+    ],
+    "AssistantErrorSplit": [
+      "apps/web/features/chat/lib/turn-error-notice.ts"
     ],
     "AssistantFence": [
       "packages/ui/unified-chat/src/components/markdown/assistantFence.ts"
@@ -14048,11 +14057,35 @@
     "blockSite": [
       "apps/extension/src/features/site-policy/userBlocklist.ts"
     ],
+    "BLOG_ARTICLE_CATEGORY_LABELS": [
+      "apps/web/lib/blog/articles.ts"
+    ],
+    "BLOG_ARTICLES": [
+      "apps/web/lib/blog/articles.ts"
+    ],
     "BLOG_DESCRIPTION": [
       "apps/web/lib/blog-posts.ts"
     ],
     "BLOG_POSTS": [
       "apps/web/lib/blog-posts.ts"
+    ],
+    "BlogArticle": [
+      "apps/web/lib/blog/articles.ts"
+    ],
+    "BlogArticleCategory": [
+      "apps/web/lib/blog/articles.ts"
+    ],
+    "BlogArticlePage": [
+      "apps/web/app/blog/[slug]/page.tsx"
+    ],
+    "blogArticlePath": [
+      "apps/web/lib/blog/articles.ts"
+    ],
+    "BlogArticleStatus": [
+      "apps/web/lib/blog/articles.ts"
+    ],
+    "blogDraftPreviewEnabled": [
+      "apps/web/lib/blog/articles.ts"
     ],
     "BlogError": [
       "apps/web/app/blog/error.tsx"
@@ -14071,7 +14104,10 @@
     ],
     "body": [
       "apps/cli/src/cloud/code_push.rs",
-      "apps/web/features/marketing/components/landing/landing-content.ts"
+      "apps/web/features/marketing/components/landing/landing-content.ts",
+      "apps/web/lib/blog/posts/choosing-a-model.ts",
+      "apps/web/lib/blog/posts/one-conversation.ts",
+      "apps/web/lib/blog/posts/trust-boundaries.ts"
     ],
     "bodyPath": [
       "packages/ui/ui/src/auth-scene/sceneMath.ts"
@@ -21602,6 +21638,9 @@
     "chooseThreshold": [
       "tools/evals/semantic-decisions/bench-scoring.mts"
     ],
+    "CHOOSING_A_MODEL": [
+      "apps/web/lib/blog/posts/choosing-a-model.ts"
+    ],
     "chordFromKeyboardEvent": [
       "apps/web/features/chat/hooks/use-keyboard-shortcuts.ts"
     ],
@@ -26153,6 +26192,12 @@
     ],
     "cloudflare": [
       "packages/contracts/cloud-contracts/src/connector-scopes.ts"
+    ],
+    "cloudflareHeadersFile": [
+      "infrastructure/sandbox/configure.mjs"
+    ],
+    "cloudflareWranglerConfig": [
+      "infrastructure/sandbox/configure.mjs"
     ],
     "CloudFolderAttachSheet": [
       "apps/desktop/src/features/context-handoff/CloudFolderAttachSheet.tsx"
@@ -39793,6 +39838,7 @@
       "apps/web/app/billing/layout.tsx",
       "apps/web/app/billing/loading.tsx",
       "apps/web/app/billing/page.tsx",
+      "apps/web/app/blog/[slug]/page.tsx",
       "apps/web/app/blog/error.tsx",
       "apps/web/app/blog/multi-model-ai-vs-separate-subscriptions/layout.tsx",
       "apps/web/app/blog/multi-model-ai-vs-separate-subscriptions/page.tsx",
@@ -48552,6 +48598,7 @@
       "crates/agiworkforce-protocol/src/lib.rs"
     ],
     "dynamicParams": [
+      "apps/web/app/blog/[slug]/page.tsx",
       "apps/web/app/help/[slug]/page.tsx",
       "apps/web/app/help/collections/[id]/page.tsx",
       "apps/web/app/legal/archive/[policy]/[date]/page.tsx",
@@ -57202,6 +57249,9 @@
     "FollowUpSuggestionsProps": [
       "apps/web/features/chat/components/FollowUpSuggestions.tsx"
     ],
+    "FollowUpTurn": [
+      "packages/ui/unified-chat/src/lib/follow-ups.ts"
+    ],
     "FollowUpType": [
       "packages/ui/unified-chat/src/lib/follow-ups.ts"
     ],
@@ -60487,6 +60537,7 @@
     ],
     "generateMetadata": [
       "apps/web/app/__tests__/indexed-routes-have-titles.test.ts",
+      "apps/web/app/blog/[slug]/page.tsx",
       "apps/web/app/chat/[sessionId]/page.tsx",
       "apps/web/app/connectors/mcp-directory/[...id]/page.tsx",
       "apps/web/app/gallery/[templateId]/page.tsx",
@@ -60549,6 +60600,7 @@
       "apps/web/lib/services/audit-streaming-service.ts"
     ],
     "generateStaticParams": [
+      "apps/web/app/blog/[slug]/page.tsx",
       "apps/web/app/gallery/[templateId]/page.tsx",
       "apps/web/app/help/[slug]/page.tsx",
       "apps/web/app/help/collections/[id]/page.tsx",
@@ -73412,6 +73464,9 @@
     ],
     "isExternalResourceRef": [
       "packages/contracts/types/src/file-reference.ts"
+    ],
+    "isFailedSend": [
+      "apps/web/features/chat/lib/turn-error-notice.ts"
     ],
     "isFailoverEligibleError": [
       "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts"
@@ -98397,6 +98452,9 @@
     "ONE_CLICK_UNSUBSCRIBE_POST": [
       "apps/web/lib/services/billing-notice-service.ts"
     ],
+    "ONE_CONVERSATION": [
+      "apps/web/lib/blog/posts/one-conversation.ts"
+    ],
     "one_line": [
       "knowledge-base/tools/kb_lib.py"
     ],
@@ -102352,6 +102410,9 @@
     ],
     "parseCloudCompletionError": [
       "apps/extension-vscode/src/utils/api.ts"
+    ],
+    "parseCloudflareHeadersFile": [
+      "infrastructure/sandbox/configure.mjs"
     ],
     "parseCloudMirroringEnabled": [
       "apps/extension/src/features/privacy/cloudMirroring.ts"
@@ -113678,6 +113739,9 @@
     ],
     "PublishedArtifactVisibility": [
       "apps/web/lib/services/published-artifact-service.ts"
+    ],
+    "publishedBlogArticles": [
+      "apps/web/lib/blog/articles.ts"
     ],
     "publishedCopy": [
       "scripts/check-policy-versions.mjs",
@@ -136757,6 +136821,12 @@
     "serif": [
       "packages/ui/design-tokens/src/index.ts"
     ],
+    "servableBlogArticle": [
+      "apps/web/lib/blog/articles.ts"
+    ],
+    "servableBlogArticles": [
+      "apps/web/lib/blog/articles.ts"
+    ],
     "ServableFreeQuotaOffering": [
       "apps/web/test/free-quota-fixtures.ts"
     ],
@@ -143917,6 +143987,9 @@
     "splitArguments": [
       "scripts/check-security-egress-inventory.mjs"
     ],
+    "splitAssistantErrorContent": [
+      "apps/web/features/chat/lib/turn-error-notice.ts"
+    ],
     "splitCopyright": [
       "scripts/lib/third-party-notices.mjs"
     ],
@@ -147698,7 +147771,10 @@
       "apps/cli/src/safety/push_consent.rs",
       "apps/cli/src/terminals.rs",
       "apps/desktop/src-tauri/src/core/llm/thinking.rs",
-      "apps/desktop/src-tauri/src/core/scheduler/schedule.rs"
+      "apps/desktop/src-tauri/src/core/scheduler/schedule.rs",
+      "apps/web/lib/blog/posts/choosing-a-model.ts",
+      "apps/web/lib/blog/posts/one-conversation.ts",
+      "apps/web/lib/blog/posts/trust-boundaries.ts"
     ],
     "SUMMARY_MARKER": [
       "packages/guardian/github/src/summary.ts"
@@ -155742,6 +155818,9 @@
       "apps/cli/src/lib.rs",
       "apps/cli/src/project_registry.rs"
     ],
+    "TRUST_BOUNDARIES": [
+      "apps/web/lib/blog/posts/trust-boundaries.ts"
+    ],
     "trust_choice_for": [
       "apps/cli/src/onboarding.rs"
     ],
@@ -156284,6 +156363,9 @@
     "TurnFailurePlacement": [
       "apps/web/features/chat/lib/turn-failure-notice.ts"
     ],
+    "turnFailureRowReason": [
+      "apps/web/features/chat/lib/turn-error-notice.ts"
+    ],
     "TurnFailureShape": [
       "apps/extension-vscode/src/features/sidebar-webview/errorPresentation.ts"
     ],
@@ -156309,7 +156391,8 @@
     ],
     "TurnMessage": [
       "apps/cli/src/cloud/chat.rs",
-      "apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-history.ts"
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-history.ts",
+      "apps/web/features/chat/lib/turn-error-notice.ts"
     ],
     "TurnModelNotification": [
       "crates/agiworkforce-protocol/bindings/TurnModelNotification.ts",
@@ -156410,6 +156493,9 @@
     "TurnRoute": [
       "apps/cli/src/models/mod.rs",
       "apps/cli/src/models/provider_dispatch.rs"
+    ],
+    "turnRowOwnsFailure": [
+      "apps/web/features/chat/lib/turn-error-notice.ts"
     ],
     "turnRunning": [
       "apps/web/features/code/local-code.ts"
@@ -169055,6 +169141,9 @@
     ],
     "writeCloudCodeNotebookFile": [
       "apps/web/lib/services/cloud-code-session-service.ts"
+    ],
+    "writeCloudflareBundle": [
+      "infrastructure/sandbox/configure.mjs"
     ],
     "WriteConflict": [
       "apps/desktop/electron/runtime/filesystemService.ts",

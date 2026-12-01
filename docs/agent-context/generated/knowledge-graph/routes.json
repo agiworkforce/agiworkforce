@@ -11663,6 +11663,16 @@
     },
     {
       "surface": "web",
+      "kind": "page",
+      "url": "/blog/:slug",
+      "file": "apps/web/app/blog/[slug]/page.tsx",
+      "segments": [
+        "blog",
+        "[slug]"
+      ]
+    },
+    {
+      "surface": "web",
       "kind": "layout",
       "url": "/blog/multi-model-ai-vs-separate-subscriptions",
       "file": "apps/web/app/blog/multi-model-ai-vs-separate-subscriptions/layout.tsx",
