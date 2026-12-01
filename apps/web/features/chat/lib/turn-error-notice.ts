@@ -1,7 +1,22 @@
-import type { ChatMessage } from '@agiworkforce/unified-chat';
 import { translateUi, translateUiPlural } from '@agiworkforce/ui/translate';
 import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
-import { hasStreamError, hasVisibleContent, isMessageContinuable } from './continue-generation';
+import {
+  hasStreamError,
+  hasVisibleContent,
+  isMessageContinuable,
+  type ContinuableMessageLike,
+} from './continue-generation';
+
+/**
+ * The fields these checks read, so a transcript row of either message shape
+ * (the shared ChatMessage or the web bubble's own) can be judged.
+ */
+export interface TurnMessage extends ContinuableMessageLike {
+  id?: string;
+  role: string;
+  content: string;
+  createdAt?: string | Date;
+}
 
 /**
  * A safety refusal: the provider's safety layer stopped the response.
@@ -12,7 +27,7 @@ import { hasStreamError, hasVisibleContent, isMessageContinuable } from './conti
  * and from continuable truncation, it gets its own honest notice, never a
  * generic error and never a silent stop.
  */
-export function isRefusalFinish(message: ChatMessage | undefined | null): boolean {
+export function isRefusalFinish(message: TurnMessage | undefined | null): boolean {
   const reason = (message?.metadata as { finishReason?: unknown } | undefined)?.finishReason;
   return reason === 'refusal' || reason === 'content_filter';
 }
@@ -23,7 +38,7 @@ export function isRefusalFinish(message: ChatMessage | undefined | null): boolea
  * or styling, see abandonTurn/handleStreamError in useChatStream.ts, which
  * stamp `finishReason: 'stopped'` on abort.
  */
-export function isStoppedTurn(message: ChatMessage | undefined | null): boolean {
+export function isStoppedTurn(message: TurnMessage | undefined | null): boolean {
   if (!message || message.role !== 'assistant' || message.isStreaming) return false;
   const reason = (message.metadata as { finishReason?: unknown } | undefined)?.finishReason;
   return reason === 'stopped';
@@ -39,13 +54,13 @@ export function isStoppedTurn(message: ChatMessage | undefined | null): boolean 
  */
 export const IMAGE_GENERATION_FAILED_CODE = 'image_generation_failed';
 
-export function isImageGenerationFailure(message: ChatMessage | undefined | null): boolean {
+export function isImageGenerationFailure(message: TurnMessage | undefined | null): boolean {
   if (message?.role !== 'assistant' || message.isStreaming) return false;
   const errorCode = (message.metadata as { errorCode?: unknown } | undefined)?.errorCode;
   return errorCode === IMAGE_GENERATION_FAILED_CODE;
 }
 
-export function isIncompleteTurn(message: ChatMessage | undefined | null): boolean {
+export function isIncompleteTurn(message: TurnMessage | undefined | null): boolean {
   if (!message) return false;
   if (message.role === 'user') return true;
   if (message.role !== 'assistant') return false;
@@ -154,7 +169,7 @@ const INCOMPLETE_TURN_MESSAGE_BY_CAUSE: Readonly<Record<IncompleteTurnCause, str
   emptyResponse: 'The model returned no response for this turn. Retry, or rephrase your message.',
 };
 
-export function turnNeedsTwoFactor(message: ChatMessage | undefined | null): boolean {
+export function turnNeedsTwoFactor(message: TurnMessage | undefined | null): boolean {
   const errorCode = (message?.metadata as { errorCode?: unknown } | undefined)?.errorCode;
   return (
     typeof errorCode === 'string' &&
@@ -171,7 +186,7 @@ export const INCOMPLETE_TURN_DEFAULT_MESSAGE =
  * turn, and only ever shown on a failure: a successful turn has nothing to
  * report.
  */
-export function turnErrorReference(message: ChatMessage | undefined | null): string | null {
+export function turnErrorReference(message: TurnMessage | undefined | null): string | null {
   const metadata = message?.metadata as
     { streamError?: { requestId?: unknown }; errorRequestId?: unknown } | undefined;
   const fromStream = metadata?.streamError?.requestId;
@@ -182,7 +197,7 @@ export function turnErrorReference(message: ChatMessage | undefined | null): str
 
 export function withTurnErrorReference(
   text: string,
-  message: ChatMessage | undefined | null,
+  message: TurnMessage | undefined | null,
 ): string {
   const reference = turnErrorReference(message);
   return reference
@@ -201,7 +216,7 @@ export function withTurnErrorReference(
  */
 const MAX_STATED_RETRY_AFTER_SECONDS = 86_400;
 
-export function turnErrorRetryAfter(message: ChatMessage | undefined | null): string | null {
+export function turnErrorRetryAfter(message: TurnMessage | undefined | null): string | null {
   const raw = (message?.metadata as { streamError?: { retryAfterSeconds?: unknown } } | undefined)
     ?.streamError?.retryAfterSeconds;
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return null;
@@ -226,7 +241,7 @@ export function turnErrorRetryAfter(message: ChatMessage | undefined | null): st
   });
 }
 
-export function incompleteTurnNoticeMessage(message: ChatMessage | undefined | null): string {
+export function incompleteTurnNoticeMessage(message: TurnMessage | undefined | null): string {
   return withTurnErrorReference(incompleteTurnCauseMessage(message), message);
 }
 
@@ -237,7 +252,7 @@ function causeMessage(cause: IncompleteTurnCause): string {
 const IMAGE_GENERATION_FAILED_MESSAGE =
   'Image generation did not finish. Check the status page for an outage, or retry.';
 
-function incompleteTurnCauseMessage(message: ChatMessage | undefined | null): string {
+function incompleteTurnCauseMessage(message: TurnMessage | undefined | null): string {
   if (message?.role === 'user') return causeMessage('emptyResponse');
   if (isImageGenerationFailure(message)) {
     return translateUi('errors', 'turn.imageGeneration', IMAGE_GENERATION_FAILED_MESSAGE);
@@ -304,7 +319,7 @@ export function splitAssistantErrorContent(content: string): AssistantErrorSplit
   return { answer: withoutAdvice.slice(0, leadAt).trimEnd(), reason };
 }
 
-function metadataRecord(message: ChatMessage): Record<string, unknown> {
+function metadataRecord(message: TurnMessage): Record<string, unknown> {
   const metadata = message.metadata as unknown;
   return metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>) : {};
 }
@@ -350,7 +365,7 @@ export function isFailedSend(message: {
  * not Retry keeps that notice: a paywall, an image failure, a provider to
  * configure, two-factor to turn on.
  */
-export function turnRowOwnsFailure(message: ChatMessage | undefined | null): boolean {
+export function turnRowOwnsFailure(message: TurnMessage | undefined | null): boolean {
   if (!message || message.role !== 'assistant' || message.isStreaming) return false;
   if (hasStreamError(message) || isImageGenerationFailure(message)) return false;
   const metadata = metadataRecord(message);
@@ -362,7 +377,7 @@ export function turnRowOwnsFailure(message: ChatMessage | undefined | null): boo
 }
 
 /** The reason a turn's failure row shows, which survives a reload. */
-export function turnFailureRowReason(message: ChatMessage): string {
+export function turnFailureRowReason(message: TurnMessage): string {
   const stated =
     activityErrorMessage(metadataRecord(message)) ??
     splitAssistantErrorContent(message.content).reason;
@@ -372,7 +387,7 @@ export function turnFailureRowReason(message: ChatMessage): string {
 export const INCOMPLETE_TURN_GRACE_MS = 45_000;
 
 export function isWithinIncompleteTurnGracePeriod(
-  message: ChatMessage | undefined | null,
+  message: TurnMessage | undefined | null,
   nowMs: number,
 ): boolean {
   if (!message || message.role !== 'user' || !message.createdAt) return false;
@@ -382,7 +397,7 @@ export function isWithinIncompleteTurnGracePeriod(
 }
 
 export interface TurnErrorNoticeInput {
-  lastMessage: ChatMessage | undefined | null;
+  lastMessage: TurnMessage | undefined | null;
   isLoading: boolean;
   reportedTurnError: string | null;
   pastGracePeriod: boolean;
