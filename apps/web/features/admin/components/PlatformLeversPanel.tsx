@@ -1,5 +1,6 @@
 'use client';
 
+import { OPERATOR_PLATFORM_LEVERS_PATH } from '@agiworkforce/cloud-contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -10,7 +11,7 @@ import type { LeverSetting } from '@/lib/feature-flags/platform-levers';
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 
-const LEVERS_ENDPOINT = '/api/admin/platform-levers';
+const LEVERS_ENDPOINT = OPERATOR_PLATFORM_LEVERS_PATH;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';

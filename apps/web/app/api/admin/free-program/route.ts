@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
+import { OperatorFreeProgramChangeSchema as ChangeSchema } from '@agiworkforce/cloud-contracts';
 
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -18,17 +18,6 @@ import { withRateLimit } from '@/lib/rate-limit';
 export const runtime = 'nodejs';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
-
-const ChangeSchema = z.discriminatedUnion('action', [
-  z
-    .object({
-      action: z.literal('set'),
-      settings: z.record(z.string(), z.unknown()),
-      confirm: z.string().max(200).optional(),
-    })
-    .strict(),
-  z.object({ action: z.literal('rollback'), confirm: z.string().max(200).optional() }).strict(),
-]);
 
 async function handleRead(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-operator');
