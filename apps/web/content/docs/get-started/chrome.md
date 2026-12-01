@@ -19,7 +19,7 @@ The extension does not run in incognito windows.
 - **Read the page.** Capture the page you are on, the text you selected, or other open tabs into the conversation.
 - **Act on a page.** On sites you approve, the assistant can click, type and fill in forms.
 
-Answers come from Cloud, metered the same way as on the web. The extension does not take your own provider keys.
+Answers come from Cloud, metered the same way as on the web. The extension does not take your own provider keys. Pairing the extension with Desktop is an optional local road for approved handoffs; the chat itself still answers from Cloud. Desktop is {{STATUS.desktop}}.
 
 ## Approvals in the browser
 
