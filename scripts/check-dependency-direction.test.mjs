@@ -39,6 +39,7 @@ function baseContract() {
     forbiddenExemptions: [],
     providerSdkExemptions: [],
     rootsWithoutDomain: [],
+    standaloneRoots: [],
   };
 }
 
@@ -177,4 +178,55 @@ test('the real contract names every provider adapter root that exists', () => {
   });
   assert.ok(contract.providerAdapterRoots.length > 0);
   assert.ok(imports instanceof Map);
+});
+
+const STANDALONE = [{ root: 'cookbook/', why: 'customer example code with its own package.json' }];
+const COOKBOOK_FILES = {
+  'cookbook/package.json': '{"name":"cookbook","private":true}',
+  'cookbook/01-chat/main.ts': "import OpenAI from 'openai';\nexport const c = OpenAI;",
+  'pnpm-workspace.yaml': "packages:\n  - 'apps/*'\n  - 'packages/*/*'\n",
+};
+
+test('a standalone examples root may import a provider SDK', () => {
+  const root = fixture({ standaloneRoots: STANDALONE }, COOKBOOK_FILES);
+  assert.deepEqual(checkDependencyDirection(root).errors, []);
+});
+
+test('a product file importing a provider SDK still fails beside a standalone root', () => {
+  const root = fixture(
+    { standaloneRoots: STANDALONE },
+    { ...COOKBOOK_FILES, 'apps/web/lib/call.ts': "import OpenAI from 'openai';\n" },
+  );
+  const { errors } = checkDependencyDirection(root);
+  assert.ok(
+    errors.some((error) => error.startsWith('apps/web/lib/call.ts: imports the provider SDK')),
+    errors.join('\n'),
+  );
+  assert.ok(!errors.some((error) => error.startsWith('cookbook/')), errors.join('\n'));
+});
+
+test('the same example code outside a recorded standalone root fails', () => {
+  const root = fixture({}, COOKBOOK_FILES);
+  const { errors } = checkDependencyDirection(root);
+  assert.ok(
+    errors.some((error) => error.startsWith('cookbook/01-chat/main.ts: imports the provider SDK')),
+    errors.join('\n'),
+  );
+});
+
+test('a standalone root that is a workspace package or has no package.json fails', () => {
+  const member = fixture(
+    { standaloneRoots: STANDALONE },
+    { ...COOKBOOK_FILES, 'pnpm-workspace.yaml': "packages:\n  - 'apps/*'\n  - 'cookbook'\n" },
+  );
+  assert.ok(
+    checkDependencyDirection(member).errors.some((error) =>
+      error.includes('is a pnpm workspace package'),
+    ),
+  );
+  const { 'cookbook/package.json': _manifest, ...withoutManifest } = COOKBOOK_FILES;
+  const bare = fixture({ standaloneRoots: STANDALONE }, withoutManifest);
+  assert.ok(
+    checkDependencyDirection(bare).errors.some((error) => error.includes('no package.json')),
+  );
 });
