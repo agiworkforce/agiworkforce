@@ -7,7 +7,6 @@ const routes = [
   '/web',
   '/desktop',
   '/cli',
-  '/chrome-extension',
   '/vscode-extension',
   '/mobile',
   '/features/agents',
