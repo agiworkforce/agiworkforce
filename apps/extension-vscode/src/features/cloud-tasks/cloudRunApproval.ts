@@ -21,7 +21,11 @@ export async function decideCloudRunApproval(
   if (toolCalls.length === 0) return false;
   await client.resumeRun(
     run.id,
-    toolCalls.map((call) => ({ toolCallId: call.toolCallId, decision })),
+    toolCalls.map((call) => ({
+      toolCallId: call.toolCallId,
+      decision,
+      ...(decision === 'approved' && call.actionHash ? { actionHash: call.actionHash } : {}),
+    })),
     options,
   );
   return true;

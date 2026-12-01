@@ -80,6 +80,62 @@ describe('Tasks pending-approval inbox', () => {
     );
   });
 
+  describe('when the run names its exact actions', () => {
+    const HASH_1 = 'a'.repeat(64);
+    const HASH_2 = 'b'.repeat(64);
+    const hashedRun: CloudAgentRun = {
+      ...awaitingRun,
+      pendingApproval: {
+        ...awaitingRun.pendingApproval!,
+        toolCalls: awaitingRun.pendingApproval!.toolCalls.map((call, index) => ({
+          ...call,
+          actionHash: index === 0 ? HASH_1 : HASH_2,
+        })),
+      },
+    };
+    const hashedClient = (resumeRun: ManagedCloudAgentRunClient['resumeRun']) =>
+      client({
+        resumeRun,
+        listRuns: vi.fn(async () => ({ runs: [hashedRun], nextCursor: null })),
+      });
+
+    it('echoes each call hash with an approval so it binds to what the card showed', async () => {
+      const resumeRun = vi.fn(async () => undefined);
+      renderTasks(hashedClient(resumeRun));
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+
+      await waitFor(() =>
+        expect(resumeRun).toHaveBeenCalledWith(
+          RUN_ID,
+          [
+            { toolCallId: 'call-1', decision: 'approved', actionHash: HASH_1 },
+            { toolCallId: 'call-2', decision: 'approved', actionHash: HASH_2 },
+          ],
+          {},
+        ),
+      );
+    });
+
+    it('sends no hash with a denial', async () => {
+      const resumeRun = vi.fn(async () => undefined);
+      renderTasks(hashedClient(resumeRun));
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Deny' }));
+
+      await waitFor(() =>
+        expect(resumeRun).toHaveBeenCalledWith(
+          RUN_ID,
+          [
+            { toolCallId: 'call-1', decision: 'rejected' },
+            { toolCallId: 'call-2', decision: 'rejected' },
+          ],
+          {},
+        ),
+      );
+    });
+  });
+
   it('sends a denial as an explicit rejection rather than silence', async () => {
     const resumeRun = vi.fn(async () => undefined);
     renderTasks(client({ resumeRun }));
