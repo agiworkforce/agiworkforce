@@ -47,7 +47,7 @@ export interface DocsPageSection {
 }
 
 const MARKDOWN_LINK = /\]\((\/[^)\s]*)\)/g;
-const SAMPLE_FENCE = /^```([a-z]+) sample=([^/\n]+)\/([^\n]+)\n```$/gm;
+const SAMPLE_FENCE = /^```([a-z]+) sample=([^/\n]+)\/([^\n]+)\n\s*```$/gm;
 
 function expandSamples(body: string, source: string): string {
   return body.replace(SAMPLE_FENCE, (_match, language: string, group: string, name: string) => {

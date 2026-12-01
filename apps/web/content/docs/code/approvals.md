@@ -38,7 +38,7 @@ Some commands are refused in an agent turn whatever you choose, because approvin
 - deleting from the filesystem root, formatting disks, or stopping processes;
 - reading or writing credential files, such as `.env`, `.ssh` and `.aws`.
 
-Do these yourself in the session's terminal if you need them.
+These rules bind the agent. Commands you type yourself in the session's terminal are not checked against them, but they still run inside the environment and its network level.
 
 ## Answering an approval
 
