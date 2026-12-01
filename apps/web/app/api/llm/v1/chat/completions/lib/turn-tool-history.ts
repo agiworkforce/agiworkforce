@@ -14,7 +14,7 @@ import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
  * The resume already carries the checkpoint's trusted messages, and a tool
  * result is only in them once that call actually ran, so they are the honest
  * record of what the turn has spent. Only the current turn counts: everything
- * up to and including the last user message belongs to earlier turns.
+ * up to and including the message that opened it belongs to earlier turns.
  */
 export interface TurnMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -90,12 +90,44 @@ function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
   return names;
 }
 
+/**
+ * A person message after a tool result belongs to that tool round: the app
+ * puts screen captures, caller observations and guidance there as user turns.
+ * Only one that follows assistant text (or nothing) opens a turn.
+ */
+function continuesToolRound(messages: readonly { role: string }[], index: number): boolean {
+  for (let before = index - 1; before >= 0; before -= 1) {
+    const role = messages[before]?.role;
+    if (role === 'tool') return true;
+    if (role !== 'user' && role !== 'system') return false;
+  }
+  return false;
+}
+
+/**
+ * The message that opened the current turn: the person's latest message.
+ * Everything before it, earlier turns' tool calls and results included, is
+ * history the turn reads but did not produce. Held by identity, so messages a
+ * request inserts or appends later never move the boundary.
+ */
+export function currentTurnOpening<T extends { role: string }>(
+  messages: readonly T[],
+): T | undefined {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message?.role === 'user' && !continuesToolRound(messages, index)) return message;
+  }
+  return undefined;
+}
+
+/** The messages after `opening`; all of them when the turn has no opening message. */
+export function currentTurnMessages<T>(messages: readonly T[], opening: T | undefined): T[] {
+  const index = opening === undefined ? -1 : messages.indexOf(opening);
+  return messages.slice(index + 1);
+}
+
 function currentTurn(messages: readonly TurnMessage[]): TurnMessage[] {
-  let start = 0;
-  messages.forEach((message, index) => {
-    if (message.role === 'user') start = index + 1;
-  });
-  return messages.slice(start);
+  return currentTurnMessages(messages, currentTurnOpening(messages));
 }
 
 export function readTurnToolHistory(
