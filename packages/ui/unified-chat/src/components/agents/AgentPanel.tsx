@@ -1,11 +1,10 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import type { CloudAgentRun, ManagedCloudScheduleTask } from '@agiworkforce/cloud-contracts';
-import { agentRunLabelFor, agentRunLabelText } from '@agiworkforce/cloud-contracts';
+import { agentRunLabelOfRun, agentRunLabelTextOfRun } from '@agiworkforce/cloud-contracts';
 import { Spinner, useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '../../lib/utils';
 import type { MemoryFact } from '../../stores/memoryStore';
-import { runWorkState } from '../tasks/task-display';
 import { AgentStatusPill } from './AgentStatusPill';
 
 export const AGENT_PANEL_TABS = ['activity', 'upcoming', 'memory', 'outputs', 'computer'] as const;
@@ -31,6 +30,9 @@ export interface AgentPanelMemoryProps {
   section: AgentPanelSection<AgentPanelMemoryItem>;
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
+  /** The person's choice to let this agent also read their account memory; omitted where it cannot be changed. */
+  usesAccountMemory?: boolean;
+  onUsesAccountMemoryChange?: (usesAccountMemory: boolean) => void;
   onDelete: (id: string) => void | Promise<void>;
   onDeleteAll: () => void | Promise<void>;
 }
@@ -124,7 +126,6 @@ function ActivityTab({
       {(runs) => (
         <ul className="flex flex-col gap-2">
           {runs.map((run) => {
-            const state = runWorkState(run);
             const title =
               runTitle?.(run) ??
               run.conversationTitle ??
@@ -152,7 +153,10 @@ function ActivityTab({
                     {formatDistanceToNow(new Date(run.updatedAt), { addSuffix: true })}
                   </time>
                 </div>
-                <AgentStatusPill status={agentRunLabelFor(state)} text={agentRunLabelText(state)} />
+                <AgentStatusPill
+                  status={agentRunLabelOfRun(run)}
+                  text={agentRunLabelTextOfRun(run)}
+                />
               </li>
             );
           })}
@@ -198,33 +202,76 @@ function UpcomingTab({ section }: { section: AgentPanelSection<ManagedCloudSched
   );
 }
 
+function MemorySwitch({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const { t } = useUiTranslation('chat');
+  const labelId = useId();
+  const hintId = useId();
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-col">
+        <span id={labelId} className="text-sm font-medium text-foreground">
+          {label}
+        </span>
+        {hint ? (
+          <span id={hintId} className="text-sm text-muted-foreground">
+            {hint}
+          </span>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={labelId}
+        aria-describedby={hint ? hintId : undefined}
+        onClick={() => onChange(!checked)}
+        className={cn(
+          'inline-flex h-9 min-w-16 shrink-0 items-center justify-center rounded-full border px-3 text-sm font-medium',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'pointer-coarse:min-h-11',
+          checked ? 'bg-foreground text-background' : 'text-muted-foreground',
+        )}
+      >
+        {checked ? t('agent.panel.on', 'On') : t('agent.panel.off', 'Off')}
+      </button>
+    </div>
+  );
+}
+
 function MemoryTab({ agentName, memory }: { agentName: string; memory: AgentPanelMemoryProps }) {
   const { t, plural } = useUiTranslation('chat');
   const { confirm, dialog } = useConfirmAction();
-  const switchId = useId();
   const count = memory.section.status === 'ready' ? memory.section.items.length : 0;
+  const { usesAccountMemory, onUsesAccountMemoryChange } = memory;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <span id={switchId} className="text-sm font-medium text-foreground">
-          {t('agent.panel.memorySwitch', 'Use memory')}
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={memory.enabled}
-          aria-labelledby={switchId}
-          onClick={() => memory.onEnabledChange(!memory.enabled)}
-          className={cn(
-            'inline-flex h-9 min-w-16 items-center justify-center rounded-full border px-3 text-sm font-medium',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            'pointer-coarse:min-h-11',
-            memory.enabled ? 'bg-foreground text-background' : 'text-muted-foreground',
+      <MemorySwitch
+        label={t('agent.panel.memorySwitch', 'Use memory')}
+        checked={memory.enabled}
+        onChange={memory.onEnabledChange}
+      />
+      {memory.enabled && usesAccountMemory !== undefined && onUsesAccountMemoryChange ? (
+        <MemorySwitch
+          label={t('agent.panel.accountMemorySwitch', 'Use my account memory')}
+          hint={t(
+            'agent.panel.accountMemoryHint',
+            'Also lets {{name}} read what you saved in your account memory.',
+            { name: agentName },
           )}
-        >
-          {memory.enabled ? t('agent.panel.on', 'On') : t('agent.panel.off', 'Off')}
-        </button>
-      </div>
+          checked={usesAccountMemory}
+          onChange={onUsesAccountMemoryChange}
+        />
+      ) : null}
       {memory.enabled ? null : (
         <p className="text-sm text-muted-foreground">
           {t('agent.panel.memoryOff', 'Memory is off. The agent neither reads nor saves memory.')}

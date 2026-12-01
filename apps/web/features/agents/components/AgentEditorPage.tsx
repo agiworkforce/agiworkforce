@@ -35,7 +35,7 @@ import {
   AGENTS_HREF,
   agentCanChat,
   agentEditHref,
-  agentStateLabel,
+  agentAudienceLabel,
   agentThreadHref,
 } from '../lib/agent-display';
 import { useAgentRosterStore } from '../stores/agent-roster-store';
@@ -286,7 +286,7 @@ export function AgentEditorPage({
   }
 
   const stateLine = [
-    agent ? (agent.status === 'active' ? agentStateLabel(agent) : null) : 'Not saved yet',
+    agent ? (agent.status === 'active' ? agentAudienceLabel(agent) : null) : 'Not saved yet',
     dirty && !readOnly ? 'Unsaved changes' : null,
   ]
     .filter(Boolean)
