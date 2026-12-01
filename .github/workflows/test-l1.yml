@@ -153,3 +153,29 @@ jobs:
               echo "To publish externally, install the Codecov GitHub App for this repository, complete Codecov repository setup, set the repository variable CODECOV_ENABLED to true, and rerun this workflow."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  complete:
+    name: Selected lanes complete
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # A job's `if:` fails open: a missing or garbled scope output skips the
+    # lane, and a run whose lanes all skipped still concludes success. This
+    # fails the run unless every lane output is true or false and every
+    # selected lane succeeded.
+    if: always()
+    needs:
+      - scope
+      - test-l1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Require every selected lane to have succeeded
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/production-deploy-scope.mjs --ci-complete test-l1.yml

@@ -481,23 +481,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # `all` runs the lane's whole graph; otherwise turbo measures from the
-          # lane's base, the last main commit where it passed or the merge base.
+          # The root scripts own the outer Turbo concurrency bound. `pnpm
+          # test:affected` measures from the lane's base (the last main commit
+          # where the lane passed, or the merge base); a base of `all` runs the
+          # lane's whole graph through `pnpm test`.
           if [ "$TEST_BASE" = all ]; then
-            test_script=test
+            run_tests() { pnpm test "$@"; }
           else
-            test_script=test:affected
             export TURBO_SCM_BASE="$TEST_BASE"
+            run_tests() { pnpm test:affected "$@"; }
           fi
           case "$TEST_LANE" in
             web)
-              AGI_VITEST_MAX_WORKERS=3 pnpm "$test_script" --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"
+              AGI_VITEST_MAX_WORKERS=3 run_tests --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"
               ;;
             mobile)
-              pnpm "$test_script" --filter=@agiworkforce/mobile
+              run_tests --filter=@agiworkforce/mobile
               ;;
             rest)
-              pnpm "$test_script" --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'
+              run_tests --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'
               ;;
             *)
               echo "::error::Unknown test lane $TEST_LANE"
@@ -1902,3 +1904,19 @@ jobs:
             echo "::error::At least one CI lane did not succeed"
             exit 1
           fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Require every selected lane to have succeeded
+        # A job's `if:` fails open: a missing or garbled scope output skips the
+        # lane, and a skipped job is not a failure. Every lane output must be
+        # exactly true or false, and every selected lane must have succeeded.
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/production-deploy-scope.mjs --ci-complete ci.yml

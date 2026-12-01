@@ -206,6 +206,31 @@ function requireCiLanesWired() {
     if (document?.on?.pull_request?.paths !== undefined) {
       errors.push(`${relativePath} pull_request must not filter paths; the selector owns them`);
     }
+    // A missing scope output skips a lane without failing anything, so the
+    // run needs a verdict job that checks every selected lane succeeded.
+    // CodeQL is exempt: on a private repository its scope step is skipped by
+    // design and the Rust output is empty.
+    if (workflow !== 'codeql-analysis.yml') {
+      const laneJobs = [...new Set(lanes.map((lane) => lane.job))];
+      const verdicts = Object.values(jobs).filter((job) =>
+        (job?.steps ?? []).some(
+          (step) =>
+            step.run === `node scripts/production-deploy-scope.mjs --ci-complete ${workflow}` &&
+            step.env?.CI_NEEDS === '${{ toJSON(needs) }}',
+        ),
+      );
+      const needs = (job) => (Array.isArray(job.needs) ? job.needs : [job.needs]);
+      if (
+        verdicts.length !== 1 ||
+        verdicts[0].if !== 'always()' ||
+        !['scope', ...laneJobs].every((name) => needs(verdicts[0]).includes(name))
+      ) {
+        errors.push(
+          `${relativePath} needs one always() job that needs scope and every lane job and runs ` +
+            `--ci-complete ${workflow}`,
+        );
+      }
+    }
     for (const lane of lanes) {
       const job = jobs[lane.job];
       if (!job) {
@@ -296,10 +321,10 @@ requireGatedByCi('pnpm check:unsafe-retry');
 requireGatedByCi('pnpm check:work-client-state');
 requireGatedByCi('pnpm check:worktask-scope');
 requireIncludes('.github/workflows/ci.yml', 'pnpm exec turbo run typecheck --affected');
-// js-verify runs the affected script from the lane's base, or the full script
-// when the scope job says `all`; both have to be present.
-requireIncludes('.github/workflows/ci.yml', 'test_script=test:affected');
-requireIncludes('.github/workflows/ci.yml', 'test_script=test\n');
+// js-verify runs the root affected script from the lane's base, or the root
+// test script when the scope job says `all`; both carry the concurrency bound.
+requireIncludes('.github/workflows/ci.yml', 'run_tests() { pnpm test:affected "$@"; }');
+requireIncludes('.github/workflows/ci.yml', 'run_tests() { pnpm test "$@"; }');
 requireIncludes('.github/workflows/ci.yml', 'export TURBO_SCM_BASE="$TEST_BASE"');
 requireIncludes('.github/workflows/ci.yml', 'pnpm exec turbo run build --affected');
 requireIncludes('package.json', '"test": "turbo run test --concurrency=2"');

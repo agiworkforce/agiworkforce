@@ -2327,11 +2327,11 @@
       "lanes": [
         "release-ci"
       ],
-      "files": 54,
+      "files": 55,
       "roles": {
         "config": 43,
         "doc": 8,
-        "other": 3
+        "other": 4
       }
     },
     {
@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9332,
+      "files": 9367,
       "roles": {
         "asset": 51,
-        "config": 112,
-        "doc": 51,
-        "generated": 2,
+        "config": 113,
+        "doc": 67,
+        "generated": 3,
         "migration": 826,
         "other": 36,
-        "source": 3848,
+        "source": 3863,
         "style": 40,
-        "test": 4366
+        "test": 4368
       }
     },
     {
@@ -2724,12 +2724,12 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 278,
+      "files": 286,
       "roles": {
         "asset": 1,
         "config": 21,
         "doc": 207,
-        "generated": 48,
+        "generated": 56,
         "other": 1
       }
     },
@@ -5177,12 +5177,12 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 766,
+      "files": 767,
       "roles": {
         "config": 70,
         "doc": 1,
         "other": 21,
-        "source": 401,
+        "source": 402,
         "test": 273
       }
     },
