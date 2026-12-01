@@ -2020,7 +2020,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const workModeByConversation = useChatStore((s) => s.workModeByConversation);
   const isAgiWorkConversation = useChatStore(selectIsAgiWorkConversation(displayedConversationId));
   const globalThinkingEnabled = useThinkingStore((s) => s.enabled);
-  const globalThinkingEffort = useThinkingStore((s) => s.effort);
+  const globalThinkingEffort = useThinkingStore((s) => s.effort) ?? undefined;
   const conversationThinking = useThinkingStore(
     (s) => s.byConversation?.[displayedConversationId ?? PENDING_CONVERSATION_KEY],
   );
