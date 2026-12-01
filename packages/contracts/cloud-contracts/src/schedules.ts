@@ -296,6 +296,25 @@ export const ManagedCloudScheduleRunApprovalSchema = z.object({
 });
 export type ManagedCloudScheduleRunApproval = z.infer<typeof ManagedCloudScheduleRunApprovalSchema>;
 
+/**
+ * The answer to a run waiting for approval. An approval names each action it
+ * covers by the hash the run showed, so it counts only for what the person saw;
+ * a denial authorises nothing and carries none.
+ */
+export function managedCloudScheduleRunApproval(
+  pending: ManagedCloudScheduleRunPendingApproval,
+  decision: ManagedCloudScheduleRunApproval['decision'],
+): ManagedCloudScheduleRunApproval {
+  const actionHashes = Object.fromEntries(
+    pending.toolCalls.flatMap((call) => (call.actionHash ? [[call.id, call.actionHash]] : [])),
+  );
+  return {
+    decision,
+    toolCallIds: pending.toolCalls.map((call) => call.id),
+    ...(decision === 'approved' && Object.keys(actionHashes).length > 0 ? { actionHashes } : {}),
+  };
+}
+
 export const ManagedCloudSchedulePaginationSchema = z.object({
   limit: z.number().int().positive(),
   offset: z.number().int().nonnegative(),

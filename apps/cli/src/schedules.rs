@@ -154,6 +154,9 @@ pub struct ApprovalToolCall {
     pub summary: String,
     #[serde(default)]
     pub input: Option<String>,
+    /// Names this exact action; an approval of an agent-bound run sends it back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_hash: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -390,24 +393,10 @@ impl SchedulesClient {
         run: &ScheduleRun,
         decision: ApprovalDecision,
     ) -> Result<ScheduleRun, ScheduleError> {
-        let tool_call_ids: Vec<&str> = run
-            .pending_approval
-            .as_ref()
-            .map(|pending| {
-                pending
-                    .tool_calls
-                    .iter()
-                    .map(|call| call.id.as_str())
-                    .collect()
-            })
-            .unwrap_or_default();
         let body: RunBody = self
             .send(
                 self.request(reqwest::Method::POST, &approval_path(schedule_id, &run.id))
-                    .json(&serde_json::json!({
-                        "decision": decision.wire(),
-                        "toolCallIds": tool_call_ids,
-                    }))
+                    .json(&approval_body(run, decision))
                     .timeout(MANUAL_RUN_TIMEOUT),
             )
             .await?;
@@ -530,6 +519,30 @@ fn schedule_path(schedule_id: &str) -> String {
 
 fn runs_path(schedule_id: &str) -> String {
     format!("{}/runs", schedule_path(schedule_id))
+}
+
+/// An approval names each shown action by the hash the run carried; a denial
+/// sends none. A hash the run did not show is never invented: the server refuses.
+fn approval_body(run: &ScheduleRun, decision: ApprovalDecision) -> serde_json::Value {
+    let calls = run
+        .pending_approval
+        .as_ref()
+        .map(|pending| pending.tool_calls.as_slice())
+        .unwrap_or_default();
+    let mut body = serde_json::json!({
+        "decision": decision.wire(),
+        "toolCallIds": calls.iter().map(|call| call.id.as_str()).collect::<Vec<_>>(),
+    });
+    if decision == ApprovalDecision::Approve {
+        let hashes: serde_json::Map<String, serde_json::Value> = calls
+            .iter()
+            .filter_map(|call| Some((call.id.clone(), call.action_hash.clone()?.into())))
+            .collect();
+        if !hashes.is_empty() {
+            body["actionHashes"] = hashes.into();
+        }
+    }
+    body
 }
 
 fn approval_path(schedule_id: &str, run_id: &str) -> String {
@@ -956,5 +969,64 @@ mod tests {
         interval.cron_expression = None;
         interval.interval_ms = Some(900_000);
         assert_eq!(schedule_cadence(&interval), "every 900s");
+    }
+
+    fn run_waiting_on(calls: serde_json::Value) -> ScheduleRun {
+        serde_json::from_value(serde_json::json!({
+            "id": "run_1",
+            "status": "awaiting_approval",
+            "triggerSource": "schedule",
+            "startedAt": "2026-11-30T09:00:00.000Z",
+            "pendingApproval": {
+                "requestedAt": "2026-11-30T09:00:00.000Z",
+                "expiresAt": "2026-12-01T09:00:00.000Z",
+                "toolCalls": calls,
+            },
+        }))
+        .expect("a run waiting for approval parses")
+    }
+
+    #[test]
+    fn an_approval_names_each_action_by_the_hash_the_run_showed() {
+        let hash = "a".repeat(64);
+        let run = run_waiting_on(serde_json::json!([
+            { "id": "call_1", "name": "send_email", "summary": "Send", "actionHash": hash },
+            { "id": "call_2", "name": "read_file", "summary": "Read" },
+        ]));
+
+        let body = approval_body(&run, ApprovalDecision::Approve);
+
+        assert_eq!(
+            body,
+            serde_json::json!({
+                "decision": "approved",
+                "toolCallIds": ["call_1", "call_2"],
+                "actionHashes": { "call_1": hash },
+            })
+        );
+    }
+
+    #[test]
+    fn a_denial_carries_no_hash() {
+        let run = run_waiting_on(serde_json::json!([
+            { "id": "call_1", "name": "send_email", "summary": "Send", "actionHash": "a".repeat(64) },
+        ]));
+
+        assert_eq!(
+            approval_body(&run, ApprovalDecision::Deny),
+            serde_json::json!({ "decision": "rejected", "toolCallIds": ["call_1"] })
+        );
+    }
+
+    #[test]
+    fn an_approval_without_a_shown_hash_sends_none_and_lets_the_server_refuse() {
+        let run = run_waiting_on(serde_json::json!([
+            { "id": "call_1", "name": "read_file", "summary": "Read" },
+        ]));
+
+        assert_eq!(
+            approval_body(&run, ApprovalDecision::Approve),
+            serde_json::json!({ "decision": "approved", "toolCallIds": ["call_1"] })
+        );
     }
 }
