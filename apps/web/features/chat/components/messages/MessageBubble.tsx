@@ -2784,9 +2784,10 @@ const MessageBubbleComponent = function MessageBubble({
         producedNoVisibleOutput,
         rendersResearchPlan: rendersResearchPlan(message.metadata?.research),
         hasStreamError: hasStreamError({ metadata: message.metadata }),
-        // A failed turn saves its error code and ends its run as failed; the
-        // transcript row carries both, live and after a reload.
-        turnFailed: Boolean(message.metadata?.errorCode) || canonicalActivity?.status === 'failed',
+        // A send that failed saves the error's code on its row, live and after a
+        // reload. A failed run alone is not one: a turn whose fetch failed still
+        // answered, and its empty search is worth the notice.
+        turnFailed: Boolean(message.metadata?.errorCode),
         declinedSearch: turnDeclinedSearch(canonicalActivity),
         webSearchUnavailable: hasUnavailableWebSearch(canonicalActivity),
         toolAwaitingApproval:
