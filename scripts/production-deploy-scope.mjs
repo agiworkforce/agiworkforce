@@ -831,6 +831,42 @@ export function changedFilesBetween(base, cwd = undefined) {
     .filter(Boolean);
 }
 
+// The lanes any earlier attempt of this run finished without success. Throws
+// when it cannot tell, and the caller then accepts no proof.
+export async function lanesFailedInEarlierAttempts(workflow, lanes, environment, options = {}) {
+  const attempt = Number(environment.GITHUB_RUN_ATTEMPT ?? '1');
+  if (!Number.isSafeInteger(attempt) || attempt < 1) throw new Error('Invalid run attempt');
+  const failed = new Set();
+  if (attempt === 1) return failed;
+  const runId = environment.GITHUB_RUN_ID;
+  if (!/^[1-9][0-9]*$/.test(runId ?? '') || !environment.GITHUB_REPOSITORY) {
+    throw new Error('The run is unknown');
+  }
+  for (let earlier = 1; earlier < attempt; earlier += 1) {
+    const jobs = await githubPages(
+      `/repos/${environment.GITHUB_REPOSITORY}/actions/runs/${runId}/attempts/${earlier}/jobs?per_page=100`,
+      environment.GITHUB_TOKEN,
+      'jobs',
+      options,
+    );
+    for (const lane of lanes) {
+      if (
+        jobs.some(
+          (job) =>
+            lane.jobs.includes(job?.name) &&
+            job.conclusion !== null &&
+            job.conclusion !== undefined &&
+            job.conclusion !== 'success' &&
+            job.conclusion !== 'skipped',
+        )
+      ) {
+        failed.add(lane.id);
+      }
+    }
+  }
+  return failed;
+}
+
 export async function selectCiLanes(workflow, environment = process.env, options = {}) {
   const lanes = CI_LANES[workflow];
   if (!lanes) throw new Error(`No CI lanes are declared for ${workflow}`);
@@ -918,7 +954,15 @@ export async function selectCiLanes(workflow, environment = process.env, options
         workflow,
         lanes: lanes.filter((lane) => lane.laptopProof),
         commit: provenFor,
+        // A pull request cannot vouch for its own signer.
+        trustedRef: event === 'pull_request' ? `origin/${environment.BASE_REF}` : 'HEAD',
       });
+      // "Re-run all jobs" re-runs this scope job. A proof pushed after an
+      // earlier attempt failed must not turn that lane green.
+      if (proven.size) {
+        const failed = await lanesFailedInEarlierAttempts(workflow, lanes, environment, options);
+        for (const laneId of failed) proven.delete(laneId);
+      }
     } catch {
       proven = new Map();
     }
