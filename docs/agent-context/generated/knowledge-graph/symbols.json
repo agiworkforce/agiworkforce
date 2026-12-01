@@ -88097,7 +88097,8 @@
       "apps/extension-vscode/src/features/inline-completions/inlineCompletionProvider.ts"
     ],
     "MAX_SUPPORT_ACCESS_TTL_MS": [
-      "apps/web/lib/server/support-access-service.ts"
+      "apps/web/lib/server/support-access-service.ts",
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "MAX_TAB_CLEANUP_SELECTION": [
       "apps/extension/src/features/browser-tools/tabCleanup.ts"
@@ -92230,7 +92231,8 @@
       "apps/desktop/src-tauri/src/features/speech/barge_in.rs"
     ],
     "MIN_SUPPORT_ACCESS_REASON_LENGTH": [
-      "apps/web/lib/server/support-access-service.ts"
+      "apps/web/lib/server/support-access-service.ts",
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "MIN_TAGLINE_LENGTH": [
       "apps/web/lib/connectors/directory/summary.ts"
@@ -99537,14 +99539,41 @@
     "OPERATOR_COST_WINDOW_DAYS": [
       "apps/web/features/admin/services/operator-cost-metrics.ts"
     ],
+    "OPERATOR_DATA_REGION_PATH": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OPERATOR_FREE_PROGRAM_PATH": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
     "OPERATOR_GUARD": [
       "scripts/lib/admin-route-guards.mjs"
+    ],
+    "OPERATOR_MANDATORY_RESTRICTION_KINDS": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OPERATOR_MANDATORY_RESTRICTIONS_PATH": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "OPERATOR_PATH": [
       "apps/web/features/admin/services/founder-console-client.ts"
     ],
+    "OPERATOR_PLATFORM_LEVERS_PATH": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OPERATOR_PRODUCT_UPDATES_PATH": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
     "OPERATOR_REFUND_STRIPE_REASONS": [
       "apps/web/lib/billing/refund-requests.ts"
+    ],
+    "OPERATOR_STALE_FLAG_REASONS": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OPERATOR_STALE_FLAGS_PATH": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OPERATOR_SUPPORT_ACCESS_PATH": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "OPERATOR_UPGRADE_ACCESS_CODES_PATH": [
       "packages/contracts/cloud-contracts/src/waitlist.ts"
@@ -99588,14 +99617,47 @@
     "OperatorDisputeView": [
       "apps/web/lib/billing/refund-requests.ts"
     ],
+    "OperatorFreeProgramChange": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorFreeProgramChangeSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
     "OperatorLayout": [
       "apps/web/app/operator/layout.tsx"
     ],
     "OperatorLoading": [
       "apps/web/app/operator/loading.tsx"
     ],
+    "OperatorMandatoryRestrictionChange": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorMandatoryRestrictionChangeSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorMandatoryRestrictionKind": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorMandatoryRestrictionLift": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorMandatoryRestrictionLiftSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
     "OperatorOverview": [
       "apps/web/features/admin/services/operator-metrics.ts"
+    ],
+    "OperatorPlatformLeverChange": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorPlatformLeverChangeSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorProductUpdateAnnounce": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorProductUpdateAnnounceSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "OperatorPublicWaitlistEntry": [
       "packages/contracts/cloud-contracts/src/waitlist.ts"
@@ -99630,8 +99692,38 @@
     "OperatorRefundStripeReason": [
       "apps/web/lib/billing/refund-requests.ts"
     ],
+    "OperatorRegionMoveComplete": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorRegionMoveCompleteSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
     "OperatorResetGrant": [
       "apps/web/features/admin/services/founder-accounts.ts"
+    ],
+    "OperatorStaleFlag": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorStaleFlagSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorStaleFlagsCleanUpResult": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorStaleFlagsCleanUpResultSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorStaleFlagsList": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorStaleFlagsListSchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorSupportAccessBody": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
+    ],
+    "OperatorSupportAccessBodySchema": [
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "OperatorUpgradeAccessChange": [
       "packages/contracts/cloud-contracts/src/waitlist.ts"
@@ -147576,10 +147668,12 @@
       "packages/contracts/cloud-contracts/src/support.ts"
     ],
     "SUPPORT_ACCESS_PURPOSES": [
-      "apps/web/lib/server/support-access-service.ts"
+      "apps/web/lib/server/support-access-service.ts",
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "SUPPORT_ACCESS_SCOPES": [
-      "apps/web/lib/server/support-access-service.ts"
+      "apps/web/lib/server/support-access-service.ts",
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "SUPPORT_ACCOUNT_CONTEXT_PATH": [
       "packages/contracts/cloud-contracts/src/support.ts"
@@ -147733,7 +147827,8 @@
       "apps/web/lib/server/support-access-service.ts"
     ],
     "SupportAccessPurpose": [
-      "apps/web/lib/server/support-access-service.ts"
+      "apps/web/lib/server/support-access-service.ts",
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "SupportAccessReadInput": [
       "apps/web/lib/server/support-access-service.ts"
@@ -147745,7 +147840,8 @@
       "apps/web/lib/crypto/cmek.ts"
     ],
     "SupportAccessScope": [
-      "apps/web/lib/server/support-access-service.ts"
+      "apps/web/lib/server/support-access-service.ts",
+      "packages/contracts/cloud-contracts/src/operator-console.ts"
     ],
     "SupportAccessStatus": [
       "apps/web/lib/server/support-access-service.ts"
