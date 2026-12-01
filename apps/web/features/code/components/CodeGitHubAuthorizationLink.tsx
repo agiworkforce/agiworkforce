@@ -8,11 +8,13 @@ import styles from '../CloudCodePage.module.css';
 interface CodeGitHubAuthorizationLinkProps {
   label: string;
   className?: string | undefined;
+  onClick?: (() => void) | undefined;
 }
 
 export function CodeGitHubAuthorizationLink({
   label,
   className,
+  onClick,
 }: CodeGitHubAuthorizationLinkProps) {
   const opensSeparateTab = useDesktopHost() === null;
   const helpId = useId();
@@ -22,6 +24,7 @@ export function CodeGitHubAuthorizationLink({
       <a
         className={className}
         href={githubInstallHref()}
+        onClick={onClick}
         target={opensSeparateTab ? '_blank' : undefined}
         rel={opensSeparateTab ? 'noopener noreferrer' : undefined}
         referrerPolicy={opensSeparateTab ? 'no-referrer' : undefined}

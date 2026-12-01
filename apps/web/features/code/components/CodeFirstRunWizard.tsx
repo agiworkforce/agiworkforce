@@ -114,6 +114,7 @@ function GithubStep({ onFinish }: { onFinish: () => void }) {
         <CodeGitHubAuthorizationLink
           className={styles['wizardPrimary']}
           label={CODE_COPY.firstRunAction}
+          onClick={onFinish}
         />
       </div>
       <button type="button" className={styles['wizardTextLink']} onClick={onFinish}>
