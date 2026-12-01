@@ -22,7 +22,8 @@ const auth = vi.hoisted(() => ({
   assertAccountActive: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/api-auth', () => auth);
-vi.mock('@/lib/server/account-security/gate', () => ({
+vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/account-security/gate')>()),
   assertAccountSecurity: vi.fn(async () => undefined),
   isPasskeyRequiredError: vi.fn(() => false),
   PasskeyRequiredError: class PasskeyRequiredError extends Error {},
@@ -30,7 +31,8 @@ vi.mock('@/lib/server/account-security/gate', () => ({
 }));
 
 const audits = vi.hoisted(() => [] as Array<Record<string, unknown>>);
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
   logSecurityEvent: vi.fn(async () => undefined),
   recordAuditEvent: vi.fn(async (event: Record<string, unknown>) => {
     audits.push(event);

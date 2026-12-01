@@ -23,7 +23,8 @@ vi.mock('@/lib/e2b/runtime', () => ({
   getE2BExecutor: vi.fn(),
   killE2BSession: vi.fn(),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
   managedCloudCodeSessionScope: vi.fn(() => ({ scope: 'test' })),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',

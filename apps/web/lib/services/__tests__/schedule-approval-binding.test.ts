@@ -8,7 +8,8 @@ vi.mock('@/lib/server/claimed-user-scope-db', async (importOriginal) => ({
   ...(await importOriginal<ClaimedUserScopeDbModule>()),
   createClaimedUserScopedDb: vi.fn((db: DatabaseAdapter) => db),
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 

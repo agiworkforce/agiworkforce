@@ -6,7 +6,8 @@ import { describeSweepCadence, SWEEP_INTERVAL_MS } from '@/lib/schedules/schedul
 import { IN_FLIGHT_TURN_SETTLED_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
 import { SchedulesPage as ProductionSchedulesPage } from './SchedulesPage';
 
-vi.mock('@/features/connectors/hooks/use-connectors', () => ({
+vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/connectors/hooks/use-connectors')>()),
   useConnectors: () => ({
     connectedIds: new Set<string>(),
     customNames: {},

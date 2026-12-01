@@ -27,7 +27,8 @@ vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
   assertScheduleQuota: mocks.assertScheduleQuota,
 }));
 
-vi.mock('@/lib/services/entitlement-resolution', () => ({
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
   resolveEntitledPlanTier: mocks.planTier,
 }));
 

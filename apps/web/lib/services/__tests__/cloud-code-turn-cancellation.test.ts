@@ -12,7 +12,8 @@ vi.mock('@/lib/e2b/runtime', () => ({
   getE2BExecutor: vi.fn(),
   revokeE2BSessionCredentials: vi.fn(),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
   deleteE2BSession: vi.fn(async () => undefined),
   getE2BSession: vi.fn(async () => null),

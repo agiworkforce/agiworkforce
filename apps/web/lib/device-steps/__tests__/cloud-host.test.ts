@@ -1,12 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock('@/lib/e2b/agent-home', () => ({ agentHomeAvailable: () => true }));
-vi.mock('@/lib/server/data-region', () => ({ managedCloudDataRegion: () => 'us' }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  agentHomeAvailable: () => true,
+}));
+vi.mock('@/lib/server/data-region', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/data-region')>()),
+  managedCloudDataRegion: () => 'us',
+}));
 
 const evaluateFlagsForSubject = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/feature-flags/flag-evaluation-service', () => ({ evaluateFlagsForSubject }));
+vi.mock('@/lib/feature-flags/flag-evaluation-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/feature-flags/flag-evaluation-service')>()),
+  evaluateFlagsForSubject,
+}));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 

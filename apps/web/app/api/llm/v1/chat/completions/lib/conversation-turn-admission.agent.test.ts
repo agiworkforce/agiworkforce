@@ -7,7 +7,8 @@ const mocks = vi.hoisted(() => ({
   findActiveCloudAgentRunForConversation: vi.fn(),
 }));
 
-vi.mock('@/lib/services/cloud-agent-run-service', () => ({
+vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
   createCloudAgentRun: mocks.createCloudAgentRun,
   findActiveCloudAgentRunForConversation: mocks.findActiveCloudAgentRunForConversation,
 }));

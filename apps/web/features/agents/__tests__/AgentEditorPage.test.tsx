@@ -7,7 +7,8 @@ const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => 'token' }));
-vi.mock('@/features/connectors/hooks/use-connectors', () => ({
+vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/connectors/hooks/use-connectors')>()),
   useConnectors: () => ({
     connectedIds: new Set(['github']),
     customNames: {},

@@ -47,7 +47,8 @@ vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
   readWorkspaceWebDomainPolicy: mocks.webDomains,
 }));
 
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
   getUserScopedDb: vi.fn(async () => ({
     organizationId: null,
     db: { query: mocks.scopedQuery },

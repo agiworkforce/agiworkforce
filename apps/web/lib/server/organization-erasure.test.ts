@@ -31,7 +31,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/neon-db', async () => {
@@ -48,7 +49,8 @@ vi.mock('@/lib/server/neon-db', async () => {
     }),
   };
 });
-vi.mock('@/lib/e2b/agent-home', () => ({
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
   destroyAgentHomesForAgent: (agentId: string) => mocks.destroyAgentHomesForAgent(agentId),
 }));
 vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
@@ -61,7 +63,8 @@ vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
   cancelLiveStripeSubscriptionsNow: (...args: unknown[]) =>
     mocks.cancelLiveStripeSubscriptionsNow(...args),
 }));
-vi.mock('@/lib/server/request-context-cache', () => ({
+vi.mock('@/lib/server/request-context-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/request-context-cache')>()),
   invalidateActiveOrganizationCache: (...args: unknown[]) =>
     mocks.invalidateActiveOrganizationCache(...args),
 }));

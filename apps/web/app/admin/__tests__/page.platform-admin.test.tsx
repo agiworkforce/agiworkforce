@@ -23,7 +23,8 @@ vi.mock('@clerk/nextjs/server', () => ({
   clerkClient: async () => ({ users: { getUser: (...args: unknown[]) => mockGetUser(...args) } }),
 }));
 
-vi.mock('@/lib/api-auth', () => ({
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api-auth')>()),
   assertAccountActive: (...args: unknown[]) => mockAssertAccountActive(...args),
 }));
 
@@ -53,7 +54,8 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-vi.mock('@/features/admin', () => ({
+vi.mock('@/features/admin', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/admin')>()),
   FounderConsolePage: () => 'admin console body',
 }));
 

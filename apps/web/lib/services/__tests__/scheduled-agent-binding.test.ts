@@ -92,7 +92,8 @@ vi.mock('@/lib/services/governing-organizations', async (importOriginal) => ({
   ...(await importOriginal<GoverningModule>()),
   resolveGoverningOrganizationIds: mocks.governingOrganizations,
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/agents/agent-turn-config', async (importOriginal) => ({

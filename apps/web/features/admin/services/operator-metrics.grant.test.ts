@@ -13,7 +13,8 @@ vi.mock('@/lib/server/neon-db', () => ({
   getStripeWebhookDb: vi.fn(),
 }));
 
-vi.mock('@/lib/services/bonus-credit-service', () => ({
+vi.mock('@/lib/services/bonus-credit-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/bonus-credit-service')>()),
   grantBonusCredits: mocks.grantLot,
   bonusCreditExpiry: (at: Date) => new Date(at.getTime() + 30 * 86_400_000),
 }));

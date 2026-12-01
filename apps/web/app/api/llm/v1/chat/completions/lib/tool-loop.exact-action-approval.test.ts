@@ -5,11 +5,13 @@ import { webSearchToolDef } from '@/lib/web-search/web-search-tool';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 const provider = vi.hoisted(() => ({ stream: vi.fn() }));
-vi.mock('./tool-loop-anthropic', () => ({
+vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./tool-loop-anthropic')>()),
   buildToolLoopStream: provider.stream,
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
-vi.mock('@/lib/e2b/runtime', () => ({
+vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/runtime')>()),
   getE2BExecutor: vi.fn().mockResolvedValue(null),
   pauseE2BSession: vi.fn().mockResolvedValue(undefined),
 }));
