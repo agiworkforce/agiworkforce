@@ -6012,6 +6012,9 @@
     "ALLOWED_SHORTCUT_ACTION_TYPES": [
       "apps/extension/src/background/policy.ts"
     ],
+    "ALLOWED_SIGNERS_FILE": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "allowed_tools": [
       "apps/desktop/src-tauri/src/core/skills/skill.rs"
     ],
@@ -19053,6 +19056,9 @@
     "ChangedFile": [
       "apps/web/features/code/components/CodeDiffFile.tsx"
     ],
+    "changedFilesBetween": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "changedOrigins": [
       "apps/extension/src/features/background/pageAccessNotifier.ts"
     ],
@@ -21874,6 +21880,9 @@
     "chunksToOpenAiSse": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop-anthropic.ts"
     ],
+    "CI_LANES": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "CI_MARKERS": [
       "apps/cli/src/context.rs"
     ],
@@ -21882,6 +21891,9 @@
     ],
     "CI_WORKFLOW": [
       "scripts/check-model-change-suites.mjs"
+    ],
+    "ciCompleteErrors": [
+      "scripts/production-deploy-scope.mjs"
     ],
     "CIPHER_EXEMPTIONS": [
       "scripts/check-security-helpers.mjs"
@@ -28970,6 +28982,9 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/CommandSourceKind.ts"
     ],
+    "commandsRunFor": [
+      "scripts/check-model-change-suites.mjs"
+    ],
     "CommandState": [
       "apps/cli/src/terminals.rs"
     ],
@@ -30227,6 +30242,9 @@
     ],
     "computeJobBackoffSeconds": [
       "apps/web/lib/jobs/job-queues.ts"
+    ],
+    "computeLaneKey": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "computeMemoryPullCursor": [
       "apps/web/app/api/memory/sync/route.ts"
@@ -38906,6 +38924,9 @@
     ],
     "decideAdultEligibility": [
       "packages/contracts/types/src/account-eligibility.ts"
+    ],
+    "decideCiLane": [
+      "scripts/production-deploy-scope.mjs"
     ],
     "decideCloudCodeAgentApproval": [
       "apps/web/lib/services/cloud-code-agent-approval-service.ts"
@@ -56173,6 +56194,9 @@
     "findLabelComparisons": [
       "scripts/check-feature-registry.mjs"
     ],
+    "findLaneBaselines": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "findLatestTicket": [
       "apps/web/lib/support/tickets/service.ts"
     ],
@@ -57810,6 +57834,9 @@
     ],
     "FormatChoice": [
       "tools/skill-vetting/src/skillspector/cli.py"
+    ],
+    "formatCiLaneOutputs": [
+      "scripts/production-deploy-scope.mjs"
     ],
     "formatClock": [
       "apps/mobile/src/lib/time.ts",
@@ -72792,6 +72819,9 @@
       "apps/extension/src/features/cloud-bridge/videoGenerationClient.ts",
       "apps/extension/src/features/cloud-bridge/videoTaskId.ts"
     ],
+    "isCiFullRunInput": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "isCitationOnlyLinkText": [
       "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
     ],
@@ -73310,6 +73340,9 @@
     ],
     "isDisposableEmail": [
       "apps/web/lib/services/referral-signals.ts"
+    ],
+    "isDocumentationOnly": [
+      "scripts/production-deploy-scope.mjs"
     ],
     "isDomainChallengeExpired": [
       "apps/web/lib/server/sso/domain-verification.ts"
@@ -76025,6 +76058,9 @@
     "JobCancelledError": [
       "apps/web/lib/jobs/cancellation.ts"
     ],
+    "jobDefinitionText": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "JobDrainSummary": [
       "apps/web/lib/jobs/job-drain.ts"
     ],
@@ -76127,6 +76163,9 @@
     "jpegWithLocationBytes": [
       "apps/web/features/chat/lib/__tests__/picture-fixtures.ts"
     ],
+    "JS_TEST_LANES": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "json": [
       "apps/web/features/settings/hooks/__tests__/OrganizationMembershipFixture.tsx"
     ],
@@ -76202,6 +76241,9 @@
     "JsonValue": [
       "crates/agiworkforce-protocol/bindings/serde_json/JsonValue.ts",
       "packages/contracts/types/src/generated/protocol/serde_json/JsonValue.ts"
+    ],
+    "jsTestShards": [
+      "scripts/production-deploy-scope.mjs"
     ],
     "judge_destination": [
       "apps/desktop/src-tauri/src/sys/security/egress_policy.rs"
@@ -76938,9 +76980,27 @@
       "apps/web/features/marketing/components/system/index.ts",
       "apps/web/features/marketing/components/system/lanes.ts"
     ],
+    "laneInputDigest": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "LaneLabel": [
       "apps/web/features/marketing/components/system/index.ts",
       "apps/web/features/marketing/components/system/LaneLabel.tsx"
+    ],
+    "laneMatrix": [
+      "scripts/ci-lane-proof.mjs"
+    ],
+    "laneOutputName": [
+      "scripts/production-deploy-scope.mjs"
+    ],
+    "lanesFailedInEarlierAttempts": [
+      "scripts/production-deploy-scope.mjs"
+    ],
+    "laneSteps": [
+      "scripts/ci-lane-proof.mjs"
+    ],
+    "laneSucceeded": [
+      "scripts/production-deploy-scope.mjs"
     ],
     "language": [
       ".agents/skills/pdf-creation/scripts/pdftools.py"
@@ -103163,6 +103223,9 @@
     "parsePromptStamp": [
       "apps/web/lib/prompts/prompt-registry.ts"
     ],
+    "parseProofNote": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "parseProviderProxyMeteredRequest": [
       "apps/web/lib/e2b/provider-proxy-metering.ts"
     ],
@@ -105598,6 +105661,9 @@
     ],
     "pinnedLookup": [
       "apps/web/lib/egress-policy.ts"
+    ],
+    "pinnedPnpm": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "PinnedPreviewScript": [
       "packages/ui/unified-chat/src/lib/react-preview-document.ts"
@@ -112389,17 +112455,35 @@
     "PROOF_LABEL": [
       "scripts/public-runtime/proof.mjs"
     ],
+    "PROOF_NAMESPACE": [
+      "scripts/ci-lane-proof.mjs"
+    ],
+    "PROOF_NOTES_REF": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "PROOF_ORIGIN": [
       "scripts/public-runtime/proof.mjs"
     ],
+    "PROOF_PRINCIPAL": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "PROOF_VERSION": [
       "scripts/public-runtime/proof.mjs"
+    ],
+    "PROOF_WORKFLOW": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "proofDockerfile": [
       "scripts/public-runtime/build-evidence.mjs"
     ],
     "ProofFact": [
       "apps/web/features/marketing/components/FlagshipSections.tsx"
+    ],
+    "proofLanes": [
+      "scripts/ci-lane-proof.mjs"
+    ],
+    "proofPayload": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "ProofRow": [
       "apps/web/features/marketing/components/FlagshipSections.tsx"
@@ -112508,6 +112592,9 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/ProtocolVersionUnsupportedData.ts"
     ],
+    "prove": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "PROVENANCE_FIELDS": [
       "packages/contracts/context/src/provenance.ts"
     ],
@@ -112571,6 +112658,9 @@
     "ProvenanceVideoMimeType": [
       "packages/contracts/compliance/src/index.ts",
       "packages/contracts/compliance/src/media-provenance.ts"
+    ],
+    "provenLanes": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "ProvidedKeyRing": [
       "apps/web/lib/crypto/envelope.ts"
@@ -116405,6 +116495,9 @@
     "readKillSwitchGate": [
       "apps/web/lib/feature-flags/capability-gate.ts"
     ],
+    "readLaneProofs": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "readLastAuditedChanges": [
       "apps/web/lib/server/audit-last-change.ts"
     ],
@@ -116974,6 +117067,9 @@
     ],
     "readPromptCacheReuse": [
       "apps/web/lib/services/prompt-cache-reuse.ts"
+    ],
+    "readProofNote": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "readProviderRouteHealth": [
       "apps/web/features/admin/services/routing-health-metrics.ts"
@@ -117634,6 +117730,9 @@
     "readTopicParam": [
       "apps/web/lib/support/doc-topics.ts"
     ],
+    "readTree": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "readTrialCancellation": [
       "apps/web/lib/services/trial-reminder-service.ts"
     ],
@@ -117768,6 +117867,9 @@
     ],
     "readWorkflow": [
       "scripts/check-deploy-gates.mjs"
+    ],
+    "readWorkflowText": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "readWorkingTreeChanges": [
       "apps/desktop/electron/runtime/gitService.ts"
@@ -135656,6 +135758,9 @@
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/stores/checkpointStore.ts"
     ],
+    "selectCiLanes": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "selectCliReleaseDownloads": [
       "apps/web/lib/releases/github-cli-releases.ts"
     ],
@@ -141079,6 +141184,9 @@
     "signPayload": [
       "apps/desktop/electron/browser/envelope.ts",
       "apps/web/lib/services/audit-streaming-proxy.ts"
+    ],
+    "signProofPayload": [
+      "scripts/ci-lane-proof.mjs"
     ],
     "SignupAgeGate": [
       "apps/web/features/auth/useSignupAgeGate.ts"
@@ -151038,6 +151146,9 @@
     "test_dates": [
       ".agents/skills/pdf-creation/tests/test_localefmt.py"
     ],
+    "TEST_EXTERNAL_READS": [
+      "scripts/production-deploy-scope.mjs"
+    ],
     "test_fields_and_fill": [
       ".agents/skills/pdf-creation/tests/test_pdftools_pypdf.py"
     ],
@@ -157144,9 +157255,6 @@
     ],
     "uncommitted_paths": [
       "crates/agiworkforce-worktree/src/basic.rs"
-    ],
-    "unconditionalCommands": [
-      "scripts/check-model-change-suites.mjs"
     ],
     "UNCONFIRMED_EMAIL_CONNECT_MESSAGE": [
       "apps/web/lib/identity/client.ts"
@@ -163357,6 +163465,9 @@
     "verifyProjectKnowledgeUploadAuthorization": [
       "apps/web/lib/server/project-knowledge-object-storage.ts"
     ],
+    "verifyProofSignature": [
+      "scripts/ci-lane-proof.mjs"
+    ],
     "verifyProviderProxyToken": [
       "apps/web/lib/e2b/provider-proxy-token.ts"
     ],
@@ -168642,6 +168753,12 @@
     "WorkspaceTerminalViewport": [
       "packages/contracts/local-runtime/src/developer-sessions.ts",
       "packages/contracts/local-runtime/src/index.ts"
+    ],
+    "workspaceTestFiles": [
+      "scripts/lib/workspace-test-reads.mjs"
+    ],
+    "workspaceTestReads": [
+      "scripts/lib/workspace-test-reads.mjs"
     ],
     "WorkspaceToolRule": [
       "apps/cli/src/claude_parity.rs"
