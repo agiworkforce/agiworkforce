@@ -26,6 +26,7 @@ export const NEW_AGENT_DRAFT: AgentConfig = {
   blockedWebDomains: [],
   dailyTurnLimit: null,
   monthlyCreditLimit: null,
+  approvalPolicy: null,
 };
 
 const AGENT_CONFIG_KEYS = Object.keys(AgentConfigSchema.shape) as (keyof AgentConfig)[];

@@ -13,4 +13,8 @@ describe('product name registry', () => {
     expect(productNameWithArticle('extension')).toBe(`an ${PRODUCT_NAMES.extension}`);
     expect(productNameWithArticle('cli')).toBe(`a ${PRODUCT_NAMES.cli}`);
   });
+
+  it('names the persistent agents surface Agents', () => {
+    expect(PRODUCT_NAMES.agents).toBe('Agents');
+  });
 });

@@ -130,6 +130,7 @@
 {"path":"docs/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/2026-09-20-jev-action-control.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/2026-09-20-typesafe.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/research/agent-products-2026-11-30.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/agentic-company-research-prompts.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/agiworkforce-business-assessment-2026-10-11.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/agiworkforce-pre-advertising-2026-10-12.md","unit":"docs","role":"doc","unparsed":"notCode"}
@@ -223,6 +224,8 @@
 {"path":"docs/security/security-claims.json","unit":"docs","role":"config","unparsed":"notCode"}
 {"path":"docs/security/security.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/security/upload-scanning.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/specs/agi-agents/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/specs/agi-agents/tasks.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/agi-code-cloud-parity/plan.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/agi-code-cloud-parity/spec.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/agi-code-cloud-parity/tasks.md","unit":"docs","role":"doc","unparsed":"notCode"}

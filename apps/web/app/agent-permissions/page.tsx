@@ -33,6 +33,7 @@ export const metadata = buildMetadata({
 const SECTIONS = [
   { label: 'Website default: Run actions without asking', id: 'default-authority' },
   { label: 'These always ask', id: 'always-ask' },
+  { label: 'An approval covers one exact action', id: 'agent-approvals' },
   { label: 'What the injection escalation does not catch', id: 'honest-limits' },
   { label: 'A block is enforced on the server', id: 'blocking' },
   { label: 'Computer use in Chrome', id: 'browser-permissions' },
@@ -194,7 +195,48 @@ export default function AgentPermissionsPage() {
                 </Stack>
               </Section>
 
-              <Section id="honest-limits" labelledBy="agi-perm-limits-title" rule>
+              <Section id="agent-approvals" labelledBy="agi-perm-agent-title" rule>
+                <Stack gap="loose">
+                  <div>
+                    <Eyebrow>Cloud · agents</Eyebrow>
+                    <h2 className="agi-ds-h2" id="agi-perm-agent-title">
+                      An approval covers one exact action.
+                    </h2>
+                  </div>
+                  <FactGrid
+                    layout="rows"
+                    items={[
+                      {
+                        meta: 'Agent level',
+                        title: 'An agent can only ask more than you do',
+                        body: "A chat with an agent runs at the stricter of the agent's approval level and your own, and yours already carries your workspace's limit. A shared agent never runs more freely for you than your own setting allows.",
+                      },
+                      {
+                        meta: 'For this task',
+                        title: 'Allow for this task ends with the task',
+                        body: 'When a card offers it, Allow for this task lets that one tool run without asking again until the task ends. It is never offered when the level is Ask every time, or for spending money, deletes that cannot be recovered, or steps on your own computer, and a Block you saved still wins.',
+                      },
+                      {
+                        meta: 'Exact action',
+                        title: 'Your answer names the call you saw',
+                        body: 'On the web, an approval carries a fingerprint of the waiting call: the tool, every argument and the point where the run paused. If the call waiting on the server is different, the approval is refused and nothing runs. On an agent run, an approval without that fingerprint is refused.',
+                      },
+                      {
+                        meta: 'Only you',
+                        title: 'Words in content never approve',
+                        body: 'Only the account that owns a run can answer its approvals, and an answered approval cannot be used again. Text in a prompt, a saved schedule, an email, a web page or a tool result is never an approval, even when it says so.',
+                      },
+                      {
+                        meta: 'The card',
+                        title: 'What the approval card shows',
+                        body: 'The card in the chat names the agent, says why it asks, lists every recipient or destination in full, shows the whole message and any amount, and says when the request expires. An expired request cannot be approved.',
+                      },
+                    ]}
+                  />
+                </Stack>
+              </Section>
+
+              <Section id="honest-limits" labelledBy="agi-perm-limits-title" rule ground="2">
                 <Stack gap="loose">
                   <div>
                     <Eyebrow>Limits</Eyebrow>
@@ -234,7 +276,7 @@ export default function AgentPermissionsPage() {
                 </Stack>
               </Section>
 
-              <Section id="blocking" labelledBy="agi-perm-block-title" rule ground="2">
+              <Section id="blocking" labelledBy="agi-perm-block-title" rule>
                 <Stack gap="loose">
                   <Eyebrow>Blocking</Eyebrow>
                   <h2 className="agi-ds-h2" id="agi-perm-block-title">
@@ -255,7 +297,7 @@ export default function AgentPermissionsPage() {
                 </Stack>
               </Section>
 
-              <Section id="browser-permissions" labelledBy="agi-perm-browser-title" rule>
+              <Section id="browser-permissions" labelledBy="agi-perm-browser-title" rule ground="2">
                 <Stack gap="loose">
                   <div>
                     <Eyebrow>In the browser</Eyebrow>
@@ -351,7 +393,7 @@ export default function AgentPermissionsPage() {
                 </Stack>
               </Section>
 
-              <Section id="desktop-permissions" labelledBy="agi-perm-desktop-title" rule ground="2">
+              <Section id="desktop-permissions" labelledBy="agi-perm-desktop-title" rule>
                 <Stack gap="loose">
                   <Eyebrow>On Desktop</Eyebrow>
                   <h2 className="agi-ds-h2" id="agi-perm-desktop-title">
@@ -367,7 +409,7 @@ export default function AgentPermissionsPage() {
                 </Stack>
               </Section>
 
-              <Section id="connectors" labelledBy="agi-perm-connectors-title" rule>
+              <Section id="connectors" labelledBy="agi-perm-connectors-title" rule ground="2">
                 <Stack gap="loose">
                   <div>
                     <Eyebrow>Connectors</Eyebrow>
@@ -465,7 +507,7 @@ export default function AgentPermissionsPage() {
                 </Stack>
               </Section>
 
-              <Section id="revocation" labelledBy="agi-perm-revoke-title" rule ground="2">
+              <Section id="revocation" labelledBy="agi-perm-revoke-title" rule>
                 <Stack gap="loose">
                   <div>
                     <Eyebrow>Revocation</Eyebrow>

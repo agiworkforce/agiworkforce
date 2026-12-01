@@ -268,14 +268,27 @@ import {
   createCallerToolHandoffDelta,
   type CallerToolResultWire,
   type CallerToolObservation,
+  type CloudComputerActionClass,
+  type ToolApprovalRequestContextWire,
   type ToolApprovalReviewWire,
   type ToolApprovalScope,
   type ToolApprovalRiskTier,
 } from '@agiworkforce/cloud-contracts';
+import { APPROVAL_CHECKPOINT_TTL_HOURS } from '@/lib/services/cloud-agent-run-service';
+import {
+  runTaskGrantEligible,
+  toolApprovalActionHash,
+  toolApprovalRequestReason,
+} from './tool-approval-action';
 import {
   readConnectorInputPrompts,
   TOOL_DRAFT_PROGRESS_PREFIX,
 } from '@agiworkforce/client-runtime';
+import { executeCloudHostStep } from '@/lib/device-steps/cloud-host-executor';
+import {
+  assessCloudHostCall,
+  type CloudHostAssessment,
+} from '@/lib/device-steps/cloud-host-safety';
 import { getE2BExecutor, pauseE2BSession } from '@/lib/e2b/runtime';
 import type { E2BUnavailableCause } from '@/lib/e2b/unavailability';
 import {
@@ -709,6 +722,13 @@ export interface ResumeDeviceResult {
 
 export interface ResumeApproval {
   approvals?: ToolApprovalDecision[];
+  /**
+   * The class the cloud computer's safety plane gave each approved step when it
+   * asked, from the server's own checkpoint (never from the client). The
+   * executor runs an approved step only while the page still reads as that
+   * class, so an approval binds what the step acts on, not just its coordinates.
+   */
+  cloudComputerActions?: Record<string, CloudComputerActionClass>;
   callerResults?: CallerToolResultWire[];
   callerObservations?: CallerToolObservation[];
   /** Responses to a prior MCP `input_required` (MRTR) pause, per paused call. */
@@ -729,6 +749,8 @@ export interface ToolLoopApprovalCheckpoint {
   pendingToolCalls: Array<{
     id: string;
     qualifiedName: string;
+    /** Set on a cloud-computer screen step: what the page said it was when it asked. */
+    cloudComputerAction?: CloudComputerActionClass;
     args: Record<string, unknown>;
     approvalScopes: ToolApprovalScope[];
     permissionGeneration?: string;
@@ -922,6 +944,8 @@ export interface ToolLoopToolResult {
    * skill that did not ship with the platform.
    */
   untrustedContent?: boolean;
+  /** A capture of the cloud computer's screen, shown to the model as the newest screen. */
+  deviceScreenshot?: { mimeType: 'image/png'; base64: string };
 }
 
 export interface ToolLoopToolExecution {
@@ -1457,12 +1481,16 @@ export function toolStatusEvent(
   });
 }
 
+const CLOUD_COMPUTER_STEP_REFUSED_MESSAGE =
+  'This step on the cloud computer was refused and did not run. Do not try another way to do it; tell the person what you could not do.';
+
 function toolApprovalRequestEvent(
   toolId: string,
   toolName: string,
   args: Record<string, unknown>,
   responseModel: string,
   review: ToolApprovalReviewWire,
+  context: ToolApprovalRequestContextWire,
 ): SseLine {
   return sseData({
     choices: [
@@ -1473,6 +1501,7 @@ function toolApprovalRequestEvent(
             name: toolName,
             args,
             ...review,
+            ...context,
           },
         },
         index: 0,
@@ -2731,6 +2760,7 @@ async function runMcpTool(
     temporaryChat?: boolean;
     queueSandboxFiles?: SandboxSeedQueue;
     conversationId?: string | null;
+    agentId?: string | null;
     officeAttachments?: readonly TurnAttachment[];
     latestAttachedImage?: () => string | null;
     sensitiveDataRead?: () => boolean;
@@ -2913,6 +2943,7 @@ async function runMcpTool(
       userId: executionContext.userId,
       clientTimeZone: executionContext.clientTimeZone,
       temporaryChat: executionContext.temporaryChat === true,
+      agentId: executionContext.agentId ?? null,
     });
   }
 
@@ -2977,6 +3008,7 @@ async function runMcpTool(
       source: memoryToolSource(executionContext.surface),
       temporaryChat: executionContext.temporaryChat === true,
       projectId: executionContext.healthSpaceProjectId ?? null,
+      conversationId: executionContext.conversationId ?? null,
     });
   }
 
@@ -4243,6 +4275,7 @@ export interface OfferedToolCallInput {
   userId: string;
   organizationId: string | null;
   conversationId: string | null;
+  agentId?: string | null;
   model: string;
   requestId: string;
   planTier: string | null;
@@ -4351,6 +4384,7 @@ export async function executeOfferedToolCall(
             planTier: input.planTier,
             surface: input.surface,
             conversationId,
+            agentId: input.agentId ?? null,
             googleHostedServerIds: googleHostedServerIdsOf(input.mcpTools ?? []),
             loadSkillInstallOverrides: () => readSkillInstallOverrides(userId),
             queueSandboxFiles: async (files) => {
@@ -4760,6 +4794,33 @@ export async function* runToolLoop(
       availableToolNames: [...availableTools],
     });
   let untrustedContentInContext = hasUntrustedContext(processed, messages);
+  // What the cloud computer's safety plane read for each call of the step
+  // being gated, by call id; refreshed before every gate pass.
+  let cloudAssessments = new Map<string, CloudHostAssessment>();
+  // Approved cloud-computer steps of this resume and the class each was approved as.
+  const approvedCloudActions = new Map<string, CloudComputerActionClass>();
+  const cloudSafetyContext = {
+    toolApprovalPolicy,
+    siteRules: processed.deviceWebDomainPolicy ?? null,
+  };
+  async function assessCloudCalls(calls: readonly PendingToolCall[]): Promise<void> {
+    cloudAssessments = new Map();
+    const host = processed.cloudHost;
+    if (!host) return;
+    for (const call of calls) {
+      if (!isDeviceStepTool(call.qualifiedName)) continue;
+      try {
+        const assessment = await assessCloudHostCall(host, call, cloudSafetyContext);
+        if (assessment) cloudAssessments.set(call.id, assessment);
+      } catch (err) {
+        // Left unassessed, the gate asks for the step.
+        logger.warn(
+          { err, tool: call.qualifiedName, requestId: processed.requestId },
+          '[tool-loop] cloud computer step could not be assessed; it asks',
+        );
+      }
+    }
+  }
 
   function gateForToolCall(
     toolCall: PendingToolCall,
@@ -4773,6 +4834,9 @@ export async function* runToolLoop(
         annotations: mcpTools.find((tool) => tool.qualifiedName === toolCall.qualifiedName)
           ?.annotations,
         args: toolCall.args,
+        ...(cloudAssessments.has(toolCall.id)
+          ? { cloudComputerDisposition: cloudAssessments.get(toolCall.id)!.disposition }
+          : {}),
       },
       {
         approvalMode,
@@ -4780,6 +4844,7 @@ export async function* runToolLoop(
         unattended,
         unattendedEscalationPauses,
         deviceHostPresent: deviceHost !== undefined,
+        cloudHostPresent: processed.cloudHost !== undefined,
         untrustedContentInContext,
         sensitiveSourceAvailable,
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(toolCall.qualifiedName)
@@ -6360,7 +6425,11 @@ export async function* runToolLoop(
       processed.toolExecutionObserved = true;
       declinedWithNothingRunSince = false;
     }
-    const runsInCallOrder = sandboxReadsWaitForWrites(calls);
+    const sandboxOrder = sandboxReadsWaitForWrites(calls);
+    // Every step on the cloud computer acts on one screen, so a capture asked
+    // for after a click must see the click: they run one at a time, in order.
+    const runsInCallOrder = (tc: Pick<PendingToolCall, 'qualifiedName'>): boolean =>
+      sandboxOrder(tc) || (processed.cloudHost !== undefined && isDeviceStepTool(tc.qualifiedName));
     const readOnly = calls.filter((tc) => isReadOnlyTool(tc.qualifiedName) && !runsInCallOrder(tc));
     const mutating = calls.filter((tc) => !isReadOnlyTool(tc.qualifiedName) || runsInCallOrder(tc));
     const servingHarnessId = getRegistryRoute(
@@ -6450,6 +6519,31 @@ export async function* runToolLoop(
           content: withdrawnToolMessage(tc.qualifiedName),
           isError: false,
         });
+      }
+      // A device step on a cloud-computer turn runs here, on the server, against
+      // the agent's own computer. The host is the server's declaration for this
+      // turn; without it no device step ever runs in the cloud.
+      const cloudHost = processed.cloudHost;
+      if (cloudHost && isDeviceStepTool(tc.qualifiedName)) {
+        return withToolTimeout(
+          executeCloudHostStep(
+            cloudHost,
+            { qualifiedName: tc.qualifiedName, args: tc.args },
+            undefined,
+            {
+              ...cloudSafetyContext,
+              ...(approvedCloudActions.has(tc.id)
+                ? { approvedAction: approvedCloudActions.get(tc.id)! }
+                : {}),
+            },
+          ).then(({ screenshot, ...result }): ToolLoopToolResult => ({
+            ...result,
+            ...(screenshot ? { deviceScreenshot: screenshot } : {}),
+          })),
+          tc.qualifiedName,
+          TOOL_CALL_DEADLINE_MS,
+          { write: !isReadOnlyTool(tc.qualifiedName) },
+        );
       }
       if (tc.qualifiedName === TOOL_DIRECTORY_TOOL_NAME) {
         if (!isToolOffered(tc.qualifiedName, mcpTools, availableTools, offeredMcpToolDefs())) {
@@ -6576,6 +6670,7 @@ export async function* runToolLoop(
               surface: processed.chatSurface,
               temporaryChat: processed.conversationIsTemporary === true,
               conversationId: processed.conversationId ?? null,
+              agentId: processed.agentTurn?.agentId ?? null,
               officeAttachments: processed.turnAttachments,
               latestAttachedImage: () =>
                 latestTurnImage({
@@ -6985,6 +7080,23 @@ export async function* runToolLoop(
       if (!isError && interactiveCard && isClarifyTool(tc.qualifiedName)) {
         clarifyTurnCompleted = true;
       }
+    }
+
+    const latestScreen = results.findLast((r) => r.deviceScreenshot)?.deviceScreenshot;
+    if (latestScreen && !results.some((r) => r.inputRequired)) {
+      dropStaleDeviceScreenshots(messages);
+      const caption = `${DEVICE_SCREENSHOT_MESSAGE_PREFIX}. The cloud computer's screen now.`;
+      messages.push({
+        role: 'user',
+        content: caption,
+        multimodal_content: [
+          { type: 'text', text: caption },
+          {
+            type: 'image_url',
+            image_url: { url: `data:${latestScreen.mimeType};base64,${latestScreen.base64}` },
+          },
+        ],
+      });
     }
 
     const renderedPages = results.flatMap((r) => r.pageImages ?? []);
@@ -7607,6 +7719,8 @@ export async function* runToolLoop(
           decision === 'approved' &&
           isToolOffered(p.qualifiedName, mcpTools, availableTools, offeredMcpToolDefs())
         ) {
+          const approvedClass = options.resume.cloudComputerActions?.[p.id];
+          if (approvedClass) approvedCloudActions.set(p.id, approvedClass);
           toRun.push(p);
         } else if (decision === 'approved') {
           if (searchRequired && isWebSearchTool(p.qualifiedName)) {
@@ -8742,6 +8856,11 @@ export async function* runToolLoop(
       const unofferedCalls = pendingToolCalls.filter(
         (tc) => !prohibitedCalls.includes(tc) && toolCallUnofferedThisStep(tc.qualifiedName),
       );
+      await assessCloudCalls(
+        pendingToolCalls.filter(
+          (tc) => !prohibitedCalls.includes(tc) && !unofferedCalls.includes(tc),
+        ),
+      );
       const gatedCalls = pendingToolCalls
         .filter((tc) => !callerContinuation || !callerOwnedTools.has(tc.qualifiedName))
         .filter((tc) => !prohibitedCalls.includes(tc) && !unofferedCalls.includes(tc))
@@ -8779,6 +8898,10 @@ export async function* runToolLoop(
       ];
       for (const { tc, gate, offered } of refusedCalls) {
         const escalationDenied = gate?.reason === 'lethal_trifecta';
+        const cloudRefusal =
+          gate?.reason === 'cloud_computer_blocked' || gate?.reason === 'cloud_computer_takeover'
+            ? (cloudAssessments.get(tc.id)?.message ?? CLOUD_COMPUTER_STEP_REFUSED_MESSAGE)
+            : null;
         const withheld = gate === null && turnWithholdsTool(turnWithheldTools, tc.qualifiedName);
         logger.warn(
           {
@@ -8790,28 +8913,44 @@ export async function* runToolLoop(
           },
           !offered
             ? '[tool-loop] tool call refused: the tool was not offered on this turn'
-            : withheld
-              ? '[tool-loop] tool call refused: the request does not call for this tool'
-              : gate === null
-                ? '[tool-loop] tool call refused: the user ruled this tool out for the turn'
-                : escalationDenied
-                  ? '[tool-loop] egress escalation denied on an unattended run: untrusted content + sensitive source + egress path, no human to approve'
-                  : '[tool-loop] tool call blocked by the user permission store',
+            : cloudRefusal !== null
+              ? `[tool-loop] cloud computer step refused: ${gate?.reason}`
+              : withheld
+                ? '[tool-loop] tool call refused: the request does not call for this tool'
+                : gate === null
+                  ? '[tool-loop] tool call refused: the user ruled this tool out for the turn'
+                  : escalationDenied
+                    ? '[tool-loop] egress escalation denied on an unattended run: untrusted content + sensitive source + egress path, no human to approve'
+                    : '[tool-loop] tool call blocked by the user permission store',
         );
         const content = await applyToolResultSecretPolicy(
           options.userId,
           tc.qualifiedName,
           !offered
             ? notOfferedToolResultMessage(tc.qualifiedName)
-            : withheld
-              ? withheldToolResultMessage(tc.qualifiedName)
-              : gate === null
-                ? prohibitedToolResultMessage(tc.qualifiedName)
-                : escalationDenied
-                  ? refusedToolResultMessage(tc.qualifiedName)
-                  : blockedToolResultMessage(tc.qualifiedName),
+            : cloudRefusal !== null
+              ? cloudRefusal
+              : withheld
+                ? withheldToolResultMessage(tc.qualifiedName)
+                : gate === null
+                  ? prohibitedToolResultMessage(tc.qualifiedName)
+                  : escalationDenied
+                    ? refusedToolResultMessage(tc.qualifiedName)
+                    : blockedToolResultMessage(tc.qualifiedName),
         );
         await auditToolCall(tc.qualifiedName, 'blocked');
+        if (gate?.reason === 'cloud_computer_takeover') {
+          // The page shows this as the take-over prompt; the model is told the same.
+          yield encoder.encode(
+            eventStream.emit({
+              type: 'progress-update',
+              progressId: `computer-takeover:${tc.id}`,
+              summary: 'Needs you to take over the computer',
+              detail: content,
+              status: 'completed',
+            }),
+          );
+        }
         const blockedCategory = canonicalToolCategory(tc.qualifiedName, mcpTools);
         yield encoder.encode(
           eventStream.emit({
@@ -9070,16 +9209,41 @@ export async function* runToolLoop(
         }
         const approvalChunks: Uint8Array[] = [];
         const approvalEvents: AgentEventEnvelope[] = [];
+        const approvalPause = { sessionId, turnId, completedSteps: step };
+        const approvalExpiresAt = options.unattended
+          ? undefined
+          : new Date(Date.now() + APPROVAL_CHECKPOINT_TTL_HOURS * 3_600_000).toISOString();
+        const approvalAgent = processed.agentTurn
+          ? { id: processed.agentTurn.agentId, name: processed.agentTurn.config.name }
+          : undefined;
         for (const { tc, gate } of approvalCalls) {
+          const review = toolApprovalReview(tc.qualifiedName, gate);
+          const cloudAssessment = cloudAssessments.get(tc.id);
           approvalChunks.push(
             encoder.encode(
-              toolApprovalRequestEvent(
-                tc.id,
-                tc.qualifiedName,
-                tc.args,
-                responseModel,
-                toolApprovalReview(tc.qualifiedName, gate),
-              ),
+              toolApprovalRequestEvent(tc.id, tc.qualifiedName, tc.args, responseModel, review, {
+                action_hash: toolApprovalActionHash(approvalPause, tc),
+                reason: cloudAssessment
+                  ? 'cloud_computer_action'
+                  : toolApprovalRequestReason(gate.reason, review.risk_tier),
+                ...(cloudAssessment
+                  ? {
+                      cloud_computer: {
+                        action: cloudAssessment.actionClass,
+                        origin: cloudAssessment.target?.origin ?? null,
+                        text: cloudAssessment.target?.text ?? null,
+                        form_action_origin: cloudAssessment.target?.formActionOrigin ?? null,
+                      },
+                    }
+                  : {}),
+                ...(approvalExpiresAt ? { expires_at: approvalExpiresAt } : {}),
+                ...(approvalAgent ? { agent: approvalAgent } : {}),
+                ...(approvalExpiresAt &&
+                gate.reason === 'manual_approval_mode' &&
+                runTaskGrantEligible(tc.qualifiedName, review.risk_tier, toolApprovalPolicy)
+                  ? { task_scope: true as const }
+                  : {}),
+              }),
             ),
           );
           const category = canonicalToolCategory(tc.qualifiedName, mcpTools);
@@ -9131,11 +9295,13 @@ export async function* runToolLoop(
               approvalScopes.length > 1 && connectorId
                 ? connectorPermissions.permissionGenerationFor?.(connectorId)
                 : undefined;
+            const cloudAction = cloudAssessments.get(call.id)?.actionClass;
             return {
               ...call,
               args: { ...call.args },
               approvalScopes,
               ...(permissionGeneration !== undefined ? { permissionGeneration } : {}),
+              ...(cloudAction ? { cloudComputerAction: cloudAction } : {}),
             };
           }),
         });

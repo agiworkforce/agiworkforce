@@ -90,14 +90,18 @@ export function toolApprovalPolicySentence(row: ToolApprovalPolicyRow): string {
 // order and the outcomes. Only the sentence is written here.
 const PRECEDENCE_CONDITION: Readonly<Record<number, string>> = {
   1: 'You blocked the tool',
-  2: 'A step your own device carries out, on a turn that is connected to that device',
-  3: 'You saved Always allow, and the injection escalation trips',
-  4: 'You saved Always allow',
-  5: 'You saved Needs approval',
-  6: 'Something else in the turn needs approval, your account default covers this tool, and the escalation has not tripped',
-  7: 'Something in the turn needs approval and your account default does not cover this tool',
-  8: 'The injection escalation trips',
-  9: 'Every tool offered in the turn runs under your account default',
+  2: 'A step on your cloud computer that one of your rules for it forbids, or that opens a local, private or blocked address',
+  3: 'A step on your cloud computer that reaches a password, sign-in code, card field or CAPTCHA: you take over and do it yourself',
+  4: 'A command, a file change, a step that needs your review, an unlisted step, or a step on your cloud computer that submits, sends, pays, changes an account or acts on a page it cannot read',
+  5: 'Looking at, browsing, clicking or typing on your cloud computer, where nothing is submitted, sent or paid',
+  6: 'A step your own device carries out, on a turn that is connected to that device',
+  7: 'You saved Always allow, and the injection escalation trips',
+  8: 'You saved Always allow',
+  9: 'You saved Needs approval',
+  10: 'Something else in the turn needs approval, your account default covers this tool, and the escalation has not tripped',
+  11: 'Something in the turn needs approval and your account default does not cover this tool',
+  12: 'The injection escalation trips',
+  13: 'Every tool offered in the turn runs under your account default',
 };
 
 const PRECEDENCE_OUTCOME: Readonly<Record<ToolCallGateRank['outcome'], string>> = {

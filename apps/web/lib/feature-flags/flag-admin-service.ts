@@ -5,6 +5,7 @@ import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 
 import { BILLING_UPGRADES_OPEN_FLAG_KEY, billingUpgradesOpenDefinition } from './billing-upgrades';
+import { CLOUD_COMPUTER_FLAG_KEY, cloudComputerFlagDefinition } from './cloud-computer';
 import {
   STORE_TEST_PURCHASES_FLAG_KEY,
   storeTestPurchasesDefinition,
@@ -343,6 +344,7 @@ async function auditOverride(
 const STANDING_OVERRIDE_DEFINITIONS: Readonly<Record<string, () => FlagDefinitionInput>> = {
   [STORE_TEST_PURCHASES_FLAG_KEY]: storeTestPurchasesDefinition,
   [BILLING_UPGRADES_OPEN_FLAG_KEY]: () => billingUpgradesOpenDefinition(false),
+  [CLOUD_COMPUTER_FLAG_KEY]: cloudComputerFlagDefinition,
 };
 
 export async function setFlagOverride(

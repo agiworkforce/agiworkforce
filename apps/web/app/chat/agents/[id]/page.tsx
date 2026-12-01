@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
-import { AgentEditorPage } from '@/features/agents';
+import { AgentThreadOpener } from '@/features/agents';
 
 export const metadata: Metadata = {
   title: 'Agent',
@@ -12,7 +12,7 @@ export default async function AgentRoute({ params }: { params: Promise<{ id: str
   const { id } = await params;
   return (
     <WebAppShell>
-      <AgentEditorPage agentId={id} />
+      <AgentThreadOpener agentId={id} />
     </WebAppShell>
   );
 }

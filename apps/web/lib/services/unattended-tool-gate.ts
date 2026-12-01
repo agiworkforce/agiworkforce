@@ -45,6 +45,7 @@ export function runsUnattendedWithoutAsking(
         toolApprovalPolicy,
         unattended: true,
         deviceHostPresent: false,
+        cloudHostPresent: false,
         untrustedContentInContext: trust.untrustedContentInContext,
         sensitiveSourceAvailable: trust.sensitiveSourceAvailable,
       },

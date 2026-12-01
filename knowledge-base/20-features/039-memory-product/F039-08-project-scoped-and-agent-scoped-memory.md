@@ -11,12 +11,12 @@ requirement_items: ["S39.24", "S39.25"]
 depends_on: ["SYS-memory-projects-and-context", "SYS-data-model-and-migrations", "SYS-authorization-and-workspaces", "SYS-chat-turn-pipeline", "SYS-sync-and-continuity", "surface:web", "surface:mobile", "surface:cli", "surface:desktop", "mode:cloud", "table:user_memories", "table:user_projects", "api:GET /api/memory", "api:POST /api/memory", "file:apps/web/lib/services/managed-memory-context-service.ts", "F039-09", "F039-12"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-11-30"
 revision: "f51d16e747"
 ---
 # F039-08 Project-scoped and agent-scoped memory
 
-A memory can be tied to one project so only that project's chats use it, and a project can refuse account memories. Done on web, mobile and CLI (with limits); the desktop Tauri build keeps separate device folder notes. Memory kept by a custom agent apart from personal memory does not exist in any app.
+A memory can be tied to one project so only that project's chats use it, and a project can refuse account memories. Done on web, mobile and CLI (with limits); the desktop Tauri build keeps separate device folder notes. Since AGI Agents phase 1 (2026-11-30) each agent also keeps its own memory per person, apart from account memory; on the web the person lists and deletes it in the agent's panel (Memory tab).
 
 Area: [39. Memory product](README.md). Requirement items: [S39.24](../../10-requirements/capabilities/039-memory-product.md#s3924), [S39.25](../../10-requirements/capabilities/039-memory-product.md#s3925).
 
@@ -67,6 +67,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Mobile: Cloud memory list reads 'only in project <name>' in each project fact's accessibility label (apps/mobile/src/features/settings/components/MemoryItem.tsx:66).
 - CLI: agi memory add --project, agi memory list (marks '', this project' or ', another project') (apps/cli/src/lib.rs:1435,4144).
 - CLI /memory add [global|project|local] edits CLAUDE.md instruction files, not account project memory (apps/cli/src/repl/registry.rs:1938).
+- Web, agent memory: in an agent's thread, the panel button (or the status pill) opens the agent panel; its Memory tab lists what the agent saved, with 'Delete' per item, 'Delete all memory' and a 'Use memory' switch. Each delete asks first and names the loss ('<agent> never uses it again. This cannot be undone.'). Account memory is not listed there and is never deleted from there (apps/web/features/agents/components/AgentThreadPanel.tsx; packages/ui/unified-chat/src/components/agents/AgentPanel.tsx).
 - Desktop Tauri: project dialog section 'Folder memory' with field 'Remember for this folder' (apps/desktop/src/features/chat/ProjectMemorySection.tsx:124,145). The Electron desktop shows the hosted web app (doc: AGENTS.md section 5) [inferred].
 - VS Code and Chrome: no project memory control found.
 
@@ -131,7 +132,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Agent-specific memory (S39.25): searched memory code in apps/web/lib/services, apps/cli/src/agents.rs and the web agents folders; no memory scoped to an agent id was found, and user_memories has no agent column in the migrations read (0135, 0203, 0285 mention agent only inside a provenance record).
+- Agent-specific memory (S39.25) outside the web: the mobile, VS Code, Chrome and CLI apps have no agent Memory view yet. On the web it is built: user_memories.agent_id (migration 0454), GET and DELETE /api/custom-agents/[id]/memory (list, delete one, delete all, validated with AgentMemoryListResponseSchema in cloud-contracts), and the person's switch on their thread row (PATCH /api/custom-agents/[id]/thread, memoryEnabled). A plain chat never reads agent memory; an agent reads account memory only while 'Use my memory' is on.
 - Project memory in VS Code and Chrome: no control found.
 
 ## 4. Required behaviour
@@ -152,7 +153,7 @@ From reading the code. Not a test result.
 5. Saving to a project that is not the caller's returns Project not found.
 6. In the CLI, agi memory add --project fails with a clear message when the folder is not linked.
 7. Deleting the project removes its memories (foreign key on delete cascade, 0135).
-8. No UI claims an agent has its own memory.
+8. An agent's Memory tab lists only that agent's memories for the signed-in person; deleting one there leaves account memory and other agents' memory unchanged.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -296,7 +297,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## 10. Gaps and dependencies
 
 - **CLI ignores a project's opt-out from global memory** Affects: CLI users in projects set to project-only. Evidence: apps/cli/src/cloud/memory.rs:199; no uses_global reference in apps/cli/src. Work needed: Carry uses_global_memory in the CLI project cache and filter
-- **No agent-specific memory in any app** Affects: All apps; users of custom agents. Evidence: No code found (S39.25 brief status missing in all six apps). Work needed: Product decision and data model (scope column or table) before building
+- **Agent memory has no view outside the web** Affects: mobile, VS Code, Chrome and CLI users of agents. Evidence: the web Memory tab (AgentThreadPanel.tsx) is the only reader of /api/custom-agents/[id]/memory. Work needed: mobile WP10 and the Phase 3 app tasks. Edit, pin, 'Use in all my agents' and import are Phase 2 (tasks.md 2.2).
 - **Project memory missing in VS Code and Chrome** Affects: VS Code and Chrome users. Evidence: No code found in apps/extension-vscode/src/memory or apps/extension/src/features/side-panel/memorySheet.ts. Work needed: Add project id to the memory clients or document as not planned
 - **Mobile list lacks a visible project badge** Affects: Mobile users. Evidence: MemoryItem.tsx:66 is an accessibility string only. Work needed: Add a visible label
 - **Brief says mobile project memory is missing but code exists** Affects: Brief readers. Evidence: ProjectSettingsScreen.tsx:234. Work needed: Correct the brief

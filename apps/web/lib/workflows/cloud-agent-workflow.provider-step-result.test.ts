@@ -188,6 +188,7 @@ describe('parseCloudAgentToolResult', () => {
       inputRequired: { inputRequests: { field: 'value' }, requestState: 'pending' },
       freeTrialSpendMicrousd: 1_250,
       untrustedContent: true,
+      deviceScreenshot: { mimeType: 'image/png', base64: 'iVBORw0KGgo=' },
     };
   }
 

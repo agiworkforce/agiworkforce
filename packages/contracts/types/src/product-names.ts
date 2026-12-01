@@ -12,6 +12,7 @@ export const PRODUCT_NAMES = {
   extension: 'Extension',
   code: 'Code',
   work: 'Work',
+  agents: 'Agents',
 } as const;
 
 export type ProductKey = keyof typeof PRODUCT_NAMES;

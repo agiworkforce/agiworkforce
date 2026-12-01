@@ -37,6 +37,7 @@ import { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT } from './searchShortcut'
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
 import type {
   SidebarMode,
+  SidebarNavIndicator,
   SidebarNavItem,
   SidebarProject,
   SidebarSession,
@@ -495,7 +496,19 @@ export function Sidebar(props: SidebarProps) {
         )}
       >
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="flex-1 text-start">{item.label}</span>
+        <span className="min-w-0 flex-1 truncate text-start">{item.label}</span>
+        {item.indicator ? (
+          <span
+            data-testid="nav-item-indicator"
+            data-tone={item.indicator.tone}
+            className={cn(
+              'h-2 w-2 shrink-0 rounded-full',
+              NAV_INDICATOR_TONE_CLASS[item.indicator.tone],
+            )}
+          >
+            <span className="sr-only">{item.indicator.label}</span>
+          </span>
+        ) : null}
         {item.badge != null && <span className="text-xs text-muted-foreground">{item.badge}</span>}
       </button>
     );
@@ -1392,6 +1405,12 @@ function RailButton({
 }
 
 const EMPTY_NAV_ITEMS: SidebarNavItem[] = [];
+
+const NAV_INDICATOR_TONE_CLASS: Record<SidebarNavIndicator['tone'], string> = {
+  info: 'bg-info-fill',
+  attention: 'bg-warning-fill',
+  muted: 'bg-muted-foreground',
+};
 
 const PROJECT_CHATS_SHOW_LIMIT = 5;
 

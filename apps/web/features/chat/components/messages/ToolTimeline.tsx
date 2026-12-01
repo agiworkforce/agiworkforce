@@ -28,7 +28,8 @@ import {
   type ConnectorConnectRequest,
 } from '../../lib/connector-connect-required';
 import { ConnectorConnectCard } from '../ConnectorConnectCard';
-import { CHAT_CODE_RUN_TOOL_NAME, type ToolApprovalReview } from '@agiworkforce/cloud-contracts';
+import { CHAT_CODE_RUN_TOOL_NAME } from '@agiworkforce/cloud-contracts';
+import type { ToolEntry } from '../../types/message-metadata';
 import { isDesktopHost } from '@/features/desktop-host';
 import { CodeRunAgain } from './CodeRunAgain';
 
@@ -150,42 +151,7 @@ export function humanizeToolName(
   return name;
 }
 
-export interface ToolEntry {
-  id?: string;
-  name: string;
-  status:
-    | 'running'
-    | 'completed'
-    | 'failed'
-    | 'pending'
-    | 'awaiting_approval'
-    | 'awaiting_device'
-    | 'awaiting_input';
-  durationMs?: number;
-  toolCallId?: string;
-  /** Host-authored one line naming what a device step runs and where. */
-  summary?: string;
-  /** Which machine a device step is waiting on. */
-  deviceName?: string;
-  requiresApproval?: boolean;
-  approvalReview?: ToolApprovalReview;
-  /** Recorded decision. False means the user denied the call and it never ran. */
-  approved?: boolean;
-  args?: string;
-  parameters?: Record<string, unknown>;
-  parallelGroup?: string;
-  error?: string;
-  result?: string;
-  statusPhrase?: string;
-  connectorId?: string;
-  inputRequests?: Record<string, unknown>;
-  /**
-   * The picture a screen step returned, as a data URL. Written by the machine
-   * that captured it and never persisted, so it is present for the run that
-   * took it and absent everywhere else.
-   */
-  resultImage?: string;
-}
+export type { ToolEntry };
 
 interface ToolTimelineProps {
   tools: ToolEntry[];
