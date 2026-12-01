@@ -53,6 +53,9 @@ export interface MutableConfigValues {
   'agent.mode': ExtensionAgentMode;
   'agent.effort': ExtensionAgentEffort;
   'agent.thinking': boolean;
+  'agent.requireShellApproval': boolean;
+  'context.warningPercent': number;
+  archiveInactiveSessionsDays: number;
   activateOnStartup: boolean;
   useTerminal: boolean;
   'terminal.usePythonEnvironment': boolean;
@@ -86,6 +89,7 @@ export const SETTINGS_PANEL_SETTING_KEYS = [
   'agent.mode',
   'agent.effort',
   'agent.thinking',
+  'agent.requireShellApproval',
   'composer.followUpBehavior',
   'composer.enterBehavior',
   'composer.escapeStops',
@@ -100,6 +104,8 @@ export const SETTINGS_PANEL_SETTING_KEYS = [
   'terminal.usePythonEnvironment',
   'chatLocation',
   'chat.lockEditorGroups',
+  'context.warningPercent',
+  'archiveInactiveSessionsDays',
 ] as const satisfies readonly MutableConfigKey[];
 
 export interface ExtensionSettingsSnapshot {
@@ -370,6 +376,9 @@ export const Config = {
       'agent.mode': this.agentMode(),
       'agent.effort': this.agentEffort(),
       'agent.thinking': this.agentThinking(),
+      'agent.requireShellApproval': this.requireShellApproval(),
+      'context.warningPercent': this.contextWarningPercent(),
+      archiveInactiveSessionsDays: this.archiveInactiveSessionsDays(),
       activateOnStartup: this.activateOnStartup(),
       useTerminal: this.useTerminal(),
       'terminal.usePythonEnvironment': this.pythonEnvironmentEnabled(),
