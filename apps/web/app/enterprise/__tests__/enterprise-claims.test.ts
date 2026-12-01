@@ -84,9 +84,9 @@ const ROADMAP_FRAMING =
   /roadmap|ask us for current implementation status|scoped and dated in your contract/u;
 
 describe('/enterprise, control claims stay accurate: shipped controls say so, unbuilt ones do not', () => {
-  // These blocks must match shipped code. SSO and SCIM are implemented and
-  // gated on the `enterprise_controls` entitlement, so the section that
-  // introduces them must read "implemented" and name the gate, and forbid
+  // These blocks must match shipped code. SSO and SCIM are built into the
+  // product and gated on the `enterprise_controls` entitlement, so the section
+  // that introduces them must say "built into the product" and name the gate, and forbid
   // roadmap/ask-us framing, underclaiming a shipped, gated control is the same
   // honesty bug as overclaiming one. Audit is checked separately below, and
   // retention keeps its opt-in assertion.
@@ -99,8 +99,8 @@ describe('/enterprise, control claims stay accurate: shipped controls say so, un
       'Identity block does not name directory provisioning',
     ).toBe(true);
     expect(
-      /implemented/u.test(section),
-      'the contract section does not say its controls are implemented',
+      /built into the product/u.test(section),
+      'the contract section does not say its controls are built into the product',
     ).toBe(true);
     expect(
       /entitlement|enterprise_controls/u.test(section),
@@ -115,7 +115,10 @@ describe('/enterprise, control claims stay accurate: shipped controls say so, un
   it('states audit logging as implemented and gated on org-admin membership, not the SSO entitlement', () => {
     const section = contractSection().toLowerCase();
     const audit = controlBlock('Audit');
-    expect(/implemented/u.test(section), 'Audit does not say it is implemented').toBe(true);
+    expect(
+      /built into the product/u.test(section),
+      'Audit does not say it is built into the product',
+    ).toBe(true);
     expect(/admin/u.test(audit), 'Audit does not name its real (admin-membership) gate').toBe(true);
     expect(ROADMAP_FRAMING.test(audit), 'Audit regressed to roadmap/not-yet-built framing').toBe(
       false,

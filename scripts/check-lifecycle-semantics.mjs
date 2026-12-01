@@ -565,7 +565,11 @@ function tableReferences(statement, table) {
  * predicate: a column list that merely names it selects withdrawn rows.
  */
 function markerSatisfied({ statement, reference, marker }) {
-  if (new RegExp(`\\b${reference.name}\\s*\\.\\s*${marker}\\b`).test(statement)) return true;
+  // A qualified marker counts only where it is compared, as the bare form
+  // below does: selecting it into the column list is not filtering on it.
+  const qualified = `\\b${reference.name}\\s*\\.\\s*${marker}`;
+  const compared = `(?:not\\s+)?${qualified}\\s*(?:is\\b|=|<|>|!)`;
+  if (new RegExp(`${compared}|coalesce\\s*\\(\\s*${qualified}\\b`).test(statement)) return true;
   if (reference.alias !== null) return false;
   return new RegExp(
     `(^|[^.\\w])(?:not\\s+)?${marker}\\s*(?:is\\b|=|<|>|!)|coalesce\\s*\\(\\s*${marker}\\b`,

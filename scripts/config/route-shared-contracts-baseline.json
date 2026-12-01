@@ -1,7 +1,6 @@
 {
   "why": "Client-called routes that predate the shared-contract rule of 2026-09-28. Each leaves this list when it imports its body contract from a shared contract package; the list only shrinks.",
   "routes": [
-    "admin/audit-coverage",
     "admin/background-jobs",
     "admin/billing-refunds",
     "admin/content-reports",
