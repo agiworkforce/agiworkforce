@@ -5,11 +5,13 @@ import test from 'node:test';
 
 import {
   PROVIDER_SDK_MODULES,
+  checkProviderAdapterBoundary,
   importedPackages,
   looksLikeProviderSdk,
   packageOfSpecifier,
   providerSdkViolations,
 } from './check-provider-adapter-boundary.mjs';
+import { REPO_ROOT } from './check-capability-boundaries.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
 
 const PROVIDERS = ['openai', 'anthropic', 'google', 'xai', 'deepseek'];
@@ -24,13 +26,14 @@ function fixtureRoot(files) {
   return root;
 }
 
-function run(files, declared) {
+function run(files, declared, standaloneRoots = []) {
   const repoRoot = fixtureRoot(files);
   return providerSdkViolations({
     repoRoot,
     files: Object.keys(files),
     providers: PROVIDERS,
     declared,
+    standaloneRoots,
   });
 }
 
@@ -130,4 +133,20 @@ test('tests and type declarations are not product code', () => {
 test('the guard runs against a declared list the repository actually has', () => {
   assert.ok(PROVIDER_SDK_MODULES.includes('openai'));
   assert.ok(PROVIDER_SDK_MODULES.includes('@anthropic-ai/sdk'));
+});
+
+test('a standalone examples root may import a provider SDK, a product file may not', () => {
+  const files = {
+    'packages/ai/providers/openai/src/index.ts': "import OpenAI from 'openai';\n",
+    'cookbook/01-chat/main.ts': "import OpenAI from 'openai';\n",
+    'apps/web/lib/services/summary-service.ts': "import OpenAI from 'openai';\n",
+  };
+  const violations = run(files, ['openai'], ['cookbook/']);
+  assert.equal(violations.length, 1);
+  assert.match(violations[0], /apps\/web\/lib\/services\/summary-service\.ts/);
+  assert.equal(run(files, ['openai'], []).length, 2);
+});
+
+test('the real repository passes with its recorded standalone roots', () => {
+  assert.deepEqual(checkProviderAdapterBoundary(REPO_ROOT), []);
 });
