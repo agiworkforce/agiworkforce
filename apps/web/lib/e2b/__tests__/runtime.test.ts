@@ -262,6 +262,12 @@ vi.mock('../provider-proxy-access-cache', async (importOriginal) => ({
     invalidateCachedProviderProxyAccess(sessionId),
 }));
 
+// Load the runtime once while the file is collected, after the env and mocks
+// above exist. Imported first inside a test, its cold load counted against that
+// test's timeout; on a slow runner it overran, and the abandoned call then
+// consumed the next tests' one-shot mock values.
+await import('../runtime');
+
 function liveSandboxesFor(
   userId: string,
   count: number,
