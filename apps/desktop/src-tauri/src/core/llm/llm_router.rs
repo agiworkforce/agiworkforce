@@ -842,10 +842,10 @@ impl LLMRouter {
         let is_budget_plan = matches!(context.plan_tier.as_str(), "free" | "basic" | "hobby");
 
         let (provider, model, reason) = match intent_type {
-            // === Search intents - route to Perplexity while it has a live search model ===
-            // Perplexity retired its search chat models on 2026-09-27 and the catalog marks
-            // each deprecated, so with none left the intent falls through to ordinary
-            // routing instead of naming a model Perplexity no longer serves.
+            // === Search intents - route to Perplexity while it has a servable search model ===
+            // The catalog keeps Perplexity's search models as a disabled integration
+            // (availability unavailable), so with none servable the intent falls through to
+            // ordinary routing instead of naming a model the app cannot send to.
             "search" => {
                 let model = perplexity_search_model("fast")?;
                 (
@@ -2425,8 +2425,8 @@ fn provider_task_model(provider: Provider, task: &'static str) -> String {
     super::models_config::get_task_model(&provider, task).to_string()
 }
 
-/// Live Perplexity search model for a catalog `qualityTier`, or `None` when the
-/// catalog has none.
+/// Servable Perplexity search model for a catalog `qualityTier`, or `None` when
+/// the catalog has none.
 ///
 /// Perplexity's `taskRouting` points every chat-shaped task at the deep-research
 /// model, so quick search cannot read it without picking up deep research's
