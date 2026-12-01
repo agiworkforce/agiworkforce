@@ -52,7 +52,7 @@
     },
     {
       "path": "/api/cron/reclaim-sandboxes",
-      "schedule": "*/10 * * * *"
+      "schedule": "11 * * * *"
     },
     {
       "path": "/api/cron/reap-code-turns",
