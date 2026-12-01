@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 46,
-  "chunkCount": 264,
+  "chunkCount": 265,
   "documents": [
     {
       "id": "account-security",
@@ -2431,6 +2431,8 @@
       "category": "getting-started",
       "tags": [
         "system requirements",
+        "vs code",
+        "chrome extension",
         "supported browsers",
         "browser support",
         "minimum requirements",
@@ -2449,7 +2451,7 @@
         "notifications"
       ],
       "description": "The browsers and browser features AGI needs, what we test, phones and tablets, and what works offline.",
-      "updated": "2026-10-08",
+      "updated": "2026-12-01",
       "source": "content/support/system-requirements.md",
       "onPhone": true,
       "chunks": [
@@ -2498,8 +2500,15 @@
         {
           "id": "system-requirements#6",
           "ordinal": 6,
-          "heading": "Desktop, CLI and extensions",
-          "headingPath": "System requirements and supported browsers › Desktop, CLI and extensions",
+          "heading": "Apps that have shipped",
+          "headingPath": "System requirements and supported browsers › Apps that have shipped",
+          "text": "Three apps have a release: the web app, the VS Code extension and the Chrome\nextension.\n\n- **Web.** Everything on this page.\n- **VS Code extension.** Needs VS Code 1.100 or later. Install it from the\n  [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).\n- **Chrome extension.** Needs Chrome 132 or later. Add it from the\n  [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa)."
+        },
+        {
+          "id": "system-requirements#7",
+          "ordinal": 7,
+          "heading": "Desktop, CLI and phone apps",
+          "headingPath": "System requirements and supported browsers › Desktop, CLI and phone apps",
           "text": "The [download page](https://agiworkforce.com/download) shows which clients have\na release. A client with no release has no installer, so we publish no operating\nsystem, memory or disk requirements for it. Each client's requirements belong on\nits own page once there is something to install."
         }
       ]

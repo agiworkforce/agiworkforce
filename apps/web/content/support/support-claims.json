@@ -7269,7 +7269,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
-          "name": "publishes requirements for the web app alone because it is the only release"
+          "name": "publishes requirements for every app that has shipped, read from its manifest"
         }
       ]
     },
@@ -7306,7 +7306,7 @@
     {
       "id": "requirements-unreleased-clients-have-no-installer",
       "doc": "system-requirements",
-      "section": "Desktop, CLI and extensions",
+      "section": "Desktop, CLI and phone apps",
       "kind": "prose",
       "sentence": "A client with no release has no installer, so we publish no operating system, memory or disk requirements for it.",
       "implementation": ["apps/web/lib/surface-status.ts#SURFACE_STATUS"],
@@ -7314,7 +7314,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
-          "name": "publishes requirements for the web app alone because it is the only release"
+          "name": "publishes requirements for every app that has shipped, read from its manifest"
         }
       ]
     },
