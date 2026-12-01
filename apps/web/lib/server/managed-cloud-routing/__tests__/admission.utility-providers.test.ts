@@ -10,7 +10,9 @@ const TITLE_CALL = { kind: 'utility', account: ACCOUNT } as const;
 const ECONOMY_PROVIDERS = [
   ...new Set(
     (modelRegistry.policies.auto.tierAllowedSlots['free'] ?? []).map((slotId) => {
-      const modelKey = modelRegistry.policies.auto.slots[slotId]!.modelKey;
+      const slots: Readonly<Record<string, { modelKey: string }>> =
+        modelRegistry.policies.auto.slots;
+      const modelKey = slots[slotId]!.modelKey;
       return Object.values(modelRegistry.routes).find((route) => route.modelKey === modelKey)!
         .provider;
     }),
