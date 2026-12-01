@@ -165,11 +165,12 @@ import {
   type CodeRepositoryEntry,
 } from './components/CodeComposer';
 import { CodeTranscript } from './components/CodeTranscript';
-import { CodeChangesPanel } from './components/CodeChangesPanel';
+import { CodeSessionAside } from './components/CodeSessionAside';
 import { securityScanPagePath } from '@/features/security-scan/routes';
 import { CodeSessionMenu } from './components/CodeSessionMenu';
 import { CodeShareDialog } from './components/CodeShareDialog';
 import { CodePageFrame, CodePaneTools, type CodePaneControls } from './components/CodePanes';
+import { useCodeFilePane } from './hooks/use-code-file-pane';
 import { useCodePanes } from './hooks/use-code-panes';
 import { useCodeFirstRun } from './hooks/use-code-first-run';
 import { CodeFirstRunWizard } from './components/CodeFirstRunWizard';
@@ -717,6 +718,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     () => sessions.find((session) => session.id === selectedId) ?? null,
     [selectedId, sessions],
   );
+  const filePane = useCodeFilePane(selectedId, selectedSession?.workspacePath);
   const backgroundTurns = useCloudCodeBackgroundTurns();
   const selectedBackgroundTurn = selectedId ? backgroundTurns.get(selectedId) : undefined;
   const activeStoredTurn = observedTurn?.sessionId === selectedId ? observedTurn : null;
@@ -2794,7 +2796,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
               >
                 <div
                   className={
-                    styles[showDraftTools && draftSideExpanded ? 'columnHidden' : 'column']
+                    styles[
+                      (showDraftTools && draftSideExpanded) ||
+                      (selectedSession && filePane.expanded)
+                        ? 'columnHidden'
+                        : 'column'
+                    ]
                   }
                 >
                   {selectedSession ? (
@@ -3084,11 +3091,17 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     onToolChange={changeDraftSideTool}
                   />
                 )}
-                {selectedSession && changesOpen && !localSession && (
-                  <CodeChangesPanel
+                {selectedSession && !localSession && (
+                  <CodeSessionAside
                     key={renderedSelectionRevision}
                     session={selectedSession}
                     entries={entries}
+                    turns={turns}
+                    runtimes={runtimes}
+                    contextWindow={agentContextWindow}
+                    changesOpen={changesOpen}
+                    filePane={filePane}
+                    turnRunning={selectedTurnRunning}
                     canRun={canRun}
                     committing={committing}
                     commitNotice={commitNotice}
@@ -3104,6 +3117,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     onRefreshChanges={() => void loadChanges(selectedSession.id)}
                     onCreatePullRequest={() => void handleCreatePullRequest()}
                     onLoadPullRequestStatus={api.pullRequestStatus}
+                    onAddRepository={planUpgradeRequired ? undefined : openHome}
                     onClose={() => setChangesOpen(false)}
                   />
                 )}

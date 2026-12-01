@@ -1,0 +1,156 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { CloudCodeSession } from '@agiworkforce/types';
+import { CodeChangesPanel, type CodeChangesPanelProps } from './CodeChangesPanel';
+
+const session = {
+  id: 'session-1',
+  title: 'Fibonacci numbers script',
+  repositoryUrl: null,
+  networkAccess: 'none',
+  runtimeId: null,
+  extraHosts: [],
+  state: 'ready',
+  workspacePath: '/home/user',
+  workingBranch: null,
+  baseBranch: null,
+  pullRequestUrl: null,
+  pullRequestNumber: null,
+  archivedAt: null,
+  contextInputTokens: 6_000,
+  contextOutputTokens: 2_000,
+} as unknown as CloudCodeSession;
+
+const turns = [
+  {
+    id: 'turn-1',
+    turnId: 'turn-1',
+    at: '2026-11-30T10:00:00.000Z',
+    goal: 'Create hello.py',
+    mode: 'agent',
+    stopReason: 'done',
+    finalMessage: 'Done',
+    errorMessage: null,
+    retryable: false,
+    steps: [
+      {
+        index: 1,
+        toolName: 'write_file',
+        label: 'write_file hello.py',
+        output: '',
+        isError: false,
+      },
+      {
+        index: 2,
+        toolName: 'run_command',
+        label: 'python3 hello.py',
+        output: '0\n1\n1\n[exit 0]',
+        isError: false,
+      },
+    ],
+  },
+] as CodeChangesPanelProps['turns'];
+
+function renderPanel(overrides: Partial<CodeChangesPanelProps> = {}) {
+  const props: CodeChangesPanelProps = {
+    session,
+    entries: [],
+    turns,
+    runtimes: [],
+    contextWindow: 80_000,
+    outputPaths: ['hello.py'],
+    onOpenFile: vi.fn(),
+    onAddRepository: vi.fn(),
+    canRun: true,
+    committing: false,
+    commitNotice: null,
+    running: false,
+    wide: false,
+    changes: null,
+    changesLoading: false,
+    pullRequestBusy: false,
+    onToggleWide: vi.fn(),
+    onCommit: vi.fn(),
+    onDiscard: vi.fn(),
+    onRunCommand: vi.fn(),
+    onRefreshChanges: vi.fn(),
+    onCreatePullRequest: vi.fn(),
+    onLoadPullRequestStatus: vi.fn(),
+    onClose: vi.fn(),
+    ...overrides,
+  };
+  render(<CodeChangesPanel {...props} />);
+  return props;
+}
+
+describe('CodeChangesPanel session sections', () => {
+  it('shows the environment, the context reading and the outputs without a repository', async () => {
+    const user = userEvent.setup();
+    const props = renderPanel();
+
+    expect(screen.getByText('Cloud · Isolated')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Context' })).toHaveAttribute(
+      'aria-valuenow',
+      '10',
+    );
+    expect(screen.getByText('10% used')).toBeInTheDocument();
+    expect(screen.getByText(/1 file changed\. No repository to push to\./)).toBeInTheDocument();
+    expect(screen.queryByText(/so there is nothing to push/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open hello.py' }));
+    expect(props.onOpenFile).toHaveBeenCalledWith('hello.py');
+    expect(screen.getByRole('link', { name: 'Download hello.py' })).toHaveAttribute(
+      'href',
+      '/api/code/sessions/session-1/notebook/files/hello.py',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add repository…' }));
+    expect(props.onAddRepository).toHaveBeenCalled();
+  });
+
+  it('says under one percent for a small context reading', () => {
+    renderPanel({
+      session: {
+        ...session,
+        contextInputTokens: 250,
+        contextOutputTokens: 50,
+      } as CloudCodeSession,
+    });
+    expect(screen.getByText('Under 1% used')).toBeInTheDocument();
+  });
+
+  it('opens the environment settings read-only', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Environment settings' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('/home/user')).toBeInTheDocument();
+    expect(within(dialog).getByText(/Commands cannot reach the internet/)).toBeInTheDocument();
+  });
+
+  it('lists the commands the agent ran in the terminal, collapsed until opened', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: /^Terminal/ }));
+    expect(screen.queryByText('No commands have run in this session.')).not.toBeInTheDocument();
+    const command = screen.getByRole('button', { name: /Show output: python3 hello.py/ });
+    expect(command).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/^0\n1\n1$/)).not.toBeInTheDocument();
+
+    await user.click(command);
+    expect(command).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/0\s+1\s+1/)).toBeInTheDocument();
+  });
+
+  it('keeps the old line for a session that changed nothing', () => {
+    renderPanel({ turns: [], outputPaths: [] });
+    expect(
+      screen.getByText('This session has no repository, so there is nothing to push.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Files this session creates or changes appear here.'),
+    ).toBeInTheDocument();
+  });
+});
