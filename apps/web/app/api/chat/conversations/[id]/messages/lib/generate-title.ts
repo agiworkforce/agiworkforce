@@ -90,14 +90,18 @@ export function sanitizeGeneratedTitle(raw: string): string | null {
     : collapsed;
 }
 
-export interface ScheduleTitleGenerationInput {
+export interface TitleGenerationInput {
   db: DatabaseAdapter;
+  /** The conversation or Code session being named; it keys the usage lease and the privacy lookup. */
   conversationId: string;
   userId: string;
   organizationId: string | null;
   /** The first user message's raw content (pre-truncation). */
   content: string;
   attachmentNames?: readonly string[];
+}
+
+export interface ScheduleTitleGenerationInput extends TitleGenerationInput {
   /**
    * Only overwrite the title while it still holds this exact stage-1 value.
    * a user who has since manually renamed the conversation (or a retried
@@ -130,11 +134,16 @@ async function isTemporaryConversation(
   return row?.is_temporary === true;
 }
 
-async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Promise<void> {
+/**
+ * One short title for a first message, through the economy utility route and the
+ * exact-response cache, or null when the title could not be made. Callers decide
+ * where it is written; nothing here touches a conversation or session row.
+ */
+export async function generateTitle(input: TitleGenerationInput): Promise<string | null> {
   const names = (input.attachmentNames ?? []).slice(0, MAX_ATTACHMENT_NAMES);
   const attachmentLine = names.length > 0 ? `\n\nAttached files: ${names.join(', ')}` : '';
   const source = `${input.content.trim().slice(0, MAX_SOURCE_CHARS)}${attachmentLine}`.trim();
-  if (!source) return;
+  if (!source) return null;
 
   try {
     assertNoLeaks('conversation-title-generation', { content: source });
@@ -142,7 +151,7 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
     // The same content already reached the provider as the real chat turn;
     // a leak-detector hit here just means skipping this nicety, not the
     // message itself.
-    return;
+    return null;
   }
 
   const admission = await admitManagedCloudRoute({
@@ -154,7 +163,7 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
       conversationId: input.conversationId,
     },
   });
-  if (admission.status === 'refused') return;
+  if (admission.status === 'refused') return null;
   const { route, dispatchProvider } = admission;
 
   const chatRequest = openAIWireRequestToChatRequest({
@@ -231,7 +240,7 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
         { error, conversationId: input.conversationId },
         '[conversation-title] usage reservation refused; keeping the truncated title',
       );
-      return;
+      return null;
     }
 
     let providerCompleted = false;
@@ -311,7 +320,7 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
         { error, conversationId: input.conversationId, provider: route.provider },
         '[conversation-title] generation failed; keeping the truncated title',
       );
-      return;
+      return null;
     }
   }
   logger.info(
@@ -334,8 +343,14 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
       },
       '[conversation-title] no usable title returned; keeping the existing title',
     );
-    return;
+    return null;
   }
+  return title;
+}
+
+async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Promise<void> {
+  const title = await generateTitle(input);
+  if (!title) return;
 
   try {
     // Guarded to only the stage-1 truncation and its known client-side racer

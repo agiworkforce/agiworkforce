@@ -89,6 +89,7 @@ import {
   releaseCloudCodeSessionAfterRun,
   validateCloudCodeSessionId,
 } from './cloud-code-session-service';
+import { agentStepChange } from './cloud-code-step-change';
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 
@@ -805,12 +806,16 @@ async function runClaimedAgentTurn(
     if (event.type !== 'tool-end') return;
     stepIndex += 1;
     const toolName = event.toolName ?? UNKNOWN_TOOL_NAME;
+    const output = (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH);
+    const isError = event.isError ?? false;
+    const change = agentStepChange(toolName, event.toolArgs, { output, isError });
     steps.push({
       index: stepIndex,
       toolName,
       label: agentStepLabel(toolName, event.toolArgs),
-      output: (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH),
-      isError: event.isError ?? false,
+      output,
+      isError,
+      ...(change ? { change } : {}),
     });
     await db.query(
       `insert into cloud_code_agent_steps
