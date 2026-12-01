@@ -250,6 +250,27 @@ describe('AgentEditorPage', () => {
     ).toBeInTheDocument();
   });
 
+  // Active is whether the agent can work; a never-published agent still can, for
+  // its owner, so the header must not also call it a Draft.
+  it('shows one state for an agent that was never published, and who it is for', async () => {
+    render(<AgentEditorPage agentId="0190a000-0000-7000-8000-0000000000a1" api={fakeApi()} />);
+    const heading = await screen.findByRole('heading', { name: 'Release notes writer' });
+    const header = heading.closest('header')!;
+    expect(within(header).getByText('Active')).toBeInTheDocument();
+    expect(within(header).queryByText('Draft')).toBeNull();
+    expect(within(header).getByText('Only you')).toBeInTheDocument();
+  });
+
+  it('says what is unpublished only once there is something published', async () => {
+    const api = fakeApi({
+      get: vi.fn(async () => managedAgent({ publishedVersion: 2, hasUnpublishedChanges: true })),
+    });
+    render(<AgentEditorPage agentId="0190a000-0000-7000-8000-0000000000a1" api={api} />);
+    const heading = await screen.findByRole('heading', { name: 'Release notes writer' });
+    const header = heading.closest('header')!;
+    expect(within(header).getByText('Only you · Unpublished changes')).toBeInTheDocument();
+  });
+
   it('splits the agent into Agent, Sessions and Deployments tabs', async () => {
     const api = fakeApi({
       activity: vi.fn(async () => ({

@@ -92,6 +92,7 @@ function AgentPanelBody({
 }) {
   const router = useRouter();
   const [memoryEnabled, setMemoryEnabled] = useState(true);
+  const [usesAccountMemory, setUsesAccountMemory] = useState<boolean | undefined>(undefined);
 
   const loadRuns = useCallback(() => api.runs(agent.id, ACTIVITY_LIMIT), [agent.id, api]);
   const [activity, reloadActivity] = useSection<CloudAgentRun>(
@@ -127,6 +128,7 @@ function AgentPanelBody({
   const loadMemory = useCallback(async (): Promise<AgentPanelMemoryItem[]> => {
     const page = await api.memory(agent.id);
     setMemoryEnabled(page.memoryEnabled);
+    setUsesAccountMemory(page.usesAccountMemory);
     return page.memories.map((memory) => ({
       id: memory.id,
       text: memory.content,
@@ -179,6 +181,17 @@ function AgentPanelBody({
             (error: unknown) => {
               setMemoryEnabled(!enabled);
               toast.error(toUserMessage(error, 'The memory setting could not be changed.'));
+            },
+          );
+        },
+        usesAccountMemory,
+        onUsesAccountMemoryChange: (uses) => {
+          setUsesAccountMemory(uses);
+          api.updateThreadSettings(agent.id, { usesAccountMemory: uses }).then(
+            (thread) => setUsesAccountMemory(thread.settings.usesAccountMemory),
+            (error: unknown) => {
+              setUsesAccountMemory(!uses);
+              toast.error(toUserMessage(error, 'The account memory setting could not be changed.'));
             },
           );
         },
