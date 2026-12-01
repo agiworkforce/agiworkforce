@@ -247,6 +247,55 @@ signaling deployment groups serialize deployments without cancelling the active 
 run on Linux and use the pnpm cache built into `actions/setup-node`. The standalone Desktop E2E
 schedule is weekly.
 
+### Laptop proofs
+
+The owner accepted the laptop as the judge for five test lanes: JS lint, JS typecheck, and the
+three JavaScript test lanes (web shards, mobile, shared packages and other apps). For those lanes
+only, a passing run on the laptop can replace the CI run of the same commit. Every other lane
+ignores proofs: CodeQL, Semgrep and secret scans, dependency audits, container and IaC scans,
+repository guards, migrations and RLS, builds and packaging, E2E, and every Rust lane. The Linux
+Rust job also runs `cargo deny` advisories, and macOS and Windows cannot be proven from a Mac.
+
+Record a proof on a clean, committed `HEAD`:
+
+```bash
+pnpm ci:prove js_test_web   # or js_lint, js_typecheck, js_test_mobile, js_test_rest
+git push origin refs/notes/ci-proofs   # before the branch, so CI can read it
+git push origin <branch>
+```
+
+`pnpm ci:prove` (`scripts/ci-lane-proof.mjs`, through `scripts/dev/heavy-job.sh`) is the only
+writer of `refs/notes/ci-proofs`. It reads the lane's job from `ci.yml` at `HEAD` and runs its steps
+in order, with the job and step environment, for every matrix entry with base `all`. It refuses any
+action, expression or condition it cannot reproduce. The job's Postgres service has to exist
+locally: `postgres://postgres:postgres@localhost:5432/agiworkforce_test` with pgvector, or the
+steps fail and nothing is written. It writes a note on `HEAD` only when every step exited 0 and the
+worktree was clean and unchanged before and after the run.
+
+The proof's key is a SHA-256 of:
+
+- the lane id
+- the git blob id of every file the lane reads (its `CI_LANES` inputs plus the inputs that change
+  every lane)
+- the job's YAML text and matrix entries
+- the lockfile's blob id
+- the Node version and the pnpm version pinned in `package.json`
+
+The scope job computes the same key from the checked-out tree and its own Node, then fetches the
+notes ref. A lane is skipped only on a main push or a pull request, only when the note is on the
+pushed commit (the pull request head on a pull request), names that commit, records a pass, and its
+key matches. The scope job's summary then shows "verified on the laptop at <time>". A missing ref,
+missing note, malformed note, key mismatch or read error means the lane runs. A Node patch release
+on the runner that the laptop does not have yet also means the lane runs. A proof always names the
+exact commit being tested, so it cannot turn a lane that failed on `main` into a skip for any other
+commit. A lane skipped this way is not a green CI run, so the next push still measures that lane
+from its last CI success.
+
+GitHub stores any ref pushed under `refs/notes/`, but `actions/checkout` fetches only branches and
+tags. The scope script fetches `+refs/notes/ci-proofs` itself, using the credentials checkout
+persisted. There is no branch-push script in this repository, so the notes-before-branch order is
+the manual step above.
+
 ## Runner usage
 
 Workflow `timeout-minutes` values are per-job safety ceilings. They are not

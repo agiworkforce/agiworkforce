@@ -339,7 +339,8 @@ export function jsTestShards(lane) {
 const deployScopeInput = (key) => (file) => classifyDeployScope([file])[key];
 
 // `job` is the workflow job id, `jobs` the display name of every job it
-// expands to. A lane succeeded on a run only when every one of those names is
+// expands to. `laptopProof` marks the test lanes the owner accepted the laptop
+// as judge for (scripts/ci-lane-proof.mjs); no other lane reads a proof. A lane succeeded on a run only when every one of those names is
 // present and concluded success. production-deploy-scope.test.mjs holds both
 // against the workflow files.
 export const CI_LANES = {
@@ -356,6 +357,7 @@ export const CI_LANES = {
     },
     {
       id: 'js_lint',
+      laptopProof: true,
       job: 'js-lint',
       jobs: ['JS lint'],
       turbo: true,
@@ -363,6 +365,7 @@ export const CI_LANES = {
     },
     {
       id: 'js_typecheck',
+      laptopProof: true,
       job: 'js-typecheck',
       jobs: ['JS typecheck'],
       turbo: true,
@@ -371,6 +374,7 @@ export const CI_LANES = {
     ...JS_TEST_LANES.map((lane) => ({
       id: lane.id,
       job: 'js-verify',
+      laptopProof: true,
       jobs: jsTestShards(lane).map((entry) => `JS tests (${entry.label})`),
       turbo: true,
       inputs: lane.inputs,
@@ -552,9 +556,32 @@ export const CI_LANES = {
 //   'pull_request' `baseline` is the merge base with the target branch
 //   'full'         anything else, or a failed lookup: every lane runs whole
 // `files` are the paths changed from `baseline` to HEAD (null when unknown).
+// `proof` is a matching laptop proof ({ at }) or absent.
 // The result's `base` is the commit an incremental turbo selection measures
 // from, or 'all' when the lane must run its whole graph.
 export function decideCiLane(lane, workflow, context) {
+  const decision = decideFromChanges(lane, workflow, context);
+  // A laptop proof stands in for a run only for an eligible lane, only on a
+  // main push or pull request, and only when it was recorded for the exact
+  // commit being tested with a key equal to the one computed from the checked
+  // out tree (provenLanes in scripts/ci-lane-proof.mjs). So a lane that is red
+  // on main is skipped only by a proof of this very commit.
+  if (
+    decision.run &&
+    lane.laptopProof === true &&
+    (context.mode === 'main' || context.mode === 'pull_request') &&
+    typeof context.proof?.at === 'string'
+  ) {
+    return {
+      run: false,
+      base: decision.base,
+      reason: `verified on the laptop at ${context.proof.at}`,
+    };
+  }
+  return decision;
+}
+
+function decideFromChanges(lane, workflow, context) {
   if (context.mode !== 'main' && context.mode !== 'pull_request') {
     return { run: true, base: 'all', reason: context.reason ?? 'not a main push or pull request' };
   }
@@ -764,9 +791,31 @@ export async function selectCiLanes(workflow, environment = process.env, options
     for (const lane of lanes) contexts.set(lane.id, { mode: 'full' });
   }
 
+  // Laptop proofs are read only for a main push or a pull request, for the
+  // commit the developer pushed. Any failure reading them means no proof.
+  let proven = new Map();
+  const provenFor = event === 'pull_request' ? environment.PR_HEAD_SHA : environment.GITHUB_SHA;
+  if (
+    options.readLaneProofs &&
+    lanes.some((lane) => lane.laptopProof) &&
+    FULL_SHA.test(provenFor ?? '')
+  ) {
+    try {
+      proven = await options.readLaneProofs({
+        workflow,
+        lanes: lanes.filter((lane) => lane.laptopProof),
+        commit: provenFor,
+      });
+    } catch {
+      proven = new Map();
+    }
+  }
+
   const decisions = new Map();
   for (const lane of lanes) {
-    decisions.set(lane.id, decideCiLane(lane, workflow, contexts.get(lane.id)));
+    const context = contexts.get(lane.id);
+    const proof = lane.laptopProof ? proven.get(lane.id) : undefined;
+    decisions.set(lane.id, decideCiLane(lane, workflow, proof ? { ...context, proof } : context));
   }
   return decisions;
 }
@@ -1223,7 +1272,8 @@ async function main() {
     if (!CI_LANES[workflow]) {
       throw new Error(`--ci-lanes needs one of: ${Object.keys(CI_LANES).join(', ')}`);
     }
-    const decisions = await selectCiLanes(workflow);
+    const { readLaneProofs } = await import('./ci-lane-proof.mjs');
+    const decisions = await selectCiLanes(workflow, process.env, { readLaneProofs });
     const summary = ['| Lane | Runs | Measured from | Why |', '| --- | --- | --- | --- |'];
     for (const lane of CI_LANES[workflow]) {
       const decision = decisions.get(lane.id);

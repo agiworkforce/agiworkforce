@@ -119,6 +119,7 @@ test('CI lane selection runs every lane whenever it cannot prove a lane unchange
     git('init', '--quiet');
     for (const file of [
       'scripts/production-deploy-scope.mjs',
+      'scripts/ci-lane-proof.mjs',
       'scripts/lib/git-output.mjs',
       'scripts/verify-deployment.mjs',
       'scripts/config/deploy-gates.json',
@@ -179,6 +180,16 @@ test('CI lane selection runs every lane whenever it cannot prove a lane unchange
       ],
       ['schedule', {}],
       ['workflow_dispatch', {}],
+      // A pushed commit with no reachable refs/notes/ci-proofs: no laptop proof.
+      [
+        'push',
+        {
+          GITHUB_SHA: git('rev-parse', 'HEAD'),
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_TOKEN: 'fixture',
+          GITHUB_API_URL: 'http://127.0.0.1:9',
+        },
+      ],
     ]) {
       const flags = run(event, extra);
       for (const lane of lanes) {
