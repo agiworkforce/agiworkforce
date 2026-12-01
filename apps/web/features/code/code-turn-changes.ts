@@ -10,6 +10,16 @@ export interface CodeTurnFileChange {
   /** Null when no step of the turn reported a count for this file. */
   added: number | null;
   removed: number | null;
+  /** True when every step that wrote the file kept how it stood before, so the turn can undo it. */
+  undoable: boolean;
+}
+
+/** One spelling of a workspace path, so "./a.ts" and "a.ts" are the same file. */
+export function workspacePathKey(path: string): string {
+  return path
+    .split('/')
+    .filter((segment) => segment !== '' && segment !== '.')
+    .join('/');
 }
 
 function sum(known: number | null, next: number | null): number | null {
@@ -32,6 +42,7 @@ export function codeTurnFileChanges(steps: readonly CloudCodeAgentStep[]): CodeT
         kind: change.kind,
         added: change.added,
         removed: change.removed,
+        undoable: change.undoable === true,
       });
       continue;
     }
@@ -41,6 +52,7 @@ export function codeTurnFileChanges(steps: readonly CloudCodeAgentStep[]): CodeT
         change.kind === 'deleted' ? 'deleted' : known.kind === 'deleted' ? change.kind : known.kind,
       added: sum(known.added, change.added),
       removed: sum(known.removed, change.removed),
+      undoable: known.undoable && change.undoable === true,
     });
   }
   return [...byPath.values()];

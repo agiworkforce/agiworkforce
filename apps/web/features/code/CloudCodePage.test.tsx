@@ -463,6 +463,7 @@ function createApi(overrides: Partial<CloudCodeApi> = {}): CloudCodeApi {
     })),
     deleteSession: vi.fn(async () => undefined),
     discardChanges: vi.fn(async () => ({ session, discarded: [] })),
+    undoTurnChanges: vi.fn(async () => ({ session, discarded: [] })),
     commit: vi.fn(async () => ({
       session,
       push: { ok: true, output: 'pushed to origin/main', exitCode: 0 },
@@ -1594,6 +1595,53 @@ describe('CloudCodePage', () => {
       await screen.findByRole('button', { name: 'Ran node --version and showed its output' }),
     );
     expect(await screen.findByText(/v22\.11\.0/)).toBeInTheDocument();
+  });
+
+  it('undoes the file a turn wrote in a session with no repository, after asking', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+      startAgentTurn: vi.fn(async () => ({
+        turnId: '22222222-2222-4222-8222-222222222222',
+        stopReason: 'done' as const,
+        stepsUsed: 1,
+        finalMessage: 'Created hello.py.',
+        steps: [
+          {
+            index: 1,
+            toolName: 'write_file',
+            label: 'write_file hello.py',
+            output: 'Wrote /home/user/hello.py',
+            isError: false,
+            change: {
+              path: 'hello.py',
+              kind: 'wrote' as const,
+              added: 12,
+              removed: null,
+              diff: '',
+              undoable: true,
+            },
+          },
+        ],
+      })),
+    });
+    render(<CloudCodePage api={api} />);
+
+    await openSession(user, session.title);
+    await user.type(await enabledComposer(), 'write hello.py');
+    await user.click(screen.getByRole('button', { name: 'Start the task' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(api.undoTurnChanges).not.toHaveBeenCalled();
+    expect(screen.getByText('Undo the changes to hello.py?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo changes' }));
+
+    expect(api.undoTurnChanges).toHaveBeenCalledWith(session.id, {
+      turnId: '22222222-2222-4222-8222-222222222222',
+      files: ['hello.py'],
+    });
+    expect(await screen.findByText('Undone')).toBeInTheDocument();
+    expect(api.discardChanges).not.toHaveBeenCalled();
   });
 
   it('keeps a live turn when the session read lands after it', async () => {

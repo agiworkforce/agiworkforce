@@ -112,6 +112,7 @@ describe('buildCodeTranscript', () => {
     );
 
     expect(items.map((item) => item.kind)).toEqual(['task', 'steps', 'reply']);
+    expect(items.find((item) => item.kind === 'steps')).toMatchObject({ turnId: 't1' });
     const steps = items.find((item) => item.kind === 'steps');
     expect(steps?.kind === 'steps' && steps.steps.map((entry) => entry.label)).toEqual([
       'node -v',

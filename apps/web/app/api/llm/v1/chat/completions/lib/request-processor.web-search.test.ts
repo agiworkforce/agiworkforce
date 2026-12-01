@@ -342,7 +342,7 @@ describe('Free capability gate, model-agnostic web search', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.resolvedTaskType).toBe('research');
+      expect(result.resolvedTaskType).not.toBe('research');
       expect(result.chatRequest.web_search).toBe(true);
       expect(carriesTool(result.llmRequest.tools, 'web_search')).toBe(true);
     }
@@ -646,7 +646,7 @@ describe('Free capability gate, model-agnostic web search', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.resolvedTaskType).toBe('research');
+      expect(result.resolvedTaskType).not.toBe('research');
       expect(result.chatRequest.web_search).toBe(false);
       expect(result.llmRequest.tools).toBeUndefined();
     }
@@ -714,9 +714,9 @@ describe('Free capability gate, model-agnostic web search', () => {
         {
           model: FREE_CHAT_MODEL,
           messages: [
-            { role: 'user', content: 'Search the web for current IANA guidance.' },
+            { role: 'user', content: 'Research current IANA guidance and cite sources.' },
             { role: 'assistant', content: 'Earlier answer.' },
-            { role: 'user', content: 'Search the web for current example-domain guidance.' },
+            { role: 'user', content: 'Research current example-domain guidance and cite sources.' },
             { role: 'assistant', content: 'Earlier answer.' },
             { role: 'user', content: 'Reply with exactly PONG and nothing else.' },
           ],

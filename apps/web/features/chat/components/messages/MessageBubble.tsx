@@ -589,6 +589,7 @@ interface Message {
     sharedAttachments?: StoreMessageMetadata['sharedAttachments'];
     finishReason?: StoreMessageMetadata['finishReason'];
     streamError?: StoreMessageMetadata['streamError'];
+    errorCode?: StoreMessageMetadata['errorCode'];
     /** The run a Task feedback report is filed against. */
     cloudAgentRun?: StoreMessageMetadata['cloudAgentRun'];
     cloudApproval?: StoreMessageMetadata['cloudApproval'];
@@ -2783,6 +2784,10 @@ const MessageBubbleComponent = function MessageBubble({
         producedNoVisibleOutput,
         rendersResearchPlan: rendersResearchPlan(message.metadata?.research),
         hasStreamError: hasStreamError({ metadata: message.metadata }),
+        // A send that failed saves the error's code on its row, live and after a
+        // reload. A failed run alone is not one: a turn whose fetch failed still
+        // answered, and its empty search is worth the notice.
+        turnFailed: Boolean(message.metadata?.errorCode),
         declinedSearch: turnDeclinedSearch(canonicalActivity),
         webSearchUnavailable: hasUnavailableWebSearch(canonicalActivity),
         toolAwaitingApproval:
@@ -3895,15 +3900,6 @@ const MessageBubbleComponent = function MessageBubble({
             </p>
           )}
 
-          {!isUser && !message.isStreaming && appliedEffortReceipt && (
-            <p
-              data-testid="applied-effort-receipt"
-              className="mt-1.5 text-caption leading-4 text-[var(--chat-text-muted)]"
-            >
-              {appliedEffortReceipt}
-            </p>
-          )}
-
           {!isUser && !message.isStreaming && !fallbackNoticeDismissed && fallbackNotice && (
             <div
               role="status"
@@ -4369,6 +4365,11 @@ const MessageBubbleComponent = function MessageBubble({
                           </span>
                           {answeredByLabel && (
                             <span className="block truncate">{answeredByLabel}</span>
+                          )}
+                          {!isUser && !message.isStreaming && appliedEffortReceipt && (
+                            <span data-testid="applied-effort-receipt" className="block">
+                              {appliedEffortReceipt}
+                            </span>
                           )}
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
