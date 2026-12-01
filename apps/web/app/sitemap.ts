@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next';
 
 import { SITE_URL } from '@/lib/seo/site';
 import { BLOG_POSTS } from '@/lib/blog-posts';
+import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { INSPIRATION, inspirationPath } from './gallery/inspiration';
 import { documentationIndex } from './docs/doc-index';
@@ -145,7 +146,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     })),
   );
-  const posts = BLOG_POSTS.map((post) => ({
+  const posts = [
+    ...BLOG_POSTS,
+    ...publishedBlogArticles().map((article) => ({ ...article, path: blogArticlePath(article) })),
+  ].map((post) => ({
     url: `${SITE_URL}${post.path}`,
     lastModified: post.updated,
     changeFrequency: 'monthly' as const,
