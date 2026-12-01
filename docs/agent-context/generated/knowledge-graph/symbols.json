@@ -93475,6 +93475,12 @@
       "apps/extension/src/assets/icons.ts",
       "packages/ui/icons/src/glyphs/Media.tsx"
     ],
+    "MONITOR_PAGE_TEMPLATE_ID": [
+      "apps/web/features/schedules/lib/schedule-templates.ts"
+    ],
+    "monitorDirective": [
+      "apps/web/lib/services/scheduled-agent-executor.ts"
+    ],
     "MonitorPlay": [
       "packages/ui/icons/src/glyphs/Media.tsx"
     ],
@@ -131996,6 +132002,9 @@
     "scheduleApprovalDetail": [
       "apps/extension-vscode/src/features/schedules/schedulePresentation.ts"
     ],
+    "scheduleApprovalPayload": [
+      "apps/web/features/schedules/lib/schedule-approval.ts"
+    ],
     "scheduleArtifactIndexing": [
       "apps/web/app/api/chat/conversations/[id]/messages/lib/index-artifacts.ts"
     ],
@@ -132144,6 +132153,9 @@
     "scheduleDraftFromPrompt": [
       "apps/mobile/src/features/schedules/index.ts",
       "apps/mobile/src/features/schedules/templates.ts"
+    ],
+    "ScheduledReasoning": [
+      "apps/web/lib/services/scheduled-agent-executor.ts"
     ],
     "ScheduledRunApproval": [
       "apps/web/lib/services/schedule-service.ts"

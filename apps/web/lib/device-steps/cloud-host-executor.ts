@@ -19,6 +19,7 @@ import {
   type AgentHomeWake,
 } from '@/lib/e2b/agent-home';
 import { readAgentHomeControl, type AgentHomeControlRead } from '@/lib/e2b/agent-home-control';
+import { AGENT_HOME_XAUTHORITY } from '@/lib/e2b/agent-home-lockdown';
 import { logger } from '@/lib/logger';
 
 import {
@@ -26,17 +27,22 @@ import {
   CLOUD_HOST_ROOTS,
   type CloudHostDeclaration,
 } from './cloud-host';
-import { isCloudHostStepTool } from './cloud-host-steps';
+import type { CloudComputerActionClass } from '@agiworkforce/cloud-contracts';
+
+import { inspectCloudHostPage } from './cloud-host-inspect';
+import { assessCloudHostStepOn, type CloudHostSafetyContext } from './cloud-host-safety';
+import { cloudHostStepNeedsAssessment, isCloudHostStepTool } from './cloud-host-steps';
 
 /**
  * Carries out one device step on the agent's cloud computer, inline in the tool
  * loop. The step is planned with the shared device-step contract, so its
  * arguments are bounded exactly as they are for a paired desktop.
  *
- * Screen steps run as Linux user `agent`, which owns the display; the browser
- * is opened as user `browser`, whose profile `agent` cannot read; shell and
- * file steps run as `agent` in its home. No model text reaches a shell
- * unquoted.
+ * Screen steps run as root, which with `browser` is all the locked display
+ * admits (`agent-home-lockdown.ts`); the browser is opened as user `browser`,
+ * whose profile `agent` cannot read; shell and file steps run as `agent` in its
+ * home, which can neither see the screen nor reach local or private addresses.
+ * No model text reaches a shell unquoted.
  */
 
 export interface CloudHostStepResult {
@@ -51,6 +57,13 @@ export interface CloudHostStepDeps {
   readControl: (host: CloudHostDeclaration) => Promise<AgentHomeControlRead>;
   touch: (host: CloudHostDeclaration, sandbox: AgentHomeSandbox) => Promise<void>;
   sleep: (ms: number) => Promise<void>;
+  inspect: typeof inspectCloudHostPage;
+}
+
+/** What the executor re-checks a screen step against, just before it acts. */
+export interface CloudHostStepSafety extends CloudHostSafetyContext {
+  /** The class the person approved this step as, when it ran through an approval. */
+  approvedAction?: CloudComputerActionClass;
 }
 
 const defaultDeps: CloudHostStepDeps = {
@@ -64,12 +77,15 @@ const defaultDeps: CloudHostStepDeps = {
   readControl: (host) => readAgentHomeControl(host.userId, host.agentId),
   touch: (host, sandbox) => touchAgentHome(host, sandbox),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  inspect: inspectCloudHostPage,
 };
 
 export const PERSON_HOLDS_CONTROL_MESSAGE =
   'The person has taken over the cloud computer, so this step did not run. Stop here and tell them you will continue when they hand control back.';
 const CONTROL_UNAVAILABLE_MESSAGE =
   "The cloud computer's control state could not be read, so this step did not run. Try again in a moment.";
+const PAGE_CHANGED_MESSAGE =
+  'The page changed since this step was checked, so it did not run. Take a screenshot and try again.';
 const CONTROL_CHANGED_MESSAGE =
   'The person took over the cloud computer while this step ran, so its result was discarded. Stop here until they hand control back.';
 
@@ -81,7 +97,7 @@ const COMMAND_TIMEOUT_MS = 60_000;
 const NAVIGATE_SETTLE_MS = 1_500;
 const SCROLL_PIXELS_PER_CLICK = 100;
 const MAX_SCROLL_CLICKS = 25;
-const SCREENSHOT_PATH = '/tmp/agi-agent-screen.png';
+const SCREENSHOT_PATH = '/root/agi-agent-screen.png';
 const CHROME_PROFILE = '/home/browser/profile';
 
 /** Single-quotes a value for /bin/sh so it is one literal argument. */
@@ -142,13 +158,13 @@ function truncate(text: string): string {
 
 function screenEnv(): Record<string, string> {
   // The sandbox's own environment does not survive a filesystem-only resume,
-  // so the display goes with every command.
-  return { DISPLAY: AGENT_HOME_DISPLAY };
+  // so the display and root's cookie for it go with every screen command.
+  return { DISPLAY: AGENT_HOME_DISPLAY, XAUTHORITY: AGENT_HOME_XAUTHORITY };
 }
 
 async function xdotool(sandbox: AgentHomeSandbox, args: string): Promise<void> {
-  const result = await sandbox.commands.run(`xdotool ${args}`, {
-    user: AGENT_USER,
+  const result = await sandbox.commands.run(`/usr/bin/xdotool ${args}`, {
+    user: ROOT_USER,
     envs: screenEnv(),
     timeoutMs: STEP_TIMEOUT_MS,
   });
@@ -156,12 +172,12 @@ async function xdotool(sandbox: AgentHomeSandbox, args: string): Promise<void> {
 }
 
 async function captureScreen(sandbox: AgentHomeSandbox): Promise<string> {
-  await sandbox.commands.run(`scrot --overwrite ${SCREENSHOT_PATH}`, {
-    user: AGENT_USER,
+  await sandbox.commands.run(`/usr/bin/scrot --overwrite ${SCREENSHOT_PATH}`, {
+    user: ROOT_USER,
     envs: screenEnv(),
     timeoutMs: STEP_TIMEOUT_MS,
   });
-  const bytes = await sandbox.files.read(SCREENSHOT_PATH, { format: 'bytes', user: AGENT_USER });
+  const bytes = await sandbox.files.read(SCREENSHOT_PATH, { format: 'bytes', user: ROOT_USER });
   return Buffer.from(bytes).toString('base64');
 }
 
@@ -225,7 +241,7 @@ async function runStep(
     case 'device_browser_navigate': {
       const url = step.url ?? '';
       await sandbox.commands.run(
-        `runuser -u ${BROWSER_USER} -- env DISPLAY=${AGENT_HOME_DISPLAY} HOME=/home/${BROWSER_USER} google-chrome --user-data-dir=${CHROME_PROFILE} ${shellQuote(url)} </dev/null >/dev/null 2>&1 &`,
+        `/usr/sbin/runuser -u ${BROWSER_USER} -- /usr/bin/env DISPLAY=${AGENT_HOME_DISPLAY} HOME=/home/${BROWSER_USER} XAUTHORITY=/home/${BROWSER_USER}/.Xauthority /usr/bin/google-chrome --user-data-dir=${CHROME_PROFILE} -- ${shellQuote(url)} </dev/null >/dev/null 2>&1 &`,
         { user: ROOT_USER, envs: screenEnv(), timeoutMs: STEP_TIMEOUT_MS },
       );
       await sleep(NAVIGATE_SETTLE_MS);
@@ -262,7 +278,6 @@ async function runStep(
         const result = await sandbox.commands.run(step.command ?? '', {
           user: AGENT_USER,
           cwd,
-          envs: screenEnv(),
           timeoutMs: COMMAND_TIMEOUT_MS,
         });
         const output = [result.stdout, result.stderr].filter(Boolean).join('\n') || '(no output)';
@@ -289,12 +304,16 @@ async function runStep(
 /**
  * Runs one step. The control lock is read before the computer is woken and
  * again after the step: a step never starts while the person holds control,
- * and one the person interrupted by taking over returns no screen.
+ * and one the person interrupted by taking over returns no screen. A step
+ * whose effect depends on the page is read again against the page in front
+ * just before it acts, whatever the gate decided earlier: it runs only if it
+ * still runs unasked, or still reads as the class the person approved.
  */
 export async function executeCloudHostStep(
   host: CloudHostDeclaration,
   call: { qualifiedName: string; args: Record<string, unknown> },
   deps: CloudHostStepDeps = defaultDeps,
+  safety: CloudHostStepSafety,
 ): Promise<CloudHostStepResult> {
   if (!isCloudHostStepTool(call.qualifiedName)) {
     return { content: `${call.qualifiedName} does not run on the cloud computer.`, isError: true };
@@ -314,6 +333,16 @@ export async function executeCloudHostStep(
 
   const woken = await deps.wake(host);
   if (!woken.ok) return { content: woken.message, isError: true };
+
+  if (cloudHostStepNeedsAssessment(step.tool)) {
+    const assessment = await assessCloudHostStepOn(woken.sandbox, host, step, safety, deps.inspect);
+    if (assessment.disposition === 'never' || assessment.disposition === 'take_over') {
+      return { content: assessment.message ?? PAGE_CHANGED_MESSAGE, isError: true };
+    }
+    if (assessment.disposition === 'ask' && safety.approvedAction !== assessment.actionClass) {
+      return { content: PAGE_CHANGED_MESSAGE, isError: true };
+    }
+  }
 
   let result: CloudHostStepResult;
   try {

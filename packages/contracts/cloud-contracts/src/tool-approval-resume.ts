@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { ToolApprovalActionHashSchema } from './tool-approval-action-hash';
+import {
+  CLOUD_COMPUTER_ACTION_CLASSES,
+  type CloudComputerActionClass,
+} from './cloud-computer-safety';
 import { MAX_JSON_NESTING_DEPTH, withinJsonBounds } from './bounded-json';
 import { MAX_HOSTED_TOOL_CALLS_PER_STEP, TOOL_CALL_ID_MAX_LENGTH } from './tool-call-limits';
 import {
@@ -149,6 +153,7 @@ export const TOOL_APPROVAL_REQUEST_REASONS = [
   'tool_set_to_ask',
   'untrusted_content_can_send',
   'always_asks',
+  'cloud_computer_action',
 ] as const;
 export type ToolApprovalRequestReason = (typeof TOOL_APPROVAL_REQUEST_REASONS)[number];
 
@@ -157,6 +162,15 @@ export const ToolApprovalRequestContextWireSchema = z.object({
   reason: z.enum(TOOL_APPROVAL_REQUEST_REASONS).optional(),
   expires_at: z.string().datetime({ offset: true }).optional(),
   agent: z.object({ id: z.string().min(1).max(200), name: z.string().min(1).max(200) }).optional(),
+  /** What a cloud-computer screen step acts on, as the page in front reads. Page-provided text. */
+  cloud_computer: z
+    .object({
+      action: z.enum(CLOUD_COMPUTER_ACTION_CLASSES),
+      origin: z.string().max(2_000).nullable(),
+      text: z.string().max(400).nullable(),
+      form_action_origin: z.string().max(2_000).nullable(),
+    })
+    .optional(),
   task_scope: z.literal(true).optional(),
 });
 export type ToolApprovalRequestContextWire = z.infer<typeof ToolApprovalRequestContextWireSchema>;
@@ -166,6 +180,12 @@ export interface ToolApprovalRequestContext {
   reason?: ToolApprovalRequestReason;
   expiresAt?: string;
   agent?: { id: string; name: string };
+  cloudComputer?: {
+    action: CloudComputerActionClass;
+    origin: string | null;
+    text: string | null;
+    formActionOrigin: string | null;
+  };
   /** The request offers Allow for this task. */
   taskScope?: true;
 }

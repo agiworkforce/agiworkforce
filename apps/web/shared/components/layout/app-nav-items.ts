@@ -56,6 +56,22 @@ function isUnder(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+/**
+ * An agent pinned at the top of the rail: the person's assistant and their
+ * recent agents. Built by the agents feature from the roster; this module only
+ * places it and decides which row is active.
+ */
+export interface AppNavAgentPin {
+  id: string;
+  label: string;
+  icon: SidebarIconComponent;
+  /** The thread when the person has one, otherwise the page that opens it. */
+  href: string;
+  /** The thread's path, so the row is active while that thread is open. */
+  threadPath: string | null;
+  indicator?: SidebarNavItem['indicator'];
+}
+
 export interface AppNavDestination {
   id: string;
   label: string;
@@ -185,7 +201,6 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/agents',
     isActive: (pathname) => isUnder(pathname, '/chat/agents'),
     hideable: true,
-    more: true,
   },
   // Admin, directory sync is the org-scoped page an admin or owner can
   // actually use. The console at `/admin` itself is platform-operator only
@@ -223,6 +238,8 @@ export function buildAppNavItems(options: {
   disabledFeatures?: readonly WorkspaceFeature[];
   healthSpaceAvailable?: boolean;
   translate?: (key: string, fallback: string) => string;
+  /** The agents pinned above the destinations, assistant first. */
+  agentPins?: readonly AppNavAgentPin[];
 }): SidebarNavItem[] {
   const {
     pathname,
@@ -232,8 +249,20 @@ export function buildAppNavItems(options: {
     disabledFeatures = [],
     healthSpaceAvailable = false,
     translate,
+    agentPins = [],
   } = options;
-  return APP_NAV_DESTINATIONS.filter((destination) => !destination.adminOnly || isAdmin)
+  const pinItems: SidebarNavItem[] = agentPins.map((pin) => ({
+    id: pin.id,
+    label: pin.label,
+    icon: pin.icon,
+    onClick: () => navigate(pin.href),
+    isActive: pin.threadPath === pathname || pin.href === pathname,
+    ...(pin.indicator ? { indicator: pin.indicator } : {}),
+  }));
+  const onAgentThread = pinItems.some((item) => item.isActive);
+  const destinations = APP_NAV_DESTINATIONS.filter(
+    (destination) => !destination.adminOnly || isAdmin,
+  )
     .filter((destination) => !destination.requiresHealthSpace || healthSpaceAvailable)
     .filter(
       (destination) => !destination.feature || !disabledFeatures.includes(destination.feature),
@@ -246,8 +275,10 @@ export function buildAppNavItems(options: {
         label: translate ? translate(destination.labelKey, destination.label) : destination.label,
         icon: destination.icon,
         onClick: () => navigate(href),
-        isActive: destination.isActive(pathname),
+        isActive:
+          destination.isActive(pathname) && !(onAgentThread && destination.id === 'chat-home'),
         ...(destination.more ? { group: 'more' as const } : {}),
       };
     });
+  return [...pinItems, ...destinations];
 }
