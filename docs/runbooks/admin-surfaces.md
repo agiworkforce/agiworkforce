@@ -2,26 +2,33 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-11-30
 
-The three administrative surfaces in `apps/web`, who each one admits, and what
-can be done from it. Read this before granting anyone access to any of them: two
-of the three look similar and admit entirely different populations.
+The administrative surfaces in `apps/web`, who each one admits, and what can be
+done from it. Read this before granting anyone access to any of them: the
+platform console and an organisation admin role look similar and admit entirely
+different populations.
 
-## The three surfaces
+## The surfaces
 
-| Route       | Admits                               | Scope                            |
-| ----------- | ------------------------------------ | -------------------------------- |
-| `/settings` | any signed-in user                   | their own account                |
-| `/admin`    | a platform operator on the allowlist | platform-wide readiness controls |
-| `/operator` | a platform operator on the allowlist | every account on the platform    |
+| Route       | Admits                               | Scope                         |
+| ----------- | ------------------------------------ | ----------------------------- |
+| `/settings` | any signed-in user                   | their own account             |
+| `/admin`    | a platform operator on the allowlist | every account on the platform |
 
-There is a fourth population that is easy to confuse with the second and third:
+`/operator` no longer renders a page: `apps/web/app/operator/route.ts` answers
+with a 308 to `/admin`, which keeps the old tab hash, and the founder console
+maps each old hash to the section that now holds it.
+
+There is a third population that is easy to confuse with the second:
 an **organisation** owner or admin. `hasAdminConsoleAccess` in
 `apps/web/features/admin/lib/admin-console-access.ts` passes for any Clerk user
 whose `publicMetadata.role` is `owner` or `admin`. That is a customer's own role
 over their own organisation, held by any customer who created one. It is not
-platform access, and it must never be treated as such.
+platform access, and it must never be treated as such. The `/admin` layout
+admits either population so the org-scoped pages under it (directory sync) work,
+and each page gates itself: `apps/web/app/admin/page.tsx` sends anyone who is not
+a platform operator to `/`.
 
 ## Who is a platform operator
 
@@ -50,54 +57,38 @@ request the process serves, because the value is read per request rather than
 cached at boot.
 
 Grant it to the smallest set that can run the platform. Everything behind
-`/operator` reads every account.
+`/admin` reads every account.
 
 ## What is on `/admin`
 
-`apps/web/features/admin/pages/AdminConsolePage.tsx`. The enterprise readiness
-console: teams, policy, identity, auditability and support posture, plus two live
-panels that act rather than report.
+`apps/web/features/admin/pages/OperatorDashboardPage.tsx`, exported as
+`FounderConsolePage`. Ten sections, each addressable by location hash so a link
+can land on a control rather than on the overview: `today`, `feedback`,
+`support`, `accounts`, `models`, `plans`, `features`, `safety`, `money`,
+`operations`.
 
-| Panel                     | Does                                           |
-| ------------------------- | ---------------------------------------------- |
-| `SecurityOperationsPanel` | platform security telemetry and account action |
-| `ContentReportQueuePanel` | the trust and safety report queue              |
+| Section      | Panels                                                                                                                            | What it is for                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `today`      | overview cards and growth chart                                                                                                   | the day at a glance                                                                                                            |
+| `feedback`   | `FeedbackInboxPanel`                                                                                                              | feedback triage, and opening a support ticket from a report                                                                    |
+| `support`    | `SupportHandoffQueuePanel`, `SupportTicketQueuePanel`                                                                             | the support handoff queue and the support ticket queue                                                                         |
+| `accounts`   | `AccountLookupPanel`, clear usage for everyone                                                                                    | one account's credits, plan and history, and the incident usage reset                                                          |
+| `models`     | `KillSwitchesPanel`, `MandatoryRestrictionsPanel`, `RoutingHealthPanel`, `ModelRolloutPanel`, `FreeQuotaAttestationPanel`         | model kill switches and restrictions, route health, staged rollout, free quota gates; see `docs/runbooks/free-quota-models.md` |
+| `plans`      | `FreeProgramPanel`, `UpgradeAccessPanel`, `WaitlistPanel`                                                                         | the Free program, paid upgrade access and who joined a waitlist; see the section below                                         |
+| `features`   | `PlatformLeversPanel`, `FeatureFlagsPanel`, `FlagMaintenancePanel`                                                                | platform levers and feature flag state                                                                                         |
+| `safety`     | `SecurityOperationsPanel`, `ContentReportQueuePanel`, `CopyrightNoticeQueuePanel`, `ContentTakedownPanel`, `PrivacyRequestsPanel` | security telemetry and account action, the report and copyright queues, takedown, data subject requests                        |
+| `money`      | link to `/admin/refunds`, `OperatorCostsPanel`, `EconomicsSummaryPanel`, `RouteEconomicsPanel`                                    | refunds and disputes, provider spend, the economic picture, per-route margin                                                   |
+| `operations` | `OperationsControlsPanel`, `BackgroundJobsPanel`, `ServiceHealthPanel`, `ServiceDashboardsPanel`, `ProductMetricsPanel`           | operational controls, background jobs, dependency health, dashboards, product metrics                                          |
 
-## What is on `/operator`
-
-`apps/web/features/admin/pages/OperatorDashboardPage.tsx`. Eighteen tabs, each
-addressable by location hash so a link can land on a control rather than on the
-overview: `overview`, `feedback`, `users`, `waitlist`, `product`, `costs`,
-`routing`, `rollout`, `quota`, `flags`, `services`, `dashboards`, `routes`,
-`economics`, `content`, `privacy`, `support`, `jobs`.
-
-| Tab          | Panel                                                 | What it is for                                                                                                  |
-| ------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `waitlist`   | `UpgradeAccessPanel`, `WaitlistPanel`                 | paid upgrade access and who joined a waitlist, with consent on record and the CSV export; see the section below |
-| `product`    | `ProductMetricsPanel`                                 | product metrics                                                                                                 |
-| `costs`      | `OperatorCostsPanel`                                  | spend against providers                                                                                         |
-| `routing`    | `RoutingHealthPanel`                                  | route health and breaker state                                                                                  |
-| `rollout`    | `ModelRolloutPanel`                                   | staged model rollout                                                                                            |
-| `quota`      | `FreeQuotaAttestationPanel`                           | free quota model gates and the console check record; see `docs/runbooks/free-quota-models.md`                   |
-| `flags`      | `FeatureFlagsPanel`                                   | feature flag state                                                                                              |
-| `services`   | `ServiceHealthPanel`                                  | dependency health                                                                                               |
-| `dashboards` | `ServiceDashboardsPanel`                              | service dashboards                                                                                              |
-| `routes`     | `RouteEconomicsPanel`                                 | per-route cost and margin                                                                                       |
-| `economics`  | `EconomicsSummaryPanel`                               | the aggregate economic picture                                                                                  |
-| `content`    | `CopyrightNoticeQueuePanel`, `ContentTakedownPanel`   | the copyright notice queue and content takedown                                                                 |
-| `privacy`    | `PrivacyRequestsPanel`                                | data subject access and erasure requests                                                                        |
-| `support`    | `SupportHandoffQueuePanel`, `SupportTicketQueuePanel` | the support handoff queue and the support ticket queue                                                          |
-| `jobs`       | `BackgroundJobsPanel`                                 | background job state                                                                                            |
-
-`/operator` deliberately does not sit under `/admin`. That tree's layout admits
-an organisation owner or admin, and nesting the operator dashboard inside it
-would have handed the platform's own books to any customer admin. It would also
-have bounced a platform operator who holds no organisation role, which is the
-normal case for whoever runs the platform.
+Old `/operator` hashes land here: `overview` on `today`, `users` on `accounts`,
+`waitlist` on `plans`, `routing`, `rollout` and `quota` on `models`, `flags` on
+`features`, `content` and `privacy` on `safety`, `costs`, `routes` and
+`economics` on `money`, and `product`, `services`, `dashboards` and `jobs` on
+`operations`.
 
 ## Seeing who joined a waitlist
 
-Open `/operator#waitlist`. The public pages collect an address through a
+Open `/admin#plans`. The public pages collect an address through a
 waitlist form: the platform availability form on `/download` and the home page,
 and the Enterprise access form on `/waitlist` and in the dialog the surface
 pages open. This tab is the list of everyone who submitted one.
