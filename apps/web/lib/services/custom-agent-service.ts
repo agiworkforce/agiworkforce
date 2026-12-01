@@ -462,8 +462,9 @@ export async function updateAgentDraft(
          from public.user_agent_threads home
         where home.conversation_id = conversation.id
           and home.agent_id = $1 and home.user_id = $2
-          and conversation.user_id = $2`,
-      [agentId, userId, normalized.name],
+          and conversation.user_id = $2
+          and conversation.organization_id is not distinct from $4::uuid`,
+      [agentId, userId, normalized.name, current.organization_id],
     );
   }
   return requireReadableAgent(db, agentId);
