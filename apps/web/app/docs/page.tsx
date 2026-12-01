@@ -16,7 +16,7 @@ import {
   newestDocsUpdate,
 } from '@/features/docs/site/docs-site';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { surfaceAvailabilitySummary } from '@/lib/surface-status';
+import { SURFACE_STATUS, surfaceAvailabilitySummary } from '@/lib/surface-status';
 import { readTopicParam, resolveDocTopic } from '@/lib/support/doc-topics';
 
 export const metadata = buildMetadata({
@@ -26,6 +26,10 @@ export const metadata = buildMetadata({
   path: DOCS_BASE_PATH,
   feeds: { 'text/markdown': docsAbsoluteUrl(docsMarkdownPath(DOCS_BASE_PATH)) },
 });
+
+const CARD_NOTES: Readonly<Record<string, string>> = {
+  '/docs/get-started/chrome': `Answers come back from Cloud; pairing Desktop is an optional local road for approved handoffs, and Desktop is ${SURFACE_STATUS.desktop.toLowerCase()}.`,
+};
 
 export default async function DocsPage({
   searchParams,
@@ -86,7 +90,11 @@ export default async function DocsPage({
             {section.pages.slice(0, section.id === 'api' ? 2 : undefined).map((page) => (
               <Link key={page.path} href={page.path} className="dx-card">
                 <span className="dx-card-title">{page.title}</span>{' '}
-                <span className="dx-card-body">{page.description}</span>
+                <span className="dx-card-body">
+                  {CARD_NOTES[page.path]
+                    ? `${page.description} ${CARD_NOTES[page.path]}`
+                    : page.description}
+                </span>
               </Link>
             ))}
           </div>
