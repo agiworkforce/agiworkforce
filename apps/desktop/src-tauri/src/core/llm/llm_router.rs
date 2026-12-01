@@ -2190,7 +2190,7 @@ mod streaming_cost_guard_tests {
             .values()
             .find(|entry| {
                 entry.provider == Provider::Anthropic.as_string()
-                    && entry.deprecated != Some(true)
+                    && entry.is_servable()
                     && entry.input_cost > 0.0
                     && entry.output_cost > 0.0
             })
