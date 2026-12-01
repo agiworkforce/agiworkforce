@@ -310,11 +310,14 @@ test('a model that never answered is not asked about tools', async () => {
   assert.equal(probed.probes.alpha.toolOutcome, TOOL_PROBE_OUTCOME.skipped);
 });
 
-test('the committed probe file covers exactly the models the plan names', () => {
+test('the committed probe file covers every model the plan names', () => {
+  // A model held out of the plan (coming soon, unavailable) keeps its recorded probe: a disabled
+  // integration is kept, not removed, so the file may name more models than the plan does.
   const plan = buildProbePlan(REGISTRY);
+  const probed = new Set(Object.keys(COMMITTED_PROBES.probes));
   assert.deepEqual(
-    Object.keys(COMMITTED_PROBES.probes).sort(),
-    plan.map((entry) => entry.modelKey).sort(),
+    plan.map((entry) => entry.modelKey).filter((modelKey) => !probed.has(modelKey)),
+    [],
   );
   for (const [modelKey, probe] of Object.entries(COMMITTED_PROBES.probes)) {
     assert.ok(
