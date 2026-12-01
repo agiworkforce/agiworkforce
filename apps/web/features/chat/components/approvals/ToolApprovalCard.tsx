@@ -121,12 +121,12 @@ export function ToolApprovalCard({
         </span>
       </div>
       {agentName ? (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Agent <span className="font-medium text-foreground">{agentName}</span>
         </p>
       ) : null}
       {request?.reason ? (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           {toolApprovalReasonText(request.reason, agentName)}
         </p>
       ) : null}
@@ -136,13 +136,13 @@ export function ToolApprovalCard({
         </p>
       ) : null}
       {effective.destructive ? (
-        <p className="mt-1 text-xs text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>
       ) : null}
 
       <ToolApprovalActionDetails parameters={parameters} />
 
       {raw ? (
-        <details className="mt-2 text-xs">
+        <details className="mt-2 text-sm">
           <summary className="cursor-pointer rounded-compact text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             Raw JSON
           </summary>
@@ -192,12 +192,12 @@ export function ToolApprovalCard({
         </Button>
       </div>
       {expiresAt ? (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           {expired ? TOOL_APPROVAL_EXPIRED : `Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
         </p>
       ) : null}
       {effective.scopes.includes('session') ? (
-        <p className="mt-2 text-xs text-muted-foreground">{TOOL_APPROVAL_SESSION_SCOPE_NOTE}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{TOOL_APPROVAL_SESSION_SCOPE_NOTE}</p>
       ) : null}
       {dialog}
     </section>
