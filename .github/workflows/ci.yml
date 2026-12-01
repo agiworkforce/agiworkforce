@@ -73,10 +73,13 @@ jobs:
         # skip rule. On a push to main a lane runs when an input changed since
         # the last main commit where that lane passed; a failed lookup runs
         # every lane. On a pull request it runs when the pull request changed
-        # an input.
+        # an input. A lint, typecheck or JavaScript test lane is also skipped
+        # when refs/notes/ci-proofs holds a passing laptop proof of the pushed
+        # commit whose key matches this checkout (scripts/ci-lane-proof.mjs).
         env:
           GITHUB_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/production-deploy-scope.mjs --ci-lanes ci.yml >> "$GITHUB_OUTPUT"
 
   repo-guards:
