@@ -30,6 +30,7 @@ import KillSwitchesPanel from './KillSwitchesPanel';
 
 const CHANGE = {
   actorId: 'user_admin',
+  actorLabel: 'ops@example.com',
   at: '2026-11-30T10:00:00.000Z',
   status: 'restored',
   before: ['engaged'],
@@ -98,7 +99,7 @@ describe('KillSwitchesPanel', () => {
   it('shows who switched a subject off and switches it back on', async () => {
     render(<KillSwitchesPanel />);
     const row = await screen.findByRole('group', { name: 'model some-model' });
-    expect(within(row).getByText(/Switched off by user_admin/)).toBeTruthy();
+    expect(within(row).getByText(/Switched off by ops@example.com/)).toBeTruthy();
     fireEvent.click(within(row).getByRole('button', { name: 'Switch back on' }));
     await waitFor(() =>
       expect(sent()).toEqual([{ scope: 'model', subject: 'some-model', engaged: false }]),

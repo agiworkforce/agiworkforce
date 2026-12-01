@@ -169,6 +169,21 @@ describe('ToolApprovalCard', () => {
     expect(notice.className).not.toMatch(/text-xs/);
   });
 
+  it('draws every line of body copy at the 14px body size, keeping only the risk badge smaller', () => {
+    const { container } = render(
+      <ToolApprovalCard
+        toolCallId="call_2"
+        label="GitHub · Create Issue"
+        parameters={{ repo: 'agi/web', to: ['a@example.com'], title: 'Ship it' }}
+        review={{ riskTier: 'critical', destructive: true, scopes: ['once', 'session'] }}
+        decided={false}
+        onDecide={vi.fn()}
+      />,
+    );
+    const small = [...container.querySelectorAll('.text-xs')];
+    expect(small.map((node) => node.textContent)).toEqual(['Critical risk']);
+  });
+
   it('turns an expired request into a notice and offers no decision', () => {
     renderCard({ request: { expiresAt: '2000-01-01T00:00:00.000Z' } });
     expect(screen.getByText('This request expired. Ask again to run it.')).toBeInTheDocument();

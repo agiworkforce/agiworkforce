@@ -174,7 +174,7 @@ export function ApprovalInbox({
           aria-label={`Approvals (${approvals.length} pending)`}
         >
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden text-xs @min-[52rem]:inline">Approvals</span>
+          <span className="hidden text-sm @min-[52rem]:inline">Approvals</span>
           {approvals.length > 0 && (
             <span
               className="flex h-4 min-w-4 items-center justify-center rounded-full bg-warning-fill px-1 text-caption font-semibold leading-none text-warning-on-fill"
@@ -190,7 +190,7 @@ export function ApprovalInbox({
         <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold">Approvals</h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {approvals.length === 0
                 ? 'No tools are waiting for a decision.'
                 : translateUiPlural('chat', 'counts.toolRequestsNeedReview', approvals.length, {
@@ -240,13 +240,13 @@ export function ApprovalInbox({
                     </span>
                   </div>
                   {item.request?.agent ? (
-                    <p className="mt-2 text-xs text-muted-foreground">
+                    <p className="mt-2 text-sm text-muted-foreground">
                       Agent{' '}
                       <span className="font-medium text-foreground">{item.request.agent.name}</span>
                     </p>
                   ) : null}
                   {item.request?.reason ? (
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {toolApprovalReasonText(item.request.reason, item.request.agent?.name)}
                     </p>
                   ) : null}
@@ -259,7 +259,7 @@ export function ApprovalInbox({
                   <ToolApprovalActionDetails parameters={item.parameters} />
 
                   {expired ? (
-                    <div className="mt-3 rounded-md bg-warning-fill/10 px-2.5 py-2 text-xs text-warning-text">
+                    <div className="mt-3 rounded-md bg-warning-fill/10 px-2.5 py-2 text-sm text-warning-text">
                       This request expired. Open the conversation to rerun the turn.
                     </div>
                   ) : (
@@ -275,7 +275,7 @@ export function ApprovalInbox({
                         maxLength={TOOL_APPROVAL_GUIDANCE_MAX_LENGTH}
                         placeholder="Add guidance to steer the run (optional)"
                         aria-label={`Guidance for ${item.label}`}
-                        className="mt-3 min-h-16 resize-none text-xs"
+                        className="mt-3 min-h-16 resize-none text-sm"
                       />
                       <div className="mt-2 flex items-center justify-end gap-2">
                         <Button
@@ -317,7 +317,7 @@ export function ApprovalInbox({
                     <button
                       type="button"
                       onClick={() => onShowMessage(item.assistantMessageId)}
-                      className="mt-2 flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                      className="mt-2 flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
                     >
                       Show in conversation
                       <ChevronRight className="h-3 w-3" aria-hidden="true" />

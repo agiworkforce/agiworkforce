@@ -58,6 +58,7 @@ const CHECKOUT = {
   typedPhrase: {},
   lastChange: {
     actorId: 'user_admin',
+    actorLabel: 'ops@example.com',
     at: '2026-11-30T10:00:00.000Z',
     status: 'set',
     before: ['on'],
@@ -77,6 +78,7 @@ const SUPPORT = {
   typedPhrase: {},
   lastChange: {
     actorId: 'user_admin',
+    actorLabel: 'ops@example.com',
     at: '2026-11-30T11:00:00.000Z',
     status: 'set',
     before: ['on'],
@@ -146,7 +148,7 @@ describe('PlatformLeversPanel', () => {
     render(<PlatformLeversPanel />);
     const support = await waitFor(() => lever('Automated support answers'));
 
-    expect(within(support).getByText(/Turned off by user_admin/)).toBeTruthy();
+    expect(within(support).getByText(/Turned off by ops@example.com/)).toBeTruthy();
     fireEvent.click(within(support).getByRole('button', { name: 'Roll back to on' }));
 
     await waitFor(() =>

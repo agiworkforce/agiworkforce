@@ -162,7 +162,7 @@ export default function MandatoryRestrictionsPanel() {
                       <p className="text-sm text-muted-foreground">{subject.reason}</p>
                       <p className="text-sm text-muted-foreground">
                         {subject.lastChange
-                          ? `Changed by ${subject.lastChange.actorId ?? 'an unknown operator'} on ${formatDateTime(subject.lastChange.at)} (${subject.lastChange.status ?? 'change'}).`
+                          ? `Changed by ${subject.lastChange.actorLabel ?? 'an unknown operator'} on ${formatDateTime(subject.lastChange.at)} (${subject.lastChange.status ?? 'change'}).`
                           : 'Held by the catalog; no console change recorded.'}
                       </p>
                       <div className="flex flex-wrap items-end gap-2">

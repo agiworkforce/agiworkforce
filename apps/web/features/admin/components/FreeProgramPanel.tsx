@@ -140,7 +140,7 @@ export default function FreeProgramPanel() {
           </p>
           <p className="text-sm text-muted-foreground">
             {program.lastChange
-              ? `Changed by ${program.lastChange.actorId ?? 'an unknown operator'} on ${formatDateTime(program.lastChange.at)}${program.lastChange.status === 'rolled_back' ? ' (a rollback)' : ''}.`
+              ? `Changed by ${program.lastChange.actorLabel ?? 'an unknown operator'} on ${formatDateTime(program.lastChange.at)}${program.lastChange.status === 'rolled_back' ? ' (a rollback)' : ''}.`
               : 'Never changed in this console.'}
           </p>
           <label className="flex items-center gap-2 text-sm">

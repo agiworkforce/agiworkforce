@@ -6,6 +6,8 @@ import { getNeonDb } from '@/lib/server/neon-db';
 
 export interface LastAuditedChange {
   actorId: string | null;
+  /** The actor's email or name from profiles; the raw id only when the profile is gone. */
+  actorLabel: string | null;
   at: string;
   status: string | null;
   before: string[];
@@ -16,6 +18,31 @@ interface LastChangeRow {
   user_id: string | null;
   created_at: string | Date;
   details: Record<string, unknown> | null;
+}
+
+/**
+ * The one place an operator's user id becomes something a person can read, for
+ * every audit or "last changed" line in the founder console. Ids with no
+ * profile map to themselves.
+ */
+export async function resolveActorLabels(
+  actorIds: ReadonlyArray<string | null | undefined>,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<Map<string, string>> {
+  const ids = [
+    ...new Set(actorIds.filter((id): id is string => typeof id === 'string' && id !== '')),
+  ];
+  const labels = new Map<string, string>(ids.map((id) => [id, id]));
+  if (ids.length === 0) return labels;
+  const rows = await db.query<{ id: string; email: string | null; display_name: string | null }>(
+    `select id, email, display_name from public.profiles where id = any($1::text[])`,
+    [ids],
+  );
+  for (const row of rows) {
+    const label = row.email?.trim() || row.display_name?.trim();
+    if (label) labels.set(row.id, label);
+  }
+  return labels;
 }
 
 function strings(value: unknown): string[] {
@@ -45,14 +72,19 @@ export async function readLastAuditedChanges(
       order by details->>'resource_id', created_at desc`,
     [eventType, [...resourceIds]],
   );
-  for (const row of rows) changes.set(row.resource_id, toChange(row));
+  const labels = await resolveActorLabels(
+    rows.map((row) => row.user_id),
+    db,
+  );
+  for (const row of rows) changes.set(row.resource_id, toChange(row, labels));
   return changes;
 }
 
-function toChange(row: LastChangeRow): LastAuditedChange {
+function toChange(row: LastChangeRow, labels: ReadonlyMap<string, string>): LastAuditedChange {
   const details = row.details ?? {};
   return {
     actorId: row.user_id,
+    actorLabel: row.user_id === null ? null : (labels.get(row.user_id) ?? row.user_id),
     at: new Date(row.created_at).toISOString(),
     status: typeof details['status'] === 'string' ? details['status'] : null,
     before: strings(details['changesBefore']),
@@ -86,5 +118,9 @@ export async function readRecentAuditedChanges(
       limit $3`,
     [eventType, [...statuses], limit],
   );
-  return rows.map((row) => ({ resourceId: row.resource_id, change: toChange(row) }));
+  const labels = await resolveActorLabels(
+    rows.map((row) => row.user_id),
+    db,
+  );
+  return rows.map((row) => ({ resourceId: row.resource_id, change: toChange(row, labels) }));
 }
