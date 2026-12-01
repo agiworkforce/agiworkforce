@@ -134,6 +134,7 @@ import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability'
 import {
   ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
 } from '@/lib/services/managed-usage-request-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
@@ -553,14 +554,7 @@ async function dispatchChatCompletions(
         markManagedUsageProviderStarted(managedUsageToMark),
       );
     } catch (error) {
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managedError = managedUsageFailure(error, { phase: 'provider_start_mark', userId });
       await refundFailedReservation(userId, processed, 'request_failure', managedError.code);
       return NextResponse.json(
         {
