@@ -245,14 +245,14 @@ test('Desktop Cloud renders one collapsed, progressively expandable canonical ac
 
   const expandedActivityToggle = assistant.getByRole('button', { name: /hide agent activity/i });
   await expect(expandedActivityToggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(assistant.getByText('Planning the research pass')).toBeVisible();
-  // The trace row states what was searched, not what came back: the summary
-  // carries the query beside it.
-  await expect(
-    assistant.getByRole('button', {
-      name: /Searching official sources · AGI official documentation, Done/u,
-    }),
-  ).toBeVisible();
+  // A finished step reads in the past tense, with no status badge beside it.
+  await expect(assistant.getByText('Planned the research pass')).toBeVisible();
+  // The trace row states what was searched, not what came back: opening the
+  // step shows the query it ran.
+  const searchStep = assistant.getByRole('button', { name: /^Searched official sources/u });
+  await expect(searchStep).toBeVisible();
+  await searchStep.click();
+  await expect(assistant.getByText('AGI official documentation', { exact: false })).toBeVisible();
   // The result rows themselves stay out of the trace. One source list serves
   // the whole turn under the answer; repeating it under every search buried
   // the answer under the same links. What the trace owes the reader is the
@@ -265,6 +265,5 @@ test('Desktop Cloud renders one collapsed, progressively expandable canonical ac
   await expect(
     turnSources.getByRole('button', { name: 'Open citation: Official AGI documentation' }),
   ).toHaveText('example.com');
-  await expect(assistant.getByText('Done', { exact: true })).toBeVisible();
   expect(unexpectedDiagnostics).toEqual([]);
 });
