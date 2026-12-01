@@ -208,6 +208,12 @@ lane is skipped:
   succeeds. A run whose jobs were all skipped concludes `skipped`, and the release gate accepts
   only `success`. `check-ci-guardrails.mjs` and `production-deploy-scope.test.mjs` hold this and
   forbid push path filters on those workflows.
+- **Run verdict:** a job's `if:` fails open, so a missing or garbled scope output would skip a lane
+  without failing anything. `ci-complete` in `ci.yml`, and the `complete` job in `test-l1.yml` and
+  `security-scanning.yml`, run `production-deploy-scope.mjs --ci-complete`. It fails the run unless
+  every lane output is exactly `true` or `false`, every selected lane's job ended `success`, and the
+  JavaScript test matrix matches the selected test lanes. CodeQL has no such job, because on a
+  private repository its scope step is skipped by design and its Rust output is empty.
 
 Lane inputs, in brief:
 

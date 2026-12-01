@@ -206,6 +206,31 @@ function requireCiLanesWired() {
     if (document?.on?.pull_request?.paths !== undefined) {
       errors.push(`${relativePath} pull_request must not filter paths; the selector owns them`);
     }
+    // A missing scope output skips a lane without failing anything, so the
+    // run needs a verdict job that checks every selected lane succeeded.
+    // CodeQL is exempt: on a private repository its scope step is skipped by
+    // design and the Rust output is empty.
+    if (workflow !== 'codeql-analysis.yml') {
+      const laneJobs = [...new Set(lanes.map((lane) => lane.job))];
+      const verdicts = Object.values(jobs).filter((job) =>
+        (job?.steps ?? []).some(
+          (step) =>
+            step.run === `node scripts/production-deploy-scope.mjs --ci-complete ${workflow}` &&
+            step.env?.CI_NEEDS === '${{ toJSON(needs) }}',
+        ),
+      );
+      const needs = (job) => (Array.isArray(job.needs) ? job.needs : [job.needs]);
+      if (
+        verdicts.length !== 1 ||
+        verdicts[0].if !== 'always()' ||
+        !['scope', ...laneJobs].every((name) => needs(verdicts[0]).includes(name))
+      ) {
+        errors.push(
+          `${relativePath} needs one always() job that needs scope and every lane job and runs ` +
+            `--ci-complete ${workflow}`,
+        );
+      }
+    }
     for (const lane of lanes) {
       const job = jobs[lane.job];
       if (!job) {
