@@ -421,7 +421,7 @@ import {
   type WebSearchSpend,
 } from '@/lib/web-search/web-search-tool';
 import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
-import { currentTurnMessages, currentTurnOpening, readTurnToolHistory } from './turn-tool-history';
+import { currentTurnMessages, earlierTurnMessages, readTurnToolHistory } from './turn-tool-history';
 import {
   isRequiredSearchToolChoice,
   REQUIRED_SEARCH_RETRY_DIRECTIVE,
@@ -4718,8 +4718,8 @@ export async function* runToolLoop(
   const messages: ProcessedRequest['llmRequest']['messages'] = [...llmRequest.messages];
   // Earlier turns' tool calls and results are history: what this turn declined,
   // loaded or was offered is read from its own messages only.
-  const turnOpening = currentTurnOpening(messages);
-  const thisTurnMessages = () => currentTurnMessages(messages, turnOpening);
+  const earlierTurns = earlierTurnMessages(messages);
+  const thisTurnMessages = () => currentTurnMessages(messages, earlierTurns);
   const declinedTools = toolNamesWithResult(
     thisTurnMessages(),
     (content) => content === TOOL_DENIED_MESSAGE,
@@ -7546,7 +7546,7 @@ export async function* runToolLoop(
       }
 
       const alreadyResolved = new Set(
-        (callerContinuation ? messages.slice(currentBatch.assistantIndex + 1) : messages)
+        (callerContinuation ? messages.slice(currentBatch.assistantIndex + 1) : thisTurnMessages())
           .filter((m) => m.role === 'tool' && typeof m.tool_call_id === 'string')
           .map((m) => m.tool_call_id),
       );

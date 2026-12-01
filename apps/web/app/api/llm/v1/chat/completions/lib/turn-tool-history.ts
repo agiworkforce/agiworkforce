@@ -105,29 +105,36 @@ function continuesToolRound(messages: readonly { role: string }[], index: number
 }
 
 /**
- * The message that opened the current turn: the person's latest message.
- * Everything before it, earlier turns' tool calls and results included, is
- * history the turn reads but did not produce. Held by identity, so messages a
- * request inserts or appends later never move the boundary.
+ * Where the current turn starts: just after the person's latest message.
+ * Everything up to and including it, earlier turns' tool calls and results
+ * among them, is history the turn reads but did not produce.
  */
-export function currentTurnOpening<T extends { role: string }>(
-  messages: readonly T[],
-): T | undefined {
+export function currentTurnStart(messages: readonly { role: string }[]): number {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index];
-    if (message?.role === 'user' && !continuesToolRound(messages, index)) return message;
+    if (messages[index]?.role === 'user' && !continuesToolRound(messages, index)) return index + 1;
   }
-  return undefined;
+  return 0;
 }
 
-/** The messages after `opening`; all of them when the turn has no opening message. */
-export function currentTurnMessages<T>(messages: readonly T[], opening: T | undefined): T[] {
-  const index = opening === undefined ? -1 : messages.indexOf(opening);
-  return messages.slice(index + 1);
+/**
+ * The messages that belong to earlier turns, taken once when a request starts
+ * and held by identity: a request appends, inserts and replaces messages of
+ * its own turn as it runs, and none of that may move an earlier turn's
+ * message into the current one.
+ */
+export function earlierTurnMessages<T extends { role: string }>(
+  messages: readonly T[],
+): ReadonlySet<T> {
+  return new Set(messages.slice(0, currentTurnStart(messages)));
+}
+
+/** The messages that are not in `earlier`. */
+export function currentTurnMessages<T>(messages: readonly T[], earlier: ReadonlySet<T>): T[] {
+  return messages.filter((message) => !earlier.has(message));
 }
 
 function currentTurn(messages: readonly TurnMessage[]): TurnMessage[] {
-  return currentTurnMessages(messages, currentTurnOpening(messages));
+  return messages.slice(currentTurnStart(messages));
 }
 
 export function readTurnToolHistory(
