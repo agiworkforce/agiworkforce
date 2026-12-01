@@ -1059,7 +1059,7 @@ export function ComposerFooter({
   const getSelectedModel = useModelStore((s) => s.getSelectedModel);
   const thinkingScopeKey = conversationId === null ? PENDING_CONVERSATION_KEY : conversationId;
   const globalThinkingEnabled = useThinkingStore((s) => s.enabled);
-  const globalThinkingEffort = useThinkingStore((s) => s.effort);
+  const globalThinkingEffort = useThinkingStore((s) => s.effort) ?? undefined;
   const conversationThinking = useThinkingStore((s) =>
     thinkingScopeKey ? s.byConversation?.[thinkingScopeKey] : undefined,
   );
@@ -1402,8 +1402,8 @@ export function ComposerFooter({
     : undefined;
   const globalDefaultLabel = globalDefaultEffort
     ? EFFORT_LABEL[globalDefaultEffort]
-    : globalThinkingEnabled
-      ? EFFORT_LABEL[globalThinkingEffort]
+    : globalThinkingEnabled && (globalThinkingEffort ?? ladderDefaultEffort)
+      ? EFFORT_LABEL[(globalThinkingEffort ?? ladderDefaultEffort)!]
       : EFFORT_OFF_LABEL;
 
   useEffect(() => {
@@ -1430,7 +1430,7 @@ export function ComposerFooter({
       return;
     }
     // Enabling: snap effort into the model's supported set if needed.
-    if (ladderDefaultEffort && !supportedStoreEfforts.has(thinkingEffort)) {
+    if (ladderDefaultEffort && thinkingEffort && !supportedStoreEfforts.has(thinkingEffort)) {
       setThinkingEffort(ladderDefaultEffort);
       return; // setEffort also enables
     }

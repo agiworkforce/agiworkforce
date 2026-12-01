@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BILLING_PLAN_PRICING,
@@ -49,6 +50,8 @@ import { fetchPreferenceNamespace } from '@/app/settings/_lib/preferences-client
 import { listLocalBranches, listWorkspaceFiles, switchLocalBranch } from '@/features/desktop-host';
 import { CloudCodePage } from './CloudCodePage';
 import { CodeComposerDraftProvider } from './CodeComposerDrafts';
+import { CODE_NEXT_STEP_COPY } from './code-next-step';
+import { CodeComposer, EMPTY_CODE_DRAFT, type CodeLocalState } from './components/CodeComposer';
 import { forgetLocalSession } from './local-session-memory';
 import {
   CloudCodeApiError,
@@ -105,24 +108,11 @@ vi.mock('@/features/notebook/NotebookPanel', () => ({
   ),
 }));
 
-vi.mock('./components/CodeUsageDashboard', () => ({
-  CodeUsageDashboard: ({
-    planTier,
-    linkOnly,
-    collapsed,
-  }: {
-    planTier: string | null;
-    linkOnly?: boolean;
-    collapsed?: boolean;
-  }) => (
-    <div
-      data-testid="code-usage-dashboard"
-      data-plan-tier={planTier ?? ''}
-      data-link-only={String(Boolean(linkOnly))}
-      data-collapsed={String(Boolean(collapsed))}
-    />
-  ),
-}));
+function railSessionButtons(rail: HTMLElement): HTMLElement[] {
+  return within(rail)
+    .getAllByRole('button')
+    .filter((button) => !button.getAttribute('aria-label')?.startsWith(CODE_COPY.sessionOptions));
+}
 
 const composerFooter = vi.hoisted(() => ({
   onUpgradeRequest: undefined as (() => void) | undefined,
@@ -524,7 +514,7 @@ function changeCodeIdentity(userId: string, sessionId: string) {
 }
 
 async function openSession(user: ReturnType<typeof userEvent.setup>, title: string) {
-  const rail = await screen.findByRole('navigation', { name: 'Cloud sessions' });
+  const rail = await screen.findByRole('navigation', { name: 'Recents' });
   await user.click(within(rail).getByRole('button', { name: title }));
 }
 
@@ -618,7 +608,7 @@ describe('CloudCodePage', () => {
       await waitFor(() => expect(api.list).toHaveBeenCalled());
       changeCodeIdentity(switchKind === 'account' ? 'account-b' : 'account-a', 'auth-session-b');
       rerender(<CloudCodePage api={api} />);
-      await screen.findByText('No cloud sessions yet.');
+      await screen.findByText(CODE_COPY.noSessions);
       await act(async () => {
         old.resolve({
           availability,
@@ -627,7 +617,7 @@ describe('CloudCodePage', () => {
         });
       });
       expect(screen.queryByText('Old account private session')).not.toBeInTheDocument();
-      expect(screen.getByText('No cloud sessions yet.')).toBeInTheDocument();
+      expect(screen.getByText(CODE_COPY.noSessions)).toBeInTheDocument();
     },
   );
 
@@ -899,12 +889,12 @@ describe('CloudCodePage', () => {
     await waitFor(() => expect(api.listRepositories).toHaveBeenCalled());
     changeCodeIdentity('account-b', 'auth-session-b');
     rerender(<CloudCodePage api={api} />);
-    await screen.findByRole('button', { name: CODE_COPY.wizardIntroTitle });
+    await screen.findByRole('button', { name: /^Connect GitHub/ });
     await act(async () => {
       old.resolve({ availability, sessions: [session], runtimes: [] });
     });
     expect(useSettingsStore.getState().codeFirstRunCompleted).toBe(false);
-    expect(screen.getByRole('button', { name: CODE_COPY.wizardIntroTitle })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Connect GitHub/ })).toBeInTheDocument();
     expect(screen.queryByTestId('code-first-run')).not.toBeInTheDocument();
   });
 
@@ -946,7 +936,27 @@ describe('CloudCodePage', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Build in an isolated cloud workspace/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Managed Code/i)).not.toBeInTheDocument();
-    expect(screen.getByTestId('code-home')).toBeEmptyDOMElement();
+    const home = screen.getByTestId('code-home');
+    const connect = await within(home).findByRole('link', { name: /^Connect GitHub/ });
+    expect(connect).toHaveAttribute('href', expect.stringContaining('/api/github/install/start'));
+    expect(within(home).queryByText(CODE_COPY.homeGreeting)).not.toBeInTheDocument();
+  });
+
+  it('greets instead of asking for GitHub once GitHub is connected', async () => {
+    const api = createApi({
+      listRepositories: vi.fn(async () => ({
+        repositories: [],
+        installationCount: 1,
+        truncated: false,
+        unreachable: [],
+        connection: { status: 'connected' as const },
+      })),
+    });
+    render(<CloudCodePage api={api} />);
+
+    const home = await screen.findByTestId('code-home');
+    expect(await within(home).findByText(CODE_COPY.homeGreeting)).toBeInTheDocument();
+    expect(within(home).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('opens the MCP servers page from the composer menu when this computer serves them', async () => {
@@ -958,25 +968,17 @@ describe('CloudCodePage', () => {
     expect(openSettings).toHaveBeenCalledWith('local-mcp');
   });
 
-  it('places on-demand usage beside the session title with the account plan', async () => {
+  it('keeps usage off the start screen, leaving the ring under the composer', async () => {
     render(<CloudCodePage api={createApi()} />);
 
     const title = await screen.findByRole('heading', { name: CODE_COPY.newSessionTitle });
-    const usage = await screen.findByTestId('code-usage-dashboard');
-    expect(title.closest('header')).toContainElement(usage);
-    expect(usage).toHaveAttribute('data-plan-tier', 'pro');
-    expect(usage).toHaveAttribute('data-collapsed', 'true');
+    expect(within(title.closest('header')!).queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByText('Code usage')).not.toBeInTheDocument();
+    const footer = screen.getByTestId('code-composer-footer');
+    expect(within(footer).getByRole('button', { name: CODE_COPY.usageMenu })).toBeInTheDocument();
   });
 
-  it('uses the in-place usage control on a wide screen', async () => {
-    render(<CloudCodePage api={createApi()} />);
-
-    await waitFor(() =>
-      expect(screen.getByTestId('code-usage-dashboard')).toHaveAttribute('data-link-only', 'false'),
-    );
-  });
-
-  it('keeps the Electron draft canvas empty and offers folder setup beside the composer', async () => {
+  it('greets on the Electron draft canvas and offers folder setup beside the composer', async () => {
     const user = userEvent.setup();
     host = { shell: 'electron' };
     const pickedFolder = folder({ rootId: 'root-added', name: 'picked project', sessions: [] });
@@ -987,11 +989,8 @@ describe('CloudCodePage', () => {
     render(<CloudCodePage api={createApi()} />);
 
     const home = await screen.findByTestId('code-home');
-    expect(home).toBeEmptyDOMElement();
-    const usage = await screen.findByTestId('code-usage-dashboard');
-    const heading = screen.getByRole('heading', { name: CODE_COPY.newSessionTitle });
-    expect(heading.closest('header')).toContainElement(usage);
-    expect(usage).toHaveAttribute('data-collapsed', 'true');
+    expect(await within(home).findByText(CODE_COPY.homeGreeting)).toBeInTheDocument();
+    expect(within(home).queryByRole('button')).not.toBeInTheDocument();
 
     const notices = within(screen.getByTestId('code-notices'));
     const choose = await notices.findByRole('button', { name: LOCAL_CODE_COPY.chooseFolder });
@@ -1054,16 +1053,12 @@ describe('CloudCodePage', () => {
       expect(tools).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('swaps the usage card for a link to the usage page', async () => {
+    it('keeps the phone app header to the drawer button and the title', async () => {
       render(<CloudCodePage api={createApi()} />);
 
-      await screen.findByText(CODE_COPY.newSessionTitle);
-      await waitFor(() =>
-        expect(screen.getByTestId('code-usage-dashboard')).toHaveAttribute(
-          'data-link-only',
-          'true',
-        ),
-      );
+      const slot = await screen.findByTestId('code-app-bar');
+      expect(within(slot).queryByRole('link')).not.toBeInTheDocument();
+      expect(within(slot).getAllByRole('button')).toHaveLength(1);
     });
 
     it('does not put the composer in focus when the home opens', async () => {
@@ -1236,31 +1231,20 @@ describe('CloudCodePage', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'More' })).toHaveFocus());
   });
 
-  it('offers the other places to code from on an empty home', async () => {
+  it('offers the other places to code from in the More menu', async () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
-    await user.click(await screen.findByText(CODE_COPY.setupLabel));
-    const setup = await screen.findByRole('navigation', { name: 'Also code from' });
-    expect(within(setup).getByRole('link', { name: 'Terminal' })).toHaveAttribute('href', '/cli');
-    expect(within(setup).getByRole('link', { name: 'VS Code' })).toHaveAttribute(
+    await user.click(await screen.findByRole('button', { name: 'More' }));
+    expect(await screen.findByRole('menuitem', { name: CODE_COPY.useTerminal })).toHaveAttribute(
+      'href',
+      '/cli',
+    );
+    expect(screen.getByRole('menuitem', { name: CODE_COPY.editorExtension })).toHaveAttribute(
       'href',
       '/vscode-extension',
     );
-    expect(within(setup).getByRole('link', { name: 'Desktop app' })).toHaveAttribute(
-      'href',
-      '/download',
-    );
-  });
-
-  it('drops the setup links once the account has a session', async () => {
-    const api = createApi({
-      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
-    });
-    render(<CloudCodePage api={api} />);
-
-    await screen.findAllByText(session.title);
-    expect(screen.queryByRole('navigation', { name: 'Also code from' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Also code from')).not.toBeInTheDocument();
   });
 
   it('opens first-run setup on request while keeping the draft and center intact', async () => {
@@ -1273,9 +1257,10 @@ describe('CloudCodePage', () => {
       name: 'Describe a task or ask a question',
     });
     await user.type(draft, 'A working draft');
-    expect(screen.getByTestId('code-home')).toBeEmptyDOMElement();
     expect(screen.queryByTestId('code-first-run')).not.toBeInTheDocument();
-    const setup = await screen.findByRole('button', { name: CODE_COPY.wizardIntroTitle });
+    const setup = await within(screen.getByTestId('code-home')).findByRole('button', {
+      name: /^Connect GitHub/,
+    });
     await user.click(setup);
     const wizard = await screen.findByTestId('code-first-run');
     expect(
@@ -1342,8 +1327,8 @@ describe('CloudCodePage', () => {
   it('says there are no sessions yet rather than showing an empty list', async () => {
     render(<CloudCodePage api={createApi()} />);
 
-    const rail = await screen.findByRole('navigation', { name: 'Cloud sessions' });
-    expect(within(rail).getByText('No cloud sessions yet.')).toBeInTheDocument();
+    const rail = await screen.findByRole('navigation', { name: 'Recents' });
+    expect(within(rail).getByText(CODE_COPY.noSessions)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Show closed sessions' })).not.toBeInTheDocument();
   });
 
@@ -1364,7 +1349,7 @@ describe('CloudCodePage', () => {
     });
     render(<CloudCodePage api={api} />);
 
-    const rail = await screen.findByRole('navigation', { name: 'Cloud sessions' });
+    const rail = await screen.findByRole('navigation', { name: 'Recents' });
     expect(await within(rail).findByText('No open sessions.')).toBeInTheDocument();
 
     await user.click(await within(rail).findByRole('button', { name: 'Show closed sessions' }));
@@ -2106,7 +2091,7 @@ describe('CloudCodePage', () => {
     });
     render(<CloudCodePage api={api} />);
 
-    const rail = await screen.findByRole('navigation', { name: 'Cloud sessions' });
+    const rail = await screen.findByRole('navigation', { name: 'Recents' });
     await user.click(await within(rail).findByRole('button', { name: 'Show closed sessions' }));
     await user.click(await within(rail).findByRole('button', { name: closed.title }));
 
@@ -2549,19 +2534,19 @@ describe('CloudCodePage', () => {
     });
     render(<CloudCodePage api={api} />);
 
-    const rail = await screen.findByRole('navigation', { name: 'Cloud sessions' });
-    expect(within(rail).getAllByRole('button')).toHaveLength(2);
+    const rail = await screen.findByRole('navigation', { name: 'Recents' });
+    expect(railSessionButtons(rail)).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Filter sessions' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Trusted hosts' }));
 
-    expect(within(rail).getAllByRole('button')).toHaveLength(1);
+    expect(railSessionButtons(rail)).toHaveLength(1);
     expect(within(rail).getByRole('button', { name: 'Trusted run' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Filter sessions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Clear filters' }));
 
-    expect(within(rail).getAllByRole('button')).toHaveLength(2);
+    expect(railSessionButtons(rail)).toHaveLength(2);
   });
 
   it('sorts the session list by title when asked', async () => {
@@ -2577,13 +2562,13 @@ describe('CloudCodePage', () => {
     });
     render(<CloudCodePage api={api} />);
 
-    const rail = await screen.findByRole('navigation', { name: 'Cloud sessions' });
-    expect(within(rail).getAllByRole('button')[0]).toHaveTextContent(session.title);
+    const rail = await screen.findByRole('navigation', { name: 'Recents' });
+    expect(railSessionButtons(rail)[0]).toHaveTextContent(session.title);
 
     await user.click(screen.getByRole('button', { name: 'Filter sessions' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Title' }));
 
-    expect(within(rail).getAllByRole('button')[0]).toHaveTextContent('Alpha task');
+    expect(railSessionButtons(rail)[0]).toHaveTextContent('Alpha task');
   });
 
   it('marks a running session with a dot instead of the archive glyph', async () => {
@@ -2605,7 +2590,7 @@ describe('CloudCodePage', () => {
     const collapse = await screen.findByRole('button', { name: 'Collapse the session list' });
     await user.click(collapse);
 
-    expect(screen.queryByRole('navigation', { name: 'Cloud sessions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Recents' })).not.toBeInTheDocument();
     const expand = screen.getByRole('button', { name: 'Expand the session list' });
     expect(expand).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Search' }));
@@ -2613,7 +2598,7 @@ describe('CloudCodePage', () => {
 
     await user.click(expand);
 
-    expect(await screen.findByRole('navigation', { name: 'Cloud sessions' })).toBeInTheDocument();
+    expect(await screen.findByRole('navigation', { name: 'Recents' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Collapse the session list' })).toHaveFocus();
   });
 
@@ -3332,6 +3317,202 @@ describe('CloudCodePage', () => {
     expect(await screen.findByRole('heading', { name: session.title })).toBeInTheDocument();
   });
 
+  it('keeps a session opened by its url when the session list arrives later without it', async () => {
+    const archivedSession: CloudCodeSession = {
+      ...session,
+      archivedAt: '2026-11-30T10:00:00.000Z',
+    };
+    const list = codeDeferred<Awaited<ReturnType<CloudCodeApi['list']>>>();
+    const get: CloudCodeApi['get'] = vi.fn(async () => ({
+      session: archivedSession,
+      terminalEntries: [],
+      turns: [],
+    }));
+    render(
+      <CloudCodePage
+        api={createApi({ get, list: vi.fn(() => list.promise) })}
+        sessionId={session.id}
+      />,
+    );
+
+    expect(await screen.findByRole('heading', { name: session.title })).toBeInTheDocument();
+    await act(async () => {
+      list.resolve({ availability, sessions: [], runtimes: [] });
+    });
+
+    expect(screen.getByRole('heading', { name: session.title })).toBeInTheDocument();
+    expect(screen.queryByTestId('code-home')).not.toBeInTheDocument();
+    expect(screen.getByText(CODE_COPY.archivedBanner)).toBeInTheDocument();
+  });
+
+  it('shows the session opening, not the start screen, while its url is read', async () => {
+    const read = codeDeferred<Awaited<ReturnType<CloudCodeApi['get']>>>();
+    render(
+      <CloudCodePage api={createApi({ get: vi.fn(() => read.promise) })} sessionId={session.id} />,
+    );
+
+    expect(await screen.findByTestId('code-opening')).toHaveTextContent(CODE_COPY.openingSession);
+    expect(screen.queryByTestId('code-home')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Describe a task or ask a question' }),
+    ).not.toBeInTheDocument();
+    await act(async () => {
+      read.resolve({ session, terminalEntries: [], turns: [] });
+    });
+    expect(await screen.findByRole('heading', { name: session.title })).toBeInTheDocument();
+  });
+
+  it('offers a way out when a session opened by its url cannot be read', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      get: vi.fn(async () => {
+        throw new CloudCodeApiError('Server error', 500);
+      }),
+    });
+    render(<CloudCodePage api={api} sessionId={session.id} />);
+
+    const opening = await screen.findByTestId('code-opening');
+    const leave = await within(opening).findByRole('button', {
+      name: CODE_COPY.closedBannerAction,
+    });
+    expect(within(opening).queryByRole('status')).not.toBeInTheDocument();
+    await user.click(leave);
+    expect(push).toHaveBeenCalledWith('/code');
+  });
+
+  it('offers the next step as the composer placeholder after a turn that changed a file', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+      startAgentTurn: vi.fn(async () => ({
+        turnId: '33333333-3333-4333-8333-333333333333',
+        stopReason: 'done' as const,
+        stepsUsed: 1,
+        finalMessage: 'Wrote hello.py.',
+        steps: [
+          {
+            index: 0,
+            toolName: 'write_file',
+            label: 'write_file hello.py',
+            output: 'Wrote hello.py',
+            isError: false,
+            change: {
+              path: 'hello.py',
+              kind: 'wrote' as const,
+              added: 12,
+              removed: null,
+              diff: '',
+            },
+          },
+        ],
+      })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+
+    const field = await enabledComposer();
+    expect(field).toHaveAttribute('placeholder', CODE_COPY.composerPlaceholder);
+    await user.type(field, 'Write hello.py{Enter}');
+
+    const expected = session.repositoryUrl
+      ? CODE_NEXT_STEP_COPY.commit
+      : CODE_NEXT_STEP_COPY.explain;
+    await waitFor(() => expect(field).toHaveAttribute('placeholder', expected));
+    await user.click(field);
+    await user.keyboard('{Tab}');
+    expect(field).toHaveValue(expected);
+  });
+
+  it('keeps the usual placeholder after a turn that changed nothing', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+
+    const field = await enabledComposer();
+    await user.type(field, 'Run the tests{Enter}');
+    await waitFor(() => expect(api.startAgentTurn).toHaveBeenCalled());
+    await screen.findByText('Installed dependencies and ran the tests.');
+    expect(field).toHaveAttribute('placeholder', CODE_COPY.composerPlaceholder);
+  });
+
+  it('puts share, every step and the side panel at the right of the session header', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+
+    const title = await screen.findByRole('heading', { name: session.title });
+    const header = title.closest('header')!;
+    const menu = within(header).getByRole('button', { name: 'Session actions' });
+    expect(title.nextElementSibling).toBe(menu);
+    const names = within(header)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names.slice(names.indexOf('Session actions') + 1)).toEqual([
+      CODE_COPY.share,
+      CODE_COPY.showEveryStep,
+      CODE_COPY.changes,
+    ]);
+
+    const steps = within(header).getByRole('button', { name: CODE_COPY.showEveryStep });
+    await user.click(steps);
+    expect(steps).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(within(header).getByRole('button', { name: CODE_COPY.share }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('archives a session from its row menu without opening it', async () => {
+    const user = userEvent.setup();
+    const other: CloudCodeSession = { ...session, id: 'other-1', title: 'Other run' };
+    const setArchived = vi.fn(async (_sessionId: string, archived: boolean) => ({
+      ...other,
+      archivedAt: archived ? '2026-11-30T10:00:00.000Z' : null,
+    }));
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session, other], runtimes: [] })),
+      setArchived,
+    });
+    render(<CloudCodePage api={api} />);
+
+    const rail = await screen.findByRole('navigation', { name: 'Recents' });
+    await user.click(
+      within(rail).getByRole('button', { name: `${CODE_COPY.sessionOptions}: Other run` }),
+    );
+    expect(await screen.findByRole('menuitem', { name: CODE_COPY.deleteSession })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await user.click(screen.getByRole('menuitem', { name: CODE_COPY.archiveSession }));
+
+    await waitFor(() => expect(setArchived).toHaveBeenCalledWith('other-1', true));
+    expect(push).not.toHaveBeenCalledWith('/code/other-1');
+  });
+
+  it('renames a session from its row menu in the session header', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+
+    const rail = await screen.findByRole('navigation', { name: 'Recents' });
+    await user.click(
+      within(rail).getByRole('button', { name: `${CODE_COPY.sessionOptions}: ${session.title}` }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: CODE_COPY.rename }));
+
+    expect(await screen.findByRole('textbox', { name: CODE_COPY.renameLabel })).toHaveValue(
+      session.title,
+    );
+    expect(push).toHaveBeenCalledWith(`/code/${session.id}`);
+  });
+
   it('sends an unknown session back to the home and says why', async () => {
     const api = createApi({
       get: vi.fn(async () => {
@@ -3531,8 +3712,11 @@ describe('CloudCodePage', () => {
 
     expect(await screen.findByText(CODE_COPY.approvalDefaultsHeading)).toBeInTheDocument();
     expect(screen.getByText(CODE_COPY.approvalTaskHeading)).toBeInTheDocument();
-    expect(screen.getByText('Ask before every action')).toBeInTheDocument();
-    expect(screen.getByText('Run read-only actions without asking')).toBeInTheDocument();
+    for (const option of TOOL_APPROVAL_POLICY_OPTIONS) {
+      expect(
+        within(screen.getByRole('menu')).getByText(option.shortLabel, { exact: true }),
+      ).toBeInTheDocument();
+    }
     expect(screen.queryByText('Steps per task')).not.toBeInTheDocument();
   });
 
@@ -4021,17 +4205,21 @@ describe('CloudCodePage', () => {
 
   it('offers a retry when the repository list cannot be read', async () => {
     const user = userEvent.setup();
-    const listRepositories = vi
-      .fn<CloudCodeApi['listRepositories']>()
-      .mockRejectedValueOnce(new CloudCodeApiError('Request failed (500).', 500))
-      .mockResolvedValue(repositoryPage);
+    let failing = false;
+    const listRepositories = vi.fn<CloudCodeApi['listRepositories']>(async () => {
+      if (!failing) return repositoryPage;
+      throw new CloudCodeApiError('Request failed (500).', 500);
+    });
     render(<CloudCodePage api={createApi({ listRepositories })} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Select repository' }));
+    const picker = await screen.findByRole('button', { name: 'Select repository' });
+    failing = true;
+    await user.click(picker);
 
     expect(await screen.findByText('Repositories could not be loaded.')).toBeInTheDocument();
     expect(await screen.findByLabelText('Repository URL')).toBeInTheDocument();
 
+    failing = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByRole('button', { name: /owner\/public-one/ })).toBeInTheDocument();
@@ -4137,14 +4325,15 @@ describe('CloudCodePage', () => {
     expect(useUIStore.getState().sidebarCollapsed).toBe(false);
   });
 
-  it('keeps the approval rows to one line of guidance each', async () => {
+  it('names the selected approval mode the same on the button and in the menu', async () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
-    await user.click(await screen.findByRole('button', { name: /^Approval mode/ }));
+    const trigger = await screen.findByRole('button', { name: /^Approval mode: / });
+    await user.click(trigger);
 
     const rows = (await screen.findAllByRole('menuitemradio')).filter((row) =>
-      TOOL_APPROVAL_POLICY_OPTIONS.some((option) => row.textContent?.includes(option.label)),
+      TOOL_APPROVAL_POLICY_OPTIONS.some((option) => row.textContent?.startsWith(option.shortLabel)),
     );
     expect(rows).toHaveLength(TOOL_APPROVAL_POLICY_OPTIONS.length);
     for (const option of TOOL_APPROVAL_POLICY_OPTIONS) {
@@ -4155,6 +4344,9 @@ describe('CloudCodePage', () => {
       (option) => option.policy === WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_PREFERENCES.defaultPolicy,
     );
     expect(rows[defaultIndex]).toHaveAttribute('aria-checked', 'true');
+    const selected = TOOL_APPROVAL_POLICY_OPTIONS[defaultIndex]!;
+    expect(trigger).toHaveTextContent(selected.shortLabel);
+    expect(rows[defaultIndex]).toHaveTextContent(selected.shortLabel);
   });
 
   it('shows the notebook panel for a code-interpreter session', async () => {
@@ -4260,16 +4452,19 @@ describe('the environment the composer starts a session in', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Edit environment' })).toBeInTheDocument();
   });
 
-  it('offers no local or remote row in a browser, where neither can be acted on', async () => {
+  it('offers local coding in a browser only as the desktop app download, and no remote row', async () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
     const menu = await openEnvironment(user);
 
-    expect(within(menu).queryByText('Local')).not.toBeInTheDocument();
+    expect(within(menu).getByText(CODE_COPY.environmentLocal)).toBeInTheDocument();
+    const download = within(menu).getByRole('menuitem', {
+      name: new RegExp(CODE_COPY.environmentLocalDownload),
+    });
+    expect(download).toHaveAttribute('href', '/download');
+    expect(download).toHaveTextContent(CODE_COPY.environmentLocalDesktopOnly);
     expect(within(menu).queryByText('Remote control')).not.toBeInTheDocument();
-    expect(within(menu).queryByText('Desktop only')).not.toBeInTheDocument();
-    expect(within(menu).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('shows the host permission profile on a local draft instead of cloud approval settings', async () => {
@@ -4289,7 +4484,7 @@ describe('the environment the composer starts a session in', () => {
       'Edits files without asking. Asks before commands and git hook or MCP changes.',
     );
     expect(screen.queryByRole('button', { name: /^Approval mode/ })).not.toBeInTheDocument();
-    expect(screen.queryByText('Ask before every action')).not.toBeInTheDocument();
+    expect(screen.queryByText(TOOL_APPROVAL_POLICY_OPTIONS[0]!.hint)).not.toBeInTheDocument();
   });
 
   it('starts a shell session in the folder used last, named on the chip', async () => {
@@ -6134,5 +6329,84 @@ describe('the cloud model picker in the Code composer', () => {
     expect(upgrade).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalledWith('/pricing');
     release();
+  });
+});
+
+describe('the next step the Code composer suggests', () => {
+  const local: CodeLocalState = {
+    agentMode: 'auto',
+    supported: false,
+    worktrees: false,
+    folders: [],
+    models: [],
+    setups: [],
+    modelId: '',
+    modelTrustMode: null,
+    modelUnreachable: false,
+    adding: false,
+    placement: 'local',
+    primaryRootId: null,
+    onMakePrimary: () => undefined,
+    onAddFolder: () => undefined,
+    onModelChange: () => undefined,
+    onBranchSwitched: () => undefined,
+    onPlacementChange: () => undefined,
+  };
+
+  function SuggestingComposer({ suggestion }: { suggestion: string | null }) {
+    const [value, setValue] = useState('');
+    return (
+      <CodeComposer
+        dictationDestination={null}
+        dictationModel={null}
+        value={value}
+        onChange={setValue}
+        onSubmit={() => undefined}
+        disabled={false}
+        busy={false}
+        showChips={false}
+        showHint={false}
+        onDismissHint={() => undefined}
+        draft={EMPTY_CODE_DRAFT}
+        onDraftChange={() => undefined}
+        onOpenEmptyEnvironment={() => undefined}
+        runtimes={[]}
+        local={local}
+        api={createApi()}
+        turnRunning={false}
+        stopping={false}
+        onStop={() => undefined}
+        contextTokens={null}
+        contextWindow={null}
+        turnControls={false}
+        turnMode="agent"
+        onTurnModeChange={() => undefined}
+        suggestion={suggestion}
+      />
+    );
+  }
+
+  it('offers the suggestion as the placeholder and takes it on Tab', async () => {
+    const user = userEvent.setup();
+    render(<SuggestingComposer suggestion="commit this" />);
+
+    const field = screen.getByRole('textbox', { name: CODE_COPY.composerPlaceholder });
+    expect(field).toHaveAttribute('placeholder', 'commit this');
+    await user.click(field);
+    await user.keyboard('{Tab}');
+    expect(field).toHaveValue('commit this');
+    expect(field).toHaveFocus();
+  });
+
+  it('keeps the usual placeholder and Tab when there is no suggestion', async () => {
+    const user = userEvent.setup();
+    render(<SuggestingComposer suggestion={null} />);
+
+    const field = screen.getByRole('textbox', { name: CODE_COPY.composerPlaceholder });
+    expect(field).toHaveAttribute('placeholder', CODE_COPY.composerPlaceholder);
+    await user.click(field);
+    await user.keyboard('{Tab}');
+    expect(field).toHaveValue('');
+    expect(field).not.toHaveFocus();
   });
 });
