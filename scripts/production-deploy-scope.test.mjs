@@ -9,9 +9,13 @@ import { fileURLToPath, URL } from 'node:url';
 
 import { parse as parseYaml } from 'yaml';
 
+import { workspaceTestReads } from './lib/workspace-test-reads.mjs';
+
 import {
   CI_LANES,
   JS_TEST_LANES,
+  TEST_EXTERNAL_READS,
+  isCiFullRunInput,
   changedFilesBetween,
   ciCompleteErrors,
   formatCiLaneOutputs as formatLaneOutputs,
@@ -1215,11 +1219,15 @@ test('JavaScript lanes map to the packages they test', () => {
   assert.equal(runs('js_test_rest', 'packages/ui/unified-chat/src/a.ts'), true);
   assert.equal(runs('js_test_rest', 'apps/extension/src/a.ts'), true);
   assert.equal(runs('js_test_rest', 'services/signaling-server/src/a.ts'), true);
-  assert.equal(runs('js_test_rest', 'apps/web/a.ts'), false);
-  assert.equal(runs('js_test_rest', 'apps/mobile/a.ts'), false);
+  // Shared-package tests read apps/web and apps/mobile (ProviderMark reads the
+  // web provider icons, surface-shaping-parity reads the thin clients), so
+  // those apps select the lane too; a desktop-only change does not.
+  assert.equal(runs('js_test_rest', 'apps/web/a.ts'), true);
+  assert.equal(runs('js_test_rest', 'apps/mobile/a.ts'), true);
+  assert.equal(runs('js_test_mobile', 'apps/desktop/src/a.ts'), false);
   assert.equal(runs('js_test_web', 'scripts/check-em-dash.mjs'), false);
   assert.equal(runs('contracts', 'crates/agiworkforce-model-registry/src/lib.rs'), true);
-  assert.equal(runs('contracts', 'apps/web/a.ts'), false);
+  assert.equal(runs('contracts', 'apps/desktop/src/a.ts'), false);
   assert.equal(runs('security', 'scripts/check-em-dash.mjs'), true);
   assert.equal(runs('security', 'docs/development/ci-and-deploys.md'), false);
   assert.equal(runs('security', '.agents/skills/x/SKILL.md'), true);
@@ -1352,8 +1360,12 @@ test('worked example: a web-only main push runs the web lanes and the always-on 
     'js_lint',
     'js_typecheck',
     'js_test_web',
+    // Mobile and shared-package tests read files under apps/web.
+    'js_test_mobile',
+    'js_test_rest',
     'js_build',
     'security',
+    'contracts',
     'web_renderer_e2e',
     'web_a11y',
   ]);
@@ -1366,7 +1378,7 @@ test('worked example: a documentation-only main push runs only the always-on lan
     [sha('a')]: ['docs/development/ci-and-deploys.md'],
   });
   const running = [...decisions].filter(([, decision]) => decision.run).map(([id]) => id);
-  assert.deepEqual(running, ['database']);
+  assert.deepEqual(running, ['database', 'contracts']);
   assert.match(decisions.get('security').reason, /no input changed since it passed/);
 });
 
@@ -1567,5 +1579,98 @@ test('each lane workflow runs the verdict as its always() aggregate', () => {
     assert.ok(verdict, workflow);
     assert.equal(verdict.if, 'always()', workflow);
     for (const entry of CI_LANES[workflow]) assert.ok(verdict.needs.includes(entry.job), entry.job);
+  }
+});
+
+test('every file a workspace test reads outside its package selects that test lane', () => {
+  // A lower bound: scripts/lib/workspace-test-reads.mjs finds relative imports
+  // that leave the package and string literals naming an existing repository
+  // path. Add an unlisted read to TEST_EXTERNAL_READS in the scope script.
+  const laneFor = (testFile) =>
+    testFile.startsWith('apps/web/')
+      ? 'js_test_web'
+      : testFile.startsWith('apps/mobile/')
+        ? 'js_test_mobile'
+        : 'js_test_rest';
+  const reads = workspaceTestReads(process.cwd());
+  assert.ok(reads.length > 50, `the scan found only ${reads.length} reads`);
+  const missing = reads
+    .filter(({ test: testFile, path: file }) => {
+      const id = laneFor(testFile);
+      return !lane('ci.yml', id).inputs(file) && !isCiFullRunInput(file, 'ci.yml');
+    })
+    .map(({ test: testFile, path: file }) => `${laneFor(testFile)}: ${file} (read by ${testFile})`);
+  assert.deepEqual([...new Set(missing)], []);
+  for (const entries of Object.values(TEST_EXTERNAL_READS)) {
+    for (const entry of entries) {
+      assert.ok(fs.existsSync(entry), `${entry} no longer exists; remove it`);
+    }
+  }
+});
+
+test('files the reviewed tests read select their lanes', () => {
+  const runs = (id, file) =>
+    decideCiLane(lane(id.endsWith('.yml') ? id : 'ci.yml', id), 'ci.yml', {
+      mode: 'pull_request',
+      baseline: sha('b'),
+      files: [file],
+    }).run;
+  // packages/contracts/types dependency-registry.test.ts reads .github/CODEOWNERS;
+  // cloud-contracts domain-events.test.ts reads docs/standards/domain-events.md.
+  for (const file of ['.github/CODEOWNERS', 'docs/standards/domain-events.md']) {
+    assert.equal(runs('js_test_rest', file), true, file);
+    assert.equal(runs('contracts', file), true, file);
+  }
+  for (const file of [
+    'docs/runbooks/personal-data-breach.md',
+    'audit/decisions/founder-actions.md',
+    'scripts/check-trust-claims.mjs',
+    '.github/workflows/web-public-matrix.yml',
+    '.agents/skills/some-skill/SKILL.md',
+    'scripts/lib/policy-archive-extract.mjs',
+    'scripts/check-config-keys.mjs',
+    'scripts/lib/sql-constant-expansion.mjs',
+  ]) {
+    assert.equal(runs('js_test_web', file), true, file);
+  }
+  const testL1 = CI_LANES['test-l1.yml'][0];
+  assert.equal(
+    decideCiLane(testL1, 'test-l1.yml', {
+      mode: 'pull_request',
+      baseline: sha('b'),
+      files: ['docs/standards/domain-events.md'],
+    }).run,
+    true,
+  );
+});
+
+test('contracts and Priority Level 1 tests run on every main commit, as before lane selection', () => {
+  const docsOnly = { mode: 'main', baseline: sha('a'), files: ['docs/development/x.md'] };
+  assert.equal(decideCiLane(lane('ci.yml', 'contracts'), 'ci.yml', docsOnly).run, true);
+  assert.equal(decideCiLane(CI_LANES['test-l1.yml'][0], 'test-l1.yml', docsOnly).run, true);
+  assert.equal(
+    decideCiLane(lane('ci.yml', 'contracts'), 'ci.yml', { ...docsOnly, mode: 'pull_request' }).run,
+    false,
+  );
+});
+
+test('the shipped skill catalog selects every web lane and the web deployment', () => {
+  for (const file of ['.agents/skills/some-skill/SKILL.md', 'skills-lock.json']) {
+    assert.equal(classifyDeployScope([file]).web, true, file);
+    for (const [workflow, id] of [
+      ['ci.yml', 'js_test_web'],
+      ['ci.yml', 'js_build'],
+      ['ci.yml', 'web_a11y'],
+      ['ci.yml', 'web_renderer_e2e'],
+      ['security-scanning.yml', 'web_image_scan'],
+    ]) {
+      const entry = CI_LANES[workflow].find((candidate) => candidate.id === id);
+      assert.equal(
+        decideCiLane(entry, workflow, { mode: 'pull_request', baseline: sha('b'), files: [file] })
+          .run,
+        true,
+        `${file} ${id}`,
+      );
+    }
   }
 });
