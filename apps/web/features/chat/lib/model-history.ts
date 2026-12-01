@@ -1,4 +1,7 @@
-import { RESPONDABLE_INTERACTIVE_CARD_KIND } from '@agiworkforce/cloud-contracts';
+import {
+  RESPONDABLE_INTERACTIVE_CARD_KIND,
+  boundPersistedToolEntries,
+} from '@agiworkforce/cloud-contracts';
 import { replayedReplyEffort, type Effort, type InteractiveCard } from '@agiworkforce/types';
 import type { Message } from '@shared/stores/web-chat-store';
 
@@ -201,7 +204,9 @@ interface ReplayedCall {
 
 function replayedCalls(message: Message, used: Set<string>): ReplayedCall[] {
   const calls: ReplayedCall[] = [];
-  const tools: unknown = message.metadata?.tools;
+  // The rows as a save keeps them, so a reply still in the page's memory is
+  // replayed exactly as it will be once the conversation is read back.
+  const tools = boundPersistedToolEntries(message.metadata?.tools);
   if (!Array.isArray(tools)) return calls;
   (tools as (ToolEntry | null | undefined)[]).forEach((tool, index) => {
     if (!tool || typeof tool.name !== 'string' || !tool.name.trim()) return;

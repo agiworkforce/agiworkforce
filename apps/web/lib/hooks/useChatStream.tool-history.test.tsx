@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PERSISTED_METADATA_MAX_TOOL_ARG_CHARS } from '@agiworkforce/cloud-contracts';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
 import { useChatStream, __resetPendingTurnsForTests } from './useChatStream';
@@ -161,5 +162,29 @@ describe('useChatStream, earlier tool calls reach the next turn', () => {
     expect(live[1]?.tool_calls?.[0]?.id).toBe('call_97ee9c91-86f8-4de7-9cd6-de2e4e39ec04_0');
     expect(live[2]?.tool_call_id).toBe('call_97ee9c91-86f8-4de7-9cd6-de2e4e39ec04_0');
     expect(JSON.stringify(reloaded.slice(0, 4))).toBe(JSON.stringify(live.slice(0, 4)));
+  });
+  it('replays a reply still in memory exactly as the saved row will read back', async () => {
+    // The stream hands the page the whole result; a save keeps a bounded prefix.
+    const full = 'r'.repeat(5_000);
+    const failure = 'e'.repeat(5_000);
+    const stored = (text: string) => text.slice(0, PERSISTED_METADATA_MAX_TOOL_ARG_CHARS);
+    const live = await sendAfter([
+      ...scheduledTurn({ toolCallId: 'call_live', result: full }),
+      ...scheduledTurn({ toolCallId: 'call_failed', status: 'failed', error: failure }).map(
+        (message) => ({ ...message, id: `${message.id.slice(0, -1)}9` }),
+      ),
+    ]);
+    const reloaded = await sendAfter([
+      ...scheduledTurn({ toolCallId: 'call_live', result: stored(full) }),
+      ...scheduledTurn({
+        toolCallId: 'call_failed',
+        status: 'failed',
+        error: stored(failure),
+      }).map((message) => ({ ...message, id: `${message.id.slice(0, -1)}9` })),
+    ]);
+
+    const results = live.filter((message) => message.role === 'tool');
+    expect(results.map((message) => message.content)).toEqual([stored(full), stored(failure)]);
+    expect(JSON.stringify(reloaded.slice(0, -1))).toBe(JSON.stringify(live.slice(0, -1)));
   });
 });

@@ -8,6 +8,8 @@ import {
 import { createProviderAdapter } from '@agiworkforce/providers-factory';
 import type { ChatRequest } from '@agiworkforce/types';
 
+import { parseChatCompletionRequestBody } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
+
 import { loadThreadModelMessages } from './thread-model-messages';
 
 const CONVERSATION_ID = 'd219e54f-e9b1-4fa6-909b-3712143ed674';
@@ -194,5 +196,18 @@ describe('a later turn sees the tool calls an earlier turn made', () => {
     ]);
     expect(messages[1]?.content).toBe(TEXT_BEFORE_CALL);
     expect(messages[3]?.content).toBe(TEXT_AFTER_CALL);
+  });
+  it('builds a history the completions route accepts', async () => {
+    const { messages } = await loadThreadModelMessages(
+      dbReturning(scheduledThread(undefined)),
+      CONVERSATION_ID,
+    );
+    const parsed = parseChatCompletionRequestBody({
+      model: 'model-under-test',
+      stream: true,
+      messages: [...messages, { role: 'user', content: 'What did you just schedule for me?' }],
+    });
+
+    expect(parsed.success).toBe(true);
   });
 });
