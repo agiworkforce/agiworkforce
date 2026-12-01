@@ -20,6 +20,7 @@ import {
   MAX_CLOUD_AGENT_PENDING_APPROVAL_ARGS_PREVIEW_LENGTH,
   MAX_CLOUD_AGENT_PENDING_STEERS,
   agentPresenceFor,
+  ATTENDED_REPLY_WORK_MODE,
   agentRunLabelFor,
   readPersistedInteractiveCards,
   type AgentPresence,
@@ -499,6 +500,24 @@ const CONVERSATION_PREVIEW_LATERAL = `
      order by message.created_at asc, message.id asc
      limit 1
   ) first_prompt on true`;
+
+// The runs of one agent share its conversation, so the first prompt names none of them. Its own prompt is the person's
+// latest message at or before the moment the run was admitted; the message is
+// saved before the turn is sent.
+const RUN_PROMPT_LATERAL = `
+  left join lateral (
+    select left(
+             btrim(regexp_replace(message.content, '\\s+', ' ', 'g')),
+             ${MAX_CLOUD_AGENT_CONVERSATION_PREVIEW_LENGTH}
+           ) as preview
+      from public.web_messages message
+     where message.conversation_id = runs.conversation_id
+       and message.deleted_at is null
+       and message.role = 'user'
+       and message.created_at <= runs.created_at + interval '1 second'
+     order by message.created_at desc, message.id desc
+     limit 1
+  ) run_prompt on true`;
 
 const PENDING_APPROVAL_LATERAL = `
   left join lateral (
@@ -1401,13 +1420,14 @@ export async function listCloudAgentRuns(
   // conversation, and the row is dropped when the conversation is.
   const rows = await db.query<CloudAgentRunRow>(
     `select runs.*, conversations.title as conversation_title,
-            first_prompt.preview as conversation_preview,
+            ${agentId === null ? 'first_prompt.preview' : 'coalesce(run_prompt.preview, first_prompt.preview)'} as conversation_preview,
             ${PENDING_APPROVAL_COLUMNS}, ${PENDING_INPUT_COLUMNS}, ${PENDING_DEVICE_COLUMNS}
        from public.cloud_agent_runs runs
        left join public.web_conversations conversations
          on conversations.id = runs.conversation_id
         and conversations.deleted_at is null
        ${CONVERSATION_PREVIEW_LATERAL}
+       ${agentId === null ? '' : RUN_PROMPT_LATERAL}
        ${PENDING_APPROVAL_LATERAL}
        ${PENDING_INPUT_LATERAL}
        ${PENDING_DEVICE_LATERAL}
@@ -1518,7 +1538,9 @@ const PRESENCE_RUN_STATES: string[] = AgentTaskStateSchema.options.filter((state
 
 /**
  * What each agent is doing, derived from the person's own runs of it and its
- * schedule runs in the workspace they are in, never stored. A schedule run holds the agent only while its
+ * schedule runs in the workspace they are in, never stored. A reply the person
+ * is watching in the agent's thread is work in progress while it streams but
+ * never a deliverable to review, so its finished run holds nothing. A schedule run holds the agent only while its
  * worker lease or approval request is live, so one a crashed worker left behind
  * does not keep the agent Working. Two reads for any number of agents.
  */
@@ -1538,8 +1560,9 @@ export async function readAgentPresences(
         where user_id = $1
           and agent_id = any($2::uuid[])
           and state = any($3::text[])
-          and organization_id is not distinct from $4::uuid`,
-      [userId, agentIds, PRESENCE_RUN_STATES, organizationId],
+          and organization_id is not distinct from $4::uuid
+          and (state <> 'ready_for_review' or work_mode <> $5)`,
+      [userId, agentIds, PRESENCE_RUN_STATES, organizationId, ATTENDED_REPLY_WORK_MODE],
     ),
     db.query<{ agent_id: string; status: ManagedCloudScheduleRun['status'] }>(
       `select tasks.agent_id::text as agent_id, runs.status

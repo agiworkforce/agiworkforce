@@ -35,10 +35,19 @@ describe('agent roster store', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('shows a turn in flight as Working over a deliverable that only waits for review', () => {
+    useAgentRosterStore.setState({ agents: [{ ...AGENT, presence: 'ready_for_review' }] });
+    renderHook(() => useAgentTurnPresence(AGENT.id, true));
+    expect(useAgentRosterStore.getState().agents?.[0]?.presence).toBe('working');
+  });
+
   it('never turns a waiting agent back to Working', () => {
     useAgentRosterStore.setState({ agents: [{ ...AGENT, presence: 'needs_input' }] });
     useAgentRosterStore.getState().markWorking(AGENT.id);
     expect(useAgentRosterStore.getState().agents?.[0]?.presence).toBe('needs_input');
+    useAgentRosterStore.setState({ agents: [{ ...AGENT, presence: 'paused' }] });
+    useAgentRosterStore.getState().markWorking(AGENT.id);
+    expect(useAgentRosterStore.getState().agents?.[0]?.presence).toBe('paused');
   });
 
   it('forgets a thread that leaves the chat list, so its link opens a new one', () => {

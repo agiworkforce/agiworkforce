@@ -215,6 +215,7 @@ export async function persistConversationMessage(input: {
       // its only question under the same id; its title was set with its first
       // question and only the person changes it after that. A first question is
       // always stored before its answer, so an existing answer means it is not one.
+      // An agent's home thread is named for the agent and never titled from a message.
       const titled = await db.execute(
         `update web_conversations
             set title = $1, updated_at = now()
@@ -233,6 +234,11 @@ export async function persistConversationMessage(input: {
                 from web_messages answered
                where answered.conversation_id = $2
                  and answered.role = 'assistant'
+            )
+            and not exists (
+              select 1
+                from user_agent_threads home
+               where home.conversation_id = $2
             )`,
         [truncatedTitle, scope.conversationId, scope.userId, scope.organizationId, persisted.id],
       );

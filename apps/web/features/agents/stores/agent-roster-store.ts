@@ -13,6 +13,9 @@ const ROSTER_FRESH_MS = 30_000;
 /** How often the roster is re-read while one of the agents is doing something. */
 const ROSTER_BUSY_POLL_MS = 10_000;
 
+// Working outranks a deliverable that only waits to be reviewed, so a turn in
+// flight shows Working over it; Needs input and Paused stay as they are.
+const YIELDS_TO_WORKING: ReadonlySet<AgentPresence> = new Set(['idle', 'ready_for_review']);
 const BUSY_PRESENCES: ReadonlySet<AgentPresence> = new Set(['working', 'needs_input']);
 
 interface AgentRosterState {
@@ -91,7 +94,7 @@ export const useAgentRosterStore = create<AgentRosterState>((set, get) => ({
     set((state) => ({
       agents: state.agents
         ? state.agents.map((agent) =>
-            agent.id === agentId && (agent.presence ?? 'idle') === 'idle'
+            agent.id === agentId && YIELDS_TO_WORKING.has(agent.presence ?? 'idle')
               ? { ...agent, presence: 'working' }
               : agent,
           )

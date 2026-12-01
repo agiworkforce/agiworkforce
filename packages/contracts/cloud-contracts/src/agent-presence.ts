@@ -73,6 +73,32 @@ export function agentRunLabelText(state: AgentTaskState): string {
   return state === 'partial' ? 'Partly done' : LABEL_TEXT[agentRunLabelFor(state)];
 }
 
+/**
+ * A reply the person asked for in the agent's thread runs as chat and is watched
+ * as it streams. Its run ends in Ready for review only because every turn does,
+ * so it is never a deliverable waiting for the person.
+ */
+export const ATTENDED_REPLY_WORK_MODE = 'chat';
+
+interface AgentRunWords {
+  workMode: string;
+  state: AgentTaskState;
+  workState?: AgentTaskState;
+}
+
+/** The label of one run: an attended reply that finished reads Done, never Ready for review. */
+export function agentRunLabelOfRun(run: AgentRunWords): AgentRunLabel {
+  const state = run.workState ?? run.state;
+  return run.workMode === ATTENDED_REPLY_WORK_MODE && state === 'ready_for_review'
+    ? 'done'
+    : agentRunLabelFor(state);
+}
+
+export function agentRunLabelTextOfRun(run: AgentRunWords): string {
+  const state = run.workState ?? run.state;
+  return state === 'partial' ? 'Partly done' : LABEL_TEXT[agentRunLabelOfRun(run)];
+}
+
 export function agentLabelText(label: AgentRunLabel | AgentPresence): string {
   return LABEL_TEXT[label];
 }
