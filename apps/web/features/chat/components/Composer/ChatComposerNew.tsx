@@ -160,7 +160,12 @@ import {
   isAutoModeModelId,
 } from '@shared/config/llm';
 import { useThinkingStore } from '@shared/stores/thinking-store';
-import { resolveModelEffort, resolveThinkingSendPolicy, type Effort } from '@agiworkforce/types';
+import {
+  interactionMode,
+  resolveModelEffort,
+  resolveThinkingSendPolicy,
+  type Effort,
+} from '@agiworkforce/types';
 import { useStyleStore, getStyleInstruction } from '@features/chat/stores/style-store';
 import { containsSecrets } from '@/lib/security/secrets-audit';
 import {
@@ -706,8 +711,8 @@ const DRAFT_NOT_SAVED_NOTICE =
  * that case holds the flag.
  */
 export const SEND_GUARD_BLOCKED = 'guard-blocked' as const;
-const DEEP_RESEARCH_PILL_LABEL = 'Deep research';
-const DEEP_RESEARCH_PILL_REMOVE_LABEL = 'Turn off Deep research';
+const DEEP_RESEARCH_PILL_LABEL = interactionMode('research').label;
+const DEEP_RESEARCH_PILL_REMOVE_LABEL = `Turn off ${DEEP_RESEARCH_PILL_LABEL}`;
 export type ComposerSendResult = void | false | typeof SEND_GUARD_BLOCKED;
 
 // The send control looks the same while shut, so the reason goes to assistive technology.
