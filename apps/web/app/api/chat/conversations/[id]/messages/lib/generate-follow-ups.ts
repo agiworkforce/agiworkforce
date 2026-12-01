@@ -154,8 +154,8 @@ export async function generateFollowUpSuggestions(
     stream: false,
   });
   // The small output budget is for the questions. A route with no 'none'
-  // effort but adaptive thinking on by default (Claude Haiku 5.5) otherwise
-  // spends all of it thinking and returns no line at all.
+  // effort that thinks adaptively by default otherwise spends all of it
+  // thinking and returns no line at all.
   if (getModelEffortOptions(route.modelKey).includes('none')) chatRequest.effort = 'none';
   else if (getModelReasoning(route.modelKey).canDisableThinking === true) {
     chatRequest.thinking = { type: 'disabled' };
