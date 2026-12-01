@@ -155,7 +155,13 @@ describe('renaming an agent', () => {
     const rename = executed.find((call) => call.sql.includes('update public.web_conversations'));
     expect(rename?.sql).toMatch(/home\.conversation_id = conversation\.id/);
     expect(rename?.sql).toMatch(/home\.agent_id = \$1 and home\.user_id = \$2/);
-    expect(rename?.params).toEqual([agentRow().id, OWNER, 'Chief of staff']);
+    expect(rename?.sql).toMatch(/conversation\.organization_id is not distinct from \$4::uuid/);
+    expect(rename?.params).toEqual([
+      agentRow().id,
+      OWNER,
+      'Chief of staff',
+      agentRow().organization_id,
+    ]);
   });
 
   it('leaves every thread alone when the name did not change', async () => {

@@ -9,6 +9,7 @@ import {
   type RateCardFeature,
 } from '@agiworkforce/types';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 import type { NormalizedBalanceEntry, NormalizedCostActivity } from '@/lib/server/payments/domain';
 import { logger } from '@/lib/logger';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
@@ -888,10 +889,13 @@ export async function supersedeRecoveryCostEstimates(input: {
               provider_estimated_cost_microusd = 0,
               customer_canonical_microusd = 0,
               updated_at = now(),
-              metadata = metadata || jsonb_build_object(
+              metadata = ${mergeJsonbObjectSql(
+                'metadata',
+                `jsonb_build_object(
                 'supersededBy', 'late_finalization',
                 'supersededEstimateMicrousd', provider_estimated_cost_microusd
-              )
+              )`,
+              )}
         where user_id = $1
           and source_ref = any($2::text[])
           and metadata->>'recoveryEstimate' = 'true'`,

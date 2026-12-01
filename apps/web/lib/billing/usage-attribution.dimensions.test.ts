@@ -73,6 +73,7 @@ const NON_ATTRIBUTION_COLUMNS = new Set([
   'id',
   'occurred_at',
   'created_at',
+  'updated_at',
   'user_id',
   'source_ref',
   'metadata',
