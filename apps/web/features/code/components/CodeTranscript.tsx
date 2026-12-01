@@ -28,7 +28,7 @@ import { formatRelativeTime } from '@shared/utils/format';
 import { useTTS } from '@/lib/hooks/useTTS';
 import { codeFilePathFromHref, linkTouchedFiles } from '../code-file-links';
 import { CODE_COPY, CODE_TIMING, formatElapsed, provisioningSteps } from '../code-surface';
-import { codeTurnTouchedPaths } from '../code-turn-changes';
+import { codeTurnFileChanges, codeTurnTouchedPaths } from '../code-turn-changes';
 import { CodeChangeChip } from './CodeChangeChip';
 import { CodeTurnSteps, turnStepsHaveSummary } from './CodeTurnSteps';
 import styles from '../CloudCodePage.module.css';
@@ -356,9 +356,11 @@ export interface CodeTranscriptProps {
   /** Opens a file the agent wrote or read; with it, a path in a reply becomes a link. */
   onOpenFile?: ((path: string) => void) | undefined;
   /** Puts a turn's files back and resolves true when it did; with it, the change chip offers Undo. */
-  onUndoChanges?: ((paths: string[]) => Promise<boolean>) | undefined;
+  onUndoChanges?: ((paths: string[], turnId: string | null) => Promise<boolean>) | undefined;
   /** False where the Undo handler asks for its own confirmation. */
   confirmUndo?: boolean | undefined;
+  /** What Undo restores: the last commit (a repository session) or how a file stood before the turn. */
+  undoBasis?: 'commit' | 'checkpoint' | undefined;
 }
 
 export function CodeTranscript({ session, ...rest }: CodeTranscriptProps) {
@@ -410,6 +412,7 @@ export function CodeTranscriptBody({
   onOpenFile,
   onUndoChanges,
   confirmUndo,
+  undoBasis,
   header,
   readAloudScope,
   readAloudUnavailableReason,
@@ -424,14 +427,33 @@ export function CodeTranscriptBody({
   const canRewind = Boolean(onRewindTask && rewindLabel);
   const canFork = Boolean(onForkTask && forkLabel);
   const lastReplyId = [...items].reverse().find((item) => item.kind === 'reply')?.id ?? null;
-  const stepsByReply = useMemo(() => {
-    const byReply = new Map<string, CloudCodeAgentStep[]>();
+  const turnsByReply = useMemo(() => {
+    const turns: { replyId: string; turnId: string | null; steps: CloudCodeAgentStep[] }[] = [];
     let turnSteps: CloudCodeAgentStep[] = [];
+    let turnId: string | null = null;
     for (const item of items) {
-      if (item.kind === 'task') turnSteps = [];
-      else if (item.kind === 'steps') turnSteps = [...turnSteps, ...item.steps];
-      else if (item.kind === 'reply') byReply.set(item.id, turnSteps);
+      if (item.kind === 'task') {
+        turnSteps = [];
+        turnId = null;
+      } else if (item.kind === 'steps') {
+        turnSteps = [...turnSteps, ...item.steps];
+        turnId = item.turnId ?? turnId;
+      } else if (item.kind === 'reply') {
+        turns.push({ replyId: item.id, turnId, steps: turnSteps });
+      }
     }
+    // What a turn's undo would also take back: files that a later turn wrote again.
+    const byReply = new Map<
+      string,
+      { turnId: string | null; steps: CloudCodeAgentStep[]; laterEdits: string[] }
+    >();
+    turns.forEach((turn, index) => {
+      const later = new Set<string>();
+      for (const next of turns.slice(index + 1)) {
+        for (const change of codeTurnFileChanges(next.steps)) later.add(change.path);
+      }
+      byReply.set(turn.replyId, { ...turn, laterEdits: [...later] });
+    });
     return byReply;
   }, [items]);
 
@@ -491,7 +513,8 @@ export function CodeTranscriptBody({
             <StepGroup key={item.id} steps={item.steps} verbose={verbose} onOpenFile={onOpenFile} />
           );
         }
-        const turnSteps = stepsByReply.get(item.id) ?? [];
+        const turn = turnsByReply.get(item.id);
+        const turnSteps = turn?.steps ?? [];
         return (
           <div key={item.id} className={styles['replyBlock']}>
             {item.text && (
@@ -504,7 +527,11 @@ export function CodeTranscriptBody({
             <CodeChangeChip
               steps={turnSteps}
               onOpenFile={onOpenFile}
-              onUndo={onUndoChanges}
+              onUndo={
+                onUndoChanges ? (paths) => onUndoChanges(paths, turn?.turnId ?? null) : undefined
+              }
+              undoBasis={undoBasis}
+              laterEdits={turn?.laterEdits ?? []}
               {...(confirmUndo === undefined ? {} : { confirmUndo })}
             />
             {item.stopReason && (

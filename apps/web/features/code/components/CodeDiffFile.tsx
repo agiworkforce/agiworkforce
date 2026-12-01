@@ -36,6 +36,7 @@ export function ChangedFile({
 }) {
   const [expanded, setExpanded] = useState(initiallyExpanded);
   const regionId = useId();
+  const countsId = useId();
   const counts = body ? diffLineCounts(body) : null;
 
   if (!body) {
@@ -52,12 +53,8 @@ export function ChangedFile({
       <button
         type="button"
         className={styles['fileRow']}
-        aria-label={
-          counts
-            ? `${state} ${path}, ${CODE_COPY.changesLineCount(counts.added, counts.removed)}`
-            : `${state} ${path}`
-        }
-        aria-expanded={expanded}
+        aria-label={`${state} ${path}`}
+        aria-describedby={counts ? countsId : undefined}
         aria-controls={regionId}
         onClick={() => setExpanded((open) => !open)}
       >
@@ -71,10 +68,15 @@ export function ChangedFile({
         <span className={styles['fileStatus']}>{state}</span>
         <span className={styles['fileName']}>{path}</span>
         {counts && (
-          <span className={styles['fileLineCounts']} aria-hidden="true">
-            <span>{`+${counts.added}`}</span>
-            <span>{`-${counts.removed}`}</span>
-          </span>
+          <>
+            <span className={styles['fileLineCounts']} aria-hidden="true">
+              <span>{`+${counts.added}`}</span>
+              <span>{`-${counts.removed}`}</span>
+            </span>
+            <span id={countsId} className="sr-only">
+              {CODE_COPY.changesLineCount(counts.added, counts.removed)}
+            </span>
+          </>
         )}
       </button>
       {expanded && (

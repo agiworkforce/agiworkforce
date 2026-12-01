@@ -65,6 +65,72 @@ describe('CodeTurnSteps', () => {
   });
 });
 
+const WRITE_KEPT: CloudCodeAgentStep = {
+  ...WRITE,
+  change: { ...WRITE.change!, undoable: true },
+};
+
+describe('CodeChangeChip undo to how the file stood before the turn', () => {
+  it('undoes a new file after naming it and saying later writes to it are lost too', async () => {
+    const user = userEvent.setup();
+    const onUndo = vi.fn().mockResolvedValue(true);
+    render(<CodeChangeChip steps={[WRITE_KEPT]} onUndo={onUndo} undoBasis="checkpoint" />);
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(screen.getByText('Undo the changes to hello.py?')).toBeInTheDocument();
+    expect(screen.getByText(/deleted if this turn created it/)).toBeInTheDocument();
+    expect(screen.getByText(/written to it after this turn is lost too/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Undo changes' }));
+    expect(onUndo).toHaveBeenCalledWith(['hello.py']);
+    expect(await screen.findByText('Undone')).toBeInTheDocument();
+  });
+
+  it('asks first, and says so, when a later turn changed the file again', async () => {
+    const user = userEvent.setup();
+    const onUndo = vi.fn().mockResolvedValue(true);
+    render(
+      <CodeChangeChip
+        steps={[WRITE_KEPT]}
+        onUndo={onUndo}
+        undoBasis="checkpoint"
+        laterEdits={['./hello.py']}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(screen.getByText(/hello\.py was changed again in a later turn/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onUndo).not.toHaveBeenCalled();
+  });
+
+  it('offers no Undo when a file in the turn could not be kept', () => {
+    const skipped: CloudCodeAgentStep = {
+      ...WRITE,
+      index: 3,
+      label: 'write_file logo.png',
+      change: { ...WRITE.change!, path: 'logo.png' },
+    };
+    render(
+      <CodeChangeChip steps={[WRITE_KEPT, skipped]} onUndo={vi.fn()} undoBasis="checkpoint" />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    expect(screen.getByText('hello.py')).toBeInTheDocument();
+  });
+
+  it('keeps the commit wording and no kept state needed for a repository session', async () => {
+    const user = userEvent.setup();
+    render(<CodeChangeChip steps={[WRITE]} onUndo={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByText(/last commit/)).toBeInTheDocument();
+  });
+});
+
 describe('CodeChangeChip', () => {
   it('lists the file with its count and opens it', async () => {
     const user = userEvent.setup();
@@ -106,6 +172,57 @@ describe('CodeChangeChip', () => {
     const { container } = render(<CodeChangeChip steps={[RUN]} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('CodeTranscriptBody undo', () => {
+  function turnItems(id: string, turnId: string, path: string): CodeTranscriptItem[] {
+    const step = {
+      ...WRITE_KEPT,
+      change: { ...WRITE_KEPT.change!, path },
+    };
+    return [
+      { kind: 'task', id: `${id}-task`, at: id, text: `change ${path}`, mode: 'agent' },
+      { kind: 'steps', id: `${id}-steps`, at: id, steps: [step], turnId },
+      {
+        kind: 'reply',
+        id: `${id}-reply`,
+        at: id,
+        text: 'Done.',
+        stopReason: 'done',
+        retryGoal: null,
+        retryMode: 'agent',
+      },
+    ];
+  }
+  const base = {
+    approvals: [],
+    busy: false,
+    busySince: null,
+    verbose: false,
+    onDecideApproval: vi.fn(),
+  };
+
+  it('names the turn to undo, and warns on the earlier turn that a later one changed the file', async () => {
+    const user = userEvent.setup();
+    const onUndoChanges = vi.fn().mockResolvedValue(true);
+    render(
+      <CodeTranscriptBody
+        {...base}
+        items={[...turnItems('a', 'turn-a', 'hello.py'), ...turnItems('b', 'turn-b', 'hello.py')]}
+        onUndoChanges={onUndoChanges}
+        undoBasis="checkpoint"
+      />,
+    );
+
+    const [first, second] = screen.getAllByRole('button', { name: 'Undo' });
+    await user.click(first!);
+    expect(screen.getByText(/hello\.py was changed again in a later turn/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo changes' }));
+    expect(onUndoChanges).toHaveBeenCalledWith(['hello.py'], 'turn-a');
+
+    await user.click(second!);
+    expect(screen.queryByText(/changed again in a later turn/)).not.toBeInTheDocument();
   });
 });
 
