@@ -21,6 +21,8 @@ const WEB_ROOT = path.resolve(import.meta.dirname, '../..');
  * Shared route openers that run requireCsrfToken before handing a route its
  * user-scoped database. A route counts as CSRF-checked through one of these only
  * while the opener's own body still makes that call, which the last test pins.
+ * openComputerAgent counts only in its 'write' mode, which opens through
+ * openAgentWrite, pinned here too.
  */
 const CSRF_OPENERS: ReadonlyArray<{
   file: string;
@@ -40,6 +42,13 @@ const CSRF_OPENERS: ReadonlyArray<{
     name: 'openAgentWrite',
     call: /\bopenAgentWrite\s*\(/,
     check: /^\s*const csrfError = await requireCsrfToken\(request\);\s*if \(csrfError\) return/,
+  },
+  {
+    file: 'lib/agents/computer-route.ts',
+    name: 'openComputerAgent',
+    call: /\bopenComputerAgent\s*\(\s*request\s*,\s*context\s*,\s*'write'\s*\)/,
+    check:
+      /^\s*const agentId = await readAgentId\(context\);\s*const opened =\s*mode === 'write' \? await openAgentWrite\(request\) : await openAgentRead\(request\);\s*if \('limited' in opened\) return opened;/,
   },
   {
     file: 'lib/developers/prompt-route.ts',

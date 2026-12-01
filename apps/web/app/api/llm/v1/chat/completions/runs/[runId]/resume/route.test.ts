@@ -10,6 +10,7 @@ type ScanModule4 = typeof import('../../../lib/tool-approval-policy');
 type ScanModule5 = typeof import('@/lib/services/cloud-agent-run-service');
 type ScanModule6 = typeof import('@/lib/services/managed-usage-request-service');
 type FreeTrialModule = typeof import('@/lib/services/free-trial-service');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 const RUN_ID = '0190a000-0000-7000-8000-000000000001';
 const CHECKPOINT_ID = '0190a000-0000-7000-8000-000000000002';
@@ -107,6 +108,12 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   ...(await importOriginal<ScanModule6>()),
   markManagedUsageProviderStarted: vi.fn(async () => undefined),
   finalizeManagedUsageRequest: vi.fn(async () => ({ actualCostCents: 0 })),
+}));
+
+const auditMocks = vi.hoisted(() => ({ record: vi.fn(async () => undefined) }));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
+  recordAuditEvent: auditMocks.record,
 }));
 
 const freeTrialMocks = vi.hoisted(() => ({ settle: vi.fn(async () => 0) }));
@@ -270,6 +277,29 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
     await expect(response.json()).resolves.toMatchObject({ run: { state: 'running' } });
     expect(runMocks.claim).not.toHaveBeenCalled();
     expect(workflowMocks.start).not.toHaveBeenCalled();
+    expect(auditMocks.record).toHaveBeenCalledOnce();
+    expect(auditMocks.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        eventType: 'agent_run_lifecycle_changed',
+        detail: { resourceId: RUN_ID, status: 'pause_withdrawn' },
+      }),
+    );
+  });
+
+  it('records the resume once the continued turn has started', async () => {
+    const response = await POST(makeRequest({}), context);
+    await response.text();
+
+    expect(response.status).toBe(200);
+    expect(auditMocks.record).toHaveBeenCalledOnce();
+    expect(auditMocks.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        eventType: 'agent_run_lifecycle_changed',
+        detail: { resourceId: RUN_ID, status: 'resumed' },
+      }),
+    );
   });
 
   it('refuses a run that is not paused', async () => {
@@ -280,6 +310,7 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: { code: 'run_not_paused' } });
     expect(workflowMocks.start).not.toHaveBeenCalled();
+    expect(auditMocks.record).not.toHaveBeenCalled();
   });
 
   it('refuses a second resume of the same pause', async () => {

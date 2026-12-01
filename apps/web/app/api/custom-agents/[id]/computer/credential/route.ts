@@ -9,6 +9,7 @@ import { readAgentHomeControl } from '@/lib/e2b/agent-home-control';
 import { readCredentialTarget, typeCredentialIntoAgentHome } from '@/lib/e2b/agent-home-credential';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { recordAuditEvent } from '@/lib/security-audit';
 
 export const runtime = 'nodejs';
 
@@ -45,6 +46,20 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
   const sandbox = await personHoldingControl(opened.owner);
   const typed = await typeCredentialIntoAgentHome(sandbox, body);
   await touchAgentHome(opened.owner, sandbox);
+  // The trail says a credential was typed and where; the value itself is never recorded.
+  await recordAuditEvent({
+    userId: opened.owner.userId,
+    organizationId: opened.scope.organizationId,
+    eventType: 'agent_computer_changed',
+    outcome: typed.ok ? 'success' : 'failure',
+    request,
+    detail: {
+      resourceType: 'agent_computer',
+      resourceId: opened.owner.agentId,
+      status: 'credential_typed',
+      source: new URL(body.origin).origin,
+    },
+  });
   if (!typed.ok) throw createError.conflict(typed.message);
   return NextResponse.json({ typed: true }, { headers: NO_STORE_HEADERS });
 }

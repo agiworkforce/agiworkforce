@@ -12,6 +12,7 @@ import {
 import { clearAgentHomeControl, renewControlLease } from '@/lib/e2b/agent-home-control';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { recordAuditEvent } from '@/lib/security-audit';
 
 export const runtime = 'nodejs';
 
@@ -40,6 +41,21 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
     // The page wakes on a timer for as long as the person holds control, and each wake renews
     // the lease that returns control to the agent if the person goes away.
     if (body.action === 'wake') await renewControlLease(owner.userId, owner.agentId);
+  }
+  // A wake is the page's own keep-alive timer while the view is open, not a choice the person
+  // made, so only pausing and rebuilding the computer go on the record.
+  if (body.action !== 'wake') {
+    await recordAuditEvent({
+      userId: owner.userId,
+      organizationId: opened.scope.organizationId,
+      eventType: 'agent_computer_changed',
+      request,
+      detail: {
+        resourceType: 'agent_computer',
+        resourceId: owner.agentId,
+        status: body.action === 'sleep' ? 'paused' : 'recreated',
+      },
+    });
   }
   return NextResponse.json(
     { computer: await agentHomeStatus(owner) },
