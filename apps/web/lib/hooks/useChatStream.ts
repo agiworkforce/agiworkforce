@@ -2269,6 +2269,20 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       conversationId,
     );
   };
+  // A tool the provider runs inside its own response (Anthropic's web fetch,
+  // say) never adds a step to the activity count above, so text written before
+  // it would read as answer. Kept apart from toolTextOffsets, whose first cut
+  // the history builder reads, so this only changes what the bubble folds.
+  const providerToolTextOffsets: number[] = [...(seedMetadata?.providerToolTextOffsets ?? [])];
+  const noteProviderToolOffset = (): void => {
+    const text = readStreamedText();
+    if (!hasVisibleText(text)) return;
+    const offset = text.length;
+    if (offset <= (providerToolTextOffsets[providerToolTextOffsets.length - 1] ?? 0)) return;
+    providerToolTextOffsets.push(offset);
+    patchMessageMeta({ providerToolTextOffsets: [...providerToolTextOffsets] });
+  };
+
   if (appliedEffort && !isTurnContinuation) {
     patchMessageMeta({
       appliedEffort,
@@ -2939,6 +2953,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
     if (toolTextOffsets.length > 0) {
       metadata.toolTextOffsets = [...toolTextOffsets];
+    }
+    if (providerToolTextOffsets.length > 0) {
+      metadata.providerToolTextOffsets = [...providerToolTextOffsets];
     }
     if (interactiveCardsResumed) {
       metadata.interactiveCardsResumed = true;
@@ -3714,6 +3731,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
           const toolStatus = parsed.choices?.[0]?.delta?.x_tool_status;
           if (toolStatus?.type === 'server_tool_use') {
+            noteProviderToolOffset();
             startTool(
               toolStatus.name,
               undefined,
