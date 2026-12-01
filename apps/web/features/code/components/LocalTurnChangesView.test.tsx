@@ -23,7 +23,9 @@ describe('LocalTurnChangesView', () => {
   it('counts the lines a file gained and lost in its row', () => {
     render(<LocalTurnChangesView changes={changes} workspace="/work/app" />);
 
-    expect(screen.getByRole('button', { name: /hello\.py, 2 added/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /hello\.py/, description: '2 added, 0 removed' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 

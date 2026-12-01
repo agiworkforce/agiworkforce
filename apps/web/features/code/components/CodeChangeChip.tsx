@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useConfirmAction } from '@agiworkforce/ui';
 import type { CloudCodeAgentStep } from '@agiworkforce/types';
-import { codeTurnFileChanges } from '../code-turn-changes';
+import { codeTurnFileChanges, workspacePathKey } from '../code-turn-changes';
 import { CODE_TURN_COPY } from '../code-turn-copy';
 import styles from '../CodeTurn.module.css';
 
@@ -21,7 +21,15 @@ export interface CodeChangeChipProps {
    */
   onUndo?: ((paths: string[]) => Promise<boolean>) | undefined;
   /** False where the handler asks for its own confirmation, as a rewind does. */
-  confirmUndo?: boolean;
+  confirmUndo?: boolean | undefined;
+  /**
+   * What Undo puts a file back to: `commit` for a session with a repository, or
+   * `checkpoint`, how the file stood before this turn, which needs every file of
+   * the turn to have been kept.
+   */
+  undoBasis?: 'commit' | 'checkpoint' | undefined;
+  /** Files a later turn changed again; undoing this turn loses that change too. */
+  laterEdits?: readonly string[] | undefined;
 }
 
 /** The end of a turn's work: each file it changed with its line counts, and Undo. */
@@ -30,6 +38,8 @@ export function CodeChangeChip({
   onOpenFile,
   onUndo,
   confirmUndo = true,
+  undoBasis = 'commit',
+  laterEdits = [],
 }: CodeChangeChipProps) {
   const [state, setState] = useState<UndoState>('idle');
   const { confirm, dialog } = useConfirmAction();
@@ -51,6 +61,19 @@ export function CodeChangeChip({
       void undo();
       return;
     }
+    if (undoBasis === 'checkpoint') {
+      const later = new Set(laterEdits.map(workspacePathKey));
+      confirm({
+        title: CODE_TURN_COPY.undoCheckpointTitle(paths),
+        description: CODE_TURN_COPY.undoCheckpointDescription(
+          paths,
+          paths.filter((path) => later.has(workspacePathKey(path))),
+        ),
+        confirmLabel: CODE_TURN_COPY.undoConfirm,
+        onConfirm: undo,
+      });
+      return;
+    }
     confirm({
       title: CODE_TURN_COPY.undoTitle(paths.length),
       description: CODE_TURN_COPY.undoDescription(paths.length),
@@ -58,6 +81,8 @@ export function CodeChangeChip({
       onConfirm: undo,
     });
   };
+  const canUndo =
+    onUndo !== undefined && (undoBasis === 'commit' || files.every((file) => file.undoable));
 
   const shown = files.slice(0, MAX_FILES_SHOWN);
   const hidden = files.length - shown.length;
@@ -96,7 +121,7 @@ export function CodeChangeChip({
         ))}
         {hidden > 0 && <li className={styles['chipNote']}>{CODE_TURN_COPY.moreFiles(hidden)}</li>}
       </ul>
-      {onUndo && state !== 'undone' && (
+      {canUndo && state !== 'undone' && (
         <button
           type="button"
           className={styles['chipAction']}
