@@ -312,6 +312,7 @@ function ReplyText({
   return (
     // The links inside are real anchors, so the keyboard reaches them; this only reads their clicks.
     <div
+      role="presentation"
       className={styles['reply']}
       onClick={(event) => {
         const anchor = (event.target as HTMLElement).closest('a');
