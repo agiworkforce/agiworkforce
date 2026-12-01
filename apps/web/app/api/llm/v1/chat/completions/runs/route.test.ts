@@ -13,26 +13,26 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
 vi.mock('@/lib/cors', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/cors')>()),
+  ...(await importOriginal<CorsModule>()),
   getCorsHeaders: vi.fn(() => ({})),
   getSecurityHeaders: vi.fn(() => ({})),
   handleCorsPreflightRequest: vi.fn(() => null),
   withCorsRoute: vi.fn((handler) => handler),
 }));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: mocks.getUserScopedDb,
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
+  ...(await importOriginal<CloudAgentRunServiceModule>()),
   listCloudAgentRuns: mocks.listCloudAgentRuns,
   findActiveCloudAgentRunForConversation: mocks.findActiveRun,
 }));
@@ -47,6 +47,12 @@ import {
   MANAGED_CLOUD_AGENT_RUNS_SEARCH_SUPPORTED,
 } from '@agiworkforce/cloud-contracts';
 import { GET } from './route';
+
+type LoggerModule = typeof import('@/lib/logger');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type CorsModule = typeof import('@/lib/cors');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+type CloudAgentRunServiceModule = typeof import('@/lib/services/cloud-agent-run-service');
 
 const db = { query: vi.fn() };
 

@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   wakeAgentHome: vi.fn(),
 }));
 
@@ -20,6 +20,9 @@ import {
   cloudHostNavigateRefusal,
   containsCardNumber,
 } from '../cloud-host-safety';
+
+type LoggerModule = typeof import('@/lib/logger');
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
 
 function element(overrides: Partial<ElementFacts> = {}): ElementFacts {
   return {

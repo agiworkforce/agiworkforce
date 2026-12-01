@@ -11,7 +11,7 @@ vi.mock('@/lib/logger', () => ({
 const store = vi.hoisted(() => ({ getFlagDefinition: vi.fn() }));
 vi.mock('../flag-store', () => store);
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => ({}),
 }));
 
@@ -24,6 +24,8 @@ import {
   resolveLever,
   type StoredLever,
 } from '../platform-levers';
+
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 
 function lever(key: string) {
   const found = platformLever(key);

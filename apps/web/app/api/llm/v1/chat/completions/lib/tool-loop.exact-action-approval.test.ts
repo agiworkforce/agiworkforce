@@ -6,12 +6,12 @@ import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 
 const provider = vi.hoisted(() => ({ stream: vi.fn() }));
 vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./tool-loop-anthropic')>()),
+  ...(await importOriginal<ToolLoopAnthropicModule>()),
   buildToolLoopStream: provider.stream,
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
 vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/runtime')>()),
+  ...(await importOriginal<RuntimeModule>()),
   getE2BExecutor: vi.fn().mockResolvedValue(null),
   pauseE2BSession: vi.fn().mockResolvedValue(undefined),
 }));
@@ -19,6 +19,9 @@ vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
 import { runToolLoop, type ToolLoopApprovalCheckpoint } from './tool-loop';
 import { toolApprovalActionHash } from './tool-approval-action';
 import type { ProcessedRequest } from './request-processor';
+
+type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
+type RuntimeModule = typeof import('@/lib/e2b/runtime');
 
 const CONNECTOR_TOOL: WebMcpToolDef = {
   qualifiedName: 'mcp__fixtureserver__mutate_fixture_record',

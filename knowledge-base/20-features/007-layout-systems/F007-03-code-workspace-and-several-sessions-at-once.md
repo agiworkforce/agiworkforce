@@ -205,7 +205,7 @@ From reading the code. Not a test result.
 |---|---|
 | Account | Cloud sessions need an account; local sessions run on the desktop app. Exact gates were not read. |
 | Permissions | none found in the code for the layout |
-| Subscription | Code usage components exist (apps/web/features/code/components/CodeUsageDashboard.tsx) but their rules were not read: unknown. The layout has no entitlement check found. |
+| Subscription | Code usage is shown by the usage ring and warning in apps/web/features/code/components/CodeComposer.tsx (the separate usage dashboard was removed in c09f188b1f); their rules were not read: unknown. The layout has no entitlement check found. |
 | Limits and metering | Three panes is a constant limit (apps/web/features/code/hooks/use-code-panes.ts:27). |
 | Feature flags | none found in the code |
 | Model compatibility | none found in the code |

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+type ToolLoopModule = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
+
 /**
  * A schedule or Slack approval resumes through runScheduledToolLoop. The page
  * class each cloud-computer step asked as travels from the stored checkpoint
@@ -10,7 +12,7 @@ vi.mock('server-only', () => ({}));
 
 const toolLoop = vi.hoisted(() => ({ options: [] as Array<Record<string, unknown>> }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop')>()),
+  ...(await importOriginal<ToolLoopModule>()),
   runToolLoop: (_processed: unknown, options: Record<string, unknown>) => {
     toolLoop.options.push(options);
     return (async function* () {})();

@@ -23,6 +23,8 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { hasOpenApprovalDecision, settledActivityStatus } from '@agiworkforce/unified-chat';
 
+type CsrfModule = typeof import('@/lib/client/csrf');
+
 const authMocks = vi.hoisted(() => ({ getToken: vi.fn() }));
 
 vi.mock('@clerk/nextjs', async () => {
@@ -37,7 +39,7 @@ vi.mock('@clerk/nextjs', async () => {
 });
 
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   getCsrfToken: async () => 'csrf-token',
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({
     ...headers,

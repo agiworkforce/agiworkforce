@@ -8,6 +8,8 @@ import {
   refused,
 } from '@/app/api/custom-agents/__tests__/agent-route-kit';
 
+type CloudAgentRunServiceModule = typeof import('@/lib/services/cloud-agent-run-service');
+
 type AgentRouteModule = typeof import('@/lib/agents/agent-route');
 type AgentServiceModule = typeof import('@/lib/services/custom-agent-service');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
@@ -38,7 +40,7 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   listAgentThreadConversationIds: mocks.listAgentThreadConversationIds,
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
+  ...(await importOriginal<CloudAgentRunServiceModule>()),
   readAgentPresences: mocks.readAgentPresences,
 }));
 vi.mock('@/lib/agents/computer-availability', () => ({

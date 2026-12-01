@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
@@ -38,6 +38,8 @@ vi.mock('./operator-waitlist', async (importOriginal) => ({
 }));
 
 import { readFounderKpis } from './founder-kpis';
+
+type LoggerModule = typeof import('@/lib/logger');
 
 const NOW = new Date('2026-11-30T12:00:00Z');
 

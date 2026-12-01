@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
+
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   transaction: vi.fn(),
@@ -39,7 +41,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
   killE2BSession: (...args: unknown[]) => mocks.killSession(...args),
 }));
 vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
+  ...(await importOriginal<SessionStoreModule>()),
   managedCloudE2BSessionScope: (userId: string, conversationId: string) =>
     mocks.scope(userId, conversationId),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',

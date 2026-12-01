@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/server/db-pool-tuning', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/db-pool-tuning')>()),
+  ...(await importOriginal<DbPoolTuningModule>()),
   SERVICE_POOL_TUNING: {},
 }));
 vi.mock('@/lib/server/db-connection-error', () => ({
@@ -19,7 +19,7 @@ vi.mock('@/lib/server/db-connection-error', () => ({
 
 const entitlement = vi.hoisted(() => ({ plan: 'team' as string }));
 vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/org-entitlements')>()),
+  ...(await importOriginal<OrgEntitlementsModule>()),
   resolveOrganizationEntitlementPlan: vi.fn(async () => entitlement.plan),
 }));
 
@@ -32,6 +32,11 @@ import {
   readWorkspacePosture,
   type PostureSignal,
 } from '../workspace-posture-service';
+
+type LoggerModule = typeof import('@/lib/logger');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type DbPoolTuningModule = typeof import('@/lib/server/db-pool-tuning');
+type OrgEntitlementsModule = typeof import('@/lib/services/org-entitlements');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 
