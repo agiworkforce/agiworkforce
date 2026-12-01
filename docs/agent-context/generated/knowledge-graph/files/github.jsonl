@@ -2,6 +2,7 @@
 {"path":".github/actions/prepare-runner-memory/action.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/actions/prepare-runner-memory/prepare.sh","unit":".github","role":"other","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/ci-failure-baseline.json","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":".github/ci-proof-allowed-signers","unit":".github","role":"other","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/CODEOWNERS","unit":".github","role":"other","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/codeql/codeql-config.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/cross-surface-e2e-chain.json","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
