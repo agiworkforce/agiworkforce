@@ -141,8 +141,16 @@ function requireOperabilityChainCoveredByCi() {
   const chainSteps = (ci?.jobs?.['repo-guards']?.steps ?? []).filter(
     (step) => step.run === 'pnpm check:llm-operability',
   );
-  if (chainSteps.length !== 1 || chainSteps[0].if !== undefined || ci.jobs['repo-guards'].if) {
-    errors.push(`${ciPath} repo-guards must run pnpm check:llm-operability unconditionally`);
+  // `!cancelled()` and nothing else: the chain must still run after an earlier
+  // gate in the job fails, or that commit would get no chain verdict anywhere.
+  if (
+    chainSteps.length !== 1 ||
+    chainSteps[0].if !== '${{ !cancelled() }}' ||
+    ci.jobs['repo-guards'].if
+  ) {
+    errors.push(
+      `${ciPath} repo-guards must run pnpm check:llm-operability with exactly "if: \${{ !cancelled() }}"`,
+    );
   }
   const operability = readText(operabilityPath);
   for (const expected of [
