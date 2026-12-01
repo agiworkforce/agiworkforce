@@ -14,6 +14,7 @@ import {
   policyHistoryHref,
 } from '../../lib/legal/policy-archive';
 import { helpArticlePath } from '../../lib/support/help-paths';
+import { docsPages } from '../../features/docs/site/docs-site';
 import {
   KNOWN_DEVICE_TYPES,
   isKnownDeviceType,
@@ -1147,6 +1148,10 @@ export function getPublicRouteInventory(
       // A production build serves published articles only; drafts exist under next dev alone.
       paths = publishedBlogArticles().map(blogArticlePath).sort(compare);
       dataSource = 'lib/blog/articles.ts: publishedBlogArticles and blogArticlePath';
+    } else if (primary.relativeFile === 'docs/[...slug]/page.tsx') {
+      assertParameterProjection(source, 'docsPages().map((page) => ({ slug: [...page.slug] }))');
+      paths = docsPages().map((page) => page.path);
+      dataSource = 'features/docs/site/docs-site.ts: docsPages built from content/docs';
     } else if (primary.relativeFile === 'use-cases/[slug]/page.tsx') {
       paths = getUseCaseRoutes(primary);
       dataSource = 'Canonical USE_CASE_CONTENT keys and actual page metadata path expression';

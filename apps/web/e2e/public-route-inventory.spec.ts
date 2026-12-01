@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { isAuthPath, isProductPath } from '@agiworkforce/types/product-routes';
+import { docsPages } from '../features/docs/site/docs-site';
 import { supportCollectionIndex } from '../app/help/collections';
 import { INSPIRATION, inspirationPath } from '../app/gallery/inspiration';
 import { blogArticlePath, publishedBlogArticles } from '../lib/blog/articles';
@@ -41,6 +42,11 @@ test('canonical content owners and their path helpers populate current generated
           .filter((version) => version.status === 'archived')
           .map((version) => archivedVersionHref(history, version.date)),
       )
+      .sort(),
+  );
+  expect(pathsFor('/docs/[...slug]')).toEqual(
+    docsPages()
+      .map((page) => page.path)
       .sort(),
   );
   expect(pathsFor('/help/[slug]')).toEqual(getHelpArticleRoutePaths());
