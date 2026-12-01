@@ -274,6 +274,108 @@ describe.skipIf(!connectionString)('agent-bound runs, presence and outputs (0454
     });
   });
 
+  describe('the chat an agent schedule writes its runs into', () => {
+    it('is hidden from the chat list, while a plain schedule chat and the agent thread stay', async () => {
+      const { notAgentScheduleRunChatSql } =
+        await import('@/lib/agents/schedule-run-chat-visibility');
+      await rolledBack(async (tx) => {
+        const agent = await insertAgent(tx, ALICE);
+        const thread = await insertConversation(tx, ALICE, agent);
+        const routineChat = await insertConversation(tx, ALICE, agent);
+        const plainChat = await insertConversation(tx, ALICE, null);
+        const routine = await insertScheduledTask(tx, ALICE, agent);
+        const plain = await insertScheduledTask(tx, ALICE, null);
+        await insertScheduleRun(tx, routine, { status: 'success' });
+        await insertScheduleRun(tx, plain, { status: 'success' });
+        await tx.execute(
+          `update public.scheduled_task_runs set answer_conversation_id = $2 where task_id = $1`,
+          [routine, routineChat],
+        );
+        await tx.execute(
+          `update public.scheduled_task_runs set answer_conversation_id = $2 where task_id = $1`,
+          [plain, plainChat],
+        );
+
+        const listed = await tx.query<{ id: string }>(
+          `select id from public.web_conversations
+            where user_id = $1 and ${notAgentScheduleRunChatSql('web_conversations')}`,
+          [ALICE],
+        );
+        expect(listed.map((row) => row.id).sort()).toEqual([thread, plainChat].sort());
+      });
+    });
+  });
+
+  describe('what a run is named and whether it waits for review', () => {
+    it('names each run of one thread by the prompt that started it', async () => {
+      const { createCloudAgentRun, listCloudAgentRunsForAgent } =
+        await import('@/lib/services/cloud-agent-run-service');
+      await rolledBack(async (tx) => {
+        const agent = await insertAgent(tx, ALICE);
+        const conversation = await insertConversation(tx, ALICE, agent);
+        const prompts = [
+          ['Remember that I prefer metric units', '2026-11-30 10:00:00+00'],
+          ['Which units do I prefer?', '2026-11-30 10:05:00+00'],
+        ] as const;
+        const runIds: string[] = [];
+        for (const [content, at] of prompts) {
+          await tx.execute(
+            `insert into public.web_messages (conversation_id, role, content, created_at)
+             values ($1, 'user', $2, $3::timestamptz)`,
+            [conversation, content, at],
+          );
+          const run = await createCloudAgentRun(
+            tx,
+            runInput(ALICE, { agentId: agent, conversationId: conversation }),
+          );
+          await tx.execute(
+            `update public.cloud_agent_runs set created_at = $2::timestamptz + interval '80 milliseconds'
+              where id = $1`,
+            [run.id, at],
+          );
+          runIds.push(run.id);
+        }
+
+        const listed = await listCloudAgentRunsForAgent(tx, { userId: ALICE, agentId: agent });
+        const previews = new Map(listed.runs.map((run) => [run.id, run.conversationPreview]));
+        expect(previews.get(runIds[0] as string)).toBe('Remember that I prefer metric units');
+        expect(previews.get(runIds[1] as string)).toBe('Which units do I prefer?');
+      });
+    });
+
+    it('is Idle after a reply the person watched, and Ready for review after background work', async () => {
+      const { createCloudAgentRun, transitionCloudAgentRun, readAgentPresence } =
+        await import('@/lib/services/cloud-agent-run-service');
+      await rolledBack(async (tx) => {
+        const agent = await insertAgent(tx, ALICE);
+        const subject = { id: agent, status: 'active' as const };
+
+        const reply = await createCloudAgentRun(tx, runInput(ALICE, { agentId: agent }));
+        expect(await readAgentPresence(tx, ALICE, null, subject)).toBe('working');
+        await transitionCloudAgentRun(tx, {
+          userId: ALICE,
+          runId: reply.id,
+          state: 'ready_for_review',
+        });
+        expect(await readAgentPresence(tx, ALICE, null, subject)).toBe('idle');
+
+        const work = await createCloudAgentRun(tx, {
+          ...runInput(ALICE, { agentId: agent }),
+          workMode: 'agiwork',
+        });
+        await transitionCloudAgentRun(tx, {
+          userId: ALICE,
+          runId: work.id,
+          state: 'ready_for_review',
+        });
+        expect(await readAgentPresence(tx, ALICE, null, subject)).toBe('ready_for_review');
+
+        await createCloudAgentRun(tx, runInput(ALICE, { agentId: agent }));
+        expect(await readAgentPresence(tx, ALICE, null, subject)).toBe('working');
+      });
+    });
+  });
+
   describe('presence', () => {
     it('is Working during a run and Idle after, in the same place a list reads it', async () => {
       const { createCloudAgentRun, transitionCloudAgentRun, readAgentPresence } =

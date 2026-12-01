@@ -137,11 +137,26 @@ describe('listing the runs of one agent', () => {
     expect(params[10]).toBe(AGENT);
   });
 
+  it('names an agent run by the prompt that started it, not the first one of the thread', async () => {
+    await listCloudAgentRunsForAgent(db, { userId: USER, agentId: AGENT });
+
+    const [sql] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(
+      /coalesce\(run_prompt\.preview, first_prompt\.preview\) as conversation_preview/,
+    );
+    expect(sql).toMatch(/where message\.conversation_id = runs\.conversation_id/);
+    expect(sql).toMatch(/message\.created_at <= runs\.created_at \+ interval '1 second'/);
+    expect(sql).toMatch(
+      /order by message\.created_at desc, message\.id desc\s+limit 1\s+\) run_prompt on true/,
+    );
+  });
+
   it('adds no agent parameter when no agent is asked for', async () => {
     await listCloudAgentRuns(db, { userId: USER, states: ['running'] });
 
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).not.toContain('runs.agent_id');
+    expect(sql).not.toContain('run_prompt.');
     expect(params).toHaveLength(9);
   });
 
@@ -263,6 +278,7 @@ describe('an agent presence read from its runs', () => {
       [AGENT],
       expect.arrayContaining(['running', 'awaiting_input', 'ready_for_review']),
       ORGANIZATION,
+      'chat',
     ]);
     expect((cloud?.[1] as unknown[])[2]).not.toContain('completed');
     expect((cloud?.[1] as unknown[])[2]).not.toContain('paused');
@@ -270,6 +286,18 @@ describe('an agent presence read from its runs', () => {
     expect(schedule?.[0]).toMatch(/tasks\.agent_id = any\(\$2::uuid\[\]\)/);
     expect(schedule?.[0]).toMatch(/tasks\.organization_id is not distinct from \$3::uuid/);
     expect(schedule?.[1]).toEqual([USER, [AGENT], ORGANIZATION]);
+  });
+
+  // Every reply in the thread is a chat run that ends in ready_for_review. The
+  // person watched it, so it is not a deliverable waiting for them.
+  it('holds no agent for review on a finished reply the person watched', async () => {
+    runsAre({ cloud: [], schedule: [] });
+
+    await readAgentPresences(db, USER, ORGANIZATION, [{ id: AGENT, status: 'active' }]);
+
+    const cloud = query.mock.calls.find(([sql]) => !String(sql).includes('scheduled_task_runs'));
+    expect(cloud?.[0]).toMatch(/state <> 'ready_for_review' or work_mode <> \$5/);
+    expect((cloud?.[1] as unknown[])[4]).toBe('chat');
   });
 
   it('reads nothing for no agents', async () => {

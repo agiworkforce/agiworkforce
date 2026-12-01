@@ -456,6 +456,16 @@ export async function updateAgentDraft(
       where id = $1 and user_id = $${entries.length + 2}`,
     [agentId, ...entries.map((key) => normalized[key]), userId],
   );
+  if (normalized.name !== undefined && normalized.name !== current.name) {
+    await db.execute(
+      `update public.web_conversations conversation set title = $3
+         from public.user_agent_threads home
+        where home.conversation_id = conversation.id
+          and home.agent_id = $1 and home.user_id = $2
+          and conversation.user_id = $2`,
+      [agentId, userId, normalized.name],
+    );
+  }
   return requireReadableAgent(db, agentId);
 }
 
