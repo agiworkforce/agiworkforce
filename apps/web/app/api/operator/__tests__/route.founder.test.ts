@@ -23,7 +23,7 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/api-auth', () => auth);
 vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/account-security/gate')>()),
+  ...(await importOriginal<GateModule>()),
   assertAccountSecurity: vi.fn(async () => undefined),
   isPasskeyRequiredError: vi.fn(() => false),
   PasskeyRequiredError: class PasskeyRequiredError extends Error {},
@@ -32,7 +32,7 @@ vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
 
 const audits = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   logSecurityEvent: vi.fn(async () => undefined),
   recordAuditEvent: vi.fn(async (event: Record<string, unknown>) => {
     audits.push(event);
@@ -83,6 +83,9 @@ process.env[PLATFORM_ADMIN_ENV_VAR] = 'operator_1';
 
 import { NextRequest } from 'next/server';
 import { GET, POST } from '../route';
+
+type GateModule = typeof import('@/lib/server/account-security/gate');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 function get(query: string): NextRequest {
   return new NextRequest(`http://localhost:3000/api/operator?${query}`);

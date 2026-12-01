@@ -7,7 +7,7 @@ import { IN_FLIGHT_TURN_SETTLED_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
 import { SchedulesPage as ProductionSchedulesPage } from './SchedulesPage';
 
 vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/connectors/hooks/use-connectors')>()),
+  ...(await importOriginal<UseConnectorsModule>()),
   useConnectors: () => ({
     connectedIds: new Set<string>(),
     customNames: {},
@@ -20,6 +20,8 @@ vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => 
 import { ScheduleApiError, type ScheduleApi } from '../services/schedule-api';
 import type { ScheduleRun, ScheduleTask } from '../types';
 import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
+
+type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
 
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 

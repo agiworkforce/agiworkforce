@@ -8,13 +8,15 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
+  ...(await importOriginal<CloudAgentRunServiceModule>()),
   createCloudAgentRun: mocks.createCloudAgentRun,
   findActiveCloudAgentRunForConversation: mocks.findActiveCloudAgentRunForConversation,
 }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { admitConversationTurn } from './conversation-turn-admission';
+
+type CloudAgentRunServiceModule = typeof import('@/lib/services/cloud-agent-run-service');
 
 const USER = 'user-1';
 const CONVERSATION = '0190a000-0000-7000-8000-0000000000c1';

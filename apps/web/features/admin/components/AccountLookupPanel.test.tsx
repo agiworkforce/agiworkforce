@@ -2,16 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers: Record<string, string>) => headers,
   getCsrfToken: async () => 'csrf',
 }));
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/identity/client')>()),
+  ...(await importOriginal<ClientModule>()),
   useSession: () => ({ getToken: async () => 'session-token' }),
 }));
 
 import AccountLookupPanel from './AccountLookupPanel';
+
+type CsrfModule = typeof import('@/lib/client/csrf');
+type ClientModule = typeof import('@/lib/identity/client');
 
 const ACCOUNT = {
   id: 'user_1',

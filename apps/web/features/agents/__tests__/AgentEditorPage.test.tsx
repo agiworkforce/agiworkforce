@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => 'token' }));
 vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/connectors/hooks/use-connectors')>()),
+  ...(await importOriginal<UseConnectorsModule>()),
   useConnectors: () => ({
     connectedIds: new Set(['github']),
     customNames: {},
@@ -31,6 +31,8 @@ import { getScheduleModelOptions } from '@/lib/schedules/schedule-models';
 import { AgentEditorPage } from '../components/AgentEditorPage';
 import { fakeApi, managedAgent } from './agent-test-api';
 import { useAgentRosterStore } from '../stores/agent-roster-store';
+
+type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
 
 function footerAction(name: string) {
   return within(screen.getByLabelText('Agent actions')).getByRole('button', { name });

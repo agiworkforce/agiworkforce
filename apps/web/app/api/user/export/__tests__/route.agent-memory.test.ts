@@ -9,32 +9,32 @@ const { mockQuery, mockGetClerkAuthUser } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/error-handler', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/error-handler')>()),
+  ...(await importOriginal<ErrorHandlerModule>()),
   withErrorHandler:
     (handler: (request: NextRequest) => Promise<Response>) => (request: NextRequest) =>
       handler(request),
 }));
 vi.mock('@/lib/cors', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/cors')>()),
+  ...(await importOriginal<CorsModule>()),
   withCorsRoute: (handler: (request: NextRequest) => Promise<Response>) => handler,
   handleCorsPreflightRequest: () => null,
   getCorsHeaders: () => ({}),
   getSecurityHeaders: () => ({}),
 }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api-auth')>()),
+  ...(await importOriginal<ApiAuthModule>()),
   getClerkAuthUser: (...args: unknown[]) => mockGetClerkAuthUser(...args),
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',
   logAuthFailure: vi.fn(async () => undefined),
@@ -54,7 +54,7 @@ vi.mock('@/lib/services/managed-usage-summary-service', () => ({
   getManagedUsageSummary: vi.fn(async () => ({})),
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => ({
     query: (...args: unknown[]) => mockQuery(...args),
     execute: vi.fn(),
@@ -64,6 +64,14 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 }));
 
 import { GET } from '../route';
+
+type ErrorHandlerModule = typeof import('@/lib/error-handler');
+type CorsModule = typeof import('@/lib/cors');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type LoggerModule = typeof import('@/lib/logger');
+type ApiAuthModule = typeof import('@/lib/api-auth');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 
 const STAMP = '2026-11-01T00:00:00.000Z';
 

@@ -5,7 +5,7 @@ vi.mock('server-only', () => ({}));
 // covered in cloud-agent-run-notifications.test.ts; stub it here so these
 // cases keep asserting storage behaviour against a mocked database only.
 vi.mock('./agent-notification-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./agent-notification-service')>()),
+  ...(await importOriginal<AgentNotificationServiceModule>()),
   notifyAgentRunEvent: vi.fn(async () => ({ pushed: false })),
   trackAgentRunOutcome: vi.fn(),
 }));
@@ -39,6 +39,8 @@ import {
   takeCloudAgentRunSteers,
   withdrawCloudAgentRunSteer,
 } from './cloud-agent-run-service';
+
+type AgentNotificationServiceModule = typeof import('./agent-notification-service');
 
 const TERMINAL_STATE_VALUES = [...TERMINAL_AGENT_TASK_STATES];
 

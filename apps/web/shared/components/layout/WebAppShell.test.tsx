@@ -10,6 +10,18 @@ import { WebAppShell } from './WebAppShell';
 import { ProductNoticeStack } from '@shared/components/ProductNotice';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
+type KeyboardShortcutsDialogModule =
+  typeof import('@/features/chat/components/dialogs/KeyboardShortcutsDialog');
+type SettingsModalProviderModule =
+  typeof import('@/features/settings/components/SettingsModalProvider');
+
+type ChatsAndTasksListModule = typeof import('@/features/chat/components/ChatsAndTasksList');
+type ClientModule = typeof import('@/lib/identity/client');
+type UseConversationsModule = typeof import('@/lib/hooks/useConversations');
+type UseManagedUsageSummaryModule = typeof import('@/lib/hooks/useManagedUsageSummary');
+type AuthenticationStoreModule = typeof import('@shared/stores/authentication-store');
+type ProjectsModule = typeof import('@/features/projects');
+
 /**
  * WEB-APPSHELL-MOBILE-SIDEBAR-01, at narrow viewports the shell must not
  * keep the persistent ~260px sidebar beside the content (it reduced every
@@ -99,7 +111,7 @@ vi.mock('@/lib/surface-status', async (importOriginal) => {
 });
 
 vi.mock('@/features/chat/components/ChatsAndTasksList', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/chat/components/ChatsAndTasksList')>()),
+  ...(await importOriginal<ChatsAndTasksListModule>()),
   CHATS_AND_TASKS_ROUTE: '/chat/chats',
 }));
 const upgradeFlowState = vi.hoisted(() => ({ openUpgradeDialog: vi.fn() }));
@@ -129,7 +141,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/identity/client')>()),
+  ...(await importOriginal<ClientModule>()),
   useSignOut: () => vi.fn(),
   useCurrentUser: () => ({ user: providerState.user }),
   useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-1' }),
@@ -169,9 +181,7 @@ vi.mock('@features/billing/hooks/useUpgradePlanFlow', () => ({
 // pulls in the settings store's shortcut-preference wiring, which this
 // layout test has no reason to stand up.
 vi.mock('@/features/chat/components/dialogs/KeyboardShortcutsDialog', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@/features/chat/components/dialogs/KeyboardShortcutsDialog')
-  >()),
+  ...(await importOriginal<KeyboardShortcutsDialogModule>()),
   KeyboardShortcutsDialog: ({ open }: { open: boolean }) =>
     open ? <div data-testid="keyboard-shortcuts-dialog" /> : null,
 }));
@@ -414,7 +424,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
 });
 
 vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/hooks/useConversations')>()),
+  ...(await importOriginal<UseConversationsModule>()),
   useConversations: () => ({
     conversations: shellState.conversations,
     deleteConversation: shellState.deleteConversation,
@@ -426,7 +436,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/hooks/useManagedUsageSummary')>()),
+  ...(await importOriginal<UseManagedUsageSummaryModule>()),
   useManagedUsageSummary: () => ({ usage: shellState.usage }),
   getWorstUsagePercent: (usage: { percent: number } | null) => usage?.percent ?? 0,
 }));
@@ -453,7 +463,7 @@ vi.mock('@shared/stores/web-chat-store', () => {
 });
 
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@shared/stores/authentication-store')>()),
+  ...(await importOriginal<AuthenticationStoreModule>()),
   useAuthStore: () => ({
     ...shellState.auth,
     logout: vi.fn(),
@@ -466,9 +476,7 @@ vi.mock('@shared/stores/web-auth-store', () => ({
 }));
 
 vi.mock('@/features/settings/components/SettingsModalProvider', async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import('@/features/settings/components/SettingsModalProvider')
-  >()),
+  ...(await importOriginal<SettingsModalProviderModule>()),
   useSettingsModal: () => ({
     isOpen: false,
     openSettings: settingsModalState.openSettings,
@@ -477,7 +485,7 @@ vi.mock('@/features/settings/components/SettingsModalProvider', async (importOri
 }));
 
 vi.mock('@/features/projects', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/projects')>()),
+  ...(await importOriginal<ProjectsModule>()),
   useManagedCloudProjects: () => ({ projects: shellState.projects }),
   useProjectStore: Object.assign(
     (selector: (state: Record<string, () => void>) => unknown) =>

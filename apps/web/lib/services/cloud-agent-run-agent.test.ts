@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./agent-notification-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./agent-notification-service')>()),
+  ...(await importOriginal<AgentNotificationServiceModule>()),
   notifyAgentRunEvent: vi.fn(async () => ({ pushed: false })),
   trackAgentRunOutcome: vi.fn(),
 }));
@@ -16,6 +16,8 @@ import {
   readAgentPresence,
   readAgentPresences,
 } from './cloud-agent-run-service';
+
+type AgentNotificationServiceModule = typeof import('./agent-notification-service');
 
 const USER = 'user-1';
 const AGENT = '0190a000-0000-7000-8000-0000000000a1';

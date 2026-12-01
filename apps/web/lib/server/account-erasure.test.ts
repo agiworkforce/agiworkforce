@@ -108,7 +108,7 @@ vi.mock('@/lib/e2b/agent-home', () => ({
   destroyAgentHomesForUser: (userId: string) => mocks.destroyAgentHomesForUser(userId),
 }));
 vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
+  ...(await importOriginal<SessionStoreModule>()),
   deleteE2BSessionsForUser: (...args: unknown[]) => mocks.deleteE2BSessionsForUser(...args),
 }));
 vi.mock('@/lib/connectors/oauth-access', () => ({
@@ -142,6 +142,8 @@ import { DATA_EXPORT_BUILD_ARCHIVE_JOB } from '@/lib/server/data-export-archive'
 import { getObjectStore } from '@/lib/server/object-storage-runtime';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
 import { relaySegmentKey } from '@/app/api/files/uploads/relay-segments';
+
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
 
 const SCOPE_COLUMNS = new Set([
   'user_id',

@@ -93,7 +93,7 @@ vi.mock('@/lib/services/governing-organizations', async (importOriginal) => ({
   resolveGoverningOrganizationIds: mocks.governingOrganizations,
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/agents/agent-turn-config', async (importOriginal) => ({
@@ -105,6 +105,8 @@ import { requireProviderDefaultModel } from '@agiworkforce/types';
 import { OPEN_ORGANIZATION_CONTEXT_POLICY } from '@agiworkforce/context-engine';
 import { buildScheduledToolPlan, executeScheduledAgent } from '../scheduled-agent-executor';
 import type { ScheduleTask } from '../schedule-service';
+
+type LoggerModule = typeof import('@/lib/logger');
 
 const OWNER = 'user-owner';
 const AGENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';

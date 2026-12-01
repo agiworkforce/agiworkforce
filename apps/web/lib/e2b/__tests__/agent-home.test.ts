@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('../gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../gate')>()),
+  ...(await importOriginal<GateModule>()),
   e2bExecutionEnabled: () => true,
 }));
 vi.mock('../agent-home-control', () => ({ clearAgentHomeControl: vi.fn(async () => undefined) }));
@@ -21,7 +21,7 @@ const metering = vi.hoisted(() => ({
   release: vi.fn(),
 }));
 vi.mock('../compute-metering', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../compute-metering')>()),
+  ...(await importOriginal<ComputeMeteringModule>()),
   getSandboxComputeMicrousdPerSecond: () => 46,
   reserveSandboxComputeInterval: metering.reserve,
   markSandboxComputeStarted: metering.mark,
@@ -77,6 +77,9 @@ import {
   wakeAgentHome,
 } from '../agent-home';
 import { getPlanMaxSandboxes } from '@agiworkforce/types';
+
+type GateModule = typeof import('../gate');
+type ComputeMeteringModule = typeof import('../compute-metering');
 
 const OWNER = { userId: 'user-1', agentId: 'agent-1', planTier: 'max', conversationId: 'conv-1' };
 const RESERVATION = {

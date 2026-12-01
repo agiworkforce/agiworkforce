@@ -5,13 +5,15 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { deleteAgent, setAgentStatus } from '@/lib/services/custom-agent-service';
 import { AGENT_ID, OWNER, agentRow } from './agent-fixtures';
 
+type AgentHomeModule = typeof import('@/lib/e2b/agent-home');
+
 const mocks = vi.hoisted(() => ({
   stopActiveAgentRuns: vi.fn(async () => ({ cloudRuns: 0, scheduleRuns: 0 })),
   destroyAgentHomesForAgent: vi.fn(async () => true),
 }));
 vi.mock('@/lib/agents/agent-stop', () => ({ stopActiveAgentRuns: mocks.stopActiveAgentRuns }));
 vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  ...(await importOriginal<AgentHomeModule>()),
   destroyAgentHomesForAgent: mocks.destroyAgentHomesForAgent,
 }));
 

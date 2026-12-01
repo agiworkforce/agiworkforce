@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ContentReportQueuePanel from './ContentReportQueuePanel';
 
+type CsrfModule = typeof import('@/lib/client/csrf');
+
 const mocks = vi.hoisted(() => ({ getToken: vi.fn(), fetch: vi.fn() }));
 
 vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ getToken: mocks.getToken }) }));
 
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   getCsrfToken: async () => 'csrf-token',
 }));
 

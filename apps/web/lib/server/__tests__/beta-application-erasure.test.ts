@@ -59,13 +59,15 @@ vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) 
   getProjectKnowledgeObject: vi.fn(),
 }));
 vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
+  ...(await importOriginal<SessionStoreModule>()),
   deleteE2BSessionsForUser: (...args: unknown[]) => mocks.deleteE2BSessionsForUser(...args),
 }));
 
 process.env['JWT_SECRET'] = 'test-developer-jwt-secret-at-least-32-bytes';
 
 import { USER_SCOPED_TABLES, eraseUserAccountData } from '../account-erasure';
+
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
 
 beforeEach(() => {
   vi.clearAllMocks();

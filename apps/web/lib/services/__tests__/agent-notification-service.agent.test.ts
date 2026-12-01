@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type LoggerModule = typeof import('@/lib/logger');
+type NotificationServiceModule = typeof import('../notification-service');
+type PushNotificationServiceModule = typeof import('../push-notification-service');
+type CustomAgentServiceModule = typeof import('../custom-agent-service');
+
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   sendPush: vi.fn(),
@@ -12,22 +17,22 @@ type ProductAnalyticsModule = typeof import('@/lib/server/product-analytics');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 vi.mock('../notification-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../notification-service')>()),
+  ...(await importOriginal<NotificationServiceModule>()),
   recordNotification: (...args: unknown[]) => mocks.record(...args),
 }));
 vi.mock('../push-notification-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../push-notification-service')>()),
+  ...(await importOriginal<PushNotificationServiceModule>()),
   sendPushToUser: (...args: unknown[]) => mocks.sendPush(...args),
 }));
 vi.mock('@/lib/agents/agent-thread-cards', () => ({
   postAgentThreadCard: (...args: unknown[]) => mocks.post(...args),
 }));
 vi.mock('../custom-agent-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../custom-agent-service')>()),
+  ...(await importOriginal<CustomAgentServiceModule>()),
   readAgentThread: (...args: unknown[]) => mocks.thread(...args),
 }));
 vi.mock('@/lib/server/product-analytics', async (importOriginal) => ({

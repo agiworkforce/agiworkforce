@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
@@ -13,6 +13,8 @@ import {
   applyAgentHomeLockdown,
   parseLockdownChecks,
 } from '../agent-home-lockdown';
+
+type LoggerModule = typeof import('@/lib/logger');
 
 const ALL_OK = [
   'x_owned_by_root',
