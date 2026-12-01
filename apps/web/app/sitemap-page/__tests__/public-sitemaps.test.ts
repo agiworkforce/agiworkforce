@@ -17,6 +17,7 @@ import { getHelpArticle } from '@/lib/support/help-articles';
 import { BLOG_POSTS } from '@/lib/blog-posts';
 import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import SitemapPage from '../page';
+import { docsPages } from '@/features/docs/site/docs-site';
 
 const APP_DIR = join(__dirname, '..', '..');
 const WEB_DIR = join(APP_DIR, '..');
@@ -242,11 +243,17 @@ describe('sitemap.xml', () => {
         lastModified: post.updated,
       });
     }
-    expect(dated).toHaveLength(guides.length + PUBLISHED_BLOG_POSTS.length);
+    for (const page of docsPages()) {
+      expect(xmlEntries.find((entry) => entry.url === `${SITE_URL}${page.path}`)).toMatchObject({
+        lastModified: page.updated,
+      });
+    }
+    expect(dated).toHaveLength(guides.length + PUBLISHED_BLOG_POSTS.length + docsPages().length);
     expect(
       dated.every(
         (entry) =>
           entry.url.startsWith(`${SITE_URL}/help/`) ||
+          entry.url.startsWith(`${SITE_URL}/docs/`) ||
           PUBLISHED_BLOG_POSTS.some((post) => entry.url === `${SITE_URL}${post.path}`),
       ),
     ).toBe(true);

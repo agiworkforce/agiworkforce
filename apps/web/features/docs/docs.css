@@ -532,6 +532,14 @@ body > [data-state]:has(+ .dx-nav-drawer) {
   padding-left: var(--space-5);
 }
 
+.dx-prose ul {
+  list-style: disc;
+}
+
+.dx-prose ol {
+  list-style: decimal;
+}
+
 .dx-prose li + li,
 .dx-prose li > ul,
 .dx-prose li > ol {
@@ -1345,4 +1353,20 @@ body > [data-state]:has(+ .dx-nav-drawer) {
   .dx .dx-prose tr {
     break-inside: avoid;
   }
+}
+
+.dx-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--chat-text-muted);
+  text-underline-offset: 0.2em;
+}
+
+.dx-meta a:hover {
+  color: var(--chat-text-primary);
+}
+
+.dx-meta a:focus-visible {
+  outline: calc(var(--stroke-hairline) * 2) solid var(--chat-focus-ring);
+  outline-offset: var(--stroke-hairline);
 }
