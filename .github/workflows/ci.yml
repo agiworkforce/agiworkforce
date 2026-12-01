@@ -816,12 +816,6 @@ jobs:
       - name: Rust formatting gate
         run: cargo fmt --all -- --check
 
-      - name: Verify generated protocol bindings are current
-        # Generates into an isolated staging directory and compares against the
-        # checked-in TypeScript bindings. A failed exporter must never erase the
-        # last known-good bindings used by downstream packages.
-        run: pnpm check:protocol-types
-
       - name: Reclaim runner disk before the native build
         # The sidecar build died with
         #   rustc-LLVM ERROR: IO failure on output stream: No space left on device

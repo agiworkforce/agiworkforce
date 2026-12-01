@@ -29,6 +29,15 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request supersedes the older run, which then
+# only spends minutes on a tree nobody will merge. Main, schedule and manual
+# runs are never cancelled: ci.yml's native lanes select work from the diff of
+# each push alone, so when a later push cancels CI for an earlier Rust change,
+# this workflow's run is what still audits and lints that change.
+concurrency:
+  group: rust-security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   rust-security:
     name: Rust Security (cargo audit + clippy)
