@@ -2,6 +2,41 @@
   "schemaVersion": 1,
   "entries": [
     {
+      "file": "apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts",
+      "migration": 454,
+      "reason": "Naming a new chat from its first message skips an agent's home thread by reading user_agent_threads. Apply 0454 before this code reaches production, or the title statement fails on the missing table and no new chat gets a title. The release applies 0426 through 0461 to production in the single db:migrate apply that ships it, before this build is promoted."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 461,
+      "reason": "False match: the feedback export selects id, subject, message, metadata and created_at by name, and updated_at appears only in other sections' schemas; it never reads feedback.updated_at, so it does not depend on 0461."
+    },
+    {
+      "file": "apps/web/features/admin/services/operator-metrics.ts",
+      "migration": 461,
+      "reason": "False match: it counts feedback by triage_status (0457) and sets updated_at only on token_credits; it never reads or writes feedback.updated_at, so it does not depend on 0461."
+    },
+    {
+      "file": "apps/web/lib/agents/schedule-run-chat-visibility.ts",
+      "migration": 427,
+      "reason": "Every list of a person's chats (the conversations list and chat sync) hides an agent schedule's run chats by reading scheduled_task_runs.answer_conversation_id. Apply 0427 before this code reaches production, or those lists fail on the missing column. The release applies 0426 through 0461 to production in the single db:migrate apply that ships it, before this build is promoted."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 461,
+      "reason": "False match: it names feedback for erasure and sets updated_at only on the knowledge ledger table; it never reads or writes feedback.updated_at, so it does not depend on 0461."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-code-agent-service.ts",
+      "migration": 460,
+      "reason": "Each Code step is recorded with cloud_code_agent_steps.checkpoint, the file's state before the step wrote it. Apply 0460 before this code reaches production, or every Code step insert fails on the missing column. The release applies 0426 through 0461 to production in the single db:migrate apply that ships it, before this build is promoted."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-code-session-service.ts",
+      "migration": 460,
+      "reason": "Undo on a Code turn reads cloud_code_agent_steps.checkpoint to restore the files the turn wrote. Apply 0460 before this code reaches production, or Undo fails on the missing column. The release applies 0426 through 0461 to production in the single db:migrate apply that ships it, before this build is promoted."
+    },
+    {
       "file": "apps/web/lib/services/schedule-notification-service.ts",
       "migration": 427,
       "reason": "Schedule notification preferences read the task chat through answer_conversation_id so a notice opens it. Apply 0427 before this code reaches production, or the preferences read fails and schedule notifications are not sent."
