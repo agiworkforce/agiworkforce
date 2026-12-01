@@ -282,6 +282,18 @@
     --stroke-hairline: 1px;
 
     --scrim: rgb(0 0 0 / 0.7);
+    /* A label drawn on the scrim, or on media shown under it. The scrim is black
+     * in both themes, so its label is white in both. */
+    --scrim-on-fill: #ffffff;
+
+    /* A plate or sheet that stays light in both themes: a site logo whose mark is
+     * near black, a spreadsheet drawn the way the file was saved. Content the
+     * theme did not author sits on it, so it must not follow the theme. The
+     * inverse ink is for a cell the file filled dark; --plate-rule is the grid. */
+    --plate-fill: #ffffff;
+    --plate-on-fill: #000000;
+    --plate-on-fill-inverse: #ffffff;
+    --plate-rule: #d4d4d4;
 
     --space-1: 4px;
     --space-2: 8px;
