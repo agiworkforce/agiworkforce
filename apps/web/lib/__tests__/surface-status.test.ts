@@ -176,6 +176,7 @@ describe('the action offered for a surface', () => {
       );
       const released = surfaceCta(surface, ALL_RELEASED);
       if (surface === 'chrome') expect(released.label).toBe('Add to Chrome');
+      else if (surface === 'vscode') expect(released.label).toBe('Install for VS Code');
       else expect(released.label).toMatch(/^Get /);
     }
   });

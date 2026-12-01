@@ -7429,9 +7429,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         setMobileNavOpen(false);
         openSettings('team');
       }}
-      onOpenSettings={() => {
+      onOpenSettings={(section) => {
         setMobileNavOpen(false);
-        openSettings('general');
+        openSettings(section);
       }}
       onOpenHelp={() => {
         setMobileNavOpen(false);

@@ -3,9 +3,22 @@
 Status: Open
 Owner: Desktop surface maintainers
 Observed: 2026-11-13
-Scope: The Code surface of the public (Electron) desktop app. The comparison itself, with its evidence labels and sources, is `docs/research/claude-desktop-code-tab-2026-11-13.md`; row numbers below are that table's.
+Scope: AGI Code in Web and the public Electron app. Historical Desktop row numbers refer to `docs/research/claude-desktop-code-tab-2026-11-13.md`.
 
 Delete a line when it is built, checked or declined. Delete this file when none are left.
+
+## Current workflow references
+
+The [November 30 Code workflow review](../../docs/research/claude-code-workflow-references-2026-11-30.md) records all 28 supplied Desktop and Web screenshots. The [Frontend Experience Contract](../../docs/product/experience-contract.md#64-developer-screens-cli-vs-code-desktop-code) carries the owner’s blank-canvas and workflow requirements after this worklist is retired.
+
+### Implementation order and acceptance
+
+1. **Web Code first.** Keep the normal draft center empty, place setup near the composer, and make repository connection, No repository, refresh and access management reachable from the picker. Verify disconnected, pending, connected and canceled states. Keep the draft open during external authorization. Verify live GitHub access separately on an approved test installation.
+2. **Desktop draft and active-session context.** Keep model and worktree controls readable beside the composer. Preview files in an approved folder before any prompt. Surface reported folder, branch and context details for an active Local session, then connect the existing Changes and PR actions to verified outputs and child-task records. Prove keyboard interaction, narrow-window layout and focus recovery.
+3. **Tool workspace.** Add common tabs, a resizable divider and retained tool state using existing Browser, Files, Terminal and Simulator owners. Verify two browser targets can switch without changing the main draft. Verify the bundled PTY and simulator in the packaged app.
+4. **Reusable setup and run history.** Bind named environments to session creation and retain approved roots, worktree base and allowed variables. Add genuine context categories and background task receipts as their runtimes expose them. Test an older session, a canceled setup and an unapproved root as part of acceptance.
+
+The last production-connected preview check hit support reference `185672778` in both Code and Chat. The localhost development build rendered an authenticated session. Its prior Local model test did not return a reply. Packaging and live inference remain release checks independent of the interface review.
 
 ## Checks only the running app can settle
 

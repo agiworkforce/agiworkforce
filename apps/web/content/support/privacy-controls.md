@@ -13,7 +13,7 @@ scope: public
 
 In Local mode on the CLI, conversations stay on your device and are never
 uploaded. CLI BYOK sends requests directly to the provider you select. The CLI is
-{{STATUS.cli}} and VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome
+{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome
 use managed cloud and do not accept provider keys. Managed cloud conversations
 are encrypted in transit, and at rest by the database and object-storage vendors
 that hold them, as a property of those vendors' platforms and not a layer AGI

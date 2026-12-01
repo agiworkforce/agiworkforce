@@ -4339,6 +4339,24 @@
       ]
     },
     {
+      "id": "troubleshooting-vscode-install-cli-command",
+      "doc": "troubleshooting",
+      "section": "An extension will not connect",
+      "kind": "prose",
+      "sentence": "If AGI Code cannot find the CLI, run **Install AGI CLI** from the Command Palette.",
+      "implementation": [
+        "apps/extension-vscode/package.json",
+        "apps/extension-vscode/src/integrations/cliInstaller.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/cliProtocolContract.test.ts",
+          "name": "installs through the signed install script"
+        }
+      ]
+    },
+    {
       "id": "cli-local-sessions-stay-on-device",
       "doc": "install-the-cli",
       "section": "Sessions",
