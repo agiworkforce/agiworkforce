@@ -4,6 +4,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { isAuthPath, isProductPath } from '@agiworkforce/types/product-routes';
 import { supportCollectionIndex } from '../../app/help/collections';
+import { blogArticlePath, publishedBlogArticles } from '../../lib/blog/articles';
 import { INSPIRATION, inspirationPath } from '../../app/gallery/inspiration';
 import { RELEASES, releasePath } from '../../lib/changelog-entries';
 import {
@@ -93,9 +94,18 @@ export interface UnresolvedPublicRoute {
   stateSamples: PublicRouteStateInput[];
 }
 
+/** A dynamic route whose paths come from canonical content, kept even while that content is empty. */
+export interface GeneratedPublicPattern {
+  pattern: string;
+  sourceFiles: string[];
+  dataSource: string;
+  pathCount: number;
+}
+
 export interface PublicRouteInventory {
   fixedRoutes: PublicRouteCase[];
   generatedRoutes: PublicRouteCase[];
+  generatedPatterns: GeneratedPublicPattern[];
   routes: PublicRouteCase[];
   patterns: string[];
   unresolvedDynamic: UnresolvedPublicRoute[];
@@ -1045,6 +1055,7 @@ export function getPublicRouteInventory(
     groups.set(page.pattern, [...(groups.get(page.pattern) ?? []), page]);
   const fixedRoutes: PublicRouteCase[] = [];
   const generatedRoutes: PublicRouteCase[] = [];
+  const generatedPatterns: GeneratedPublicPattern[] = [];
   const unresolvedDynamic: UnresolvedPublicRoute[] = [];
   const unavailableDynamic: UnresolvedPublicRoute[] = [];
   const helpPaths = getHelpArticleRoutePaths(options);
@@ -1128,6 +1139,14 @@ export function getPublicRouteInventory(
       );
       paths = RELEASES.map(releasePath);
       dataSource = 'lib/changelog-entries.ts: RELEASES and releasePath';
+    } else if (primary.relativeFile === 'blog/[slug]/page.tsx') {
+      assertParameterProjection(
+        source,
+        'servableBlogArticles().map((article) => ({ slug: article.slug }))',
+      );
+      // A production build serves published articles only; drafts exist under next dev alone.
+      paths = publishedBlogArticles().map(blogArticlePath).sort(compare);
+      dataSource = 'lib/blog/articles.ts: publishedBlogArticles and blogArticlePath';
     } else if (primary.relativeFile === 'use-cases/[slug]/page.tsx') {
       paths = getUseCaseRoutes(primary);
       dataSource = 'Canonical USE_CASE_CONTENT keys and actual page metadata path expression';
@@ -1172,6 +1191,12 @@ export function getPublicRouteInventory(
     ) {
       throw new Error(`Canonical content paths disagree with route pattern ${pattern}`);
     }
+    generatedPatterns.push({
+      pattern,
+      sourceFiles,
+      dataSource: dataSource ?? pattern,
+      pathCount: paths.length,
+    });
     generatedRoutes.push(
       ...paths.map((route) => ({
         route,
@@ -1245,9 +1270,11 @@ export function getPublicRouteInventory(
     });
   for (const route of [...routes, ...stateSamples])
     assertExpectedHttpStatuses(route.expectedHttpStatuses, route.path ?? route.pattern);
+  generatedPatterns.sort((a, b) => compare(a.pattern, b.pattern));
   return {
     fixedRoutes,
     generatedRoutes,
+    generatedPatterns,
     routes,
     patterns: sortedUnique([...groups.keys()]),
     unresolvedDynamic,
