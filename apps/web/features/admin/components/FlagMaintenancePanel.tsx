@@ -4,18 +4,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
-import type { StaleFlag } from '@/lib/feature-flags/stale-flags';
+import {
+  OPERATOR_STALE_FLAGS_PATH,
+  type OperatorStaleFlagsCleanUpResult,
+  type OperatorStaleFlagsList,
+} from '@agiworkforce/cloud-contracts';
 import { ACTION_CLASS } from '../lib/operator-styles';
 import { adminMutate } from './admin-mutate';
 
-const ENDPOINT = '/api/admin/feature-flags/stale';
+const ENDPOINT = OPERATOR_STALE_FLAGS_PATH;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 
-interface StaleList {
-  stale: StaleFlag[];
-  misconfigured: Array<{ key: string; problems: string[] }>;
-  staleAfterDays: number;
-}
+type StaleList = OperatorStaleFlagsList;
 
 /** Archive the flags that have stopped deciding anything; kill switches are always kept. */
 export default function FlagMaintenancePanel() {
@@ -51,11 +51,7 @@ export default function FlagMaintenancePanel() {
         setError(null);
         setNotice(null);
         try {
-          const result = await adminMutate<{ archived: StaleFlag[]; retained: StaleFlag[] }>(
-            ENDPOINT,
-            'POST',
-            {},
-          );
+          const result = await adminMutate<OperatorStaleFlagsCleanUpResult>(ENDPOINT, 'POST', {});
           setNotice(
             `Archived ${result.archived.length}; kept ${result.retained.length} that are still holding something.`,
           );

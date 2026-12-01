@@ -77,8 +77,8 @@
 {"path":"tools/evals/measurements/baselines/xai__grok.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/measurements/cost-per-task/2026-11-28.cost-per-task.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/measurements/ledger.json","unit":"tools/evals","role":"config","unparsed":"oversize"}
-{"path":"tools/evals/measurements/prompt-evals/latency/","unit":"tools/evals","role":"config","folded":29}
-{"path":"tools/evals/measurements/prompt-evals/runs/","unit":"tools/evals","role":"config","folded":483}
+{"path":"tools/evals/measurements/prompt-evals/latency/","unit":"tools/evals","role":"config","folded":31}
+{"path":"tools/evals/measurements/prompt-evals/runs/","unit":"tools/evals","role":"config","folded":501}
 {"path":"tools/evals/measurements/recordings/","unit":"tools/evals","role":"config","folded":12}
 {"path":"tools/evals/measurements/runs/","unit":"tools/evals","role":"config","folded":12}
 {"path":"tools/evals/prompt-coverage.json","unit":"tools/evals","role":"config","unparsed":"notCode"}

@@ -86,6 +86,7 @@ describe('/api/schedules', () => {
       limit: 100,
       offset: 0,
       projectId: null,
+      agentId: null,
     });
   });
 

@@ -112,7 +112,7 @@ function AgentRosterRow({ agent, api }: { agent: ManagedCloudAgent; api: AgentsA
           asChild
           variant="ghost"
           size="sm"
-          className="relative z-10 h-9 w-9 shrink-0 p-0 pointer-coarse:h-11 pointer-coarse:w-11"
+          className="relative z-[var(--z-control)] h-9 w-9 shrink-0 p-0 pointer-coarse:h-11 pointer-coarse:w-11"
         >
           <Link href={agentEditHref(agent.id)} aria-label={`Settings for ${agent.name}`}>
             <Settings2 className="h-4 w-4" aria-hidden="true" />

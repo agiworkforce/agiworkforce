@@ -2408,7 +2408,8 @@ describe('the /web close-up and research steps are scaled pictures of the produc
 
   it('the web chat still sets the placeholders and greeting the previews show', () => {
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
-      "studyPlaceholder ??\n          t(isEmptyChat ? 'chat:placeholderEmpty' : 'chat:placeholder')",
+      // A plain chat, which the previews show, keeps the chat placeholders; an agent thread names its agent.
+      "studyPlaceholder ?? (threadAgent ? `Message ${threadAgent.name}` : t(isEmptyChat ? 'chat:placeholderEmpty' : 'chat:placeholder'))",
     ]);
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
       '<GreetingBanner\n                      showWorkspace\n                      agiWork={composerToggles?.workMode === AGI_WORK_MODE}',
@@ -2514,7 +2515,7 @@ describe('every web scene composer shows what the web chat renders in that state
     expectSource('apps/web/features/chat/components/Composer/ChatComposerNew.tsx', [
       `const TURN_ACTIVE_PLACEHOLDER = '${WEB_COMPOSER_PLACEHOLDER.turnActive}';`,
       'const isTurnActive = isLoading || isGenerating;',
-      '? TURN_ACTIVE_PLACEHOLDER',
+      'isTurnActive && !imageMode && !videoMode ? agentRedirect ? `Tell ${agentRedirect.agentName} what to change` : TURN_ACTIVE_PLACEHOLDER',
     ]);
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
       'isGenerating={isStreaming || imageTurnActive}',

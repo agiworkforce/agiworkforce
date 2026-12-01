@@ -259,6 +259,7 @@
     "mobile-intent",
     "mobile-push",
     "notifications",
+    "operator-console",
     "page-context",
     "partner-applications",
     "places-storage",

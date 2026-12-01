@@ -27,6 +27,7 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordSettledProviderCost: vi.fn(async () => undefined),
+  supersedeRecoveryCostEstimates: vi.fn(async () => undefined),
   getOrganizationMonthToDateSpendCents: vi.fn(async () => 0),
 }));
 vi.mock('@/lib/services/organization-policy-service', () => ({
