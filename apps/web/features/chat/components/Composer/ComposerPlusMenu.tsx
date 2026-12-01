@@ -65,6 +65,7 @@ import {
   connectorReleased,
   connectorsReleased,
   hasReleasedConnectors,
+  interactionMode,
   PRODUCT_NAMES,
   type SendPreviewPresentation,
 } from '@agiworkforce/types';
@@ -186,7 +187,7 @@ const ROW_LABEL_SKILLS = 'Skills';
 const ROW_LABEL_CONNECTORS = 'Connectors';
 
 const ROW_LABEL_PLUGINS = 'Plugins';
-const ROW_LABEL_RESEARCH = 'Deep research';
+const ROW_LABEL_RESEARCH = interactionMode('research').label;
 const ROW_LABEL_RUN_AS_TASK = PRODUCT_NAMES.work;
 const RUN_AS_TASK_TITLE = `Run this message as a task: ${AGIWORK_DESCRIPTION}`;
 const ROW_LABEL_STUDY = 'Study';

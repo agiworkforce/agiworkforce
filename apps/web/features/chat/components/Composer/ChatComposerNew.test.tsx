@@ -2398,7 +2398,7 @@ describe('ChatComposerNew', () => {
     fireEvent.click(screen.getByRole('button', { name: /deep research/i }));
 
     const pill = screen.getByTestId('composer-research-pill');
-    expect(pill).toHaveTextContent('Deep research');
+    expect(pill).toHaveTextContent('Deep Research');
     expect(screen.queryByRole('status', { name: /Active options/ })).toBeNull();
     const plus = screen.getByRole('button', { name: 'Add attachments and tools' });
     expect(pill.parentElement).toBe(plus.parentElement);

@@ -150,11 +150,23 @@ function declarationOfMarker(source, marker) {
 }
 
 /**
+ * A selector that renders the contract's own label, `interactionMode('<id>')`
+ * read for its selector label (or its label, when the two are the same), holds
+ * no copy that could drift, so it renders the label by construction.
+ */
+function readsContractLabel(source, selector, modeId, modeLabel) {
+  const read = `\\binteractionMode\\(\\s*(['"\`])${escapePattern(modeId)}\\1\\s*\\)\\s*\\.\\s*`;
+  if (new RegExp(`${read}selector\\s*\\.\\s*label\\b`).test(source)) return true;
+  return selector.label === modeLabel && new RegExp(`${read}label\\b`).test(source);
+}
+
+/**
  * A label is rendered when it stands as a whole string literal or as JSX text,
  * not as a fragment of some longer sentence. Where the marker is the table that
  * holds the labels, it must stand in that table, against this mode's own key.
  */
-function rendersSelectorLabel(source, selector, modeId) {
+function rendersSelectorLabel(source, selector, modeId, modeLabel) {
+  if (readsContractLabel(source, selector, modeId, modeLabel)) return true;
   const label = escapePattern(selector.label);
   const literal = `(['"\`])${label}\\1`;
   const table = selector.marker ? declarationOfMarker(source, selector.marker) : null;
@@ -253,7 +265,7 @@ export function collectViolations(repoRoot = REPO_ROOT) {
         if (selector.marker && !selectorSource.includes(selector.marker)) {
           fail(`${where} selector ${selector.marker} is not in ${selector.file}.`);
         }
-        if (selector.label && !rendersSelectorLabel(selectorSource, selector, id)) {
+        if (selector.label && !rendersSelectorLabel(selectorSource, selector, id, mode.label)) {
           fail(`${where} selector label "${selector.label}" is not rendered by ${selector.file}.`);
         }
       }
