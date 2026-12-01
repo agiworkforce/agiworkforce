@@ -28728,6 +28728,9 @@
       "apps/mobile/src/features/search/index.ts",
       "apps/mobile/src/features/search/mobileGlobalSearch.ts"
     ],
+    "collectServedHeadMetadata": [
+      "apps/web/shared/components/seo/orphaned-head-metadata.ts"
+    ],
     "collectSizes": [
       "scripts/check-ui-typography.mjs"
     ],
@@ -100978,6 +100981,9 @@
       "packages/contracts/types/src/concept-registry.ts",
       "packages/contracts/types/src/index.ts"
     ],
+    "OrphanedHeadMetadata": [
+      "apps/web/shared/components/seo/OrphanedHeadMetadata.tsx"
+    ],
     "OrphanedMultipartSweep": [
       "packages/platform/object-storage/src/index.ts",
       "packages/platform/object-storage/src/lifecycle.ts"
@@ -122062,6 +122068,9 @@
     ],
     "removeOrphanedCheckoutTargets": [
       "scripts/lib/protocol-types-target.mjs"
+    ],
+    "removeOrphanedHeadMetadata": [
+      "apps/web/shared/components/seo/orphaned-head-metadata.ts"
     ],
     "removePluginConnectors": [
       "apps/web/lib/connectors/plugin-connectors.ts"
