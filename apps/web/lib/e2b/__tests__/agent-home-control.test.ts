@@ -3,10 +3,16 @@ import { AGENT_COMPUTER_CONTROL_LEASE_MS } from '@agiworkforce/cloud-contracts';
 import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
 
 let store: KeyValueStore | null = null;
-vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: () => store }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/key-value')>()),
+  getKeyValueStore: () => store,
+}));
 
 import {
   claimOwedContinuation,

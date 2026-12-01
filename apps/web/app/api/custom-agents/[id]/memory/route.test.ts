@@ -28,7 +28,8 @@ vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   openAgentRead: mocks.openRead,
   openAgentWrite: mocks.openWrite,
 }));
-vi.mock('@/lib/services/custom-agent-service', () => ({
+vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/custom-agent-service')>()),
   requireReadableAgent: mocks.requireReadable,
 }));
 vi.mock('@/lib/services/agent-memory-service', () => ({
@@ -36,7 +37,8 @@ vi.mock('@/lib/services/agent-memory-service', () => ({
   deleteAllAgentMemories: mocks.removeAll,
   listAgentMemories: mocks.list,
 }));
-vi.mock('@/lib/services/managed-memory-context-service', () => ({
+vi.mock('@/lib/services/managed-memory-context-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/managed-memory-context-service')>()),
   readAgentMemoryChoice: mocks.choice,
 }));
 

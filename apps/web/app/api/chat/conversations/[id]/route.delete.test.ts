@@ -37,7 +37,8 @@ vi.mock('@/lib/services/published-artifact-service', () => ({
 vi.mock('@/lib/e2b/runtime', () => ({
   killE2BSession: (...args: unknown[]) => mocks.killE2BSession(...args),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
   managedCloudE2BSessionScope: (userId: string, conversationId: string) => ({
     tenantId: 'managed-cloud',
     userId,

@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-vi.mock('@/lib/client/csrf', () => ({
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
   addCsrfHeaders: async (headers: Record<string, string>) => headers,
   getCsrfToken: async () => 'csrf',
 }));
-vi.mock('@/lib/identity/client', () => ({
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/identity/client')>()),
   useSession: () => ({ getToken: async () => 'session-token' }),
 }));
 

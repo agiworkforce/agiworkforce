@@ -4,7 +4,8 @@ vi.mock('server-only', () => ({}));
 // Pause and terminal boundaries now announce to mobile. The wiring itself is
 // covered in cloud-agent-run-notifications.test.ts; stub it here so these
 // cases keep asserting storage behaviour against a mocked database only.
-vi.mock('./agent-notification-service', () => ({
+vi.mock('./agent-notification-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./agent-notification-service')>()),
   notifyAgentRunEvent: vi.fn(async () => ({ pushed: false })),
   trackAgentRunOutcome: vi.fn(),
 }));

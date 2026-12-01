@@ -10,21 +10,39 @@ const mocks = vi.hoisted(() => ({
   listSchedules: vi.fn(),
 }));
 
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.withRateLimit }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn() }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  withRateLimit: mocks.withRateLimit,
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  requireCsrfToken: vi.fn(),
+}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.getUserScopedDb }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn(() => ({})) }));
-vi.mock('@/lib/managed-compute-gate', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
+  getUserScopedDb: mocks.getUserScopedDb,
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  getNeonDb: vi.fn(() => ({})),
+}));
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/managed-compute-gate')>()),
   buildWorkspaceAccessGateResponse: vi.fn(async () => null),
   buildWorkspaceFeatureGateResponse: vi.fn(async () => null),
 }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
   resolveEntitledPlanTier: vi.fn(async () => 'pro'),
 }));
-vi.mock('@/lib/services/managed-usage-request-service', () => ({ UPGRADE_HREF: '/pricing' }));
+vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/managed-usage-request-service')>()),
+  UPGRADE_HREF: '/pricing',
+}));
 vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
   ...(await importOriginal<ScheduleServiceModule>()),
   listSchedules: mocks.listSchedules,

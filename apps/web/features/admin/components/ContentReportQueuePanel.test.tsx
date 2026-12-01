@@ -6,7 +6,10 @@ const mocks = vi.hoisted(() => ({ getToken: vi.fn(), fetch: vi.fn() }));
 
 vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ getToken: mocks.getToken }) }));
 
-vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: async () => 'csrf-token' }));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  getCsrfToken: async () => 'csrf-token',
+}));
 
 const OVERDUE_REPORT = {
   id: '11111111-1111-4111-8111-111111111111',

@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 const alertMocks = vi.hoisted(() => ({
   dispatchSpendAlertIfDue: vi.fn(async () => ({ dispatched: false, reason: 'not_due' })),
   announceSpendCeilingCrossings: vi.fn(async () => 0),
 }));
-vi.mock('@/lib/services/spend-alert-service', () => ({
+vi.mock('@/lib/services/spend-alert-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/spend-alert-service')>()),
   dispatchSpendAlertIfDue: alertMocks.dispatchSpendAlertIfDue,
   announceSpendCeilingCrossings: alertMocks.announceSpendCeilingCrossings,
 }));

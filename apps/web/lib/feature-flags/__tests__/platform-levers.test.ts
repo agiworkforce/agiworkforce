@@ -10,7 +10,10 @@ vi.mock('@/lib/logger', () => ({
 }));
 const store = vi.hoisted(() => ({ getFlagDefinition: vi.fn() }));
 vi.mock('../flag-store', () => store);
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({}) }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  getNeonDb: () => ({}),
+}));
 
 import {
   CHECKOUT_LEVER,

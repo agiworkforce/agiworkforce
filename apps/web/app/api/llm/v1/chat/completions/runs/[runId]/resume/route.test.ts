@@ -17,11 +17,13 @@ const LEASE_TOKEN = '0190a000-0000-7000-8000-000000000003';
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000004';
 
 const mockRunAuthGate = vi.fn();
-vi.mock('../../../lib/auth-gate', () => ({
+vi.mock('../../../lib/auth-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/auth-gate')>()),
   runAuthGate: (...args: unknown[]) => mockRunAuthGate(...args),
 }));
 
-vi.mock('../../../lib/turn-slot', () => ({
+vi.mock('../../../lib/turn-slot', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/turn-slot')>()),
   withManagedTurnSlot: (_slot: unknown, run: () => Promise<Response>) => run(),
 }));
 
@@ -29,7 +31,8 @@ const workspaceControls = vi.hoisted(() =>
   vi.fn(async (..._args: unknown[]) => ({ ok: true, controls: null }) as unknown),
 );
 
-vi.mock('@/lib/managed-compute-gate', () => ({
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/managed-compute-gate')>()),
   resolveWorkspaceControlsForRequest: (...args: unknown[]) => workspaceControls(...args),
   buildWorkspaceFeatureGateResponse: vi.fn(async () => null),
   buildManagedComputeGateResponse: vi.fn(() => null),
@@ -71,17 +74,20 @@ vi.mock('../../../lib/tool-approval-policy', async (importOriginal) => ({
 const secretGate = vi.hoisted(() => ({
   apply: vi.fn(async (_userId: string, texts: string[]) => ({ action: 'allowed', texts })),
 }));
-vi.mock('../../../lib/secret-handling-gate', () => ({
+vi.mock('../../../lib/secret-handling-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/secret-handling-gate')>()),
   applySecretHandlingToTexts: secretGate.apply,
 }));
 
 const workflowMocks = vi.hoisted(() => ({ start: vi.fn() }));
-vi.mock('@/lib/workflows/start-cloud-agent-workflow', () => ({
+vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/workflows/start-cloud-agent-workflow')>()),
   runCloudAgentTurn: workflowMocks.start,
 }));
 
 const db = { query: vi.fn(), transaction: vi.fn() };
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
   getUserScopedDb: vi.fn(async () => ({ db, userId: 'user-1', organizationId: null })),
 }));
 

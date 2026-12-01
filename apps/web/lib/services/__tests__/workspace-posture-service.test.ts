@@ -1,17 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/security-audit', () => ({ recordAuditEvent: vi.fn(async () => undefined) }));
-vi.mock('@/lib/server/db-pool-tuning', () => ({ SERVICE_POOL_TUNING: {} }));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  recordAuditEvent: vi.fn(async () => undefined),
+}));
+vi.mock('@/lib/server/db-pool-tuning', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/db-pool-tuning')>()),
+  SERVICE_POOL_TUNING: {},
+}));
 vi.mock('@/lib/server/db-connection-error', () => ({
   reportDatabaseConnectionError: vi.fn(),
 }));
 
 const entitlement = vi.hoisted(() => ({ plan: 'team' as string }));
-vi.mock('@/lib/services/org-entitlements', () => ({
+vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/org-entitlements')>()),
   resolveOrganizationEntitlementPlan: vi.fn(async () => entitlement.plan),
 }));
 

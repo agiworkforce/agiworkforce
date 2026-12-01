@@ -54,13 +54,15 @@ vi.mock('@/lib/logger', () => ({
   shouldUsePrettyLogTransport: vi.fn(),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
   ACTIVE_ORG_HEADER: vi.fn(),
   getCurrentUserRlsDb: vi.fn(),
   getVerifiedBearerUserScopedDb: vi.fn(),
   getUserScopedDb: mocks.getUserScopedDb,
 }));
-vi.mock('@/lib/services/schedule-service', () => ({
+vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/schedule-service')>()),
   ScheduleLimitError: class ScheduleLimitError extends Error {},
   UNATTENDED_RUN_DENIED_STATUSES: vi.fn(),
   assertProjectOwnership: vi.fn(),
@@ -89,7 +91,8 @@ vi.mock('@/lib/services/schedule-service', () => ({
   claimScheduleRunApproval: mocks.claimScheduleRunApproval,
   processClaimedScheduleRun: mocks.processClaimedScheduleRun,
 }));
-vi.mock('@/lib/services/scheduled-agent-executor', () => ({
+vi.mock('@/lib/services/scheduled-agent-executor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/scheduled-agent-executor')>()),
   MAX_OUTPUT_TOKENS: 4_096,
   ScheduledProjectContextUnavailableError: class ScheduledProjectContextUnavailableError extends Error {},
   approvalToolCalls: vi.fn(),

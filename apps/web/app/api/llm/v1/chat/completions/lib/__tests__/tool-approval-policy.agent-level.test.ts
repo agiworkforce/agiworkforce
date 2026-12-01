@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
 
 const organizations = vi.hoisted(() => ({
   resolveGoverningOrganizationIds: vi.fn(),
@@ -12,7 +15,8 @@ const organizations = vi.hoisted(() => ({
 vi.mock('@/lib/services/governing-organizations', () => ({
   resolveGoverningOrganizationIds: organizations.resolveGoverningOrganizationIds,
 }));
-vi.mock('@/lib/services/organization-policy-service', () => ({
+vi.mock('@/lib/services/organization-policy-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/organization-policy-service')>()),
   readOrganizationPolicy: organizations.readOrganizationPolicy,
 }));
 

@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
+}));
 
 const mockHasServerProviderKey = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/services/provider-adapter-service', () => ({
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/provider-adapter-service')>()),
   hasServerProviderKey: mockHasServerProviderKey,
 }));
 

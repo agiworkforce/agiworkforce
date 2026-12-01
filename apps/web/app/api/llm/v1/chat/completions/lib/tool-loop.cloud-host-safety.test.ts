@@ -8,23 +8,27 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  */
 
 const mockBuildToolLoopStream = vi.fn();
-vi.mock('./tool-loop-anthropic', () => ({
+vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./tool-loop-anthropic')>()),
   buildToolLoopStream: (...args: unknown[]) => mockBuildToolLoopStream(...args),
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
 
-vi.mock('@/lib/e2b/runtime', () => ({
+vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/runtime')>()),
   getE2BExecutor: vi.fn(),
   pauseE2BSession: vi.fn(),
 }));
 
 const mockExecuteCloudHostStep = vi.fn();
-vi.mock('@/lib/device-steps/cloud-host-executor', () => ({
+vi.mock('@/lib/device-steps/cloud-host-executor', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host-executor')>()),
   executeCloudHostStep: (...args: unknown[]) => mockExecuteCloudHostStep(...args),
 }));
 
 const mockInspect = vi.fn();
-vi.mock('@/lib/device-steps/cloud-host-inspect', () => ({
+vi.mock('@/lib/device-steps/cloud-host-inspect', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host-inspect')>()),
   inspectCloudHostPage: (...args: unknown[]) => mockInspect(...args),
 }));
 
@@ -34,7 +38,8 @@ vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
   touchAgentHome: vi.fn(async () => undefined),
 }));
 
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',

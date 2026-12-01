@@ -10,13 +10,28 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
 
 let store: KeyValueStore | null = null;
-vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: () => store }));
-vi.mock('@/lib/e2b/agent-home', () => ({ sleepAgentHome: mocks.sleep }));
-vi.mock('@/lib/agents/agent-continuation', () => ({ startAgentContinuation: mocks.start }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ query: mocks.query }) }));
+vi.mock('@/lib/server/key-value', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/key-value')>()),
+  getKeyValueStore: () => store,
+}));
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  sleepAgentHome: mocks.sleep,
+}));
+vi.mock('@/lib/agents/agent-continuation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/agents/agent-continuation')>()),
+  startAgentContinuation: mocks.start,
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  getNeonDb: () => ({ query: mocks.query }),
+}));
 vi.mock('@/lib/server/claimed-user-scope-db', () => ({
   createClaimedUserScopedDb: (_db: unknown, scope: unknown) => ({ scope }),
 }));

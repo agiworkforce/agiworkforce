@@ -7,7 +7,10 @@ const store = vi.hoisted(() => ({
   upsertFlagOverride: vi.fn(),
 }));
 vi.mock('../flag-store', () => store);
-vi.mock('@/lib/security-audit', () => ({ recordAuditEvent: vi.fn(async () => undefined) }));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
+  recordAuditEvent: vi.fn(async () => undefined),
+}));
 
 import { BILLING_UPGRADES_OPEN_FLAG_KEY } from '../billing-upgrades';
 import { setFlagOverride } from '../flag-admin-service';

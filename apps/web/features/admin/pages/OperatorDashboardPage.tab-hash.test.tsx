@@ -31,7 +31,10 @@ vi.mock('../components/AccountLookupPanel', () => ({
 vi.mock('../components/FeedbackInboxPanel', () => ({
   default: () => <div data-testid="feedback-inbox-panel" />,
 }));
-vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: () => ({}) }));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  addCsrfHeaders: () => ({}),
+}));
 
 import { OperatorDashboardPage } from './OperatorDashboardPage';
 

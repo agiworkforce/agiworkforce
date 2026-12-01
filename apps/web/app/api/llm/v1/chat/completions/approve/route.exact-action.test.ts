@@ -20,7 +20,8 @@ const LEASE_TOKEN = '0190a000-0000-7000-8000-000000000003';
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000004';
 
 const mockRunAuthGate = vi.fn();
-vi.mock('../lib/auth-gate', () => ({
+vi.mock('../lib/auth-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/auth-gate')>()),
   runAuthGate: (...args: unknown[]) => mockRunAuthGate(...args),
 }));
 
@@ -30,7 +31,8 @@ const gateMocks = vi.hoisted(() => ({
   spendLimit: vi.fn(async () => null as unknown),
 }));
 
-vi.mock('@/lib/managed-compute-gate', () => ({
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/managed-compute-gate')>()),
   resolveWorkspaceControlsForRequest: async () => ({ ok: true, controls: null }),
   buildWorkspaceFeatureGateResponse: vi.fn(async () => null),
   buildManagedComputeGateResponse: gateMocks.managedCompute,
@@ -53,12 +55,14 @@ const toolMocks = vi.hoisted(() => ({
   loadOperatorTools: vi.fn(async (): Promise<unknown[]> => []),
   loadConnectorTools: vi.fn(async (): Promise<unknown[]> => []),
 }));
-vi.mock('../lib/tool-loop', () => ({
+vi.mock('../lib/tool-loop', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/tool-loop')>()),
   runToolLoop: (...args: unknown[]) => mockRunToolLoop(...args),
   loadMcpToolDefs: toolMocks.loadOperatorTools,
 }));
 
-vi.mock('@/lib/user-connector-tools', () => ({
+vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/user-connector-tools')>()),
   loadUserConnectorToolDefs: toolMocks.loadConnectorTools,
   makeUserConnectorExecutor: vi.fn(),
 }));
@@ -70,7 +74,8 @@ vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => 
 }));
 
 const db = { query: vi.fn(), transaction: vi.fn() };
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/rls-db')>()),
   getUserScopedDb: vi.fn(async () => ({ db, userId: 'user-1', organizationId: null })),
 }));
 

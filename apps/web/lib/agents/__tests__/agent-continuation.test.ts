@@ -26,78 +26,133 @@ const USER_ID = 'user-1';
 const ASSET_ID = '0190a000-0000-7000-8000-0000000000d1';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/api/llm/v1/chat/completions/lib/auth-gate')>()),
   authorizeServerStartedTurn: mocks.authGate,
 }));
-vi.mock('@/lib/rate-limit', () => ({ acquireManagedTurnSlot: mocks.acquireSlot }));
-vi.mock('@/lib/workflows/durable-stream-bounds', () => ({
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  acquireManagedTurnSlot: mocks.acquireSlot,
+}));
+vi.mock('@/lib/workflows/durable-stream-bounds', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/workflows/durable-stream-bounds')>()),
   boundDurableTurnStream: ({ readable }: { readable: ReadableStream<Uint8Array> }) => readable,
 }));
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   after: (task: () => Promise<unknown>) => void task(),
 }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/request-processor', () => ({
+vi.mock('@/app/api/llm/v1/chat/completions/lib/request-processor', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/app/api/llm/v1/chat/completions/lib/request-processor')
+  >()),
   processRequest: mocks.processRequest,
 }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/request-surface', () => ({
+vi.mock('@/app/api/llm/v1/chat/completions/lib/request-surface', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/app/api/llm/v1/chat/completions/lib/request-surface')
+  >()),
   resolveAuthenticatedSurface: () => 'web',
 }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission', () => ({
-  admitConversationTurn: mocks.admit,
-}));
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission')
+    >()),
+    admitConversationTurn: mocks.admit,
+  }),
+);
 vi.mock('@/app/api/llm/v1/chat/completions/lib/settle-refused-free-trial', () => ({
   settleRefusedFreeTrial: mocks.settleTrial,
 }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', () => ({
+vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop')>()),
   loadMcpToolDefs: async () => [],
 }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions', () => ({
-  loadConnectorToolPermissions: async () => ({}),
-  scopeConnectorPermissionsToTurn: () => ({
-    isConnectorToolDenied: () => false,
-    isConnectorDenied: () => false,
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions')
+    >()),
+    loadConnectorToolPermissions: async () => ({}),
+    scopeConnectorPermissionsToTurn: () => ({
+      isConnectorToolDenied: () => false,
+      isConnectorDenied: () => false,
+    }),
   }),
-}));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants', () => ({
-  managedConversationGrantScope: () => ({}),
-}));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-approval-policy', () => ({
+);
+vi.mock(
+  '@/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants',
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import('@/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants')
+    >()),
+    managedConversationGrantScope: () => ({}),
+  }),
+);
+vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-approval-policy', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/app/api/llm/v1/chat/completions/lib/tool-approval-policy')
+  >()),
   hostedToolRunsUnasked: () => true,
   loadToolApprovalPolicy: async () => ({}),
   turnToolApprovalPolicy: (_account: unknown, _agent: unknown, attendance: string) => ({
     attendance,
   }),
 }));
-vi.mock('@/lib/connectors/connector-capability', () => ({
+vi.mock('@/lib/connectors/connector-capability', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/connectors/connector-capability')>()),
   connectorsAllowedForTurn: async () => false,
 }));
-vi.mock('@/lib/user-connector-tools', () => ({ loadUserConnectorToolDefs: async () => [] }));
-vi.mock('@/lib/web-search/required-search', () => ({
+vi.mock('@/lib/user-connector-tools', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/user-connector-tools')>()),
+  loadUserConnectorToolDefs: async () => [],
+}));
+vi.mock('@/lib/web-search/required-search', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/web-search/required-search')>()),
   substituteGatedWebSearchTool: (tools: unknown) => tools,
 }));
-vi.mock('@/lib/web-search/web-search-tool', () => ({
+vi.mock('@/lib/web-search/web-search-tool', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/web-search/web-search-tool')>()),
   WEB_SEARCH_TOOL: 'web_search',
   webSearchBackendConfigured: () => true,
 }));
-vi.mock('@/lib/services/free-plan-entitlements', () => ({ getCustomRemoteMcpLimit: () => null }));
-vi.mock('@/lib/cors', () => ({ getSecurityHeaders: () => ({}) }));
-vi.mock('@/lib/managed-compute-gate', () => ({
+vi.mock('@/lib/services/free-plan-entitlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/free-plan-entitlements')>()),
+  getCustomRemoteMcpLimit: () => null,
+}));
+vi.mock('@/lib/cors', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/cors')>()),
+  getSecurityHeaders: () => ({}),
+}));
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/managed-compute-gate')>()),
   buildManagedComputeGateResponse: mocks.managedGate,
   buildOrganizationPolicyGateResponse: mocks.orgGate,
   buildSpendLimitGateResponse: mocks.spendGate,
   resolveWorkspaceControlsForRequest: mocks.controls,
 }));
-vi.mock('@/lib/services/cloud-agent-run-service', () => ({
+vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
   transitionCloudAgentRun: mocks.transition,
 }));
-vi.mock('@/lib/services/custom-agent-service', () => ({ readAgentThread: mocks.thread }));
-vi.mock('@/lib/services/managed-usage-request-service', () => ({
+vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/custom-agent-service')>()),
+  readAgentThread: mocks.thread,
+}));
+vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/managed-usage-request-service')>()),
   finalizeManagedUsageRequest: mocks.finalizeUsage,
   markManagedUsageProviderStarted: mocks.markStarted,
 }));
-vi.mock('@/lib/workflows/start-cloud-agent-workflow', () => ({
+vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/workflows/start-cloud-agent-workflow')>()),
   runCloudAgentTurn: mocks.runTurn,
 }));
 

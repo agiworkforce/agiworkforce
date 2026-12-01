@@ -28,18 +28,23 @@ vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   ...(await importOriginal<AgentRouteModule>()),
   openAgentWrite: mocks.openWrite,
 }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({ resolveEntitledPlanTier: mocks.plan }));
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  resolveEntitledPlanTier: mocks.plan,
+}));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({
   readCloudComputerAllowed: mocks.allowed,
 }));
-vi.mock('@/lib/e2b/agent-home', () => ({
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
   agentHomeAvailable: () => true,
   agentHomeStatus: mocks.status,
   wakeAgentHome: mocks.wake,
   sleepAgentHome: mocks.sleep,
   recreateAgentHome: mocks.recreate,
 }));
-vi.mock('@/lib/e2b/agent-home-control', () => ({
+vi.mock('@/lib/e2b/agent-home-control', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home-control')>()),
   clearAgentHomeControl: mocks.clearControl,
   renewControlLease: mocks.renewLease,
 }));

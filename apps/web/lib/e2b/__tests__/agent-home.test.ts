@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock('../gate', () => ({ e2bExecutionEnabled: () => true }));
+vi.mock('../gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../gate')>()),
+  e2bExecutionEnabled: () => true,
+}));
 vi.mock('../agent-home-control', () => ({ clearAgentHomeControl: vi.fn(async () => undefined) }));
 const lockdown = vi.hoisted(() => vi.fn(async () => ({ ok: true, failed: [] as string[] })));
 vi.mock('../agent-home-lockdown', () => ({ applyAgentHomeLockdown: lockdown }));
@@ -17,7 +20,8 @@ const metering = vi.hoisted(() => ({
   meter: vi.fn(),
   release: vi.fn(),
 }));
-vi.mock('../compute-metering', () => ({
+vi.mock('../compute-metering', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../compute-metering')>()),
   getSandboxComputeMicrousdPerSecond: () => 46,
   reserveSandboxComputeInterval: metering.reserve,
   markSandboxComputeStarted: metering.mark,

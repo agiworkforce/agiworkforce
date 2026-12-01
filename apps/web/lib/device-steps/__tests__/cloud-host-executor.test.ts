@@ -1,15 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock('@/lib/e2b/agent-home', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
   AGENT_HOME_DISPLAY: ':0',
   AGENT_HOME_SCREEN: { width: 1280, height: 800 },
   touchAgentHome: vi.fn(),
   wakeAgentHome: vi.fn(),
   agentHomeAvailable: () => true,
 }));
-vi.mock('@/lib/e2b/agent-home-control', () => ({ readAgentHomeControl: vi.fn() }));
+vi.mock('@/lib/e2b/agent-home-control', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home-control')>()),
+  readAgentHomeControl: vi.fn(),
+}));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({ readCloudComputerAllowed: vi.fn() }));
 
 import type { AgentHomeSandbox } from '@/lib/e2b/agent-home';

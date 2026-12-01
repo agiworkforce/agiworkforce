@@ -24,11 +24,17 @@ vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   openAgentRead: mocks.openRead,
   openAgentWrite: mocks.openWrite,
 }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({ resolveEntitledPlanTier: mocks.plan }));
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  resolveEntitledPlanTier: mocks.plan,
+}));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({
   readCloudComputerAllowed: mocks.allowed,
 }));
-vi.mock('@/lib/e2b/agent-home', () => ({ agentHomeAvailable: () => true }));
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  agentHomeAvailable: () => true,
+}));
 
 const { GET, PUT } = await import('./route');
 

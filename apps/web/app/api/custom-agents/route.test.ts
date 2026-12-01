@@ -37,7 +37,8 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   readOwnerNames: mocks.readOwnerNames,
   listAgentThreadConversationIds: mocks.listAgentThreadConversationIds,
 }));
-vi.mock('@/lib/services/cloud-agent-run-service', () => ({
+vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
   readAgentPresences: mocks.readAgentPresences,
 }));
 vi.mock('@/lib/agents/computer-availability', () => ({

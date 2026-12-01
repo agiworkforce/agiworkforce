@@ -58,7 +58,8 @@ vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) 
   isProjectKnowledgeObjectStorageConfigured: () => true,
   getProjectKnowledgeObject: vi.fn(),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
   deleteE2BSessionsForUser: (...args: unknown[]) => mocks.deleteE2BSessionsForUser(...args),
 }));
 

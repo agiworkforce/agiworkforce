@@ -26,7 +26,8 @@ vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: mocks.withRateLimit,
 }));
 
-vi.mock('@/lib/api-auth', () => ({
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api-auth')>()),
   isAccountUnavailableError: vi.fn(() => false),
   getClerkAuthUser: mocks.getClerkAuthUser,
 }));

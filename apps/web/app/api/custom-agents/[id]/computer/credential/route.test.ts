@@ -23,24 +23,37 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: mocks.warn, error: mocks.warn, info: vi.fn() } }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: mocks.warn, error: mocks.warn, info: vi.fn() },
+}));
 vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   ...(await importOriginal<AgentRouteModule>()),
   openAgentRead: mocks.openRead,
   openAgentWrite: mocks.openWrite,
 }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({ resolveEntitledPlanTier: mocks.plan }));
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  resolveEntitledPlanTier: mocks.plan,
+}));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({
   readCloudComputerAllowed: mocks.allowed,
 }));
-vi.mock('@/lib/e2b/agent-home', () => ({
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
   AGENT_HOME_DISPLAY: ':0',
   agentHomeAvailable: () => true,
   wakeAgentHome: mocks.wake,
   touchAgentHome: vi.fn(async () => undefined),
 }));
-vi.mock('@/lib/e2b/agent-home-control', () => ({ readAgentHomeControl: mocks.readControl }));
-vi.mock('@/lib/device-steps/cloud-host-inspect', () => ({ inspectCloudHostPage: mocks.inspect }));
+vi.mock('@/lib/e2b/agent-home-control', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home-control')>()),
+  readAgentHomeControl: mocks.readControl,
+}));
+vi.mock('@/lib/device-steps/cloud-host-inspect', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host-inspect')>()),
+  inspectCloudHostPage: mocks.inspect,
+}));
 
 const { GET, POST } = await import('./route');
 

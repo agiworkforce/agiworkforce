@@ -9,8 +9,14 @@ vi.mock('@/lib/logger', () => ({
   shouldUsePrettyLogTransport: vi.fn(),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  withRateLimit: vi.fn(async () => null),
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  requireCsrfToken: vi.fn(async () => null),
+}));
 
 interface StoredDefinition {
   key: string;
@@ -42,7 +48,8 @@ vi.mock('@/lib/auth-guards', async () => {
   };
 });
 
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/security-audit')>()),
   BLOCK_APPEAL_PATH: '/support',
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: vi.fn(
@@ -52,7 +59,8 @@ vi.mock('@/lib/security-audit', () => ({
   ),
 }));
 
-vi.mock('@/lib/server/audit-last-change', () => ({
+vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/audit-last-change')>()),
   readLastAuditedChanges: vi.fn(async (_type: string, ids: readonly string[]) => {
     const changes = new Map();
     for (const id of ids) {
@@ -71,9 +79,13 @@ vi.mock('@/lib/server/audit-last-change', () => ({
   }),
 }));
 
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({}) }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/neon-db')>()),
+  getNeonDb: () => ({}),
+}));
 
-vi.mock('@/lib/feature-flags/flag-store', () => ({
+vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/feature-flags/flag-store')>()),
   getFlagDefinition: vi.fn(async (key: string) => state.definitions.get(key) ?? null),
   ensureFlagDefinition: vi.fn(async (input: StoredDefinition) => {
     const existing = state.definitions.get(input.key);

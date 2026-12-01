@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock('@/lib/e2b/agent-home', () => ({ wakeAgentHome: vi.fn() }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
+  wakeAgentHome: vi.fn(),
+}));
 
 import { cloudComputerDisposition } from '@agiworkforce/cloud-contracts';
 import type { DeviceStepRequest } from '@agiworkforce/local-runtime-contract';

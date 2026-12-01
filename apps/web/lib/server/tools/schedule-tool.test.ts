@@ -3,7 +3,8 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { createDatabaseAdapterFake } from '@/test/database-adapter-fake';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/services/entitlement-resolution', () => ({
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
   resolveEntitledPlanTier: vi.fn(),
 }));
 vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({

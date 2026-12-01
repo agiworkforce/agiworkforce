@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
   destroyAgentHomesForAgent: vi.fn(async () => true),
 }));
 vi.mock('@/lib/agents/agent-stop', () => ({ stopActiveAgentRuns: mocks.stopActiveAgentRuns }));
-vi.mock('@/lib/e2b/agent-home', () => ({
+vi.mock('@/lib/e2b/agent-home', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/agent-home')>()),
   destroyAgentHomesForAgent: mocks.destroyAgentHomesForAgent,
 }));
 

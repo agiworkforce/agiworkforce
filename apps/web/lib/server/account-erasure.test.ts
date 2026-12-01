@@ -107,7 +107,8 @@ vi.mock('@/lib/e2b/agent-home', () => ({
   destroyAgentHomesForAgent: (agentId: string) => mocks.destroyAgentHomesForAgent(agentId),
   destroyAgentHomesForUser: (userId: string) => mocks.destroyAgentHomesForUser(userId),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/e2b/session-store')>()),
   deleteE2BSessionsForUser: (...args: unknown[]) => mocks.deleteE2BSessionsForUser(...args),
 }));
 vi.mock('@/lib/connectors/oauth-access', () => ({

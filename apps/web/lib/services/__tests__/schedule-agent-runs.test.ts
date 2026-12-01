@@ -24,14 +24,19 @@ vi.mock('../schedule-run-chat', async (importOriginal) => ({
 vi.mock('@/lib/agents/agent-thread-cards', () => ({
   postAgentThreadCard: mocks.postAgentThreadCard,
 }));
-vi.mock('@/lib/jobs/job-service', () => ({ enqueueJob: mocks.enqueueJob }));
+vi.mock('@/lib/jobs/job-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/jobs/job-service')>()),
+  enqueueJob: mocks.enqueueJob,
+}));
 vi.mock('../schedule-condition-service', () => ({
   evaluateScheduleCondition: mocks.evaluateScheduleCondition,
 }));
-vi.mock('@/lib/observability/error-capture', () => ({
+vi.mock('@/lib/observability/error-capture', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/observability/error-capture')>()),
   captureWorkerFailure: mocks.captureWorkerFailure,
 }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/logger')>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 

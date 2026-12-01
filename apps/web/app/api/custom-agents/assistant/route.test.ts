@@ -29,7 +29,8 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   createAssistant: mocks.createAssistant,
   readOwnerNames: mocks.readOwnerNames,
 }));
-vi.mock('@/lib/services/cloud-agent-run-service', () => ({
+vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
   readAgentPresence: mocks.readAgentPresence,
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({

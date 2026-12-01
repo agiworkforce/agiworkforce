@@ -27,7 +27,8 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   ...(await importOriginal<AgentServiceModule>()),
   requireReadableAgent: mocks.requireReadableAgent,
 }));
-vi.mock('@/lib/services/cloud-agent-run-service', () => ({
+vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/cloud-agent-run-service')>()),
   listCloudAgentRunsForAgent: mocks.listRunsForAgent,
 }));
 

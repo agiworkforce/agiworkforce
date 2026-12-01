@@ -98,7 +98,8 @@ vi.mock('@/lib/surface-status', async (importOriginal) => {
   };
 });
 
-vi.mock('@/features/chat/components/ChatsAndTasksList', () => ({
+vi.mock('@/features/chat/components/ChatsAndTasksList', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/chat/components/ChatsAndTasksList')>()),
   CHATS_AND_TASKS_ROUTE: '/chat/chats',
 }));
 const upgradeFlowState = vi.hoisted(() => ({ openUpgradeDialog: vi.fn() }));
@@ -127,7 +128,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => routerState.pathname,
 }));
 
-vi.mock('@/lib/identity/client', () => ({
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/identity/client')>()),
   useSignOut: () => vi.fn(),
   useCurrentUser: () => ({ user: providerState.user }),
   useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-1' }),
@@ -166,7 +168,10 @@ vi.mock('@features/billing/hooks/useUpgradePlanFlow', () => ({
 // Same reasoning as the upgrade flow above, the shortcuts reference dialog
 // pulls in the settings store's shortcut-preference wiring, which this
 // layout test has no reason to stand up.
-vi.mock('@/features/chat/components/dialogs/KeyboardShortcutsDialog', () => ({
+vi.mock('@/features/chat/components/dialogs/KeyboardShortcutsDialog', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/chat/components/dialogs/KeyboardShortcutsDialog')
+  >()),
   KeyboardShortcutsDialog: ({ open }: { open: boolean }) =>
     open ? <div data-testid="keyboard-shortcuts-dialog" /> : null,
 }));
@@ -408,7 +413,8 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
   };
 });
 
-vi.mock('@/lib/hooks/useConversations', () => ({
+vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/hooks/useConversations')>()),
   useConversations: () => ({
     conversations: shellState.conversations,
     deleteConversation: shellState.deleteConversation,
@@ -419,7 +425,8 @@ vi.mock('@/lib/hooks/useConversations', () => ({
   }),
 }));
 
-vi.mock('@/lib/hooks/useManagedUsageSummary', () => ({
+vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/hooks/useManagedUsageSummary')>()),
   useManagedUsageSummary: () => ({ usage: shellState.usage }),
   getWorstUsagePercent: (usage: { percent: number } | null) => usage?.percent ?? 0,
 }));
@@ -445,7 +452,8 @@ vi.mock('@shared/stores/web-chat-store', () => {
   };
 });
 
-vi.mock('@shared/stores/authentication-store', () => ({
+vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@shared/stores/authentication-store')>()),
   useAuthStore: () => ({
     ...shellState.auth,
     logout: vi.fn(),
@@ -457,7 +465,10 @@ vi.mock('@shared/stores/web-auth-store', () => ({
     selector(shellState.billing),
 }));
 
-vi.mock('@/features/settings/components/SettingsModalProvider', () => ({
+vi.mock('@/features/settings/components/SettingsModalProvider', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@/features/settings/components/SettingsModalProvider')
+  >()),
   useSettingsModal: () => ({
     isOpen: false,
     openSettings: settingsModalState.openSettings,
@@ -465,7 +476,8 @@ vi.mock('@/features/settings/components/SettingsModalProvider', () => ({
   }),
 }));
 
-vi.mock('@/features/projects', () => ({
+vi.mock('@/features/projects', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/projects')>()),
   useManagedCloudProjects: () => ({ projects: shellState.projects }),
   useProjectStore: Object.assign(
     (selector: (state: Record<string, () => void>) => unknown) =>
