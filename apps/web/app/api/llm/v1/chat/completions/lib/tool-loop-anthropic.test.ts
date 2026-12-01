@@ -652,7 +652,14 @@ describe('runToolLoop Anthropic dispatch (mocked adapter)', () => {
     mockExecuteWebMcpTool.mockResolvedValue({ content: [{ type: 'text', text: '12:00' }] });
 
     const processed = makeProcessed();
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    // The follow-up offers the tool the model called, as a real turn does; a
+    // request that offers none tells the calls as text instead.
+    const output = await drain(
+      runToolLoop(processed, {
+        approvalMode: 'auto',
+        mcpTools: [offeredTool('clock', 'get_time')],
+      }),
+    );
 
     expect(mockAnthropicStream).toHaveBeenCalledTimes(2);
     const step2 = mockAnthropicStream.mock.calls[1]?.[0] as {

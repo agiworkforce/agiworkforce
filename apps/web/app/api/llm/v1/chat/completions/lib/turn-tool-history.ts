@@ -14,7 +14,7 @@ import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
  * The resume already carries the checkpoint's trusted messages, and a tool
  * result is only in them once that call actually ran, so they are the honest
  * record of what the turn has spent. Only the current turn counts: everything
- * up to and including the last user message belongs to earlier turns.
+ * up to and including the message that opened it belongs to earlier turns.
  */
 export interface TurnMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -90,12 +90,51 @@ function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
   return names;
 }
 
+/**
+ * A person message after a tool result belongs to that tool round: the app
+ * puts screen captures, caller observations and guidance there as user turns.
+ * Only one that follows assistant text (or nothing) opens a turn.
+ */
+function continuesToolRound(messages: readonly { role: string }[], index: number): boolean {
+  for (let before = index - 1; before >= 0; before -= 1) {
+    const role = messages[before]?.role;
+    if (role === 'tool') return true;
+    if (role !== 'user' && role !== 'system') return false;
+  }
+  return false;
+}
+
+/**
+ * Where the current turn starts: just after the person's latest message.
+ * Everything up to and including it, earlier turns' tool calls and results
+ * among them, is history the turn reads but did not produce.
+ */
+export function currentTurnStart(messages: readonly { role: string }[]): number {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === 'user' && !continuesToolRound(messages, index)) return index + 1;
+  }
+  return 0;
+}
+
+/**
+ * The messages that belong to earlier turns, taken once when a request starts
+ * and held by identity: a request appends, inserts and replaces messages of
+ * its own turn as it runs, and none of that may move an earlier turn's
+ * message into the current one.
+ */
+export function earlierTurnMessages<T extends { role: string }>(
+  messages: readonly T[],
+): ReadonlySet<T> {
+  return new Set(messages.slice(0, currentTurnStart(messages)));
+}
+
+/** The messages that are not in `earlier`. */
+export function currentTurnMessages<T>(messages: readonly T[], earlier: ReadonlySet<T>): T[] {
+  return messages.filter((message) => !earlier.has(message));
+}
+
 function currentTurn(messages: readonly TurnMessage[]): TurnMessage[] {
-  let start = 0;
-  messages.forEach((message, index) => {
-    if (message.role === 'user') start = index + 1;
-  });
-  return messages.slice(start);
+  return messages.slice(currentTurnStart(messages));
 }
 
 export function readTurnToolHistory(

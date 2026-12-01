@@ -100,7 +100,6 @@ import {
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
   resolveModelEffort,
-  replayedReplyEffort,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
   AGI_WORK_MODE,
@@ -219,7 +218,6 @@ import {
   parseResearchPlanEvent,
   parseResearchPlanTitle,
   rendersResearchPlan,
-  researchTurnHistoryContent,
   stoppedResearchSteps,
 } from '@/features/chat/utils/research-plan';
 import {
@@ -279,13 +277,9 @@ import {
   type CitationSpan,
 } from '@agiworkforce/unified-chat';
 import { networkErrorMessage, toUserMessage } from '@/lib/user-error-message';
-import {
-  buildApiMessageContent,
-  createdFilesHistoryTurn,
-  durableAttachmentDescriptors,
-} from '@/features/chat/lib/persisted-attachments';
+import { durableAttachmentDescriptors } from '@/features/chat/lib/persisted-attachments';
 import { normalizePromotionalChatHistory } from '@/features/chat/lib/promotional-chat-request';
-import { cardOnlyAssistantTurnContent } from '@/features/chat/lib/assistant-history-turn';
+import { buildModelHistory, type ModelHistoryMessage } from '@/features/chat/lib/model-history';
 import {
   citationSpansFromAnchors,
   type CitationAnchor,
@@ -980,19 +974,6 @@ function disclosedFallbackReason(
   return message?.fallbackReason ? { fallbackReason: message.fallbackReason } : {};
 }
 
-type MessageContent = ReturnType<typeof buildApiMessageContent>;
-type ApiMessage = {
-  role: string;
-  content: MessageContent;
-  tool_calls?: unknown[];
-  tool_call_id?: string;
-  effort?: Effort;
-};
-
-function replyEffort(message: Message): Pick<ApiMessage, 'effort'> {
-  return replayedReplyEffort(message.role, message.metadata?.appliedEffort);
-}
-
 interface PendingApprovalCall {
   toolCallId: string;
   name: string;
@@ -1381,10 +1362,6 @@ const WEB_INTERACTIVE_CARD_CAPABILITY: InteractiveCardClientCapability = {
 const INTERACTIVE_CARD_RESPONSE_FAILURE_MESSAGE =
   "Couldn't send that answer, the questions are still waiting for you.";
 
-const CLARIFY_ANSWERED_PREAMBLE = 'The user answered the clarifying questions:';
-const CLARIFY_DISMISSED_PREAMBLE = 'The user declined the clarifying questions and said instead:';
-const CLARIFY_DISMISSED_SILENTLY = 'The user declined the clarifying questions without answering.';
-
 /**
  * The client default is one poll per second, 60 requests a minute against a
  * per-minute limiter, which leaves no headroom for a second surface following
@@ -1416,40 +1393,6 @@ function yieldToRenderer(): Promise<void> {
 }
 
 const ROUTE_SWITCH_PROGRESS_ID = 'route-switch';
-
-function describeSettledInteractiveCard(card: InteractiveCard): string | null {
-  if (!card.recognized || card.kind !== RESPONDABLE_INTERACTIVE_CARD_KIND) return null;
-  const { questions, state } = card.body;
-
-  if (state.status === 'dismissed') {
-    return state.freeText
-      ? `${CLARIFY_DISMISSED_PREAMBLE} ${state.freeText}`
-      : CLARIFY_DISMISSED_SILENTLY;
-  }
-  if (state.status !== 'answered') return null;
-
-  const lines = state.answers.flatMap((answer) => {
-    const question = questions.find((candidate) => candidate.id === answer.questionId);
-    if (!question || answer.kind === 'skipped') return [];
-    const value = answer.kind === 'other' ? answer.text : answer.labels.join(', ');
-    return value.length > 0 ? [`- ${question.question} ${value}`] : [];
-  });
-
-  return lines.length > 0 ? [CLARIFY_ANSWERED_PREAMBLE, ...lines].join('\n') : null;
-}
-
-function settledInteractiveCardTurn(message: Message): ApiMessage | null {
-  const settled = (message.metadata?.interactiveCards ?? [])
-    .map(describeSettledInteractiveCard)
-    .filter((entry): entry is string => entry !== null);
-  return settled.length > 0 ? { role: 'user', content: settled.join('\n\n') } : null;
-}
-
-function turnsAfterReply(message: Message): ApiMessage[] {
-  return [createdFilesHistoryTurn(message), settledInteractiveCardTurn(message)].filter(
-    (turn): turn is ApiMessage => turn !== null,
-  );
-}
 
 function hasResumableInteractiveCard(message: Message | undefined): boolean {
   if (!message || message.role !== 'assistant' || message.isStreaming) return false;
@@ -5020,19 +4963,9 @@ export function useChatStream(
         for (;;) {
           const currentMessages = readConversationMessages(conversationId);
 
-          const apiMessages: ApiMessage[] = currentMessages
-            .filter((m) => m.id !== assistantMessageId)
-            .flatMap((m): ApiMessage[] => [
-              {
-                role: m.role,
-                content:
-                  researchTurnHistoryContent(m) ??
-                  cardOnlyAssistantTurnContent(m) ??
-                  buildApiMessageContent(m),
-                ...replyEffort(m),
-              },
-              ...turnsAfterReply(m),
-            ]);
+          const apiMessages: ModelHistoryMessage[] = buildModelHistory(
+            currentMessages.filter((m) => m.id !== assistantMessageId),
+          );
 
           if (options.artifactInstruction) {
             apiMessages.unshift({ role: 'system', content: options.artifactInstruction });
@@ -5523,16 +5456,10 @@ export function useChatStream(
         }
         if (!tokenOwnerCurrent(getAuthToken) || abortController.signal.aborted) return;
 
-        const apiMessages: ApiMessage[] = conversationMessages
-          .slice(0, messageIndex + 1)
-          .flatMap((m): ApiMessage[] => [
-            {
-              role: m.role,
-              content: cardOnlyAssistantTurnContent(m) ?? (m.content as MessageContent),
-              ...replyEffort(m),
-            },
-            ...turnsAfterReply(m),
-          ]);
+        const apiMessages: ModelHistoryMessage[] = buildModelHistory(
+          conversationMessages.slice(0, messageIndex + 1),
+          { content: 'stored' },
+        );
         if (!resumingCard) {
           apiMessages.push({ role: 'user', content: CONTINUE_GENERATION_INSTRUCTION });
         }

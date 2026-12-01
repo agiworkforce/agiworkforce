@@ -118,6 +118,19 @@ export function isReplayableReasoningBlock(block: ReasoningReplayBlock): boolean
   return block.type === 'redacted_thinking' ? block.data.length > 0 : Boolean(block.signature);
 }
 
+/** What an earlier call that left no result is told as having returned. */
+export const TOOL_CALL_NO_RESULT_TEXT = 'nothing';
+
+/**
+ * An earlier tool call told as text, for a request that cannot carry tool
+ * turns: a protocol with no tool roles, or a provider request that offers no
+ * tools. The same call always reads the same, so a replayed history stays a
+ * stable cache prefix.
+ */
+export function toolCallHistoryText(name: string, input: string, result: string): string {
+  return `[Called ${name} with ${input}. It returned: ${result}]`;
+}
+
 export type ContentBlock =
   | TextBlock
   | ImageBlock

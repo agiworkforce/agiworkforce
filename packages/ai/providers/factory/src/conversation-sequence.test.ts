@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ChatRequest, ProviderMessage } from '@agiworkforce/types';
 import { OPENING_USER_PLACEHOLDER, normalizeConversationSequence } from './conversation-sequence';
-import { createProviderAdapter } from './index';
+import { PROVIDER_ADAPTER_IDS, createProviderAdapter } from './index';
 
 const user = (content: ProviderMessage['content']): ProviderMessage => ({ role: 'user', content });
 const assistant = (content: ProviderMessage['content']): ProviderMessage => ({
@@ -185,4 +185,102 @@ describe('what each provider family is sent for a thread of cards', () => {
       expect(JSON.stringify(body)).toContain(card);
     },
   );
+});
+
+/**
+ * An earlier turn that called a tool, as the server sends it on a later turn.
+ * The model's reasoning before the call rides on the same assistant message.
+ */
+const TOOL_HISTORY: ProviderMessage[] = [
+  user('Every 15 minutes, post the UTC time here.'),
+  assistant([
+    { type: 'thinking', thinking: 'Schedule it.', signature: 'sig' },
+    { type: 'text', text: 'Setting that up.' },
+    {
+      type: 'tool_use',
+      id: 'call_schedule_1',
+      name: 'create_schedule',
+      input: { everyMinutes: 15 },
+    },
+  ]),
+  user([{ type: 'tool_result', toolUseId: 'call_schedule_1', content: '{"created":true}' }]),
+  assistant('Scheduled.'),
+  user('What did you schedule?'),
+];
+
+const TOLD_CALL =
+  '[Called create_schedule with {\\"everyMinutes\\":15}. It returned: {\\"created\\":true}]';
+
+/** Every wire spelling a family uses for a tool call or its result. */
+const TOOL_WIRE_MARKERS = [
+  '"tool_use"',
+  '"tool_result"',
+  '"tool_calls"',
+  '"role":"tool"',
+  '"functionCall"',
+  '"functionResponse"',
+  '"function_call"',
+  '"function_call_output"',
+];
+
+async function sentBodyFor(
+  providerId: (typeof PROVIDER_ADAPTER_IDS)[number],
+  request: Omit<ChatRequest, 'model' | 'maxOutputTokens'>,
+): Promise<string> {
+  let body = '';
+  const fetchMock = (async (_url: unknown, init?: RequestInit) => {
+    body = String(init?.body ?? '');
+    return new Response('{"error":{"message":"stop"}}', { status: 400 });
+  }) as typeof fetch;
+  const adapter = createProviderAdapter(providerId, {
+    apiKey: 'test-key',
+    accountId: 'test-account',
+    baseUrl: 'https://provider.test/v1',
+    fetch: fetchMock,
+  } as never);
+  try {
+    for await (const chunk of adapter.stream(
+      { model: 'model-under-test', maxOutputTokens: 16, ...request },
+      new AbortController().signal,
+    )) {
+      void chunk;
+    }
+  } catch {
+    // Refused on purpose: only the body the adapter built is read.
+  }
+  return body;
+}
+
+describe('earlier tool calls on a request that offers no tools', () => {
+  it.each(PROVIDER_ADAPTER_IDS)(
+    '%s is sent the calls and results as assistant text, with no tool turns',
+    async (providerId) => {
+      const body = await sentBodyFor(providerId, { messages: TOOL_HISTORY });
+
+      expect(body).not.toBe('');
+      for (const marker of TOOL_WIRE_MARKERS) expect(body).not.toContain(marker);
+      expect(body).toContain(TOLD_CALL);
+      expect(body).toContain('Setting that up.');
+      expect(body).toContain('Scheduled.');
+    },
+  );
+
+  it('keeps the tool turns, and the reasoning with them, when the request offers tools', async () => {
+    const body = await sentBodyFor('anthropic', {
+      messages: TOOL_HISTORY,
+      tools: [
+        { name: 'create_schedule', description: 'Schedule', inputSchema: { type: 'object' } },
+      ],
+    });
+
+    expect(body).toContain('"tool_use"');
+    expect(body).toContain('"tool_result"');
+    expect(body).not.toContain('[Called create_schedule');
+  });
+
+  it('tells the same history the same way on every request', async () => {
+    const first = await sentBodyFor('anthropic', { messages: TOOL_HISTORY });
+    const second = await sentBodyFor('anthropic', { messages: TOOL_HISTORY });
+    expect(second).toBe(first);
+  });
 });
