@@ -265,11 +265,11 @@ describe('Cloud Code keeps how a file stood before the turn wrote it', () => {
         path in files ? new TextEncoder().encode(files[path]) : null,
       ),
       runCommand: vi.fn(async () => ({
-        ok: false,
-        output: '',
-        stdout: '',
+        ok: true,
+        output: 'agi-file-absent\n',
+        stdout: 'agi-file-absent\n',
         stderr: '',
-        exitCode: 1,
+        exitCode: 0,
       })),
     };
     vi.mocked(getE2BExecutor).mockResolvedValue(executor as never);

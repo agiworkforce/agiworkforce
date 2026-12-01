@@ -20,9 +20,9 @@ function sandbox(files: Record<string, Uint8Array>, overrides: Partial<E2BExecut
   const executor = {
     readFileBytes: vi.fn(async (path: string) => files[path] ?? null),
     runCommand: vi.fn(async ({ command }: { command: string }) => {
-      const path = /test -e -- '([^']*)'/.exec(command)?.[1] ?? '';
-      const exists = path in files;
-      return { ok: exists, output: '', stdout: '', stderr: '', exitCode: exists ? 0 : 1 };
+      const path = /\[ -e '([^']*)' \]/.exec(command)?.[1] ?? '';
+      const stdout = path in files ? 'agi-file-present\n' : 'agi-file-absent\n';
+      return { ok: true, output: stdout, stdout, stderr: '', exitCode: 0 };
     }),
     writeFile,
     removeFile,
