@@ -719,6 +719,7 @@ interface Message {
     interactiveCards?: InteractiveCard[];
     interactiveCardTextOffsets?: Record<string, number>;
     toolTextOffsets?: number[];
+    providerToolTextOffsets?: number[];
     /** Deep Research run state (activity header + persistence). */
     research?: MessageResearchState;
     /** Work plan steps with their status, and the goal and approval state they belong to. */
@@ -2206,12 +2207,13 @@ const MessageBubbleComponent = function MessageBubble({
   const media = mediaTurn(message);
   const proseContent = mediaTurnProse(message);
   const toolTextOffsets = message.metadata?.toolTextOffsets;
+  const providerToolTextOffsets = message.metadata?.providerToolTextOffsets;
   const toolStepSplit = useMemo(
     () =>
       isUser
         ? { notes: [] as readonly string[], answer: proseContent }
-        : splitToolStepNotes(proseContent, toolTextOffsets),
-    [isUser, proseContent, toolTextOffsets],
+        : splitToolStepNotes(proseContent, toolTextOffsets, providerToolTextOffsets),
+    [isUser, proseContent, toolTextOffsets, providerToolTextOffsets],
   );
   const videoFrame =
     media?.category === 'video' && hasKnownMediaFrame(media.aspectRatio)
