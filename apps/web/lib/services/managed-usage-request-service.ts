@@ -23,6 +23,7 @@ import {
 } from '@/lib/server/plan-spend-breaker';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
+import { secureRandomFloat } from '@/lib/secure-random';
 import {
   recordSettledProviderCost,
   supersedeRecoveryCostEstimates,
@@ -325,7 +326,9 @@ async function queryOne(
           '[managed-usage] usage query lost a lock conflict; retrying once',
         );
         const { min, max } = LOCK_CONFLICT_RETRY_JITTER_MS;
-        await new Promise((resolve) => setTimeout(resolve, min + Math.random() * (max - min)));
+        await new Promise((resolve) =>
+          setTimeout(resolve, min + secureRandomFloat() * (max - min)),
+        );
         continue;
       }
       logger.error(
