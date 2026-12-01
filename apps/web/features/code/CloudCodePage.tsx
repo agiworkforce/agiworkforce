@@ -1774,22 +1774,25 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, captureView, committing, loadChanges, replaceSession, selectedSession],
   );
 
+  /** Puts the files back to the last commit; true when it did, which the transcript's Undo reports. */
   const handleDiscard = useCallback(
-    async (files: string[]) => {
-      if (!selectedSession || committing || files.length === 0) return;
+    async (files: string[]): Promise<boolean> => {
+      if (!selectedSession || committing || files.length === 0) return false;
       const owner = captureView();
-      if (!owner.isCurrent()) return;
+      if (!owner.isCurrent()) return false;
       setCommitting(true);
       setError(null);
       setCommitNotice(null);
       try {
         const result = await api.discardChanges(selectedSession.id, files);
         replaceSession(result.session, owner);
-        if (!owner.isCurrent()) return;
+        if (!owner.isCurrent()) return false;
         void loadChanges(selectedSession.id);
+        return true;
       } catch (discardError) {
-        if (!owner.isCurrent()) return;
+        if (!owner.isCurrent()) return false;
         setError(friendlyError(discardError));
+        return false;
       } finally {
         if (owner.isCurrent()) setCommitting(false);
       }
@@ -2831,6 +2834,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                               null
                             }
                             verbose={verbose}
+                            onUndoChanges={
+                              selectedSession.repositoryUrl ? handleDiscard : undefined
+                            }
                             onDecideApproval={(approval, decision) =>
                               void handleApproval(approval, decision)
                             }
