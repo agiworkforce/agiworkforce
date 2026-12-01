@@ -1,23 +1,19 @@
-import type { ManagedCloudScheduleRunApproval } from '@agiworkforce/cloud-contracts';
+import {
+  managedCloudScheduleRunApproval,
+  type ManagedCloudScheduleRunApproval,
+} from '@agiworkforce/cloud-contracts';
 import type { ScheduleRun } from '../types';
 
 /**
- * The answer to a run waiting for approval. An approval names each action it
- * covers by the hash the card carried, so it counts only for what was shown;
- * a denial authorises nothing and carries none.
+ * The answer to a run waiting for approval, or null when it is not waiting.
+ * The hashes the card carried ride with an approval and none with a denial.
  */
 export function scheduleApprovalPayload(
   run: Pick<ScheduleRun, 'pendingApproval'>,
   decision: ManagedCloudScheduleRunApproval['decision'],
 ): ManagedCloudScheduleRunApproval | null {
-  const calls = run.pendingApproval?.toolCalls;
-  if (!calls || calls.length === 0) return null;
-  const actionHashes = Object.fromEntries(
-    calls.flatMap((call) => (call.actionHash ? [[call.id, call.actionHash] as const] : [])),
-  );
-  return {
-    decision,
-    toolCallIds: calls.map((call) => call.id),
-    ...(decision === 'approved' && Object.keys(actionHashes).length > 0 ? { actionHashes } : {}),
-  };
+  const pending = run.pendingApproval;
+  return pending && pending.toolCalls.length > 0
+    ? managedCloudScheduleRunApproval(pending, decision)
+    : null;
 }
