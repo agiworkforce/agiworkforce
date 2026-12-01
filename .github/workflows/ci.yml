@@ -481,23 +481,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # `all` runs the lane's whole graph; otherwise turbo measures from the
-          # lane's base, the last main commit where it passed or the merge base.
+          # The root scripts own the outer Turbo concurrency bound. `pnpm
+          # test:affected` measures from the lane's base (the last main commit
+          # where the lane passed, or the merge base); a base of `all` runs the
+          # lane's whole graph through `pnpm test`.
           if [ "$TEST_BASE" = all ]; then
-            test_script=test
+            run_tests() { pnpm test "$@"; }
           else
-            test_script=test:affected
             export TURBO_SCM_BASE="$TEST_BASE"
+            run_tests() { pnpm test:affected "$@"; }
           fi
           case "$TEST_LANE" in
             web)
-              AGI_VITEST_MAX_WORKERS=3 pnpm "$test_script" --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"
+              AGI_VITEST_MAX_WORKERS=3 run_tests --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"
               ;;
             mobile)
-              pnpm "$test_script" --filter=@agiworkforce/mobile
+              run_tests --filter=@agiworkforce/mobile
               ;;
             rest)
-              pnpm "$test_script" --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'
+              run_tests --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'
               ;;
             *)
               echo "::error::Unknown test lane $TEST_LANE"

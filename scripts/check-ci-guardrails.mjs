@@ -321,10 +321,10 @@ requireGatedByCi('pnpm check:unsafe-retry');
 requireGatedByCi('pnpm check:work-client-state');
 requireGatedByCi('pnpm check:worktask-scope');
 requireIncludes('.github/workflows/ci.yml', 'pnpm exec turbo run typecheck --affected');
-// js-verify runs the affected script from the lane's base, or the full script
-// when the scope job says `all`; both have to be present.
-requireIncludes('.github/workflows/ci.yml', 'test_script=test:affected');
-requireIncludes('.github/workflows/ci.yml', 'test_script=test\n');
+// js-verify runs the root affected script from the lane's base, or the root
+// test script when the scope job says `all`; both carry the concurrency bound.
+requireIncludes('.github/workflows/ci.yml', 'run_tests() { pnpm test:affected "$@"; }');
+requireIncludes('.github/workflows/ci.yml', 'run_tests() { pnpm test "$@"; }');
 requireIncludes('.github/workflows/ci.yml', 'export TURBO_SCM_BASE="$TEST_BASE"');
 requireIncludes('.github/workflows/ci.yml', 'pnpm exec turbo run build --affected');
 requireIncludes('package.json', '"test": "turbo run test --concurrency=2"');
