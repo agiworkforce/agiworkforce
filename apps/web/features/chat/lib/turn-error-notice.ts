@@ -309,15 +309,6 @@ function metadataRecord(message: ChatMessage): Record<string, unknown> {
   return metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>) : {};
 }
 
-function activityFailed(metadata: Record<string, unknown>): boolean {
-  const activity = metadata['agentActivity'];
-  return (
-    Boolean(activity) &&
-    typeof activity === 'object' &&
-    (activity as { status?: unknown }).status === 'failed'
-  );
-}
-
 function activityErrorMessage(metadata: Record<string, unknown>): string | null {
   const activity = metadata['agentActivity'];
   const entries =
@@ -346,7 +337,7 @@ export function turnRowOwnsFailure(message: ChatMessage | undefined | null): boo
   if (metadata['paywall'] || metadata['research']) return false;
   const errorCode = metadata['errorCode'];
   if (errorCode === PROVIDER_NOT_CONFIGURED_CODE || turnNeedsTwoFactor(message)) return false;
-  return Boolean(message.error) || typeof errorCode === 'string' || activityFailed(metadata);
+  return Boolean(message.error) || (typeof errorCode === 'string' && errorCode.length > 0);
 }
 
 /** The reason a turn's failure row shows, which survives a reload. */

@@ -2207,11 +2207,11 @@ const MessageBubbleComponent = function MessageBubble({
   );
 
   const media = mediaTurn(message);
+  // A failed run alone is not a failed turn: a turn whose fetch failed still
+  // answered. The live error flag or the saved error code says the send failed.
   const turnFailed =
     !isUser &&
-    (Boolean((message as { error?: unknown }).error) ||
-      Boolean((message.metadata as { errorCode?: unknown } | undefined)?.errorCode) ||
-      message.metadata?.agentActivity?.status === 'failed');
+    (Boolean((message as { error?: unknown }).error) || Boolean(message.metadata?.errorCode));
   const storedProse = mediaTurnProse(message);
   const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;

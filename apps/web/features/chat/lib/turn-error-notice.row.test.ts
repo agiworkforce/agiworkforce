@@ -65,6 +65,7 @@ describe('the failure row on a turn that failed on a thrown error', () => {
     const fromRun = assistant({
       content: '',
       metadata: {
+        errorCode: 'billing_unavailable',
         agentActivity: {
           status: 'failed',
           entries: [{ kind: 'error', id: 'error:1', message: REASON, emittedAtMs: 1 }],
@@ -94,5 +95,13 @@ describe('the failure row on a turn that failed on a thrown error', () => {
     ).toBe(false);
     expect(turnRowOwnsFailure(assistant({ error: 'failed', isStreaming: true }))).toBe(false);
     expect(turnRowOwnsFailure(assistant({ content: 'A finished answer.' }))).toBe(false);
+    expect(
+      turnRowOwnsFailure(
+        assistant({
+          content: 'The page would not load, but the price is $1,999.',
+          metadata: { agentActivity: { status: 'failed', entries: [] } },
+        }),
+      ),
+    ).toBe(false);
   });
 });
