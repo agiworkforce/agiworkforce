@@ -188,6 +188,7 @@ test('the artifact sandbox origin is its own deployable surface', () => {
     'infrastructure/sandbox/vercel.json',
     'infrastructure/sandbox/index.html',
     'infrastructure/sandbox/package.json',
+    'infrastructure/sandbox/wrangler.json',
   ]) {
     assert.deepEqual(classifyDeployScope([file]), { ...untouched, sandbox: true }, file);
   }
@@ -242,6 +243,49 @@ test('the sandbox origin has a CI deploy path gated on the CI-verified commit', 
     /node --test --test-concurrency=1 infrastructure\/sandbox\/configure\.test\.mjs/,
   );
   assert.match(workflow, /\$\{process\.env\.RUNNER_TEMP\}\/sandbox-origin\/vercel\.json/);
+});
+
+test('the sandbox Cloudflare path is opt-in, pinned and checked against the deployed headers', () => {
+  const workflow = fs.readFileSync('.github/workflows/deploy-production.yml', 'utf8');
+  const job = workflow.slice(
+    workflow.indexOf('  deploy-sandbox:'),
+    workflow.indexOf('  rollback-web:'),
+  );
+
+  // Merging changes nothing: the unset default is the Vercel deploy.
+  assert.match(job, /SANDBOX_DEPLOY_TARGET: \$\{\{ vars\.SANDBOX_DEPLOY_TARGET \|\| 'vercel' \}\}/);
+  assert.match(job, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
+  assert.match(job, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
+  assert.match(job, /\$name is required in the production-web environment/);
+
+  // Every Vercel-only step stays behind the Vercel target.
+  for (const name of [
+    'Require the protected Vercel deployment contract',
+    'Resolve the sandbox project link',
+    'Install pinned Vercel CLI',
+    'Stage the sandbox origin outside the git worktree',
+    'Pull production project settings',
+    'Build the production artifact',
+    'Deploy the prebuilt artifact',
+  ]) {
+    const at = job.indexOf(`- name: ${name}`);
+    assert(at >= 0, name);
+    assert.match(job.slice(at, at + 160), /if: env\.SANDBOX_DEPLOY_TARGET == 'vercel'/, name);
+  }
+
+  // The release gate runs once, ahead of both deploy paths.
+  const gate = job.indexOf('Require release readiness before sandbox deployment');
+  assert(gate >= 0);
+  assert(gate < job.indexOf('- name: Stage the Cloudflare Worker bundle'));
+  assert(gate < job.indexOf('- name: Deploy the Cloudflare Worker'));
+  assert(gate < job.indexOf('- name: Deploy the prebuilt artifact'));
+  assert.equal(job.split('--release-ready').length, 2);
+
+  // The Worker is deployed from the generated bundle and verified against it.
+  assert.match(job, /configure\.mjs --cloudflare "\$bundle" \$flag/);
+  assert.match(job, /npm install --global wrangler@\d+\.\d+\.\d+/);
+  assert.match(job, /sandbox-cloudflare\/public\/_headers/);
+  assert.match(job, /SANDBOX_VERIFY_URL/);
 });
 
 test('no CI-executed path reads the git-ignored Vercel link directory', () => {

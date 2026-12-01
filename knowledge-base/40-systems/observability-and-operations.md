@@ -97,13 +97,13 @@ Browsers send closed-vocabulary failure classes (no free text, strict schema) in
 
 | Cadence | Routes |
 | --- | --- |
-| Every 5 min | `drain-background-jobs`, `sweep-chat-file-intakes` |
-| Every 10 min | `health-probe`, `index-retrieval-documents` |
-| Every 15 min | `live-artifacts-refresh`, `run-schedules`, `recover-reservations` (:00/:15/:30/:45) |
-| Four times an hour, offset | `notify-upgrade-waitlist` (:04,:19,:34,:49), `reap-code-turns` (:05,:20,:35,:50), `reap-agent-runs` (:10,:25,:40,:55) |
-| Every 10 min offset | `run-auto-reloads` (:07,:17,...:57) |
-| Every 30 min | `drain-audit-streams`, `page-security-anomalies`, `evaluate-slo-burn` (:05,:35) |
-| Hourly | `remind-trials` (:13), `reclaim-sandboxes` (:11), `replicate-object-backups` (:06), `expire-code-trials` (:06), `evaluate-model-rollout` (:05), `remind-free-quota-renewal` (:05) |
+| Every 5 min | `drain-background-jobs` |
+| Every 10 min | `health-probe` |
+| Every 15 min | `run-schedules` |
+| Hourly until launch | `recover-reservations` (:00), `index-retrieval-documents` (:01), `sweep-chat-file-intakes` (:02), `reap-code-turns` (:05), `reap-agent-runs` (:10); each runs more often after launch, see `docs/runbooks/pre-launch-cost-posture.md` |
+| Daily until launch, 07:00 UTC | `live-artifacts-refresh` (07:00), `notify-upgrade-waitlist` (07:02), `run-auto-reloads` (07:04), `remind-trials` (07:06), `remind-free-quota-renewal` (07:08), `replicate-object-backups` (07:10) |
+| Every 30 min | `drain-audit-streams`, `page-security-anomalies` |
+| Hourly | `reclaim-sandboxes` (:11), `expire-code-trials` (:06), `evaluate-model-rollout` (:05), `evaluate-slo-burn` (:05) |
 | Daily | `reset-credits` 00:00, `reconcile-credits` 00:07, `expire-bonus-credits` 00:12, `enforce-billing-retention` 01:00, `expire-purchased-credits` 01:06, `grant-referral-rewards` 01:10, `reconcile-provider-costs` 01:03, `reconcile-billed-plans` 01:11, `expire-support-handoffs` 02:00, `expire-support-access-grants` 02:03, `purge-security-audit-logs` 02:07, `roll-up-product-metrics` 02:10, `purge-temporary-chats` 03:00, `expire-memories` 03:05, `purge-deleted-media` 04:00, `purge-deleted-accounts` 04:07, `enforce-workspace-retention` 04:05, `purge-soft-deleted-resources` 04:10, `purge-deleted-organizations` 04:12, `enforce-domain-retention` 04:14, `expire-organization-invitations` 05:00, `enforce-billing-collection` 05:05, `report-enterprise-usage` 05:10, `refresh-connector-directory` 06:03, `refresh-plugin-directory` 06:08, `renew-gmail-watches` 06:13 |
 | Monthly | `allocate-infrastructure-costs` (06:00 on the 5th) |
 

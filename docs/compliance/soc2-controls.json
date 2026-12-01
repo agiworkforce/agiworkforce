@@ -349,7 +349,7 @@
     {
       "id": "OP-01",
       "title": "Production health and error budgets page a human",
-      "description": "Vercel crons probe health every ten minutes, evaluate SLO burn twice an hour and page security anomalies every fifteen minutes through the one incident dispatcher.",
+      "description": "Vercel crons probe health every ten minutes, evaluate SLO burn hourly and page security anomalies every thirty minutes through the one incident dispatcher.",
       "criteria": ["CC7.2", "A1.1"],
       "owner": "Platform lead",
       "frequency": "continuous",
