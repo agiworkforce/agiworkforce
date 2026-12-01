@@ -2208,8 +2208,8 @@ const MessageBubbleComponent = function MessageBubble({
   const media = mediaTurn(message);
   const turnFailed =
     !isUser &&
-    (message.error === true ||
-      Boolean(message.metadata?.errorCode) ||
+    (Boolean((message as { error?: unknown }).error) ||
+      Boolean((message.metadata as { errorCode?: unknown } | undefined)?.errorCode) ||
       message.metadata?.agentActivity?.status === 'failed');
   const storedProse = mediaTurnProse(message);
   const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;

@@ -346,7 +346,7 @@ export function turnRowOwnsFailure(message: ChatMessage | undefined | null): boo
   if (metadata['paywall'] || metadata['research']) return false;
   const errorCode = metadata['errorCode'];
   if (errorCode === PROVIDER_NOT_CONFIGURED_CODE || turnNeedsTwoFactor(message)) return false;
-  return message.error === true || typeof errorCode === 'string' || activityFailed(metadata);
+  return Boolean(message.error) || typeof errorCode === 'string' || activityFailed(metadata);
 }
 
 /** The reason a turn's failure row shows, which survives a reload. */

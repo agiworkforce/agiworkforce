@@ -45,7 +45,7 @@ describe('splitAssistantErrorContent', () => {
 
 describe('the failure row on a turn that failed on a thrown error', () => {
   it('owns the failure, so the composer notice stays away', () => {
-    const failed = assistant({ error: true });
+    const failed = assistant({ error: 'failed' });
     expect(turnRowOwnsFailure(failed)).toBe(true);
     expect(
       resolveTurnErrorNotice({
@@ -76,21 +76,23 @@ describe('the failure row on a turn that failed on a thrown error', () => {
   });
 
   it('leaves the failures whose next move is not Retry to the composer notice', () => {
-    expect(turnRowOwnsFailure(assistant({ error: true, metadata: { paywall: {} } }))).toBe(false);
+    expect(turnRowOwnsFailure(assistant({ error: 'failed', metadata: { paywall: {} } }))).toBe(
+      false,
+    );
     expect(
       turnRowOwnsFailure(
-        assistant({ error: true, metadata: { errorCode: 'provider_not_configured' } }),
+        assistant({ error: 'failed', metadata: { errorCode: 'provider_not_configured' } }),
       ),
     ).toBe(false);
     expect(
       turnRowOwnsFailure(
         assistant({
-          error: true,
+          error: 'failed',
           metadata: { toolType: 'image-generation', errorCode: 'image_generation_failed' },
         }),
       ),
     ).toBe(false);
-    expect(turnRowOwnsFailure(assistant({ error: true, isStreaming: true }))).toBe(false);
+    expect(turnRowOwnsFailure(assistant({ error: 'failed', isStreaming: true }))).toBe(false);
     expect(turnRowOwnsFailure(assistant({ content: 'A finished answer.' }))).toBe(false);
   });
 });
