@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  PLAN_LABEL,
+  SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   getAutoRoutingProfiles,
   getModelsForTierAndSurface,
   getPlanMaxScheduledTasks,
+  type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
 import type {
   ManagedCloudScheduleRun,
@@ -17,8 +20,14 @@ const auth = vi.hoisted(() => ({
   signedIn: true,
   accountId: 'account-a' as string | null,
   sessionEpoch: 1,
-  plan: 'basic' as string | null,
+  plan: null as string | null,
 }));
+
+// The plan catalog owns which plans include scheduled tasks; the tests start from the lowest.
+const SCHEDULING_PLAN = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(
+  (tier) => getPlanMaxScheduledTasks(tier) !== 0,
+)!;
+auth.plan = SCHEDULING_PLAN;
 
 vi.mock('../../../stores/auth', () => ({
   selectHasCloudAccountSession: () => auth.signedIn,
@@ -38,7 +47,7 @@ vi.mock('../../../stores/auth', () => ({
 
 const MODEL_TYPES = ['chat', 'code', 'reasoning', 'multimodal', 'search'] as const;
 
-function discoveredModelsFor(plan: 'free' | 'basic' | 'pro'): CloudModelInfo[] {
+function discoveredModelsFor(plan: 'free' | SelfServeIndividualPlanTier): CloudModelInfo[] {
   return getModelsForTierAndSurface(plan, 'desktop/cloud-chat', {
     modelTypes: [...MODEL_TYPES],
   }).map((model) => ({
@@ -48,13 +57,13 @@ function discoveredModelsFor(plan: 'free' | 'basic' | 'pro'): CloudModelInfo[] {
   }));
 }
 
-const BASIC_MODELS = discoveredModelsFor('basic');
+const SCHEDULING_MODELS = discoveredModelsFor(SCHEDULING_PLAN);
 const PRO_MODELS = discoveredModelsFor('pro');
 
 function scheduleFor(
   id = 'schedule-1',
   name = 'Morning brief',
-  model = BASIC_MODELS[0]!.id,
+  model = SCHEDULING_MODELS[0]!.id,
 ): ManagedCloudScheduleTask {
   return {
     id,
@@ -161,7 +170,7 @@ function makeApi(overrides: Partial<DesktopCloudSchedulesApi> = {}): DesktopClou
   };
 }
 
-function loadModels(models = BASIC_MODELS): DesktopCloudScheduleModelsLoader {
+function loadModels(models = SCHEDULING_MODELS): DesktopCloudScheduleModelsLoader {
   return vi.fn(async () => models);
 }
 
@@ -182,7 +191,7 @@ describe('DesktopCloudSchedules', () => {
     auth.signedIn = true;
     auth.accountId = 'account-a';
     auth.sessionEpoch = 1;
-    auth.plan = 'basic';
+    auth.plan = SCHEDULING_PLAN;
   });
 
   it('keeps the Cloud surface honest while signed out', () => {
@@ -287,8 +296,33 @@ describe('DesktopCloudSchedules', () => {
     expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled();
   });
 
-  it('enforces the canonical Basic schedule ceiling before opening the editor', async () => {
-    const limit = getPlanMaxScheduledTasks('basic');
+  it('keeps a plan without scheduled tasks disabled and names the plan that includes them', async () => {
+    const lowerTier = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(
+      (tier) => getPlanMaxScheduledTasks(tier) === 0,
+    );
+    expect(lowerTier).toBeTruthy();
+    auth.plan = lowerTier!;
+    render(
+      <DesktopCloudSchedules
+        api={makeApi()}
+        loadModels={loadModels(discoveredModelsFor(lowerTier!))}
+      />,
+    );
+
+    await screen.findByText('Morning brief');
+    expect(
+      screen.getByText(
+        new RegExp(
+          `${PLAN_LABEL[lowerTier!]} does not include unattended scheduled runs. Upgrade to ${PLAN_LABEL[SCHEDULING_PLAN]} or higher`,
+        ),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Create schedule' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled();
+  });
+
+  it('enforces the canonical schedule ceiling before opening the editor', async () => {
+    const limit = getPlanMaxScheduledTasks(SCHEDULING_PLAN);
     expect(limit).not.toBeNull();
     const schedules = Array.from({ length: limit ?? 0 }, (_, index) =>
       scheduleFor(`schedule-${index}`, `Brief ${index + 1}`),
