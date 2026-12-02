@@ -179,7 +179,7 @@ export default function AgentPermissionsPage() {
                       {
                         meta: 'Escalation',
                         title: 'A tool call that trips the injection escalation',
-                        body: 'When untrusted content has entered the conversation, a private authenticated source is reachable, and the pending call can move data out of the boundary, a call that would otherwise run escalates to a human decision. On an unattended run there is nobody to ask, so it is refused. See the limits below.',
+                        body: 'When untrusted content has entered the conversation, a private authenticated source is reachable, and the pending call can move data out of the boundary, a call that would otherwise run escalates to a human decision, even one you saved as Always allow. In a task an email or other outside event started, that event counts as untrusted content for sends, posts, changes in your apps and page fetches. A scheduled or triggered task pauses and waits for your answer; a run that cannot wait refuses the call. See the limits below.',
                       },
                     ]}
                   />

@@ -155012,6 +155012,9 @@
     "ToolWithdrawalReason": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-turn-governor.ts"
     ],
+    "toolWritesThroughConnector": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
+    ],
     "toOmitted": [
       "apps/web/lib/services/usage-aggregation.ts"
     ],
@@ -163934,6 +163937,12 @@
     "VersionControl": [
       "apps/cli/src/repo/layout.rs",
       "apps/cli/src/repo/mod.rs"
+    ],
+    "versionCopySources": [
+      "scripts/check-policy-versions.mjs"
+    ],
+    "versionDigest": [
+      "scripts/check-policy-versions.mjs"
     ],
     "versionDisableBlockers": [
       "apps/web/lib/feature-flags/version-disable.ts"

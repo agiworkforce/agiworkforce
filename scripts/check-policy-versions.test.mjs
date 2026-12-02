@@ -16,6 +16,7 @@ import {
   readPublications,
   runPolicyArchiveSourceCheck,
   runPolicyVersionsCheck,
+  versionDigest,
 } from './check-policy-versions.mjs';
 import { REGISTRY as MODEL_REGISTRY } from './check-subprocessor-coverage.mjs';
 import {
@@ -116,6 +117,54 @@ function check({ constantsSource = constants(), page = termsPage(), index = regi
   write(REGISTRY, JSON.stringify(index, null, 2));
   return runPolicyVersionsCheck(root);
 }
+
+test('reads a change in a shared module the page renders its text from', () => {
+  const SHARED = 'apps/web/lib/shared-policy-copy.ts';
+  const sharedCopy = (sentence) => `export const POLICY_ROW = '${sentence}';\n`;
+  const runWith = (shared) => {
+    const root = fixtureRoot('policy-versions-sources-');
+    const write = (relative, contents) => {
+      fs.mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
+      fs.writeFileSync(path.join(root, relative), contents);
+    };
+    const index = registry([
+      {
+        date: '2026-08-11',
+        digest: versionDigest(termsPage(), [sharedCopy('Everything runs on its own.')]),
+        copySources: [SHARED],
+        note: 'Baseline recorded for the fixture.',
+      },
+    ]);
+    write(CONSTANTS, constants());
+    write(TERMS_PAGE, termsPage());
+    write(INDEX_PAGE, INDEX_SOURCE);
+    write(SHARED, shared);
+    write(REGISTRY, JSON.stringify(index, null, 2));
+    return runPolicyVersionsCheck(root);
+  };
+
+  assert.deepEqual(runWith(sharedCopy('Everything runs on its own.')), []);
+  const failures = runWith(sharedCopy('Sends and payments ask first.'));
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /the published text changed since its last recorded version/);
+});
+
+test('refuses a version that drops a shared module an earlier one covered', () => {
+  const failures = check({
+    index: registry([
+      {
+        date: '2026-08-11',
+        digest: copyDigest(termsPage()),
+        copySources: ['apps/web/lib/shared-policy-copy.ts'],
+        note: 'Baseline recorded for the fixture.',
+      },
+      { date: '2026-08-11', digest: copyDigest(termsPage()), note: 'Dropped the shared module.' },
+    ]),
+  });
+  assert.ok(
+    failures.some((failure) => /drops apps\/web\/lib\/shared-policy-copy\.ts/.test(failure)),
+  );
+});
 
 test('passes when every page matches its latest version and prints its date', () => {
   assert.deepEqual(check(), []);
