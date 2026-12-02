@@ -3154,6 +3154,9 @@
     "admitCountedUse": [
       "apps/web/lib/server/plan-count-store.ts"
     ],
+    "admitDeepResearchRun": [
+      "apps/web/lib/server/deep-research-count.ts"
+    ],
     "admitDeveloperSessionHandoff": [
       "apps/extension-vscode/src/integrations/developerSessionHandoff.ts"
     ],
@@ -35555,6 +35558,9 @@
     "countRecentProposals": [
       "apps/web/lib/support/actions/proposal-store.ts"
     ],
+    "countRequestedImagesSince": [
+      "apps/web/lib/server/image-generation-jobs.ts"
+    ],
     "countSavedOcrPages": [
       "apps/web/lib/server/chat-file-preparation/index.ts",
       "apps/web/lib/server/chat-file-preparation/readers.ts"
@@ -39579,6 +39585,12 @@
     ],
     "deep_research": [
       "apps/desktop/src-tauri/src/integrations/api_integrations/perplexity.rs"
+    ],
+    "DEEP_RESEARCH_COUNT_UNAVAILABLE_CODE": [
+      "apps/web/lib/server/deep-research-count.ts"
+    ],
+    "DEEP_RESEARCH_LIMIT_REACHED_CODE": [
+      "apps/web/lib/server/deep-research-count.ts"
     ],
     "deepestDescendant": [
       "apps/web/features/chat/lib/messageThread.ts",
@@ -56455,6 +56467,9 @@
     "findPendingCloudCodeApprovalRequest": [
       "apps/web/lib/services/cloud-code-agent-approval-service.ts"
     ],
+    "findPlanCountRefusal": [
+      "apps/web/lib/billing/plan-feature-count.ts"
+    ],
     "findPluginDirectoryRecord": [
       "apps/web/features/plugins/server/directory/memory-cache.ts"
     ],
@@ -58789,9 +58804,6 @@
     ],
     "free_name": [
       ".agents/skills/presentation-creation/scripts/edit_deck.py"
-    ],
-    "FREE_PLAN_MONTHLY_SEARCH_CALLS": [
-      "apps/web/lib/web-search/search-budget.ts"
     ],
     "FREE_PLATFORM_SANDBOX_DAILY_BUDGET_MICROUSD": [
       "scripts/research/unit-economics-2026-09-05.mjs"
@@ -68683,6 +68695,9 @@
     "IMAGE_JOB_STATUSES": [
       "packages/contracts/types/src/image-jobs.ts"
     ],
+    "IMAGE_LIMIT_REACHED_CODE": [
+      "apps/web/app/api/media/image/lib/managed-image-generation.ts"
+    ],
     "IMAGE_METADATA_FORMATS": [
       "packages/platform/utils/src/imageMetadata.ts",
       "packages/platform/utils/src/index.ts"
@@ -69544,9 +69559,6 @@
       "apps/web/features/marketing/components/pricing/PlanComparisonValue.tsx"
     ],
     "INCLUDED_SEARCH_ADMISSION": [
-      "apps/web/lib/web-search/search-budget.ts"
-    ],
-    "includedMonthlySearchCalls": [
       "apps/web/lib/web-search/search-budget.ts"
     ],
     "includedUsageCostUsd": [
@@ -106530,6 +106542,9 @@
     "PlanCountRefusal": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
+    "PlanCountRefusalDetail": [
+      "apps/web/lib/billing/plan-feature-count.ts"
+    ],
     "PlanCountWindow": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
@@ -134638,9 +134653,6 @@
       "apps/extension/src/assets/icons.ts",
       "packages/ui/icons/src/glyphs/Actions.tsx"
     ],
-    "SEARCH_BOUND_WINDOW_DAYS": [
-      "apps/web/lib/web-search/search-budget.ts"
-    ],
     "search_catalogue": [
       "apps/cli/src/cloud/marketplaces.rs"
     ],
@@ -134932,6 +134944,9 @@
       "apps/desktop/electron/runtime/filesystemService.ts",
       "apps/desktop/src-tauri/src/features/search/fts.rs",
       "apps/desktop/src-tauri/src/features/search/mod.rs"
+    ],
+    "searchPaymentRoute": [
+      "apps/web/lib/web-search/search-budget.ts"
     ],
     "searchPlanBoundExhaustedMessage": [
       "apps/web/lib/web-search/web-search-tool.ts"
