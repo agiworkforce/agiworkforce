@@ -1,0 +1,74 @@
+# Founder decisions of 2026-12-02
+
+Status: Current
+Owner: Founder
+Last updated: 2026-12-02
+
+The founder's direction and decisions of 2026-12-02, taken while reviewing five audits of the
+repository (contradictions, documentation, models and routing, architecture, organization). Plan
+economics are deliberately left out of this record and kept in the founder's private archive. The
+numbers are owned by code: `packages/contracts/types/src/managed-usage-limits.ts` and
+`packages/contracts/types/src/billing-catalog.ts`.
+
+## Direction
+
+- **D-2026-12-02-01 ChatGPT, Claude and Gemini are the primary references, across the whole
+  stack.** Capabilities, features, workflows, user experience, frontend, backend, architecture,
+  infrastructure, security, privacy, policies, safeguards and settings are brought to their level,
+  equal or better, from the principle rather than the code. xAI/Grok, Perplexity and Manus are
+  additional references (`docs/product/competitive-guidance.md`).
+- **D-2026-12-02-02 Agents own the engineering.** The founder gives direction; agents investigate,
+  research, decide, implement, verify and document. The founder is asked only what AGENTS.md
+  section 10 reserves: research exhausted, a business preference that cannot be inferred, new
+  recurring or idle cost or a purchase (with the cost and the cheaper option), an irreversible
+  business-critical action, or legal and other external review.
+- **D-2026-12-02-03 The harness is the product.** Tools, planning, delegation, context and memory,
+  files, code, browser, connectors and MCP, permissions, background work, recovery, observability
+  and verification work alike on all six surfaces for any model a user picks, so a delegated goal
+  is planned, executed, checked and reported.
+- **D-2026-12-02-04 Agent work runs in small waves**, with a report between waves, never one long
+  run.
+
+## Plans, usage and credits
+
+- **D-2026-12-02-05 Free stays more generous than Basic until 2027-01-01.** There are no users yet,
+  and Free exists so people can test the product and stay. The plan numbers are revised before
+  checkout opens; until then upgrade copy sells models and features, not more usage.
+- **D-2026-12-02-06 Free's usage screen stays Upgrade-only**, on every surface. Limit notices still
+  name when usage resets (D-2026-12-01-06).
+- **D-2026-12-02-07 Purchased and bonus credits stay usable without an active paid plan**, at
+  credit prices. Web credits expire 12 months after purchase (6 months in Japan) with a reminder
+  before expiry; store packs never expire. The web minimum purchase is $20. Counsel confirms the
+  wording.
+- **D-2026-12-02-08 Free's shared daily stop scales with active Free accounts** under a fixed
+  ceiling, and its tripping alerts the founder. Figures: private archive.
+- **D-2026-12-02-09 Enterprise default spending terms are approved as seeded** in migration 0436:
+  a per-seat monthly ceiling until activation, suspension after 14 days overdue, and alerts at 80%
+  and 100%. Each contract may set its own terms.
+- **D-2026-12-02-10 Stored plan keys are renamed as approved on 2026-11-29**, in one step with no
+  aliases, including Stripe metadata and the app stores.
+
+## Models
+
+- **D-2026-12-02-11 Open-weight models first, on US-operated hosts that state US processing.**
+  The newest Moonshot and Xiaomi models are added (catalog notes of 2026-12-02). A direct
+  DeepInfra account may serve open-weight routes alongside OpenRouter.
+- **D-2026-12-02-12 Moonshot's newest model is available on Premium and up, including Auto**, by
+  founder exemption from its 2026-11-30 safety screen.
+- **D-2026-12-02-13 No test spend for models already serving.** Models that serve without a safety
+  screen or eval gate keep serving under dated founder exemptions recorded on their catalog rows.
+- **D-2026-12-02-14 Google's top Gemini model (the Argon row) moves from Premium to Max.**
+
+## Brand, data and repository
+
+- **D-2026-12-02-15 Product names carry the AGI brand:** AGI Chat, AGI Code, AGI Desktop, AGI
+  Mobile, AGI CLI, AGI Extension and AGI Work. "AGI Workforce" names only the company and the
+  website. Supersedes the plain-names direction of 2026-11-07.
+- **D-2026-12-02-16 Deleted chats and projects are purged for good 30 days after deletion**, in
+  every store, after a recovery check, so the privacy page's promise holds.
+- **D-2026-12-02-17 Production migrations 0426 to 0462 are approved** for the next deploy the
+  founder requests, in their required order, after a database backup branch.
+- **D-2026-12-02-18 The repository stays public** until revenue covers a private move. Cost and
+  margin figures leave the public tree from now on.
+- **D-2026-12-02-19 Hosting stays on Vercel**, on the Pro plan.
+- **D-2026-12-02-20 Blog posts are published one at a time after the founder approves each.**

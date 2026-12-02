@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-28
+Last updated: 2026-12-02
 
 How to work in this repository, whatever the task. `AGENTS.md` wins where it is
 more specific.
@@ -15,8 +15,9 @@ more specific.
 - **Say what you assume.** Before a change with more than one reasonable shape,
   state the assumption, the trade-off and the plan. A choice that is hard to
   reverse (schema, API shape, sign-in, billing, stored data) is a decision to
-  flag, not a detail. If the request is unclear, ask; do not fill the gap with
-  plausible code.
+  flag, not a detail. If the request is unclear, research it first (`AGENTS.md`
+  section 10) and ask only what research cannot settle; do not fill the gap
+  with plausible code.
 - **Smallest change that solves this problem.** No abstraction for one caller,
   no handling for what cannot happen, no option nobody asked for. This never
   licenses hardcoding what the repository already models (`AGENTS.md` section 4).
@@ -41,6 +42,13 @@ more specific.
   canonical owner, then search the other surfaces' equivalent code for the same
   cause and fix the confirmed instances; reading their source is enough unless
   their behaviour changes and no evidence covers it.
+- **Resolve every audit verdict, not just report it.** Clear fix: implement it.
+  Needs the owner: research ChatGPT, Claude, Gemini and Grok first and escalate
+  only what `AGENTS.md` section 10 reserves. Legal review: research the rules,
+  document the issue and isolate only what needs a lawyer; draw no legal
+  conclusion. Needs a runtime check: run it and decide on the result. No change
+  needed: keep the code with its evidence. Refuted: keep the refuting evidence.
+  Never checked: check it.
 - **Dependencies are a decision.** Use what the workspace already has, then the
   platform. Say why a new package is needed; change the manifest and let the
   package manager write the lockfile (`AGENTS.md` section 12).
@@ -56,5 +64,5 @@ more specific.
   test run is not the report.
 - One fix at a time: fix, rebuild, check it in the app, then the next. Do not
   queue fixes, designs or commits ahead of that check.
-- Ask the owner only for the owner's decisions. Decide what is reversible, say
-  what you chose, and carry on.
+- Ask the owner only what `AGENTS.md` section 10 reserves. Decide the rest, say
+  what you chose and why, and carry on.
