@@ -89,6 +89,48 @@ test('a Markdown link relative to the citing file is a citation', () => {
   assert.match(failures[2], /^ledger\/sub\/notes\.md:1 cites ledger\/old-register\.md/);
 });
 
+test('diff headers cite the path after a/ and b/', () => {
+  const pattern = citationPattern(OLD.path);
+  const cites = (text) => [...text.matchAll(pattern)].length > 0;
+  assert.ok(cites('--- a/ledger/old-register.md'));
+  assert.ok(cites("'+++ b/ledger/old-register.md',"));
+  assert.ok(!cites('data/ledger/old-register.md'));
+  assert.ok(!cites('ab/ledger/old-register.md'));
+  assert.ok(!cites('x.a/ledger/old-register.md'));
+});
+
+test('a path in backticks is resolved from the citing folder and each folder above it', () => {
+  const NESTED = {
+    path: 'ledger/registers/flaws.md',
+    replacement: 'ledger/findings/',
+    batch: 'B3',
+  };
+  const root = fixture({
+    config: { retired: [NESTED] },
+    files: {
+      'ledger/README.md': 'Open rows are in `registers/flaws.md`.\n',
+      'ledger/decisions/open.md': 'Intro.\nMissing work goes to `registers/flaws.md:12`,\n',
+      'ledger/registers/README.md': 'Each row of `flaws.md` is open.\n',
+      'docs/note.md': 'Run `pnpm x --file ledger/registers/flaws.md#rows`.\n',
+      'docs/other.md': '`other/registers/flaws.md`, `${dir}/registers/flaws.md`, flaws.md\n',
+      'tools/diff.test.mjs':
+        "const diff = [\n  '--- a/ledger/registers/flaws.md',\n  '+++ b/ledger/registers/flaws.md',\n];\n",
+    },
+  });
+  const failures = checkRetiredPaths(root).failures.sort();
+  assert.deepEqual(
+    failures.map((failure) => failure.split(' cites ')[0]),
+    [
+      'docs/note.md:1',
+      'ledger/README.md:1',
+      'ledger/decisions/open.md:2',
+      'tools/diff.test.mjs:2',
+      'tools/diff.test.mjs:3',
+    ],
+    failures.join('\n'),
+  );
+});
+
 test('a clean tree passes, and an ignored file is not read', () => {
   const root = fixture({
     config: { retired: [OLD] },
@@ -136,6 +178,28 @@ test('the pending list only shrinks: a gone file and a file that cites nothing b
   assert.match(checkRetiredPaths(clean).failures.join('\n'), /cites no retired path/);
 });
 
+test('a pending file is judged only on text the guard has read', () => {
+  const skippedAndCites = fixture({
+    config: { retired: [OLD], pendingDeletion: ['old/summary.md'], permanentSkips: ['old/'] },
+    files: { 'old/summary.md': 'ledger/old-register.md\n' },
+  });
+  assert.deepEqual(checkRetiredPaths(skippedAndCites).failures, []);
+
+  const skippedAndClean = fixture({
+    config: { retired: [OLD], pendingDeletion: ['old/summary.md'], permanentSkips: ['old/'] },
+    files: { 'old/summary.md': 'nothing retired here\n' },
+  });
+  assert.match(
+    checkRetiredPaths(skippedAndClean).failures.join('\n'),
+    /old\/summary\.md cites no retired path/,
+  );
+
+  const binary = fixture({ config: { retired: [OLD], pendingDeletion: ['old/scan.pdf'] } });
+  fs.mkdirSync(path.join(binary, 'old'), { recursive: true });
+  fs.writeFileSync(path.join(binary, 'old/scan.pdf'), Buffer.from([0x25, 0x50, 0x00, 0x01]));
+  assert.deepEqual(checkRetiredPaths(binary).failures, []);
+});
+
 test('a retired path that still exists fails', () => {
   const root = fixture({
     config: { retired: [OLD] },
@@ -180,4 +244,14 @@ test('path matchers', () => {
 
 test('the repository itself passes', () => {
   assert.deepEqual(checkRetiredPaths(REPO_ROOT).failures, []);
+});
+
+test('the command reads the repository it lives in, whatever the working folder', () => {
+  const result = spawnSync(process.execPath, ['check-retired-paths.mjs'], {
+    cwd: path.join(REPO_ROOT, 'scripts'),
+    encoding: 'utf8',
+    env: gitEnv,
+  });
+  assert.equal(result.status, 0, `${result.stderr}${result.stdout}`);
+  assert.match(result.stdout, /^check-retired-paths: \d+ retired path/);
 });

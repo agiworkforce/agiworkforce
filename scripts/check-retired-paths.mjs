@@ -6,6 +6,16 @@
 // check:reference-integrity builds its matcher from REPO_ROOTS and excludes audit/, so a dangling
 // citation of a moved audit/ or knowledge-base/ file passes it. This guard reads an explicit list
 // of retired paths instead, so it sees a citation of any path a move retires, wherever it sits.
+//
+// A citation is one of:
+// - the full repository path anywhere in the text, also after ./, ../ or a diff header's a/ or b/;
+// - a Markdown link target, resolved from the citing file's folder;
+// - a path in a backtick span, resolved from the citing file's folder and from each folder above
+//   it up to the repository root, so `registers/a.md` in audit/decisions/x.md cites
+//   audit/registers/a.md.
+// A bare file name (`a.md`, no slash) is never read as a citation, in backticks or not: it names
+// a file without saying which folder, and too many unrelated files share a name. Write the
+// folder, or link the file, for the guard to see the citation.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,7 +66,12 @@ export function pathMatcher(entry) {
 export function citationPattern(retired) {
   const folder = retired.endsWith('/');
   const tail = folder ? '' : '(?![A-Za-z0-9_-])(?!\\.[A-Za-z0-9])';
-  return new RegExp(`(?:(?<![A-Za-z0-9_./-])|(?<=\\./))${escapeRegex(retired)}${tail}`, 'g');
+  // A diff header names the file as a/<path> and b/<path>.
+  const diffSide = '(?<=(?<![A-Za-z0-9_./-])[ab]/)';
+  return new RegExp(
+    `(?:(?<![A-Za-z0-9_./-])|(?<=\\./)|${diffSide})${escapeRegex(retired)}${tail}`,
+    'g',
+  );
 }
 
 export function loadConfig(root) {
@@ -143,9 +158,44 @@ function linkTargets(file, text) {
   return targets;
 }
 
+// A backtick span holds a path written relative to the citing file or to a folder above it, as
+// audit/ documents write `registers/a.md`. Only a token with a slash is a path here.
+const BACKTICK_SPAN = /`([^`\n]+)`/g;
+
+function backtickTargets(file, text) {
+  const folders = [];
+  for (let folder = path.posix.dirname(file); ; folder = path.posix.dirname(folder)) {
+    folders.push(folder === '.' ? '' : folder);
+    if (folder === '.') break;
+  }
+  const targets = [];
+  for (const match of text.matchAll(BACKTICK_SPAN)) {
+    for (const raw of match[1].split(/\s+/)) {
+      const token = raw
+        .replace(/^["'(<[]+|["')>\],;.]+$/g, '')
+        .replace(/[#?].*$/, '')
+        .replace(/:\d[\d,-]*$/, '');
+      if (!token.includes('/') || /[$*{}]/.test(token)) continue;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(token) || token.startsWith('/') || token.startsWith('~')) {
+        continue;
+      }
+      for (const folder of folders) {
+        const resolved = path.posix.normalize(path.posix.join(folder, token));
+        if (resolved.startsWith('../')) continue;
+        targets.push({ resolved, index: match.index });
+      }
+    }
+  }
+  return targets;
+}
+
 function cites(resolved, retired) {
   const base = retired.replace(/\/$/, '');
   return resolved === base || resolved.startsWith(`${base}/`);
+}
+
+function lastSegment(retired) {
+  return retired.path.replace(/\/$/, '').split('/').pop();
 }
 
 function citationsIn(file, text, patterns) {
@@ -160,6 +210,11 @@ function citationsIn(file, text, patterns) {
     }
   }
   const targets = text.includes('](') ? linkTargets(file, text) : [];
+  // The last segment of a retired path is in any relative citation of it, so a file without one
+  // has no backtick span worth resolving.
+  if (text.includes('`') && patterns.some(({ retired }) => text.includes(lastSegment(retired)))) {
+    targets.push(...backtickTargets(file, text));
+  }
   for (const { resolved, index } of targets) {
     for (const { retired } of patterns) {
       if (!cites(resolved, retired.path)) continue;
@@ -197,6 +252,7 @@ export function checkRetiredPaths(root = REPO_ROOT) {
   const pending = config.pendingDeletion.map((entry) => ({
     entry,
     matches: pathMatcher(entry),
+    read: false,
     cites: false,
   }));
 
@@ -204,14 +260,19 @@ export function checkRetiredPaths(root = REPO_ROOT) {
   // Nothing is retired yet, so no file can cite a retired path and the tree need not be read.
   const files = patterns.length === 0 && pending.length === 0 ? [] : listFiles(root);
   for (const file of files) {
-    if (skipped.some((matches) => matches(file))) continue;
+    // A pending file is read even when a permanent skip also covers it, so the claim that it
+    // cites nothing is only ever made about text the guard has read.
     const owners = pending.filter((candidate) => candidate.matches(file));
+    if (owners.length === 0 && skipped.some((matches) => matches(file))) continue;
     const text = readText(root, file);
     if (text === null) continue;
     scanned += 1;
     const found = citationsIn(file, text, patterns);
     if (owners.length > 0) {
-      if (found.length > 0) for (const owner of owners) owner.cites = true;
+      for (const owner of owners) {
+        owner.read = true;
+        if (found.length > 0) owner.cites = true;
+      }
       continue;
     }
     for (const { retired, line } of found) {
@@ -220,8 +281,9 @@ export function checkRetiredPaths(root = REPO_ROOT) {
       );
     }
   }
+  // A binary or unreadable pending file is not judged: the guard cannot see what it cites.
   for (const owner of pending) {
-    if (!owner.cites && fs.existsSync(path.join(root, owner.entry))) {
+    if (owner.read && !owner.cites && fs.existsSync(path.join(root, owner.entry))) {
       failures.push(
         `${CONFIG_PATH}: pendingDeletion entry ${owner.entry} cites no retired path; delete the entry`,
       );
@@ -231,7 +293,7 @@ export function checkRetiredPaths(root = REPO_ROOT) {
 }
 
 function main() {
-  const { failures, scanned, retired } = checkRetiredPaths(process.cwd());
+  const { failures, scanned, retired } = checkRetiredPaths(REPO_ROOT);
   if (failures.length > 0) {
     console.error('Citations of retired paths:\n');
     for (const failure of failures) console.error(`  - ${failure}`);
