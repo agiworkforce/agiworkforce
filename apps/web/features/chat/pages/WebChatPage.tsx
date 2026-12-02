@@ -7279,8 +7279,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   };
   const needsProviderConfiguration =
     lastChatMessage?.metadata?.['errorCode'] === 'provider_not_configured';
+  const accountBlockOwnsTurn =
+    lastChatMessage?.role === 'user' && (isTrialExhausted || Boolean(cloudUsageBlock));
   const turnErrorNoticeElement =
-    turnErrorNotice && lastChatMessage ? (
+    turnErrorNotice && lastChatMessage && !accountBlockOwnsTurn ? (
       <TranscriptNotice
         role="alert"
         tone="danger"
