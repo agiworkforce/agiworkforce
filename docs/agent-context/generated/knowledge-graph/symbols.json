@@ -37254,6 +37254,9 @@
     "createTaskTrigger": [
       "apps/desktop/src/api/cloudTriggers.ts"
     ],
+    "CreateTeamInvitationMutation": [
+      "apps/web/features/settings/hooks/use-settings-queries.ts"
+    ],
     "createTelemetryLogWriter": [
       "apps/desktop/electron/runtime/desktopTelemetry.ts"
     ],
@@ -74983,6 +74986,9 @@
       "packages/contracts/compliance/src/index.ts",
       "packages/contracts/compliance/src/provider-jurisdiction.ts"
     ],
+    "isProviderWebFetchTool": [
+      "apps/web/lib/url-fetch/url-fetch-tool.ts"
+    ],
     "isProvisionalCloudCodeTitle": [
       "apps/web/lib/services/cloud-code-session-service.ts"
     ],
@@ -90627,6 +90633,9 @@
     "MEMORY_ADDED": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
     ],
+    "memory_after_choice": [
+      "apps/cli/src/agent/mod.rs"
+    ],
     "memory_cache_path": [
       "apps/cli/src/cloud/mod.rs"
     ],
@@ -90729,6 +90738,9 @@
     "memory_pipeline": [
       "apps/cli/src/lib.rs"
     ],
+    "memory_policy_allows": [
+      "apps/cli/src/agent/mod.rs"
+    ],
     "memory_relevance_score": [
       "crates/agiworkforce-agent-core/src/memory.rs"
     ],
@@ -90784,6 +90796,9 @@
     ],
     "MEMORY_WINDOW_INTERVAL": [
       "apps/cli/src/memory_pipeline.rs"
+    ],
+    "memory_withheld_for_run": [
+      "apps/cli/src/cli_options.rs"
     ],
     "memoryAdd": [
       "apps/extension/src/background/memory-bridge.ts"
@@ -105142,6 +105157,9 @@
     ],
     "permissionsForRole": [
       "apps/web/lib/services/__tests__/organization-permission-service-mock.ts"
+    ],
+    "permissionsGrantAdministration": [
+      "apps/web/lib/services/organization-member-admin-service.ts"
     ],
     "PermissionsListResponse": [
       "crates/agiworkforce-protocol/bindings/PermissionsListResponse.ts",
@@ -138364,6 +138382,10 @@
       "apps/cli/src/agent/mod.rs"
     ],
     "set_memory_enabled": [
+      "apps/cli/src/agent/mod.rs",
+      "apps/cli/src/cli_options.rs"
+    ],
+    "set_memory_withheld_for_run": [
       "apps/cli/src/cli_options.rs"
     ],
     "set_message_feedback": [
@@ -145976,6 +145998,9 @@
     ],
     "StepUpDialogProps": [
       "apps/web/features/auth/StepUpDialog.tsx"
+    ],
+    "stepUpEmailResource": [
+      "apps/web/lib/server/step-up/actions.ts"
     ],
     "StepUpGrant": [
       "apps/mobile/src/features/auth/services/stepUp.ts"
@@ -167394,6 +167419,9 @@
     ],
     "withFundedResearchCost": [
       "apps/web/lib/services/research-report-funding.ts"
+    ],
+    "withGatedPageFetch": [
+      "apps/web/lib/url-fetch/url-fetch-tool.ts"
     ],
     "withGroqCacheUsageNormalization": [
       "packages/ai/providers/groq/src/cache-usage.ts",
