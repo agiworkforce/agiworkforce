@@ -138,11 +138,9 @@ describe('credit top-up settlement', () => {
       'purchase',
       expect.any(String),
     ]);
-    const metadata = JSON.parse(
-      vi
-        .mocked(db.execute)
-        .mock.calls.find(([sql]) => String(sql).includes('add_credits'))![1]![5] as string,
-    ) as Record<string, unknown>;
+    const calls = db.execute.mock.calls as unknown as Array<[string, unknown[]]>;
+    const addCredits = calls.find(([sql]) => sql.includes('add_credits'));
+    const metadata = JSON.parse(String(addCredits?.[1][5])) as Record<string, unknown>;
     // A web pack with no billing country still expires on the 12-month web rule (owner decision 2026-12-02).
     expect(metadata).toMatchObject({
       purchase_country: 'ZZ',
