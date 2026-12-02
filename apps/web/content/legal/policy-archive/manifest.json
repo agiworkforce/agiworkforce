@@ -78,7 +78,7 @@
       "versions": [
         {
           "date": "2026-11-30",
-          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist.",
+          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist. Remote Control is not offered yet: pairing is refused and no pairing or relay data is collected; the pairing record and its retention are described as what would apply if it is offered.",
           "status": "current",
           "published": null
         },
@@ -405,13 +405,19 @@
     "refunds": {
       "route": "/refund-policy",
       "slug": "refund-policy",
-      "current": "2026-10-08",
+      "current": "2026-12-02",
       "versions": [
+        {
+          "date": "2026-12-02",
+          "summary": "We stop calling plan usage credits. A plan upgrade counts the usage you already had this period against the new plan's allowance, and a withdrawal within 14 days is prorated by the share of the period's plan usage you have not used, or by the credits you bought and have not spent. Checkout now asks you to confirm a wording that names plan usage and bought credits apart; consents you gave before keep the wording you confirmed.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-10-08",
           "summary": "Re-issued on the public launch date, 2026-10-08. No change to the text.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-09-27",
