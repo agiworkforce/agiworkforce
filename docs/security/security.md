@@ -89,15 +89,20 @@ offered tool is one the account's `ToolApprovalPolicy` does not auto-approve.
 **Website account default:** every unconfigured website account with readable
 settings and a workspace that permits Run actions without asking resolves to `autonomous`
 (`WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY` in
-`apps/web/shared/types/toolApprovalPolicy.ts`). Under `autonomous` every tool
-below the critical risk tier runs without prompting, the way a tool set to
-Always allow runs: sends, connector writes, tools with no metadata, and
-`workspaceOnly` tools (`write_file`, `edit_file`, `create_folder`,
-`execute_code`). A critical tool asks: a payment or purchase, or a delete that
-cannot be recovered. A tool with no metadata reaches the critical tier when
-its MCP server sets `destructiveHint` or its name reads as a payment
+`apps/web/shared/types/toolApprovalPolicy.ts`). Under `autonomous` our own
+declared tools below the critical risk tier run without prompting: reads,
+search, page fetch, changes inside AGI and `workspaceOnly` tools (`write_file`,
+`edit_file`, `create_folder`, `execute_code`). It asks before anything that
+reaches past the account (E29 in `docs/decisions/2026-12-02-engineering-decisions.md`):
+an outward send or post (`external_send`), a declared connector tool that is not
+a read, and a tool with no metadata, which is how a third-party credential
+change or deploy arrives. A critical tool asks too: a payment or purchase, or a
+delete that cannot be recovered. A tool with no metadata reaches the critical
+tier when its MCP server sets `destructiveHint` or its name reads as a payment
 (`pay`, `purchase`, `checkout`, `charge`, `refund`, `transfer`, `order` and the
-like). Saved
+like). A saved Always allow, or a grant for this conversation, reaches the gate
+as a saved `allow` (rank 8), so a connector tool the person allowed runs; rank
+7 still asks when the injection triple holds. Saved
 per-tool verdicts and workspace restrictions outrank that default. The shared
 `DEFAULT_TOOL_APPROVAL_POLICY` remains `ask_every_time` for unreadable policy
 data, missing identity, and other fail-closed paths; under it
@@ -209,18 +214,30 @@ permission.
 
 A connector or MCP tool forces `approvalMode: 'manual'` on the whole turn. An
 undeclared one resolves to `UNKNOWN_TOOL_METADATA`, an irreversible write with
-egress, which asks under `ask_every_time` and `auto_approve_read_only` and runs
-under `autonomous` only while it stays below the critical tier. The three GitHub
-built-ins are declared, so `get_pull_request_diff` runs under
-`auto_approve_read_only` while `post_issue_comment` and
-`post_pull_request_review` never run unasked under the two stricter policies and
-run under `autonomous`.
+egress, which asks under all three policies until the person allows it for the
+conversation or always. The three GitHub built-ins are declared, so
+`get_pull_request_diff` runs under `auto_approve_read_only` and `autonomous`
+while `post_issue_comment` and `post_pull_request_review` ask under every
+policy.
 
 A send is rated high, not critical, so its card offers Always allow and a saved
 Always allow is honoured wherever `decisionTimeConnectorLevel` decides: the
 tool loop (also when an approval or resume re-enters it), research, voice and
 scheduled runs. Only a
-critical tool is refused a standing allow and asks on every call.
+critical tool is refused a standing allow and asks on every call. An unattended
+run (scheduled, triggered or Slack) that reaches a call which asks pauses at an
+approval checkpoint and notifies the person; it does not drop the call. A run
+started by an event counts the event as untrusted content
+(`untrustedEventContent` in `scheduled-agent-executor.ts`).
+
+A provider's own page fetch runs inside the provider's turn, where this gate
+never sees it, so request processing and scheduled runs offer it only while the
+chat holds no untrusted content (an upload, selected connector context, an
+earlier page fetch or search call, a summarized history that held one, a
+triggering event, `turn-trust-context.ts`); otherwise the turn gets the gated
+`url_fetch`, and a non-streaming request that would need it is refused with 422
+`web_fetch_stream_required`. Provider-native web search and code execution keep
+following the account policy alone.
 
 The `device_*` steps run on the user's own computer through the desktop app. On
 a turn that carries a device host they pass at rank 6 and the desktop asks
@@ -249,8 +266,11 @@ reads worse than the reality.
 Escalates auto-approval to a human ask when all three hold at once: untrusted
 content in context (U) + a sensitive source reachable (S) + the pending call
 creates an egress path (E). Under `autonomous` the E leg is narrower: an outward
-send (`external_send`) or a tool with no metadata, so sandbox code, search and
-page fetches run after untrusted content there. Documented in-file (`tool-call-gate.ts`) as a
+send (`external_send`), a tool with no metadata, or a page fetch of a URL the
+conversation has not shown, so sandbox code, search and fetches of shown URLs
+run after untrusted content there. Sends and tools with no metadata ask under
+`autonomous` anyway; the leg makes a saved or conversation allow for one ask
+again. Documented in-file (`tool-call-gate.ts`) as a
 mitigation, not a proof. The limits are published verbatim on `/agent-permissions`
 because a security reviewer will find them anyway:
 
@@ -322,8 +342,9 @@ applied in request processing, where it decides whether provider-native web
 search, page fetch and code execution may run unasked, in the completions
 route's tool loop and research loop, `/approve`, `/resume-input`,
 `/runs/[runId]/resume`, and the device and caller-result resumes, all attended.
-Scheduled runs still run at the account level, as
-WEB-AGENT-APPROVAL-LEVEL-WIRING-01 in `audit/registers/known-flaws.md` records.
+A scheduled run of an agent applies it unattended (`buildScheduledToolPlan`
+passes `agentToolApprovalContext(agentTurn, 'unattended')`); a scheduled run
+with no agent runs at the account level.
 
 **Exact action.** Each `x_tool_approval_request` from `tool-loop.ts` carries an
 `action_hash`: SHA-256 over the pause point (event session, turn and completed
