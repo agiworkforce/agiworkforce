@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { modelRegistry } from '@agiworkforce/model-registry';
+import { isPickOnlySlot } from '@agiworkforce/routing';
 
 import { admitManagedCloudRoute } from '../admission';
 import { inMemoryPolicySource, type InMemoryPolicy } from './in-memory-policy-source';
@@ -7,17 +8,23 @@ import { inMemoryPolicySource, type InMemoryPolicy } from './in-memory-policy-so
 const ACCOUNT = { db: null, userId: 'user-1', organizationId: null, conversationId: null };
 const TITLE_CALL = { kind: 'utility', account: ACCOUNT } as const;
 
+const providerOfSlot = (slotId: string): string => {
+  const slots: Readonly<Record<string, { modelKey: string }>> = modelRegistry.policies.auto.slots;
+  const modelKey = slots[slotId]!.modelKey;
+  return Object.values(modelRegistry.routes).find((route) => route.modelKey === modelKey)!.provider;
+};
+
+const FREE_SLOTS = modelRegistry.policies.auto.tierAllowedSlots['free'] ?? [];
+
+// The economy tier a utility call walks is every free slot except the pick-only
+// ones, which admit an explicit pick and nothing automatic.
 const ECONOMY_PROVIDERS = [
-  ...new Set(
-    (modelRegistry.policies.auto.tierAllowedSlots['free'] ?? []).map((slotId) => {
-      const slots: Readonly<Record<string, { modelKey: string }>> =
-        modelRegistry.policies.auto.slots;
-      const modelKey = slots[slotId]!.modelKey;
-      return Object.values(modelRegistry.routes).find((route) => route.modelKey === modelKey)!
-        .provider;
-    }),
-  ),
+  ...new Set(FREE_SLOTS.filter((slotId) => !isPickOnlySlot(slotId)).map(providerOfSlot)),
 ];
+
+const PICK_ONLY_PROVIDERS = [
+  ...new Set(FREE_SLOTS.filter(isPickOnlySlot).map(providerOfSlot)),
+].filter((provider) => !ECONOMY_PROVIDERS.includes(provider));
 
 function source(policy: Omit<InMemoryPolicy, 'deploymentRegion'>) {
   return inMemoryPolicySource({ deploymentRegion: 'us', ...policy });
@@ -84,4 +91,21 @@ describe('a utility call resolves across the economy tier, never one pinned prov
     );
     expect(admission).toMatchObject({ status: 'admitted', route: { provider: first } });
   });
+});
+
+describe('a utility call never lands on a pick-only slot', () => {
+  it('has a pick-only provider on the free tier, or this proves nothing', () => {
+    expect(PICK_ONLY_PROVIDERS.length).toBeGreaterThan(0);
+  });
+
+  it.each(PICK_ONLY_PROVIDERS)(
+    'refuses rather than routing to %s when it is the only provider with a key',
+    async (only) => {
+      const admission = await admitManagedCloudRoute(
+        TITLE_CALL,
+        source({ availableProviderIds: new Set([only]) }),
+      );
+      expect(admission).toMatchObject({ status: 'refused', reason: 'no_route' });
+    },
+  );
 });

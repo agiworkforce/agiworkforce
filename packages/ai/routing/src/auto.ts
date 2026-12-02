@@ -14,6 +14,7 @@ import {
   type EffectiveCapabilityDocument,
 } from '@agiworkforce/types';
 import { effectiveModelPricing } from './pricing';
+import { isPickOnlySlot } from './pick-only-slots';
 import {
   evaluateRouteAccess,
   type ModelAccessDecision,
@@ -766,6 +767,21 @@ function tierAdmissionRejection(modelKey: string, tier: string): string | null {
   const allowedSlots = policy.tierAllowedSlots[tier] ?? [policy.fallbackSlot];
   if (gatedSlots.some((slotId) => allowedSlots.includes(slotId))) return null;
   return `routing slot ${gatedSlots.join(', ')} for model ${modelKey} is not allowed for tier ${tier}`;
+}
+
+/**
+ * True when every slot this tier allows for the model is pick-only: the tier
+ * reaches it only because someone picked it, so Auto must not keep a
+ * conversation on it. A model no allowed slot carries is not judged here.
+ */
+function admittedOnlyByPickOnlySlots(modelKey: string, allowedSlots: ReadonlySet<string>): boolean {
+  let pickOnly = false;
+  for (const slotId of allowedSlots) {
+    if (registry.policies.auto.slots[slotId]?.modelKey !== modelKey) continue;
+    if (!isPickOnlySlot(slotId)) return false;
+    pickOnly = true;
+  }
+  return pickOnly;
 }
 
 function clampProfile(
@@ -2267,6 +2283,7 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
   if (
     request.currentModelKey &&
     policy.continuity.preferCurrentModelWhenEligible &&
+    !admittedOnlyByPickOnlySlots(request.currentModelKey, allowedSlots) &&
     familyKeepsCurrentModel(request.currentModelKey) &&
     (!policy.continuity.reevaluateOnTaskChange ||
       request.previousTaskType === request.taskType ||

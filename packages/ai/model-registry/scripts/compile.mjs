@@ -2845,7 +2845,40 @@ function validateAutoPolicy(autoPolicy, models, capabilities, harnessCatalog) {
       assert.notEqual(backupId, slotId, `Routing slot ${slotId} cannot back itself up`);
     }
   }
+  validatePickOnlySlots(autoPolicy);
   validateAutoTaskFamilies(autoPolicy, capabilities);
+}
+
+/**
+ * A pick-only slot admits an explicit pick and nothing else, so any automatic
+ * path that names it would quietly turn a pick into a route.
+ */
+export function validatePickOnlySlots(autoPolicy) {
+  const automaticNames = new Map();
+  const name = (slotId, where) => automaticNames.set(slotId, where);
+  for (const [taskType, task] of Object.entries(autoPolicy.tasks)) {
+    for (const [profile, slots] of Object.entries(task.preferredSlots)) {
+      for (const slotId of slots) name(slotId, `task ${taskType} (${profile})`);
+    }
+  }
+  for (const [slotId, backups] of Object.entries(autoPolicy.slotBackups ?? {})) {
+    name(slotId, 'slotBackups');
+    for (const backupId of backups) name(backupId, `slotBackups.${slotId}`);
+  }
+  for (const [tier, slots] of Object.entries(autoPolicy.jurisdictionFallbackSlots ?? {})) {
+    for (const slotId of slots) name(slotId, `jurisdictionFallbackSlots.${tier}`);
+  }
+  name(autoPolicy.fallbackSlot, 'fallbackSlot');
+
+  const listedSlots = new Set(Object.values(autoPolicy.tierAllowedSlots).flat());
+  for (const slotId of autoPolicy.pickOnlySlots ?? []) {
+    assert.ok(autoPolicy.slots[slotId], `Pick-only slot ${slotId} is not a routing slot`);
+    assert.ok(listedSlots.has(slotId), `Pick-only slot ${slotId} is allowed for no tier`);
+    assert.ok(
+      !automaticNames.has(slotId),
+      `Pick-only slot ${slotId} is named by ${automaticNames.get(slotId)}, an automatic route`,
+    );
+  }
 }
 
 const SERVING_STAGES = new Set([LIFECYCLE_STAGE.promoted, LIFECYCLE_STAGE.canary]);
