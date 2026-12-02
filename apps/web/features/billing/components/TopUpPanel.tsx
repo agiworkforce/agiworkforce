@@ -22,14 +22,13 @@ import {
   type TopUpQuote,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
-import { formatBillingMoney, formatRatio, formatUsdAmount } from '../lib/billing-format';
+import { formatBillingMoney, formatUsdAmount } from '../lib/billing-format';
 import { startTopUpCheckout } from '../services/stripe-payments';
 
 type PackChoice = number | 'other';
 
 interface BetterValuePlan {
   plan: SelfServeIndividualPlanTier;
-  ratio: number;
 }
 
 function formatPrice(quote: TopUpQuote): string {
@@ -53,7 +52,7 @@ function betterValuePlan(tier: string, quote: TopUpQuote): BetterValuePlan | nul
   }
   if (!best || quote.priceCents <= 0) return null;
   const ratio = best.rate / (quote.credits / (quote.priceCents / 100));
-  return ratio > 1 ? { plan: best.plan, ratio } : null;
+  return ratio > 1 ? { plan: best.plan } : null;
 }
 
 function UpgradePrompt({ tier, quote }: { tier: string; quote: TopUpQuote | null }) {
@@ -62,9 +61,10 @@ function UpgradePrompt({ tier, quote }: { tier: string; quote: TopUpQuote | null
   const label = getBillingPlanPricing(offer.plan).label;
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md border border-border px-3 py-2.5 text-[13px]">
+      {/* A plan's allowance is never stated in credits (owner decision 2026-12-02). */}
       <span>
-        {label} gives you {formatRatio(offer.ratio)}x more credits per dollar
-        {isFreeBillingPlanTier(tier) ? ' than a credit pack.' : ' than this pack.'}
+        {label} gives you more usage for the money than{' '}
+        {isFreeBillingPlanTier(tier) ? 'a credit pack.' : 'this pack.'}
       </span>
       <Link
         href={isFreeBillingPlanTier(tier) ? '/pricing' : `/upgrade/${offer.plan}`}

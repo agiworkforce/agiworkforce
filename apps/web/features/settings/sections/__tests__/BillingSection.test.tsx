@@ -512,14 +512,15 @@ describe('BillingSection', () => {
     await waitFor(() => expect(billingMocks.startTopUpCheckout).toHaveBeenCalledWith(60));
   });
 
-  it(`tells a ${PLAN_LABEL.pro} subscriber which plan gives more credits per dollar than a pack`, () => {
+  it(`tells a ${PLAN_LABEL.pro} subscriber which plan gives more usage than a pack, with no plan credit figure`, () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
     render(<BillingSection />);
 
     const block = within(screen.getByRole('region', { name: 'Buy credits' }));
     expect(
-      block.getByText(`${PLAN_LABEL.max} gives you 2x more credits per dollar than this pack.`),
+      block.getByText(`${PLAN_LABEL.max} gives you more usage for the money than this pack.`),
     ).toBeTruthy();
+    expect(block.queryByText(/credits per dollar|\dx more/)).toBeNull();
     expect(block.getByRole('link', { name: `See ${PLAN_LABEL.max}` })).toHaveAttribute(
       'href',
       '/upgrade/max',
@@ -540,9 +541,7 @@ describe('BillingSection', () => {
     expect(block.getByText('Credit packs are available on paid plans.')).toBeTruthy();
     expect(block.queryByRole('radio')).toBeNull();
     expect(
-      block.getByText(
-        `${PLAN_LABEL.basic} gives you 2x more credits per dollar than a credit pack.`,
-      ),
+      block.getByText(`${PLAN_LABEL.basic} gives you more usage for the money than a credit pack.`),
     ).toBeTruthy();
     expect(block.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
   });
