@@ -8,6 +8,7 @@ import {
   type ContextPolicySnapshot,
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
+import { hasUntrustedContext } from './turn-trust-context';
 import {
   isManagedToolInventoryVersion,
   MANAGED_TOOL_INVENTORY_MESSAGE_NAME,
@@ -6930,28 +6931,39 @@ async function processAdmittedRequest(
       ),
     };
   }
+  // Anthropic's own page fetch runs inside the provider's turn, where the
+  // injection check never sees it, and its documentation warns against it where
+  // untrusted input meets sensitive data. A chat that already holds outside
+  // content gets the gated `url_fetch` instead.
+  const turnCarriesUntrustedContent =
+    attachmentAssetIds.length > 0 ||
+    chatRequest.messages.some(
+      (message) => dynamicSystemMessageRefs.get(message) === 'untrusted_context',
+    ) ||
+    hasUntrustedContext({}, chatRequest.messages);
+  const nativeFetchPermitted = nativeToolPermitted(URL_FETCH_TOOL) && !turnCarriesUntrustedContent;
   const unstreamedToolNeedingApproval = chatRequest.stream
     ? undefined
     : [
         {
           requested: webSearchRequestedByCaller,
-          gatedTwin: WEB_SEARCH_TOOL,
+          permitted: nativeToolPermitted(WEB_SEARCH_TOOL),
           label: 'Web search',
           code: 'web_search_stream_required',
         },
         {
           requested: chatRequest.web_fetch === true,
-          gatedTwin: URL_FETCH_TOOL,
+          permitted: nativeFetchPermitted,
           label: 'Web fetch',
           code: 'web_fetch_stream_required',
         },
         {
           requested: chatRequest.code_execution === true,
-          gatedTwin: EXECUTE_CODE_TOOL,
+          permitted: nativeToolPermitted(EXECUTE_CODE_TOOL),
           label: 'Code execution',
           code: 'code_execution_stream_required',
         },
-      ].find((tool) => tool.requested && !nativeToolPermitted(tool.gatedTwin));
+      ].find((tool) => tool.requested && !tool.permitted);
   if (unstreamedToolNeedingApproval) {
     return {
       ok: false,
@@ -6969,7 +6981,7 @@ async function processAdmittedRequest(
         : NextResponse.json(
             {
               error: {
-                message: `${unstreamedToolNeedingApproval.label} needs approval under this account's tool approval setting, and only a streaming request can ask for it. Set stream: true.`,
+                message: `${unstreamedToolNeedingApproval.label} needs approval under this account's tool approval setting or because the chat holds outside content, and only a streaming request can ask for it. Set stream: true.`,
                 type: 'invalid_request_error',
                 code: unstreamedToolNeedingApproval.code,
                 param: 'stream',
@@ -7743,7 +7755,7 @@ async function processAdmittedRequest(
       tools: resolvedTools,
       toolsCapable: resolvedModelCaps?.tools ?? true,
       stream: chatRequest.stream,
-      nativeFetchPermitted: nativeToolPermitted(URL_FETCH_TOOL) && !webSearchDomainPolicy,
+      nativeFetchPermitted: nativeFetchPermitted && !webSearchDomainPolicy,
       pageFetches: webAllowance.pageFetches,
     });
   }
