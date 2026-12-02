@@ -55,9 +55,23 @@ beforeEach(() => {
         can_manage_roles: true,
       });
     }
+    if (String(url).includes('/tokens') && init?.method === 'POST') {
+      return jsonResponse({ token: { id: 'token-1' }, raw_token: 'scim_secret' }, 201);
+    }
     if (String(url).includes('/tokens')) return jsonResponse({ tokens: [] });
     return jsonResponse({
-      connections: [],
+      connections: [
+        {
+          id: CONNECTION_ID,
+          organization_id: ORG_ID,
+          provider: 'okta',
+          directory_id: 'dir-1',
+          display_name: 'Okta production',
+          is_active: true,
+          last_sync_at: null,
+          created_at: '2026-07-01T10:00:00.000Z',
+        },
+      ],
       events: [],
       organization_id: ORG_ID,
       scim_base_url: 'https://app.example.com/api/scim/v2',
@@ -99,5 +113,22 @@ describe('DirectorySyncAdminPage role mapping step-up', () => {
 
     await waitFor(() => expect(mocks.withStepUp).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sends token minting through step-up, naming the workspace that owns the connection', async () => {
+    render(<DirectorySyncAdminPage />);
+    await screen.findByText('https://app.example.com/api/scim/v2');
+
+    fireEvent.change(screen.getByLabelText(/Connection/), { target: { value: CONNECTION_ID } });
+    fireEvent.change(screen.getByLabelText(/Token name/), { target: { value: 'Okta production' } });
+    fireEvent.click(screen.getByRole('button', { name: /Mint token/i }));
+
+    await waitFor(() => expect(mocks.withStepUp).toHaveBeenCalledTimes(1));
+    expect(mocks.withStepUp.mock.calls[0]?.[1]).toBe(ORG_ID);
+    const mint = fetchMock.mock.calls.find(
+      ([url, init]) => String(url).includes('/tokens') && init?.method === 'POST',
+    );
+    expect(mint?.[1]?.headers).toMatchObject({ 'x-step-up-token': 'fresh-proof' });
+    expect(await screen.findByText('scim_secret')).toBeTruthy();
   });
 });

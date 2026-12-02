@@ -6,6 +6,7 @@ type ScanModule2 = typeof import('@/lib/security-audit');
 type ScanModule3 = typeof import('@/app/api/admin/directory-sync/directory-sync-access');
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'directory-token-step-up-secret-long-enough';
 
 const ORGANIZATION_ID = '11111111-1111-4111-8111-111111111111';
 const CONNECTION_ID = '33333333-3333-4333-8333-333333333333';
@@ -42,6 +43,8 @@ import { createFakeScimDb } from '@/app/api/scim/v2/__tests__/fake-scim-db';
 import { verifyScimToken } from '@/lib/server/scim/scim-token-service';
 import { GET as listTokens, POST as mintToken } from '../route';
 import { DELETE as revokeToken } from '../[tokenId]/route';
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant } from '@/lib/server/step-up/grant-token';
 
 const BASE = 'http://localhost:3000/api/admin/directory-sync/tokens';
 
@@ -49,7 +52,15 @@ async function mint(name: string): Promise<{ id: string; raw: string }> {
   const response = await mintToken(
     new NextRequest(BASE, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        [STEP_UP_TOKEN_HEADER]: createStepUpGrant({
+          userId: ADMIN_ID,
+          action: 'api_credential.reveal',
+          resourceId: ORGANIZATION_ID,
+          method: 'second_factor',
+        }).token,
+      },
       body: JSON.stringify({ connectionId: CONNECTION_ID, name }),
     }),
   );
@@ -64,6 +75,7 @@ async function revoke(tokenId: string): Promise<Response> {
   });
 }
 
+// Minting asks for a proof; revoking does not, since it only takes access away.
 describe('rotating a directory sync token', () => {
   let db: DatabaseAdapter;
 
