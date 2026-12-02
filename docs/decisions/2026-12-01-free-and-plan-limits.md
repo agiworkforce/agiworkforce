@@ -27,17 +27,24 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
 - **D-2026-12-01-03 Paid limits scale with price.** Counting Basic as $5, Premium is 4x Basic, Max
   20x and Ultra 40x; each daily count has a weekly cap of five days' worth. Every count also spends
   from the plan's unchanged usage windows.
-- **D-2026-12-01-04 Model access by class.** Free gets the everyday class (the fast OpenAI and
-  Anthropic families) plus the cheap open-weight flash families. Basic adds the advanced class,
-  Premium the frontier class, and Max and Ultra the top class. Which families sit in each class is
-  owned by `tierAllowedModels` in `packages/ai/model-registry/catalog/models.curation.json`. Free's
-  automatic routing stays on the everyday class; Free reaches the open-weight families only by
-  picking them (`docs/architecture/provider-routing.md`, AGENTS.md section 6).
+- **D-2026-12-01-04 Model access lasts hours, not minutes.** Each model family sits on the lowest
+  plan where one five-hour window covers about two hours of steady long answers with thinking
+  included. Free gets the everyday class (the fast OpenAI and Anthropic families) and one
+  open-weight flash family. Basic adds the other cheap open-weight and lite families, Premium the
+  advanced and frontier classes, Max the top class and the costliest frontier family, and Ultra
+  every family. Which families sit on each plan is owned by `tierAllowedModels` and each model's
+  minimum tier in `packages/ai/model-registry/catalog/models.curation.json`. Free's automatic
+  routing stays on the everyday class; Free reaches the open-weight family only by picking it
+  (`docs/architecture/provider-routing.md`, AGENTS.md section 6).
 - **D-2026-12-01-05 Counts.** Free: no images and no deep research, 5 uploads and 50 web searches a
   day. Basic: 10 images a day, deep research 10 a month, no scheduled tasks. Premium, Max and
   Ultra scale from there; scheduled tasks 10, 50 and 100. Web search always keeps a count.
 - **D-2026-12-01-06 At a limit, say when it resets.** Nobody can buy a plan before 2027-01-01, so a
   limit notice names when it resets and never leaves Upgrade as the only way on.
+- **D-2026-12-01-07 An upgrade adds only the difference.** A paid upgrade keeps the five-hour and
+  weekly use already spent, so the new plan's windows count it. Every plan below Ultra keeps a
+  five-hour window, which slows how fast a week can be spent before an upgrade; Ultra has none
+  because no plan sits above it.
 
 ## Open
 
