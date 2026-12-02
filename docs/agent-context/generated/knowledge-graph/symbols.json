@@ -7700,6 +7700,9 @@
     "applied_to": [
       "apps/desktop/src-tauri/src/ui/hooks/mod.rs"
     ],
+    "AppliedExemption": [
+      "tools/evals/scripts/certification-gate.d.mts"
+    ],
     "AppliedGroups": [
       "apps/cli/src/cloud/chat.rs"
     ],
@@ -39136,6 +39139,10 @@
     "decisionCost": [
       "apps/web/lib/services/semantic-decisions/config.ts"
     ],
+    "decisionDefined": [
+      "tools/evals/scripts/certification-gate.d.mts",
+      "tools/evals/scripts/certification-gate.mjs"
+    ],
     "DecisionEligibility": [
       "apps/web/lib/services/semantic-decisions/eligibility.ts"
     ],
@@ -39212,6 +39219,10 @@
     "DecisionResult": [
       "packages/ai/agent-core/src/index.ts",
       "packages/ai/agent-core/src/semantic-decisions.ts"
+    ],
+    "DECISIONS_DIR": [
+      "tools/evals/scripts/certification-gate.d.mts",
+      "tools/evals/scripts/certification-gate.mjs"
     ],
     "decisionSampledIn": [
       "packages/ai/agent-core/src/index.ts",
@@ -54274,6 +54285,10 @@
     "FAMILIES": [
       "scripts/lib/theme-only-text-colours.mjs"
     ],
+    "FAMILIES_FILE": [
+      "tools/evals/scripts/certification-gate.d.mts",
+      "tools/evals/scripts/certification-gate.mjs"
+    ],
     "family": [
       ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
@@ -54288,6 +54303,9 @@
     ],
     "familyBaselineModelKey": [
       "scripts/lib/eval-safety-floor.mjs"
+    ],
+    "FamilyCatalogSlice": [
+      "tools/evals/scripts/certification-gate.d.mts"
     ],
     "FamilyCompromise": [
       "apps/web/lib/server/refresh-token-family.ts"
@@ -58689,6 +58707,9 @@
     ],
     "FounderConsolePage": [
       "apps/web/features/admin/index.ts"
+    ],
+    "FounderExemptionClaim": [
+      "tools/evals/scripts/certification-gate.d.mts"
     ],
     "FounderKpiRow": [
       "apps/web/features/admin/components/FounderKpiRow.tsx"
@@ -101545,6 +101566,13 @@
     ],
     "OwnerAction": [
       "apps/web/lib/services/organization-owner-protection.ts"
+    ],
+    "OwnerExemption": [
+      "tools/evals/scripts/certification-gate.d.mts"
+    ],
+    "ownerExemptionFor": [
+      "tools/evals/scripts/certification-gate.d.mts",
+      "tools/evals/scripts/certification-gate.mjs"
     ],
     "ownerExemptionProblems": [
       "packages/ai/model-registry/scripts/families.mjs"
