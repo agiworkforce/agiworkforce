@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TOOL_APPROVAL_POLICY,
+  TOOL_APPROVAL_POLICIES,
   WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY,
   type ToolApprovalPolicy,
 } from '@shared/types/toolApprovalPolicy';
@@ -151,8 +152,8 @@ describe('website account authority and fail-closed fallback', () => {
       },
       autonomous: {
         'workspace write or sandbox code': 'runs',
-        'outward send or connector write': 'runs',
-        'tool with no metadata': 'runs',
+        'outward send or connector write': 'asks',
+        'tool with no metadata': 'asks',
         'payment or purchase': 'asks',
         'delete that cannot be recovered': 'asks',
       },
@@ -194,27 +195,26 @@ describe('website account authority and fail-closed fallback', () => {
     expect(classifyToolLoopInputs([], tools, 'auto_approve_read_only').approvalMode).toBe('auto');
   });
 
-  it('asks for an undeclared tool except under autonomous, where only a destructive hint asks', () => {
-    for (const policy of ['ask_every_time', 'auto_approve_read_only'] as const) {
-      expect(policyAutoApprovesTool(policy, 'mcp__vendor__undeclared_tool')).toBe(false);
+  it('asks for an undeclared tool under every setting, whatever its hints say', () => {
+    for (const policy of TOOL_APPROVAL_POLICIES) {
+      expect(policyAutoApprovesTool(policy, 'mcp__vendor__undeclared_tool'), policy).toBe(false);
+      expect(
+        policyAutoApprovesTool(policy, 'mcp__vendor__undeclared_tool', { readOnlyHint: true }),
+        policy,
+      ).toBe(false);
     }
-    expect(policyAutoApprovesTool('autonomous', 'mcp__vendor__undeclared_tool')).toBe(true);
-    expect(
-      policyAutoApprovesTool('autonomous', 'mcp__vendor__undeclared_tool', {
-        destructiveHint: true,
-      }),
-    ).toBe(false);
   });
 
-  it('reads a declared GitHub built-in without asking, and sends only under autonomous', () => {
-    expect(
-      policyAutoApprovesTool('auto_approve_read_only', 'mcp__github__get_pull_request_diff'),
-    ).toBe(true);
+  it('reads a declared GitHub built-in without asking, and asks before a post under every setting', () => {
+    for (const policy of ['auto_approve_read_only', 'autonomous'] as const) {
+      expect(policyAutoApprovesTool(policy, 'mcp__github__get_pull_request_diff'), policy).toBe(
+        true,
+      );
+    }
     for (const name of ['post_issue_comment', 'post_pull_request_review']) {
-      for (const policy of ['ask_every_time', 'auto_approve_read_only'] as const) {
-        expect(policyAutoApprovesTool(policy, `mcp__github__${name}`)).toBe(false);
+      for (const policy of TOOL_APPROVAL_POLICIES) {
+        expect(policyAutoApprovesTool(policy, `mcp__github__${name}`), policy).toBe(false);
       }
-      expect(policyAutoApprovesTool('autonomous', `mcp__github__${name}`)).toBe(true);
     }
   });
 });

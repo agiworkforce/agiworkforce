@@ -95,8 +95,9 @@ export default function FeaturesToolsPage() {
               </h2>
             </div>
             <Prose>
-              Under {ACCOUNT_DEFAULT.label}, every tool runs on its own except one that spends money
-              or deletes what cannot be undone, and a send right after untrusted content.
+              Under {ACCOUNT_DEFAULT.label}, reads, searches and changes inside AGI run on their
+              own. Sends, changes in connected apps, unknown tools, spending money and deletes that
+              cannot be undone ask.
               {CONNECTORS_RELEASED ? null : ` ${CONNECTORS_COMING_SOON_DETAIL}`}
             </Prose>
             <Ledger
@@ -121,7 +122,7 @@ export default function FeaturesToolsPage() {
                 {
                   label: 'Unknown tools',
                   value:
-                    'A connector or MCP tool AGI has not classified is treated as an irreversible write that can send data out. Only the most permissive account default runs it on its own, and not when its name reads as spending money or its server marks it destructive.',
+                    'A connector or MCP tool AGI has not classified is treated as an irreversible write that can send data out. It asks under every account default until you allow it for the conversation or always, and one whose name reads as spending money or whose server marks it destructive asks every time.',
                 },
                 {
                   label: 'Escalation',
