@@ -83,8 +83,8 @@
       "id": "deepinfra",
       "displayName": "DeepInfra",
       "protocol": "openai_chat_completions",
-      "baseUrlEnv": "AGI_DEEPINFRA_BASE_URL",
-      "apiKeyEnv": "AGI_DEEPINFRA_API_KEY",
+      "baseUrlEnv": "DEEPINFRA_BASE_URL",
+      "apiKeyEnv": "DEEPINFRA_API_KEY",
       "extraHeaderEnvs": {},
       "modelsSource": {
         "kind": "remote",
@@ -107,8 +107,8 @@
       "id": "together",
       "displayName": "Together AI",
       "protocol": "openai_chat_completions",
-      "baseUrlEnv": "AGI_TOGETHER_BASE_URL",
-      "apiKeyEnv": "AGI_TOGETHER_API_KEY",
+      "baseUrlEnv": "TOGETHER_BASE_URL",
+      "apiKeyEnv": "TOGETHER_API_KEY",
       "extraHeaderEnvs": {},
       "modelsSource": {
         "kind": "remote",

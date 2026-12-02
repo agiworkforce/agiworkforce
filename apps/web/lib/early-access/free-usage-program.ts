@@ -168,6 +168,22 @@ export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmis
 }
 
 /**
+ * Records that a global budget line refused a Free request for want of room,
+ * so a stop that trips before its holds reach 100% is still paged. Call inside
+ * the admission transaction that refused, which holds the class's counter
+ * locks (migration 0462).
+ */
+export async function recordFreeBudgetStop(
+  tx: DatabaseAdapter,
+  input: { fundingClass: FreeFundingClass; provider: string },
+): Promise<void> {
+  await tx.execute('select public.free_usage_record_stop($1, $2)', [
+    input.fundingClass,
+    input.provider,
+  ]);
+}
+
+/**
  * Whether a Free entry point that holds no Free-window reservation of its own
  * (voice, image search, places) may run now. Fails closed.
  */

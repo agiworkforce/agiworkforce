@@ -46,6 +46,7 @@ import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding
 import { getKeyValueStore } from '@/lib/server/key-value';
 import {
   admitFreeUsage,
+  recordFreeBudgetStop,
   reserveFreeNetworkSpend,
   type FreeRouteClass,
   type FreeUsageFeature,
@@ -817,6 +818,7 @@ export async function beginFreeTrialRequest(params: {
           admission.ceilingMicrousd < Math.min(reserveMicrousd, accountRemaining)
         ) {
           // The account still has room; the shared budget does not.
+          await recordFreeBudgetStop(tx, { fundingClass, provider: params.provider });
           return {
             ok: false,
             code: 'program_refused',

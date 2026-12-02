@@ -854,6 +854,30 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(pageOnCall).toHaveBeenCalledTimes(2);
   });
 
+  it('pages a stop that refuses below 100%, when holds do not divide it', async () => {
+    const STOP = 1_000_000;
+    await openPublicFree({ ceiling: 25_000_000, perAccount: STOP, floor: STOP });
+    const [account] = await makeAccounts('ea-public-uneven', 1, false);
+    expect((await begin(account!, 'uneven-0001', 400_000)).ok).toBe(true);
+    expect((await begin(account!, 'uneven-0002', 400_000)).ok).toBe(true);
+    expect(await begin(account!, 'uneven-0003', 400_000)).toMatchObject({
+      ok: false,
+      reason: 'public_budget_exhausted',
+    });
+    const [trip] = await serviceDb.query<{ committed: string; stop: string }>(
+      `select committed_microusd::text as committed, limit_microusd::text as stop
+         from public.free_usage_budget_alerts
+        where line_id = 'public_free_all_day' and threshold_pct = 100`,
+    );
+    expect(trip).toEqual({ committed: '800000', stop: String(STOP) });
+
+    pageOnCall.mockReset();
+    pageOnCall.mockResolvedValue('paged');
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(pageOnCall).toHaveBeenCalledTimes(1);
+    expect(pageOnCall.mock.calls[0]?.[1]).toContain('public_free_all_day');
+  });
+
   it('holds an alert claimed by a sweep away from an overlapping one', async () => {
     await openPublicFree({ ceiling: 25_000_000, perAccount: 1_000_000, floor: 1_000_000 });
     const [account] = await makeAccounts('ea-public-claim', 1, false);

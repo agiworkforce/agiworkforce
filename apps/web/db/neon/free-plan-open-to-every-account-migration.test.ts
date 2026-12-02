@@ -25,7 +25,7 @@ describe('0462 free plan open to every account', () => {
     );
   });
 
-  it('seeds a shared daily stop that scales under the owner ceiling of 25 USD (D-2026-12-02-08)', () => {
+  it('seeds a shared daily stop that scales under the owner ceiling (D-2026-12-02-08)', () => {
     const OWNER_CEILING_MICROUSD = 25_000_000;
     const ceiling = setValue('limit_microusd');
     const perAccount = setValue('per_active_account_microusd');
