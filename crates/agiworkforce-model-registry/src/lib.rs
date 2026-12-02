@@ -3023,8 +3023,10 @@ mod tests {
         }
     }
 
+    // Gemini 4 Argon's rise on 2026-12-01 has happened, so the catalog now lists its post-rise
+    // price as the base and only the 2027-01-01 rise is still published.
     #[test]
-    fn the_two_published_price_rises_land_on_their_dates() {
+    fn the_published_price_rise_lands_on_its_date() {
         let expiring = |instant: &str| {
             promotion_routes()
                 .into_iter()
@@ -3032,18 +3034,11 @@ mod tests {
                 .map(|(id, _)| id)
                 .collect::<Vec<_>>()
         };
-        for (instant, last_second_before, first_second_after) in [
-            (
-                "2026-12-01T00:00:00Z",
-                midnight(2026, 12, 1) - 1,
-                midnight(2026, 12, 1),
-            ),
-            (
-                "2027-01-01T00:00:00Z",
-                midnight(2027, 1, 1) - 1,
-                midnight(2027, 1, 1),
-            ),
-        ] {
+        for (instant, last_second_before, first_second_after) in [(
+            "2027-01-01T00:00:00Z",
+            midnight(2027, 1, 1) - 1,
+            midnight(2027, 1, 1),
+        )] {
             let routes = expiring(instant);
             assert!(!routes.is_empty(), "no route's promotion ends at {instant}");
             for route_id in routes {

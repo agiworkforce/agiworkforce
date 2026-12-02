@@ -865,6 +865,12 @@
       "verifiedBy": "audit-2026-12-02-wave-0-no-live-call",
       "status": "ROSTER",
       "notes": "Thirteen discovered OpenRouter rows retire because their model is shut down or about to be, read 2026-12-02. OpenAI's deprecations page (https://developers.openai.com/api/docs/deprecations.md) shut down o1, o1-pro, o3-mini and o4-mini on 2026-10-23 and shuts down o3 and o3-pro on 2026-12-11, naming gpt-6.2-sol as the o3 and o3-pro replacement; OpenRouter's model list (https://openrouter.ai/api/v1/models) no longer carries o1, o1-pro, o3-mini, o4-mini or the ~openai/gpt-latest alias, and shows o3, o3:batch and o3-pro with expiration_date 2026-12-11. xAI's release notes (https://docs.grok.com/developers/release-notes.md) say grok-build-0.1 reached end of life on 2026-11-19, and it is gone from OpenRouter's list. Retired with replacedBy set by hand: every o-series row and gpt-latest to gpt-6.2-sol, and grok-build-0.1 to grok-4.7. OpenAI named gpt-5.6-sol (o1, o1-pro, o3-mini) and gpt-5.6-terra (o4-mini) for the older rows; both are retired here and their own records resolve to gpt-6.2-sol, so the records point at the live end of that chain instead of a retired hop. gpt-latest was priced and sized as the Sol tier. Not retired: or-openai-gpt-audio and gpt-audio-mini, which OpenAI and OpenRouter still serve until 2027-01-20 and whose named successor gpt-audio-1.5 has no row, and the ~x-ai/grok-latest alias, which still resolves to grok-4.7. Each row leaves the synced snapshot, which the sync tool skips once an id is retired. No live call was made."
+    },
+    {
+      "date": "2026-12-02",
+      "verifiedBy": "audit-2026-12-02-wave-0-no-live-call",
+      "status": "CORRECTION",
+      "notes": "Two prices corrected from the official pages, read 2026-12-02. Gemini 4 Argon: https://aistudio.google.com/docs/pricing lists the Standard tier at $4.00 input, $20.00 output and $0.20 cached input with no promotion, so the introductory $2/$10/$0.10 that ended 2026-11-30 leaves costOverride, the google/gemini-pro slot's pricingSnapshot and the OpenRouter route, together with promo_expires_at and post_promo_prices; the OpenRouter route's standard google-ai-studio endpoint lists 4/20/0.2 with a 0.375 cache write on https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints. Billing already used the post-promotion rates from 2026-12-01, so no charge changes; surfaces that read the static price stop showing $2/$10. Claude Sonnet 5.5: https://platform.claude.com/docs/en/about-claude/pricing lists cache hits at $0.10 (0.05x of input), which the curated row and the OpenRouter route already carry; the anthropic/claude-sonnet slot's pricingSnapshot still held Sonnet 5's $0.20 and now reads 0.1, so the price-regression gate compares against the right baseline. Both snapshots were edited to what the family tool's snapshotFor yields from the compiled registry; the tool has no refresh command short of a promotion, and no promotion or gate was run. No live call was made."
     }
   ],
   "providers": {
@@ -2133,13 +2139,7 @@
       "bestFor": ["Coding", "Reasoning", "Multimodal", "Long Context"],
       "description": "Reasoning and coding across text, images and media.",
       "deprecation_date": null,
-      "promo_expires_at": "2026-12-01T00:00:00Z",
-      "post_promo_prices": {
-        "input": 4,
-        "output": 20,
-        "cached_input": 0.2
-      },
-      "pricingNote": "Google lists Gemini 4 Argon at an introductory $2.00/1M input, $0.10/1M cached input and $10.00/1M output, thinking tokens included, through 2026-11-30. From 2026-12-01 the published rates are $4.00/$0.20/$20.00, carried in post_promo_prices. Input, thinking and output share one 1,048,576-token window. A synchronous request defaults to 65,536 output tokens, which is maxOutputTokens here; the long decode up to the full window needs background execution, which AGI does not use. Google publishes no separate input limit, so maxInputTokens is not set. Thinking levels are low, medium and high, default medium, sent as thinkingConfig.thinkingLevel; Google documents no thinking budget and no way to turn thinking off. Implicit caching is on by default for prompts of at least 4,096 tokens, with a 95% discount on hits; explicit caching (cachedContents) is not supported. temperature, top_p and top_k are ignored. Inputs are text, image, video, audio and PDF; output is text. The model page lists function calling, structured outputs, Search grounding, code execution and URL context as supported, computer use as Preview (not claimed here), and the Live API and image generation as unsupported. It is not on the Gemini API free tier. Google's samples use the Interactions API; the catalog serves the model through generateContent, which the latest-model page names for client-side continuation, and no live call has confirmed that path. Verified against https://ai.google.dev/gemini-api/docs/latest-model (last updated 2026-10-16), https://ai.google.dev/gemini-api/docs/models/gemini-4-argon and https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud (2026-10-13), retrieved 2026-10-18; no provider call was made.",
+      "pricingNote": "Google lists Gemini 4 Argon on the Standard tier at $4.00/1M input, $0.20/1M cached input and $20.00/1M output, thinking tokens included, with no promotion and no long-prompt tier (https://aistudio.google.com/docs/pricing, read 2026-12-02); the introductory $2.00/$0.10/$10.00 rate ended 2026-11-30, and $2/$10 is now only the Batch and Flex price, which AGI does not use. Input, thinking and output share one 1,048,576-token window. A synchronous request defaults to 65,536 output tokens, which is maxOutputTokens here; the long decode up to the full window needs background execution, which AGI does not use. Google publishes no separate input limit, so maxInputTokens is not set. Thinking levels are low, medium and high, default medium, sent as thinkingConfig.thinkingLevel; Google documents no thinking budget and no way to turn thinking off. Implicit caching is on by default for prompts of at least 4,096 tokens, with a 95% discount on hits; explicit caching (cachedContents) is not supported. temperature, top_p and top_k are ignored. Inputs are text, image, video, audio and PDF; output is text. The model page lists function calling, structured outputs, Search grounding, code execution and URL context as supported, computer use as Preview (not claimed here), and the Live API and image generation as unsupported. It is not on the Gemini API free tier. Google's samples use the Interactions API; the catalog serves the model through generateContent, which the latest-model page names for client-side continuation, and no live call has confirmed that path. Verified against https://ai.google.dev/gemini-api/docs/latest-model (last updated 2026-10-16), https://ai.google.dev/gemini-api/docs/models/gemini-4-argon and https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud (2026-10-13), retrieved 2026-10-18; no provider call was made.",
       "maxOutputTokens": 65536,
       "promptCacheMinimumTokens": 4096,
       "providerCompatibility": {
@@ -2162,9 +2162,9 @@
         "minTier": "max"
       },
       "costOverride": {
-        "inputCost": 2,
-        "outputCost": 10,
-        "cached_input": 0.1
+        "inputCost": 4,
+        "outputCost": 20,
+        "cached_input": 0.2
       },
       "contextOverride": 1048576,
       "capabilitiesOverride": {

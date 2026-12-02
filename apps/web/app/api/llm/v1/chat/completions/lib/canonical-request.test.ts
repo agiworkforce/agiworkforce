@@ -6,7 +6,11 @@ import {
   listCanonicalModels,
   type ModelMetadata,
 } from '@agiworkforce/types';
-import { getRoutePricingForModel, getRouteUpstreamPin } from '@agiworkforce/model-registry';
+import {
+  getRoutePricingForModel,
+  getRouteUpstreamPin,
+  modelRegistry,
+} from '@agiworkforce/model-registry';
 import {
   toCanonicalChatRequest,
   toCanonicalThinking,
@@ -234,31 +238,61 @@ describe('toCanonicalChatRequest', () => {
   });
 
   it('caps an OpenRouter route at its post-promotion rate once the introductory price ends', () => {
-    const promoted = listCanonicalModels()
+    const pricedRoutes = listCanonicalModels()
       .flatMap((model) => getRoutePricingForModel(model.id))
-      .find(
-        (route) =>
-          isPricedOpenRouterRoute(route) && route.promoExpiresAt && route.postPromoPrices?.input,
-      );
-    if (!promoted?.promoExpiresAt || !promoted.postPromoPrices) {
-      throw new Error(
-        'Canonical request test needs an OpenRouter route with an introductory price',
-      );
+      .filter(isPricedOpenRouterRoute);
+    // An introductory price is a dated fact, so the catalog often runs none on OpenRouter. When it
+    // runs none, one priced route carries a doubling promotion for the length of this test.
+    const standIn = pricedRoutes.some((route) => route.promoExpiresAt && route.postPromoPrices)
+      ? null
+      : pricedRoutes[0];
+    const standInPricing = standIn
+      ? (
+          modelRegistry.routes as unknown as Record<
+            string,
+            { pricing: { promoExpiresAt?: string; postPromoPrices?: object } }
+          >
+        )[standIn.routeId]?.pricing
+      : undefined;
+    if (standIn && standInPricing) {
+      standInPricing.promoExpiresAt = '2030-01-01T00:00:00Z';
+      standInPricing.postPromoPrices = {
+        input: (standIn.inputPerMillion ?? 0) * 2,
+        output: (standIn.outputPerMillion ?? 0) * 2,
+      };
     }
-    const ends = Date.parse(promoted.promoExpiresAt);
-    expect(openRouterPriceCeiling(promoted.modelKey, new Date(ends - 1))).toEqual({
-      openRouterProviderRouting: {
-        maxPrice: { prompt: promoted.inputPerMillion, completion: promoted.outputPerMillion },
-      },
-    });
-    expect(openRouterPriceCeiling(promoted.modelKey, new Date(ends))).toEqual({
-      openRouterProviderRouting: {
-        maxPrice: {
-          prompt: promoted.postPromoPrices.input,
-          completion: promoted.postPromoPrices.output,
+    try {
+      const promoted = listCanonicalModels()
+        .flatMap((model) => getRoutePricingForModel(model.id))
+        .find(
+          (route) =>
+            isPricedOpenRouterRoute(route) && route.promoExpiresAt && route.postPromoPrices?.input,
+        );
+      if (!promoted?.promoExpiresAt || !promoted.postPromoPrices) {
+        throw new Error(
+          'Canonical request test needs an OpenRouter route with an introductory price',
+        );
+      }
+      const ends = Date.parse(promoted.promoExpiresAt);
+      expect(openRouterPriceCeiling(promoted.modelKey, new Date(ends - 1))).toEqual({
+        openRouterProviderRouting: {
+          maxPrice: { prompt: promoted.inputPerMillion, completion: promoted.outputPerMillion },
         },
-      },
-    });
+      });
+      expect(openRouterPriceCeiling(promoted.modelKey, new Date(ends))).toEqual({
+        openRouterProviderRouting: {
+          maxPrice: {
+            prompt: promoted.postPromoPrices.input,
+            completion: promoted.postPromoPrices.output,
+          },
+        },
+      });
+    } finally {
+      if (standInPricing) {
+        delete standInPricing.promoExpiresAt;
+        delete standInPricing.postPromoPrices;
+      }
+    }
   });
 
   it('sends no OpenRouter ceiling on a non-OpenRouter dispatch', () => {
