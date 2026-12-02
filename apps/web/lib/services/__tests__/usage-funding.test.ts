@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
+
 const mocks = vi.hoisted(() => ({ bundle: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
@@ -8,7 +10,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitlementBundle: (...args: unknown[]) => mocks.bundle(...args),
 }));
 

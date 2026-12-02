@@ -40,7 +40,7 @@ export const PAYWALL_FEATURE_COPY: Readonly<Record<PaywallFeature, PaywallFeatur
       limitHeadline: 'You have reached your image generation limit',
     },
     token_cap: {
-      upgradeLabel: 'higher usage limits',
+      upgradeLabel: 'more models and features',
       limitHeadline: 'You have reached your usage limit',
     },
     mcp: {
@@ -60,7 +60,7 @@ export const PAYWALL_FEATURE_COPY: Readonly<Record<PaywallFeature, PaywallFeatur
       limitHeadline: 'You have reached a plan limit',
     },
     rolling_capacity: {
-      upgradeLabel: 'more credits per window',
+      upgradeLabel: 'higher usage limits',
       limitHeadline: 'You have used your credits for this window',
     },
     request_rate: {

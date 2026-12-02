@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-28
+Last updated: 2026-12-02
 
 Claude Code adapter. `AGENTS.md`, imported below, is the canonical contract for every agent; obey
 it. This file adds only what is specific to Claude Code and never restates or weakens it.
@@ -16,9 +16,12 @@ it. This file adds only what is specific to Claude Code and never restates or we
   capability need and billed cost, using the `orch-*` profiles and the Haiku `Explore` agent in
   `.claude/agents/`. Use the smallest arrangement, model and effort that does the task correctly;
   hard architecture, security and debugging work gets the stronger model. Run a workflow only when
-  the owner asks for one.
-- Owner overrides: legal and policy text is written by Opus only and never replaces human legal
-  review; public-page design options run on Fable. Unconfigured sub-agents default to Sonnet
+  the owner asks for one, and then in small waves with a report between them, never one long run.
+- Every worker brief carries AGENTS.md §10: the worker owns its task through research, fix,
+  verification and documentation, and returns a finding unfixed only with the reason.
+- Owner overrides: legal and policy text is written by Opus only, from the published policies
+  of ChatGPT, Claude, Gemini and similar products in our own words (no counsel is retained);
+  public-page design options run on Fable. Unconfigured sub-agents default to Sonnet
   (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); agent teams are off unless a session
   turns them on.
 - One question per agent. Never give two agents overlapping investigations, repeat one another

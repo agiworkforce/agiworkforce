@@ -81,7 +81,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 2. 2. The app fetches the usage summary.
 3. 3. Meters and reset times are shown.
 4. 4. If the read fails, the app says it is unavailable.
-5. 5. On a Free plan the web shows 'Upgrade for higher capacity' and an Upgrade button instead of meters.
+5. 5. On a Free plan the web shows 'Upgrade for more models and features' and an Upgrade button instead of meters.
 
 **What the person sees and gets**
 
@@ -101,7 +101,7 @@ From reading the code. Not a test result.
 
 - Web hook shares one reading across components, polls every 300 seconds while the user is active, and keeps the last reading with a stale flag on a failed background poll (apps/web/lib/hooks/useManagedUsageSummary.ts:22, 53-82).
 - Web shows an error 'Could not load usage' only on a foreground failure (useManagedUsageSummary.ts:74, 80).
-- Web Usage section hides meters for Free plans and shows 'Upgrade for higher capacity' with an Upgrade button (UsageSection.tsx:1224, 1279, 1313-1328).
+- Web Usage section hides meters for Free plans and shows 'Upgrade for more models and features' with an Upgrade button (UsageSection.tsx:1224, 1279, 1313-1328).
 - Web unknown readings display 'Unavailable' with an aria label saying usage unavailable (UsageSection.tsx:321-327).
 - Mobile fetches /api/usage and projects session, weekly, flagship weekly and period percentages and credits (apps/mobile/services/usage.ts:45-60, 89-91).
 - Mobile usage screen shows per-card errors and 'Unavailable' with a retry hint (apps/mobile/src/features/settings/cloud-usage/index.tsx:352-356, 377, 398).
@@ -132,7 +132,7 @@ From reading the code. Not a test result.
 
 1. The percent shown equals the server /api/usage value for the same account.
 2. A failed read shows 'Unavailable' or an error and never shows 0% used.
-3. A Free plan on web shows 'Upgrade for higher capacity' and no meters.
+3. A Free plan on web shows 'Upgrade for more models and features' and no meters.
 4. A background poll failure keeps the last reading and marks it stale.
 5. The CLI usage command on an own-key session says why usage is not shown.
 6. After a plan change the web plan label updates on the next focus.
@@ -228,7 +228,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Free plan**
   1. Sign in on a Free plan.
   2. Open web Settings, Usage.
-  - Expected: 'Upgrade for higher capacity' and an Upgrade button; no meters.
+  - Expected: 'Upgrade for more models and features' and an Upgrade button; no meters.
 - **CLI own key**
   1. Use the CLI without an AGI login.
   2. Run the usage command.

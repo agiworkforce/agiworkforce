@@ -125,7 +125,7 @@ From reading the code. Not a test result.
 
 **Not available**
 
-- Free plan on web and mobile: the Usage page shows only 'Upgrade for higher capacity' and an Upgrade button, no plan line or dates (apps/web/features/settings/sections/UsageSection.tsx:1313, 1319-1329; apps/mobile/src/features/settings/cloud-usage/index.tsx:969-1021).
+- Free plan on web and mobile: the Usage page shows only 'Upgrade for more models and features' and an Upgrade button, no plan line or dates (apps/web/features/settings/sections/UsageSection.tsx:1313, 1319-1329; apps/mobile/src/features/settings/cloud-usage/index.tsx:969-1021).
 - Workspace contract-priced plans on web: the Usage page says allowances are set by the contract and links to 'View workspace usage' (apps/web/features/settings/sections/UsageSection.tsx:1330-1339).
 - Local and own-key modes have no AGI plan to show on CLI (apps/cli/src/usage_summary.rs:343-357) or mobile Usage (apps/mobile/src/features/settings/cloud-usage/index.tsx:1038).
 
@@ -269,7 +269,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile Free plan**
   1. Sign in as a Free account in Cloud mode.
   2. Open Settings, Usage.
-  - Expected: Only 'Upgrade for higher capacity' (or the Free info text when purchases are off).
+  - Expected: Only 'Upgrade for more models and features' (or the Free info text when purchases are off).
 - **Lapsed period**
   1. Use an account whose period_end is past with allocation pending.
   2. Open web Usage.

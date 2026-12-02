@@ -244,7 +244,7 @@ describe('UsageSection', () => {
     renderSection();
 
     expect(
-      await screen.findByRole('heading', { name: 'Upgrade for higher capacity' }),
+      await screen.findByRole('heading', { name: 'Upgrade for more models and features' }),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Upgrade' })).toBeTruthy();
     expect(screen.queryAllByTestId('progress')).toHaveLength(0);
@@ -350,7 +350,7 @@ describe('UsageSection', () => {
   it('drops the plan chip, already shown on Billing', async () => {
     stubUsageApi({ summary: () => answer(freeSummary()), limits: () => answer(QUIET_MONTH) });
     renderSection();
-    await screen.findByRole('heading', { name: 'Upgrade for higher capacity' });
+    await screen.findByRole('heading', { name: 'Upgrade for more models and features' });
     expect(screen.queryByText('Free')).toBeNull();
     expect(screen.queryByText('Pro')).toBeNull();
   });
@@ -971,7 +971,7 @@ describe('UsageSection resets and limit uplifts', () => {
       limits: () => answer(monthlyLimits()),
     });
     renderSection();
-    await screen.findByRole('heading', { name: 'Upgrade for higher capacity' });
+    await screen.findByRole('heading', { name: 'Upgrade for more models and features' });
     expect(screen.queryByRole('heading', { name: 'Resets' })).toBeNull();
     expect(screen.queryByTestId('usage-uplift')).toBeNull();
   });

@@ -11,18 +11,12 @@
           "commercialStatus": "authorized_marketplace",
           "dataRetention": "provider_default",
           "pricing": {
-            "inputPerMillion": 2,
-            "outputPerMillion": 10,
-            "cacheReadPerMillion": 0.1,
-            "cacheWritePerMillion": 0.1875,
-            "promoExpiresAt": "2026-12-01T00:00:00Z",
-            "postPromoPrices": {
-              "input": 4,
-              "output": 20,
-              "cached_input": 0.2
-            }
+            "inputPerMillion": 4,
+            "outputPerMillion": 20,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 0.375
           },
-          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 2/10/0.1/0.1875 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints, read 2026-11-29, equal to the direct route. The introductory rate ends with the direct route's, at 2026-12-01T00:00:00Z, after which the sheet prices 4/20/0.2. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness.",
+          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. The standard google-ai-studio endpoint lists 4/20/0.2/0.375 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints, read 2026-12-02, equal to the direct route; the 2/10/0.1/0.1875 read there on 2026-11-29 was the introductory rate, which ended 2026-11-30 and is now charged only by the google-ai-studio/flex tier, which the pin does not name. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness.",
           "upstreamPin": {
             "endpoints": ["google-ai-studio"],
             "operatorJurisdiction": "US",
@@ -233,20 +227,6 @@
             "cacheReadPerMillion": 0.1
           },
           "pricingNote": "Serverless list price per 1M tokens for deepseek-ai/DeepSeek-V4-Pro, verified against https://deepinfra.com/models on 2026-09-06."
-        },
-        {
-          "provider": "together",
-          "harnessId": "together/chat-completions",
-          "upstreamModelId": "deepseek-ai/DeepSeek-V4-Pro-0813",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 1.32,
-            "outputPerMillion": 3.96,
-            "cacheReadPerMillion": 0.13
-          },
-          "pricingNote": "Serverless list price per 1M tokens for deepseek-ai/DeepSeek-V4-Pro-0813, verified against https://www.together.ai/pricing on 2026-09-06."
         },
         {
           "provider": "novita",
@@ -772,34 +752,6 @@
             "cacheReadPerMillion": 0.056
           },
           "pricingNote": "Serverless list price per 1M tokens for MiniMaxAI/MiniMax-M3, verified against https://deepinfra.com/models on 2026-09-06."
-        },
-        {
-          "provider": "together",
-          "harnessId": "together/chat-completions",
-          "upstreamModelId": "MiniMaxAI/MiniMax-M3",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.3,
-            "outputPerMillion": 1.2,
-            "cacheReadPerMillion": 0.06
-          },
-          "pricingNote": "Serverless list price per 1M tokens for MiniMaxAI/MiniMax-M3, verified against https://www.together.ai/pricing on 2026-09-06."
-        },
-        {
-          "provider": "novita",
-          "harnessId": "novita/chat-completions",
-          "upstreamModelId": "minimax/minimax-m3",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.3,
-            "outputPerMillion": 1.2,
-            "cacheReadPerMillion": 0.06
-          },
-          "pricingNote": "Serverless list price per 1M tokens for minimax/minimax-m3, verified against https://novita.ai/pricing on 2026-09-06."
         }
       ]
     },

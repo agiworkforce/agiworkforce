@@ -1579,7 +1579,7 @@ describe('PricingPage', () => {
     expect(cardOf('Basic').queryByText(/than Free/)).toBeNull();
     expect(comparisonRow('compareRowManagedUsage').cells['Basic']).toBe(INCLUDED);
     expect(screen.queryByText(/more usage per session than Free/)).toBeNull();
-    expect(cardOf('Premium').getByText('cardExpandedUsage')).toBeVisible();
+    expect(cardOf('Premium').queryByText('cardExpandedUsage')).toBeNull();
     expect(cardOf('Max').getByText('cardExtendedUsage')).toBeVisible();
     expect(cardOf('Ultra').getByText('cardHighestUsage')).toBeVisible();
     expect(screen.getAllByText('5x more usage than Premium').length).toBeGreaterThan(0);

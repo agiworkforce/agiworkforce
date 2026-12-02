@@ -6,6 +6,9 @@ export const FAMILY_CATALOG_FILE = 'model-families.json';
 
 const GENERATION_GROUP = 'generation';
 const SEPARATOR = '/';
+const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const OWNER_EXEMPTION_FIELDS = new Set(['decision', 'decidedOn', 'reason', 'waived']);
+const SLOT_ENTRIES = ['active', 'previous'];
 
 export function loadFamilyCatalog(catalogDir) {
   const file = path.join(catalogDir, FAMILY_CATALOG_FILE);
@@ -460,6 +463,38 @@ function validateFallbackChain(familyId, family, snapshot, policy) {
   );
 }
 
+/**
+ * A dated owner decision that keeps a model serving from a slot although it has
+ * no passing safety screen or eval gate. It names the decision and what was
+ * waived; it is never evidence that either passed, and check:eval-safety-floor
+ * counts it apart from the models that did.
+ */
+export function ownerExemptionProblems(exemption) {
+  if (exemption === null || typeof exemption !== 'object' || Array.isArray(exemption)) {
+    return ['must be an object'];
+  }
+  const problems = Object.keys(exemption)
+    .filter((field) => !OWNER_EXEMPTION_FIELDS.has(field))
+    .map((field) => `carries unknown field ${field}`);
+  for (const field of ['decision', 'reason']) {
+    if (typeof exemption[field] !== 'string' || exemption[field].trim().length === 0) {
+      problems.push(`must name its ${field}`);
+    }
+  }
+  if (typeof exemption.decidedOn !== 'string' || !ISO_DAY_PATTERN.test(exemption.decidedOn)) {
+    problems.push('must carry the day it was decided as YYYY-MM-DD');
+  }
+  if (
+    exemption.waived !== undefined &&
+    (!Array.isArray(exemption.waived) ||
+      exemption.waived.length === 0 ||
+      exemption.waived.some((entry) => typeof entry !== 'string' || entry.length === 0))
+  ) {
+    problems.push('waived must list the refusals it stood in for');
+  }
+  return problems;
+}
+
 export function validateFamilyCatalog(familyCatalog, snapshot) {
   const { policy, families } = familyCatalog;
   for (const [familyId, family] of Object.entries(families)) {
@@ -504,5 +539,15 @@ export function validateFamilyCatalog(familyCatalog, snapshot) {
       `Family slot ${familyId} fallback chain exceeds ${policy.fallbackChainLimit}`,
     );
     validateFallbackChain(familyId, family, snapshot, policy);
+    for (const entry of SLOT_ENTRIES) {
+      const exemption = family[entry]?.ownerExemption;
+      if (exemption === undefined) continue;
+      const problems = ownerExemptionProblems(exemption);
+      assert.deepEqual(
+        problems,
+        [],
+        `Family slot ${familyId} ${entry} owner exemption ${problems.join('; ')}`,
+      );
+    }
   }
 }

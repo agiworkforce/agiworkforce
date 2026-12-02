@@ -6,12 +6,13 @@ type ScanModule0 = typeof import('@/lib/logger');
 type ScanModule1 = typeof import('@/lib/server/rls-db');
 type ScanModule2 = typeof import('@/lib/rate-limit');
 type ScanModule3 = typeof import('@/lib/cors');
+type UsageFundingModule = typeof import('@/lib/services/usage-funding');
 
 const mocks = vi.hoisted(() => ({ userScopedDb: vi.fn(), query: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
+  ...(await importOriginal<UsageFundingModule>()),
   readPlanWeeklyBudgetMicrousd: vi.fn(async () => 1_000_000_000),
 }));
 

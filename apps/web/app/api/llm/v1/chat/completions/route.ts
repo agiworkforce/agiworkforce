@@ -21,15 +21,8 @@ import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
 import { addWorkModeHeaders } from './lib/turn-work-mode';
-import {
-  observeFreeLaneAttemptFailure,
-  recordCredentialCooldownOutcome,
-  recordCredentialOutcome,
-  recordRouteOutcome,
-} from '@/lib/services/free-lane/runtime-state-service';
-import { resolveFailoverBreakerView } from './lib/route-breaker';
-import { buildServingRouteId } from './lib/tool-loop-anthropic';
-import { routeOutcomeClassForCategory, type ResilienceScope } from '@agiworkforce/routing';
+import { observeFreeLaneAttemptFailure } from '@/lib/services/free-lane/runtime-state-service';
+import { recordResilienceObservation, resolveFailoverBreakerView } from './lib/route-breaker';
 import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
@@ -375,33 +368,6 @@ function addAgentRunHeaders(headers: Record<string, string>, run: CloudAgentRun)
   headers['X-AGI-Agent-Run-Id'] = run.id;
   headers['X-AGI-Agent-Run-URL'] =
     `/api/llm/v1/chat/completions/runs/${encodeURIComponent(run.id)}`;
-}
-
-function recordResilienceObservation(observation: {
-  scope: ResilienceScope;
-  provider: string;
-  model: string;
-  routeId: string | null;
-  category: string;
-}): void {
-  const outcomeClass = routeOutcomeClassForCategory(observation.category);
-  if (!outcomeClass) return;
-  const outcome = { class: outcomeClass };
-  const persist =
-    observation.scope === 'provider'
-      ? recordCredentialOutcome(observation.provider, outcome)
-      : observation.scope === 'credential'
-        ? recordCredentialCooldownOutcome(observation.provider, outcome)
-        : recordRouteOutcome(
-            observation.routeId ?? buildServingRouteId(observation.provider, observation.model),
-            outcome,
-          );
-  void persist.catch((error: unknown) => {
-    logger.warn(
-      { error, observation },
-      'Managed failover: resilience observation was not recorded',
-    );
-  });
 }
 
 /**

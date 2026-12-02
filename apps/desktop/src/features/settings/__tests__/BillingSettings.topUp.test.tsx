@@ -246,27 +246,18 @@ describe('CreditTopUp upgrade prompt', () => {
     },
   );
 
-  it('tells a free plan what Basic adds, from the catalog, when its credits are not cheaper than a pack', async () => {
+  it('tells a free plan what Basic adds, from the catalog, and never that it carries more usage', async () => {
     const user = userEvent.setup();
     const onComparePlans = vi.fn();
     Object.assign(authState, { plan: 'free' });
-    const basicPerDollar =
-      MANAGED_USAGE_LIMITS.basic.monthlyCredits / (getPlanPriceUsd('basic', 'monthly') ?? 0);
 
     render(<CreditTopUp onComparePlans={onComparePlans} />);
 
-    if (basicPerDollar > TOP_UP_UNITS_PER_USD) {
-      const { label } = creditsPerDollarRatio('free');
-      expect(
-        screen.getByText(`${label} gives you more usage for the money than credit packs.`),
-      ).toBeInTheDocument();
-    } else {
-      const prompt = screen.getByText(/^Basic adds /);
-      for (const highlight of billingPlanUpgradeHighlights('basic', 'free')) {
-        expect(prompt.textContent).toContain(highlight);
-      }
-      expect(screen.queryByText(/more usage for the money/)).not.toBeInTheDocument();
+    const prompt = screen.getByText(/^Basic adds /);
+    for (const highlight of billingPlanUpgradeHighlights('basic', 'free')) {
+      expect(prompt.textContent).toContain(highlight);
     }
+    expect(screen.queryByText(/more usage/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Compare plans' }));
     expect(onComparePlans).toHaveBeenCalledTimes(1);
   });

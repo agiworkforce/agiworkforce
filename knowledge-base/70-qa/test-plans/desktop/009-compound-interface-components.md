@@ -323,7 +323,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** A meter shows how much of the plan allowance is used (per window) with the reset time, readable by assistive tech.
 - **Code:** done. Evidence present: apps/web/features/settings/sections/UsageSection.tsx:326; apps/web/lib/hooks/useManagedUsageSummary.ts:73; apps/web/app/settings/usage/page.tsx:6
 - **Where to find it:** Account menu > Settings > Usage > Plan usage limits (labels found in the code)
-- **Needs:** a paid account (a Free account sees Upgrade for higher capacity instead)
+- **Needs:** a paid account (a Free account sees Upgrade for more models and features instead)
 - **Steps:**
   1. Open the account menu and click Settings, then click Usage.
   2. Find the card titled Plan usage limits.

@@ -7,7 +7,7 @@ const NOW = new Date('2026-09-01T12:00:00.000Z');
 const RETRY_AT = '2026-09-01T12:00:45.000Z';
 
 const SERVER_MESSAGE =
-  'No free capacity right now. Try again shortly, or use your own provider key. Paid plans carry more capacity. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
+  'No free capacity right now. Try again shortly, or use your own provider key. Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
 
 function makeProps(freeCapacity: Partial<FreeCapacityRecovery> = {}) {
   return {

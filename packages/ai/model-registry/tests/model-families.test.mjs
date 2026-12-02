@@ -15,6 +15,7 @@ import {
   inferLifecycle,
   loadFamilyCatalog,
   matchFamilyMember,
+  ownerExemptionProblems,
   resolveFamilyRef,
   resolveFamilyRefsDeep,
   validateFamilyCatalog,
@@ -491,5 +492,26 @@ test('rejects a reference to an undeclared family slot', () => {
   assert.throws(
     () => resolveFamilyRef(`${policy.referencePrefix}nope/missing`, familyCatalog),
     /Unknown family slot/,
+  );
+});
+
+test('an owner exemption names its decision, its day and its reason, and nothing else', () => {
+  const exemption = { decision: 'D-2000-01-01-01', decidedOn: '2000-01-01', reason: 'r' };
+  assert.deepEqual(ownerExemptionProblems(exemption), []);
+  assert.deepEqual(ownerExemptionProblems({ ...exemption, waived: ['gate refused'] }), []);
+  assert.ok(ownerExemptionProblems({ ...exemption, decidedOn: 'December 2' }).length > 0);
+  assert.ok(ownerExemptionProblems({ ...exemption, reason: ' ' }).length > 0);
+  assert.ok(ownerExemptionProblems({ ...exemption, waived: [] }).length > 0);
+  assert.ok(ownerExemptionProblems({ ...exemption, passed: true }).length > 0);
+  assert.ok(ownerExemptionProblems('waived').length > 0);
+});
+
+test('rejects a family slot whose owner exemption is malformed', () => {
+  const snapshot = fixtureSnapshot(baselineModels);
+  const family = fixtureFamily();
+  family.active = { ...family.active, ownerExemption: { decision: 'D-2000-01-01-01' } };
+  assert.throws(
+    () => validateFamilyCatalog({ policy, families: { [FAMILY]: family } }, snapshot),
+    /owner exemption must name its reason/,
   );
 });
