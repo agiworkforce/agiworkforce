@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
 import {
   KNOWN_FLAWS_REGISTER as REGISTER,
   RELEASE_BLOCKERS_DIR as BLOCKERS,
@@ -52,28 +50,24 @@ try {
   process.exit(1);
 }
 
-// Blockers are listed the way audit-worklist.mjs lists them for waves.md: tracked and untracked
-// files git does not ignore. A local-only file the checkout ignores is not a blocker a clone has,
-// so the gate gives the same answer in every checkout of one commit.
+// Every blocker file on disk counts, whether git tracks it, sees it as untracked or ignores it.
+// The repository is public, so security blockers stay local-only through .git/info/exclude and
+// must still stop a release from the checkout that holds them. A folder that exists but cannot
+// be read fails the gate; a missing folder means no blockers.
 let blockers = [];
-if (fs.existsSync(path.join(root, BLOCKERS))) {
-  const listed = spawnSync('git', ['ls-files', '-co', '--exclude-standard', '-z', '--', BLOCKERS], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: GIT_MAX_BUFFER,
-  });
-  if (listed.status !== 0) {
+try {
+  blockers = fs
+    .readdirSync(path.join(root, BLOCKERS), { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => `${BLOCKERS}/${entry.name}`)
+    .sort();
+} catch (error) {
+  if (error.code !== 'ENOENT') {
     console.error(
-      `Audit progress check failed: cannot list ${BLOCKERS} through git (${(listed.stderr || listed.error?.message || `exit ${listed.status}`).trim()}).`,
+      `Audit progress check failed: cannot list ${BLOCKERS} (${error.code ?? error.message}).`,
     );
     process.exit(1);
   }
-  blockers = [...new Set(listed.stdout.split('\0'))]
-    .filter(
-      (file) =>
-        new RegExp(`^${BLOCKERS}/[^/]+\\.md$`).test(file) && fs.existsSync(path.join(root, file)),
-    )
-    .sort();
 }
 
 /** @type {{ char: string, length: number, line: number } | null} */
