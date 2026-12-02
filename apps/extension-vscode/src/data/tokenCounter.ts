@@ -1,9 +1,7 @@
 import * as vscode from 'vscode';
-import { MICROUSD_PER_USD, creditsFromMicrousd, PRODUCT_NAMES } from '@agiworkforce/types';
-import { MODEL_COST_RATES } from '../features/model-picker/modelConstants';
-import { isAutoRoutingModel } from '../integrations/routingTask';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { fetchBilledCredits, onDidCompleteManagedRequest } from '../utils/api';
-import { t, tPlural } from '../l10n';
+import { t } from '../l10n';
 import { formatCreditAmount, formatUnsettledRequests } from './usagePresentation';
 
 const MAX_QUEUED_BILLING_REQUESTS = 200;
@@ -13,8 +11,6 @@ export class TokenCounter implements vscode.Disposable {
   private _promptTokens = 0;
   private _completionTokens = 0;
   private _requestCount = 0;
-  private _unpricedRequestCount = 0;
-  private _estimatedCostUsd = 0;
   private _billedCredits = 0;
   private _billedRequests = 0;
   private _unsettledRequests = 0;
@@ -41,18 +37,6 @@ export class TokenCounter implements vscode.Disposable {
 
   get requestCount(): number {
     return this._requestCount;
-  }
-
-  get unpricedRequestCount(): number {
-    return this._unpricedRequestCount;
-  }
-
-  get estimatedCostUsd(): number {
-    return this._estimatedCostUsd;
-  }
-
-  get estimatedCredits(): number {
-    return creditsFromMicrousd(this._estimatedCostUsd * MICROUSD_PER_USD);
   }
 
   get billedCredits(): number {
@@ -107,18 +91,15 @@ export class TokenCounter implements vscode.Disposable {
     await this.settleBillingRequests(secrets, this._queuedBillingRequests.splice(0));
   }
 
-  addMeasuredUsage(model: string, promptTokens: number, completionTokens: number): void {
+  /**
+   * Tokens only. A cost estimate from published rates would state in credits
+   * what the plan paid for, which is never shown (owner decision 2026-12-02);
+   * only credits that bought or given credits paid are billed below.
+   */
+  addMeasuredUsage(promptTokens: number, completionTokens: number): void {
     this._promptTokens += promptTokens;
     this._completionTokens += completionTokens;
     this._requestCount += 1;
-
-    const rates = isAutoRoutingModel(model) ? undefined : MODEL_COST_RATES[model];
-    if (rates === undefined) {
-      this._unpricedRequestCount += 1;
-    } else {
-      this._estimatedCostUsd +=
-        (promptTokens / 1_000_000) * rates.input + (completionTokens / 1_000_000) * rates.output;
-    }
 
     this._updateDisplay();
   }
@@ -127,8 +108,6 @@ export class TokenCounter implements vscode.Disposable {
     this._promptTokens = 0;
     this._completionTokens = 0;
     this._requestCount = 0;
-    this._unpricedRequestCount = 0;
-    this._estimatedCostUsd = 0;
     this._billedCredits = 0;
     this._billedRequests = 0;
     this._unsettledRequests = 0;
@@ -137,7 +116,7 @@ export class TokenCounter implements vscode.Disposable {
   }
 
   private _updateDisplay(): void {
-    const hasBilling = this._billedRequests > 0 || this.unsettledRequests > 0;
+    const hasBilling = this._billedCredits > 0 || this.unsettledRequests > 0;
     if (this._requestCount === 0 && !hasBilling) {
       this._statusBarItem.hide();
       return;
@@ -154,8 +133,8 @@ export class TokenCounter implements vscode.Disposable {
       `Output: ${formatTokenCount(this._completionTokens)}\n` +
       `Total: ${formatTokenCount(this.totalTokens)}\n` +
       `Turns: ${this._requestCount}\n` +
-      `Estimate: ${formatSessionCreditEstimate(this)}\n` +
-      `Billed this session: ${formatBilledCredits(this)}\n\n` +
+      (hasBilling ? `Billed this session: ${formatBilledCredits(this)}\n` : '') +
+      `\n` +
       `Click for detailed breakdown`;
     this._statusBarItem.show();
   }
@@ -208,7 +187,7 @@ export function activateTokenCounter(context: vscode.ExtensionContext): void {
       await counter.settleQueuedBilling(context.secrets);
       if (
         counter.requestCount === 0 &&
-        counter.billedRequests === 0 &&
+        counter.billedCredits === 0 &&
         counter.unsettledRequests === 0
       ) {
         vscode.window.showInformationMessage(
@@ -233,17 +212,16 @@ export function activateTokenCounter(context: vscode.ExtensionContext): void {
           description: formatTokenCount(counter.totalTokens),
           detail: 'Combined input + output usage this session, across every model used',
         },
-        {
-          label: `$(credit-card) Estimated Credits`,
-          description: formatSessionCreditEstimate(counter),
-          detail: 'Published rates applied to measured tokens, not an invoice or provider bill',
-        },
-        {
-          label: `$(credit-card) Billed Credits`,
-          description: formatBilledCredits(counter),
-          detail:
-            'Credits AGI Cloud settled this session for chat turns, inline edits, completions and terminal and diagnostics suggestions',
-        },
+        ...(counter.billedCredits > 0 || counter.unsettledRequests > 0
+          ? [
+              {
+                label: `$(credit-card) Billed Credits`,
+                description: formatBilledCredits(counter),
+                detail:
+                  'Credits you bought or were given that AGI Cloud spent this session; usage your plan covers is not shown in credits',
+              },
+            ]
+          : []),
         {
           label: `$(request-changes) Turns`,
           description: `${counter.requestCount}`,
@@ -271,7 +249,7 @@ export function activateTokenCounter(context: vscode.ExtensionContext): void {
 
 export function formatBilledCredits(counter: TokenCounter): string {
   const unsettled = counter.unsettledRequests;
-  if (counter.billedRequests === 0) {
+  if (counter.billedCredits <= 0) {
     return unsettled === 0 ? t('billing.noneYet') : formatUnsettledRequests(unsettled);
   }
   const billed = formatCreditAmount(counter.billedCredits);
@@ -281,13 +259,4 @@ export function formatBilledCredits(counter: TokenCounter): string {
         credits: billed,
         unsettled: formatUnsettledRequests(unsettled),
       });
-}
-
-export function formatSessionCreditEstimate(counter: TokenCounter): string {
-  if (counter.requestCount === 0) return t('billing.noneYet');
-  if (counter.unpricedRequestCount === counter.requestCount) return t('billing.noPublishedRate');
-  const amount = formatCreditAmount(counter.estimatedCredits);
-  return counter.unpricedRequestCount === 0
-    ? amount
-    : tPlural('billing.excludesUnpriced', counter.unpricedRequestCount, { credits: amount });
 }

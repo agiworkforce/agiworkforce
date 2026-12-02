@@ -2102,7 +2102,7 @@ ${LOCAL_CAPABILITY_TABS.map(
           <div class="card" id="usageHistoryCard" hidden>
             <div class="card-heading">
               <h3>Usage history</h3>
-              <p id="usageHistoryRange">Settled usage on this account, in credits.</p>
+              <p id="usageHistoryRange">Settled usage on this account.</p>
             </div>
             <div id="usageHistoryBody"></div>
           </div>
@@ -2675,7 +2675,7 @@ ${capabilityTabs}
             label.textContent = row.label;
             var value = document.createElement('span');
             value.className = 'usage-history-value';
-            value.textContent = row.credits + ' · ' + row.requests;
+            value.textContent = row.credits ? row.credits + ' · ' + row.requests : row.requests;
             item.appendChild(label);
             item.appendChild(value);
             list.appendChild(item);
@@ -2693,7 +2693,7 @@ ${capabilityTabs}
           card.hidden = !history;
           if (!history) return;
           if (history.status !== 'ready') {
-            range.textContent = 'Settled usage on this account, in credits.';
+            range.textContent = 'Settled usage on this account.';
             var failure = document.createElement('p');
             failure.className = 'status plan-status';
             failure.dataset.kind = 'error';
@@ -2704,8 +2704,8 @@ ${capabilityTabs}
           }
           var summary = history.summary;
           range.textContent =
-            'Settled usage in the ' + summary.rangeLabel + ': ' + summary.total +
-            ' across ' + summary.totalRequests + '.';
+            'Settled usage in the ' + summary.rangeLabel + ': ' +
+            (summary.total ? summary.total + ' across ' : '') + summary.totalRequests + '.';
           appendUsageHistoryList(body, 'By product area', summary.byWorkload);
           appendUsageHistoryList(body, 'By model', summary.byModel);
           appendUsageHistoryList(body, summary.periodCaption, summary.byPeriod);

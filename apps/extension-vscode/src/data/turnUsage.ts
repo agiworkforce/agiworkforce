@@ -14,7 +14,7 @@ export function recordCompletedTurnUsage(
   secrets: vscode.SecretStorage,
   usage: CompletedTurnUsage,
 ): void {
-  getTokenCounter().addMeasuredUsage(usage.model, usage.inputTokens, usage.outputTokens);
+  getTokenCounter().addMeasuredUsage(usage.inputTokens, usage.outputTokens);
   if (usage.managedRequestIds !== undefined && usage.managedRequestIds.length > 0) {
     void reportBilledTurn(secrets, usage.managedRequestIds);
   }
@@ -28,6 +28,8 @@ async function reportBilledTurn(
   const billed = settled.filter((credits): credits is number => credits !== null);
   if (billed.length === 0) return;
   const total = billed.reduce((sum, credits) => sum + credits, 0);
+  // A turn the plan paid for settles at no credits and says nothing of cost.
+  if (total <= 0) return;
   const open = settled.length - billed.length;
   const credits = formatCreditAmount(total);
   vscode.window.setStatusBarMessage(

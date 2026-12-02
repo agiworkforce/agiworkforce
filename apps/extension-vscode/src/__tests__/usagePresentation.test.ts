@@ -68,7 +68,7 @@ describe('usage history response', () => {
 });
 
 describe('usage history summary', () => {
-  it('names each product area from the shared workload labels, in credits', () => {
+  it('names each product area from the shared workload labels, with credits where credits paid', () => {
     const summary = summarizeUsageHistory(history());
 
     expect(summary.byWorkload).toEqual([
@@ -76,6 +76,23 @@ describe('usage history summary', () => {
       { label: usageWorkloadLabel('code'), credits: '312 credits', requests: '11 requests' },
       { label: usageWorkloadLabel('unknown'), credits: '0.5 credits', requests: '1 request' },
     ]);
+  });
+
+  it('states requests alone, never credits, for usage the plan covered', () => {
+    const summary = summarizeUsageHistory(
+      history({
+        totals: { requests: 9, inputTokens: 0, outputTokens: 0, credits: 0 },
+        byWorkload: [{ key: 'chat', label: null, requests: 9, credits: 0 }],
+        byModel: [{ key: MODEL.id, label: null, requests: 9, credits: 0 }],
+        periods: [{ start: '2026-09-26T00:00:00.000Z', requests: 9, credits: 0 }],
+      }),
+    );
+
+    expect(summary.total).toBeNull();
+    expect(summary.totalRequests).toBe('9 requests');
+    expect(summary.byWorkload[0]?.credits).toBeNull();
+    expect(summary.byModel[0]?.credits).toBeNull();
+    expect(summary.byPeriod[0]?.credits).toBeNull();
   });
 
   it('keeps a label the server resolved over the shared one', () => {

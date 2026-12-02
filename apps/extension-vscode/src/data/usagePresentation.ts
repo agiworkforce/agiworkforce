@@ -20,13 +20,15 @@ export interface UsageWindowRow {
 
 export interface UsageHistoryRow {
   label: string;
-  credits: string;
+  /** Only credits that bought or given credits paid for; null when the plan covered the usage. */
+  credits: string | null;
   requests: string;
 }
 
 export interface UsageHistorySummary {
   rangeLabel: string;
-  total: string;
+  /** Credits that bought or given credits paid for; null when the plan covered all of it. */
+  total: string | null;
   totalRequests: string;
   byWorkload: UsageHistoryRow[];
   byModel: UsageHistoryRow[];
@@ -76,7 +78,7 @@ export function formatUnsettledRequests(count: number): string {
 function historyRow(label: string, requests: number, credits: number): UsageHistoryRow {
   return {
     label,
-    credits: formatCreditAmount(credits, 1),
+    credits: credits > 0 ? formatCreditAmount(credits, 1) : null,
     requests: tPlural('usage.requests', requests),
   };
 }
@@ -108,7 +110,7 @@ export function summarizeUsageHistory(history: UsageHistory): UsageHistorySummar
   const unsettled = history.freshness.unsettledRequests;
   return {
     rangeLabel: tPlural('usage.lastDays', days),
-    total: formatCreditAmount(history.totals.credits, 1),
+    total: history.totals.credits > 0 ? formatCreditAmount(history.totals.credits, 1) : null,
     totalRequests: tPlural('usage.requests', history.totals.requests),
     byWorkload: history.byWorkload.map((row) =>
       historyRow(row.label ?? usageWorkloadLabel(row.key), row.requests, row.credits),

@@ -1,16 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
-import { CREDITS_PER_USD, formatCredits } from '@agiworkforce/types';
 import {
   TokenCounter,
   activateTokenCounter,
   formatBilledCredits,
-  formatSessionCreditEstimate,
   getTokenCounter,
 } from '../data/tokenCounter';
-import { MODEL_COST_RATES } from '../features/model-picker/modelConstants';
 import { fetchBilledCredits, type ManagedRequestCompletion } from '../utils/api';
-import { requireCatalogModel } from './catalogModelFixtures';
 import { ExtensionContext } from './__mocks__/vscode';
 type ScanModule0 = typeof import('../utils/api');
 
@@ -70,11 +66,10 @@ describe('TokenCounter', () => {
   });
 
   it('reports the session total without a context-window ratio', () => {
-    const model = requireCatalogModel();
     const counter = new TokenCounter();
     const bar = statusBarOf(counter);
 
-    counter.addMeasuredUsage(model.id, 41_200, 1_800);
+    counter.addMeasuredUsage(41_200, 1_800);
 
     expect(bar.show).toHaveBeenCalled();
     expect(bar.text).toBe('$(pulse) Tokens: 43.0k');
@@ -84,10 +79,9 @@ describe('TokenCounter', () => {
   });
 
   it('never renders a ratio a session total can exceed', () => {
-    const model = requireCatalogModel();
     const counter = new TokenCounter();
 
-    for (let turn = 0; turn < 40; turn++) counter.addMeasuredUsage(model.id, 30_000, 5_000);
+    for (let turn = 0; turn < 40; turn++) counter.addMeasuredUsage(30_000, 5_000);
 
     const bar = statusBarOf(counter);
     expect(counter.totalTokens).toBe(1_400_000);
@@ -96,45 +90,11 @@ describe('TokenCounter', () => {
     expect(bar.tooltip).not.toContain('%');
   });
 
-  it('does not accrue a fabricated cost for a model with no published rate', () => {
-    const counter = new TokenCounter();
-
-    counter.addMeasuredUsage('fixture-model-with-no-published-rate', 10_000, 10_000);
-
-    expect(counter.estimatedCostUsd).toBe(0);
-    expect(counter.unpricedRequestCount).toBe(1);
-    expect(counter.requestCount).toBe(1);
-    expect(statusBarOf(counter).tooltip).toContain('no published rate');
-  });
-
-  it('treats Auto routing as unpriced rather than billing the tier default', () => {
-    const counter = new TokenCounter();
-    expect(MODEL_COST_RATES['auto']).toBeDefined();
-
-    counter.addMeasuredUsage('auto', 10_000, 10_000);
-
-    expect(counter.estimatedCostUsd).toBe(0);
-    expect(counter.unpricedRequestCount).toBe(1);
-  });
-
-  it('prices a catalog model from its published rate', () => {
-    const model = requireCatalogModel();
-    const rates = MODEL_COST_RATES[model.id];
-    expect(rates).toBeDefined();
-    const counter = new TokenCounter();
-
-    counter.addMeasuredUsage(model.id, 1_000_000, 1_000_000);
-
-    expect(counter.unpricedRequestCount).toBe(0);
-    expect(counter.estimatedCostUsd).toBeCloseTo(rates!.input + rates!.output, 6);
-  });
-
   it('hides the readout again after a reset', () => {
-    const model = requireCatalogModel();
     const counter = new TokenCounter();
     const bar = statusBarOf(counter);
 
-    counter.addMeasuredUsage(model.id, 1_000, 1_000);
+    counter.addMeasuredUsage(1_000, 1_000);
     bar.hide.mockClear();
 
     counter.reset();
@@ -229,21 +189,15 @@ describe('TokenCounter billed credits', () => {
     expect(formatBilledCredits(counter)).toBe('100 credits (5 requests not settled yet)');
   });
 
-  it('estimates a session in credits from published rates, never in dollars', () => {
-    const model = requireCatalogModel();
-    const rates = MODEL_COST_RATES[model.id]!;
+  it('states no cost estimate in credits, and no billed line when the plan covered the turns', () => {
     const counter = new TokenCounter();
 
-    counter.addMeasuredUsage(model.id, 1_000_000, 1_000_000);
+    counter.addMeasuredUsage(1_000_000, 1_000_000);
+    counter.recordBilledRequest(0);
 
-    expect(counter.estimatedCredits).toBeCloseTo((rates.input + rates.output) * CREDITS_PER_USD, 6);
-    expect(formatSessionCreditEstimate(counter)).toBe(
-      formatCredits(counter.estimatedCredits, { maximumFractionDigits: 2 }),
-    );
-    expect(statusBarOf(counter).tooltip).toContain(
-      `Estimate: ${formatSessionCreditEstimate(counter)}`,
-    );
-    expect(statusBarOf(counter).tooltip).not.toMatch(DOLLAR_AMOUNT);
+    const tooltip = String(statusBarOf(counter).tooltip);
+    expect(tooltip).not.toMatch(/credit|estimate|billed/i);
+    expect(formatBilledCredits(counter)).toBe('none yet');
   });
 
   it('forgets billed and queued credits on reset', () => {
@@ -286,9 +240,7 @@ describe('TokenCounter billed credits', () => {
     expect(items?.find((item) => item.label.includes('Billed Credits'))?.description).toBe(
       '2 credits',
     );
-    expect(items?.find((item) => item.label.includes('Estimated Credits'))?.description).toBe(
-      'none yet',
-    );
+    expect(items?.some((item) => item.label.includes('Estimated'))).toBe(false);
     expect(items?.some((item) => DOLLAR_AMOUNT.test(item.description ?? ''))).toBe(false);
     counter.reset();
   });
