@@ -754,6 +754,7 @@
 {"path":"scripts/secret-scan-allowlist.json","unit":"scripts","role":"config","unparsed":"notCode"}
 {"path":"scripts/semgrep-allowlist.json","unit":"scripts","role":"config","unparsed":"notCode"}
 {"path":"scripts/semgrep-coverage.test.mjs","unit":"scripts","role":"test","imports":["scripts/lib/semgrep-coverage.mjs","spec:node:assert/strict","spec:node:child_process","spec:node:crypto","spec:node:fs","spec:node:os","spec:node:path","spec:node:perf_hooks","spec:node:test","spec:node:url","spec:yaml"]}
+{"path":"scripts/tar-compatibility.test.cjs","unit":"scripts","role":"test","imports":["spec:node:assert/strict","spec:node:child_process","spec:node:crypto","spec:node:fs","spec:node:http","spec:node:module","spec:node:os","spec:node:path","spec:node:test","spec:node:util"]}
 {"path":"scripts/test-model-catalog-integrity-md.mjs","unit":"scripts","role":"source","imports":["packages/ai/model-registry/scripts/families.mjs","spec:node:child_process","spec:node:fs","spec:node:path","spec:node:process"]}
 {"path":"scripts/ui-gaps-lib.mjs","unit":"scripts","role":"source","exports":["csvSha256","parseCsv","renderUiGapsMarkdown","serializeCsv","sortUiGaps","SOURCE_UI_GAP_COLUMNS","tallyUiGaps","UI_GAP_COLUMNS","UI_GAP_SEVERITIES","UI_GAP_STATUSES","UI_GAP_SURFACES","UI_GAP_TYPES","UNRESOLVED_UI_GAP_STATUSES","unresolvedSeverityTally"],"imports":["spec:node:crypto"]}
 {"path":"scripts/update-homebrew-tap.sh","unit":"scripts","role":"other","unparsed":"notCode"}

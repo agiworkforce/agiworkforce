@@ -125,6 +125,32 @@ test('the tar calls app-builder-lib and e2b make still work on tar 8', async () 
   assert.equal(fs.existsSync(path.join(extractedContext, 'app', 'nested')), false);
 });
 
+test('every installed node-gyp copy carries the tar 8 patch', () => {
+  const virtualStore = path.join(root, 'node_modules', '.pnpm');
+  const copies = fs.readdirSync(virtualStore).filter((name) => name.startsWith('node-gyp@'));
+  assert.ok(copies.length > 0, 'no node-gyp is installed');
+  const repair =
+    'pnpm applies a patch only when it builds a package, and it skips a package whose parent did not change; ' +
+    'run `pnpm install --force` (or delete node_modules and install) to apply patches/node-gyp@12.4.0.patch';
+  for (const copy of copies) {
+    const directory = path.join(virtualStore, copy, 'node_modules', 'node-gyp');
+    const tarMajor = Number(
+      manifest(fs.realpathSync(path.join(directory, '..', 'tar'))).version.split('.')[0],
+    );
+    if (tarMajor < 8) continue;
+    const install = fs.readFileSync(path.join(directory, 'lib', 'install.js'), 'utf8');
+    assert.doesNotMatch(
+      install,
+      /pipeline\(\s*res\.body[\s\S]{0,400}?tar\.extract\(/,
+      `${copy} streams into tar 8: ${repair}`,
+    );
+    if (copy.includes('=')) {
+      const configure = fs.readFileSync(path.join(directory, 'lib', 'configure.js'), 'utf8');
+      assert.match(configure, /auto_regeneration/, `${copy} lacks the make workaround: ${repair}`);
+    }
+  }
+});
+
 let server;
 let distUrl;
 let tarballBytes;
