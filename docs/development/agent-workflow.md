@@ -174,6 +174,10 @@ The platform lead owns the harness until a developer-experience owner exists: ke
 - Product names come from `packages/contracts/types/src/product-names.ts`. User-facing CLI examples use `agi`; `agiworkforce` is kept only as a compatibility alias or internal package and path identifier.
 - New docs and evidence use lowercase kebab-case file names, with a `YYYY-MM-DD` suffix only when the date is part of the artifact's identity. Do not add root `TASKS.md`, `FIXME.md`, `PRD.md`, `ROADMAP.md`, or ad hoc report files.
 - Follow `docs/standards/naming-conventions.md` before creating a top-level folder, package, crate, service, release tag, branch, or root control file, and `docs/standards/service-layer.md` before extracting repeated mechanics from actions, routes, command handlers, or UI workflow handlers.
+- Exploration can read broadly; implementation writes narrowly.
+- Test and lint commands are surface-scoped first. Run repo-wide checks when shared contracts, root docs, guardrails, boundaries or generated-artifact policy changed.
+- Keep `docs/agent-context/repo-map.json`, `risk-map.json` and `commands.json` current with the change that alters them, instead of adding prose to root context.
+- Review agent context files after major model or tool releases. Documentation changes when the thing it describes changes, not on a calendar.
 
 ## Repo A+ Criteria
 
