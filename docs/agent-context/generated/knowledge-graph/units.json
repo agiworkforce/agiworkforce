@@ -2645,10 +2645,18 @@
       "status": null,
       "entry": [],
       "agentsDoc": "AGENTS.md",
-      "checks": [],
+      "checks": [
+        "pnpm check:audit-inventory",
+        "pnpm check:audit-worklist",
+        "pnpm check:capability-gaps",
+        "pnpm check:ui-gaps",
+        "pnpm check:verification-records"
+      ],
       "dependsOn": [],
       "dependents": [],
-      "lanes": [],
+      "lanes": [
+        "audit-records"
+      ],
       "files": 367,
       "roles": {
         "asset": 20,
@@ -5177,13 +5185,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 767,
+      "files": 773,
       "roles": {
-        "config": 70,
+        "config": 71,
         "doc": 1,
         "other": 21,
-        "source": 402,
-        "test": 273
+        "source": 405,
+        "test": 275
       }
     },
     {

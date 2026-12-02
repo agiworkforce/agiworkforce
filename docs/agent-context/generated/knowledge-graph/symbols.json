@@ -20980,6 +20980,9 @@
     "checkImageJobTermination": [
       "scripts/check-image-job-termination.mjs"
     ],
+    "checkIndex": [
+      "scripts/generate-knowledge-base-index.mjs"
+    ],
     "checkInferenceAdmission": [
       "scripts/check-inference-admission.mjs"
     ],
@@ -21324,6 +21327,9 @@
     ],
     "checkRetentionGraph": [
       "scripts/check-retention-graph.mjs"
+    ],
+    "checkRetiredPaths": [
+      "scripts/check-retired-paths.mjs"
     ],
     "checkRetrySemantics": [
       "scripts/check-retry-semantics.mjs"
@@ -22058,6 +22064,9 @@
     ],
     "CitationPastChats": [
       "apps/web/features/chat/components/messages/CitationPastChats.tsx"
+    ],
+    "citationPattern": [
+      "scripts/check-retired-paths.mjs"
     ],
     "CitationPill": [
       "packages/ui/unified-chat/src/components/CitationPill.tsx",
@@ -30753,7 +30762,8 @@
       "apps/cli/src/config.rs"
     ],
     "CONFIG_PATH": [
-      "scripts/check-identity-account-revocation.mjs"
+      "scripts/check-identity-account-revocation.mjs",
+      "scripts/check-retired-paths.mjs"
     ],
     "CONFIG_SCHEMA": [
       "scripts/check-feature-flags.mjs"
@@ -65210,6 +65220,9 @@
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",
       "apps/desktop/src-tauri/src/automation/computer_use/targeted_input.rs"
     ],
+    "GUARD_INVENTORY_BASELINE": [
+      "scripts/lib/repo-paths.mjs"
+    ],
     "GUARD_LIFTING_ENVIRONMENT": [
       "apps/desktop/electron/runtime/runtimeEnvironment.ts",
       "apps/web/__tests__/surface-page-claims.test.ts",
@@ -76972,6 +76985,18 @@
       "apps/desktop/src-tauri/src/features/projects/mod.rs",
       "apps/desktop/src-tauri/src/sys/commands/mod.rs"
     ],
+    "KNOWLEDGE_BASE_AUTHORED": [
+      "scripts/lib/repo-paths.mjs"
+    ],
+    "KNOWLEDGE_BASE_DIR": [
+      "scripts/lib/repo-paths.mjs"
+    ],
+    "KNOWLEDGE_BASE_INDEX_JSON": [
+      "scripts/lib/repo-paths.mjs"
+    ],
+    "KNOWLEDGE_BASE_INDEX_MD": [
+      "scripts/lib/repo-paths.mjs"
+    ],
     "KNOWLEDGE_INDEX_IN_PROGRESS_STATUSES": [
       "packages/contracts/cloud-contracts/src/project-knowledge.ts"
     ],
@@ -77037,6 +77062,9 @@
     ],
     "KNOWN_DEVICE_TYPES": [
       "apps/web/app/connect/[deviceType]/connect-client.tsx"
+    ],
+    "KNOWN_FLAWS_REGISTER": [
+      "scripts/lib/repo-paths.mjs"
     ],
     "KNOWN_INTERACTIVE_CARD_KINDS": [
       "packages/contracts/types/src/interactive-cards.ts"
@@ -79457,6 +79485,9 @@
     "listOwnedSkillCompanions": [
       "apps/web/lib/services/plugin-owned-source-service.ts"
     ],
+    "listPages": [
+      "scripts/generate-knowledge-base-index.mjs"
+    ],
     "listPairedTabs": [
       "apps/web/features/desktop-host/lib/runtime-client.ts"
     ],
@@ -80977,6 +81008,7 @@
       "scripts/check-client-sdk-usage.mjs"
     ],
     "loadConfig": [
+      "scripts/check-retired-paths.mjs",
       "services/upload-scanner/src/config.ts"
     ],
     "loadConfigFromEnv": [
@@ -103347,6 +103379,9 @@
     "parseOutline": [
       "apps/web/lib/server/chat-file-preparation/derived-keys.ts"
     ],
+    "parsePage": [
+      "scripts/generate-knowledge-base-index.mjs"
+    ],
     "parsePageElements": [
       "tools/evals/semantic-decisions/questions/element-resolution.mts"
     ],
@@ -104335,6 +104370,9 @@
     ],
     "PathExt": [
       "crates/agiworkforce-utils-absolute-path/src/lib.rs"
+    ],
+    "pathMatcher": [
+      "scripts/check-retired-paths.mjs"
     ],
     "PathPlatform": [
       "packages/contracts/local-runtime/src/index.ts",
@@ -121083,6 +121121,9 @@
     "RELEASE_AVAILABILITY_DEFAULT": [
       "packages/contracts/types/src/model-catalog.ts"
     ],
+    "RELEASE_BLOCKERS_DIR": [
+      "scripts/lib/repo-paths.mjs"
+    ],
     "RELEASE_CHANNEL_DEFAULT": [
       "apps/web/lib/feature-flags/flag-definition.ts",
       "packages/contracts/types/src/model-catalog.ts"
@@ -121099,6 +121140,9 @@
     ],
     "release_checkout": [
       "crates/agiworkforce-worktree/src/managed.rs"
+    ],
+    "RELEASE_CLASSIFICATION": [
+      "scripts/lib/repo-paths.mjs"
     ],
     "RELEASE_ENV_VARS": [
       "services/signaling-server/src/release.ts"
@@ -122755,6 +122799,7 @@
       "apps/extension/src/assets/icons.ts"
     ],
     "renderIndex": [
+      "scripts/generate-knowledge-base-index.mjs",
       "scripts/lib/policy-archive.mjs"
     ],
     "renderIndexes": [
@@ -123228,6 +123273,7 @@
       "scripts/check-registry-references.mjs",
       "scripts/check-resource-metadata.mjs",
       "scripts/check-retention-graph.mjs",
+      "scripts/check-retired-paths.mjs",
       "scripts/check-retired-plan-keys.mjs",
       "scripts/check-retry-semantics.mjs",
       "scripts/check-schedule-clock-injection.mjs",
@@ -123255,6 +123301,7 @@
       "scripts/check-voice-session-parity.mjs",
       "scripts/check-workflow-hardening.mjs",
       "scripts/compliance/collect-soc2-evidence.mjs",
+      "scripts/generate-knowledge-base-index.mjs",
       "scripts/generate-surface-feature-matrix.mjs",
       "scripts/lib/comment-scan.mjs",
       "scripts/lib/project-context-boundary.mjs",
@@ -128316,6 +128363,9 @@
     ],
     "RETIRED_MODEL_FAMILY_PATTERNS": [
       "scripts/check-no-hardcoded-model-ids.mjs"
+    ],
+    "RETIRED_PATHS_CONFIG": [
+      "scripts/lib/repo-paths.mjs"
     ],
     "RETIRED_PLAN_KEYS": [
       "scripts/check-retired-plan-keys.mjs"
@@ -157959,6 +158009,9 @@
     ],
     "unpublishSite": [
       "apps/mobile/src/features/sites/service.ts"
+    ],
+    "unquote": [
+      "scripts/generate-knowledge-base-index.mjs"
     ],
     "UNREACHABLE_SECTION_LABEL": [
       "apps/extension-vscode/src/features/model-picker/reachability.ts"
