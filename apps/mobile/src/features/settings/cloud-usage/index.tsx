@@ -194,6 +194,15 @@ const HISTORY_CAPTION: Record<AccountUsageHistoryGranularity, string> = {
 
 const HISTORY_ROW_LIMIT = 8;
 
+/**
+ * Requests, and credits only where bought or given credits paid: a plan's
+ * usage is never stated in credits (owner decision 2026-12-02).
+ */
+function requestsAndCredits(requests: number, credits: number): string {
+  const count = formatCount(requests, 'request', 'requests');
+  return credits > 0 ? `${count} · ${formatCreditAmount(credits)} from your credits` : count;
+}
+
 function formatCount(value: number, one: string, many: string): string {
   return `${value.toLocaleString()} ${value === 1 ? one : many}`;
 }
@@ -549,7 +558,11 @@ function AllowancesCard({ resource }: { resource: UsageResource<AccountUsageLimi
           {showImages ? (
             <DetailRow
               label="Images"
-              value={`${formatCount(allowances.images.images, 'image', 'images')} · ${formatCreditAmount(allowances.images.credits)}`}
+              value={`${formatCount(allowances.images.images, 'image', 'images')}${
+                allowances.images.credits > 0
+                  ? ` · ${formatCreditAmount(allowances.images.credits)} from your credits`
+                  : ''
+              }`}
             />
           ) : null}
           {allowances.responses ? (
@@ -617,7 +630,7 @@ function HistoryRows({
             {labelFor(row)}
           </Text>
           <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote }}>
-            {`${formatCount(row.requests, 'request', 'requests')} · ${formatCreditAmount(row.credits)}`}
+            {requestsAndCredits(row.requests, row.credits)}
           </Text>
         </View>
       ))}
@@ -692,7 +705,7 @@ function UsageHistoryCard({ accountKey }: { accountKey: string }) {
       {history && history.totals.requests > 0 ? (
         <>
           <Text style={{ color: colors.textPrimary, fontSize: typeScale.footnote }}>
-            {`${formatCount(history.totals.requests, 'request', 'requests')} · ${formatCreditAmount(history.totals.credits)}`}
+            {requestsAndCredits(history.totals.requests, history.totals.credits)}
           </Text>
           <HistoryRows
             caption={HISTORY_CAPTION[history.granularity]}

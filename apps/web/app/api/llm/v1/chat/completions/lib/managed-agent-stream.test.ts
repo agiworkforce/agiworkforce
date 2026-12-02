@@ -1250,6 +1250,7 @@ describe('managed agent stream', () => {
         outputTokens: 260,
         reasoningTokens: 40,
         costCents: 11,
+        fundedByCredits: false,
       },
     });
   });

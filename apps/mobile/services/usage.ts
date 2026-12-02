@@ -6,6 +6,7 @@ import { fetchLibraryPage } from '@/src/features/library/libraryClient';
 import {
   creditsFromMicrousd,
   managedUsageBucketLabel,
+  nextRequestPaidInCredits,
   parseAccountUsageHistoryResponse,
   parseAccountUsageLimitsResponse,
   parseManagedUsageSummaryResponse,
@@ -37,6 +38,8 @@ export interface UsageSnapshot {
   prepaidCredits: ManagedUsagePrepaidCredits | null;
   usageAllocation?: 'provisioned' | 'pending';
   limitPromotions: UsageLimitPromotionState | null;
+  /** The next request is paid in credits (Free, or a reached limit with extra usage on); only then is an estimate stated in credits. */
+  nextRequestInCredits: boolean;
 }
 
 function project(summary: ManagedUsageSummaryResponse): UsageSnapshot {
@@ -56,6 +59,7 @@ function project(summary: ManagedUsageSummaryResponse): UsageSnapshot {
     flagshipWeeklyResetAt: summary.flagship_weekly_reset_at,
     prepaidCredits: prepaidCreditsOfUsageSummary(summary),
     limitPromotions: summary.limit_promotions ?? null,
+    nextRequestInCredits: nextRequestPaidInCredits(summary),
     ...(summary.usage_allocation ? { usageAllocation: summary.usage_allocation } : {}),
   };
 }

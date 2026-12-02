@@ -377,11 +377,13 @@ export function CloudRunDetailSheet({
                     <MetadataRow
                       label="Cost"
                       value={
-                        run.usage.costCents === null
-                          ? 'Metered against your free trial allowance'
-                          : formatCredits(creditsFromCents(run.usage.costCents), {
+                        run.usage.costCents !== null
+                          ? formatCredits(creditsFromCents(run.usage.costCents), {
                               maximumFractionDigits: 2,
                             })
+                          : run.usage.funding === 'plan'
+                            ? 'Counted toward your plan usage'
+                            : 'Metered against your free trial allowance'
                       }
                     />
                   ) : null}
