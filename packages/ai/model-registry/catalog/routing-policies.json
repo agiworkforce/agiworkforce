@@ -658,9 +658,7 @@
         "coding_fast",
         "vision_fast",
         "fast_anthropic",
-        "advanced_qwen",
-        "advanced_google",
-        "advanced_zhipu"
+        "advanced_qwen"
       ],
       "pro": [
         "workhorse_general",
@@ -743,7 +741,7 @@
         "fast_anthropic"
       ]
     },
-    "pickOnlySlots": ["fast_qwen", "advanced_qwen", "advanced_google", "advanced_zhipu"],
+    "pickOnlySlots": ["fast_qwen", "advanced_qwen"],
     "providerPolicies": {
       "usOnly": {
         "allowedTiers": ["max", "enterprise"],
@@ -1194,12 +1192,6 @@
       },
       "advanced_qwen": {
         "modelKey": "family:qwen/qwen-plus"
-      },
-      "advanced_google": {
-        "modelKey": "family:google/gemini-flash"
-      },
-      "advanced_zhipu": {
-        "modelKey": "family:zhipu/glm"
       },
       "fast_qwen": {
         "modelKey": "family:qwen/qwen-flash"

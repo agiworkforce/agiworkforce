@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { modelRegistry } from '@agiworkforce/model-registry';
+import { getAllowedModelsForTier } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -149,6 +150,9 @@ const pickOnlyContinuity = [
     ),
   ),
 ].sort();
+// Each Premium-floor model: a Premium conversation on it that switches to Auto,
+// so a model moved off Basic still keeps its conversations on Premium.
+const premiumContinuity = getAllowedModelsForTier('pro_additions').sort();
 const usOnlyTiers = TIERS.filter((tier) =>
   registry.policies.auto.providerPolicies.usOnly.allowedTiers.includes(tier),
 );
@@ -249,6 +253,17 @@ function computeCases(): Record<string, string> {
       trustMode: 'byok',
       currentModelKey: modelKey,
       previousTaskType: 'coding',
+    });
+  }
+
+  for (const modelKey of premiumContinuity) {
+    record(`premium_continuity|${modelKey}`, {
+      selection: 'auto',
+      taskType: 'simple_chat',
+      subscriptionTier: 'pro',
+      trustMode: 'managed_cloud',
+      currentModelKey: modelKey,
+      previousTaskType: 'simple_chat',
     });
   }
 

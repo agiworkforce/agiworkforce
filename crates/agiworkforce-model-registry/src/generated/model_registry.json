@@ -32164,6 +32164,41 @@
       "verifiedBy": "owner-decision-2026-12-01-flash-lite-off-free-and-qwen-image-bound",
       "status": "POLICY",
       "notes": "Owner decision of 2026-12-01, relayed by the coordinator: gemini-3.5-flash-lite comes off the Free plan, because its output is $2.50 per million tokens, five times gpt-6-luna's $0.50. It returns to tierPolicy.minTier basic, and its Free pick-only slot fast_google is removed from routing-policies.json (slot, tierAllowedSlots.free and pickOnlySlots); Basic and higher plans keep explicit picks through vision_fast, as before. The Free roster is now gpt-6-luna, claude-haiku-5-5 and qwen-3.8-flash. qwen-3.8-flash takes imageInput.maxInputTokensPerImage 16386 so a Free picture turn on it can be budgeted. Alibaba Cloud Model Studio's vision guide (https://www.alibabacloud.com/help/en/model-studio/vision, last updated 2026-11-24, read 2026-12-01) gives image tokens as scaled height times width over the pixels per token, plus 2 for the start and end markers. For the Qwen3.8 series (with Qwen3.7, Qwen3.6, Qwen3.5 and Qwen3-VL) a token is 32x32 pixels, and an image is capped at 16,384 tokens (16,777,216 pixels) when vl_high_resolution_images is true, or 2,560 tokens by default; the default max_pixels can be raised to the same 16,777,216. The bound carried is the largest: 16,384 plus the 2 marker tokens. The model page (https://www.alibabacloud.com/help/en/model-studio/qwen3-8-flash) lists image input and gives no separate image limit. qwen-3.8-flash takes no PDF input, so no page-image bound applies. No live provider call was made."
+    },
+    {
+      "id": "verification/2026-12-01/133",
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. deepseek/deepseek-pro moves from tierAllowedModels.economy to pro_additions and deepseek-v4-pro takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. No live provider call was made."
+    },
+    {
+      "id": "verification/2026-12-01/134",
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. zhipu/glm moves from tierAllowedModels.economy to pro_additions and glm-5.3 takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. Its Basic pick-only slot advanced_zhipu is removed (slot, tierAllowedSlots.basic and pickOnlySlots); Premium and higher keep reaching it through escalation_coding. No live provider call was made."
+    },
+    {
+      "id": "verification/2026-12-01/135",
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. xai/grok moves from tierAllowedModels.economy to pro_additions and grok-4.7 takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. No live provider call was made."
+    },
+    {
+      "id": "verification/2026-12-01/136",
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. google/gemini-flash moves from tierAllowedModels.economy to pro_additions and gemini-4-hydrogen takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. Its Basic pick-only slot advanced_google is removed (slot, tierAllowedSlots.basic and pickOnlySlots); Premium and higher keep reaching it through multimodal_balanced and search_premium. No live provider call was made."
+    },
+    {
+      "id": "verification/2026-12-01/137",
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. moonshot/kimi moves from tierAllowedModels.pro_additions to flagship_additions and kimi-k3 takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not. No live provider call was made."
     }
   ],
   "retiredModels": {
@@ -37677,9 +37712,7 @@
           "coding_fast",
           "vision_fast",
           "fast_anthropic",
-          "advanced_qwen",
-          "advanced_google",
-          "advanced_zhipu"
+          "advanced_qwen"
         ],
         "pro": [
           "workhorse_general",
@@ -37762,7 +37795,7 @@
           "fast_anthropic"
         ]
       },
-      "pickOnlySlots": ["fast_qwen", "advanced_qwen", "advanced_google", "advanced_zhipu"],
+      "pickOnlySlots": ["fast_qwen", "advanced_qwen"],
       "providerPolicies": {
         "usOnly": {
           "allowedTiers": ["max", "enterprise"],
@@ -38265,16 +38298,6 @@
           "label": "Advanced Qwen",
           "description": "Shared advanced qwen route. Model and provider are selected by the canonical registry."
         },
-        "advanced_google": {
-          "modelKey": "gemini-4-hydrogen",
-          "label": "Advanced Google",
-          "description": "Shared advanced google route. Model and provider are selected by the canonical registry."
-        },
-        "advanced_zhipu": {
-          "modelKey": "glm-5.3",
-          "label": "Advanced Zhipu",
-          "description": "Shared advanced zhipu route. Model and provider are selected by the canonical registry."
-        },
         "fast_qwen": {
           "modelKey": "qwen-3.8-flash",
           "label": "Fast Qwen",
@@ -38286,17 +38309,21 @@
       "economy": [
         "gpt-6-luna",
         "gemini-3.5-flash-lite",
-        "gemini-4-hydrogen",
         "qwen-3.8-flash",
         "claude-haiku-5-5",
         "deepseek-flash",
+        "qwen-3.7-plus"
+      ],
+      "pro_additions": [
+        "gpt-6.2-sol",
+        "claude-sonnet-5-5",
+        "gemini-4-argon",
+        "gemini-4-hydrogen",
         "deepseek-v4-pro",
-        "qwen-3.7-plus",
         "glm-5.3",
         "grok-4.7"
       ],
-      "pro_additions": ["gpt-6.2-sol", "claude-sonnet-5-5", "gemini-4-argon", "kimi-k3"],
-      "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5"]
+      "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5", "kimi-k3"]
     },
     "release": { "policyVersion": 63 }
   }
