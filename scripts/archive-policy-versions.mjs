@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import {
   CONSTANTS,
   REGISTRY,
-  copyDigest,
+  versionCopySources,
+  versionDigest,
   readConstantObject,
   readPublications,
 } from './check-policy-versions.mjs';
@@ -92,8 +93,17 @@ function newestCommit(commits, onMain, mainline, served, target) {
   const pages = blobIds(candidates.map((commit) => `${commit.sha}:${target.page}`));
   const unique = [...new Set(pages.filter(Boolean))];
   const contents = readGitObjects(root, unique);
-  const digests = new Map(unique.map((id, index) => [id, copyDigest(contents[index] ?? '')]));
-  const index = pages.findIndex((id) => id !== null && digests.get(id) === target.digest);
+  const pageText = new Map(unique.map((id, index) => [id, contents[index] ?? '']));
+  const index = pages.findIndex((id, position) => {
+    if (id === null) return false;
+    const sha = candidates[position].sha;
+    const sources = readGitObjects(
+      root,
+      target.copySources.map((sourcePath) => `${sha}:${sourcePath}`),
+    );
+    if (sources.some((text) => text === null)) return false;
+    return versionDigest(pageText.get(id), sources) === target.digest;
+  });
   return index >= 0 ? candidates[index] : null;
 }
 
@@ -223,6 +233,9 @@ function main() {
           page: registry.documents[key].page,
           date: version.date,
           digest: lastDigest(registry.documents[key], version.date),
+          copySources: versionCopySources(
+            registry.documents[key].versions.findLast((entry) => entry.date === version.date),
+          ),
           replacedOn: newer?.date ?? null,
         })),
   );

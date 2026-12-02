@@ -108,7 +108,8 @@ const PRECEDENCE_OUTCOME: Readonly<Record<ToolCallGateRank['outcome'], string>> 
   allow: 'Runs.',
   ask: 'Asks.',
   deny: 'Denied.',
-  escalate: 'Asks. On an unattended run there is nobody to ask, so it is denied instead.',
+  escalate:
+    'Asks. A scheduled or triggered task pauses until you answer; a run that cannot wait refuses the call.',
 };
 
 export const TOOL_APPROVAL_PRECEDENCE: readonly ToolApprovalPrecedenceRow[] =
