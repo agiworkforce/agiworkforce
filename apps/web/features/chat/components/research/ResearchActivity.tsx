@@ -45,7 +45,6 @@ import { RESEARCH_CARD_CLASS, ResearchAskingCard } from './ResearchAskingCard';
 import { faviconFor, formatResearchElapsed, topDomains } from './ResearchActivityView';
 import { useResearchPanelStore } from '../../stores/research-panel-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
-import { useResearchCostOutlook } from './ResearchCostEstimate';
 
 import { ResearchPlan } from './ResearchPlan';
 import { useResearchRunControls } from './research-run-controls';
@@ -286,7 +285,6 @@ export function ResearchActivity({
     rounds: research.maxIterations,
     searches: research.maxSearches,
   };
-  const costOutlook = useResearchCostOutlook(costEstimate);
   const runEstimate =
     isActive && research.maxIterations && research.maxSearches !== undefined
       ? estimateResearchCredits({
@@ -657,7 +655,7 @@ export function ResearchActivity({
             busy={isRetrying}
             costEstimate={costEstimate}
             autoStartSeconds={RESEARCH_PLAN_AUTOSTART_SECONDS}
-            autoStart={costOutlook.affordable}
+            autoStart
             sourcesEditor={sourcesEditor}
             onStart={(submission) =>
               onPlanDecision?.('start', {
