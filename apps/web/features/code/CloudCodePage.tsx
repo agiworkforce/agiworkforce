@@ -8,16 +8,26 @@ import { useSession } from '@/lib/identity/client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
-  Code2,
+  GitBranch,
+  List,
   PanelLeft,
-  PanelsTopLeft,
   RefreshCw,
   Search,
-  TerminalSquare,
+  Share2,
   TriangleAlert,
   X,
 } from '@agiworkforce/icons';
-import { Sheet, SheetContent, SheetTitle, Spinner, useConfirmAction } from '@agiworkforce/ui';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  Spinner,
+  useConfirmAction,
+} from '@agiworkforce/ui';
 import type {
   CloudCodeAvailability,
   CloudCodeRuntime,
@@ -55,7 +65,6 @@ import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { emitAppCommand, onAppCommand, openUpgrade } from '@shared/lib/app-commands';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
-import { useGreeting } from '@features/chat/components/GreetingBanner/useGreeting';
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
 import { offlineErrorMessage, toUserMessage } from '@/lib/user-error-message';
@@ -104,7 +113,6 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import type { ThreadDeleteResponse } from '@agiworkforce/types/protocol';
 import {
-  ContinueOnDesktop,
   deleteDeveloperThread,
   listDeveloperModels,
   listDeveloperSessions,
@@ -120,6 +128,7 @@ import {
   LOCAL_PANEL_COPY,
   LOCAL_FALLBACK_AGENT_MODE,
   LOCAL_MODELS_HELP_ARTICLE,
+  isLocalFilesShortcut,
   localCloudModelsPlanLine,
   localDiscardArchivesConsequence,
   localDraftNeedsPlan,
@@ -155,15 +164,17 @@ import {
   type CodeRepositoryEntry,
 } from './components/CodeComposer';
 import { CodeTranscript } from './components/CodeTranscript';
-import { CodeChangesPanel } from './components/CodeChangesPanel';
+import { CodeSessionAside } from './components/CodeSessionAside';
 import { securityScanPagePath } from '@/features/security-scan/routes';
 import { CodeSessionMenu } from './components/CodeSessionMenu';
 import { CodeShareDialog } from './components/CodeShareDialog';
 import { CodePageFrame, CodePaneTools, type CodePaneControls } from './components/CodePanes';
+import { useCodeFilePane } from './hooks/use-code-file-pane';
+import { codeNextStepSuggestion } from './code-next-step';
 import { useCodePanes } from './hooks/use-code-panes';
 import { useCodeFirstRun } from './hooks/use-code-first-run';
 import { CodeFirstRunWizard } from './components/CodeFirstRunWizard';
-import { CodeUsageDashboard } from './components/CodeUsageDashboard';
+import { CodeGitHubAuthorizationLink } from './components/CodeGitHubAuthorizationLink';
 import {
   CodeDraftSidePanel,
   useCodeSideTools,
@@ -177,7 +188,6 @@ const NOTICE_GLYPH_SIZE = 16;
 const DEFAULT_SESSION_TITLE_WORDS = 6;
 const GREETING_MARK_SIZE = 28;
 const CODE_RAIL_DRAWER_ID = 'code-rail-drawer';
-const GREETING_NAME_SLOT = '{name}';
 const UPGRADE_PLAN_SLOT = '{plan}';
 const UPGRADE_PATH = '/upgrade';
 const DOCUMENT_TITLE_SEPARATOR = ' · ';
@@ -361,6 +371,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const [draftSideTool, setDraftSideTool] = useState<DraftSideTool | null>(null);
   const lastDraftSideTool = useRef<DraftSideTool>('launcher');
   const [draftSideExpanded, setDraftSideExpanded] = useState(false);
+  const [draftFilesFocusKey, setDraftFilesFocusKey] = useState(0);
   const terminals = useWorkspaceTerminalDocks();
   const toggleSessionRail = useCallback(() => {
     if (narrow) {
@@ -498,7 +509,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   );
   const routeLocalRef = useRef(localRoute);
   const githubNotice = searchParams.get('github');
-  const { firstName, nameResolved } = useGreeting();
   const selectedModelId = useModelStore((state) => state.selectedModelId);
   const planTier = normalizeBillingPlanTier(availability?.planTier);
   const agentModel = useMemo(
@@ -517,14 +527,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const desktopHost = useDesktopHost();
   const localModeHost = useLocalModeHost();
   const firstRun = useCodeFirstRun(!pane && !sessionId && desktopHost === null, api, capture);
+  const [setupOpen, setSetupOpen] = useState(false);
   useEffect(() => {
     routeLocalRef.current = localRoute;
   }, [localRoute]);
 
   useEffect(() => {
-    if (pane || firstRun.state === 'checking' || firstRun.state === 'show') return;
+    if (pane || setupOpen) return;
     return onAppCommand('toggle-sidebar', toggleSessionRail);
-  }, [firstRun.state, pane, toggleSessionRail]);
+  }, [pane, setupOpen, toggleSessionRail]);
 
   const leaveLocalEdits = useCallback(
     (proceed: () => void) => {
@@ -641,7 +652,16 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (!current()) return;
         setAvailability(body.availability);
         setRuntimes(body.runtimes);
-        setSessions(body.sessions);
+        // A session opened by its URL can sit outside the listed filter (archived, closed, past
+        // the page); dropping it here would turn the open session back into the start screen.
+        setSessions((current) => {
+          const opened = current.find(
+            (session) =>
+              session.id === selectionRef.current &&
+              !body.sessions.some((listed) => listed.id === session.id),
+          );
+          return opened ? [opened, ...body.sessions] : body.sessions;
+        });
         setDraft((current) => ({
           ...current,
           runtimeId:
@@ -707,6 +727,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     () => sessions.find((session) => session.id === selectedId) ?? null,
     [selectedId, sessions],
   );
+  const filePane = useCodeFilePane(selectedId, selectedSession?.workspacePath);
   const backgroundTurns = useCloudCodeBackgroundTurns();
   const selectedBackgroundTurn = selectedId ? backgroundTurns.get(selectedId) : undefined;
   const activeStoredTurn = observedTurn?.sessionId === selectedId ? observedTurn : null;
@@ -729,6 +750,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const canRun = canCreate;
 
   const openedDetailId = useRef<string | null>(null);
+  const [detailFailedId, setDetailFailedId] = useState<string | null>(null);
   useEffect(() => {
     if (!selectedId) {
       openedDetailId.current = null;
@@ -796,7 +818,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           routerRef.current.replace(codeHomeAfterMissingSession());
           return;
         }
-        if (initial) setError(friendlyError(detailError));
+        if (initial) {
+          setError(friendlyError(detailError));
+          setDetailFailedId(selectedId);
+        }
       } finally {
         if (current()) {
           if (initial) setDetailLoading(false);
@@ -805,6 +830,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         }
       }
     };
+    setDetailFailedId(null);
     void read(true);
     return () => {
       controller.abort();
@@ -897,6 +923,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           : turns,
       ),
     [entries, selectedBackgroundTurn, selectedId, turns],
+  );
+  const nextStep = useMemo(
+    () => codeNextStepSuggestion(transcript, selectedSession, busy || selectedTurnRunning),
+    [busy, selectedSession, selectedTurnRunning, transcript],
   );
 
   useEffect(() => {
@@ -1764,27 +1794,52 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, captureView, committing, loadChanges, replaceSession, selectedSession],
   );
 
+  /** Puts the files back to the last commit; true when it did, which the transcript's Undo reports. */
   const handleDiscard = useCallback(
-    async (files: string[]) => {
-      if (!selectedSession || committing || files.length === 0) return;
+    async (files: string[]): Promise<boolean> => {
+      if (!selectedSession || committing || files.length === 0) return false;
       const owner = captureView();
-      if (!owner.isCurrent()) return;
+      if (!owner.isCurrent()) return false;
       setCommitting(true);
       setError(null);
       setCommitNotice(null);
       try {
         const result = await api.discardChanges(selectedSession.id, files);
         replaceSession(result.session, owner);
-        if (!owner.isCurrent()) return;
+        if (!owner.isCurrent()) return false;
         void loadChanges(selectedSession.id);
+        return true;
       } catch (discardError) {
-        if (!owner.isCurrent()) return;
+        if (!owner.isCurrent()) return false;
         setError(friendlyError(discardError));
+        return false;
       } finally {
         if (owner.isCurrent()) setCommitting(false);
       }
     },
     [api, captureView, committing, loadChanges, replaceSession, selectedSession],
+  );
+
+  /** Puts one turn's files back to how they stood before it; true when it did. */
+  const handleUndoTurn = useCallback(
+    async (files: string[], turnId: string | null): Promise<boolean> => {
+      if (!selectedSession || committing || files.length === 0 || turnId === null) return false;
+      const owner = captureView();
+      if (!owner.isCurrent()) return false;
+      setCommitting(true);
+      setError(null);
+      try {
+        const result = await api.undoTurnChanges(selectedSession.id, { turnId, files });
+        replaceSession(result.session, owner);
+        return owner.isCurrent();
+      } catch (undoError) {
+        if (owner.isCurrent()) setError(friendlyError(undoError));
+        return false;
+      } finally {
+        if (owner.isCurrent()) setCommitting(false);
+      }
+    },
+    [api, captureView, committing, replaceSession, selectedSession],
   );
 
   const showHome = useCallback(() => {
@@ -1831,13 +1886,19 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   }, [api, captureView, replaceSession, selectedSession, titleDraft]);
 
   const handleSetArchived = useCallback(
-    async (archived: boolean) => {
-      const session = selectedSession;
+    async (archived: boolean, target?: CloudCodeSession) => {
+      const session = target ?? selectedSession;
       if (!session) return;
       const owner = captureView();
       if (!owner.isCurrent()) return;
       try {
-        replaceSession(await api.setArchived(session.id, archived), owner);
+        const updated = await api.setArchived(session.id, archived);
+        if (archived && statusFilterRef.current === 'open' && selectionRef.current !== session.id) {
+          if (owner.accountCurrent())
+            setSessions((current) => current.filter((entry) => entry.id !== session.id));
+          return;
+        }
+        replaceSession(updated, owner);
       } catch (archiveError) {
         if (!owner.isCurrent()) return;
         setError(friendlyError(archiveError));
@@ -1857,30 +1918,33 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     [api, captureView, replaceSession, selectedSession],
   );
 
-  const requestDelete = useCallback(() => {
-    const session = selectedSession;
-    if (!session) return;
-    const owner = captureView();
-    if (!owner.isCurrent()) return;
-    confirm({
-      title: CODE_COPY.deleteSessionTitle,
-      description: CODE_COPY.deleteSessionDescription,
-      confirmLabel: CODE_COPY.deleteSessionConfirm,
-      destructive: true,
-      onConfirm: async () => {
-        if (!owner.isCurrent()) return;
-        try {
-          await api.deleteSession(session.id);
-          if (!owner.accountCurrent()) return;
-          setSessions((current) => current.filter((entry) => entry.id !== session.id));
-          if (owner.isCurrent()) openHome();
-        } catch (deleteError) {
+  const requestDelete = useCallback(
+    (target?: CloudCodeSession) => {
+      const session = target ?? selectedSession;
+      if (!session) return;
+      const owner = captureView();
+      if (!owner.isCurrent()) return;
+      confirm({
+        title: CODE_COPY.deleteSessionTitle,
+        description: CODE_COPY.deleteSessionDescription,
+        confirmLabel: CODE_COPY.deleteSessionConfirm,
+        destructive: true,
+        onConfirm: async () => {
           if (!owner.isCurrent()) return;
-          setError(friendlyError(deleteError));
-        }
-      },
-    });
-  }, [api, captureView, confirm, openHome, selectedSession]);
+          try {
+            await api.deleteSession(session.id);
+            if (!owner.accountCurrent()) return;
+            setSessions((current) => current.filter((entry) => entry.id !== session.id));
+            if (owner.isCurrent() && selectionRef.current === session.id) openHome();
+          } catch (deleteError) {
+            if (!owner.isCurrent()) return;
+            setError(friendlyError(deleteError));
+          }
+        },
+      });
+    },
+    [api, captureView, confirm, openHome, selectedSession],
+  );
 
   const requestClose = useCallback(() => {
     const session = selectedSession;
@@ -1994,6 +2058,24 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       setFilters((current) => ({ ...current, ...patch }));
     },
     onNewSession: planUpgradeRequired ? null : openHome,
+    sessionActions: {
+      onRename: (session: CloudCodeSession) =>
+        leaveLocalEdits(() => {
+          if (localSession) closeLocalSession();
+          if (selectionRef.current !== session.id) openSession(session.id);
+          setTitleDraft(session.title);
+          setRenaming(true);
+        }),
+      onShare: (session: CloudCodeSession) =>
+        leaveLocalEdits(() => {
+          if (localSession) closeLocalSession();
+          if (selectionRef.current !== session.id) openSession(session.id);
+          setShareOpen(true);
+        }),
+      onSetArchived: (session: CloudCodeSession, next: boolean) =>
+        void handleSetArchived(next, session),
+      onDelete: (session: CloudCodeSession) => requestDelete(session),
+    },
     onSelectSession: (id: string, options?: { split: boolean }) =>
       leaveLocalEdits(() => {
         if (localSession) closeLocalSession();
@@ -2094,15 +2176,62 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const draftFolder = localFolderChoice(local.groups, draft.localRootId);
   const folderChoices = localFolderChoices(local.groups);
   const desktopCode = desktopHost?.shell === 'electron';
-  const showDraftTools = desktopCode && !pane && !localSession && !selectedSession;
+  const openingSession = selectedId !== null && !selectedSession && !localSession;
+  const codeDraft = !pane && !localSession && !selectedSession && !openingSession;
+  const checkGitHub = codeDraft && canCreate && desktopHost === null && firstRun.state !== 'show';
+  const [githubSetupNeeded, setGitHubSetupNeeded] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!checkGitHub) return;
+    const controller = new AbortController();
+    const accountCurrent = capture();
+    void Promise.resolve(api.listRepositories(undefined, controller.signal))
+      .then((body) => {
+        if (!accountCurrent() || controller.signal.aborted) return;
+        const status = body.connection?.status;
+        setGitHubSetupNeeded(
+          body.installationCount === 0 &&
+            status !== 'unconfigured' &&
+            status !== 'linking-unavailable' &&
+            status !== 'connected' &&
+            status !== 'no-repositories',
+        );
+      })
+      .catch(() => {
+        if (accountCurrent() && !controller.signal.aborted) setGitHubSetupNeeded(false);
+      });
+    return () => controller.abort();
+  }, [api, capture, checkGitHub]);
+  const desktopDraft = desktopCode && codeDraft;
+  const showDraftTools = desktopDraft;
   const draftTools = useCodeSideTools(showDraftTools);
-  const changeDraftSideTool = (tool: DraftSideTool | null) => {
+  const changeDraftSideTool = useCallback((tool: DraftSideTool | null) => {
     if (tool !== null) lastDraftSideTool.current = tool;
+    if (tool === 'files') setDraftFilesFocusKey((key) => key + 1);
     setDraftSideExpanded(false);
     setDraftSideTool(tool);
-  };
+  }, []);
   const needsLocalFolder = desktopCode && local.settled && folderChoices.length === 0;
   const isLocalDraft = draft.environment === 'local';
+  const draftFilesRootId = isLocalDraft ? (draftFolder?.rootId ?? null) : null;
+  useEffect(() => {
+    if (!showDraftTools || draftFilesRootId === null) return undefined;
+    const showFiles = () => changeDraftSideTool('files');
+    const unsubscribeFind = onAppCommand('find-in-files', showFiles);
+    const unsubscribeToggle = onAppCommand('toggle-files', () => {
+      changeDraftSideTool(draftSideTool === 'files' ? 'launcher' : 'files');
+    });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !isLocalFilesShortcut(event)) return;
+      event.preventDefault();
+      showFiles();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      unsubscribeFind();
+      unsubscribeToggle();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showDraftTools, draftFilesRootId, draftSideTool, changeDraftSideTool]);
   const localDraftBlocked = isLocalDraft ? (draftFolder?.unavailable ?? null) : null;
   const localDraftStartError =
     isLocalDraft && localStartError?.rootId === draft.localRootId ? localStartError.message : null;
@@ -2197,6 +2326,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     models: localChoices,
     setups: localProviderSetups(draftRuntime, local.cliProgram),
     modelId: localModelId,
+    modelTrustMode: commandAccessGroup
+      ? null
+      : (draftRuntime?.hostModels.find((model) => model.id === localModelId)?.trustMode ??
+        (draftRuntime?.models.some((model) => model.id === localModelId && model.local)
+          ? 'local'
+          : null)),
     modelUnreachable: localModelSetup(draftRuntime, localModelId) !== null,
     adding: local.adding,
     placement: local.worktrees ? localPlacement : 'local',
@@ -2516,7 +2651,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const narrowHeaderSlot = sessionListInAppHeader ? (
     <div className={styles['appBarSlot']} data-testid="code-app-bar">
       {sessionListButton}
-      <span className={styles['appBarTitle']}>{CODE_COPY.surface}</span>
+      <span className={styles['appBarTitle']}>
+        {codeDraft ? CODE_COPY.newSessionTitle : CODE_COPY.surface}
+      </span>
       {draftPanelButton}
     </div>
   ) : null;
@@ -2530,27 +2667,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       onClose={panes.closePrimary}
     />
   ) : null;
-
-  if (firstRun.state === 'checking' || firstRun.state === 'show') {
-    return (
-      <CodePageFrame pane={pane} narrowHeaderSlot={null}>
-        {firstRun.state === 'show' ? (
-          <CodeFirstRunWizard onFinish={firstRun.finish} />
-        ) : (
-          <div className={styles['wizard']}>
-            <Spinner size="sm" aria-label={CODE_COPY.wizardChecking} />
-          </div>
-        )}
-      </CodePageFrame>
-    );
-  }
-
-  const showSetupLinks =
-    !selectedSession &&
-    !pageLoading &&
-    sessions.length === 0 &&
-    statusFilter === 'open' &&
-    !hiddenSessionsExist;
 
   return (
     <CodePageFrame
@@ -2656,21 +2772,20 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             <>
               {(selectedSession ||
                 sessionListInCodeHeader ||
-                (showDraftTools && !sessionListInAppHeader)) && (
+                (codeDraft && !sessionListInAppHeader)) && (
                 <header
                   className={styles['header']}
                   data-window-edge={sessionListInCodeHeader ? 'left' : undefined}
                 >
                   {sessionListInCodeHeader && sessionHeaderControls}
                   {!selectedSession && (
-                    <h1 className={styles['headerTitle']}>{CODE_COPY.surface}</h1>
+                    <h1 className={styles['headerTitle']}>
+                      {codeDraft ? CODE_COPY.newSessionTitle : CODE_COPY.surface}
+                    </h1>
                   )}
                   {!sessionListInAppHeader && draftPanelButton}
                   {selectedSession && (
                     <>
-                      <span className={styles['headerGlyph']}>
-                        <TerminalSquare size={HEADER_GLYPH_SIZE} aria-hidden="true" />
-                      </span>
                       {renaming ? (
                         <input
                           className={`${styles['headerTitle']} ${styles['headerTitleInput']}`}
@@ -2696,8 +2811,32 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                           }}
                         />
                       ) : (
-                        <h1 className={styles['headerTitle']}>{selectedSession.title}</h1>
+                        <h1 className={`${styles['headerTitle']} ${styles['headerSessionTitle']}`}>
+                          {selectedSession.title}
+                        </h1>
                       )}
+                      <CodeSessionMenu
+                        verbose={verbose}
+                        closed={closed}
+                        archived={archived}
+                        deletable={closed || archived}
+                        securityScanHref={
+                          selectedSession.repositoryUrl && !closed && !archived
+                            ? securityScanPagePath(selectedSession.id)
+                            : null
+                        }
+                        onOpenTerminal={() => setChangesOpen(true)}
+                        onSetVerbose={setVerbose}
+                        onEditEnvironment={() => setChangesOpen(true)}
+                        onRename={() => {
+                          setTitleDraft(selectedSession.title);
+                          setRenaming(true);
+                        }}
+                        onShare={() => setShareOpen(true)}
+                        onSetArchived={(next) => void handleSetArchived(next)}
+                        onDeleteSession={() => requestDelete()}
+                        onCloseSession={requestClose}
+                      />
                       <span className={styles['headerChip']}>
                         <span className={styles['headerChipText']}>
                           {sessionContextChip(selectedSession)}
@@ -2706,37 +2845,41 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       <div className={styles['headerActions']}>
                         <button
                           type="button"
+                          className={styles['headerButton']}
+                          aria-label={CODE_COPY.share}
+                          title={CODE_COPY.share}
+                          onClick={() => setShareOpen(true)}
+                        >
+                          <Share2 size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className={`${styles['headerButton']} ${
+                            verbose ? styles['headerButtonActive'] : ''
+                          }`}
+                          aria-label={CODE_COPY.showEveryStep}
+                          title={CODE_COPY.showEveryStep}
+                          aria-pressed={verbose}
+                          onClick={() => setVerbose((current) => !current)}
+                        >
+                          <List size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
                           className={`${styles['headerButton']} ${
                             changesOpen ? styles['headerButtonActive'] : ''
                           }`}
                           aria-label={CODE_COPY.changes}
+                          title={CODE_COPY.changes}
                           aria-pressed={changesOpen}
                           onClick={() => setChangesOpen((open) => !open)}
                         >
-                          <PanelsTopLeft size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+                          <PanelLeft
+                            className={styles['glyphPanelRight']}
+                            size={HEADER_GLYPH_SIZE}
+                            aria-hidden="true"
+                          />
                         </button>
-                        <CodeSessionMenu
-                          verbose={verbose}
-                          closed={closed}
-                          archived={archived}
-                          deletable={closed || archived}
-                          securityScanHref={
-                            selectedSession.repositoryUrl && !closed && !archived
-                              ? securityScanPagePath(selectedSession.id)
-                              : null
-                          }
-                          onOpenTerminal={() => setChangesOpen(true)}
-                          onSetVerbose={setVerbose}
-                          onEditEnvironment={() => setChangesOpen(true)}
-                          onRename={() => {
-                            setTitleDraft(selectedSession.title);
-                            setRenaming(true);
-                          }}
-                          onShare={() => setShareOpen(true)}
-                          onSetArchived={(next) => void handleSetArchived(next)}
-                          onDeleteSession={requestDelete}
-                          onCloseSession={requestClose}
-                        />
                         <CodeShareDialog
                           key={renderedSelectionRevision}
                           session={selectedSession}
@@ -2756,7 +2899,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
               >
                 <div
                   className={
-                    styles[showDraftTools && draftSideExpanded ? 'columnHidden' : 'column']
+                    styles[
+                      (showDraftTools && draftSideExpanded) ||
+                      (selectedSession && filePane.expanded)
+                        ? 'columnHidden'
+                        : 'column'
+                    ]
                   }
                 >
                   {selectedSession ? (
@@ -2796,6 +2944,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                               null
                             }
                             verbose={verbose}
+                            onOpenFile={filePane.openFile}
+                            onUndoChanges={
+                              selectedSession.repositoryUrl ? handleDiscard : handleUndoTurn
+                            }
+                            undoBasis={selectedSession.repositoryUrl ? 'commit' : 'checkpoint'}
                             onDecideApproval={(approval, decision) =>
                               void handleApproval(approval, decision)
                             }
@@ -2845,81 +2998,95 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                         </Link>
                       </div>
                     </div>
+                  ) : openingSession ? (
+                    <div className={styles['draftCanvas']} data-testid="code-opening">
+                      {detailFailedId === selectedId ? (
+                        <button type="button" className={styles['setupChip']} onClick={openHome}>
+                          {CODE_COPY.closedBannerAction}
+                        </button>
+                      ) : (
+                        <div className={styles['notice']} role="status">
+                          <Spinner size="sm" aria-label={CODE_COPY.openingSession} />
+                          <span>{CODE_COPY.openingSession}</span>
+                        </div>
+                      )}
+                    </div>
                   ) : (
-                    <div className={styles['greetingArea']} data-testid="code-home">
-                      <div className={styles['center']}>
-                        <h1 className={styles['greeting']}>
-                          <AgiMark size={GREETING_MARK_SIZE} spinning={busy} />
-                          {/* The nameless variant waits for the account, so the name
-                          never pops in after the greeting has already rendered. */}
-                          {firstName
-                            ? CODE_COPY.greetingWithName.replace(GREETING_NAME_SLOT, firstName)
-                            : nameResolved
-                              ? CODE_COPY.greeting
-                              : null}
-                        </h1>
-                        {needsLocalFolder && (
-                          <div className={styles['setupLinks']}>
-                            <button
-                              type="button"
-                              className={styles['setupChip']}
-                              disabled={local.adding || busy}
-                              onClick={() => {
-                                const owner = captureView(true);
-                                void local.addFolder().then((root) => {
-                                  if (root && owner.isCurrent()) {
-                                    handleDraftChange({
-                                      environment: 'local',
-                                      localRootId: root.id,
-                                    });
-                                  }
-                                });
-                              }}
-                            >
-                              {local.adding
-                                ? LOCAL_CODE_COPY.addingFolder
-                                : LOCAL_CODE_COPY.chooseFolder}
+                    <div className={styles['draftCanvas']} data-testid="code-home">
+                      {firstRun.state === 'show' ? (
+                        <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
+                          <DialogTrigger asChild>
+                            <button type="button" className={styles['homeConnect']}>
+                              <GitBranch size={HEADER_GLYPH_SIZE} aria-hidden="true" />
+                              <span className={styles['homeConnectTitle']}>
+                                {CODE_COPY.homeConnectGithub}
+                              </span>
+                              <span className={styles['homeConnectHint']}>
+                                {CODE_COPY.homeConnectGithubHint}
+                              </span>
                             </button>
-                          </div>
-                        )}
-                        {showSetupLinks && !needsLocalFolder && (
-                          <nav className={styles['setupLinks']} aria-label={CODE_COPY.setupLabel}>
-                            <span className={styles['setupLabel']}>{CODE_COPY.setupLabel}</span>
-                            <div className={styles['setupChips']} data-testid="code-setup-chips">
-                              <Link href={CODE_ROUTES.cli} className={styles['setupChip']}>
-                                <TerminalSquare size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-                                {CODE_COPY.setupTerminal}
-                              </Link>
-                              <Link
-                                href={CODE_ROUTES.editorExtension}
-                                className={styles['setupChip']}
-                              >
-                                <Code2 size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-                                {CODE_COPY.setupEditor}
-                              </Link>
-                              <ContinueOnDesktop
-                                label={CODE_COPY.setupDesktop}
-                                fallbackHref={CODE_ROUTES.desktop}
-                                glyphSize={NOTICE_GLYPH_SIZE}
-                                className={styles['setupChip']}
-                              />
-                            </div>
-                          </nav>
-                        )}
-                        <CodeUsageDashboard
-                          planTier={accountPlanTier}
-                          linkOnly={phone}
-                          collapsed={desktopCode}
-                        />
-                      </div>
+                          </DialogTrigger>
+                          <DialogContent
+                            aria-describedby={undefined}
+                            className={styles['codeSetupDialog']}
+                          >
+                            <DialogTitle className="sr-only">
+                              {CODE_COPY.wizardIntroTitle}
+                            </DialogTitle>
+                            <CodeFirstRunWizard
+                              onExit={() => setSetupOpen(false)}
+                              onFinish={() => {
+                                setSetupOpen(false);
+                                firstRun.finish();
+                              }}
+                            />
+                          </DialogContent>
+                        </Dialog>
+                      ) : checkGitHub && githubSetupNeeded ? (
+                        <div className={styles['homeConnectLink']}>
+                          <CodeGitHubAuthorizationLink
+                            className={styles['homeConnect']}
+                            label={`${CODE_COPY.homeConnectGithub} · ${CODE_COPY.homeConnectGithubHint}`}
+                          />
+                        </div>
+                      ) : (
+                        !pageLoading &&
+                        firstRun.state !== 'checking' &&
+                        (!checkGitHub || githubSetupNeeded !== null) && (
+                          <p className={styles['homeGreeting']}>{CODE_COPY.homeGreeting}</p>
+                        )
+                      )}
                     </div>
                   )}
 
                   <div className={styles['noticeArea']} data-testid="code-notices">
-                    <div className={styles['center']}>{notices}</div>
+                    <div className={styles['center']}>
+                      {notices}
+                      {desktopDraft && needsLocalFolder && !planUpgradeRequired && (
+                        <div className={styles['draftWorkspaceAction']}>
+                          <button
+                            type="button"
+                            className={styles['setupChip']}
+                            disabled={local.adding || busy}
+                            onClick={() => {
+                              const owner = captureView(true);
+                              void local.addFolder().then((root) => {
+                                if (root && owner.isCurrent()) {
+                                  handleDraftChange({ environment: 'local', localRootId: root.id });
+                                }
+                              });
+                            }}
+                          >
+                            {local.adding
+                              ? LOCAL_CODE_COPY.addingFolder
+                              : LOCAL_CODE_COPY.chooseFolder}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  {planUpgradeRequired ? null : archived ? (
+                  {planUpgradeRequired || openingSession ? null : archived ? (
                     <div className={styles['composerArea']} data-testid="code-composer-area">
                       <div className={styles['center']}>
                         <div className={styles['closedBanner']} role="status">
@@ -2993,7 +3160,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       busy={busy || selectedTurnRunning}
                       showChips={!selectedSession}
                       showHint={
-                        !selectedSession && !isLocalDraft && sessions.length === 0 && !hintDismissed
+                        !codeDraft &&
+                        !selectedSession &&
+                        !isLocalDraft &&
+                        sessions.length === 0 &&
+                        !hintDismissed
                       }
                       onDismissHint={() => setHintDismissed(true)}
                       draft={draft}
@@ -3014,6 +3185,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       contextWindow={agentContextWindow}
                       turnControls={turnControls}
                       turnMode={turnMode}
+                      suggestion={nextStep}
                       onTurnModeChange={setTurnMode}
                     />
                   )}
@@ -3024,17 +3196,25 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     tool={draftSideTool}
                     available={draftTools}
                     expanded={draftSideExpanded}
+                    filesRootId={draftFilesRootId}
+                    filesFocusKey={draftFilesFocusKey}
                     terminalUnavailableReason={draftTerminalReason}
                     onOpenTerminal={openDraftTerminal}
                     onExpandedChange={setDraftSideExpanded}
                     onToolChange={changeDraftSideTool}
                   />
                 )}
-                {selectedSession && changesOpen && !localSession && (
-                  <CodeChangesPanel
+                {selectedSession && !localSession && (
+                  <CodeSessionAside
                     key={renderedSelectionRevision}
                     session={selectedSession}
                     entries={entries}
+                    turns={turns}
+                    runtimes={runtimes}
+                    contextWindow={agentContextWindow}
+                    changesOpen={changesOpen}
+                    filePane={filePane}
+                    turnRunning={selectedTurnRunning}
                     canRun={canRun}
                     committing={committing}
                     commitNotice={commitNotice}
@@ -3050,6 +3230,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     onRefreshChanges={() => void loadChanges(selectedSession.id)}
                     onCreatePullRequest={() => void handleCreatePullRequest()}
                     onLoadPullRequestStatus={api.pullRequestStatus}
+                    onAddRepository={planUpgradeRequired ? undefined : openHome}
                     onClose={() => setChangesOpen(false)}
                   />
                 )}

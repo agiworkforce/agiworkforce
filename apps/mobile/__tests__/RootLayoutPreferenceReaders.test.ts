@@ -20,11 +20,18 @@ jest.mock('expo-notifications', () => ({
   }),
 }));
 
+import {
+  PUSH_ACCOUNT_BINDING_DOMAIN,
+  PUSH_ACCOUNT_BINDING_FIELD,
+} from '@agiworkforce/cloud-contracts';
+import { sha256 } from '@noble/hashes/sha256';
+import { bytesToHex } from '@noble/hashes/utils';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { openUntrustedLink } from '@/lib/safeOpenURL';
 import { useNotificationPrefsStore } from '@/stores/notificationPrefsStore';
 import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
+import { activateCloudAccount } from '@/src/features/auth/services/cloudAccountSession';
 
 const openBrowser = WebBrowser.openBrowserAsync as jest.Mock;
 const openURL = Linking.openURL as jest.Mock;
@@ -60,11 +67,21 @@ describe('RootLayout hands stored preferences to the services that need them', (
   });
 
   it('records the first research notice in the notification settings', async () => {
+    activateCloudAccount('research-notice-owner');
     useNotificationPrefsStore.setState({ announcedPushGroups: [] });
     if (!capturedNotificationHandler) throw new Error('notification handler was not captured');
 
     await capturedNotificationHandler({
-      request: { content: { data: { type: 'research_completed' } } },
+      request: {
+        content: {
+          data: {
+            type: 'research_completed',
+            [PUSH_ACCOUNT_BINDING_FIELD]: bytesToHex(
+              sha256(PUSH_ACCOUNT_BINDING_DOMAIN + 'research-notice-owner'),
+            ),
+          },
+        },
+      },
     });
 
     expect(useNotificationPrefsStore.getState().announcedPushGroups).toEqual(['research']);

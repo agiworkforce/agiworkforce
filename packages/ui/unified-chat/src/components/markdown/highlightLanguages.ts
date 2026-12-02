@@ -115,5 +115,6 @@ export const LANGUAGE_ALIASES: Readonly<Record<string, LanguageId>> = {
 export function resolveHighlightLanguage(language: string): LanguageId | null {
   const normalized = language.trim().toLowerCase();
   if (LANGUAGE_IDS.has(normalized)) return normalized as LanguageId;
+  if (!Object.prototype.hasOwnProperty.call(LANGUAGE_ALIASES, normalized)) return null;
   return LANGUAGE_ALIASES[normalized] ?? null;
 }

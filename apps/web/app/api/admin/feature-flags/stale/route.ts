@@ -1,6 +1,10 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import type {
+  OperatorStaleFlagsCleanUpResult,
+  OperatorStaleFlagsList,
+} from '@agiworkforce/cloud-contracts';
 
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -26,10 +30,12 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
   const misconfigured = definitions
     .map((definition) => ({ key: definition.key, problems: flagConfigProblems(definition) }))
     .filter((entry) => entry.problems.length > 0);
-  return NextResponse.json(
-    { stale: findStaleFlags(definitions), misconfigured, staleAfterDays: config.staleAfterDays },
-    { headers: NO_STORE },
-  );
+  const body: OperatorStaleFlagsList = {
+    stale: findStaleFlags(definitions),
+    misconfigured,
+    staleAfterDays: config.staleAfterDays,
+  };
+  return NextResponse.json(body, { headers: NO_STORE });
 }
 
 // Archive the flags that have stopped deciding anything. A kill switch is never
@@ -41,7 +47,10 @@ async function handleCleanUp(request: NextRequest): Promise<NextResponse> {
   if (rateLimitResponse) return rateLimitResponse;
   const { userId } = await requirePlatformAdmin(request);
 
-  const result = await cleanUpStaleFlags({ userId, request }, await listFlagDefinitions());
+  const result: OperatorStaleFlagsCleanUpResult = await cleanUpStaleFlags(
+    { userId, request },
+    await listFlagDefinitions(),
+  );
   return NextResponse.json(result, { headers: NO_STORE });
 }
 

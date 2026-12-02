@@ -131,6 +131,7 @@ describe('managed mobile stream routing', () => {
             messages: [{ role: 'user', content: 'hello' }],
             stream: true,
             client_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            replays_reply_effort: true,
           }),
         }),
         { stream: true },

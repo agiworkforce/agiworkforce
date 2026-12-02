@@ -93,6 +93,12 @@ export function CopyTextButton({
   );
 }
 
-export function CopyPageButton({ markdown }: { markdown: string }) {
-  return <CopyTextButton text={markdown} label="Copy page" copiedLabel="Page copied" />;
+export function CopyPageButton({
+  markdown,
+  label = 'Copy page',
+}: {
+  markdown: string;
+  label?: string;
+}) {
+  return <CopyTextButton text={markdown} label={label} copiedLabel="Page copied" />;
 }

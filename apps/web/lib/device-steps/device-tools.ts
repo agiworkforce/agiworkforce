@@ -509,17 +509,30 @@ export interface DeviceToolDef {
   function: { name: string; description: string; parameters: Record<string, unknown> };
 }
 
-export function deviceStepToolDefs(declaration: DesktopHostDeclaration): DeviceToolDef[] {
-  const offered = offeredDeviceStepTools(declaration);
+export function deviceStepToolDefs(
+  declaration: DesktopHostDeclaration,
+  options: {
+    /** Where the steps run, said in each tool's description; the user's own device by default. */
+    runsOn?: string;
+    /** Offer only these steps, for a host that carries out a subset. */
+    only?: readonly DeviceStepTool[];
+  } = {},
+): DeviceToolDef[] {
+  const offered = offeredDeviceStepTools(declaration).filter(
+    (tool) => !options.only || options.only.includes(tool),
+  );
   if (offered.length === 0) return [];
   const roots = rootChoices(declaration);
   return offered.map((tool) => ({
     type: 'function' as const,
     function: {
       name: tool,
-      description: `${DEVICE_STEP_DEFINITIONS[tool].description} Runs on the user's ${
-        deviceStepScope(tool) === 'phone' ? 'phone' : 'own machine'
-      } (${declaration.deviceName}); the turn waits while it does.`,
+      description: `${DEVICE_STEP_DEFINITIONS[tool].description} ${
+        options.runsOn ??
+        `Runs on the user's ${deviceStepScope(tool) === 'phone' ? 'phone' : 'own machine'} (${
+          declaration.deviceName
+        }); the turn waits while it does.`
+      }`,
       parameters: parametersFor(tool, roots),
     },
   }));

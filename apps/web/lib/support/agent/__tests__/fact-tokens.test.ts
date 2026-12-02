@@ -161,7 +161,7 @@ describe('help articles follow the release registries', () => {
     const installArticle = rendered('install-the-cli');
     expect(installArticle).not.toMatch(/ships its own copy/i);
     expect(installArticle).toContain(
-      `Desktop is ${SURFACE_STATUS.desktop.toLowerCase()} and VS Code is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
+      `Desktop is ${SURFACE_STATUS.desktop.toLowerCase()}. VS Code is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
     );
   });
 
@@ -173,10 +173,10 @@ describe('help articles follow the release registries', () => {
     ['configuration', 'The CLI is {{STATUS.cli}}, and this page applies to an installed CLI.'],
     [
       'custom-instructions',
-      'The CLI is {{STATUS.cli}} and the VS Code extension is {{STATUS.vscode}}',
+      'The CLI is {{STATUS.cli}}. The VS Code extension is {{STATUS.vscode}}.',
     ],
     ['mcp-connections', 'The CLI is {{STATUS.cli}}.'],
-    ['privacy-controls', 'The CLI is {{STATUS.cli}} and VS Code is {{STATUS.vscode}}.'],
+    ['privacy-controls', 'The CLI is {{STATUS.cli}}. VS Code is {{STATUS.vscode}}.'],
   ])('%s takes its surface status from the registry', (id, sentence) => {
     expect(article(id).replace(/\s+/g, ' ')).toContain(sentence);
   });
@@ -190,10 +190,10 @@ describe('help articles follow the release registries', () => {
     },
   );
 
-  it('does not send a VS Code user to a CLI the registry holds unreleased', () => {
+  it('gives VS Code users the published install and CLI setup actions', () => {
     const section = rendered('troubleshooting').split('An extension will not connect')[1] ?? '';
-    expect(section).toContain('Until it is available, use the web app.');
-    if (!isReleased('cli')) expect(section.split('Still stuck')[0]).not.toMatch(/use the CLI/i);
+    expect(section).toContain('**Install for VS Code**');
+    expect(section).toContain('**Install AGI CLI**');
   });
 
   it('names every surface and its release state in the glossary', () => {

@@ -262,6 +262,12 @@ vi.mock('../provider-proxy-access-cache', async (importOriginal) => ({
     invalidateCachedProviderProxyAccess(sessionId),
 }));
 
+// Load the runtime once while the file is collected, after the env and mocks
+// above exist. Imported first inside a test, its cold load counted against that
+// test's timeout; on a slow runner it overran, and the abandoned call then
+// consumed the next tests' one-shot mock values.
+await import('../runtime');
+
 function liveSandboxesFor(
   userId: string,
   count: number,
@@ -1203,6 +1209,31 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     expect(staticKill).not.toHaveBeenCalledWith('sbx-warm');
     expect(executor).not.toBeNull();
     expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('never frees a slot by killing the paused agent home, even when it is the coldest', async () => {
+    listedSandboxes = [
+      ...liveSandboxesFor('user-home', getPlanMaxSandboxes('pro') - 2, 'running'),
+      {
+        metadata: { userId: 'user-home', agentHome: 'agent-1' },
+        sandboxId: 'sbx-home',
+        startedAt: new Date(1),
+        state: 'paused',
+      },
+      {
+        metadata: { userId: 'user-home', conversationId: 'conv-warm' },
+        sandboxId: 'sbx-warm',
+        startedAt: new Date(90_000),
+        state: 'paused',
+      },
+    ];
+
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor(scope('conv-new', 'user-home'));
+
+    expect(staticKill).not.toHaveBeenCalledWith('sbx-home');
+    expect(staticKill).toHaveBeenCalledWith('sbx-warm');
+    expect(executor).not.toBeNull();
   });
 
   it('still refuses when every slot is held by a running sandbox', async () => {

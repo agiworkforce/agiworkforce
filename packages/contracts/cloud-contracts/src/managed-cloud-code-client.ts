@@ -192,6 +192,12 @@ export interface CloudCodeApi {
     files: string[],
     signal?: AbortSignal,
   ): Promise<CloudCodeDiscardResult>;
+  /** Puts files one turn wrote back to how they stood before it; `discarded` names those restored. */
+  undoTurnChanges(
+    sessionId: string,
+    input: { turnId: string; files: string[] },
+    signal?: AbortSignal,
+  ): Promise<CloudCodeDiscardResult>;
   startAgentTurn(
     sessionId: string,
     input: StartCloudCodeAgentTurnRequest,
@@ -472,6 +478,18 @@ export function createManagedCloudCodeApi(config: ManagedCloudCodeApiConfig): Ma
           method: 'POST',
           headers: await mutationHeaders(),
           body: JSON.stringify({ discard: files }),
+          signal,
+        },
+        CloudCodeDiscardResultSchema,
+      );
+    },
+    async undoTurnChanges(sessionId, input, signal) {
+      return request(
+        `${cloudCodeSessionPath(sessionId)}/changes`,
+        {
+          method: 'POST',
+          headers: await mutationHeaders(),
+          body: JSON.stringify({ undo: { turnId: input.turnId, files: input.files } }),
           signal,
         },
         CloudCodeDiscardResultSchema,

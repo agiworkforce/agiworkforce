@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { isAuthPath, isProductPath } from '@agiworkforce/types/product-routes';
+import { docsPages } from '../features/docs/site/docs-site';
 import { supportCollectionIndex } from '../app/help/collections';
 import { INSPIRATION, inspirationPath } from '../app/gallery/inspiration';
+import { blogArticlePath, publishedBlogArticles } from '../lib/blog/articles';
 import { RELEASES, releasePath } from '../lib/changelog-entries';
 import {
   archivedVersionHref,
@@ -25,6 +27,11 @@ test('canonical content owners and their path helpers populate current generated
     INSPIRATION.map((template) => inspirationPath(template.id)).sort(),
   );
   expect(pathsFor('/release-notes/[slug]')).toEqual(RELEASES.map(releasePath).sort());
+  expect(pathsFor('/blog/[slug]')).toEqual(publishedBlogArticles().map(blogArticlePath).sort());
+  expect(result.generatedPatterns.find((route) => route.pattern === '/blog/[slug]')).toMatchObject({
+    pathCount: publishedBlogArticles().length,
+    sourceFiles: [expect.stringMatching(/blog/)],
+  });
   expect(pathsFor('/legal/archive/[policy]')).toEqual(
     policyHistories().map(policyHistoryHref).sort(),
   );
@@ -35,6 +42,11 @@ test('canonical content owners and their path helpers populate current generated
           .filter((version) => version.status === 'archived')
           .map((version) => archivedVersionHref(history, version.date)),
       )
+      .sort(),
+  );
+  expect(pathsFor('/docs/[...slug]')).toEqual(
+    docsPages()
+      .map((page) => page.path)
       .sort(),
   );
   expect(pathsFor('/help/[slug]')).toEqual(getHelpArticleRoutePaths());

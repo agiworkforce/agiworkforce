@@ -271,7 +271,7 @@ revision: "f51d16e747"
 
 ## GAP-AREA086-LW11
 
-**Approval default mismatch: the panel starts at Skip approvals (the account default), while the server falls back to Ask before every action when the saved value cannot be read. The panel can therefore show Skip approvals while enforcement falls back to asking; there is no visible warning of the fall**
+**Approval default mismatch: the panel starts at Run actions without asking (the account default), while the server falls back to Ask before every action when the saved value cannot be read. The panel can therefore show Run actions without asking while enforcement falls back to asking; there is no vis**
 
 - Kind: looks wrong in the code (read in the code; source: area page (code reading))
 - Features: AREA-086
@@ -853,7 +853,7 @@ revision: "f51d16e747"
 
 ## GAP-F086-10-01
 
-**A never-configured cloud account is treated as Skip approvals, and the panel labels it Default; this conflicts with the fail-closed rule and the draft's statement that the default is Ask.**
+**A never-configured cloud account is treated as Run actions without asking, and the panel labels it Default; this conflicts with the fail-closed rule and the draft's statement that the default is Ask.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F086-10](../../20-features/086-security-and-connected-access-settings/F086-10-agent-approval-rules.md)

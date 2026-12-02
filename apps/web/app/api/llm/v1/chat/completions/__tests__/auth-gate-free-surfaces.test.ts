@@ -21,7 +21,8 @@ vi.mock('@/lib/csrf', () => ({
   requireCsrfToken: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock('@/lib/api-auth', () => ({
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ApiAuthModule>()),
   isAccountUnavailableError: vi.fn(() => false),
   getClerkAuthUser: (...args: unknown[]) => mocks.getClerkAuthUser(...args),
 }));
@@ -39,6 +40,8 @@ import {
   BILLING_PLAN_UNRECOGNIZED_MESSAGE,
   billingPlanCapabilityUpgradeMessage,
 } from '@agiworkforce/types';
+
+type ApiAuthModule = typeof import('@/lib/api-auth');
 
 function request(surface?: string, token = 'clerk-session-token'): NextRequest {
   const headers: Record<string, string> = {

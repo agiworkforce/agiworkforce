@@ -109,3 +109,20 @@ describe('the decision receipts', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/client/csrf');
+
+describe('arriving from the founder console', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('looks up the account the console linked, so the refund starts from it', async () => {
+    serveQueue({ customerNotified: true });
+    window.history.replaceState(null, '', '/admin/refunds?account=user_1');
+
+    render(<RefundOperationsPage />);
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain(
+        '/api/admin/billing-refunds?q=user_1',
+      ),
+    );
+  });
+});

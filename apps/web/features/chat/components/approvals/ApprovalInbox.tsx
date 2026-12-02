@@ -16,6 +16,8 @@ import {
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
   TOOL_APPROVAL_RISK_LABELS,
   effectiveToolApprovalReview,
+  toolApprovalReasonText,
+  type ToolApprovalRequestContext,
   type ToolApprovalReview,
 } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
@@ -25,6 +27,7 @@ import { humanizeToolName } from '../messages/ToolTimeline';
 import { isAwaitingToolApproval } from '../../lib/pending-approval';
 import { cn } from '@shared/lib/utils';
 import { RISK_TEXT } from './ToolApprovalCard';
+import { ToolApprovalActionDetails } from './ToolApprovalActionDetails';
 
 // Same tones as the in-chat ToolApprovalCard, which keeps its copy private.
 export interface PendingApprovalItem {
@@ -32,9 +35,12 @@ export interface PendingApprovalItem {
   toolCallId: string;
   name: string;
   label: string;
-  input?: string;
+  /** The call's arguments, shown in full the way the in-chat card shows them. */
+  parameters?: Record<string, unknown>;
   /** Absent when the server sent none; the inbox then shows the fail-closed high-risk wording. */
   review?: ToolApprovalReview;
+  /** The agent and reason the server sent with the request. */
+  request?: ToolApprovalRequestContext;
 }
 
 type ResolveApproval = (
@@ -51,30 +57,22 @@ interface ApprovalInboxProps {
   isApprovalLive?: (assistantMessageId: string) => boolean;
 }
 
-const MAX_VISIBLE_INPUT_CHARS = 1_200;
-
-function formatApprovalInput(input: string | Record<string, unknown> | undefined) {
-  if (!input) return undefined;
-
-  let formatted: string;
-  if (typeof input === 'string') {
-    try {
-      formatted = JSON.stringify(JSON.parse(input) as unknown, null, 2);
-    } catch {
-      formatted = input;
+function approvalParameters(input: string | Record<string, unknown> | undefined): {
+  parameters?: Record<string, unknown>;
+} {
+  if (input === undefined) return {};
+  if (typeof input !== 'string') return Object.keys(input).length > 0 ? { parameters: input } : {};
+  if (!input.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(input);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const parameters = parsed as Record<string, unknown>;
+      return Object.keys(parameters).length > 0 ? { parameters } : {};
     }
-  } else {
-    try {
-      formatted = JSON.stringify(input, null, 2);
-    } catch {
-      return undefined;
-    }
+    return { parameters: { input: parsed } };
+  } catch {
+    return { parameters: { input } };
   }
-
-  if (!formatted.trim()) return undefined;
-  return formatted.length > MAX_VISIBLE_INPUT_CHARS
-    ? `${formatted.slice(0, MAX_VISIBLE_INPUT_CHARS)}\n…`
-    : formatted;
 }
 
 function reviewOf(review: ToolApprovalReview | undefined): { review?: ToolApprovalReview } {
@@ -95,16 +93,15 @@ export function collectPendingApprovals(messages: Message[]): PendingApprovalIte
         const key = `${message.id}:${call.toolCallId}`;
         if (seen.has(key)) continue;
         seen.add(key);
+        const entry = message.metadata?.tools?.find((tool) => tool.toolCallId === call.toolCallId);
         approvals.push({
           assistantMessageId: message.id,
           toolCallId: call.toolCallId,
           name: call.name,
           label: humanizeToolName(call.name, call.input),
-          input: formatApprovalInput(call.input),
-          ...reviewOf(
-            message.metadata?.tools?.find((tool) => tool.toolCallId === call.toolCallId)
-              ?.approvalReview,
-          ),
+          ...approvalParameters(call.input),
+          ...reviewOf(entry?.approvalReview),
+          ...(entry?.approvalRequest ? { request: entry.approvalRequest } : {}),
         });
       }
       continue;
@@ -120,8 +117,9 @@ export function collectPendingApprovals(messages: Message[]): PendingApprovalIte
         toolCallId: tool.toolCallId,
         name: tool.name,
         label: humanizeToolName(tool.name, tool.args, tool.parameters ?? tool.rawArgs),
-        input: formatApprovalInput(tool.parameters ?? tool.rawArgs ?? tool.args),
+        ...approvalParameters(tool.parameters ?? tool.rawArgs ?? tool.args),
         ...reviewOf(tool.approvalReview),
+        ...(tool.approvalRequest ? { request: tool.approvalRequest } : {}),
       });
     }
   }
@@ -176,7 +174,7 @@ export function ApprovalInbox({
           aria-label={`Approvals (${approvals.length} pending)`}
         >
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden text-xs @min-[52rem]:inline">Approvals</span>
+          <span className="hidden text-sm @min-[52rem]:inline">Approvals</span>
           {approvals.length > 0 && (
             <span
               className="flex h-4 min-w-4 items-center justify-center rounded-full bg-warning-fill px-1 text-caption font-semibold leading-none text-warning-on-fill"
@@ -192,7 +190,7 @@ export function ApprovalInbox({
         <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold">Approvals</h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {approvals.length === 0
                 ? 'No tools are waiting for a decision.'
                 : translateUiPlural('chat', 'counts.toolRequestsNeedReview', approvals.length, {
@@ -241,20 +239,27 @@ export function ApprovalInbox({
                       {TOOL_APPROVAL_RISK_LABELS[effective.riskTier]}
                     </span>
                   </div>
+                  {item.request?.agent ? (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Agent{' '}
+                      <span className="font-medium text-foreground">{item.request.agent.name}</span>
+                    </p>
+                  ) : null}
+                  {item.request?.reason ? (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {toolApprovalReasonText(item.request.reason, item.request.agent?.name)}
+                    </p>
+                  ) : null}
                   {effective.destructive ? (
                     <p className="mt-2 text-sm text-muted-foreground">
                       {TOOL_APPROVAL_DESTRUCTIVE_NOTICE}
                     </p>
                   ) : null}
 
-                  {item.input && (
-                    <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-md bg-background/70 p-2 font-mono text-caption leading-relaxed text-muted-foreground">
-                      {item.input}
-                    </pre>
-                  )}
+                  <ToolApprovalActionDetails parameters={item.parameters} />
 
                   {expired ? (
-                    <div className="mt-3 rounded-md bg-warning-fill/10 px-2.5 py-2 text-xs text-warning-text">
+                    <div className="mt-3 rounded-md bg-warning-fill/10 px-2.5 py-2 text-sm text-warning-text">
                       This request expired. Open the conversation to rerun the turn.
                     </div>
                   ) : (
@@ -270,7 +275,7 @@ export function ApprovalInbox({
                         maxLength={TOOL_APPROVAL_GUIDANCE_MAX_LENGTH}
                         placeholder="Add guidance to steer the run (optional)"
                         aria-label={`Guidance for ${item.label}`}
-                        className="mt-3 min-h-16 resize-none text-xs"
+                        className="mt-3 min-h-16 resize-none text-sm"
                       />
                       <div className="mt-2 flex items-center justify-end gap-2">
                         <Button
@@ -312,7 +317,7 @@ export function ApprovalInbox({
                     <button
                       type="button"
                       onClick={() => onShowMessage(item.assistantMessageId)}
-                      className="mt-2 flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                      className="mt-2 flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
                     >
                       Show in conversation
                       <ChevronRight className="h-3 w-3" aria-hidden="true" />

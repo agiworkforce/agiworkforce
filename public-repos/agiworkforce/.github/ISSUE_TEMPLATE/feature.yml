@@ -1,0 +1,48 @@
+name: Feature request
+description: Suggest something AGI should do or do better.
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us the problem you want solved. That helps more than a finished design.
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the existing issues and this has not been asked for.
+          required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      description: Which app is this about? Pick all that apply.
+      multiple: true
+      options:
+        - Web
+        - Desktop
+        - Mobile
+        - CLI
+        - Chrome
+        - VS Code
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: How you would like it to work.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do instead today

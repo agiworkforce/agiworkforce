@@ -9,7 +9,7 @@ revision: "f51d16e747"
 ---
 # vscode app
 
-The VS Code extension (display name AGI Code, package agi-workforce, version 0.0.2) is a chat and agent panel inside VS Code. It does not run the agent itself: it starts the AGI CLI's local app-server per workspace. It supports Local, own-key and Cloud, but Cloud models need Premium (`pro`) or a higher plan. It is a preview. The Marketplace release is unproven, and the web page marks it Coming soon.
+AGI Code is a chat and agent panel inside VS Code. It starts the AGI CLI's local app-server per workspace. It supports Local, own-key and Cloud, with Cloud models available on Premium (`pro`) or higher plans. The Visual Studio Marketplace offers preview version 0.0.1. The source manifest is 0.0.2.
 
 ## What it is and who uses it
 
@@ -154,7 +154,7 @@ Commands come from `docs/agent-context/commands.json` (key `vscodeExtension`) an
 
 **Test set.** 193 files in `src/__tests__` (examples: `modelPickerTierGate.test.ts`, `tierStatus.test.ts`, `security.test.ts`, `localRuntimePool.test.ts`, `activationResilience.test.ts`, `outboundContentGuard.test.ts`), plus native suites `cloudTasks`, `inlineEdit`, `pathLinks`, `sidebarSurfaces`, `extension.smoke` built into `out/test/suite`. [code] (src/__tests__ listing; out/test/suite listing)
 
-**Verification status.** No run result was observed by this page. Nothing here is [executed]. A `.vscode-test` folder holding a VS Code 1.131 download and a built 0.0.2 VSIX exist locally, which suggests native tests and packaging were run on this machine, but no log was read. [inferred]
+**Marketplace verification.** On 2026-11-30, version 0.0.1 was installed from the Marketplace in a clean VS Code 1.131.0 profile. With the signed AGI CLI and a local model, AGI Code answered a chat prompt and reopened the workspace session. Cloud and BYOK chat were outside that run. [executed]
 
 ## Release state
 
@@ -164,11 +164,9 @@ Commands come from `docs/agent-context/commands.json` (key `vscodeExtension`) an
 
 **Release pipeline.** On a tag push or manual dispatch: typecheck, lint, tests, webview tests, release-guard self test, production package, `verify:package`, SHA-256, secret and dev-endpoint scan of the unpacked VSIX, install of the exact VSIX in a clean VS Code profile under xvfb, upload. Publish job (protected environment `vscode-marketplace`) logs in to Microsoft Entra by GitHub OIDC and runs `vsce publish`. An optional Open VSX job (for VS Code forks) stays off until the variable `OPEN_VSX_PUBLISH` is `true`. [code] (release-vscode-extension.yml)
 
-**Is it published? [unknown].** The surface matrix says the workflow had no GitHub runs or matching release and that Marketplace publication was not independently proven. The web status map marks `vscode` as "Coming soon", and the web page `/vscode-extension` shows that label. [requirement] (docs/product/suite.md; docs/product/surface-feature-matrix.md:27, 74; apps/web/lib/surface-status.ts:11; apps/web/app/vscode-extension/page.tsx:34)
+**Marketplace.** Preview version 0.0.1 was publicly available on 2026-11-30. [Visual Studio Marketplace listing](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce). The website release registry supplies that listing as the install action. [code] (apps/web/lib/surface-status.ts)
 
-**Blocked by the CLI.** The extension chat needs the AGI CLI, which has no signed release yet. Until then VS Code chat works only from a source build. [requirement] (audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md; docs/product/suite.md:72) The installer command `Code: Install AGI CLI` reads `/api/releases/cli/latest`. [code] (src/integrations/cliInstaller.ts:6)
-
-**Verification status.** The 2026-09 audit judged VS Code "solid" for editor integration but "needs the local CLI". No live run is recorded in the files read. [requirement] (audit/overview.md:229, 398)
+**CLI requirement.** Extension chat needs the AGI CLI. Run `Code: Install AGI CLI` in VS Code, or install the signed CLI through the [installer](https://agiworkforce.com/install.sh). [code] (apps/extension-vscode/README.md; src/integrations/cliInstaller.ts)
 
 ## Differences from the unified experience
 
@@ -191,8 +189,6 @@ The product goal is one consistent experience across six apps. The extension dif
 
 | Gap | Basis and source |
 | --- | --- |
-| The CLI the extension needs has no signed release, so a normal user cannot run chat. | [requirement] audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md; docs/product/suite.md:72 |
-| Marketplace publication is unproven; web page says Coming soon; the release workflow has no recorded run. | [requirement] surface-feature-matrix.md:27, 74; apps/web/lib/surface-status.ts:11 |
 | Audit defects (2026-09, may be fixed since): the `/` menu runs only six built-ins; unsaved edits dropped; attachment removal fails for odd filenames; memory off switch does not stop the runtime; no per-answer copy or feedback; ordered lists show bullets; Enter sends mid-IME composition. | [requirement] audit/overview.md:72, 398-403, 436-438. Not re-checked in code here: [unknown] |
 | Free and Basic users cannot use Cloud models in the editor; Free sees only the upgrade path. | [code] billing-catalog.ts:341, 359 |
 | Several features are absent: image, video, research, voice recording, skills, plugins, browser and desktop driving. | [requirement] surface-feature-matrix.md |
@@ -233,8 +229,7 @@ The product goal is one consistent experience across six apps. The extension dif
 | 193 Vitest test files exist in src/__tests__, plus native Extension Host suites and webview tests. | read in the code | `apps/extension-vscode/src/__tests__`; `apps/extension-vscode/vitest.config.ts`; apps/extension-vscode/out/test/suite (not found) (not found) |
 | Commands: typecheck, test, testWebview, testIntegration, build use the filter agi-workforce. | read in the code | `docs/agent-context/commands.json:162-170` |
 | A release workflow exists (tag v-vscode-X.Y.Z or with channel suffix), verifies the VSIX and publishes via OIDC to the Marketplace; Open VSX publish is off until OPEN_VSX_PUBLISH is true. | read in the code | `.github/workflows/release-vscode-extension.yml` |
-| Whether the extension is published on the Marketplace is not proven; the surface matrix says the workflow had no runs, and the web status map says Coming soon. | stated requirement | `docs/product/surface-feature-matrix.md:27,74`; `apps/web/lib/surface-status.ts:11` |
-| The CLI that the extension needs has no signed release, so VS Code chat works only from a source build. | stated requirement | `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`; `docs/product/suite.md:72` |
+| The Marketplace published preview 0.0.1. | observed on 2026-11-30 | [Visual Studio Marketplace listing](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce) |
 | Sessions are workspace scoped and not synced into Web, Mobile or Desktop chat history; Desktop Code, CLI and VS Code share the Host Developer domain. | read in the code | `apps/extension-vscode/README.md Privacy`; `docs/architecture/overview.md:49`; `docs/product/surface-feature-matrix.md:19` |
 | Shared packages: types (146 importing files), cloud-contracts (42), local-runtime-contract (23), ide-runtime (6), agent-core (4), client-runtime (3), routing, sync, artifacts, design-tokens; unified-chat only for markdown and math helpers in the webview. | read in the code | `grep of @agiworkforce imports in apps/extension-vscode/src` (not found); `apps/extension-vscode/src/webview/render.ts:2-12` |
 | Untrusted workspaces: the local runtime is not started and endpoint, CLI path, model and completion settings cannot be set by the workspace. | read in the code | `apps/extension-vscode/package.json:49-90` |
@@ -242,16 +237,14 @@ The product goal is one consistent experience across six apps. The extension dif
 | Provider switching inside one thread across providers is allowed only when canSwitchProviderInThread(tier) is true; Auto and unknown providers are always allowed. | read in the code | `apps/extension-vscode/src/integrations/providerSwitchGuard.ts:19-43` |
 | Model picker marks models as reachable or 'Needs setup on this machine' using host trust modes local, byok, managed and the privacy mode. | read in the code | `apps/extension-vscode/src/features/model-picker/reachability.ts:6-34,53-102` |
 | Free plan usage view shows only an upgrade path and no meters in the Account & Usage command. | read in the code | `apps/extension-vscode/src/core/commandSetup.ts:2227-2263` |
-| No verification run was observed for this page; no fact here is executed. | unknown | `Project folder was read only` (not found) |
+| The installed 0.0.1 preview answered a local chat and reopened its workspace session. | executed on 2026-11-30 | Marketplace package in a clean VS Code 1.131.0 profile, signed AGI CLI and local model |
 
 ## Open questions
 
-- Is the extension published on the VS Code Marketplace or Open VSX? Only the workflow and the tag v-vscode-0.0.1 are visible; no run history or listing was checked.
 - Is the AGI CLI sign-in or account required for Local mode inside the CLI itself? Only the extension side was read.
 - Which of the audit defects from 2026-09 (six built-in slash commands, dropped unsaved edits, memory switch not stopping the runtime, IME Enter) are fixed in current code? Not re-checked.
 - Are the declared dependencies i18n, observability and utils actually used? No direct import was found in src.
 - Product choice: should Basic and Free get any Cloud model access in the editor, or only Local and own-key? Code gates on developer_surfaces (Pro and up).
-- Product choice: should VS Code become available before the CLI has a signed release, for example by bundling a runtime?
 - The identity provider behind the device-approval page (for example Clerk) is not visible from this folder.
 - Whether the 0.0.2 manifest version and the only tag v-vscode-0.0.1 indicate an intended release is undecided.
 

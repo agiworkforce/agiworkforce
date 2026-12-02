@@ -70,7 +70,8 @@ async function handlePull(request: NextRequest, url: URL) {
          and origin.user_id = m.user_id
          and origin.deleted_at is null
          and coalesce(origin.is_temporary, false) = false
-        where m.user_id = $1 and m.server_version > $2 and ${workspaceMemoryPredicate(3, 'm.')}
+        where m.user_id = $1 and m.agent_id is null and m.server_version > $2
+          and ${workspaceMemoryPredicate(3, 'm.')}
           and ${memoryFreeOfGoogleUserDataSql('m.source_conversation_id::text', 'm.user_id')}
         order by m.server_version asc
         limit ${MAX_MEMORIES_PULL}
@@ -109,7 +110,8 @@ async function handleStatus(request: NextRequest) {
     allMemories = await db.query<{ source: string | null; updated_at: string }>(
       `select source, updated_at
        from user_memories
-       where user_id = $1 and ${activeMemoryPredicate()} and ${workspaceMemoryPredicate(2)}
+       where user_id = $1 and agent_id is null and ${activeMemoryPredicate()}
+         and ${workspaceMemoryPredicate(2)}
        order by updated_at desc`,
       [userId, organizationId ?? null],
     );
@@ -150,7 +152,8 @@ async function handlePost(request: NextRequest) {
     try {
       const [row] = await db.query<{ count: number }>(
         `select count(*)::int as count from user_memories
-          where user_id = $1 and ${activeMemoryPredicate()} and ${workspaceMemoryPredicate(2)}`,
+          where user_id = $1 and agent_id is null and ${activeMemoryPredicate()}
+            and ${workspaceMemoryPredicate(2)}`,
         [userId, organizationId ?? null],
       );
       return NextResponse.json({ synced: row?.count ?? 0, conflicts: 0 });
@@ -243,6 +246,7 @@ async function handlePost(request: NextRequest) {
               from input as incoming
              where existing.id = incoming.id
                and existing.user_id = $1
+               and existing.agent_id is null
                and ${workspaceMemoryPredicate(3, 'existing.')}
                and existing.server_version = incoming.base_version
                and (existing.is_deleted = false or incoming.should_delete)
@@ -274,6 +278,7 @@ async function handlePost(request: NextRequest) {
               from input as incoming
               left join user_memories as current
                 on current.id = incoming.id and current.user_id = $1
+               and current.agent_id is null
                and ${workspaceMemoryPredicate(3, 'current.')}
              where not exists (select 1 from applied_rows where applied_rows.id = incoming.id)
           )
@@ -324,7 +329,8 @@ async function loadStoredMemoryContent(
   const rows = await db.query<{ id: string; content: string }>(
     `select id::text as id, content
        from user_memories
-      where user_id = $1 and id = any($2::uuid[]) and ${activeMemoryPredicate()} and ${workspaceMemoryPredicate(3)}`,
+      where user_id = $1 and agent_id is null and id = any($2::uuid[])
+        and ${activeMemoryPredicate()} and ${workspaceMemoryPredicate(3)}`,
     [params.userId, params.ids, params.organizationId],
   );
   return new Map(rows.map((row) => [row.id, row.content]));

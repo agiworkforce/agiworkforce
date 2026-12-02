@@ -29,6 +29,17 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request supersedes the older run, which then
+# only spends minutes on a tree nobody will merge. Every other run gets a group
+# of its own (its run id), because GitHub replaces a pending run in a shared
+# group even without cancel-in-progress. Main runs must never be dropped:
+# ci.yml's native lanes select work from the diff of each push alone, so when a
+# later push cancels CI for an earlier Rust change, this run is what still
+# audits and lints that change.
+concurrency:
+  group: rust-security-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   rust-security:
     name: Rust Security (cargo audit + clippy)

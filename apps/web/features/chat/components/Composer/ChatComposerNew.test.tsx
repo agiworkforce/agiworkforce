@@ -1680,11 +1680,8 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByText(/\d[\d,.]*\s*(tokens?|prompts?)/i)).not.toBeInTheDocument();
 
     const usageAlert = screen.getByRole('alert');
-    expect(usageAlert).toHaveClass(
-      'border-warning-fill/40',
-      'bg-warning-fill/10',
-      'text-warning-text',
-    );
+    expect(usageAlert).toHaveClass('border-destructive/30', 'bg-destructive/5');
+    expect(document.getElementById('chat-composer')?.contains(usageAlert)).toBe(false);
 
     expect(screen.getByRole('textbox', { name: /message input/i })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
@@ -2398,9 +2395,12 @@ describe('ChatComposerNew', () => {
     fireEvent.click(screen.getByRole('button', { name: /deep research/i }));
 
     const pill = screen.getByTestId('composer-research-pill');
-    expect(pill).toHaveTextContent('Deep research');
+    expect(pill).toHaveTextContent('Deep Research');
     expect(screen.queryByRole('status', { name: /Active options/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Add attachments and tools' })).toBeInTheDocument();
+    const plus = screen.getByRole('button', { name: 'Add attachments and tools' });
+    expect(pill.parentElement).toBe(plus.parentElement);
+    expect(pill.parentElement?.className).toMatch(/(^|\s)flex(\s|$)/);
+    expect(pill.parentElement?.className).toContain('items-center');
 
     fireEvent.click(pill);
     expect(screen.queryByTestId('composer-research-pill')).toBeNull();

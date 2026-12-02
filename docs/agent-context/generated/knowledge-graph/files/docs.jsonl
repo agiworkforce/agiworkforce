@@ -18,6 +18,7 @@
 {"path":"docs/agent-context/generated/knowledge-graph/files/cargo.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/claude.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/codex.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
+{"path":"docs/agent-context/generated/knowledge-graph/files/cookbook.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/crates.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/docs.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/examples.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
@@ -33,6 +34,7 @@
 {"path":"docs/agent-context/generated/knowledge-graph/files/packages__tools.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/packages__ui.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/patches.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
+{"path":"docs/agent-context/generated/knowledge-graph/files/public-repos.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/root.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/scripts.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/generated/knowledge-graph/files/services.jsonl","unit":"docs","role":"generated","lanes":["repo-operability"],"unparsed":"notCode"}
@@ -130,6 +132,7 @@
 {"path":"docs/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/2026-09-20-jev-action-control.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/2026-09-20-typesafe.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/research/agent-products-2026-11-30.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/agentic-company-research-prompts.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/agiworkforce-business-assessment-2026-10-11.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/agiworkforce-pre-advertising-2026-10-12.md","unit":"docs","role":"doc","unparsed":"notCode"}
@@ -141,9 +144,11 @@
 {"path":"docs/research/chat-system-prompt-references-2026-10-10.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/chatgpt-chrome-ui-reference-2026-10-13.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/chatgpt-claude-ecosystem-delta-2026-09-21.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/research/chatgpt-plans-observed-2026-12-01.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/claude-ai-ui-reference-2026-09-03.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/claude-chatgpt-comparison-2026-11-18.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/claude-chrome-ui-reference-2026-10-13.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/research/claude-code-workflow-references-2026-11-30.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/claude-desktop-code-tab-2026-11-13.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/coding-assistants-2026-10-25.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/competitor-surfaces-2026-10-24.md","unit":"docs","role":"doc","unparsed":"notCode"}
@@ -191,6 +196,7 @@
 {"path":"docs/research/unit-economics-2026-09-27.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/unit-economics-2026-10-10.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/admin-surfaces.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/runbooks/artifact-sandbox-cloudflare.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/billing-catalog-migration.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/break-glass-production-access.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/business-continuity.md","unit":"docs","role":"doc","unparsed":"notCode"}
@@ -213,6 +219,8 @@
 {"path":"docs/runbooks/mobile-store-products.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/organization-policy-lockout.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/personal-data-breach.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/runbooks/pre-launch-cost-posture.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/runbooks/public-front-repo.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/release-rollback.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/soc2-evidence.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/support-operations.md","unit":"docs","role":"doc","unparsed":"notCode"}
@@ -223,9 +231,12 @@
 {"path":"docs/security/security-claims.json","unit":"docs","role":"config","unparsed":"notCode"}
 {"path":"docs/security/security.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/security/upload-scanning.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/specs/agi-agents/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/specs/agi-agents/tasks.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/agi-code-cloud-parity/plan.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/agi-code-cloud-parity/spec.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/agi-code-cloud-parity/tasks.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/specs/ceo-dashboard/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/cloud-computer-agent/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/desktop-global-voice/spec.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/specs/desktop-parity/plan.md","unit":"docs","role":"doc","unparsed":"notCode"}

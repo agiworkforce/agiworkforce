@@ -15,13 +15,19 @@ import { documentationIndex } from '@/app/docs/doc-index';
 import { supportCollectionIndex } from '@/app/help/collections';
 import { getHelpArticle } from '@/lib/support/help-articles';
 import { BLOG_POSTS } from '@/lib/blog-posts';
+import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import SitemapPage from '../page';
+import { docsPages } from '@/features/docs/site/docs-site';
 
 const APP_DIR = join(__dirname, '..', '..');
 const WEB_DIR = join(APP_DIR, '..');
 const PAGE_FILE = 'page.tsx';
 const NOT_PUBLIC_DIRECTORIES = new Set(['api', 'dev', '__tests__']);
 const BLOG_INDEX = '/blog';
+const PUBLISHED_BLOG_POSTS = [
+  ...BLOG_POSTS,
+  ...publishedBlogArticles().map((article) => ({ ...article, path: blogArticlePath(article) })),
+];
 const RELEASE_ARCHIVE_ADDRESSES = ['/changelog', '/release-notes'];
 
 const UNLISTED_BY_DESIGN: Readonly<Record<string, readonly string[]>> = {
@@ -232,29 +238,35 @@ describe('sitemap.xml', () => {
       });
     }
     const dated = xmlEntries.filter((entry) => entry.lastModified !== undefined);
-    for (const post of BLOG_POSTS) {
+    for (const post of PUBLISHED_BLOG_POSTS) {
       expect(xmlEntries.find((entry) => entry.url === `${SITE_URL}${post.path}`)).toMatchObject({
         lastModified: post.updated,
       });
     }
-    expect(dated).toHaveLength(guides.length + BLOG_POSTS.length);
+    for (const page of docsPages()) {
+      expect(xmlEntries.find((entry) => entry.url === `${SITE_URL}${page.path}`)).toMatchObject({
+        lastModified: page.updated,
+      });
+    }
+    expect(dated).toHaveLength(guides.length + PUBLISHED_BLOG_POSTS.length + docsPages().length);
     expect(
       dated.every(
         (entry) =>
           entry.url.startsWith(`${SITE_URL}/help/`) ||
-          BLOG_POSTS.some((post) => entry.url === `${SITE_URL}${post.path}`),
+          entry.url.startsWith(`${SITE_URL}/docs/`) ||
+          PUBLISHED_BLOG_POSTS.some((post) => entry.url === `${SITE_URL}${post.path}`),
       ),
     ).toBe(true);
   });
 
   it('indexes the populated blog and links every guide through the rendered HTML sitemap', () => {
-    expect(BLOG_POSTS.length).toBeGreaterThan(0);
+    expect(PUBLISHED_BLOG_POSTS.length).toBeGreaterThan(0);
     expect(asksNotToIndex(BLOG_INDEX)).toBe(false);
     expect(htmlSitemap.has(BLOG_INDEX)).toBe(true);
     expect(xmlPaths.filter((path) => path.startsWith(BLOG_INDEX))).toEqual([
       BLOG_INDEX,
-      ...BLOG_POSTS.map((post) => post.path),
+      ...PUBLISHED_BLOG_POSTS.map((post) => post.path),
     ]);
-    for (const post of BLOG_POSTS) expect(htmlSitemap.has(post.path)).toBe(true);
+    for (const post of PUBLISHED_BLOG_POSTS) expect(htmlSitemap.has(post.path)).toBe(true);
   });
 });

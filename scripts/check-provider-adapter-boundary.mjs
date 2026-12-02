@@ -12,6 +12,12 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { REPO_ROOT, providerIds, repositoryFiles } from './check-capability-boundaries.mjs';
+import {
+  checkStandaloneRoots,
+  isStandalonePath,
+  loadContract,
+  standaloneRootsOf,
+} from './check-dependency-direction.mjs';
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs', '.cjs']);
 
@@ -94,6 +100,7 @@ export function providerSdkViolations({
   files,
   providers = providerIds(repoRoot),
   declared = PROVIDER_SDK_MODULES,
+  standaloneRoots = standaloneRootsOf(loadContract(REPO_ROOT)),
 }) {
   if (providers.length === 0) {
     return [
@@ -108,6 +115,7 @@ export function providerSdkViolations({
   for (const relativePath of files) {
     if (!SOURCE_EXTENSIONS.has(path.extname(relativePath))) continue;
     if (isNonProductionPath(relativePath)) continue;
+    if (isStandalonePath(relativePath, standaloneRoots)) continue;
 
     const source = readSource(repoRoot, relativePath);
     if (source === null) continue;
@@ -151,7 +159,14 @@ export function providerSdkViolations({
 }
 
 export function checkProviderAdapterBoundary(repoRoot = REPO_ROOT) {
-  return providerSdkViolations({ repoRoot, files: repositoryFiles(repoRoot) });
+  const files = repositoryFiles(repoRoot);
+  const contract = loadContract(repoRoot);
+  const errors = [];
+  checkStandaloneRoots({ contract, repoRoot, files, errors });
+  return [
+    ...errors,
+    ...providerSdkViolations({ repoRoot, files, standaloneRoots: standaloneRootsOf(contract) }),
+  ];
 }
 
 function main() {

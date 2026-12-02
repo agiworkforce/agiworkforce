@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { AdminConsolePage } from '@/features/admin';
+import { FounderConsolePage } from '@/features/admin';
 import {
   PLATFORM_ADMIN_ENV_VAR,
   isPlatformAdmin,
@@ -8,8 +8,9 @@ import {
 import { getRequestIdentity } from '@/lib/server/identity';
 
 export const metadata: Metadata = {
-  title: 'Admin Readiness',
-  description: 'Enterprise control-plane readiness for AGI teams and cloud compute.',
+  title: 'Founder console',
+  description: 'Feedback, support, accounts and the levers that run the platform.',
+  robots: { index: false, follow: false },
 };
 
 export default async function AdminPage() {
@@ -23,5 +24,5 @@ export default async function AdminPage() {
     redirect('/');
   }
 
-  return <AdminConsolePage />;
+  return <FounderConsolePage />;
 }

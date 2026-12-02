@@ -59,11 +59,7 @@ import type {
   ResearchStep,
   ReasoningReplayBlock,
 } from '@agiworkforce/types';
-import {
-  DEFAULT_RESEARCH_DELIVERABLE,
-  RESEARCH_PAUSED_REASON,
-  isReplayableReasoningBlock,
-} from '@agiworkforce/types';
+import { DEFAULT_RESEARCH_DELIVERABLE, RESEARCH_PAUSED_REASON } from '@agiworkforce/types';
 import { cloudAgentRunSteerProgressId } from '@agiworkforce/cloud-contracts';
 import { executeClarifyTool } from '@/lib/services/clarify-tool-service';
 import {
@@ -76,6 +72,7 @@ import { logger } from '@/lib/logger';
 import { classifyError } from '@agiworkforce/provider-runtime';
 import { asksForSourceList, publisherFromTitle, rankSources } from '@agiworkforce/search';
 import { buildToolLoopStream, type ToolLoopStepSink } from './tool-loop-anthropic';
+import type { CanonicalBlockOrderEntry } from '@agiworkforce/provider-protocol';
 import type { ToolLoopFailoverPlan, ToolLoopSteerMessage } from './tool-loop';
 import {
   toolStatusEvent as loopToolStatusEvent,
@@ -87,6 +84,7 @@ import {
   hasUntrustedContext,
   toolCallIdsIn,
 } from './tool-loop';
+import { replayedAssistantStep } from './assistant-step-replay';
 import {
   batchIntroducesUntrustedContent,
   collectContextUrls,
@@ -394,6 +392,7 @@ export interface ResearchTurnRecord {
   completionTokens: number;
   canonicalText: string;
   thinkingBlocks: ReasoningReplayBlock[];
+  blockOrder?: CanonicalBlockOrderEntry[];
   sourceAdds: ResearchSourceEntry[];
   usage: ObservedProviderUsage;
 }
@@ -2402,6 +2401,7 @@ export async function* runResearchLoop(
         toolApprovalPolicy,
         unattended: false,
         deviceHostPresent: false,
+        cloudHostPresent: false,
         untrustedContentInContext,
         sensitiveSourceAvailable,
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(call.name)
@@ -2706,6 +2706,7 @@ export async function* runResearchLoop(
             // for streams that cannot fill the sink.
             canonicalText: stepSink.text || stripThinkingTags(next.value.text),
             thinkingBlocks: stepSink.thinkingBlocks,
+            ...(stepSink.blockOrder ? { blockOrder: stepSink.blockOrder } : {}),
             sourceAdds,
             usage: turnUsage,
           };
@@ -2767,19 +2768,15 @@ export async function* runResearchLoop(
     // neither drops the signature nor double-represents reasoning as literal
     // `<thinking>` text. Strictly gated on signed blocks: every other provider
     // and every thinking-disabled turn pushes exactly what it pushed before.
-    const signedThinking = turn.thinkingBlocks.filter(isReplayableReasoningBlock);
     const assistantMessage: ProcessedRequest['llmRequest']['messages'][number] = {
       role: 'assistant',
-      content: signedThinking.length > 0 ? turn.canonicalText : turn.text,
+      ...replayedAssistantStep(turn, turn.text),
       tool_calls: calls.map((c) => ({
         id: c.id,
         type: 'function' as const,
         function: { name: c.name, arguments: JSON.stringify(c.args) },
       })) as unknown[],
     };
-    if (signedThinking.length > 0) {
-      assistantMessage.__canonicalThinking = signedThinking;
-    }
     turnMessages.push(assistantMessage);
 
     await refreshConnectorPermissions();

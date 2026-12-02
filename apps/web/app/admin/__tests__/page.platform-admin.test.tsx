@@ -23,7 +23,8 @@ vi.mock('@clerk/nextjs/server', () => ({
   clerkClient: async () => ({ users: { getUser: (...args: unknown[]) => mockGetUser(...args) } }),
 }));
 
-vi.mock('@/lib/api-auth', () => ({
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ApiAuthModule>()),
   assertAccountActive: (...args: unknown[]) => mockAssertAccountActive(...args),
 }));
 
@@ -53,13 +54,17 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-vi.mock('@/features/admin', () => ({
-  AdminConsolePage: () => 'admin console body',
+vi.mock('@/features/admin', async (importOriginal) => ({
+  ...(await importOriginal<AdminModule>()),
+  FounderConsolePage: () => 'admin console body',
 }));
 
 import AdminPage from '../page';
 import AdminLayout from '../layout';
 import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
+
+type ApiAuthModule = typeof import('@/lib/api-auth');
+type AdminModule = typeof import('@/features/admin');
 
 const OPERATOR_ID = 'user_platform_operator_1';
 const ORG_OWNER_ID = 'user_org_owner_1';

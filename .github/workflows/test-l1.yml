@@ -1,20 +1,9 @@
 name: Priority Level 1 tests
 
 on:
+  # Pull requests start the workflow unfiltered; the scope job below selects
+  # the lane from the inputs scripts/production-deploy-scope.mjs declares.
   pull_request:
-    paths:
-      - 'apps/**'
-      - 'packages/**'
-      - 'crates/**'
-      - 'services/**'
-      - 'tools/evals/**'
-      - '.github/workflows/test-l1.yml'
-      - 'scripts/run-coverage*'
-      - 'scripts/check-coverage-floors*'
-      - 'scripts/lib/coverage-floors.mjs'
-      - 'vitest.config.ts'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
   push:
     branches:
       - main
@@ -31,8 +20,40 @@ permissions:
   contents: read
 
 jobs:
+  scope:
+    name: Change scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Always runs and succeeds, so this release-gate workflow never concludes
+    # `skipped`. scripts/production-deploy-scope.mjs owns the lane inputs: on a
+    # push to main a lane runs when an input changed since the last main commit
+    # where it passed, and a failed lookup runs every lane.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      test_l1_changed: ${{ steps.scope.outputs.test_l1 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Select lanes
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/production-deploy-scope.mjs --ci-lanes test-l1.yml >> "$GITHUB_OUTPUT"
+
   test-l1:
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.test_l1_changed == 'true'
     timeout-minutes: 120
     env:
       NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL_TEST }}
@@ -132,3 +153,29 @@ jobs:
               echo "To publish externally, install the Codecov GitHub App for this repository, complete Codecov repository setup, set the repository variable CODECOV_ENABLED to true, and rerun this workflow."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  complete:
+    name: Selected lanes complete
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # A job's `if:` fails open: a missing or garbled scope output skips the
+    # lane, and a run whose lanes all skipped still concludes success. This
+    # fails the run unless every lane output is true or false and every
+    # selected lane succeeded.
+    if: always()
+    needs:
+      - scope
+      - test-l1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Require every selected lane to have succeeded
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/production-deploy-scope.mjs --ci-complete test-l1.yml

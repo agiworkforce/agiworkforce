@@ -69,12 +69,23 @@ vi.mock('@/lib/feature-flags/tenant-lockdown', async (importOriginal) => ({
   listLockedDownTenants: (...args: unknown[]) => mocks.listLockedDownTenants(...args),
 }));
 
+const audits = vi.hoisted(() => ({
+  readLastAuditedChanges: vi.fn(async (..._args: unknown[]) => new Map()),
+  readRecentAuditedChanges: vi.fn(async (..._args: unknown[]) => [] as unknown[]),
+}));
+vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ...audits,
+}));
+
 import { createError } from '@/lib/errors';
-import { DELETE as clearRange, POST as engage } from './route';
+import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
+import { DELETE as clearRange, GET as list, POST as engage } from './route';
 
 const SUBJECT = 'can_use_voice';
 const KEY = 'capability.can_use_voice';
 const REASON = 'Voice stops responding on this build and a fix is on its way.';
+const CONFIRM = killSwitchConfirmation(SUBJECT);
 
 const STORED = {
   key: KEY,
@@ -120,6 +131,7 @@ describe('closing one capability for one range of builds', () => {
         scope: 'capability',
         subject: SUBJECT,
         engaged: true,
+        confirm: CONFIRM,
         range: { max: '3.2', surfaces: ['ios'], reason: REASON, incident: 'INC-42' },
       }),
     );
@@ -147,6 +159,7 @@ describe('closing one capability for one range of builds', () => {
         scope: 'capability',
         subject: SUBJECT,
         engaged: true,
+        confirm: CONFIRM,
         range: { min: '3.0', max: '3.2', reason: REASON, incident: 'INC-42' },
       }),
     );
@@ -173,6 +186,7 @@ describe('closing one capability for one range of builds', () => {
         scope: 'capability',
         subject: SUBJECT,
         engaged: true,
+        confirm: CONFIRM,
         range: { max: '3.2', reason: REASON, incident: 'INC-42' },
       }),
     );
@@ -187,6 +201,7 @@ describe('closing one capability for one range of builds', () => {
         scope: 'model',
         subject: 'some-model',
         engaged: true,
+        confirm: CONFIRM,
         range: { max: '3.2', reason: REASON, incident: 'INC-42' },
       }),
     );
@@ -215,6 +230,7 @@ describe('closing one capability for one range of builds', () => {
         scope: 'capability',
         subject: SUBJECT,
         engaged: true,
+        confirm: CONFIRM,
         range: { max: '3.2', reason: 'broken', incident: 'INC-42' },
       }),
     );
@@ -227,7 +243,7 @@ describe('closing one capability for one range of builds', () => {
     mocks.setFlagKillSwitch.mockResolvedValue({ ...STORED, killSwitch: true, version: 2 });
 
     const response = await engage(
-      request('POST', { scope: 'capability', subject: SUBJECT, engaged: true }),
+      request('POST', { scope: 'capability', subject: SUBJECT, engaged: true, confirm: CONFIRM }),
     );
 
     expect(response.status).toBe(200);
@@ -243,6 +259,7 @@ describe('closing one capability for one range of builds', () => {
         scope: 'capability',
         subject: SUBJECT,
         engaged: true,
+        confirm: CONFIRM,
         range: { max: '3.2', reason: REASON, incident: 'INC-42' },
       }),
     );
@@ -294,3 +311,77 @@ describe('lifting one incident off a capability', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/feature-flags/flag-store');
+
+describe('typed confirmation for switching something off', () => {
+  it('refuses to switch a capability off without the typed phrase and writes nothing', async () => {
+    const response = await engage(
+      request('POST', { scope: 'capability', subject: SUBJECT, engaged: true }),
+    );
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+    expect(mocks.updateFlagDefinition).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuses a phrase that names a different subject', async () => {
+    const response = await engage(
+      request('POST', {
+        scope: 'capability',
+        subject: SUBJECT,
+        engaged: true,
+        confirm: killSwitchConfirmation('something_else'),
+      }),
+    );
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
+  });
+
+  it('switches back on without a phrase, since that restores service', async () => {
+    mocks.ensureFlagDefinition.mockResolvedValue({ ...STORED, killSwitch: true });
+    mocks.setFlagKillSwitch.mockResolvedValue({ ...STORED, killSwitch: false, version: 2 });
+
+    const response = await engage(
+      request('POST', { scope: 'capability', subject: SUBJECT, engaged: false }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.setFlagKillSwitch).toHaveBeenCalledWith(KEY, false);
+  });
+});
+
+describe('kill switch listing', () => {
+  const CHANGE = {
+    actorId: 'operator_1',
+    actorLabel: 'ops@example.com',
+    at: '2026-11-30T10:00:00.000Z',
+    status: 'restored',
+    before: ['engaged'],
+    after: ['released'],
+  };
+
+  it('lists who last changed each switch, including a released one that can be rolled back', async () => {
+    mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'operator_1' });
+    mocks.listFlagDefinitions.mockResolvedValue([]);
+    audits.readRecentAuditedChanges.mockResolvedValue([
+      { resourceId: KEY, change: CHANGE },
+      { resourceId: 'composer.voice_mode', change: CHANGE },
+    ]);
+
+    const response = await list(
+      new NextRequest('http://localhost:3000/api/admin/feature-flags/kill-switches'),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.recent).toEqual([
+      { key: KEY, scope: 'capability', subject: SUBJECT, lastChange: CHANGE },
+    ]);
+    expect(audits.readRecentAuditedChanges).toHaveBeenCalledWith(
+      'feature_flag_changed',
+      ['killed', 'restored'],
+      expect.any(Number),
+    );
+  });
+});

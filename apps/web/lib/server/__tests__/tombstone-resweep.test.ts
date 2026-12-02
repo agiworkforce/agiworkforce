@@ -125,7 +125,8 @@ vi.mock('@/lib/server/project-knowledge-object-storage', () => ({
   isProjectKnowledgeObjectStorageConfigured: () => true,
   getProjectKnowledgeObject: vi.fn(),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<SessionStoreModule>()),
   deleteE2BSessionsForUser: vi.fn(async () => ({ deleted: 0, failed: 0, reachable: true })),
 }));
 vi.mock('@/lib/connectors/oauth-access', () => ({
@@ -150,6 +151,8 @@ vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
 
 import { eraseUserAccountData } from '../account-erasure';
 import { reEraseTombstonedAccount } from '../scheduled-account-erasure';
+
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
 
 const SUBJECT = 'erased-subject-1';
 

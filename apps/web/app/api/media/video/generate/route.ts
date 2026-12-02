@@ -1508,6 +1508,8 @@ async function submitVideoCandidate(
       estimatedCostCents,
       planTier: input.planTier,
       isFlagship: isFlagshipModel(model.id),
+      // The same unit a chat turn on a video model counts against (turnQuotaFeature).
+      quotaFeature: 'video',
       leaseSeconds: 3600,
     });
   } catch (error) {

@@ -31,7 +31,7 @@ async function handleRestoreMemory(request: NextRequest, context: RouteContext) 
 
   const [candidate] = await db.query<{ content: string }>(
     `select content from user_memories
-      where id = $1::uuid and user_id = $2 and is_deleted = false
+      where id = $1::uuid and user_id = $2 and is_deleted = false and agent_id is null
         and ${workspaceMemoryPredicate(3)}
       limit 1`,
     [id, userId, organizationId ?? null],
@@ -46,6 +46,7 @@ async function handleRestoreMemory(request: NextRequest, context: RouteContext) 
            join user_memories kept
              on kept.id = replaced.superseded_by and kept.user_id = replaced.user_id
           where replaced.id = $1::uuid and replaced.user_id = $2
+            and replaced.agent_id is null and kept.agent_id is null
             and replaced.superseded_by is not null
             and ${unexpiredMemoryPredicate('replaced.')}
             and ${activeMemoryPredicate('kept.')}

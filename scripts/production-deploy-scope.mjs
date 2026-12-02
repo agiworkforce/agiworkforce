@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { devNull } from 'node:os';
 import process from 'node:process';
 import { setTimeout } from 'node:timers';
@@ -117,6 +117,12 @@ function isWithin(file, directory) {
   return file === directory || file.startsWith(`${directory}/`);
 }
 
+// apps/web/next.config.ts traces these into the web build: the product skill
+// catalog ships every skill skills-lock.json marks for the product.
+function isWebShippedContent(file) {
+  return isWithin(file, '.agents/skills') || file === 'skills-lock.json';
+}
+
 export function classifyDeployScope(files, { all = false } = {}) {
   if (all) {
     return {
@@ -169,6 +175,7 @@ export function classifyDeployScope(files, { all = false } = {}) {
       deployContract ||
       webDeployContract ||
       isWithin(file, 'apps/web') ||
+      isWebShippedContent(file) ||
       file === 'vercel.json' ||
       file === '.vercelignore'
     ) {
@@ -239,6 +246,807 @@ export function formatGithubOutputs(scope) {
   return Object.entries(scope)
     .map(([name, enabled]) => `${name}=${enabled ? 'true' : 'false'}`)
     .join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// CI lane selection.
+//
+// Each lane is one job (or one matrix) in a workflow the release gate reads.
+// The lane runs when one of its inputs changed since the last commit on which
+// that same lane succeeded on main, so an untouched lane that is red stays red
+// until something it reads changes, and a skipped lane always rests on an
+// earlier green run of identical inputs. The workflow itself always starts:
+// the scope job runs and succeeds on every push, because a run in which every
+// job was skipped concludes `skipped`, which candidateWorkflowState refuses.
+//
+// Every skip decision is made by decideCiLane, so another kind of evidence can
+// be added there without touching the workflows.
+// ---------------------------------------------------------------------------
+
+// Changing any of these can change the result of every lane in every
+// workflow: the dependency graph, the toolchain pins, the composite actions,
+// and this selector. A lane whose turbo selection is incremental runs its
+// whole graph when one of them changed.
+const CI_FULL_RUN_FILES = new Set([
+  ...SHARED_BUILD_FILES,
+  '.nvmrc',
+  'eslint.config.mjs',
+  'vitest.config.ts',
+  'scripts/production-deploy-scope.mjs',
+  'scripts/verify-deployment.mjs',
+  'scripts/config/deploy-gates.json',
+  'scripts/lib/git-output.mjs',
+]);
+const CI_FULL_RUN_DIRECTORIES = ['.github/actions', 'patches'];
+
+export function isCiFullRunInput(file, workflow) {
+  return (
+    CI_FULL_RUN_FILES.has(file) ||
+    file === `.github/workflows/${workflow}` ||
+    CI_FULL_RUN_DIRECTORIES.some((directory) => isWithin(file, directory))
+  );
+}
+
+// Text that no lane executes or reads. Skill Markdown under .agents/ and
+// content inside apps/ or packages/ are product inputs, so only these count.
+export function isDocumentationOnly(file) {
+  return (
+    isWithin(file, 'docs') ||
+    isWithin(file, 'audit') ||
+    isWithin(file, 'knowledge-base') ||
+    isWithin(file, '.github/ISSUE_TEMPLATE') ||
+    (!file.includes('/') && file.endsWith('.md'))
+  );
+}
+
+const withinAny = (file, directories) => directories.some((directory) => isWithin(file, directory));
+
+// Every pnpm workspace root (pnpm-workspace.yaml). turbo --affected only
+// selects packages inside these, so a JavaScript lane has no input elsewhere.
+const JS_WORKSPACE_DIRECTORIES = ['apps', 'packages', 'services', 'infrastructure'];
+
+// Repository files outside a test lane's packages that its tests read or
+// import (a test reading .github/CODEOWNERS, a web test importing a root
+// script). A lower bound: production-deploy-scope.test.mjs rescans every
+// workspace test with scripts/lib/workspace-test-reads.mjs and fails when a
+// read is missing here. A directory entry covers everything under it.
+export const TEST_EXTERNAL_READS = {
+  js_test_web: [
+    '.agents/skills',
+    '.github/CODEOWNERS',
+    '.github/cross-surface-e2e-chain.json',
+    '.github/cross-version-matrix.json',
+    '.github/workflows',
+    'CHANGELOG.md',
+    'Cargo.toml',
+    'README.md',
+    'apps',
+    'audit/decisions/founder-actions.md',
+    'audit/prior-audits/parity-implementation-matrix.md',
+    'crates/agiworkforce-agent-core/src/runaway.rs',
+    'docs/architecture/derived-state.md',
+    'docs/architecture/desktop.md',
+    'docs/architecture/execution-plan-contract.md',
+    'docs/architecture/overview.md',
+    'docs/compliance',
+    'docs/runbooks',
+    'docs/security',
+    'docs/standards/api-rate-limits.md',
+    'infrastructure/sandbox',
+    'scripts/.route-observability-ratchet.json',
+    'scripts/check-config-keys.mjs',
+    'scripts/check-neon-migrations.mjs',
+    'scripts/check-raw-error-to-user.mjs',
+    'scripts/check-trust-claims.mjs',
+    'scripts/db-restore-drill.mjs',
+    'scripts/key-rotation-drill.mjs',
+    'scripts/lib/policy-archive-extract.mjs',
+    'scripts/lib/route-states.mjs',
+    'scripts/lib/sql-constant-expansion.mjs',
+    'scripts/public-runtime/containers.mjs',
+    'scripts/public-runtime/lifecycle.mjs',
+    'scripts/public-runtime/proof.mjs',
+    'scripts/reencrypt.mjs',
+    'scripts/release/verify-desktop-mac-release.sh',
+    'scripts/report-unreleased-pairs.test.mjs',
+    'scripts/run-cross-surface-chain.test.mjs',
+    'services/upload-scanner/__tests__/fixtures/protocol-2.json',
+    'services/upload-scanner/src/config.ts',
+    'tools/evals',
+    'vercel.json',
+  ],
+  js_test_mobile: [
+    'apps/desktop/src-tauri/src/sys/security/dispatch_hmac.rs',
+    'apps/web/app',
+    'apps/web/content/support',
+    'apps/web/lib/embedded-page.ts',
+    'apps/web/lib/server/mobile-app-association.ts',
+    'docs/decisions/2026-09-15-founder-decisions.md',
+    'docs/runbooks/mobile-store-products.md',
+    'vercel.json',
+  ],
+  js_test_rest: [
+    '.agents/skills',
+    '.github/CODEOWNERS',
+    '.github/workflows/ci.yml',
+    '.github/workflows/deploy-production.yml',
+    '.github/workflows/deploy-signaling-server.yml',
+    '.github/workflows/e2e-tests.yml',
+    '.github/workflows/release-desktop.yml',
+    'AGENTS.md',
+    'CLAUDE.md',
+    'README.md',
+    'apps/mobile',
+    'apps/web',
+    'crates',
+    'docs/architecture/execution-plan-contract.md',
+    'docs/runbooks/artifact-sandbox-cloudflare.md',
+    'docs/runbooks/desktop-macos-release.md',
+    'docs/security/security.md',
+    'docs/standards/domain-events.md',
+    'scripts/lib/neon-migrations.mjs',
+    'scripts/release/verify-cli-protocol-handshake.mjs',
+    'tools/skill-vetting',
+  ],
+};
+
+const readsOutsidePackages = (laneId) => (file) =>
+  TEST_EXTERNAL_READS[laneId].some((entry) => isWithin(file, entry));
+
+// The js-verify matrix. The web suite is cut into `shards` equal parts; the
+// shard list is generated here so it is always exactly 1..shards.
+export const JS_TEST_LANES = [
+  {
+    id: 'js_test_web',
+    lane: 'web',
+    shards: 3,
+    label: (shard, shards) => `web ${shard} of ${shards}`,
+    inputs: (file) =>
+      withinAny(file, ['apps/web', 'packages']) ||
+      isWebShippedContent(file) ||
+      readsOutsidePackages('js_test_web')(file),
+  },
+  {
+    id: 'js_test_mobile',
+    lane: 'mobile',
+    shards: 1,
+    label: () => 'mobile',
+    inputs: (file) =>
+      withinAny(file, ['apps/mobile', 'packages']) || readsOutsidePackages('js_test_mobile')(file),
+  },
+  {
+    id: 'js_test_rest',
+    lane: 'rest',
+    shards: 1,
+    label: () => 'shared packages and other apps',
+    inputs: (file) =>
+      (withinAny(file, JS_WORKSPACE_DIRECTORIES) &&
+        !withinAny(file, ['apps/web', 'apps/mobile'])) ||
+      file === 'scripts/dev-db-ws-proxy.mjs' ||
+      readsOutsidePackages('js_test_rest')(file),
+  },
+];
+
+export function jsTestShards(lane) {
+  return Array.from({ length: lane.shards }, (_, index) => ({
+    lane: lane.lane,
+    label: lane.label(index + 1, lane.shards),
+    shard: index + 1,
+    shards: lane.shards,
+  }));
+}
+
+const deployScopeInput = (key) => (file) => classifyDeployScope([file])[key];
+
+// `job` is the workflow job id, `jobs` the display name of every job it
+// expands to. `laptopProof` marks the test lanes the owner accepted the laptop
+// as judge for (scripts/ci-lane-proof.mjs); no other lane reads a proof. A lane succeeded on a run only when every one of those names is
+// present and concluded success. production-deploy-scope.test.mjs holds both
+// against the workflow files.
+export const CI_LANES = {
+  'ci.yml': [
+    {
+      id: 'database',
+      job: 'database',
+      jobs: ['Postgres migrations and RLS'],
+      // Migrations and RLS are verified on every main commit whatever changed.
+      alwaysOnMain: true,
+      inputs: (file) =>
+        withinAny(file, ['apps/web', 'packages', 'scripts/lib']) ||
+        file.startsWith('scripts/neon-migrate'),
+    },
+    {
+      id: 'js_lint',
+      laptopProof: true,
+      job: 'js-lint',
+      jobs: ['JS lint'],
+      turbo: true,
+      inputs: (file) => withinAny(file, JS_WORKSPACE_DIRECTORIES),
+    },
+    {
+      id: 'js_typecheck',
+      laptopProof: true,
+      job: 'js-typecheck',
+      jobs: ['JS typecheck'],
+      turbo: true,
+      inputs: (file) => withinAny(file, JS_WORKSPACE_DIRECTORIES),
+    },
+    ...JS_TEST_LANES.map((lane) => ({
+      id: lane.id,
+      job: 'js-verify',
+      laptopProof: true,
+      jobs: jsTestShards(lane).map((entry) => `JS tests (${entry.label})`),
+      turbo: true,
+      inputs: lane.inputs,
+    })),
+    {
+      id: 'js_build',
+      job: 'js-build',
+      jobs: ['JS build and release packaging'],
+      turbo: true,
+      inputs: (file) =>
+        withinAny(file, [
+          'apps/web',
+          'apps/extension',
+          'apps/extension-vscode',
+          'services/signaling-server',
+          'packages',
+        ]) || isWebShippedContent(file),
+    },
+    {
+      // Dependency audit and Semgrep read every source file and manifest.
+      id: 'security',
+      job: 'security',
+      jobs: ['Security scans'],
+      inputs: (file) => !isDocumentationOnly(file),
+    },
+    {
+      // Both halves of every contract replay run together, so a TypeScript-only
+      // change still replays the Rust resolver.
+      id: 'contracts',
+      job: 'contracts',
+      jobs: ['Contracts and schemas'],
+      // Unconditional on main before lane selection existed; kept that way.
+      alwaysOnMain: true,
+      inputs: (file) =>
+        isWithin(file, 'packages') ||
+        readsOutsidePackages('js_test_rest')(file) ||
+        isWithin(file, 'crates/agiworkforce-model-registry') ||
+        file === 'Cargo.toml' ||
+        file === 'Cargo.lock' ||
+        file.startsWith('rust-toolchain'),
+    },
+    {
+      id: 'rust_desktop_cli',
+      job: 'rust-desktop-cli',
+      jobs: ['Rust desktop and CLI (default features)'],
+      inputs: deployScopeInput('native'),
+    },
+    {
+      id: 'desktop_e2e',
+      job: 'desktop-e2e',
+      jobs: ['Desktop E2E (deterministic mocks)'],
+      inputs: deployScopeInput('desktop'),
+    },
+    {
+      id: 'browser_extension_e2e',
+      job: 'browser-extension-e2e',
+      jobs: ['Chrome extension E2E (real Chromium)'],
+      inputs: deployScopeInput('extension'),
+    },
+    {
+      id: 'vscode_extension_e2e',
+      job: 'vscode-extension-e2e',
+      jobs: ['VS Code + CLI clean-profile E2E'],
+      inputs: deployScopeInput('vscode'),
+    },
+    {
+      id: 'mobile_e2e',
+      job: 'mobile-e2e',
+      jobs: ['Mobile E2E (iOS simulator)'],
+      inputs: deployScopeInput('mobile'),
+    },
+    {
+      id: 'web_renderer_e2e',
+      job: 'web-renderer-e2e',
+      jobs: ['Web renderer fixtures'],
+      inputs: deployScopeInput('web'),
+    },
+    {
+      id: 'web_a11y',
+      job: 'web-a11y',
+      jobs: [
+        'Web E2E and accessibility audit (1 of 2)',
+        'Web E2E and accessibility audit (2 of 2)',
+      ],
+      inputs: deployScopeInput('web'),
+    },
+    {
+      id: 'clippy_all_features',
+      job: 'clippy-all-features',
+      jobs: ['Clippy (all features)'],
+      inputs: deployScopeInput('native'),
+    },
+    {
+      id: 'macos_smoke',
+      job: 'macos-smoke',
+      jobs: ['macOS Rust smoke (cargo check + clippy)'],
+      inputs: deployScopeInput('native'),
+    },
+    {
+      id: 'windows_smoke',
+      job: 'windows-smoke',
+      jobs: ['Windows Rust smoke (cargo check + tests, --skip linux-only)'],
+      inputs: deployScopeInput('native'),
+    },
+    {
+      id: 'native_gpui',
+      job: 'native-gpui',
+      jobs: ['Native GPUI desktop (ubuntu-24.04)', 'Native GPUI desktop (windows-latest)'],
+      inputs: deployScopeInput('native'),
+    },
+  ],
+  'test-l1.yml': [
+    {
+      id: 'test_l1',
+      job: 'test-l1',
+      jobs: ['test-l1'],
+      // Runs every workspace suite, so it reads what every test lane reads.
+      // Unconditional on main before lane selection existed; kept that way.
+      alwaysOnMain: true,
+      inputs: (file) =>
+        JS_TEST_LANES.some((lane) => lane.inputs(file)) ||
+        withinAny(file, ['apps', 'packages', 'crates', 'services', 'tools/evals']) ||
+        file.startsWith('scripts/run-coverage') ||
+        file.startsWith('scripts/check-coverage-floors') ||
+        file.startsWith('scripts/run-priority-tier') ||
+        file.startsWith('scripts/check-boundaries') ||
+        file.startsWith('scripts/check-llm-failure-guardrails') ||
+        file === 'scripts/lib/coverage-floors.mjs',
+    },
+  ],
+  'security-scanning.yml': [
+    {
+      // Trivy config reads Dockerfiles, Terraform and YAML manifests.
+      id: 'iac_scan',
+      job: 'iac-scan',
+      jobs: ['IaC and Dockerfile configuration scan'],
+      inputs: (file) =>
+        isWithin(file, 'infrastructure') ||
+        /(^|\/)(Dockerfile|Containerfile)[^/]*$/.test(file) ||
+        /\.(tf|tfvars|hcl|ya?ml)$/.test(file) ||
+        file === '.dockerignore' ||
+        file.startsWith('scripts/check-scan-findings') ||
+        file === 'scripts/scan-allowlist.json',
+    },
+    {
+      // Exactly what services/signaling-server/Dockerfile copies.
+      id: 'signaling_image_scan',
+      job: 'signaling-server-image-scan',
+      jobs: ['Container scan, signaling server image'],
+      inputs: (file) =>
+        isWithin(file, 'services/signaling-server') ||
+        file === '.dockerignore' ||
+        file.startsWith('scripts/check-scan-findings') ||
+        file === 'scripts/scan-allowlist.json',
+    },
+    {
+      // apps/web/Dockerfile copies the whole context and builds web with its
+      // workspace dependencies; the DAST run also applies the migrations.
+      id: 'web_image_scan',
+      job: 'web-image-scan-and-dast',
+      jobs: ['Container scan and DAST, web image'],
+      inputs: (file) =>
+        withinAny(file, ['apps/web', 'packages', 'scripts/lib']) ||
+        isWebShippedContent(file) ||
+        file.startsWith('scripts/neon-migrate') ||
+        file === '.dockerignore' ||
+        file === '.github/zap-baseline-rules.tsv' ||
+        file.startsWith('scripts/check-scan-findings') ||
+        file === 'scripts/scan-allowlist.json',
+    },
+  ],
+  'codeql-analysis.yml': [
+    {
+      // The interpreted languages are analysed on every run; only the long
+      // Rust extraction is scoped.
+      id: 'codeql_rust',
+      job: 'rust',
+      jobs: ['CodeQL (rust)'],
+      inputs: (file) => /(^|\/)([^/]+\.rs|Cargo\.(toml|lock))$/.test(file),
+    },
+  ],
+};
+
+// How a CI lane is judged. `context.mode` is:
+//   'main'         a push to main; `baseline` is the newest ancestor commit on
+//                  which this lane succeeded on main (null when none is known)
+//   'pull_request' `baseline` is the merge base with the target branch
+//   'full'         anything else, or a failed lookup: every lane runs whole
+// `files` are the paths changed from `baseline` to HEAD (null when unknown).
+// `proof` is a matching laptop proof ({ at }) or absent.
+// The result's `base` is the commit an incremental turbo selection measures
+// from, or 'all' when the lane must run its whole graph.
+export function decideCiLane(lane, workflow, context) {
+  const decision = decideFromChanges(lane, workflow, context);
+  // A laptop proof stands in for a run only for an eligible lane, only on a
+  // main push or pull request, and only when it was recorded for the exact
+  // commit being tested with a key equal to the one computed from the checked
+  // out tree (provenLanes in scripts/ci-lane-proof.mjs). So a lane that is red
+  // on main is skipped only by a proof of this very commit.
+  if (
+    decision.run &&
+    lane.laptopProof === true &&
+    (context.mode === 'main' || context.mode === 'pull_request') &&
+    typeof context.proof?.at === 'string'
+  ) {
+    return {
+      run: false,
+      base: decision.base,
+      reason: `verified on the laptop at ${context.proof.at}`,
+    };
+  }
+  return decision;
+}
+
+function decideFromChanges(lane, workflow, context) {
+  if (context.mode !== 'main' && context.mode !== 'pull_request') {
+    return { run: true, base: 'all', reason: context.reason ?? 'not a main push or pull request' };
+  }
+  if (!context.baseline || !Array.isArray(context.files)) {
+    return {
+      run: true,
+      base: 'all',
+      reason:
+        context.mode === 'main'
+          ? 'no earlier green run of this lane on main'
+          : 'the pull request base is unknown',
+    };
+  }
+  const files = context.files.map(normalizePath).filter(Boolean);
+  const fullRunInput = files.find((file) => isCiFullRunInput(file, workflow));
+  const laneInput = files.find((file) => lane.inputs(file));
+  const base = fullRunInput ? 'all' : context.baseline;
+  if (fullRunInput) return { run: true, base, reason: `${fullRunInput} changes every lane` };
+  if (laneInput) return { run: true, base, reason: `${laneInput} changed` };
+  if (context.mode === 'main' && lane.alwaysOnMain) {
+    return { run: true, base, reason: 'runs on every main commit' };
+  }
+  return {
+    run: false,
+    base,
+    reason:
+      context.mode === 'main'
+        ? `no input changed since it passed at ${context.baseline.slice(0, 12)}`
+        : 'no input changed in this pull request',
+  };
+}
+
+const CI_BASELINE_RUNS = 50;
+const CI_BASELINE_JOB_LOOKUPS = 25;
+const FULL_SHA = /^[0-9a-f]{40}$/;
+
+function validBaselineRun(run, workflow, repository) {
+  return (
+    Number.isSafeInteger(run?.id) &&
+    run.id > 0 &&
+    FULL_SHA.test(run.head_sha ?? '') &&
+    run.head_branch === 'main' &&
+    run.event === 'push' &&
+    run.head_repository?.full_name === repository &&
+    run.path?.split('@')[0] === `.github/workflows/${workflow}`
+  );
+}
+
+export function laneSucceeded(lane, jobs) {
+  return lane.jobs.every((name) => {
+    const matching = jobs.filter((job) => job?.name === name);
+    return (
+      matching.length === 1 &&
+      matching[0].status === 'completed' &&
+      matching[0].conclusion === 'success'
+    );
+  });
+}
+
+// One pass over the newest completed main push runs of `workflow`, newest
+// first, judging each lane by its own jobs (the runs themselves are mostly red
+// at run level). A run is a baseline only when its commit is an ancestor of
+// HEAD that this checkout holds. Any malformed answer throws, and the caller
+// then runs every lane.
+export async function findLaneBaselines({
+  workflow,
+  lanes,
+  repository,
+  token,
+  runId,
+  isUsableBaseline,
+  options = {},
+}) {
+  const query = new URLSearchParams({
+    branch: 'main',
+    event: 'push',
+    status: 'completed',
+    per_page: String(CI_BASELINE_RUNS),
+  });
+  const listed = await githubJson(
+    `/repos/${repository}/actions/workflows/${workflow}/runs?${query}`,
+    token,
+    options,
+  );
+  if (!Array.isArray(listed?.workflow_runs)) {
+    throw new Error('GitHub returned an invalid run collection');
+  }
+  const baselines = new Map();
+  let lookups = 0;
+  for (const run of listed.workflow_runs) {
+    if (baselines.size === lanes.length) break;
+    if (!validBaselineRun(run, workflow, repository)) {
+      throw new Error('GitHub returned an invalid baseline run');
+    }
+    if (String(run.id) === String(runId)) continue;
+    if (!isUsableBaseline(run.head_sha)) continue;
+    if (lookups >= CI_BASELINE_JOB_LOOKUPS) break;
+    lookups += 1;
+    const jobs = await githubPages(
+      `/repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`,
+      token,
+      'jobs',
+      options,
+    );
+    for (const lane of lanes) {
+      if (!baselines.has(lane.id) && laneSucceeded(lane, jobs)) {
+        baselines.set(lane.id, run.head_sha);
+      }
+    }
+  }
+  return baselines;
+}
+
+function gitText(args, cwd = undefined) {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: GIT_MAX_BUFFER,
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+}
+
+function isAncestorOfHead(sha) {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Renames are listed as a deletion plus an addition, so a file moved out of a
+// lane still selects it. -z keeps paths verbatim: without it Git C-quotes any
+// path with a space, quote or non-ASCII byte, and the quoted form matches no
+// lane input.
+export function changedFilesBetween(base, cwd = undefined) {
+  return gitText(['diff', '-z', '--no-renames', '--name-only', base, 'HEAD'], cwd)
+    .split('\0')
+    .filter(Boolean);
+}
+
+// The lanes any earlier attempt of this run finished without success. Throws
+// when it cannot tell, and the caller then accepts no proof.
+export async function lanesFailedInEarlierAttempts(workflow, lanes, environment, options = {}) {
+  const attempt = Number(environment.GITHUB_RUN_ATTEMPT ?? '1');
+  if (!Number.isSafeInteger(attempt) || attempt < 1) throw new Error('Invalid run attempt');
+  const failed = new Set();
+  if (attempt === 1) return failed;
+  const runId = environment.GITHUB_RUN_ID;
+  if (!/^[1-9][0-9]*$/.test(runId ?? '') || !environment.GITHUB_REPOSITORY) {
+    throw new Error('The run is unknown');
+  }
+  for (let earlier = 1; earlier < attempt; earlier += 1) {
+    const jobs = await githubPages(
+      `/repos/${environment.GITHUB_REPOSITORY}/actions/runs/${runId}/attempts/${earlier}/jobs?per_page=100`,
+      environment.GITHUB_TOKEN,
+      'jobs',
+      options,
+    );
+    for (const lane of lanes) {
+      if (
+        jobs.some(
+          (job) =>
+            lane.jobs.includes(job?.name) &&
+            job.conclusion !== null &&
+            job.conclusion !== undefined &&
+            job.conclusion !== 'success' &&
+            job.conclusion !== 'skipped',
+        )
+      ) {
+        failed.add(lane.id);
+      }
+    }
+  }
+  return failed;
+}
+
+export async function selectCiLanes(workflow, environment = process.env, options = {}) {
+  const lanes = CI_LANES[workflow];
+  if (!lanes) throw new Error(`No CI lanes are declared for ${workflow}`);
+  const git = {
+    changedFiles: options.changedFiles ?? changedFilesBetween,
+    isUsableBaseline: options.isUsableBaseline ?? isAncestorOfHead,
+    mergeBase:
+      options.mergeBase ?? ((ref) => gitText(['merge-base', `origin/${ref}`, 'HEAD']).trim()),
+  };
+  const event = environment.GITHUB_EVENT_NAME;
+  const contexts = new Map();
+  const filesFor = new Map();
+  const changedSince = (base) => {
+    if (!filesFor.has(base)) {
+      try {
+        filesFor.set(base, git.changedFiles(base));
+      } catch {
+        filesFor.set(base, null);
+      }
+    }
+    return filesFor.get(base);
+  };
+
+  if (event === 'pull_request') {
+    let baseline = null;
+    try {
+      const sha = git.mergeBase(environment.BASE_REF);
+      if (FULL_SHA.test(sha)) baseline = sha;
+    } catch {
+      baseline = null;
+    }
+    for (const lane of lanes) {
+      contexts.set(lane.id, {
+        mode: 'pull_request',
+        baseline,
+        files: baseline ? changedSince(baseline) : null,
+      });
+    }
+  } else if (event === 'push' && environment.GITHUB_REF === 'refs/heads/main') {
+    let baselines = null;
+    let reason = null;
+    try {
+      if (!environment.GITHUB_REPOSITORY || !environment.GITHUB_TOKEN) {
+        throw new Error('no repository or token is available');
+      }
+      baselines = await findLaneBaselines({
+        workflow,
+        lanes,
+        repository: environment.GITHUB_REPOSITORY,
+        token: environment.GITHUB_TOKEN,
+        runId: environment.GITHUB_RUN_ID,
+        isUsableBaseline: git.isUsableBaseline,
+        options,
+      });
+    } catch (error) {
+      reason = `the baseline lookup failed (${error instanceof Error ? error.message : String(error)})`;
+    }
+    for (const lane of lanes) {
+      if (!baselines) {
+        contexts.set(lane.id, { mode: 'full', reason });
+        continue;
+      }
+      const baseline = baselines.get(lane.id) ?? null;
+      contexts.set(lane.id, {
+        mode: 'main',
+        baseline,
+        files: baseline ? changedSince(baseline) : null,
+      });
+    }
+  } else {
+    for (const lane of lanes) contexts.set(lane.id, { mode: 'full' });
+  }
+
+  // Laptop proofs are read only for a main push or a pull request, for the
+  // commit the developer pushed. Any failure reading them means no proof.
+  let proven = new Map();
+  const provenFor = event === 'pull_request' ? environment.PR_HEAD_SHA : environment.GITHUB_SHA;
+  if (
+    options.readLaneProofs &&
+    lanes.some((lane) => lane.laptopProof) &&
+    FULL_SHA.test(provenFor ?? '')
+  ) {
+    try {
+      proven = await options.readLaneProofs({
+        workflow,
+        lanes: lanes.filter((lane) => lane.laptopProof),
+        commit: provenFor,
+        // A pull request cannot vouch for its own signer.
+        trustedRef: event === 'pull_request' ? `origin/${environment.BASE_REF}` : 'HEAD',
+      });
+      // "Re-run all jobs" re-runs this scope job. A proof pushed after an
+      // earlier attempt failed must not turn that lane green.
+      if (proven.size) {
+        const failed = await lanesFailedInEarlierAttempts(workflow, lanes, environment, options);
+        for (const laneId of failed) proven.delete(laneId);
+      }
+    } catch {
+      proven = new Map();
+    }
+  }
+
+  const decisions = new Map();
+  for (const lane of lanes) {
+    const context = contexts.get(lane.id);
+    const proof = lane.laptopProof ? proven.get(lane.id) : undefined;
+    decisions.set(lane.id, decideCiLane(lane, workflow, proof ? { ...context, proof } : context));
+  }
+  return decisions;
+}
+
+// The scope job output each lane's job condition reads.
+export function laneOutputName(workflow, lane) {
+  return workflow === 'codeql-analysis.yml' ? 'rust' : `${lane.id}_changed`;
+}
+
+// The aggregate verdict of a workflow run, from `toJSON(needs)`. A job's `if:`
+// fails open: a missing or garbled scope output skips the lane, and a skipped
+// job is not a failure. So every lane output must be exactly 'true' or
+// 'false', and every lane the scope job selected must have succeeded.
+export function ciCompleteErrors(workflow, needs) {
+  const errors = [];
+  for (const [job, entry] of Object.entries(needs ?? {})) {
+    if (entry?.result === 'failure' || entry?.result === 'cancelled') {
+      errors.push(`${job} ${entry.result}`);
+    }
+  }
+  const scope = needs?.scope;
+  if (scope?.result !== 'success') {
+    errors.push(`scope did not succeed (${scope?.result ?? 'missing'})`);
+    return errors;
+  }
+  const outputs = scope.outputs ?? {};
+  for (const lane of CI_LANES[workflow] ?? []) {
+    const name = laneOutputName(workflow, lane);
+    const value = outputs[name];
+    if (value !== 'true' && value !== 'false') {
+      errors.push(`scope output ${name} is ${JSON.stringify(value ?? null)}, not true or false`);
+      continue;
+    }
+    if (value === 'true' && needs[lane.job]?.result !== 'success') {
+      errors.push(
+        `${lane.job} was selected for ${lane.id} but ended ${needs[lane.job]?.result ?? 'missing'}`,
+      );
+    }
+  }
+  if (workflow === 'ci.yml') {
+    let matrix;
+    try {
+      matrix = JSON.parse(outputs.js_test_matrix ?? '');
+    } catch {
+      matrix = null;
+    }
+    if (!Array.isArray(matrix)) {
+      errors.push('scope output js_test_matrix is not a JSON array');
+    } else {
+      const selected = JS_TEST_LANES.filter((lane) => outputs[`${lane.id}_changed`] === 'true');
+      const expected = selected.flatMap((lane) => jsTestShards(lane).map((entry) => entry.label));
+      const actual = matrix.map((entry) => entry?.label);
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+        errors.push('scope output js_test_matrix does not match the selected test lanes');
+      }
+    }
+  }
+  return errors;
+}
+
+export function formatCiLaneOutputs(workflow, decisions) {
+  const lines = [];
+  for (const lane of CI_LANES[workflow]) {
+    const decision = decisions.get(lane.id);
+    lines.push(`${lane.id}=${decision.run ? 'true' : 'false'}`);
+    lines.push(`${lane.id}_base=${decision.base}`);
+  }
+  if (workflow === 'ci.yml') {
+    const matrix = JS_TEST_LANES.filter((lane) => decisions.get(lane.id).run).flatMap((lane) =>
+      jsTestShards(lane).map((entry) => ({ ...entry, base: decisions.get(lane.id).base })),
+    );
+    lines.push(`js_test_matrix=${JSON.stringify(matrix)}`);
+  }
+  return lines.join('\n');
 }
 
 export function isEligibleProductionRun(run, repository) {
@@ -669,6 +1477,43 @@ async function main() {
       expectedTarget: RELEASE_READINESS.relay.target,
     });
     console.log('The relay served and verified the candidate');
+    return;
+  }
+  const completeAt = process.argv.indexOf('--ci-complete');
+  if (completeAt !== -1) {
+    const workflow = process.argv[completeAt + 1];
+    if (!CI_LANES[workflow]) {
+      throw new Error(`--ci-complete needs one of: ${Object.keys(CI_LANES).join(', ')}`);
+    }
+    const errors = ciCompleteErrors(workflow, JSON.parse(process.env.CI_NEEDS ?? 'null'));
+    for (const error of errors) console.log(`::error::${error}`);
+    if (errors.length) {
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`Every selected lane of ${workflow} succeeded.`);
+    return;
+  }
+  const lanesAt = process.argv.indexOf('--ci-lanes');
+  if (lanesAt !== -1) {
+    const workflow = process.argv[lanesAt + 1];
+    if (!CI_LANES[workflow]) {
+      throw new Error(`--ci-lanes needs one of: ${Object.keys(CI_LANES).join(', ')}`);
+    }
+    const { readLaneProofs } = await import('./ci-lane-proof.mjs');
+    const decisions = await selectCiLanes(workflow, process.env, { readLaneProofs });
+    const summary = ['| Lane | Runs | Measured from | Why |', '| --- | --- | --- | --- |'];
+    for (const lane of CI_LANES[workflow]) {
+      const decision = decisions.get(lane.id);
+      log(`${lane.id}: run=${decision.run} base=${decision.base} (${decision.reason})`);
+      summary.push(
+        `| ${lane.id} | ${decision.run ? 'yes' : 'no'} | ${decision.base} | ${decision.reason} |`,
+      );
+    }
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary.join('\n')}\n`);
+    }
+    console.log(formatCiLaneOutputs(workflow, decisions));
     return;
   }
   const shippedAt = process.argv.indexOf('--shipped');

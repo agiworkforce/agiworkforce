@@ -16,29 +16,9 @@ on:
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:
+  # Pull requests start the workflow unfiltered; the scope job below selects
+  # each scan from the inputs scripts/production-deploy-scope.mjs declares.
   pull_request:
-    paths:
-      - '.github/actions/prepare-runner-memory/**'
-      - 'apps/web/**'
-      - 'services/signaling-server/**'
-      - 'packages/**'
-      - 'infrastructure/**'
-      - 'patches/**'
-      - '**/Dockerfile*'
-      - '**/*.tf'
-      - '**/*.yml'
-      - '**/*.yaml'
-      - '.github/workflows/**'
-      - '.github/zap-baseline-rules.tsv'
-      - 'scripts/check-scan-findings*'
-      - 'scripts/scan-allowlist.json'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - 'tsconfig.base.json'
-      - 'turbo.json'
-      - '.npmrc'
-      - '.dockerignore'
 
 permissions:
   contents: read
@@ -63,9 +43,43 @@ env:
   ZAP_PSCANRULES_BETA_SHA256: a979f7cd5d8be10e0338b417e006ec1e2f6ec79101010d570ddb5199892e921b
 
 jobs:
+  scope:
+    name: Change scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Always runs and succeeds, so this release-gate workflow never concludes
+    # `skipped`. scripts/production-deploy-scope.mjs owns the lane inputs: on a
+    # push to main a lane runs when an input changed since the last main commit
+    # where it passed, and a failed lookup runs every lane.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      iac_scan_changed: ${{ steps.scope.outputs.iac_scan }}
+      signaling_image_scan_changed: ${{ steps.scope.outputs.signaling_image_scan }}
+      web_image_scan_changed: ${{ steps.scope.outputs.web_image_scan }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Select lanes
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/production-deploy-scope.mjs --ci-lanes security-scanning.yml >> "$GITHUB_OUTPUT"
+
   iac-scan:
     name: IaC and Dockerfile configuration scan
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.iac_scan_changed == 'true'
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,6 +123,8 @@ jobs:
   signaling-server-image-scan:
     name: Container scan, signaling server image
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.signaling_image_scan_changed == 'true'
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -150,6 +166,8 @@ jobs:
   web-image-scan-and-dast:
     name: Container scan and DAST, web image
     runs-on: ubuntu-24.04
+    needs: scope
+    if: needs.scope.outputs.web_image_scan_changed == 'true'
     timeout-minutes: 120
     services:
       postgres:
@@ -318,3 +336,31 @@ jobs:
       - name: Stop the web container
         if: always()
         run: docker rm --force "$SCAN_CONTAINER" || true
+
+  complete:
+    name: Selected lanes complete
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # A job's `if:` fails open: a missing or garbled scope output skips the
+    # lane, and a run whose lanes all skipped still concludes success. This
+    # fails the run unless every lane output is true or false and every
+    # selected lane succeeded.
+    if: always()
+    needs:
+      - scope
+      - iac-scan
+      - signaling-server-image-scan
+      - web-image-scan-and-dast
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Require every selected lane to have succeeded
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/production-deploy-scope.mjs --ci-complete security-scanning.yml

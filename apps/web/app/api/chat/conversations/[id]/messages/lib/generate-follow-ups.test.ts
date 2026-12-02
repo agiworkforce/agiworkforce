@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getModelEffortOptions, listCanonicalModels } from '@agiworkforce/types';
+import { getModelEffortOptions, getModelReasoning, listCanonicalModels } from '@agiworkforce/types';
 type AdmissionModule = typeof import('@/lib/server/managed-cloud-routing/admission');
 
 vi.mock('server-only', () => ({}));
@@ -178,6 +178,22 @@ describe('generateFollowUpSuggestions', () => {
     await generateFollowUpSuggestions(input());
 
     expect(streamedRequests[0]).toMatchObject({ effort: 'none' });
+  });
+
+  it('turns thinking off on a route that thinks by default and has no none effort', async () => {
+    const model = listCanonicalModels().find(
+      (candidate) =>
+        !getModelEffortOptions(candidate.id).includes('none') &&
+        getModelReasoning(candidate.id).canDisableThinking === true &&
+        getModelReasoning(candidate.id).thinkingDefault === 'adaptive',
+    );
+    if (!model) throw new Error('Catalog fixture with adaptive thinking is unavailable');
+    selectedRoute = { ...SELECTED_ROUTE, modelKey: model.id };
+
+    await generateFollowUpSuggestions(input());
+
+    expect(streamedRequests[0]).toMatchObject({ thinking: { type: 'disabled' } });
+    expect(streamedRequests[0]).not.toHaveProperty('effort');
   });
 
   it('does not force an effort the selected route does not offer', async () => {

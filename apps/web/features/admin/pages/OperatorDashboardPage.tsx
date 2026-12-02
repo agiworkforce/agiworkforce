@@ -1,14 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type {
-  FeedbackContextField,
-  FeedbackReportContext,
-  FeedbackRow,
-  OperatorOverview,
-  UserRow,
-} from '@/features/admin/services/operator-metrics';
-import { centsFromCredits, formatCredits } from '@agiworkforce/types';
+import type { OperatorOverview, UserRow } from '@/features/admin/services/operator-metrics';
+import { formatCredits } from '@agiworkforce/types';
 import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -30,71 +24,76 @@ import ServiceHealthPanel from '../components/ServiceHealthPanel';
 import SupportTicketQueuePanel from '../components/SupportTicketQueuePanel';
 import UpgradeAccessPanel from '../components/UpgradeAccessPanel';
 import WaitlistPanel from '../components/WaitlistPanel';
+import AccountLookupPanel from '../components/AccountLookupPanel';
+import FounderKpiRow from '../components/FounderKpiRow';
+import FlagMaintenancePanel from '../components/FlagMaintenancePanel';
+import FreeProgramPanel from '../components/FreeProgramPanel';
+import KillSwitchesPanel from '../components/KillSwitchesPanel';
+import MandatoryRestrictionsPanel from '../components/MandatoryRestrictionsPanel';
+import OperationsControlsPanel from '../components/OperationsControlsPanel';
+import PlatformLeversPanel from '../components/PlatformLeversPanel';
+import type { FounderKpis } from '@/features/admin/services/founder-kpis';
+import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
+import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
+import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
 import { SupportHandoffQueuePanel } from '@/features/support/components/SupportHandoffQueuePanel';
 import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
-import { BULK_RESET_CONFIRMATION } from '../lib/operator-actions';
+import { BULK_RESET_CONFIRMATION, grantMicrousdForCredits } from '../lib/operator-actions';
 import { helpHref } from '@/lib/support/help-entry-points';
 
 const TABS = [
-  'overview',
+  'today',
   'feedback',
-  'users',
-  'waitlist',
-  'product',
-  'costs',
-  'routing',
-  'rollout',
-  'quota',
-  'flags',
-  'services',
-  'dashboards',
-  'routes',
-  'economics',
-  'content',
-  'privacy',
   'support',
-  'jobs',
+  'accounts',
+  'models',
+  'plans',
+  'features',
+  'safety',
+  'money',
+  'operations',
 ] as const;
 
 type Tab = (typeof TABS)[number];
 
-const DATABASE_VIEWS: readonly Tab[] = ['overview', 'feedback', 'users'];
-
-const DEFAULT_TAB: Tab = 'overview';
-
-const FEEDBACK_CONTEXT_LABELS: Record<FeedbackContextField, string> = {
-  source: 'Source',
-  platform: 'Platform',
-  version: 'Version',
-  feedback_context: 'Report type',
-  finish_reason: 'Finish reason',
-  conversation_id: 'Conversation',
-  message_id: 'Message',
-  run_id: 'Run',
+const TAB_LABEL: Record<Tab, string> = {
+  today: 'Today',
+  feedback: 'Feedback',
+  support: 'Support',
+  accounts: 'Accounts',
+  models: 'Models and routing',
+  plans: 'Plans and Free',
+  features: 'Features',
+  safety: 'Safety and trust',
+  money: 'Money',
+  operations: 'Operations',
 };
 
-function FeedbackContextList({ context }: { context: FeedbackReportContext }) {
-  const entries = (Object.keys(FEEDBACK_CONTEXT_LABELS) as FeedbackContextField[]).flatMap(
-    (field) => {
-      const value = context[field];
-      return value ? [{ field, value }] : [];
-    },
-  );
-  if (entries.length === 0) return null;
-  return (
-    <dl
-      aria-label="Reporter-supplied context"
-      className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-muted-foreground"
-    >
-      {entries.map(({ field, value }) => (
-        <div key={field} className="contents">
-          <dt>{FEEDBACK_CONTEXT_LABELS[field]}</dt>
-          <dd className="break-all font-mono">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+/** Hashes the separate operator dashboard used, so old links land on the section that holds them. */
+const LEGACY_TAB: Readonly<Record<string, Tab>> = {
+  overview: 'today',
+  users: 'accounts',
+  waitlist: 'plans',
+  product: 'operations',
+  costs: 'money',
+  routing: 'models',
+  rollout: 'models',
+  quota: 'models',
+  flags: 'features',
+  services: 'operations',
+  dashboards: 'operations',
+  routes: 'money',
+  economics: 'money',
+  content: 'safety',
+  privacy: 'safety',
+  jobs: 'operations',
+};
+
+const DATABASE_VIEWS: readonly Tab[] = ['today', 'accounts'];
+
+const VIEW_FOR_TAB: Partial<Record<Tab, string>> = { today: 'overview', accounts: 'users' };
+
+const DEFAULT_TAB: Tab = 'today';
 
 function isTab(value: string): value is Tab {
   return (TABS as readonly string[]).includes(value);
@@ -102,7 +101,8 @@ function isTab(value: string): value is Tab {
 
 function tabFromHash(hash: string): Tab {
   const value = hash.replace(/^#/, '');
-  return isTab(value) ? value : DEFAULT_TAB;
+  if (isTab(value)) return value;
+  return LEGACY_TAB[value] ?? DEFAULT_TAB;
 }
 
 function GrowthChart({ points }: { points: OperatorOverview['growth'] }) {
@@ -139,7 +139,7 @@ function GrowthChart({ points }: { points: OperatorOverview['growth'] }) {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-2 text-sm text-muted-foreground">
         {points[0]?.day} → {points[points.length - 1]?.day}
       </p>
     </div>
@@ -151,7 +151,7 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
     <div className="rounded-2xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-3xl font-semibold tabular-nums">{value}</p>
-      {sub ? <p className="mt-1 text-xs text-muted-foreground">{sub}</p> : null}
+      {sub ? <p className="mt-1 text-sm text-muted-foreground">{sub}</p> : null}
     </div>
   );
 }
@@ -173,7 +173,7 @@ export function OperatorDashboardPage() {
     window.history.replaceState(null, '', url);
   }, []);
   const [overview, setOverview] = useState<OperatorOverview | null>(null);
-  const [feedback, setFeedback] = useState<FeedbackRow[] | null>(null);
+  const [kpis, setKpis] = useState<FounderKpis | null>(null);
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
@@ -190,15 +190,18 @@ export function OperatorDashboardPage() {
     // the last tab must not sit above a panel that owns its own error surface.
     setError(null);
     if (!DATABASE_VIEWS.includes(view)) return;
+    if (view === 'today') {
+      void requestJson<{ kpis: FounderKpis }>('/api/operator?view=kpis')
+        .then((body) => setKpis(body.kpis))
+        .catch((e: unknown) => setError(toUserMessage(e, 'Could not load the key numbers.')));
+    }
     try {
       const body = await requestJson<{
         overview: OperatorOverview;
-        feedback: FeedbackRow[];
         users: UserRow[];
-      }>(`/api/operator?view=${view}`);
-      if (view === 'overview') setOverview(body.overview);
-      if (view === 'feedback') setFeedback(body.feedback);
-      if (view === 'users') setUsers(body.users);
+      }>(`/api/operator?view=${VIEW_FOR_TAB[view] ?? view}`);
+      if (view === 'today') setOverview(body.overview);
+      if (view === 'accounts') setUsers(body.users);
     } catch (e) {
       setError(toUserMessage(e, 'Could not load.'));
     }
@@ -278,11 +281,11 @@ export function OperatorDashboardPage() {
   async function grantCredits(user: UserRow) {
     const label = user.email ?? user.id;
     const credits = Number(grantAmount);
-    if (!grantAmount.trim() || !Number.isFinite(credits) || credits <= 0) {
-      setError('Enter a positive number of credits.');
+    const amountMicrousd = grantMicrousdForCredits(credits);
+    if (!grantAmount.trim() || amountMicrousd === null) {
+      setError('Enter a positive number of credits, to at most four decimal places.');
       return;
     }
-    const amountCents = Math.ceil(centsFromCredits(credits));
     const reason = grantReason.trim();
     if (!reason) {
       setError('A reason is required so the grant is explainable later.');
@@ -295,7 +298,7 @@ export function OperatorDashboardPage() {
       const result = await operatorAction({
         action: 'grant-credits',
         userId: user.id,
-        amountCents,
+        amountMicrousd,
         reason,
       });
       setGrantTarget(null);
@@ -303,10 +306,10 @@ export function OperatorDashboardPage() {
       const expiresAt = typeof result['expiresAt'] === 'string' ? result['expiresAt'] : null;
       setNotice(
         result['granted'] && grantedCredits !== null && expiresAt
-          ? `Granted ${formatCredits(grantedCredits, { maximumFractionDigits: 0 })} to ${label}. They expire ${formatDateTime(expiresAt)}.`
+          ? `Granted ${formatCredits(grantedCredits)} to ${label}. They expire ${formatDateTime(expiresAt)}.`
           : `${label} has no active credit period, so there was nothing to credit.`,
       );
-      await load('users');
+      await load('accounts');
     } catch (e) {
       setError(toUserMessage(e, 'Could not grant credit.'));
     } finally {
@@ -334,7 +337,7 @@ export function OperatorDashboardPage() {
               ? `Cleared ${formatCreditAmount(typeof result['clearedCredits'] === 'number' ? result['clearedCredits'] : null)} of usage for ${label}.`
               : `${label} has no active credit period, so there was nothing to reset.`,
           );
-          await load('users');
+          await load('accounts');
         } catch (e) {
           setError(toUserMessage(e, 'Reset failed.'));
         } finally {
@@ -345,12 +348,13 @@ export function OperatorDashboardPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-display">Operator dashboard</h1>
+          <h1 className="text-display">Founder console</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Feedback, accounts, and growth, read straight from the database.
+            What users send, the support queue, every account and the levers that run the platform,
+            in one place.
           </p>
         </div>
         <a
@@ -368,13 +372,13 @@ export function OperatorDashboardPage() {
             role="tab"
             aria-selected={tab === value}
             onClick={() => selectTab(value)}
-            className={`rounded-full border px-4 py-1.5 text-sm capitalize transition-colors ${
+            className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
               tab === value
                 ? 'border-primary bg-primary/10'
                 : 'border-border bg-card hover:border-foreground/20'
             }`}
           >
-            {value}
+            {TAB_LABEL[value]}
           </button>
         ))}
       </div>
@@ -392,15 +396,11 @@ export function OperatorDashboardPage() {
         </p>
       ) : null}
 
-      {tab === 'overview' ? (
+      {tab === 'today' ? (
         overview ? (
           <div className="flex flex-col gap-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label="Users"
-                value={String(overview.users.total)}
-                sub={`+${overview.users.last7} in 7d · +${overview.users.last30} in 30d`}
-              />
+            {kpis ? <FounderKpiRow kpis={kpis} /> : null}
+            <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
                 label="Feedback"
                 value={String(overview.feedback.total)}
@@ -411,16 +411,6 @@ export function OperatorDashboardPage() {
                 value={String(overview.beta.pending)}
                 sub={`pending · ${overview.beta.approved} approved · ${overview.beta.rejected} rejected`}
               />
-              <StatCard
-                label="Subscriptions"
-                value={String(overview.subscriptions.byTier.reduce((n, r) => n + r.count, 0))}
-                sub={
-                  overview.subscriptions.byTier
-                    .slice(0, 3)
-                    .map((r) => `${r.tier}/${r.status}: ${r.count}`)
-                    .join(' · ') || 'none'
-                }
-              />
             </div>
             <GrowthChart points={overview.growth} />
           </div>
@@ -429,92 +419,56 @@ export function OperatorDashboardPage() {
         )
       ) : null}
 
-      {tab === 'feedback' ? (
-        feedback ? (
-          feedback.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No feedback submitted yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {feedback.map((row) => (
-                <li key={row.id} className="rounded-2xl border border-border bg-card p-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm font-medium">{row.subject || 'No subject'}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDateTime(row.createdAt)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {row.email ?? row.userId ?? 'signed out'}
-                  </p>
-                  {row.pagePath ? (
-                    <p className="mt-1 font-mono text-xs text-muted-foreground">{row.pagePath}</p>
-                  ) : null}
-                  <p className="mt-2 whitespace-pre-wrap text-sm">{row.message}</p>
-                  <FeedbackContextList context={row.context} />
-                  {row.screenshotKey ? (
-                    <a
-                      href={`/api/operator?view=feedback-screenshot&key=${encodeURIComponent(row.screenshotKey)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 block max-w-md overflow-hidden rounded-lg border border-border"
-                    >
-                      <img
-                        src={`/api/operator?view=feedback-screenshot&key=${encodeURIComponent(row.screenshotKey)}`}
-                        alt="Screenshot attached to this feedback"
-                        className="block w-full"
-                      />
-                    </a>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )
-        ) : (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        )
-      ) : null}
-
-      {tab === 'waitlist' ? <UpgradeAccessPanel /> : null}
-
-      {tab === 'waitlist' ? <WaitlistPanel /> : null}
-
-      {tab === 'product' ? <ProductMetricsPanel /> : null}
-
-      {tab === 'costs' ? <OperatorCostsPanel /> : null}
-
-      {tab === 'routing' ? <RoutingHealthPanel /> : null}
-
-      {tab === 'rollout' ? <ModelRolloutPanel /> : null}
-
-      {tab === 'quota' ? <FreeQuotaAttestationPanel /> : null}
-
-      {tab === 'flags' ? <FeatureFlagsPanel /> : null}
-
-      {tab === 'services' ? <ServiceHealthPanel /> : null}
-
-      {tab === 'dashboards' ? <ServiceDashboardsPanel /> : null}
-
-      {tab === 'routes' ? <RouteEconomicsPanel /> : null}
-
-      {tab === 'economics' ? <EconomicsSummaryPanel /> : null}
-
-      {tab === 'content' ? <CopyrightNoticeQueuePanel /> : null}
-
-      {tab === 'content' ? <ContentTakedownPanel /> : null}
-
-      {tab === 'privacy' ? <PrivacyRequestsPanel /> : null}
+      {tab === 'feedback' ? <FeedbackInboxPanel /> : null}
 
       {tab === 'support' ? <SupportHandoffQueuePanel /> : null}
-
       {tab === 'support' ? <SupportTicketQueuePanel /> : null}
 
-      {tab === 'jobs' ? <BackgroundJobsPanel /> : null}
+      {tab === 'accounts' ? <AccountLookupPanel /> : null}
 
-      {tab === 'users' ? (
+      {tab === 'models' ? <KillSwitchesPanel /> : null}
+      {tab === 'models' ? <MandatoryRestrictionsPanel /> : null}
+      {tab === 'models' ? <RoutingHealthPanel /> : null}
+      {tab === 'models' ? <ModelRolloutPanel /> : null}
+      {tab === 'models' ? <FreeQuotaAttestationPanel /> : null}
+
+      {tab === 'plans' ? <FreeProgramPanel /> : null}
+      {tab === 'plans' ? <UpgradeAccessPanel /> : null}
+      {tab === 'plans' ? <WaitlistPanel /> : null}
+
+      {tab === 'features' ? <PlatformLeversPanel /> : null}
+      {tab === 'features' ? <FeatureFlagsPanel /> : null}
+      {tab === 'features' ? <FlagMaintenancePanel /> : null}
+
+      {tab === 'safety' ? <SecurityOperationsPanel /> : null}
+      {tab === 'safety' ? <ContentReportQueuePanel /> : null}
+      {tab === 'safety' ? <CopyrightNoticeQueuePanel /> : null}
+      {tab === 'safety' ? <ContentTakedownPanel /> : null}
+      {tab === 'safety' ? <PrivacyRequestsPanel /> : null}
+
+      {tab === 'money' ? (
+        <a
+          href="/admin/refunds"
+          className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+        >
+          Refunds and disputes
+        </a>
+      ) : null}
+      {tab === 'money' ? <OperatorCostsPanel /> : null}
+      {tab === 'money' ? <EconomicsSummaryPanel /> : null}
+      {tab === 'money' ? <RouteEconomicsPanel /> : null}
+
+      {tab === 'operations' ? <OperationsControlsPanel /> : null}
+      {tab === 'operations' ? <BackgroundJobsPanel /> : null}
+      {tab === 'operations' ? <ServiceHealthPanel /> : null}
+      {tab === 'operations' ? <ServiceDashboardsPanel /> : null}
+      {tab === 'operations' ? <ProductMetricsPanel /> : null}
+
+      {tab === 'accounts' ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Clear usage for everyone</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Goodwill reset after an incident. Type the confirmation, then review the exact blast
               radius before anything changes. Allocation is untouched; only consumption is cleared.
             </p>
@@ -535,12 +489,12 @@ export function OperatorDashboardPage() {
               onChange={(event) => setBulkConfirmation(event.target.value)}
               placeholder={BULK_RESET_CONFIRMATION}
               autoComplete="off"
-              className="rounded-full border border-border bg-background px-3 py-1.5 text-xs"
+              className="rounded-full border border-border bg-background px-3 py-1.5 text-sm"
             />
             <button
               type="submit"
               disabled={bulkBusy || bulkConfirmation.trim() !== BULK_RESET_CONFIRMATION}
-              className="rounded-full border border-destructive/50 px-4 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-destructive/10 disabled:opacity-50"
+              className="rounded-full border border-destructive/50 px-4 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-destructive/10 disabled:opacity-50"
             >
               {bulkBusy ? 'Working…' : 'Reset all usage'}
             </button>
@@ -548,7 +502,7 @@ export function OperatorDashboardPage() {
         </div>
       ) : null}
 
-      {tab === 'users' && grantTarget ? (
+      {tab === 'accounts' && grantTarget ? (
         <form
           className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
           onSubmit={(event) => {
@@ -560,7 +514,7 @@ export function OperatorDashboardPage() {
             Grant goodwill credits to {grantTarget.email ?? grantTarget.id}
           </p>
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Amount in credits
               <input
                 type="number"
@@ -571,7 +525,7 @@ export function OperatorDashboardPage() {
                 className="w-40 rounded-compact border border-border bg-background px-3 py-1.5 text-sm text-foreground"
               />
             </label>
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
               Reason, recorded on the grant
               <input
                 value={grantReason}
@@ -585,7 +539,7 @@ export function OperatorDashboardPage() {
             <button
               type="submit"
               disabled={busyUserId === grantTarget.id || !grantAmount.trim() || !grantReason.trim()}
-              className="rounded-full border border-border px-4 py-1.5 text-xs font-medium transition-colors hover:border-foreground/30 disabled:opacity-50"
+              className="rounded-full border border-border px-4 py-1.5 text-sm font-medium transition-colors hover:border-foreground/30 disabled:opacity-50"
             >
               {busyUserId === grantTarget.id ? 'Granting…' : 'Grant credit'}
             </button>
@@ -593,7 +547,7 @@ export function OperatorDashboardPage() {
               type="button"
               onClick={() => setGrantTarget(null)}
               disabled={busyUserId === grantTarget.id}
-              className="rounded-full px-4 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+              className="rounded-full px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
             >
               Cancel
             </button>
@@ -601,7 +555,7 @@ export function OperatorDashboardPage() {
         </form>
       ) : null}
 
-      {tab === 'users' ? (
+      {tab === 'accounts' ? (
         users ? (
           <div className="overflow-x-auto rounded-2xl border border-border">
             <table className="w-full min-w-[720px] text-sm">
@@ -619,35 +573,35 @@ export function OperatorDashboardPage() {
                   <tr key={user.id} className="border-t border-border">
                     <td className="p-3">
                       <div>{user.email ?? NOT_RECORDED}</div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-sm text-muted-foreground">
                         {user.displayName ?? user.id}
                       </div>
                     </td>
                     <td className="p-3">
                       {user.planTier ?? 'free'}
                       {user.status ? (
-                        <span className="text-xs text-muted-foreground"> · {user.status}</span>
+                        <span className="text-sm text-muted-foreground"> · {user.status}</span>
                       ) : null}
                     </td>
                     <td className="p-3 tabular-nums">
                       {formatCreditAmount(user.creditsUsed)} /{' '}
                       {formatCreditAmount(user.creditsAllocated)}
                     </td>
-                    <td className="p-3 text-xs text-muted-foreground">
+                    <td className="p-3 text-sm text-muted-foreground">
                       {formatDateTime(user.createdAt)}
                     </td>
                     <td className="p-3">
                       <button
                         onClick={() => void resetUsage(user)}
                         disabled={busyUserId === user.id}
-                        className="rounded-full border border-border px-3 py-1 text-xs transition-colors hover:border-foreground/30 disabled:opacity-50"
+                        className="rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50"
                       >
                         {busyUserId === user.id ? 'Resetting…' : 'Reset usage'}
                       </button>
                       <button
                         onClick={() => openGrant(user)}
                         disabled={busyUserId === user.id}
-                        className="ms-2 rounded-full border border-border px-3 py-1 text-xs transition-colors hover:border-foreground/30 disabled:opacity-50"
+                        className="ms-2 rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50"
                       >
                         Grant credit
                       </button>
@@ -661,6 +615,6 @@ export function OperatorDashboardPage() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         )
       ) : null}
-    </div>
+    </main>
   );
 }

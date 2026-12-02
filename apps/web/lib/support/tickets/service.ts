@@ -419,3 +419,34 @@ export async function replyToTicketAsStaff(input: {
   );
   return readTicketForStaff(input.ticketId, input.staffUserId);
 }
+
+/**
+ * Moves a ticket's status as support staff, along the same transitions a
+ * customer's ticket may take. Returns the status it left, for the audit record.
+ */
+export async function moveTicketForStaff(input: {
+  ticketId: string;
+  staffUserId: string;
+  to: TicketStatus;
+}): Promise<{ previous: TicketStatus; thread: StaffTicketThread }> {
+  const ticket = await getStaffTicket(input.ticketId, input.staffUserId);
+  if (!ticket) throw new TicketNotFoundError();
+  if (!canTransition(ticket.status, input.to)) {
+    throw new InvalidTicketTransitionError(ticket.status, input.to);
+  }
+  const moved = await moveTicketAsStaff({
+    ticketId: input.ticketId,
+    staffUserId: input.staffUserId,
+    from: ticket.status,
+    to: input.to,
+  });
+  if (!moved) throw new InvalidTicketTransitionError(ticket.status, input.to);
+  logger.info(
+    { ticketId: input.ticketId, from: ticket.status, to: input.to },
+    '[support-ticket] staff moved status',
+  );
+  return {
+    previous: ticket.status,
+    thread: await readTicketForStaff(input.ticketId, input.staffUserId),
+  };
+}

@@ -102,9 +102,9 @@ async function inOrganization(
       );
       if (capCents !== null) {
         await tx.execute(
-          `insert into public.organization_spend_limits (organization_id, monthly_cap_cents, enforcement)
+          `insert into public.organization_spend_limits (organization_id, monthly_cap_microusd, enforcement)
            values ($1, $2, 'block')`,
-          [organizationId, capCents],
+          [organizationId, capCents * 10_000],
         );
       }
       await tx.execute(

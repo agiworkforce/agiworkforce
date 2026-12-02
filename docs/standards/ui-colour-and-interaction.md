@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Design system maintainers
-Last updated: 2026-11-28
+Last updated: 2026-12-01
 
 Applies to `apps/web/**`, `packages/ui/**` and any surface that loads
 `packages/ui/design-tokens/src/chat.css`.
@@ -36,6 +36,29 @@ font-weight.
 
 `apps/web/shared/components/__tests__/theme-contrast.test.ts` computes these
 ratios from the stylesheet. Add a case there when you add a token.
+
+## Colours that do not follow the theme
+
+A few surfaces are light or white in both themes on purpose, and the `raw-bw`
+rule cannot tell that from a forgotten dark mode. They have tokens, declared
+once in `foundation.css` next to `--scrim` and never re-tuned for dark. Use
+them as `bg-[var(--plate-fill)]` and `text-[color:var(--plate-on-fill)]`; never
+write `bg-white`, `text-black` or a grey from the palette for these.
+
+| token                     | use it for                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `--scrim`                 | the dimming layer behind a modal, lightbox or viewer (`bg-[var(--scrim)]`)                      |
+| `--scrim-on-fill`         | a label or control drawn on the scrim, or on media shown under it                               |
+| `--plate-fill`            | a plate that stays light: a site logo or favicon, a canvas for content the theme did not author |
+| `--plate-on-fill`         | text on that plate, such as the ink of a spreadsheet drawn the way its file was saved           |
+| `--plate-on-fill-inverse` | text on a cell or area the file itself filled dark, where the ink must flip                     |
+| `--plate-rule`            | the grid or divider lines on the plate                                                          |
+
+Do not use a plate to avoid theming your own UI: if the surface belongs to the
+product, it takes the normal role tokens. A plate is for content whose colours
+come from somewhere else (a site's mark, a file's styling, an artifact's HTML).
+`theme-contrast.test.ts` checks the plate and scrim-label tokens in both themes, so add
+a case there when you add one.
 
 ## Use the primitives that exist
 

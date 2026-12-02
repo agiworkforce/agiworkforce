@@ -140,6 +140,27 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'predicate cannot change which row answers',
   },
   {
+    match: /lib\/services\/cloud-agent-run-task-grants\.ts$/,
+    reason:
+      "Allow for this task reads and writes one run's own grants by primary key and owner; a " +
+      'run belongs to exactly one workspace and the grant ends with it, so a workspace ' +
+      'predicate cannot change which row answers',
+  },
+  {
+    match: /lib\/device-steps\/cloud-host\.ts$/,
+    reason:
+      "the cloud computer lookup reads one of the person's own conversations by primary key and " +
+      'owner to find the agent it belongs to; a conversation belongs to exactly one workspace ' +
+      'and its agent travels with it, so a workspace predicate cannot change which row answers',
+  },
+  {
+    match: /lib\/agents\/agent-stop\.ts$/,
+    reason:
+      'stopping a deleted agent must reach every run bound to it, whichever workspace the run ' +
+      'was started in; a workspace predicate would leave a run in another workspace live with ' +
+      'no agent to hold it to its approval level',
+  },
+  {
     match: /lib\/server\/account-erasure\.ts$/,
     reason:
       'erasure removes an account across every workspace it holds content in; a workspace ' +
@@ -178,6 +199,14 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'the operator dead-jobs view already spans every tenant behind the break-glass gate; this ' +
       'reads only the connector list of the routines those jobs name, by id, to decide what to ' +
       'withhold, so it can only hide content, never expose a row',
+  },
+  {
+    match: /features\/admin\/services\/product-metrics\.ts$/,
+    reason:
+      'platform product metrics count active accounts across every workspace by design; it is ' +
+      'reached only from the admin product-metrics and operator routes, both behind ' +
+      'requirePlatformAdmin, and from the product-metrics rollup cron, and it returns counts, ' +
+      'never a row',
   },
   {
     match: /lib\/services\/tier-unit-quota-service\.ts$/,
@@ -914,6 +943,33 @@ const ALLOWLIST = [
       'default AGI_PLATFORM_ADMIN_USER_IDS allowlist, route.ts:41-53) before every read and ' +
       'write; these are deliberately platform-wide aggregate reads across every tenant, not a ' +
       "single user's data",
+  },
+  {
+    match: /lib\/early-access\/free-program-admin\.ts$/,
+    tables: ['free_usage_controls', 'early_access_cohort_members'],
+    reason:
+      'only imported by app/api/admin/free-program/route.ts, which calls requirePlatformAdmin() ' +
+      'before every read and write. free_usage_controls is the single platform-wide Free ' +
+      "program row (id is always true), not any one account's data, and the cohort is only " +
+      'counted, never listed.',
+  },
+  {
+    match: /lib\/services\/product-update-notification-service\.ts$/,
+    tables: ['background_jobs'],
+    functions: ['listAnnounceableReleases'],
+    reason:
+      'only reached from app/api/admin/product-updates/route.ts behind requirePlatformAdmin(); ' +
+      'it reads whether the platform-wide announcement job for each release note exists, by job ' +
+      'kind and idempotency key, never a job a user owns.',
+  },
+  {
+    match: /features\/admin\/services\/founder-feedback\.ts$/,
+    tables: ['feedback'],
+    reason:
+      'only imported by app/api/operator/route.ts, which calls requirePlatformAdmin() before ' +
+      "every write. Setting a feedback item's triage status and linking the ticket opened from " +
+      'it is the founder console acting on a report a member sent to the platform, by its id, ' +
+      'with an audit event carrying the old and new value.',
   },
   {
     match: /features\/admin\/services\/operator-waitlist\.ts$/,

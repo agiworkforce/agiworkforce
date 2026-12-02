@@ -1,6 +1,9 @@
 export const DYNAMIC_PAGE_ROUTES = [
+  '/blog/[slug]',
   '/chat/[sessionId]',
   '/chat/agents/[id]',
+  '/chat/agents/[id]/edit',
+  '/chat/computer/[agentId]',
   '/chat/from-share/[token]',
   '/chat/projects/[id]',
   '/chat/sites/[token]',
@@ -9,6 +12,7 @@ export const DYNAMIC_PAGE_ROUTES = [
   '/code/shared/[token]',
   '/connect/[deviceType]',
   '/connectors/mcp-directory/[...id]',
+  '/docs/[...slug]',
   '/gallery/[templateId]',
   '/help/[slug]',
   '/help/collections/[id]',
@@ -28,11 +32,13 @@ export const DYNAMIC_PAGE_ROUTES = [
 ] as const;
 
 export const STATIC_SEGMENTS_BESIDE_PARAMS: Readonly<Record<string, readonly string[]>> = {
+  '/blog': ['multi-model-ai-vs-separate-subscriptions'],
   '/chat': [
     'agents',
     'artifacts',
     'chats',
     'code',
+    'computer',
     'customize',
     'finance',
     'from-share',
@@ -47,6 +53,7 @@ export const STATIC_SEGMENTS_BESIDE_PARAMS: Readonly<Record<string, readonly str
   ],
   '/chat/agents': ['new'],
   '/code': ['computer', 'shared'],
+  '/docs': ['byok-env', 'llms-full.txt', 'llms.txt', 'search-index.json'],
   '/help': ['collections'],
   '/quick-ask': ['dictate'],
   '/share': ['schedules'],

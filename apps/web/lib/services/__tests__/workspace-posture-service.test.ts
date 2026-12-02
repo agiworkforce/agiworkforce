@@ -1,17 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/security-audit', () => ({ recordAuditEvent: vi.fn(async () => undefined) }));
-vi.mock('@/lib/server/db-pool-tuning', () => ({ SERVICE_POOL_TUNING: {} }));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
+  recordAuditEvent: vi.fn(async () => undefined),
+}));
+vi.mock('@/lib/server/db-pool-tuning', async (importOriginal) => ({
+  ...(await importOriginal<DbPoolTuningModule>()),
+  SERVICE_POOL_TUNING: {},
+}));
 vi.mock('@/lib/server/db-connection-error', () => ({
   reportDatabaseConnectionError: vi.fn(),
 }));
 
 const entitlement = vi.hoisted(() => ({ plan: 'team' as string }));
-vi.mock('@/lib/services/org-entitlements', () => ({
+vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
+  ...(await importOriginal<OrgEntitlementsModule>()),
   resolveOrganizationEntitlementPlan: vi.fn(async () => entitlement.plan),
 }));
 
@@ -24,6 +32,11 @@ import {
   readWorkspacePosture,
   type PostureSignal,
 } from '../workspace-posture-service';
+
+type LoggerModule = typeof import('@/lib/logger');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
+type DbPoolTuningModule = typeof import('@/lib/server/db-pool-tuning');
+type OrgEntitlementsModule = typeof import('@/lib/services/org-entitlements');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 
@@ -172,7 +185,7 @@ function harness(fixture: Fixture = {}) {
     if (text.includes('from public.organization_spend_limits')) {
       const l = fixture.spendLimit;
       if (l === undefined || l === null) return [];
-      return [{ monthly_cap_cents: l.cap, enforcement: l.enforcement }];
+      return [{ monthly_cap_microusd: l.cap * 10_000, enforcement: l.enforcement }];
     }
     if (text.includes('from public.organization_connector_policies')) {
       const c = fixture.connectorRules;

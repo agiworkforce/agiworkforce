@@ -21,6 +21,8 @@ use windows::Win32::UI::Accessibility::{CUIAutomation, IUIAutomation, IUIAutomat
 
 mod actions;
 mod element_tree;
+#[cfg(test)]
+pub(crate) use element_tree::is_uia_timeout;
 mod patterns;
 
 #[cfg(test)]

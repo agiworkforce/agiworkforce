@@ -19,6 +19,8 @@ const FIRST_ID = '00000000-0000-0000-0000-000000000000';
 
 interface ExportRow {
   id: string;
+  agent_id: string | null;
+  agent_name: string | null;
   content: string;
   category: string | null;
   source: string | null;
@@ -30,9 +32,20 @@ interface ExportRow {
   updated_at: string;
 }
 
-function toExported(row: ExportRow): ManagedMemoryRecord {
+/**
+ * An export is the person's own data, agent memory included. A row that
+ * belongs to an agent says so, so it cannot be read back as account memory.
+ */
+type ExportedMemory = ManagedMemoryRecord & {
+  agentId: string | null;
+  agentName: string | null;
+};
+
+function toExported(row: ExportRow): ExportedMemory {
   return {
     id: row.id,
+    agentId: row.agent_id,
+    agentName: row.agent_name,
     content: row.content,
     category: row.category,
     source: row.source,
@@ -55,19 +68,22 @@ async function handleExport(request: NextRequest) {
 
   const { db, userId, organizationId } = await getUserScopedDb(request);
 
-  const exported: ManagedMemoryRecord[] = [];
+  const exported: ExportedMemory[] = [];
   let afterId = FIRST_ID;
   for (;;) {
     let rows: ExportRow[];
     try {
       rows = await db.query<ExportRow>(
-        `select m.id::text as id, m.content, m.category, m.source, m.pinned,
+        `select m.id::text as id, m.agent_id::text as agent_id, a.name as agent_name,
+                m.content, m.category, m.source, m.pinned,
                 m.project_id::text as project_id, p.name as project_name,
                 m.expires_at, m.created_at, m.updated_at
            from user_memories m
            left join user_projects p
              on p.id = m.project_id
             and p.deleted_at is null
+           left join user_agents a
+             on a.id = m.agent_id
           where m.user_id = $1 and ${activeMemoryPredicate('m.')}
             and ${workspaceMemoryPredicate(2, 'm.')}
             and m.id > $3::uuid

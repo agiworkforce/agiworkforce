@@ -33,6 +33,7 @@ import {
   Brain,
   Maximize2,
   Minimize2,
+  CircleAlert,
 } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -160,7 +161,12 @@ import {
   isAutoModeModelId,
 } from '@shared/config/llm';
 import { useThinkingStore } from '@shared/stores/thinking-store';
-import { resolveModelEffort, resolveThinkingSendPolicy, type Effort } from '@agiworkforce/types';
+import {
+  interactionMode,
+  resolveModelEffort,
+  resolveThinkingSendPolicy,
+  type Effort,
+} from '@agiworkforce/types';
 import { useStyleStore, getStyleInstruction } from '@features/chat/stores/style-store';
 import { containsSecrets } from '@/lib/security/secrets-audit';
 import {
@@ -193,6 +199,7 @@ import {
 } from '@agiworkforce/types';
 import { hasExplicitWebFetchIntent, hasExplicitWebSearchIntent } from '@agiworkforce/search';
 import { isWebSearchAvailable } from '@/lib/web-search-support';
+import { TranscriptNotice } from '../messages/TranscriptNotice';
 import {
   isMemoryCapabilityEnabled,
   subscribeMemoryCapability,
@@ -203,7 +210,6 @@ import {
   decideComposerPaste,
   findShortcut,
   matchMentionQuery,
-  ComposerNoticeBar,
   matchesShortcut,
   pastedCodeFence,
   resolveFollowUpState,
@@ -332,6 +338,9 @@ interface QueuedFollowUp {
  * send control is what says a message is waiting.
  */
 const TURN_ACTIVE_PLACEHOLDER = 'Follow up';
+
+const NOTICE_ACTION_CLASSES =
+  'flex min-h-6 shrink-0 items-center rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted pointer-coarse:min-h-11';
 const QUICK_ASK_HIDDEN_DICTATION_NOTE =
   'Recording stopped and was discarded when this window closed. Try again.';
 const LOCAL_FOLDER_ATTACH_UNAVAILABLE_NOTICE =
@@ -471,6 +480,11 @@ interface ChatComposerProps {
   /** Called when the user clicks the stop button. */
   onStop?: () => void;
   onSteerQueuedMessage?: (message: string) => Promise<string | null>;
+  /**
+   * Set in an agent's thread: a message sent while the agent works steers that
+   * run whatever the person's follow-up setting, and the field says so.
+   */
+  agentRedirect?: { agentName: string };
   /** ArrowUp on an empty composer opens the last user message for editing, as both leaders do. */
   onEditLastMessage?: () => void;
   /**
@@ -701,8 +715,8 @@ const DRAFT_NOT_SAVED_NOTICE =
  * that case holds the flag.
  */
 export const SEND_GUARD_BLOCKED = 'guard-blocked' as const;
-const DEEP_RESEARCH_PILL_LABEL = 'Deep research';
-const DEEP_RESEARCH_PILL_REMOVE_LABEL = 'Turn off Deep research';
+const DEEP_RESEARCH_PILL_LABEL = interactionMode('research').label;
+const DEEP_RESEARCH_PILL_REMOVE_LABEL = `Turn off ${DEEP_RESEARCH_PILL_LABEL}`;
 export type ComposerSendResult = void | false | typeof SEND_GUARD_BLOCKED;
 
 // The send control looks the same while shut, so the reason goes to assistive technology.
@@ -821,6 +835,7 @@ const ChatComposerNewComponent = ({
   onTypingChange,
   onStop,
   onSteerQueuedMessage,
+  agentRedirect,
   onEditLastMessage,
   onEnterVoiceMode,
   clearSignal,
@@ -1831,7 +1846,8 @@ const ChatComposerNewComponent = ({
   const activeConversationId = useChatStore((s) => s.activeConversationId);
   const newChatsTemporary = useSettingsStore((s) => s.newChatsTemporary);
   const dictationEnabled = useSettingsStore((s) => s.dictationEnabled);
-  const followUpBehavior = useSettingsStore((s) => s.followUpBehavior);
+  const followUpSetting = useSettingsStore((s) => s.followUpBehavior);
+  const followUpBehavior = agentRedirect ? 'steer' : followUpSetting;
   const sendWithEnter = useSettingsStore((s) => s.sendWithEnter);
   const dictationSwitchedOff = useBillingStore((s) =>
     dictationSwitchedOffReason(s.disabledFeatures),
@@ -1906,7 +1922,7 @@ const ChatComposerNewComponent = ({
   const responseLength = useStyleStore((s) => s.length);
   const activeCustomStyleId = useStyleStore((s) => s.activeCustomStyleId);
   const globalThinkingEnabled = useThinkingStore((s) => s.enabled);
-  const globalThinkingEffort = useThinkingStore((s) => s.effort);
+  const globalThinkingEffort = useThinkingStore((s) => s.effort) ?? undefined;
   const conversationThinking = useThinkingStore((s) => s.byConversation?.[toggleBucketKey]);
   const thinkingEnabled = conversationThinking?.enabled ?? globalThinkingEnabled;
   const thinkingEffort = conversationThinking?.effort ?? globalThinkingEffort;
@@ -4541,12 +4557,12 @@ const ChatComposerNewComponent = ({
   const canSteerQueued = useCallback(
     (queued: QueuedFollowUp) =>
       Boolean(onSteerQueuedMessage) &&
-      streamingRunId !== null &&
+      (streamingRunId !== null || (agentRedirect !== undefined && isTurnActive)) &&
       !queued.steerId &&
       queued.conversationId === (conversationId ?? null) &&
       queued.args[0].trim().length > 0 &&
       !queued.args[1]?.length,
-    [onSteerQueuedMessage, streamingRunId, conversationId],
+    [onSteerQueuedMessage, streamingRunId, agentRedirect, isTurnActive, conversationId],
   );
 
   const autoSteeredIdsRef = useRef<Set<string>>(new Set());
@@ -5079,7 +5095,7 @@ const ChatComposerNewComponent = ({
               <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">
                 {queued.steerId
-                  ? `${STEERED_ROW_LEAD}: `
+                  ? `${agentRedirect ? `Sent to ${agentRedirect.agentName}` : STEERED_ROW_LEAD}: `
                   : queuedFollowUps.length > 1
                     ? `${QUEUED_ROW_LEAD} ${index + 1} of ${queuedFollowUps.length}: `
                     : `${QUEUED_ROW_LEAD}: `}
@@ -5487,6 +5503,65 @@ const ChatComposerNewComponent = ({
         </div>
       )}
 
+      {trialExhausted ? (
+        <TranscriptNotice
+          role="alert"
+          tone="danger"
+          icon={CircleAlert}
+          className="mb-2"
+          message="Free usage limit reached. Upgrade to continue."
+          {...(onUpgradeRequest
+            ? { action: { label: 'Upgrade', onClick: () => onUpgradeRequest() } }
+            : {})}
+        />
+      ) : usageBlock && !agiWorkActive ? (
+        <div data-testid="composer-usage-block" className="mb-2">
+          <TranscriptNotice
+            role="alert"
+            tone="danger"
+            icon={CircleAlert}
+            message={
+              <>
+                {usageBlock.reason}
+                {usageBlockResetLabel ? (
+                  <span className="opacity-80"> {usageBlockResetLabel}.</span>
+                ) : null}
+              </>
+            }
+            actionSlot={
+              <>
+                {onRemindAtReset &&
+                  (usageResetReminder && usageResetReminder !== 'pending' ? (
+                    <span role="status" data-testid="composer-usage-reminder-status">
+                      {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleRemindAtReset}
+                      disabled={usageResetReminder === 'pending'}
+                      aria-busy={usageResetReminder === 'pending'}
+                      className={`${NOTICE_ACTION_CLASSES} gap-1.5 disabled:cursor-wait`}
+                    >
+                      {usageResetReminder === 'pending' ? <Spinner size="sm" aria-hidden /> : null}
+                      Notify me when it resets
+                    </button>
+                  ))}
+                {usageBlock.onRecover && usageBlock.actionLabel && (
+                  <button
+                    type="button"
+                    onClick={usageBlock.onRecover}
+                    className={NOTICE_ACTION_CLASSES}
+                  >
+                    {usageBlock.actionLabel}
+                  </button>
+                )}
+              </>
+            }
+          />
+        </div>
+      ) : null}
+
       <div
         id="chat-composer"
         ref={composerCardRef}
@@ -5499,63 +5574,6 @@ const ChatComposerNewComponent = ({
         className="chat-composer-focus @container relative z-[var(--z-control)] rounded-2xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]"
       >
         {notice}
-        {trialExhausted && (
-          <ComposerNoticeBar role="alert" tone="warning" attached>
-            <span>Free usage limit reached. Upgrade to continue.</span>
-            <button
-              type="button"
-              onClick={() => onUpgradeRequest?.()}
-              className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
-            >
-              Upgrade
-            </button>
-          </ComposerNoticeBar>
-        )}
-
-        {!trialExhausted && usageBlock && !agiWorkActive && (
-          <ComposerNoticeBar
-            role="alert"
-            data-testid="composer-usage-block"
-            tone="warning"
-            attached
-          >
-            <span className="min-w-0">
-              {usageBlock.reason}
-              {usageBlockResetLabel ? (
-                <span className="opacity-80"> {usageBlockResetLabel}.</span>
-              ) : null}
-            </span>
-            <span className="flex shrink-0 items-center gap-3">
-              {onRemindAtReset &&
-                (usageResetReminder && usageResetReminder !== 'pending' ? (
-                  <span role="status" data-testid="composer-usage-reminder-status">
-                    {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleRemindAtReset}
-                    disabled={usageResetReminder === 'pending'}
-                    aria-busy={usageResetReminder === 'pending'}
-                    className="inline-flex min-h-6 items-center gap-1.5 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill disabled:cursor-wait"
-                  >
-                    {usageResetReminder === 'pending' ? <Spinner size="sm" aria-hidden /> : null}
-                    Notify me when it resets
-                  </button>
-                ))}
-              {usageBlock.onRecover && usageBlock.actionLabel && (
-                <button
-                  type="button"
-                  onClick={usageBlock.onRecover}
-                  className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
-                >
-                  {usageBlock.actionLabel}
-                </button>
-              )}
-            </span>
-          </ComposerNoticeBar>
-        )}
-
         {/* Slash Command Menu */}
         {showSlashMenu && (
           <SlashCommandMenu
@@ -5911,7 +5929,9 @@ const ChatComposerNewComponent = ({
                 onSlashMenuKey={(key) => slashMenuRef.current?.handleKey(key) ?? false}
                 placeholder={
                   isTurnActive && !imageMode && !videoMode
-                    ? TURN_ACTIVE_PLACEHOLDER
+                    ? agentRedirect
+                      ? `Tell ${agentRedirect.agentName} what to change`
+                      : TURN_ACTIVE_PLACEHOLDER
                     : imageMode
                       ? imageModelSupportsEdit
                         ? 'Describe or edit an image'
@@ -5968,7 +5988,7 @@ const ChatComposerNewComponent = ({
           <div className="chat-composer-card-controls flex min-w-0 items-center gap-1">
             <div className="-ms-1.5 flex shrink-0 items-center">
               {/* + Overflow Menu Button */}
-              <div className="relative shrink-0" ref={overflowRef}>
+              <div className="relative flex shrink-0 items-center gap-1" ref={overflowRef}>
                 <button
                   ref={overflowTriggerRef}
                   onClick={() => {
@@ -7373,6 +7393,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.draftReplacement === next.draftReplacement &&
     prev.onDraftReplacementApplied === next.onDraftReplacementApplied &&
     prev.onSteerQueuedMessage === next.onSteerQueuedMessage &&
+    prev.agentRedirect?.agentName === next.agentRedirect?.agentName &&
     prev.onEditLastMessage === next.onEditLastMessage &&
     prev.suppressAutoFocus === next.suppressAutoFocus &&
     prev.droppedFiles === next.droppedFiles &&

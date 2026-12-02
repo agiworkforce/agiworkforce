@@ -12,7 +12,8 @@ vi.mock('@/lib/e2b/runtime', () => ({
   getE2BExecutor: vi.fn(),
   revokeE2BSessionCredentials: vi.fn(),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<SessionStoreModule>()),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
   deleteE2BSession: vi.fn(async () => undefined),
   getE2BSession: vi.fn(async () => null),
@@ -56,6 +57,8 @@ import {
   requestCloudCodeTurnCancellation,
 } from '../cloud-code-agent-service';
 import { CloudCodeConflictError } from '../cloud-code-session-service';
+
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const TURN_ID = '22222222-2222-4222-8222-222222222222';

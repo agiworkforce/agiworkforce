@@ -14,7 +14,7 @@ import { apiCall, signIn } from './qa-capability-harness';
  * than 403 so the surface's existence is not confirmed to it.
  */
 
-const OPERATOR_ROUTE = '/operator';
+const OPERATOR_ROUTE = '/admin';
 const TAKEDOWN_ROUTE = '/api/admin/takedown';
 const PRIVACY_REQUESTS_ROUTE = '/api/admin/privacy/requests';
 const ERASURES_ROUTE = '/api/admin/privacy/erasures';
@@ -51,7 +51,7 @@ test.describe('operator console governance', () => {
     await signIn(page);
     await page.goto(OPERATOR_ROUTE, { waitUntil: 'domcontentloaded' });
 
-    await expect(page.getByRole('heading', { name: 'Operator dashboard' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Founder console' })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'content' })).toHaveCount(0);
   });
 

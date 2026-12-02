@@ -20,6 +20,7 @@ import {
   UPGRADE_ACCESS_INVITE_KIND,
   billingUpgradesForcedOpen,
 } from '@/lib/server/billing-waitlist-access';
+import { resolveActorLabels } from '@/lib/server/audit-last-change';
 import { getNeonDb } from '@/lib/server/neon-db';
 
 export const UPGRADE_ACCESS_CODE_LIST_LIMIT = 500;
@@ -79,6 +80,7 @@ export async function readUpgradeAccessState(
   const isSwitchOpen = switchOpen(definition, nowMs);
   const forcedOpenByEnvironment = billingUpgradesForcedOpen();
   const [lastChange] = changes;
+  const labels = await resolveActorLabels([lastChange?.user_id]);
   return {
     open: forcedOpenByEnvironment || isSwitchOpen,
     switchOpen: isSwitchOpen,
@@ -91,7 +93,10 @@ export async function readUpgradeAccessState(
       ? {
           opened: lastChange.status === BILLING_UPGRADES_OPENED_STATUS,
           changedAt: toIso(lastChange.created_at),
-          changedBy: lastChange.user_id,
+          changedBy:
+            lastChange.user_id === null
+              ? null
+              : (labels.get(lastChange.user_id) ?? lastChange.user_id),
         }
       : null,
   };

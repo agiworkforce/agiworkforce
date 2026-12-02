@@ -6042,6 +6042,116 @@
       }
     },
     {
+      "id": "agents",
+      "label": "Agents",
+      "group": "native",
+      "ledgerItems": [
+        "S52.01",
+        "S39.25"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/chat/agents/page.tsx",
+          "mount": "apps/web/app/chat/layout.tsx",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 2,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/chat/agents/page.tsx",
+          "mount": "apps/web/app/chat/layout.tsx",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 2,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/mobile/app/(app)/agents/index.tsx",
+          "mount": "apps/mobile/app/(app)/_layout.tsx",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 2,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "Nothing under apps/cli/src lists or talks to an account agent; phase 3 of docs/specs/agi-agents adds agi agents.",
+          "ledger": {
+            "items": 2,
+            "done": 1,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "Nothing under apps/extension-vscode/src shows an account agent; phase 3 of docs/specs/agi-agents adds the Agents tree.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 2,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "Nothing under apps/extension/src shows an account agent; phase 3 of docs/specs/agi-agents adds the side-panel agents.",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 2,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/api/custom-agents/route.ts",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 2,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 2,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "hooks",
       "label": "Hooks",
       "group": "native",

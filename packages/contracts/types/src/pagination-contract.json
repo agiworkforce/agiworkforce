@@ -152,6 +152,14 @@
     {
       "route": "apps/web/app/api/llm/v1/chat/completions/runs/[runId]/route.ts",
       "why": "One run's events, bounded by the run."
+    },
+    {
+      "route": "apps/web/app/api/custom-agents/[id]/outputs/route.ts",
+      "why": "The agent's files list is the newest outputs in one response: the limit defaults to 50 and is capped at AGENT_OUTPUTS_MAX_LIMIT (100), and the only caller (agents-client listAgentOutputs) never asks for a second page."
+    },
+    {
+      "route": "apps/web/app/api/custom-agents/[id]/runs/route.ts",
+      "why": "Keyset paged on updated_at with the id as the tiebreaker through cloud-agent-run-cursor, the same opaque cursor codec as the public runs route; that codec is not one of the generic identity pagination helpers this contract names."
     }
   ],
   "loadingMore": {

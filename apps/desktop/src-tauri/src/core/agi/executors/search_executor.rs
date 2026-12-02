@@ -352,7 +352,7 @@ impl SearchExecutor {
 
         tracing::info!(
             "[SearchExecutor] Perplexity search: model={} query='{}'",
-            model.as_str(),
+            model.as_str().unwrap_or_default(),
             &enhanced_query[..enhanced_query.len().min(50)]
         );
 
@@ -909,7 +909,7 @@ mod tests {
     fn typed_search_puts_its_domain_allowlist_on_the_perplexity_request() {
         for search_type in [SearchType::Code, SearchType::Academic, SearchType::News] {
             let request = PerplexityClient::search_request(
-                search_type.to_perplexity_model(),
+                "fixture-search-model".to_string(),
                 "example query",
                 search_type.domain_filters(),
             );
@@ -922,7 +922,7 @@ mod tests {
 
         // General stays unrestricted.
         let general = PerplexityClient::search_request(
-            SearchType::General.to_perplexity_model(),
+            "fixture-search-model".to_string(),
             "example query",
             SearchType::General.domain_filters(),
         );

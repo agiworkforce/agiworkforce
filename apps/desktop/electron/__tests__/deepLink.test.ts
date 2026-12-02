@@ -143,6 +143,12 @@ vi.mock('electron', () => {
   };
 });
 
+// The first-load guard shows this overlay once a window has gone a second without drawing, which
+// these deep-link tests outlast; loadingOverlay.test.ts covers the overlay itself.
+vi.mock('../loadingOverlay', () => ({
+  showLoadingOverlay: vi.fn(() => () => undefined),
+}));
+
 vi.mock('../tray', () => ({
   createTray: vi.fn(),
   destroyTray: vi.fn(),

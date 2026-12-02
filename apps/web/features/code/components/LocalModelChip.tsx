@@ -137,15 +137,16 @@ export function LocalModelChip({
     machineSetups: choices.length > 0 || newSessions.length > 0,
     planSetups: choices.length > 0 || newSessions.length > 0 || machineSetups.length > 0,
   };
-  const triggerClass = unreachable
-    ? `${styles['controlButton']} ${styles['controlButtonWarning']}`
-    : styles['controlButton'];
+  const triggerClass = `${styles['controlButton']} ${styles['localModelTrigger']}${
+    unreachable ? ` ${styles['controlButtonWarning']}` : ''
+  }`;
+  const modelLabel = localModelLabel(selected) ?? LOCAL_CODE_COPY.chooseModel;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={triggerClass} disabled={disabled}>
-          <span>{localModelLabel(selected) ?? LOCAL_CODE_COPY.chooseModel}</span>
+        <button type="button" className={triggerClass} disabled={disabled} title={modelLabel}>
+          <span>{modelLabel}</span>
           <ChevronDown size={CHIP_GLYPH_SIZE} aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>

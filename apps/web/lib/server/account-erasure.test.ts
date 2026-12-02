@@ -29,6 +29,8 @@ const mocks = vi.hoisted(() => ({
   objectStorageConfigured: vi.fn(() => true),
   objectKeyFromStorageUri: vi.fn((value: string): string | null => value),
   deleteE2BSessionsForUser: vi.fn(),
+  destroyAgentHomesForAgent: vi.fn(async (_agentId: string) => true),
+  destroyAgentHomesForUser: vi.fn(async (_userId: string) => true),
   resolveObjectBackupTarget: vi.fn(
     (): { store: unknown; bucket: string; region: string; endpoint: string } | null => null,
   ),
@@ -101,7 +103,12 @@ vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) 
   isProjectKnowledgeObjectStorageConfigured: () => mocks.objectStorageConfigured(),
   getProjectKnowledgeObject: vi.fn(),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/agent-home', () => ({
+  destroyAgentHomesForAgent: (agentId: string) => mocks.destroyAgentHomesForAgent(agentId),
+  destroyAgentHomesForUser: (userId: string) => mocks.destroyAgentHomesForUser(userId),
+}));
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<SessionStoreModule>()),
   deleteE2BSessionsForUser: (...args: unknown[]) => mocks.deleteE2BSessionsForUser(...args),
 }));
 vi.mock('@/lib/connectors/oauth-access', () => ({
@@ -135,6 +142,8 @@ import { DATA_EXPORT_BUILD_ARCHIVE_JOB } from '@/lib/server/data-export-archive'
 import { getObjectStore } from '@/lib/server/object-storage-runtime';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
 import { relaySegmentKey } from '@/app/api/files/uploads/relay-segments';
+
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
 
 const SCOPE_COLUMNS = new Set([
   'user_id',
@@ -662,6 +671,47 @@ describe('eraseUserAccountData', () => {
       String(call[0]).includes('delete from public.media_assets'),
     );
     expect(rowDelete?.[1]).toEqual([['22222222-2222-4222-8222-222222222222']]);
+  });
+
+  it("destroys the person's cloud computers, and those of their computer agents, before the cache goes", async () => {
+    primeDb({});
+    const base = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes('from public.user_agents') && sql.includes("environment = 'computer'")
+        ? [{ id: 'agent-computer' }]
+        : base(sql, params),
+    );
+    const order: string[] = [];
+    mocks.destroyAgentHomesForAgent.mockImplementation(async () => {
+      order.push('agent');
+      return true;
+    });
+    mocks.destroyAgentHomesForUser.mockImplementation(async () => {
+      order.push('user');
+      return true;
+    });
+    mocks.deleteE2BSessionsForUser.mockImplementation(async () => {
+      order.push('cache');
+      return { deleted: 0, failed: 0, reachable: true };
+    });
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(mocks.destroyAgentHomesForAgent).toHaveBeenCalledWith('agent-computer');
+    expect(mocks.destroyAgentHomesForUser).toHaveBeenCalledWith('user-1');
+    expect(order).toEqual(['agent', 'user', 'cache']);
+    expect(report.complete).toBe(true);
+  });
+
+  it('erases the account even when a cloud computer could not be destroyed', async () => {
+    primeDb({});
+    mocks.deleteE2BSessionsForUser.mockResolvedValue({ deleted: 0, failed: 0, reachable: true });
+    mocks.destroyAgentHomesForUser.mockRejectedValue(new Error('E2B unreachable'));
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(report.complete).toBe(true);
+    expect(mocks.deleteE2BSessionsForUser).toHaveBeenCalledWith('user-1');
   });
 
   it('keeps the account open for retry when cached sandbox state survived', async () => {

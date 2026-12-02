@@ -505,11 +505,7 @@ describe('/desktop and /web state connectors by the release switch', () => {
 });
 
 describe('a notify action lands on the form that takes the address', () => {
-  const NOTIFY_PAGES = [
-    'app/mobile/page.tsx',
-    'app/vscode-extension/page.tsx',
-    'app/get-started/page.tsx',
-  ];
+  const NOTIFY_PAGES = ['app/mobile/page.tsx', 'app/get-started/page.tsx'];
 
   it('keeps the form on /download and names its anchor once, in the registry action itself', () => {
     const registry = collapsed('lib/surface-status.ts');
@@ -534,12 +530,6 @@ describe('a notify action lands on the form that takes the address', () => {
     );
   });
 
-  it('says what Get notified does wherever the closing section offers it first', () => {
-    expect(collapsed('app/vscode-extension/page.tsx')).toMatch(
-      /\$\{NOTIFY_CTA\.label\} takes you to the form on the download page, where you leave an email/u,
-    );
-  });
-
   it('points every Get notified control at that form rather than the top of /download', () => {
     for (const file of NOTIFY_PAGES) {
       const page = collapsed(file);
@@ -555,15 +545,6 @@ describe('a notify action lands on the form that takes the address', () => {
       );
     }
     expect(collapsed('app/agi-code/page.tsx')).toMatch(/surfaceCta\('vscode'\), \]\}/u);
-  });
-
-  it('gives the notify-list surfaces a notify action first, not the Enterprise enquiry', () => {
-    const vscode = collapsed('app/vscode-extension/page.tsx');
-    expect(vscode).toMatch(
-      /<Link href=\{NOTIFY_CTA\.href\} className="agi-fl-cta agi-fl-cta--primary">/u,
-    );
-    expect(vscode).toMatch(/ctas=\{\[ NOTIFY_CTA,/u);
-    expect(vscode).not.toMatch(/Ask to be notified/u);
   });
 
   it('never tells a reader to request a preview no control offers', () => {
@@ -915,10 +896,8 @@ describe('/about, the colophon names every face the page is set in', () => {
  * above: the flagship rewrite carried claims across that no code backs. Two
  * rules the cases below encode, both learned the expensive way.
  *
- * A pipeline is not a shelf. `release-desktop.yml` builds macOS, and no macOS
- * asset has ever been published; `apps/extension-vscode` is a complete
- * extension, and no VSIX has ever been published either. `gh release view
- * <tag> --json assets` is the only thing that settles an availability claim.
+ * Check availability against the channel users install from, whether it is a
+ * signed GitHub release or a public Marketplace listing.
  *
  * A value that exists is not a value a reader sees. `answeredByLabel` is
  * computed on every assistant turn, and it renders inside the More-actions
@@ -939,12 +918,6 @@ function canonicalSupportUrl(path: string): string {
 }
 
 describe('/byok, VS Code is named with the release state it actually has', () => {
-  it('reads VS Code as coming soon out of the shared surface table', () => {
-    const constants = fileText('lib/surface-status.ts');
-    expect(constants).toMatch(/vscode: COMING_SOON_LABEL/u);
-    expect(constants).toMatch(/COMING_SOON_LABEL = 'Coming soon'/u);
-  });
-
   it('takes each release state from the shared surface table on /byok and /help', () => {
     const page = collapsed('app/byok/page.tsx');
     const help = collapsed('app/help/page.tsx');
@@ -964,11 +937,11 @@ describe('/byok, VS Code is named with the release state it actually has', () =>
     );
   });
 
-  it('never titles the page as if VS Code took keys today', () => {
+  it('keeps Desktop out of the BYOK claim', () => {
     const page = collapsed('app/byok/page.tsx');
     expect(
       /bring your own keys to Desktop, CLI, and VS Code/u.test(page),
-      'page titles VS Code as a surface that accepts keys today, and no VSIX is published',
+      'page includes Desktop, which has no direct provider-key entry',
     ).toBe(false);
   });
 });
@@ -1228,23 +1201,13 @@ describe('/plugins, a declared pack is never given an install command', () => {
   });
 });
 
-describe('/vscode-extension and /solutions keep VS Code unpublished', () => {
-  it('has a complete extension in the tree, which is not the same as a published VSIX', () => {
-    expect(repoText('apps', 'extension-vscode', 'src', 'utils', 'api.ts')).toMatch(
-      /vscode\.SecretStorage/u,
-    );
-    expect(fileText('lib/surface-status.ts')).toMatch(/vscode: COMING_SOON_LABEL/u);
-  });
-
-  it('says plainly that no VSIX has been published', () => {
-    expect(collapsed('app/vscode-extension/page.tsx')).toMatch(/No VSIX has been published yet/u);
-  });
-
-  it('never presents the preview build as the shipped thing', () => {
-    expect(
-      /Here's what works today/u.test(collapsed('app/vscode-extension/page.tsx')),
-      'page still presents an unpublished preview as what works today',
-    ).toBe(false);
+describe('/vscode-extension and /solutions use the shared distribution status', () => {
+  it('offers the Marketplace preview and names the CLI setup command', () => {
+    const page = collapsed('app/vscode-extension/page.tsx');
+    expect(page).toContain("const vscodeCta = surfaceCta('vscode');");
+    expect(page).toMatch(/Install the preview from the Visual Studio Marketplace/u);
+    expect(page).toMatch(/run Install AGI CLI from the Command Palette/u);
+    expect(page).not.toMatch(/NOTIFY_CTA|will ship as a VSIX|No VSIX has been published/u);
   });
 
   it(`keeps the solutions index on the registry for the release state of ${PRODUCT_NAMES.code}`, () => {
@@ -1254,7 +1217,7 @@ describe('/vscode-extension and /solutions keep VS Code unpublished', () => {
     expect(page).not.toMatch(/released agi binary/iu);
     expect(
       /The agi binary and the VS Code extension that spawns it over stdio/u.test(page),
-      'solutions index still lists the unpublished extension as a route you can take today',
+      'solutions index should use the release table instead of hardcoded release claims',
     ).toBe(false);
   });
 });

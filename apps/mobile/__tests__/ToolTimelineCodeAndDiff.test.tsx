@@ -107,7 +107,7 @@ describe('executed code in the legacy tool timeline', () => {
     fireEvent.press(view.getByLabelText('Used 1 tool, collapsed'));
     fireEvent.press(view.getByLabelText(/, done/i));
     expect(view.getByTestId('tool-code-card')).toBeTruthy();
-    expect(view.getByText('python')).toBeTruthy();
+    expect(view.getByText('Python')).toBeTruthy();
     await act(async () => {
       fireEvent.press(view.getByLabelText('Copy code'));
     });
@@ -249,7 +249,7 @@ describe('executed code and approvals in the canonical activity timeline', () =>
     );
     fireEvent.press(view.getByLabelText(/^Ran code, /));
     expect(view.getByText('Code')).toBeTruthy();
-    expect(view.getByText('javascript')).toBeTruthy();
+    expect(view.getByText('JavaScript')).toBeTruthy();
     await act(async () => {
       fireEvent.press(view.getByLabelText('Copy code'));
     });

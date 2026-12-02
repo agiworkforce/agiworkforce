@@ -27,7 +27,7 @@ const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
 const ACTION_CLASS =
-  'rounded-full border border-border px-4 py-2 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50';
+  'rounded-full border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50';
 
 type ClaimedSession = SupportHandoffClaimedView;
 
@@ -52,11 +52,11 @@ function SessionContext({ session }: { session: ClaimedSession }) {
 
   return (
     <details className="mt-3 rounded-xl border border-border px-3 py-2" open>
-      <summary className="cursor-pointer text-xs font-medium">
+      <summary className="cursor-pointer text-sm font-medium">
         What the visitor already went through
       </summary>
       {accountContext ? (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           {accountContext.signedIn ? 'Signed in' : 'Signed out'}
           {accountContext.planTier ? ` · plan ${accountContext.planTier}` : ''}
           {accountContext.subscriptionStatus ? ` · ${accountContext.subscriptionStatus}` : ''}
@@ -71,7 +71,7 @@ function SessionContext({ session }: { session: ClaimedSession }) {
           aria-label="Earlier conversation"
         >
           {transcript.map((turn, index) => (
-            <li key={`${String(index)}-${turn.at}`} data-role={turn.role} className="text-xs">
+            <li key={`${String(index)}-${turn.at}`} data-role={turn.role} className="text-sm">
               <span className="font-medium">
                 {turn.role === 'user'
                   ? 'Visitor'
@@ -88,7 +88,7 @@ function SessionContext({ session }: { session: ClaimedSession }) {
       {attemptedActions.length > 0 ? (
         <ul className="mt-2 flex flex-col gap-1" aria-label="Actions already attempted">
           {attemptedActions.map((action, index) => (
-            <li key={`${String(index)}-${action.at}`} className="text-xs text-muted-foreground">
+            <li key={`${String(index)}-${action.at}`} className="text-sm text-muted-foreground">
               {action.action}: {action.outcome.replace('_', ' ')}
               {action.detail ? ` (${action.detail})` : ''}
             </li>
@@ -96,7 +96,7 @@ function SessionContext({ session }: { session: ClaimedSession }) {
         </ul>
       ) : null}
       {citations.length > 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Sources shown: {citations.map((citation) => citation.title).join(', ')}
         </p>
       ) : null}
@@ -135,9 +135,9 @@ function AgentThread({
   return (
     <section className={CARD_CLASS} aria-label={`Conversation ${session.referenceId}`}>
       <h3 className="text-h5">Reference {session.referenceId}</h3>
-      <p className="mt-1 text-xs text-muted-foreground">{session.summary}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{session.summary}</p>
       {session.contactEmail ? (
-        <p className="mt-1 text-xs text-muted-foreground">Reply-to {session.contactEmail}</p>
+        <p className="mt-1 text-sm text-muted-foreground">Reply-to {session.contactEmail}</p>
       ) : null}
 
       <SessionContext session={session} />
@@ -152,7 +152,7 @@ function AgentThread({
                 ? 'self-end max-w-[85%] rounded-xl bg-muted px-3 py-2 text-sm'
                 : message.author === 'user'
                   ? 'self-start max-w-[85%] rounded-xl border border-border px-3 py-2 text-sm'
-                  : 'self-center text-xs text-muted-foreground'
+                  : 'self-center text-sm text-muted-foreground'
             }
           >
             {message.body}
@@ -161,18 +161,18 @@ function AgentThread({
       </ol>
 
       {thread.loading && thread.messages.length === 0 ? (
-        <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground" role="status">
+        <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" role="status">
           <Spinner size="sm" />
           <span>Loading the conversation…</span>
         </div>
       ) : null}
 
       {!thread.loading && thread.messages.length === 0 ? (
-        <p className="mt-3 text-xs text-muted-foreground">Nothing has been said yet.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Nothing has been said yet.</p>
       ) : null}
 
       {thread.loadError ? (
-        <p className="mt-3 text-xs text-danger" role="status">
+        <p className="mt-3 text-sm text-danger" role="status">
           {thread.loadError}
         </p>
       ) : null}
@@ -205,7 +205,7 @@ function AgentThread({
 
       {!connected ? (
         <div className="mt-2 flex items-center gap-3">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             This conversation is {thread.status}, so it takes no more messages.
           </p>
           <button
@@ -219,7 +219,7 @@ function AgentThread({
       ) : null}
 
       {thread.sendError ? (
-        <p className="mt-2 text-xs text-danger" role="alert">
+        <p className="mt-2 text-sm text-danger" role="alert">
           {thread.sendError}
         </p>
       ) : null}
@@ -299,7 +299,7 @@ function PresenceControl() {
   return (
     <section className={CARD_CLASS} aria-label="Your availability">
       <h3 className="text-h5">Your availability</h3>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground">
         Visitors are offered live chat only while someone is online, so nothing reaches the queue
         below until you are.
       </p>
@@ -335,14 +335,14 @@ function PresenceControl() {
           Go offline
         </button>
       </div>
-      {state ? <p className="mt-2 text-xs text-muted-foreground">You are {state}.</p> : null}
+      {state ? <p className="mt-2 text-sm text-muted-foreground">You are {state}.</p> : null}
       {warning ? (
-        <p className="mt-2 text-xs text-danger" role="status">
+        <p className="mt-2 text-sm text-danger" role="status">
           {warning}
         </p>
       ) : null}
       {error ? (
-        <p className="mt-2 text-xs text-danger" role="alert">
+        <p className="mt-2 text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}
@@ -454,20 +454,20 @@ export function SupportHandoffQueuePanel() {
         <h3 className="text-h5">Visitors waiting</h3>
 
         {queue === null && !queueError ? (
-          <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground" role="status">
+          <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" role="status">
             <Spinner size="sm" />
             <span>Reading the queue…</span>
           </div>
         ) : null}
 
         {queueError ? (
-          <p className="mt-3 text-xs text-danger" role="status">
+          <p className="mt-3 text-sm text-danger" role="status">
             {queueError}
           </p>
         ) : null}
 
         {queue !== null && queue.length === 0 ? (
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="mt-3 text-sm text-muted-foreground">
             Nobody is waiting. A request appears here only while it is still inside its wait
             deadline; past that it is emailed to the team instead.
           </p>
@@ -482,7 +482,7 @@ export function SupportHandoffQueuePanel() {
               >
                 <div className="min-w-0">
                   <p className="text-sm">{entry.summary}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {entry.referenceId} · {entry.signedIn ? 'signed in' : 'signed out'} ·{' '}
                     {formatDeadline(entry.waitExpiresAt)}
                   </p>
@@ -501,14 +501,14 @@ export function SupportHandoffQueuePanel() {
         ) : null}
 
         {claimError ? (
-          <p className="mt-3 text-xs text-danger" role="alert">
+          <p className="mt-3 text-sm text-danger" role="alert">
             {claimError}
           </p>
         ) : null}
       </section>
 
       {activeError ? (
-        <p className="text-xs text-danger" role="status">
+        <p className="text-sm text-danger" role="status">
           {activeError}
         </p>
       ) : null}

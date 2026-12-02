@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { SWEEP_INTERVAL_MS } from '@/lib/schedules/schedule-time';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import {
   ScheduleConflictError,
@@ -18,6 +19,7 @@ export const CREATE_SCHEDULE_TOOL_NAME = 'create_schedule';
 const DEFAULT_TIME_ZONE = 'UTC';
 const MAX_NAME_CHARS = 120;
 const MAX_PROMPT_CHARS = 4_000;
+const MAX_INTERVAL_MINUTES = 7 * 24 * 60;
 const TIME_OF_DAY_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SCHEDULE_INTENT_RE =
   /\b(every\s+(day|morning|evening|night|week|weekday|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d+\s*(hours?|days?|weeks?))|each\s+(day|morning|week|month)|daily|weekly|monthly|remind me|reminder|schedule|recurring|tomorrow at|at \d{1,2}(:\d{2})?\s*(am|pm))\b/i;
@@ -36,7 +38,7 @@ export function scheduleToolDefinition() {
     function: {
       name: CREATE_SCHEDULE_TOOL_NAME,
       description:
-        'Create a scheduled task that runs a prompt on its own at a set time, once or on a repeating cadence, and appears in the Schedules screen. Use it when the user asks for something to happen later or regularly, such as a daily briefing or a weekly summary. Write the prompt as the full instruction the task should follow each run.',
+        'Create a scheduled task that runs a prompt on its own at a set time, once or on a repeating cadence, and appears in the Schedules screen. Use it when the user asks for something to happen later or regularly, such as a daily briefing, a weekly summary or a check every 15 minutes. Write the prompt as the full instruction the task should follow each run.',
       parameters: {
         type: 'object',
         properties: {
@@ -48,8 +50,15 @@ export function scheduleToolDefinition() {
           },
           recurrence: {
             type: 'string',
-            enum: ['once', 'daily', 'weekly', 'monthly'],
+            enum: ['once', 'daily', 'weekly', 'monthly', 'interval'],
             description: 'How often it runs.',
+          },
+          everyMinutes: {
+            type: 'integer',
+            minimum: Math.ceil(SWEEP_INTERVAL_MS / 60_000),
+            maximum: MAX_INTERVAL_MINUTES,
+            description:
+              'For interval: the minutes between runs. Runs are swept every 15 minutes, so it cannot be shorter.',
           },
           scheduledAt: {
             type: 'string',
@@ -85,7 +94,8 @@ const ScheduleArgs = z
   .object({
     name: z.string().trim().min(1).max(MAX_NAME_CHARS),
     prompt: z.string().trim().min(1).max(MAX_PROMPT_CHARS),
-    recurrence: z.enum(['once', 'daily', 'weekly', 'monthly']),
+    recurrence: z.enum(['once', 'daily', 'weekly', 'monthly', 'interval']),
+    everyMinutes: z.number().int().min(1).max(MAX_INTERVAL_MINUTES).optional(),
     scheduledAt: z.string().trim().min(1).optional(),
     timeOfDay: z.string().regex(TIME_OF_DAY_RE).optional(),
     daysOfWeek: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
@@ -96,7 +106,10 @@ const ScheduleArgs = z
     const missing = (field: string) =>
       context.addIssue({ code: 'custom', message: `${field} is required`, path: [field] });
     if (value.recurrence === 'once' && !value.scheduledAt) missing('scheduledAt');
-    if (value.recurrence !== 'once' && !value.timeOfDay) missing('timeOfDay');
+    if (value.recurrence === 'interval' && !value.everyMinutes) missing('everyMinutes');
+    if (value.recurrence !== 'once' && value.recurrence !== 'interval' && !value.timeOfDay) {
+      missing('timeOfDay');
+    }
     if (value.recurrence === 'weekly' && !value.daysOfWeek) missing('daysOfWeek');
     if (value.recurrence === 'monthly' && !value.dayOfMonth) missing('dayOfMonth');
   });
@@ -106,6 +119,8 @@ export interface ScheduleToolContext {
   userId: string;
   clientTimeZone?: string | undefined;
   temporaryChat: boolean;
+  /** The agent whose turn this is. A schedule it creates is bound to it. */
+  agentId?: string | null | undefined;
   signal?: AbortSignal;
 }
 
@@ -140,6 +155,8 @@ export async function executeScheduleTool(
     ...(parsed.data.timeOfDay ? { timeOfDay: parsed.data.timeOfDay } : {}),
     ...(parsed.data.daysOfWeek ? { daysOfWeek: parsed.data.daysOfWeek } : {}),
     ...(parsed.data.dayOfMonth ? { dayOfMonth: parsed.data.dayOfMonth } : {}),
+    ...(parsed.data.everyMinutes ? { intervalMs: parsed.data.everyMinutes * 60_000 } : {}),
+    ...(context.agentId ? { agentId: context.agentId } : {}),
   };
 
   try {

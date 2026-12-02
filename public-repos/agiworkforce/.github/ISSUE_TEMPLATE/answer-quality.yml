@@ -1,0 +1,61 @@
+name: Answer quality
+description: An AI reply was wrong, unhelpful or unsafe.
+labels: ['answer quality']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Share only what you are happy for anyone to read, and remove names, keys and private data from the conversation first.
+        You can also rate a reply inside the app, which sends it to us privately.
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      description: Where did you get the reply?
+      options:
+        - Web
+        - Desktop
+        - Mobile
+        - CLI
+        - Chrome
+        - VS Code
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: The model named in the reply's menu, or Auto if you did not pick one.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What was wrong
+      options:
+        - It was factually wrong
+        - It refused something it should have done
+        - It ignored my instructions
+        - It was unsafe or harmful
+        - It was cut off or empty
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: What you asked
+      description: Your message, with anything private removed.
+    validations:
+      required: true
+  - type: textarea
+    id: reply
+    attributes:
+      label: What it answered
+      description: The reply, or the part that was wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What a good answer would have been

@@ -8,8 +8,10 @@ export const SANDBOX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const PAUSED_SANDBOX_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 /**
- * The longest gap between two runs of `/api/cron/reclaim-sandboxes` as
- * `vercel.json` schedules it. A sandbox that reaches its age cap just after a
- * sweep is reclaimed, and its open interval billed, only this much later.
+ * An upper bound on the gap between two runs of `/api/cron/reclaim-sandboxes`
+ * as `vercel.json` schedules it. The same cron returns control the person has
+ * stopped renewing, so that wait is bounded by this too. A sandbox that reaches its
+ * age cap just after a sweep is reclaimed, and its open interval billed, no
+ * later than this.
  */
 export const RECLAIM_SWEEP_INTERVAL_MS = 60 * 60 * 1000;

@@ -3,15 +3,18 @@ import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-vi.mock('@/lib/rate-limit', () => ({
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
 
-vi.mock('@/lib/csrf', () => ({
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn(async () => null),
 }));
 
@@ -33,7 +36,8 @@ vi.mock('@/lib/auth-guards', () => ({
   requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...args),
 }));
 
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
   BLOCK_APPEAL_PATH: '/support',
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: (...args: unknown[]) => mocks.recordAuditEvent(...args),
@@ -57,6 +61,11 @@ import { createError } from '@/lib/errors';
 import { GET as listFlags, POST as createFlag } from '../route';
 import { DELETE as archiveFlag, PATCH as killSwitch, PUT as updateFlag } from '../[key]/route';
 import { DELETE as removeOverride, PUT as setOverride } from '../[key]/overrides/route';
+
+type LoggerModule = typeof import('@/lib/logger');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type CsrfModule = typeof import('@/lib/csrf');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 const KEY = 'composer.voice_mode';
 const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
@@ -211,6 +220,50 @@ describe('feature flag admin API', () => {
         detail: expect.objectContaining({ status: 'killed', enabled: false }),
       }),
     );
+  });
+
+  it('records the old and the new kill switch state, so a change can be rolled back', async () => {
+    mocks.getFlagDefinition.mockResolvedValue(STORED);
+    mocks.setFlagKillSwitch.mockResolvedValue({ ...STORED, killSwitch: true, version: 2 });
+    await killSwitch(
+      request('PATCH', `/api/admin/feature-flags/${KEY}`, { killSwitch: true }),
+      params,
+    );
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.objectContaining({
+          changesBefore: ['released'],
+          changesAfter: ['engaged'],
+        }),
+      }),
+    );
+  });
+
+  it('leaves a platform lever to its own route, so its typed phrase and env pin cannot be skipped', async () => {
+    const lever = 'platform.soft_deleted_purge';
+    const leverParams = { params: Promise.resolve({ key: lever }) };
+    mocks.getFlagDefinition.mockResolvedValue({ ...STORED, key: lever });
+
+    const update = await updateFlag(
+      request('PUT', `/api/admin/feature-flags/${lever}`, {
+        flag: { key: lever, description: 'Purge', variants: ['on', 'off'], defaultVariant: 'on' },
+        expectedVersion: 1,
+      }),
+      leverParams,
+    );
+    const archive = await archiveFlag(
+      request('DELETE', `/api/admin/feature-flags/${lever}`),
+      leverParams,
+    );
+    const kill = await killSwitch(
+      request('PATCH', `/api/admin/feature-flags/${lever}`, { killSwitch: true }),
+      leverParams,
+    );
+
+    expect([update.status, archive.status, kill.status]).toEqual([409, 409, 409]);
+    expect(mocks.updateFlagDefinition).not.toHaveBeenCalled();
+    expect(mocks.archiveFlagDefinition).not.toHaveBeenCalled();
+    expect(mocks.setFlagKillSwitch).not.toHaveBeenCalled();
   });
 
   it('archives a flag', async () => {

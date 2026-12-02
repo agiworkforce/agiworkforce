@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ScheduleNotificationSettings } from '@agiworkforce/types';
 import { stripTrailingSlashes } from '@agiworkforce/types';
+import { ToolApprovalActionHashSchema } from './tool-approval-resume';
 
 export const MANAGED_CLOUD_SCHEDULES_PATH = '/api/schedules';
 
@@ -234,6 +235,8 @@ export const ManagedCloudScheduleRunApprovalToolCallSchema = z.object({
   name: z.string().min(1),
   summary: z.string(),
   input: z.string().nullable(),
+  /** Names this exact action; an approval of an agent-bound run sends it back. */
+  actionHash: ToolApprovalActionHashSchema.optional(),
 });
 export type ManagedCloudScheduleRunApprovalToolCall = z.infer<
   typeof ManagedCloudScheduleRunApprovalToolCallSchema
@@ -280,8 +283,37 @@ export const ManagedCloudScheduleRunApprovalSchema = z.object({
     .array(z.string().min(1).max(200))
     .min(1)
     .max(MANAGED_CLOUD_SCHEDULE_APPROVAL_MAX_TOOL_CALLS),
+  /**
+   * The `actionHash` of each tool call being approved, by tool call id. A run
+   * that belongs to an agent refuses an approval without them; a denial needs none.
+   */
+  actionHashes: z
+    .record(z.string().min(1).max(200), ToolApprovalActionHashSchema)
+    .refine(
+      (hashes) => Object.keys(hashes).length <= MANAGED_CLOUD_SCHEDULE_APPROVAL_MAX_TOOL_CALLS,
+    )
+    .optional(),
 });
 export type ManagedCloudScheduleRunApproval = z.infer<typeof ManagedCloudScheduleRunApprovalSchema>;
+
+/**
+ * The answer to a run waiting for approval. An approval names each action it
+ * covers by the hash the run showed, so it counts only for what the person saw;
+ * a denial authorises nothing and carries none.
+ */
+export function managedCloudScheduleRunApproval(
+  pending: ManagedCloudScheduleRunPendingApproval,
+  decision: ManagedCloudScheduleRunApproval['decision'],
+): ManagedCloudScheduleRunApproval {
+  const actionHashes = Object.fromEntries(
+    pending.toolCalls.flatMap((call) => (call.actionHash ? [[call.id, call.actionHash]] : [])),
+  );
+  return {
+    decision,
+    toolCallIds: pending.toolCalls.map((call) => call.id),
+    ...(decision === 'approved' && Object.keys(actionHashes).length > 0 ? { actionHashes } : {}),
+  };
+}
 
 export const ManagedCloudSchedulePaginationSchema = z.object({
   limit: z.number().int().positive(),
@@ -418,6 +450,7 @@ export interface ManagedCloudSchedulesPageInput {
   limit: number;
   offset: number;
   projectId?: string | null;
+  agentId?: string | null;
   signal?: AbortSignal;
 }
 
@@ -587,9 +620,10 @@ export function createManagedCloudSchedulesClient(
   }
 
   return {
-    async listSchedules({ limit, offset, projectId, signal }) {
+    async listSchedules({ limit, offset, projectId, agentId, signal }) {
       const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       if (projectId) query.set('projectId', projectId);
+      if (agentId) query.set('agentId', agentId);
       const result = await request(
         `${MANAGED_CLOUD_SCHEDULES_PATH}?${query.toString()}`,
         'GET',

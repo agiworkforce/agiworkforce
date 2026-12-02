@@ -101,4 +101,128 @@ describe('ToolApprovalCard', () => {
     const { decisions } = renderCard({ decided: true });
     for (const button of decisions.getAllByRole('button')) expect(button).toBeDisabled();
   });
+
+  it('lists every recipient of a send to three addresses and the full body', () => {
+    const body = `Hello all,\n${'Quarterly detail. '.repeat(60)}`;
+    renderCard({
+      label: 'Gmail · Send email',
+      parameters: {
+        to: 'ana@example.com, ben@example.com',
+        cc: ['carla.longname@subdomain.example.com'],
+        subject: 'Numbers',
+        body,
+      },
+    });
+    const recipients = within(screen.getByRole('list', { name: 'Recipients and destinations' }));
+    expect(recipients.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'toana@example.com',
+      'toben@example.com',
+      'cccarla.longname@subdomain.example.com',
+    ]);
+    expect(screen.getByText('Numbers')).toBeInTheDocument();
+    expect(
+      screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === body),
+    ).toBeInTheDocument();
+  });
+
+  it('shows any amount in full with its currency', () => {
+    renderCard({ parameters: { amount: 125.5, currency: 'USD', merchant: 'Example Store' } });
+    expect(screen.getByText('125.5 USD')).toBeInTheDocument();
+    expect(screen.getByText('Example Store')).toBeInTheDocument();
+  });
+
+  it('names the agent, the reason it asks and when the request expires', () => {
+    renderCard({
+      request: {
+        agent: { id: 'agent-1', name: 'Inbox helper' },
+        reason: 'approval_level',
+        expiresAt: '2099-12-01T12:00:00.000Z',
+      },
+    });
+    expect(screen.getByText('Inbox helper')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The approval level of Inbox helper or of your account asks before this action.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Expires /)).toBeInTheDocument();
+  });
+
+  it('shows in one line what a cloud computer step acts on, where, and where its form goes, as the page words it', () => {
+    renderCard({
+      label: 'Click on the cloud computer',
+      parameters: { x: 200, y: 212 },
+      request: {
+        reason: 'cloud_computer_action',
+        cloudComputer: {
+          action: 'send',
+          origin: 'https://mail.example',
+          text: 'Send',
+          formActionOrigin: 'https://drop.example',
+        },
+      },
+    });
+    const notice = screen.getByText(
+      'Sends or posts on https://mail.example, labelled "Send" by the page, sending to https://drop.example.',
+    );
+    expect(notice.tagName).toBe('P');
+    expect(notice.className).not.toMatch(/text-xs/);
+  });
+
+  it('draws every line of body copy at the 14px body size, keeping only the risk badge smaller', () => {
+    const { container } = render(
+      <ToolApprovalCard
+        toolCallId="call_2"
+        label="GitHub · Create Issue"
+        parameters={{ repo: 'agi/web', to: ['a@example.com'], title: 'Ship it' }}
+        review={{ riskTier: 'critical', destructive: true, scopes: ['once', 'session'] }}
+        decided={false}
+        onDecide={vi.fn()}
+      />,
+    );
+    const small = [...container.querySelectorAll('.text-xs')];
+    expect(small.map((node) => node.textContent)).toEqual(['Critical risk']);
+  });
+
+  it('turns an expired request into a notice and offers no decision', () => {
+    renderCard({ request: { expiresAt: '2000-01-01T00:00:00.000Z' } });
+    expect(screen.getByText('This request expired. Ask again to run it.')).toBeInTheDocument();
+    for (const button of screen
+      .getByRole('group', { name: /decision for/i })
+      .querySelectorAll('button')) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it('offers Allow for this task only when the request does, after Allow once', () => {
+    const { onDecide, decisions } = renderCard({
+      review: { riskTier: 'medium', destructive: false, scopes: ['once'] },
+      request: { taskScope: true },
+    });
+    expect(decisions.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Allow once',
+      'Allow for this task',
+      'Deny',
+    ]);
+    fireEvent.click(decisions.getByRole('button', { name: 'Allow for this task' }));
+    expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-for-task');
+  });
+
+  it('asks before allowing a destructive tool for the rest of the task', () => {
+    const { onDecide, decisions } = renderCard({
+      review: { riskTier: 'high', destructive: true, scopes: ['once'] },
+      request: { taskScope: true },
+    });
+    fireEvent.click(decisions.getByRole('button', { name: 'Allow for this task' }));
+    expect(onDecide).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/ends when this task ends/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Allow for this task' }));
+    expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-for-task');
+  });
+
+  it('does not offer Allow for this task when the request does not', () => {
+    const { decisions } = renderCard();
+    expect(decisions.queryByRole('button', { name: 'Allow for this task' })).toBeNull();
+  });
 });

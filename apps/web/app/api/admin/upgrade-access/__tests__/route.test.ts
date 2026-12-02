@@ -79,6 +79,13 @@ function inviteRow(invite: Row): Row {
 
 function answer(sql: string, params: unknown[]): Row[] {
   state.statements.push({ sql, params });
+  if (sql.includes('public.profiles')) {
+    return (params[0] as string[]).map((id) => ({
+      id,
+      email: `${id}@operators.example`,
+      display_name: null,
+    }));
+  }
   if (sql.includes('public.security_audit_logs')) {
     const [last] = state.auditEvents
       .filter((event) => (event['detail'] as Row)['resourceId'] === params[0])
@@ -232,7 +239,7 @@ describe('the paid upgrade switch', () => {
       lastChange: {
         opened: true,
         changedAt: '2026-10-12T03:00:00.000Z',
-        changedBy: OPERATOR_ID,
+        changedBy: `${OPERATOR_ID}@operators.example`,
       },
     });
     expect(state.definition).toMatchObject({ key: FLAG_KEY, defaultVariant: 'on', version: 2 });
@@ -258,7 +265,7 @@ describe('the paid upgrade switch', () => {
     await expect(response.json()).resolves.toMatchObject({
       open: false,
       switchOpen: false,
-      lastChange: { opened: false, changedBy: OPERATOR_ID },
+      lastChange: { opened: false, changedBy: `${OPERATOR_ID}@operators.example` },
     });
     expect(state.definition).toMatchObject({ defaultVariant: 'off', version: 3 });
     expect(state.auditEvents.map((event) => (event['detail'] as Row)['status'])).toEqual([

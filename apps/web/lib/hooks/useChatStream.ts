@@ -1,8 +1,7 @@
 'use client';
 
 import { RESEARCH_OFFER_HEADER, readResearchOfferHeader } from '@/lib/research-offer';
-import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
-import { INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE } from '@/features/chat/lib/turn-error-notice';
+import { assistantErrorContent } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
@@ -100,7 +99,6 @@ import {
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
   resolveModelEffort,
-  replayedReplyEffort,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
   AGI_WORK_MODE,
@@ -122,6 +120,7 @@ import {
   reconcileManagedCloudPublicText,
   readPersistedCloudToolApproval,
   isApprovingToolDecision,
+  readToolApprovalRequestContext,
   readToolApprovalReview,
   TOOL_APPROVAL_SCOPE_DECISIONS,
   readManagedCloudAgentRunHandle,
@@ -218,7 +217,6 @@ import {
   parseResearchPlanEvent,
   parseResearchPlanTitle,
   rendersResearchPlan,
-  researchTurnHistoryContent,
   stoppedResearchSteps,
 } from '@/features/chat/utils/research-plan';
 import {
@@ -278,13 +276,9 @@ import {
   type CitationSpan,
 } from '@agiworkforce/unified-chat';
 import { networkErrorMessage, toUserMessage } from '@/lib/user-error-message';
-import {
-  buildApiMessageContent,
-  createdFilesHistoryTurn,
-  durableAttachmentDescriptors,
-} from '@/features/chat/lib/persisted-attachments';
+import { durableAttachmentDescriptors } from '@/features/chat/lib/persisted-attachments';
 import { normalizePromotionalChatHistory } from '@/features/chat/lib/promotional-chat-request';
-import { cardOnlyAssistantTurnContent } from '@/features/chat/lib/assistant-history-turn';
+import { buildModelHistory, type ModelHistoryMessage } from '@/features/chat/lib/model-history';
 import {
   citationSpansFromAnchors,
   type CitationAnchor,
@@ -728,14 +722,6 @@ function readStreamErrorFrame(raw: unknown): StreamErrorInfo | undefined {
   };
 }
 
-function buildAssistantErrorContent(message: string, code?: string): string {
-  if (code === FREE_QUOTA_EXHAUSTED_CODE || code === 'provider_not_configured') return message;
-  if (code && INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE[code] === 'messageLength') {
-    return `Error: ${message}`;
-  }
-  return `Error: ${message}\n\nTry again, or start a new chat if this response is stuck.`;
-}
-
 const STOPPED_FINISH_REASON = 'stopped';
 const RATE_LIMITED_SAVE_STATUS = 429;
 
@@ -979,23 +965,12 @@ function disclosedFallbackReason(
   return message?.fallbackReason ? { fallbackReason: message.fallbackReason } : {};
 }
 
-type MessageContent = ReturnType<typeof buildApiMessageContent>;
-type ApiMessage = {
-  role: string;
-  content: MessageContent;
-  tool_calls?: unknown[];
-  tool_call_id?: string;
-  effort?: Effort;
-};
-
-function replyEffort(message: Message): Pick<ApiMessage, 'effort'> {
-  return replayedReplyEffort(message.role, message.metadata?.appliedEffort);
-}
-
 interface PendingApprovalCall {
   toolCallId: string;
   name: string;
   args: Record<string, unknown>;
+  /** The server's hash of this exact call, returned with the decision. */
+  actionHash?: string;
 }
 
 interface PendingTurn {
@@ -1210,6 +1185,7 @@ function restorePendingTurn(assistantMessageId: string): PendingTurn | null {
         toolCallId: call.toolCallId,
         name: call.name,
         args: parseApprovalInput(call.input),
+        ...(call.actionHash ? { actionHash: call.actionHash } : {}),
       })),
       decisions: new Map(
         persisted.projection.calls.flatMap((call) =>
@@ -1307,6 +1283,7 @@ function projectPendingTurn(turn: PendingTurn) {
         toolCallId: call.toolCallId,
         name: call.name,
         ...(input ? { input } : {}),
+        ...(call.actionHash ? { actionHash: call.actionHash } : {}),
         ...(approvalDecision
           ? {
               approvalDecision: isApprovingToolDecision(approvalDecision) ? 'approved' : 'rejected',
@@ -1376,10 +1353,6 @@ const WEB_INTERACTIVE_CARD_CAPABILITY: InteractiveCardClientCapability = {
 const INTERACTIVE_CARD_RESPONSE_FAILURE_MESSAGE =
   "Couldn't send that answer, the questions are still waiting for you.";
 
-const CLARIFY_ANSWERED_PREAMBLE = 'The user answered the clarifying questions:';
-const CLARIFY_DISMISSED_PREAMBLE = 'The user declined the clarifying questions and said instead:';
-const CLARIFY_DISMISSED_SILENTLY = 'The user declined the clarifying questions without answering.';
-
 /**
  * The client default is one poll per second, 60 requests a minute against a
  * per-minute limiter, which leaves no headroom for a second surface following
@@ -1411,40 +1384,6 @@ function yieldToRenderer(): Promise<void> {
 }
 
 const ROUTE_SWITCH_PROGRESS_ID = 'route-switch';
-
-function describeSettledInteractiveCard(card: InteractiveCard): string | null {
-  if (!card.recognized || card.kind !== RESPONDABLE_INTERACTIVE_CARD_KIND) return null;
-  const { questions, state } = card.body;
-
-  if (state.status === 'dismissed') {
-    return state.freeText
-      ? `${CLARIFY_DISMISSED_PREAMBLE} ${state.freeText}`
-      : CLARIFY_DISMISSED_SILENTLY;
-  }
-  if (state.status !== 'answered') return null;
-
-  const lines = state.answers.flatMap((answer) => {
-    const question = questions.find((candidate) => candidate.id === answer.questionId);
-    if (!question || answer.kind === 'skipped') return [];
-    const value = answer.kind === 'other' ? answer.text : answer.labels.join(', ');
-    return value.length > 0 ? [`- ${question.question} ${value}`] : [];
-  });
-
-  return lines.length > 0 ? [CLARIFY_ANSWERED_PREAMBLE, ...lines].join('\n') : null;
-}
-
-function settledInteractiveCardTurn(message: Message): ApiMessage | null {
-  const settled = (message.metadata?.interactiveCards ?? [])
-    .map(describeSettledInteractiveCard)
-    .filter((entry): entry is string => entry !== null);
-  return settled.length > 0 ? { role: 'user', content: settled.join('\n\n') } : null;
-}
-
-function turnsAfterReply(message: Message): ApiMessage[] {
-  return [createdFilesHistoryTurn(message), settledInteractiveCardTurn(message)].filter(
-    (turn): turn is ApiMessage => turn !== null,
-  );
-}
 
 function hasResumableInteractiveCard(message: Message | undefined): boolean {
   if (!message || message.role !== 'assistant' || message.isStreaming) return false;
@@ -2321,6 +2260,20 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       conversationId,
     );
   };
+  // A tool the provider runs inside its own response (Anthropic's web fetch,
+  // say) never adds a step to the activity count above, so text written before
+  // it would read as answer. Kept apart from toolTextOffsets, whose first cut
+  // the history builder reads, so this only changes what the bubble folds.
+  const providerToolTextOffsets: number[] = [...(seedMetadata?.providerToolTextOffsets ?? [])];
+  const noteProviderToolOffset = (): void => {
+    const text = readStreamedText();
+    if (!hasVisibleText(text)) return;
+    const offset = text.length;
+    if (offset <= (providerToolTextOffsets[providerToolTextOffsets.length - 1] ?? 0)) return;
+    providerToolTextOffsets.push(offset);
+    patchMessageMeta({ providerToolTextOffsets: [...providerToolTextOffsets] });
+  };
+
   if (appliedEffort && !isTurnContinuation) {
     patchMessageMeta({
       appliedEffort,
@@ -2991,6 +2944,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
     if (toolTextOffsets.length > 0) {
       metadata.toolTextOffsets = [...toolTextOffsets];
+    }
+    if (providerToolTextOffsets.length > 0) {
+      metadata.providerToolTextOffsets = [...providerToolTextOffsets];
     }
     if (interactiveCardsResumed) {
       metadata.interactiveCardsResumed = true;
@@ -3766,6 +3722,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
           const toolStatus = parsed.choices?.[0]?.delta?.x_tool_status;
           if (toolStatus?.type === 'server_tool_use') {
+            noteProviderToolOffset();
             startTool(
               toolStatus.name,
               undefined,
@@ -3898,7 +3855,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                   ? (rawArgs as Record<string, unknown>)
                   : {};
               suspended = true;
-              pendingCalls.push({ toolCallId: tcId, name, args });
+              const approvalRequest = readToolApprovalRequestContext(approvalReq);
+              pendingCalls.push({
+                toolCallId: tcId,
+                name,
+                args,
+                ...(approvalRequest.actionHash ? { actionHash: approvalRequest.actionHash } : {}),
+              });
               const id = createToolId(name);
               toolTimeline.push({
                 id,
@@ -3906,6 +3869,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 status: 'awaiting_approval',
                 requiresApproval: true,
                 approvalReview: readToolApprovalReview(approvalReq),
+                approvalRequest,
                 toolCallId: tcId,
                 parameters: Object.keys(args).length > 0 ? args : undefined,
               });
@@ -4255,7 +4219,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       finishRunningTools('failed', errorMessage);
       if (fullAssistantContent) {
         flushContentBuffer(true);
-        const partialContent = `${fullAssistantContent}\n\n${buildAssistantErrorContent(errorMessage)}`;
+        const partialContent = `${fullAssistantContent}\n\n${assistantErrorContent(errorMessage)}`;
         updateMessage(
           assistantMessageId,
           { isStreaming: false, content: partialContent, error: true },
@@ -4696,7 +4660,8 @@ export function useChatStream(
       const conversationThinkingAtSend = thinkingAtSend.byConversation[conversationId];
       const requestedThinking =
         options.thinkingEnabled ?? conversationThinkingAtSend?.enabled ?? thinkingAtSend.enabled;
-      const inheritedEffort = conversationThinkingAtSend?.effort ?? thinkingAtSend.effort;
+      const inheritedEffort =
+        conversationThinkingAtSend?.effort ?? thinkingAtSend.effort ?? undefined;
       const requestedEffort =
         options.thinkingEffort ??
         (options.thinkingEnabled === true && inheritedEffort === 'none'
@@ -5008,19 +4973,9 @@ export function useChatStream(
         for (;;) {
           const currentMessages = readConversationMessages(conversationId);
 
-          const apiMessages: ApiMessage[] = currentMessages
-            .filter((m) => m.id !== assistantMessageId)
-            .flatMap((m): ApiMessage[] => [
-              {
-                role: m.role,
-                content:
-                  researchTurnHistoryContent(m) ??
-                  cardOnlyAssistantTurnContent(m) ??
-                  buildApiMessageContent(m),
-                ...replyEffort(m),
-              },
-              ...turnsAfterReply(m),
-            ]);
+          const apiMessages: ModelHistoryMessage[] = buildModelHistory(
+            currentMessages.filter((m) => m.id !== assistantMessageId),
+          );
 
           if (options.artifactInstruction) {
             apiMessages.unshift({ role: 'system', content: options.artifactInstruction });
@@ -5495,7 +5450,7 @@ export function useChatStream(
             replay?.thinkingEffort ??
             (replay?.thinkingEnabled === true && inherited.effort === 'none'
               ? resolveModelEffort(model, undefined)
-              : inherited.effort),
+              : (inherited.effort ?? undefined)),
         });
 
         requestAuthoritiesRef.current.set(conversationId, authority);
@@ -5511,16 +5466,10 @@ export function useChatStream(
         }
         if (!tokenOwnerCurrent(getAuthToken) || abortController.signal.aborted) return;
 
-        const apiMessages: ApiMessage[] = conversationMessages
-          .slice(0, messageIndex + 1)
-          .flatMap((m): ApiMessage[] => [
-            {
-              role: m.role,
-              content: cardOnlyAssistantTurnContent(m) ?? (m.content as MessageContent),
-              ...replyEffort(m),
-            },
-            ...turnsAfterReply(m),
-          ]);
+        const apiMessages: ModelHistoryMessage[] = buildModelHistory(
+          conversationMessages.slice(0, messageIndex + 1),
+          { content: 'stored' },
+        );
         if (!resumingCard) {
           apiMessages.push({ role: 'user', content: CONTINUE_GENERATION_INSTRUCTION });
         }
@@ -5680,7 +5629,7 @@ export function useChatStream(
 
           const interrupted = findConversationMessage(conversationId, assistantMessageId);
           const streamedSoFar = interrupted?.content ?? seedContent;
-          const mergedContent = `${streamedSoFar}\n\n${buildAssistantErrorContent(errorMessage, errorCode)}`;
+          const mergedContent = `${streamedSoFar}\n\n${assistantErrorContent(errorMessage, errorCode)}`;
           const interruptedMetadata: MessageMetadata = {
             ...priorMetadata,
             ...disclosedFallbackReason(interrupted),
@@ -6270,6 +6219,7 @@ export function useResolveToolApproval(
         const toolApprovals = turn.calls.map((c) => ({
           tool_call_id: c.toolCallId,
           decision: turn.decisions.get(c.toolCallId) ?? 'rejected',
+          ...(c.actionHash ? { action_hash: c.actionHash } : {}),
         }));
 
         const seedTools = assistantMessage?.metadata?.tools;
@@ -6912,8 +6862,8 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
 
   const priorContent = currentMessage?.content;
   const errorContent = priorContent
-    ? `${priorContent}\n\n${buildAssistantErrorContent(errorMessage, errorCode)}`
-    : buildAssistantErrorContent(errorMessage, errorCode);
+    ? `${priorContent}\n\n${assistantErrorContent(errorMessage, errorCode)}`
+    : assistantErrorContent(errorMessage, errorCode);
   const freshMetadata = findConversationMessage(conversationId, assistantMessageId)?.metadata;
   updateMessage(
     assistantMessageId,

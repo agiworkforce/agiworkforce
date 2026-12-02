@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ChevronRight,
@@ -26,7 +26,11 @@ import type { CodeApprovalPrompt, CodeTranscriptItem } from '@agiworkforce/cloud
 import { AgiMark } from '@shared/components/agi/AgiMark';
 import { formatRelativeTime } from '@shared/utils/format';
 import { useTTS } from '@/lib/hooks/useTTS';
+import { codeFilePathFromHref, linkTouchedFiles } from '../code-file-links';
 import { CODE_COPY, CODE_TIMING, formatElapsed, provisioningSteps } from '../code-surface';
+import { codeTurnFileChanges, codeTurnTouchedPaths } from '../code-turn-changes';
+import { CodeChangeChip } from './CodeChangeChip';
+import { CodeTurnSteps, turnStepsHaveSummary } from './CodeTurnSteps';
 import styles from '../CloudCodePage.module.css';
 
 const ACTION_GLYPH_SIZE = 14;
@@ -210,7 +214,18 @@ function StepCard({ step, verbose }: { step: CloudCodeAgentStep; verbose: boolea
   );
 }
 
-function StepGroup({ steps, verbose }: { steps: CloudCodeAgentStep[]; verbose: boolean }) {
+function StepGroup({
+  steps,
+  verbose,
+  onOpenFile,
+}: {
+  steps: CloudCodeAgentStep[];
+  verbose: boolean;
+  onOpenFile?: ((path: string) => void) | undefined;
+}) {
+  if (turnStepsHaveSummary(steps)) {
+    return <CodeTurnSteps steps={steps} verbose={verbose} onOpenFile={onOpenFile} />;
+  }
   return (
     <div className={styles['commandCards']}>
       {steps.map((step) => (
@@ -283,6 +298,35 @@ function ReplyActions({
   );
 }
 
+/** A reply, with each mention of a file the turn touched made a link that opens it. */
+function ReplyText({
+  text,
+  touched,
+  onOpenFile,
+}: {
+  text: string;
+  touched: readonly string[];
+  onOpenFile?: ((path: string) => void) | undefined;
+}) {
+  const content = useMemo(() => linkTouchedFiles(text, touched), [text, touched]);
+  return (
+    // The links inside are real anchors, so the keyboard reaches them; this only reads their clicks.
+    <div
+      role="presentation"
+      className={styles['reply']}
+      onClick={(event) => {
+        const anchor = (event.target as HTMLElement).closest('a');
+        const path = codeFilePathFromHref(anchor?.getAttribute('href'));
+        if (path === null) return;
+        event.preventDefault();
+        onOpenFile?.(path);
+      }}
+    >
+      <MarkdownContent content={content} />
+    </div>
+  );
+}
+
 function RunningRow({ startedAt, phase }: { startedAt: string; phase: string }) {
   const [now, setNow] = useState(() => Date.now());
 
@@ -310,6 +354,14 @@ export interface CodeTranscriptProps {
   verbose: boolean;
   onDecideApproval: (approval: CodeApprovalPrompt, decision: 'approve' | 'reject') => void;
   onRetryTask?: (goal: string, mode: CloudCodeTurnMode) => void;
+  /** Opens a file the agent wrote or read; with it, a path in a reply becomes a link. */
+  onOpenFile?: ((path: string) => void) | undefined;
+  /** Puts a turn's files back and resolves true when it did; with it, the change chip offers Undo. */
+  onUndoChanges?: ((paths: string[], turnId: string | null) => Promise<boolean>) | undefined;
+  /** False where the Undo handler asks for its own confirmation. */
+  confirmUndo?: boolean | undefined;
+  /** What Undo restores: the last commit (a repository session) or how a file stood before the turn. */
+  undoBasis?: 'commit' | 'checkpoint' | undefined;
 }
 
 export function CodeTranscript({ session, ...rest }: CodeTranscriptProps) {
@@ -358,6 +410,10 @@ export function CodeTranscriptBody({
   verbose,
   onDecideApproval,
   onRetryTask,
+  onOpenFile,
+  onUndoChanges,
+  confirmUndo,
+  undoBasis,
   header,
   readAloudScope,
   readAloudUnavailableReason,
@@ -372,6 +428,35 @@ export function CodeTranscriptBody({
   const canRewind = Boolean(onRewindTask && rewindLabel);
   const canFork = Boolean(onForkTask && forkLabel);
   const lastReplyId = [...items].reverse().find((item) => item.kind === 'reply')?.id ?? null;
+  const turnsByReply = useMemo(() => {
+    const turns: { replyId: string; turnId: string | null; steps: CloudCodeAgentStep[] }[] = [];
+    let turnSteps: CloudCodeAgentStep[] = [];
+    let turnId: string | null = null;
+    for (const item of items) {
+      if (item.kind === 'task') {
+        turnSteps = [];
+        turnId = null;
+      } else if (item.kind === 'steps') {
+        turnSteps = [...turnSteps, ...item.steps];
+        turnId = item.turnId ?? turnId;
+      } else if (item.kind === 'reply') {
+        turns.push({ replyId: item.id, turnId, steps: turnSteps });
+      }
+    }
+    // What a turn's undo would also take back: files that a later turn wrote again.
+    const byReply = new Map<
+      string,
+      { turnId: string | null; steps: CloudCodeAgentStep[]; laterEdits: string[] }
+    >();
+    turns.forEach((turn, index) => {
+      const later = new Set<string>();
+      for (const next of turns.slice(index + 1)) {
+        for (const change of codeTurnFileChanges(next.steps)) later.add(change.path);
+      }
+      byReply.set(turn.replyId, { ...turn, laterEdits: [...later] });
+    });
+    return byReply;
+  }, [items]);
 
   return (
     <div className={styles['transcript']} data-testid="code-transcript">
@@ -425,15 +510,31 @@ export function CodeTranscriptBody({
           );
         }
         if (item.kind === 'steps') {
-          return <StepGroup key={item.id} steps={item.steps} verbose={verbose} />;
+          return (
+            <StepGroup key={item.id} steps={item.steps} verbose={verbose} onOpenFile={onOpenFile} />
+          );
         }
+        const turn = turnsByReply.get(item.id);
+        const turnSteps = turn?.steps ?? [];
         return (
           <div key={item.id} className={styles['replyBlock']}>
             {item.text && (
-              <div className={styles['reply']}>
-                <MarkdownContent content={item.text} />
-              </div>
+              <ReplyText
+                text={item.text}
+                touched={onOpenFile ? codeTurnTouchedPaths(turnSteps) : []}
+                onOpenFile={onOpenFile}
+              />
             )}
+            <CodeChangeChip
+              steps={turnSteps}
+              onOpenFile={onOpenFile}
+              onUndo={
+                onUndoChanges ? (paths) => onUndoChanges(paths, turn?.turnId ?? null) : undefined
+              }
+              undoBasis={undoBasis}
+              laterEdits={turn?.laterEdits ?? []}
+              {...(confirmUndo === undefined ? {} : { confirmUndo })}
+            />
             {item.stopReason && (
               <p
                 className={

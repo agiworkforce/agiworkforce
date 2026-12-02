@@ -33,6 +33,8 @@ export interface NotificationInput {
   message: string;
   target?: NotificationTarget | null;
   dedupeKey?: string | null;
+  /** The agent the notice is about, so the feed can group by agent. */
+  agentId?: string | null;
 }
 
 interface NotificationRow {
@@ -43,6 +45,10 @@ interface NotificationRow {
   message: string;
   target_kind: string | null;
   target_id: string | null;
+  /** The person's thread with the agent a `target_kind` of `agent` names, when it has one. */
+  thread_conversation_id?: string | null;
+  /** Null once the agent is deleted, which leaves a target that opens nothing. */
+  agent_id?: string | null;
   is_read: boolean;
   created_at: string | Date;
   page_sort_key?: string;
@@ -72,8 +78,8 @@ export async function insertNotification(
 
   const rows = await db.query<{ id: string }>(
     `insert into public.notifications
-       (user_id, category, type, title, message, target_kind, target_id, dedupe_key)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)
+       (user_id, category, type, title, message, target_kind, target_id, dedupe_key, agent_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9::uuid)
      on conflict (user_id, dedupe_key) where dedupe_key is not null do nothing
      returning id`,
     [
@@ -85,6 +91,7 @@ export async function insertNotification(
       target?.kind ?? null,
       target?.id ?? null,
       dedupeKey,
+      input.agentId ?? null,
     ],
   );
   return rows.length > 0 ? 'inserted' : 'duplicate';
@@ -124,6 +131,14 @@ function toIso(value: string | Date): string {
   return Number.isNaN(date.getTime()) ? new Date(0).toISOString() : date.toISOString();
 }
 
+// An agent notice opens the person's thread with that agent, or the agent's
+// own page while the thread is gone, and nothing once the agent itself is.
+function feedHref(row: NotificationRow): string | null {
+  if (row.target_kind !== 'agent') return notificationTargetHref(row.target_kind, row.target_id);
+  if (row.thread_conversation_id) return `/chat/${encodeURIComponent(row.thread_conversation_id)}`;
+  return row.agent_id ? notificationTargetHref(row.target_kind, row.target_id) : null;
+}
+
 function toFeedItem(row: NotificationRow): NotificationFeedItem {
   return {
     id: row.id,
@@ -131,7 +146,7 @@ function toFeedItem(row: NotificationRow): NotificationFeedItem {
     severity: isNotificationSeverity(row.type) ? row.type : 'info',
     title: row.title,
     message: row.message,
-    href: notificationTargetHref(row.target_kind, row.target_id),
+    href: feedHref(row),
     read: row.is_read,
     createdAt: toIso(row.created_at),
   };
@@ -176,8 +191,19 @@ export async function listNotifications(
 
   const [rows, counts] = await Promise.all([
     db.query<NotificationRow>(
-      `select id, category, type, title, message, target_kind, target_id, is_read, created_at,
-              to_char(created_at at time zone 'utc', ${MICROSECOND_SORT_KEY_FORMAT}) as page_sort_key
+      `select id, category, type, title, message, target_kind, target_id, agent_id, is_read, created_at,
+              to_char(created_at at time zone 'utc', ${MICROSECOND_SORT_KEY_FORMAT}) as page_sort_key,
+              (select thread.conversation_id
+                 from public.user_agent_threads as thread
+                 join public.user_agents as agent
+                   on agent.id = thread.agent_id
+                 join public.web_conversations as conversation
+                   on conversation.id = thread.conversation_id
+                  and conversation.organization_id is not distinct from agent.organization_id
+                  and conversation.deleted_at is null
+                where notifications.target_kind = 'agent'
+                  and thread.agent_id::text = notifications.target_id
+                  and thread.user_id = notifications.user_id) as thread_conversation_id
          from public.notifications
         where user_id = $1
           ${clauses.join('\n          ')}

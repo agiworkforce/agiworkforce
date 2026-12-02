@@ -101,6 +101,7 @@ export default [
       'target/**',
       '**/target/**',
       'examples/**',
+      'cookbook/**',
       'knowledge-base/tools/workflows/**',
       'apps/_future_mobile/**',
       '**/next-env.d.ts',

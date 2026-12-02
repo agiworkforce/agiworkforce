@@ -258,7 +258,7 @@ describe('usage credits card', () => {
     const screen = render(<CloudUsageScreen />);
 
     await waitFor(() => expect(screen.getByText('Current balance')).toBeTruthy());
-    expect(screen.getByText('1,250.5 credits')).toBeTruthy();
+    expect(screen.getByText('1,250.50 credits')).toBeTruthy();
     expect(
       screen.getByText('Keep going past your plan limits by spending credits you already hold.'),
     ).toBeTruthy();

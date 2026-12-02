@@ -12,7 +12,7 @@ scope: public
 
 ## Files every session reads
 
-The CLI is {{STATUS.cli}} and the VS Code extension is {{STATUS.vscode}}.
+The CLI is {{STATUS.cli}}. The VS Code extension is {{STATUS.vscode}}.
 
 Before a session starts, `agi` reads your own instructions from
 `~/.agiworkforce/instructions.md`, then walks from the folder you are in up to

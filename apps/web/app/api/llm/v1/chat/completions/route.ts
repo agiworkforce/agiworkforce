@@ -120,7 +120,11 @@ import {
 } from './lib/connector-tool-permissions';
 import { managedConversationGrantScope } from './lib/connector-tool-session-grants';
 import { admitConversationTurn } from './lib/conversation-turn-admission';
-import { hostedToolRunsUnasked, loadTurnToolPermissions } from './lib/tool-approval-policy';
+import {
+  hostedToolRunsUnasked,
+  loadTurnToolPermissions,
+  turnToolApprovalPolicy,
+} from './lib/tool-approval-policy';
 import { DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
@@ -130,6 +134,7 @@ import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability'
 import {
   ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
 } from '@/lib/services/managed-usage-request-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
@@ -549,14 +554,7 @@ async function dispatchChatCompletions(
         markManagedUsageProviderStarted(managedUsageToMark),
       );
     } catch (error) {
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managedError = managedUsageFailure(error, { phase: 'provider_start_mark', userId });
       await refundFailedReservation(userId, processed, 'request_failure', managedError.code);
       return NextResponse.json(
         {
@@ -585,8 +583,11 @@ async function dispatchChatCompletions(
       const startedRun = await beginCloudAgentRun(userId, processed, 'research', requestDb);
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
-      const researchToolApprovalPolicy =
-        processed.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY;
+      const researchToolApprovalPolicy = turnToolApprovalPolicy(
+        processed.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY,
+        processed.agentTurn,
+        'attended',
+      );
       const researchConnectors = scopeResearchConnectors(
         processed,
         await timePhase(CHAT_TURN_PHASE.toolPermissions, () =>
@@ -860,8 +861,12 @@ async function dispatchChatCompletions(
             toolApprovalPolicy: DEFAULT_TOOL_APPROVAL_POLICY,
           };
     const { connectorPermissions } = turnToolPermissions;
-    const toolApprovalPolicy =
-      processed.toolApprovalPolicy ?? turnToolPermissions.toolApprovalPolicy;
+    // The person is in the chat, so an agent with no level of its own runs at theirs.
+    const toolApprovalPolicy = turnToolApprovalPolicy(
+      processed.toolApprovalPolicy ?? turnToolPermissions.toolApprovalPolicy,
+      processed.agentTurn,
+      'attended',
+    );
     // Per-conversation connector opt-out: connectors the client switched off
     // for THIS turn only, layered on top of the user's standing allow/ask/deny
     // verdicts. Neither replaces the other -- a connector can be off for one

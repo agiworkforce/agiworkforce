@@ -68,6 +68,54 @@ describe('firstScriptSyntaxError', () => {
     expect(firstScriptSyntaxError(page)).toBeNull();
   });
 
+  it('ends a script at an end tag the browser accepts: whitespace, attributes or odd case', () => {
+    for (const closing of ['</script >', '</script\t\n bar>', '</SCRIPT/>', '</Script x="1">']) {
+      expect(firstScriptSyntaxError(`<script>var a = ;${closing}`)).toEqual({
+        line: 1,
+        message: "Unexpected token ';'",
+      });
+    }
+  });
+
+  it('ends a comment at --!> and at an empty <!--> or <!---> comment', () => {
+    expect(
+      firstScriptSyntaxError('<!-- <script>broken (</script> --!><script>var a = ;</script>'),
+    ).toEqual({ line: 1, message: "Unexpected token ';'" });
+    expect(firstScriptSyntaxError('<!--><script>var a = ;</script>')).toEqual({
+      line: 1,
+      message: "Unexpected token ';'",
+    });
+    expect(firstScriptSyntaxError('<!---><script>var a = ;</script>')).toEqual({
+      line: 1,
+      message: "Unexpected token ';'",
+    });
+    expect(firstScriptSyntaxError('<!-- <script>broken (</script> -->')).toBeNull();
+  });
+
+  it('reports the line of a later script as the browser counts it', () => {
+    const page = '<p>\n</p>\n<script>var ok = 1;</script>\n<script>\n\nvar a = ;</script>';
+    expect(firstScriptSyntaxError(page)).toEqual({ line: 6, message: "Unexpected token ';'" });
+  });
+
+  it('finishes quickly on long unterminated markup', () => {
+    const size = 400_000;
+    const inputs = [
+      '<script '.repeat(size / 8),
+      '<script>'.repeat(size / 8),
+      '<script>x</script '.repeat(size / 18),
+      '<!--'.repeat(size / 4),
+      '<!-- --!'.repeat(size / 8),
+      `<script>${'</script '.repeat(size / 9)}`,
+      `<script ${' '.repeat(size)}`,
+      '<'.repeat(size),
+    ];
+    for (const input of inputs) {
+      const started = performance.now();
+      firstScriptSyntaxError(input);
+      expect(performance.now() - started).toBeLessThan(1500);
+    }
+  });
+
   it('never runs the script it checks', () => {
     const marker = '__artifactCheckRan';
     firstScriptSyntaxError(`<script>globalThis.${marker} = true;</script>`);

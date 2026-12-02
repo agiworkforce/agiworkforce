@@ -92,6 +92,7 @@ const allowedRootDirs = new Set([
   '_archive',
   'apps',
   'audit',
+  'cookbook',
   'crates',
   'docs',
   'examples',
@@ -100,6 +101,8 @@ const allowedRootDirs = new Set([
   'node_modules',
   'packages',
   'patches',
+  // Staged contents of the public repositories scripts/public-export publishes to.
+  'public-repos',
   'reports',
   'scripts',
   'services',

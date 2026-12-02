@@ -97,28 +97,16 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
   // Platform-admin procedures are deliberately API-only. They are used during
   // incidents and maintenance, not exposed as ordinary product controls.
   {
+    url: '/api/admin/audit-coverage',
+    why: 'platform-admin audit coverage report read through the API since the readiness page retired into the founder console',
+  },
+  {
     url: '/api/admin/cost-operations',
     why: 'platform-admin incident report for cost loops and rollups with operator-supplied thresholds',
   },
   {
-    url: '/api/admin/feature-flags/kill-switches',
-    why: 'platform-admin emergency brake for model, provider and capability incidents',
-  },
-  {
-    url: '/api/admin/feature-flags/stale',
-    why: 'platform-admin maintenance operation for reviewed stale-flag cleanup',
-  },
-  {
     url: '/api/admin/usage-promotions',
     why: 'platform-admin procedure for banked limit resets and time-boxed limit uplifts',
-  },
-  {
-    url: '/api/admin/product-updates',
-    why: 'platform-admin procedure that announces one release note to devices opted in to product updates',
-  },
-  {
-    url: '/api/admin/support-access',
-    why: 'two-operator break-glass procedure called from the production-access runbook',
   },
 
   // Authenticated protocol endpoints support API and cross-surface clients.
@@ -126,6 +114,10 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
   {
     url: '/api/custom-agents/import',
     why: 'authenticated API that imports a Claude Code agent file; no first-party screen names it yet',
+  },
+  {
+    url: '/api/custom-agents/assistant',
+    why: 'authenticated API that makes the one personal assistant per workspace (agi-agents R25); no first-party screen names it yet',
   },
   {
     url: '/api/github/issues',
@@ -138,10 +130,6 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
   {
     url: '/api/v1/providers/[providerId]/stream',
     why: 'retired managed-execution endpoint kept so an old client gets one fixed refusal; streamFromProvider, its last caller, was removed',
-  },
-  {
-    url: '/api/admin/data-region',
-    why: 'platform staff record a workspace region cutover through the API; no product screen calls it',
   },
   {
     url: '/api/settings/security/compromise',

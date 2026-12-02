@@ -15,10 +15,13 @@ export function useSearchAllowance(
   retry: () => void;
 } {
   const [attempt, setAttempt] = useState(0);
-  const [snapshot, setSnapshot] = useState<{ key: string; value: SearchAllowanceView } | null>(
-    null,
-  );
-  const key = `${accountId ?? 'session'}:${attempt}`;
+  const [snapshot, setSnapshot] = useState<{
+    key: string;
+    account: string;
+    value: SearchAllowanceView;
+  } | null>(null);
+  const account = accountId ?? 'session';
+  const key = `${account}:${attempt}`;
 
   useEffect(() => {
     if (!enabled) {
@@ -31,7 +34,7 @@ export function useSearchAllowance(
     const timer = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-      if (active) setSnapshot({ key, value: { status: 'unavailable' } });
+      if (active) setSnapshot({ key, account, value: { status: 'unavailable' } });
     }, SEARCH_ALLOWANCE_CHECK_TIMEOUT_MS);
     void fetch(WEB_SEARCH_ALLOWANCE_PATH, {
       cache: 'no-store',
@@ -42,10 +45,10 @@ export function useSearchAllowance(
         if (!response.ok) throw new Error('Search allowance could not be checked');
         const parsed = WebSearchAllowanceSchema.safeParse(await response.json());
         if (!parsed.success) throw new Error('Search allowance response was invalid');
-        if (active && !timedOut) setSnapshot({ key, value: parsed.data });
+        if (active && !timedOut) setSnapshot({ key, account, value: parsed.data });
       })
       .catch(() => {
-        if (active && !timedOut) setSnapshot({ key, value: { status: 'unavailable' } });
+        if (active && !timedOut) setSnapshot({ key, account, value: { status: 'unavailable' } });
       })
       .finally(() => window.clearTimeout(timer));
     return () => {
@@ -53,7 +56,7 @@ export function useSearchAllowance(
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [enabled, key]);
+  }, [enabled, key, account]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -72,7 +75,7 @@ export function useSearchAllowance(
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
   return {
     allowance: enabled
-      ? snapshot?.key === key
+      ? snapshot?.key === key || snapshot?.account === account
         ? snapshot.value
         : { status: 'checking' }
       : { status: 'idle' },

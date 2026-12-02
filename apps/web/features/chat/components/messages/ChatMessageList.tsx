@@ -97,6 +97,8 @@ import {
   isStoppedTurn,
   withTurnErrorReference,
   type IncompleteTurnCause,
+  turnFailureRowReason,
+  turnRowOwnsFailure,
 } from '../../lib/turn-error-notice';
 import { translateUi } from '@agiworkforce/ui/translate';
 import {
@@ -1544,6 +1546,12 @@ const ChatMessageListComponent = ({
     isRefusalFinish(lastMessage),
   );
 
+  // A turn that failed on a thrown error gets the same one row as a mid-stream
+  // failure: its reason beside Retry, and nothing above the composer.
+  const showTurnFailureRow = Boolean(
+    onRegenerate && !isGenerating && !showStreamErrorNotice && turnRowOwnsFailure(lastMessage),
+  );
+
   // A turn that failed, was refused, stopped short, or is offering Continue
   // already has its specific next action on screen. Offering "Can you go deeper
   // on one of these points?" underneath "Video generation service is
@@ -2046,12 +2054,13 @@ const ChatMessageListComponent = ({
   // the turn and these two links sit beside it, so the transcript never shows a
   // status row and a reason line saying the same thing.
   const lastTurnFailureReason = useMemo<string | undefined>(() => {
-    if (!showStreamErrorNotice || !lastMessage) return undefined;
-    return streamErrorReason(lastMessage);
-  }, [showStreamErrorNotice, lastMessage]);
+    if (!lastMessage) return undefined;
+    if (showStreamErrorNotice) return streamErrorReason(lastMessage);
+    return showTurnFailureRow ? turnFailureRowReason(lastMessage) : undefined;
+  }, [showStreamErrorNotice, showTurnFailureRow, lastMessage]);
 
   const lastTurnFailureActions = useMemo<React.ReactNode>(() => {
-    if (!showStreamErrorNotice || !lastMessage) return null;
+    if ((!showStreamErrorNotice && !showTurnFailureRow) || !lastMessage) return null;
     return (
       <>
         {streamErrorNeedsModelSwitch(lastMessage) &&
@@ -2081,6 +2090,7 @@ const ChatMessageListComponent = ({
     );
   }, [
     showStreamErrorNotice,
+    showTurnFailureRow,
     lastMessage,
     lastUserMessage,
     currentTier,
@@ -2262,6 +2272,8 @@ const ChatMessageListComponent = ({
               isUserTyping={isUserTyping}
               messageCount={messages.length}
               suggestions={generatedFollowUps}
+              keywordFallback={enableFollowUpSuggestions}
+              searched={lastTurnSearched}
               searchUnavailable={searchUnavailable}
             />
           </div>
@@ -2289,6 +2301,8 @@ const ChatMessageListComponent = ({
       followUpsPending,
       followUpsRevealed,
       searchUnavailable,
+      enableFollowUpSuggestions,
+      lastTurnSearched,
     ],
   );
 

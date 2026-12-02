@@ -1,0 +1,17 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Account, plan or billing help
+    url: https://agiworkforce.com/support
+    about: We need to look at your account for these, which we cannot do in a public issue.
+  - name: Help center
+    url: https://agiworkforce.com/help
+    about: Answers to common questions.
+  - name: Docs
+    url: https://agiworkforce.com/docs
+    about: How to use each app and the API.
+  - name: Service status
+    url: https://agiworkforce.com/status
+    about: Check whether the service is down before reporting an outage.
+  - name: Report a security problem
+    url: https://agiworkforce.com/security#report
+    about: Never in a public issue. Report it privately.

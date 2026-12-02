@@ -411,6 +411,9 @@ const memoryExportSchema = z.object({
   category: z.string().nullable(),
   source: z.string().nullable(),
   is_deleted: z.boolean(),
+  // Which agent a memory belongs to; null is account memory.
+  agent_id: z.string().nullable().default(null),
+  agent_name: z.string().nullable().default(null),
   created_at: timestampSchema,
   updated_at: timestampSchema,
 });
@@ -1523,9 +1526,25 @@ const userAgentExportSchema = z.object({
   daily_turn_limit: z.number().int().nullable(),
   status: z.string(),
   visibility: z.string(),
+  kind: z.string(),
+  template_id: z.string().nullable(),
+  approval_policy: z.string().nullable(),
+  environment: z.string(),
   published_version: z.number().int().nullable(),
   paused_at: nullableTimestampSchema,
   retired_at: nullableTimestampSchema,
+  created_at: timestampSchema,
+  updated_at: timestampSchema,
+});
+
+const userAgentThreadExportSchema = z.object({
+  agent_id: z.string(),
+  conversation_id: z.string(),
+  notify_level: z.string(),
+  memory_enabled: z.boolean(),
+  uses_account_memory: z.boolean(),
+  computer_rules: z.record(z.string(), z.string()),
+  last_seen_at: nullableTimestampSchema,
   created_at: timestampSchema,
   updated_at: timestampSchema,
 });
@@ -2294,12 +2313,23 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     sql: `select id, organization_id, name, description, icon, accent_color, instructions,
                  output_examples, conversation_starters, model, web_search, code_execution,
                  image_generation, connector_ids, skill_names, effort, allowed_web_domains,
-                 blocked_web_domains, daily_turn_limit, status, visibility, published_version,
-                 paused_at, retired_at, created_at, updated_at
+                 blocked_web_domains, daily_turn_limit, status, visibility, kind, template_id,
+                 approval_policy, environment, published_version, paused_at, retired_at,
+                 created_at, updated_at
           from user_agents
           where user_id = $1
           order by created_at asc`,
     schema: userAgentExportSchema,
+  },
+  {
+    section: 'user_agent_threads',
+    table: 'user_agent_threads',
+    sql: `select agent_id, conversation_id, notify_level, memory_enabled, uses_account_memory,
+                 computer_rules, last_seen_at, created_at, updated_at
+          from user_agent_threads
+          where user_id = $1
+          order by created_at asc`,
+    schema: userAgentThreadExportSchema,
   },
   {
     section: 'user_agent_files',
@@ -2948,10 +2978,13 @@ async function collectUserData(
   const memories = await queryExportRowsAcrossWorkspaces({
     scopedDbFor,
     workspaces,
-    sql: `select id, content, category, source, is_deleted, created_at, updated_at
-          from user_memories
-          where user_id = $1
-          order by created_at asc`,
+    sql: `select m.id, m.content, m.category, m.source, m.is_deleted,
+                 m.agent_id::text as agent_id, a.name as agent_name,
+                 m.created_at, m.updated_at
+          from user_memories m
+          left join user_agents a on a.id = m.agent_id
+          where m.user_id = $1
+          order by m.created_at asc`,
     values: [user.id],
     schema: memoryExportSchema,
     section: 'memories',

@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+type LoggerModule = typeof import('@/lib/logger');
+
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 
@@ -46,6 +49,7 @@ describe('recordNotification', () => {
       'schedule',
       'task-1',
       'schedule-run:run-1',
+      null,
     ]);
   });
 
@@ -235,5 +239,76 @@ describe('listNotifications paging', () => {
     expect(ids).toContain(feedRowId(200));
     const [sql] = query.mock.calls.find(([text]) => !text.includes('count(*)'))!;
     expect(sql).toContain("created_at < $2::timestamptz + interval '1 millisecond'");
+  });
+});
+
+describe('agent notifications', () => {
+  const agentId = '0190a000-0000-7000-8000-0000000000a1';
+  const threadId = '0190a000-0000-7000-8000-0000000000c1';
+
+  it('stores the agent a notice is about, as the row and as its target', async () => {
+    query.mockResolvedValue([{ id: 'row-1' }]);
+
+    await insertNotification(db, {
+      userId: 'user-1',
+      category: 'agent_run',
+      severity: 'warning',
+      title: 'Approval needed',
+      message: 'Your agent is waiting.',
+      target: { kind: 'agent', id: agentId },
+      agentId,
+    });
+
+    const params = query.mock.calls[0]![1] as unknown[];
+    expect(params.slice(5)).toEqual(['agent', agentId, null, agentId]);
+  });
+
+  function agentRow(threadConversationId: string | null, rowAgentId: string | null = agentId) {
+    return {
+      id: feedRowId(1),
+      category: 'agent_run',
+      type: 'warning',
+      title: 'Approval needed',
+      message: 'Your agent is waiting.',
+      target_kind: 'agent',
+      target_id: agentId,
+      agent_id: rowAgentId,
+      thread_conversation_id: threadConversationId,
+      is_read: false,
+      created_at: new Date('2026-09-29T10:00:00Z'),
+      page_sort_key: '2026-09-29T10:00:00.000000Z',
+    };
+  }
+
+  it('links the feed row to the person’s thread with that agent', async () => {
+    query.mockImplementation(async (sql: string) =>
+      sql.includes('count(*)') ? [{ unread: '1' }] : [agentRow(threadId)],
+    );
+
+    const page = await listNotifications(db, 'user-1');
+
+    expect(page.notifications[0]?.href).toBe(`/chat/${threadId}`);
+    const [sql] = query.mock.calls.find(([text]) => !text.includes('count(*)'))!;
+    expect(sql).toContain('public.user_agent_threads');
+  });
+
+  it('falls back to the agent’s own page when the thread is gone', async () => {
+    query.mockImplementation(async (sql: string) =>
+      sql.includes('count(*)') ? [{ unread: '1' }] : [agentRow(null)],
+    );
+
+    const page = await listNotifications(db, 'user-1');
+
+    expect(page.notifications[0]?.href).toBe(`/chat/agents/${agentId}`);
+  });
+
+  it('links to nothing once the agent is deleted', async () => {
+    query.mockImplementation(async (sql: string) =>
+      sql.includes('count(*)') ? [{ unread: '1' }] : [agentRow(null, null)],
+    );
+
+    const page = await listNotifications(db, 'user-1');
+
+    expect(page.notifications[0]?.href).toBeNull();
   });
 });

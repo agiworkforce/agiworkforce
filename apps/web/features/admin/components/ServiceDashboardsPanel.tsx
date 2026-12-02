@@ -27,7 +27,7 @@ function BackendNotice({ report }: { report: ServiceDashboardsReport }) {
     return (
       <div role="status" className={`${CARD_CLASS} border-warning-fill/40`}>
         <p className="text-sm font-medium text-warning-text">No metrics backend is configured.</p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Nothing is exporting metrics from this deployment, so none of these panels has a series to
           draw. The definitions below are what would be queried once an OpenTelemetry exporter
           endpoint is set; a chart drawn now would be empty for that reason and not because the
@@ -40,7 +40,7 @@ function BackendNotice({ report }: { report: ServiceDashboardsReport }) {
   return (
     <div role="status" className={CARD_CLASS}>
       <p className="text-sm font-medium text-success-text">A metrics backend is configured.</p>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground">
         Run these against your metrics store. Series are emitted under the service name{' '}
         <code className="font-mono">{report.serviceName ?? 'unset'}</code>.
       </p>
@@ -76,7 +76,7 @@ export default function ServiceDashboardsPanel() {
         <h2 id="service-dashboards-title" className="text-h5">
           Service dashboards
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           The panel definitions this deployment ships, each with the query that draws it, so a
           dashboard can be rebuilt in whatever metrics store you run.
         </p>
@@ -88,7 +88,7 @@ export default function ServiceDashboardsPanel() {
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-2 inline-flex min-h-6 items-center text-xs font-medium underline"
+            className="mt-2 inline-flex min-h-6 items-center text-sm font-medium underline"
           >
             Try again
           </button>
@@ -124,12 +124,12 @@ export default function ServiceDashboardsPanel() {
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="text-sm font-medium">{panel.title}</span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-sm text-muted-foreground">
                           {AGGREGATION_LABEL[panel.aggregation] ?? panel.aggregation}
                         </span>
                       </div>
-                      <p className="mt-1 font-mono text-xs text-muted-foreground">{panel.metric}</p>
-                      <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-muted/50 p-3 font-mono text-xs">
+                      <p className="mt-1 font-mono text-sm text-muted-foreground">{panel.metric}</p>
+                      <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-muted/50 p-3 font-mono text-sm">
                         {panel.query}
                       </pre>
                     </li>

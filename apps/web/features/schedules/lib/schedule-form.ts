@@ -66,6 +66,7 @@ export const INITIAL_SCHEDULE_DRAFT: ScheduleDraft = {
   retryBackoffMinutes: '5',
   missedExecutionPolicy: 'run_once',
   conditionUrl: '',
+  monitor: false,
   notificationSettings: { ...MANAGED_CLOUD_SCHEDULE_DEFAULT_NOTIFICATIONS },
   sources: { ...MANAGED_CLOUD_SCHEDULE_DEFAULT_SOURCES },
   connectors: null,
@@ -145,6 +146,7 @@ export function scheduleToDraft(task: ScheduleTask): ScheduleDraft {
     retryBackoffMinutes: String(Math.round((task.retryBackoffSeconds ?? 300) / 60)),
     missedExecutionPolicy: task.missedExecutionPolicy ?? 'run_once',
     conditionUrl: task.condition?.url ?? '',
+    monitor: Boolean(task.condition),
     notificationSettings: {
       ...(task.notificationSettings ?? MANAGED_CLOUD_SCHEDULE_DEFAULT_NOTIFICATIONS),
     },
@@ -288,6 +290,13 @@ export function validateAndBuildScheduleRequest(
   }
   const conditionUrl = draft.conditionUrl.trim();
   let condition: ScheduleMutation['condition'] = null;
+  if (draft.monitor) {
+    if (!conditionUrl)
+      addError(errors, 'conditionUrl', 'Enter the https address of the page to watch.');
+    if (draft.recurrence === 'once' || draft.recurrence === 'event') {
+      addError(errors, 'recurrence', 'A monitor checks again and again. Choose how often.');
+    }
+  }
   if (conditionUrl && draft.recurrence !== 'event') {
     try {
       const parsed = new URL(conditionUrl);

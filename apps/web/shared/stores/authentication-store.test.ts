@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { useAuthStore } from './authentication-store';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import { cleanupAllStores, useAuthStore } from './authentication-store';
 import type { AuthUser } from '@shared/services/authentication-manager';
 
 const logoutStoreMocks = vi.hoisted(() => ({
@@ -94,6 +94,12 @@ describe('Authentication Store', () => {
   });
 
   describe('Logout', () => {
+    // Logout imports every user-scoped store module; the first, cold import takes
+    // seconds on a loaded runner, so it happens once here rather than inside a test.
+    beforeAll(async () => {
+      await cleanupAllStores();
+    }, 60_000);
+
     beforeEach(() => {
       vi.mocked(mockAuthService.isSessionSuperseded).mockReset();
       vi.mocked(mockAuthService.isSessionSuperseded).mockReturnValue(false);

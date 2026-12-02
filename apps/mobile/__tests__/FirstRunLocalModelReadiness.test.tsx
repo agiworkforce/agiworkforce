@@ -290,7 +290,7 @@ describe('onboarding on a tier-1 (Apple Intelligence) device', () => {
       expect(getByTestId('device-tier-download-btn').props.accessibilityLabel).toBe('Continue');
     });
     expect(queryByText('Already on your device · Zero download')).toBeTruthy();
-    expect(queryByText('A built-in local model is ready to use.')).toBeTruthy();
+    expect(queryByText('A local model is ready to use on this device.')).toBeTruthy();
     expect(
       queryByText('Download one local model to start private chats on this device.'),
     ).toBeNull();

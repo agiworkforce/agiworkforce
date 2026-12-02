@@ -1,9 +1,11 @@
 import 'server-only';
+import { isPlatformLeverKey } from './platform-lever-key';
 
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 
 import { BILLING_UPGRADES_OPEN_FLAG_KEY, billingUpgradesOpenDefinition } from './billing-upgrades';
+import { CLOUD_COMPUTER_FLAG_KEY, cloudComputerFlagDefinition } from './cloud-computer';
 import {
   STORE_TEST_PURCHASES_FLAG_KEY,
   storeTestPurchasesDefinition,
@@ -68,6 +70,7 @@ async function auditFlagChange(
   definition: FlagDefinition,
   status: string,
   changedKeys: readonly string[],
+  change?: { before: string; after: string },
 ): Promise<void> {
   await recordAuditEvent({
     userId: actor.userId,
@@ -80,16 +83,26 @@ async function auditFlagChange(
       resourceId: definition.key,
       status,
       changedKeys: [...changedKeys],
+      ...(change ? { changesBefore: [change.before], changesAfter: [change.after] } : {}),
       enabled: !definition.killSwitch,
       version: String(definition.version),
     },
   });
 }
 
+function refusePlatformLever(key: string): void {
+  if (isPlatformLeverKey(key)) {
+    throw createError.conflict(
+      'This is a platform lever. Change it from the platform levers control, which checks its confirmation and deployment pin.',
+    );
+  }
+}
+
 export async function createFlag(
   actor: AdminActor,
   input: FlagDefinitionInput,
 ): Promise<FlagDefinition> {
+  refusePlatformLever(input.key);
   const created = await insertFlagDefinition(input);
   if (!created) throw createError.conflict(`A flag named ${input.key} already exists`);
   await auditFlagChange(actor, created, 'created', COMPARED_FIELDS);
@@ -101,6 +114,7 @@ export async function updateFlag(
   input: FlagDefinitionInput,
   expectedVersion: number,
 ): Promise<FlagDefinition> {
+  refusePlatformLever(input.key);
   const before = await getFlagDefinition(input.key);
   if (!before || before.archivedAt !== null)
     throw createError.notFound('No active flag by that name');
@@ -112,14 +126,26 @@ export async function updateFlag(
   return updated;
 }
 
+export const KILL_SWITCH_ENGAGED = 'engaged';
+export const KILL_SWITCH_RELEASED = 'released';
+
+function killSwitchState(engaged: boolean): string {
+  return engaged ? KILL_SWITCH_ENGAGED : KILL_SWITCH_RELEASED;
+}
+
 export async function toggleFlagKillSwitch(
   actor: AdminActor,
   key: string,
   killSwitch: boolean,
 ): Promise<FlagDefinition> {
+  refusePlatformLever(key);
+  const before = await getFlagDefinition(key);
   const updated = await setFlagKillSwitch(key, killSwitch);
   if (!updated) throw createError.notFound('No active flag by that name');
-  await auditFlagChange(actor, updated, killSwitch ? 'killed' : 'restored', ['killSwitch']);
+  await auditFlagChange(actor, updated, killSwitch ? 'killed' : 'restored', ['killSwitch'], {
+    before: killSwitchState(before?.killSwitch ?? false),
+    after: killSwitchState(killSwitch),
+  });
   return updated;
 }
 
@@ -277,6 +303,7 @@ export async function cleanUpStaleFlags(
 }
 
 export async function archiveFlag(actor: AdminActor, key: string): Promise<FlagDefinition> {
+  refusePlatformLever(key);
   const archived = await archiveFlagDefinition(key);
   if (!archived) throw createError.notFound('No active flag by that name');
   await auditFlagChange(actor, archived, 'archived', []);
@@ -311,8 +338,13 @@ async function auditOverride(
 // Naming an account here is the whole operator action, so the definition it
 // needs is created off on first use: a deployment nobody has prepared would
 // otherwise report the account allowed while every purchase was still refused.
+// Switches an operator opens for one account before anyone flipped them for
+// everyone; each is created in its closed state, so the override is the only
+// thing it admits.
 const STANDING_OVERRIDE_DEFINITIONS: Readonly<Record<string, () => FlagDefinitionInput>> = {
   [STORE_TEST_PURCHASES_FLAG_KEY]: storeTestPurchasesDefinition,
+  [BILLING_UPGRADES_OPEN_FLAG_KEY]: () => billingUpgradesOpenDefinition(false),
+  [CLOUD_COMPUTER_FLAG_KEY]: cloudComputerFlagDefinition,
 };
 
 export async function setFlagOverride(
@@ -320,6 +352,7 @@ export async function setFlagOverride(
   key: string,
   input: FlagOverrideInput,
 ): Promise<void> {
+  refusePlatformLever(key);
   const standing = STANDING_OVERRIDE_DEFINITIONS[key];
   const definition = standing
     ? await ensureFlagDefinition(standing())
@@ -342,6 +375,7 @@ export async function removeFlagOverride(
   subject: FlagOverrideInput['subject'],
   subjectId: string,
 ): Promise<void> {
+  refusePlatformLever(key);
   const removed = await deleteFlagOverride(key, subject, subjectId);
   if (removed === 0) throw createError.notFound('No override for that subject');
   await auditOverride(actor, key, 'removed', subject, subjectId);

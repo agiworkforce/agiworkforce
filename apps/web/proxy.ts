@@ -20,6 +20,7 @@ import {
 import { getIdentityProvider } from './lib/server/identity';
 import { hasBrowserSessionCookie as isBrowserSessionCookiePresent } from './lib/session-cookie';
 import { plaidLinkContentSecurityOrigins } from './lib/connectors/plaid-config';
+import { e2bSandboxSocketOrigin } from './lib/e2b/domain';
 import { OG_IMAGE_PATH } from './lib/seo/site';
 
 const CHAT_ROOT_PATH = '/chat';
@@ -55,6 +56,15 @@ function servesPlainHttpOnLoopback(request: NextRequest | undefined): boolean {
   return protocol === 'http:' && isLoopbackHostname(hostname);
 }
 
+// The live view of an agent's cloud computer is a websocket to its sandbox. A
+// policy is fixed when the document loads and soft navigation keeps it, so the
+// origin is allowed on the whole /chat shell that hosts the view, not on the
+// leaf route that renders it, and nowhere else.
+function hostsCloudComputerView(request: NextRequest | undefined): boolean {
+  const path = request?.nextUrl.pathname;
+  return path === CHAT_ROOT_PATH || (path?.startsWith(`${CHAT_ROOT_PATH}/`) ?? false);
+}
+
 function buildCspWithNonce(
   nonce: string,
   frameAncestors: "'none'" | "'self'" = "'none'",
@@ -76,13 +86,16 @@ function buildCspWithNonce(
   const plaidScript = plaidOrigins.script.map((origin) => ` ${origin}`).join('');
   const plaidFrame = plaidOrigins.frame.map((origin) => ` ${origin}`).join('');
   const plaidConnect = plaidOrigins.connect.map((origin) => ` ${origin}`).join('');
+  const sandboxSocket = hostsCloudComputerView(request)
+    ? ` ${e2bSandboxSocketOrigin()}`.trimEnd()
+    : '';
   return `
     default-src 'self';
     script-src 'self' 'nonce-${nonce}'${devUnsafeEval}${identityScript}${plaidScript} https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://apis.google.com;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://js.stripe.com;
     img-src 'self' data: blob: https:;
     font-src 'self' https://fonts.gstatic.com https://js.stripe.com data:;
-    connect-src 'self'${storageUploadOrigins}${identityConnect}${plaidConnect}${signalingSocketOrigin()} https://api.stripe.com https://vitals.vercel-insights.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com;
+    connect-src 'self'${storageUploadOrigins}${identityConnect}${plaidConnect}${sandboxSocket}${signalingSocketOrigin()} https://api.stripe.com https://vitals.vercel-insights.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com;
     worker-src 'self' blob:;
     frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://docs.google.com${sandboxFrameSrc}${plaidFrame};
     frame-ancestors ${frameAncestors};
