@@ -74715,6 +74715,10 @@
     "isPhotosPermissionDenied": [
       "apps/mobile/src/features/image/photosAccess.ts"
     ],
+    "isPickOnlySlot": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/pick-only-slots.ts"
+    ],
     "isPinnedToToolbar": [
       "apps/extension/src/features/side-panel/onboarding.ts"
     ],
@@ -163037,6 +163041,9 @@
     ],
     "validatePatch": [
       "apps/web/lib/early-access/free-program-admin.ts"
+    ],
+    "validatePickOnlySlots": [
+      "packages/ai/model-registry/scripts/compile.mjs"
     ],
     "validatePriceIdConsistency": [
       "apps/web/lib/validate-env.ts"
