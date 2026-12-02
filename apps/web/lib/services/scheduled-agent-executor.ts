@@ -598,7 +598,6 @@ function buildScheduledProcessedRequest(input: {
   organizationId?: string | null;
   reservation: ManagedUsageRequestReservation;
   sensitiveContextPresent: boolean;
-  untrustedContextPresent: boolean;
   googleUserData: boolean;
   reasoning: ScheduledReasoning;
 }): ProcessedRequest {
@@ -615,7 +614,6 @@ function buildScheduledProcessedRequest(input: {
     requestId: `schedule-run-${input.runId}`,
     chatSurface: 'web',
     sensitiveContextPresent: input.sensitiveContextPresent,
-    ...(input.untrustedContextPresent ? { untrustedContextPresent: true } : {}),
     googleUserData: input.googleUserData,
     organizationId: input.organizationId,
     managedUsage: input.reservation,
@@ -1002,7 +1000,11 @@ export function approvalToolCalls(
 export interface ScheduledAgentRunOptions {
   /** The run was started by an event carrying Google user data, such as a Gmail trigger. */
   googleUserDataEvent?: boolean;
-  /** The prompt carries an event an outside system wrote, so the injection check counts it. */
+  /**
+   * The prompt carries an event an outside system wrote, so the run gets the
+   * gated page fetch instead of the provider's own. The loop's injection check
+   * does not count the event yet (WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01).
+   */
   untrustedEventContent?: boolean;
 }
 
@@ -1263,7 +1265,6 @@ async function runScheduledAgent(
             organizationId: scope.organizationId,
             reservation,
             sensitiveContextPresent,
-            untrustedContextPresent,
             googleUserData: googleUserData || modelKeepsInputsOutOfTraining(route.modelKey),
             reasoning,
           }),
