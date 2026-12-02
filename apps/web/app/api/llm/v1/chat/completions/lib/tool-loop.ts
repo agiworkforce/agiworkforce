@@ -308,12 +308,11 @@ import {
   settleGoogleGroundingSpend,
 } from '@/lib/web-search/grounding-cost';
 import {
-  includedMonthlySearchCalls,
   INCLUDED_SEARCH_ADMISSION,
   reserveSearchCharge,
   resolveSearchBudget,
   resolveSearchCallerKind,
-  SEARCH_BOUND_WINDOW_DAYS,
+  searchPaymentRoute,
   type SearchAdmission,
   type SearchBudgetDecision,
 } from '@/lib/web-search/search-budget';
@@ -5614,7 +5613,6 @@ export async function* runToolLoop(
     processed.webAllowance?.functionSearches ?? 0,
     agiWorkTurn ? WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN : WEB_SEARCH_MAX_CALLS_PER_TURN,
   );
-  const includedSearchCallsForTurn = includedMonthlySearchCalls(processed.subscriptionTier ?? null);
   let urlFetchCallsUsed = turnHistory.fetchCalls;
   const urlFetchCallBudget = Math.max(
     processed.webAllowance?.pageFetches ?? 0,
@@ -6036,6 +6034,7 @@ export async function* runToolLoop(
         userId,
         planTier: processed.subscriptionTier ?? null,
         callerKind: searchCallerKind,
+        research: processed.researchMode === true,
       });
       if (freeSpend && decision.outcome !== 'blocked') {
         return admitOnFreeTrialWindows(freeSpend);
@@ -6050,11 +6049,10 @@ export async function* runToolLoop(
           refusal: {
             content:
               decision.reason === 'plan_bound'
-                ? searchPlanBoundExhaustedMessage(
-                    includedSearchCallsForTurn,
-                    SEARCH_BOUND_WINDOW_DAYS,
-                  )
-                : searchUnaffordableMessage(),
+                ? searchPlanBoundExhaustedMessage(decision.refusal.message)
+                : decision.reason === 'count_unavailable'
+                  ? searchTemporarilyUnavailableMessage()
+                  : searchUnaffordableMessage(),
             isError: true,
             unavailable: true,
           },
@@ -6143,10 +6141,11 @@ export async function* runToolLoop(
       const pool = await reserveGroundingPoolUses(GOOGLE_GROUNDING_PROVIDER, nativeSearchUses);
       // The model runs native grounding itself, so it can only be priced after
       // the fact. The same policy still decides whether the customer pays.
-      const groundingDecision = freeTrialSpend
+      // Grounding already ran, so the plan's search count cannot refuse it: it
+      // is paid for by the same route as any other call and still counted.
+      const groundingRoute = freeTrialSpend
         ? null
-        : await resolveSearchBudget({
-            userId,
+        : searchPaymentRoute({
             planTier: processed.subscriptionTier ?? null,
             callerKind: searchCallerKind,
           });
@@ -6155,7 +6154,7 @@ export async function* runToolLoop(
         userId,
       );
       const groundingHold =
-        groundingDecision?.outcome === 'charge'
+        groundingRoute === 'charge'
           ? await reserveSearchCharge({
               userId,
               organizationId: processed.organizationId ?? null,

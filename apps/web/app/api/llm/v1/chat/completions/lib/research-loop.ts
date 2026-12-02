@@ -1953,6 +1953,7 @@ export async function* runResearchLoop(
         userId: _billing.userId,
         planTier: processed.subscriptionTier ?? null,
         callerKind: 'automated',
+        research: true,
       });
       if (decision.outcome !== 'charge') {
         return { admitted: false, message: searchTemporarilyUnavailableMessage() };
