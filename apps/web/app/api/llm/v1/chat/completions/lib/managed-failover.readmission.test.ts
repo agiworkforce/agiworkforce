@@ -28,8 +28,10 @@ vi.mock('./request-processor', async (importOriginal) => ({
   buildThinkingConfig: vi.fn(() => undefined),
 }));
 
+import { ADAPTER_PROVIDERS } from './adapter-providers';
 import { createFailoverPlan } from './managed-failover';
 import type { FailoverRoute } from './failover-plan';
+import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
 import type { ProcessedRequest } from './request-processor';
 import type { ManagedCloudPolicySnapshot } from '@/lib/server/managed-cloud-routing/admission';
 import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
@@ -190,7 +192,7 @@ const unfunded = () => new Error('Your credit balance is too low');
 function next(processed: ProcessedRequest, error: Error, modelPolicy?: ModelAccessPolicy) {
   return createFailoverPlan(processed, {
     signal: new AbortController().signal,
-    isProviderDispatchable: () => true,
+    isProviderDispatchable: (candidate) => Boolean(ADAPTER_PROVIDERS[candidate]),
     ...(modelPolicy ? { modelPolicy } : {}),
   }).next(error);
 }
@@ -211,7 +213,7 @@ describe('a failover hop is admitted again against the turn snapshot', () => {
   it('rotates onto a planned route the snapshot admits', () => {
     expect(next(turn(), outage())).toMatchObject({
       model: GATEWAY.modelKey,
-      provider: GATEWAY.provider,
+      provider: dispatchProviderForSelectedRoute(GATEWAY),
     });
   });
 
@@ -281,7 +283,7 @@ describe('an exhausted provider account (E2E-35)', () => {
 
     expect(next(named, unfunded())).toMatchObject({
       model: DIRECT.modelKey,
-      provider: GATEWAY.provider,
+      provider: dispatchProviderForSelectedRoute(GATEWAY),
     });
   });
 
@@ -290,7 +292,7 @@ describe('an exhausted provider account (E2E-35)', () => {
 
     expect(next(auto, unfunded())).toMatchObject({
       model: DIRECT.modelKey,
-      provider: GATEWAY.provider,
+      provider: dispatchProviderForSelectedRoute(GATEWAY),
     });
   });
 
