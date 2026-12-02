@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-const REGISTER = 'audit/registers/known-flaws.md';
-const BLOCKERS = 'audit/blockers';
-const CLASSIFICATION = 'audit/registers/release-classification.csv';
+import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
+import {
+  KNOWN_FLAWS_REGISTER as REGISTER,
+  RELEASE_BLOCKERS_DIR as BLOCKERS,
+  RELEASE_CLASSIFICATION as CLASSIFICATION,
+} from './lib/repo-paths.mjs';
 const SEVERITIES = ['Critical', 'High', 'Medium', 'Low'];
 const CLASSES = ['demo-blocking', 'release-blocking', 'important', 'post-release', 'optional'];
 const BLOCKING = new Set(['release-blocking']);
@@ -48,20 +52,28 @@ try {
   process.exit(1);
 }
 
+// Blockers are listed the way audit-worklist.mjs lists them for waves.md: tracked and untracked
+// files git does not ignore. A local-only file the checkout ignores is not a blocker a clone has,
+// so the gate gives the same answer in every checkout of one commit.
 let blockers = [];
-try {
-  blockers = fs
-    .readdirSync(path.join(root, BLOCKERS), { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-    .map((entry) => `${BLOCKERS}/${entry.name}`)
-    .sort();
-} catch (error) {
-  if (error.code !== 'ENOENT') {
+if (fs.existsSync(path.join(root, BLOCKERS))) {
+  const listed = spawnSync('git', ['ls-files', '-co', '--exclude-standard', '-z', '--', BLOCKERS], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: GIT_MAX_BUFFER,
+  });
+  if (listed.status !== 0) {
     console.error(
-      `Audit progress check failed: cannot list ${BLOCKERS} (${error.code ?? error.message}).`,
+      `Audit progress check failed: cannot list ${BLOCKERS} through git (${(listed.stderr || listed.error?.message || `exit ${listed.status}`).trim()}).`,
     );
     process.exit(1);
   }
+  blockers = [...new Set(listed.stdout.split('\0'))]
+    .filter(
+      (file) =>
+        new RegExp(`^${BLOCKERS}/[^/]+\\.md$`).test(file) && fs.existsSync(path.join(root, file)),
+    )
+    .sort();
 }
 
 /** @type {{ char: string, length: number, line: number } | null} */
