@@ -72245,6 +72245,9 @@
     "is_open": [
       "apps/desktop/src-tauri/src/features/speech/wake.rs"
     ],
+    "is_open_weight": [
+      "apps/cli/src/model_catalog.rs"
+    ],
     "is_openai_native_endpoint": [
       "crates/agiworkforce-llm/src/spec.rs"
     ],
@@ -74934,6 +74937,9 @@
     ],
     "isProPlanTier": [
       "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "isProprietaryShareSpent": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
     ],
     "isProtectedCleanupPath": [
       "scripts/clean-repo.mjs"
@@ -82276,6 +82282,12 @@
     "LocalPullRequestState": [
       "apps/web/features/code/services/local-pull-request-api.ts",
       "apps/web/lib/services/cloud-code-local-pull-request.ts"
+    ],
+    "localPurchasedCreditExpiryRule": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
+    "LocalPurchasedCreditExpiryRule": [
+      "packages/contracts/types/src/billing-topups.ts"
     ],
     "LocalQuestion": [
       "apps/web/features/code/hooks/use-local-session.ts",
@@ -98954,6 +98966,9 @@
     "OPEN_METEO_URL_ENV": [
       "apps/web/lib/services/weather-providers.ts"
     ],
+    "open_model_for_tier": [
+      "apps/cli/src/model_catalog.rs"
+    ],
     "OPEN_NOW_LABEL": [
       "packages/ui/unified-chat/src/lib/place-facts.ts"
     ],
@@ -114240,6 +114255,9 @@
     "PURCHASED_CREDIT_EXPIRY_RULES": [
       "packages/contracts/types/src/billing-topups.ts"
     ],
+    "PurchasedCreditChannel": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
     "purchasedCreditExpiresAt": [
       "packages/contracts/types/src/billing-topups.ts"
     ],
@@ -114251,6 +114269,9 @@
     ],
     "PurchasedCreditExpirySummary": [
       "apps/web/lib/services/purchased-credit-expiry-service.ts"
+    ],
+    "purchasedCreditLifetimeLine": [
+      "packages/contracts/types/src/billing-topups.ts"
     ],
     "purchasedCreditMetadata": [
       "packages/contracts/types/src/billing-topups.ts"
@@ -144876,9 +144897,6 @@
       "apps/cli/src/tool_search.rs",
       "crates/agiworkforce-protocol/src/code_domain.rs"
     ],
-    "standard_model_for_tier": [
-      "apps/cli/src/model_catalog.rs"
-    ],
     "STANDARD_NET_TERM_DAYS": [
       "packages/contracts/types/src/enterprise/invoice-terms.ts"
     ],
@@ -157784,6 +157802,9 @@
     "UNKNOWN_PROVIDER_BRAND_COLOR": [
       "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
     ],
+    "UNKNOWN_PURCHASE_COUNTRY": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
     "UNKNOWN_STRUCTURED_LANGUAGE": [
       "packages/ui/unified-chat/src/components/markdown/assistantFence.ts"
     ],
@@ -165778,6 +165799,9 @@
     "WEB_PROOF_LABEL": [
       "apps/web/features/marketing/components/app-preview/ScenePreviews.tsx"
     ],
+    "WEB_PURCHASED_CREDIT_EXPIRY_RULE": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
     "WEB_REGISTRY_PATH": [
       "scripts/check-shortcut-registry.mjs"
     ],
@@ -167524,6 +167548,9 @@
     ],
     "withPrivateNoStore": [
       "apps/web/lib/private-cache-policy.ts"
+    ],
+    "withProprietaryShareSpent": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts"
     ],
     "withProviderDeadlines": [
       "apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts"
