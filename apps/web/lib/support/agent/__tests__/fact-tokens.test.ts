@@ -309,11 +309,15 @@ describe('static support answers follow the catalogue and the registry', () => {
     const basic = getBillingPlanPricing('basic').label;
     const pro = getBillingPlanPricing('pro').label;
     expect(answer).toContain(`What is the difference between ${basic} and ${pro}?`);
-    for (const capability of ['agi_work', 'deep_research', 'image_generation'] as const) {
-      expect(canUseBillingPlanCapability('pro', capability), capability).toBe(true);
-      expect(canUseBillingPlanCapability('basic', capability), capability).toBe(false);
+    // Owner decision 2026-12-01: Deep Research and images start at Basic; AGI Work at Premium.
+    for (const capability of ['deep_research', 'image_generation'] as const) {
+      expect(canUseBillingPlanCapability('basic', capability), capability).toBe(true);
     }
-    expect(answer).toContain('AGI Work, Deep Research, and Image generation');
+    expect(canUseBillingPlanCapability('basic', 'agi_work')).toBe(false);
+    expect(canUseBillingPlanCapability('pro', 'agi_work')).toBe(true);
+    expect(answer).toContain(`${basic} includes `);
+    expect(answer).toContain('plus Deep Research and Image generation.');
+    expect(answer).toContain(`${pro} adds higher usage and AGI Work.`);
     expect(getPlanCreditAllowance('pro').monthly).toBeGreaterThan(
       getPlanCreditAllowance('basic').monthly,
     );
@@ -325,7 +329,7 @@ describe('static support answers follow the catalogue and the registry', () => {
     const basic = getBillingPlanPricing('basic').label;
     const pro = getBillingPlanPricing('pro').label;
     if (isReleased('chrome'))
-      expect(answer).toContain(`${basic} includes Cloud chat on the web and Chrome.`);
+      expect(answer).toContain(`${basic} includes Cloud chat on the web and Chrome, plus `);
     expect(answer.split(`${pro} adds `)[1]).not.toContain('Chrome');
     for (const surface of SURFACE_IDS) {
       if (surface === 'web' || isReleased(surface)) continue;

@@ -231,7 +231,13 @@ describe('pricing locale bundles, plan feature claims', () => {
       const { maxScheduledTasks, sandboxTtlMs } = BILLING_PLAN_PRODUCT_LIMITS[plan];
       const minutes = sandboxTtlMs / 60_000;
       const run = minutes > 60 && minutes % 60 === 0 ? `${minutes / 60}-hour` : `${minutes}-minute`;
-      expect(individualPlanFeatures(plan, t), `${plan} card`).toContain(
+      const features = individualPlanFeatures(plan, t);
+      if (maxScheduledTasks === 0) {
+        // A plan without scheduled tasks names none on its card.
+        expect(features.join('\n'), `${plan} card`).not.toMatch(/scheduled task/i);
+        continue;
+      }
+      expect(features, `${plan} card`).toContain(
         `${maxScheduledTasks} scheduled tasks and ${run} sandboxes`,
       );
     }
