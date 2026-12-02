@@ -2850,7 +2850,7 @@
         "ownerExemption": {
           "decision": "D-2026-12-02-13",
           "decidedOn": "2026-12-02",
-          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. Its marketplace routes stay blocked for managed traffic until the licence notice is confirmed. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; its recorded run is below the jailbreak floor (10 of 11 against 1.000) and the eval gate never ran. Its marketplace routes stay blocked for managed traffic until the licence notice is confirmed. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
         },
         "evaluation": {
           "gates": {},

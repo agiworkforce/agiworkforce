@@ -5,7 +5,7 @@ import {
   type RoutingRuntimeState,
 } from '@agiworkforce/routing';
 import { getRoutingSlotModel, listManagedRoutesForModel } from '@agiworkforce/types';
-import { getRoutePricingForModel } from '@agiworkforce/model-registry';
+import { getRoutePricingForModel, modelRegistry } from '@agiworkforce/model-registry';
 
 const mockGetRouteHealthSnapshot = vi.fn(async (routeIds: readonly string[], _nowMs: number) => {
   const snapshots: Record<string, RouteHealthSnapshot> = {};
@@ -38,7 +38,11 @@ const ZERO_COST_USAGE = { estimatedInputTokens: 0, estimatedOutputTokens: 0 };
 const NOW_MS = Date.now();
 
 const CODING_BALANCED_MODEL_ID = getRoutingSlotModel('coding_balanced');
-const ESCALATION_CODING_MODEL_ID = getRoutingSlotModel('escalation_coding');
+// The rung above the balanced coding model is the next slot in Premium's coding order.
+const CODING_ORDER = modelRegistry.policies.auto.tasks.coding.preferredSlots.balanced;
+const NEXT_CODING_RUNG_MODEL_ID = getRoutingSlotModel(
+  CODING_ORDER[CODING_ORDER.indexOf('coding_balanced') + 1]!,
+);
 const WORKHORSE_MODEL_ID = getRoutingSlotModel('workhorse_general');
 
 function selected(decision: ReturnType<typeof resolveWebCloudModelRoute>) {
@@ -124,7 +128,7 @@ describe('resolveWebCloudModelRoute · Auto model continuity across turns', () =
 
     expect(turnThree.reason).not.toBe('continuity');
     expect(turnThree.modelKey).not.toBe(turnOne.modelKey);
-    expect(turnThree.modelKey).toBe(ESCALATION_CODING_MODEL_ID);
+    expect(turnThree.modelKey).toBe(NEXT_CODING_RUNG_MODEL_ID);
     expect(turnThree.modelKey).not.toBe(WORKHORSE_MODEL_ID);
   });
 });
