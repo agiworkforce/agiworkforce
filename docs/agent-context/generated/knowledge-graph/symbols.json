@@ -3151,6 +3151,9 @@
     "admitConversationTurn": [
       "apps/web/app/api/llm/v1/chat/completions/lib/conversation-turn-admission.ts"
     ],
+    "admitCountedUse": [
+      "apps/web/lib/server/plan-count-store.ts"
+    ],
     "admitDeveloperSessionHandoff": [
       "apps/extension-vscode/src/integrations/developerSessionHandoff.ts"
     ],
@@ -35494,6 +35497,9 @@
     "countEditableAssistantFences": [
       "packages/ui/unified-chat/src/components/markdown/assistantFenceEdits.ts"
     ],
+    "CountedUseAdmission": [
+      "apps/web/lib/server/plan-count-store.ts"
+    ],
     "countErrors": [
       "tools/evals/semantic-decisions/bench-scoring.mts"
     ],
@@ -42623,6 +42629,9 @@
     ],
     "describePhoneStep": [
       "packages/contracts/types/src/phone-steps.ts"
+    ],
+    "describePlanCountReset": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "describePlans": [
       "apps/web/lib/support/doc-metadata.ts"
@@ -52911,6 +52920,9 @@
     "exerciseCodeUi": [
       "apps/desktop/electron/__tests__/fixtures/code-ui.mjs"
     ],
+    "exhaustedPlanCount": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "exhaustedTierUnitRefusal": [
       "apps/web/lib/services/tier-unit-quota-service.ts"
     ],
@@ -63051,6 +63063,9 @@
       "packages/contracts/types/src/billing-catalog.ts"
     ],
     "getPlanDailyChatFileUploadBytes": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "getPlanFeatureCountLimits": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
     "getPlanFiveHourUsageBudgetMicrousd": [
@@ -106502,6 +106517,27 @@
     ],
     "planContextTrim": [
       "apps/web/app/api/llm/v1/chat/completions/lib/context-window.ts"
+    ],
+    "PlanCountedFeature": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "PlanCountLimit": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "planCountLimitMessage": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "PlanCountRefusal": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "PlanCountWindow": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "planCountWindowResetsAt": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "planCountWindowStart": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "PlanCreditAllowance": [
       "packages/contracts/types/src/managed-usage-limits.ts"
@@ -158960,6 +158996,9 @@
     "UPLOAD_CHOOSE_FILE_LABEL": [
       "packages/ui/ui/src/directory/constants.ts"
     ],
+    "UPLOAD_COUNT_UNAVAILABLE_CODE": [
+      "apps/web/lib/server/attachment-allowance.ts"
+    ],
     "UPLOAD_DONE_LABEL": [
       "packages/ui/ui/src/directory/constants.ts"
     ],
@@ -166319,6 +166358,9 @@
     ],
     "weekdayOf": [
       "packages/platform/utils/src/scheduling/zoned-time.ts"
+    ],
+    "WEEKLY_UPLOAD_LIMIT_CODE": [
+      "apps/web/lib/server/attachment-allowance.ts"
     ],
     "weightedScore": [
       "packages/ai/routing/src/index.ts",
