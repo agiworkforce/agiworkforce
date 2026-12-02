@@ -151734,6 +151734,7 @@
       "apps/desktop/src-tauri/src/sys/commands/test_runner.rs"
     ],
     "testFiles": [
+      "scripts/check-guard-inventory.mjs",
       "scripts/check-test-hygiene.mjs"
     ],
     "TestFitAndPreflight": [
@@ -158149,6 +158150,9 @@
     ],
     "unrevokedPaths": [
       "scripts/check-membership-exit-revocation.mjs"
+    ],
+    "unrunTests": [
+      "scripts/check-guard-inventory.mjs"
     ],
     "unsafeArchivePath": [
       "apps/web/features/plugins/server/directory/archive.ts"
