@@ -99,6 +99,12 @@ const LINES_PER_PAGE = 30;
 const FONT_SIZE = 8;
 const LINE_HEIGHT = 8;
 const SMALL_STEP = 100_000;
+// The retry case scans the document three times, so it reads a short one in small steps: the
+// retry still lands inside a byte step and a page step without scanning 250 pages each time.
+const RETRY_PAGES = 40;
+const RETRY_LATE_PAGE = 36;
+const RETRY_PAGES_PER_STEP = 10;
+const RETRY_BYTES_PER_STEP = 20_000;
 const FIXTURE_WORDS = /harbor|lantern|ember|willow|cobalt|summit|Quarterly|EXAMPLE|STRIPE/;
 const SLUG_URL = 'https://www.example.org/investors/risk-management-and-internal-control-framework';
 const SLUG_LINES = [
@@ -658,8 +664,11 @@ describe('the steps of the PDF scan', () => {
   });
 
   it('scans the same bytes and pages again on a retry, so nothing is skipped or counted twice', async () => {
-    const bytes = proseDocument({ [LATE_PAGE]: [PROJECT_KEY] });
-    const policy = withPolicy({ bytesPerStep: SMALL_STEP });
+    const bytes = proseDocument({ [RETRY_LATE_PAGE]: [PROJECT_KEY] }, RETRY_PAGES);
+    const policy = withPolicy(
+      { bytesPerStep: RETRY_BYTES_PER_STEP },
+      { pagesPerStep: RETRY_PAGES_PER_STEP },
+    );
     const inspectContent = policyInspector('warn');
     const clean = await stagedPdf(bytes, { policy, inspectContent });
     const expected = await stepUntilDone(clean.harness, clean.row);
