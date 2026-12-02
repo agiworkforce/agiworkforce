@@ -397,10 +397,9 @@ Found while bringing the documentation up to date on 2026-11-11. Each entry need
 #### CR-057 · Stale statements inside code and configuration
 
 - `packages/ai/model-registry/schema/registry.schema.json:1697` says the task-family stage is off unless `AGI_ROUTING_TASK_FAMILY_STAGE=1`; `packages/ai/routing/src/task-family-routing.ts:71-83` runs it by default. The code is right.
-- `scripts/check-doc-registry.mjs:62` and `scripts/check-documentation-guards.test.mjs:192` name `docs/launch/QA_LEDGER.md`; the ledger is `docs/work/QA_LEDGER.md`.
 - `tools/skill-vetting/README.md:29` cites `docs/strategy/PORTING-TRACKER.md`, which does not exist (allowlisted in `scripts/config/reference-integrity-allowlist.json`). Fix the README and the allowlist entry together.
 - The `0212_routing_decision_traces.sql` header says "NOT YET APPLIED", but production has applied it. The migration is immutable, so leave it.
-- **Doc to update:** the schema description, the guard and its test, and the README, each in a code change.
+- **Doc to update:** the schema description and the README, each in a code change.
 
 #### CR-058 · Files and attachments lists six refusal reasons
 
