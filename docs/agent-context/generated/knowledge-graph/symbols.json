@@ -14153,6 +14153,9 @@
       "apps/web/lib/blog/posts/one-conversation.ts",
       "apps/web/lib/blog/posts/trust-boundaries.ts"
     ],
+    "body_insets": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "bodyPath": [
       "packages/ui/ui/src/auth-scene/sceneMath.ts"
     ],
@@ -20711,6 +20714,9 @@
     "CHECK_NAMES": [
       "packages/guardian/github/src/checks.ts"
     ],
+    "check_notes": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "check_or_reject": [
       "apps/desktop/src-tauri/src/core/llm/daily_budget.rs"
     ],
@@ -20751,6 +20757,9 @@
     ],
     "check_root": [
       "apps/cli/src/app_server/workspace_files.rs"
+    ],
+    "check_run_style": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "check_server_health": [
       "apps/desktop/src-tauri/src/core/mcp/health.rs"
@@ -56393,6 +56402,9 @@
       "scripts/check-skill-authority.mjs",
       "scripts/lib/research-run-bounds.mjs"
     ],
+    "Findings": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "findings_in_range": [
       "tools/skill-vetting/src/skillspector/llm_analyzer_base.py"
     ],
@@ -70653,6 +70665,9 @@
     ],
     "insetHasPanelBackground": [
       "apps/mobile/test-utils/sheetColumn.ts"
+    ],
+    "inside": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "inside_any": [
       "crates/agiworkforce-sandbox-policy/src/host_path.rs",
@@ -101429,6 +101444,9 @@
     "overflows": [
       "apps/cli/src/tui/widgets/scroll_gate.rs"
     ],
+    "overlaps_badly": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "OVERLAY_DRAWER_MAX_WIDTH": [
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
@@ -102277,6 +102295,9 @@
     ],
     "para_xml": [
       ".agents/skills/presentation-creation/scripts/deckkit.py"
+    ],
+    "paragraph_props": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "paragraphBreakBetween": [
       "packages/ai/provider-protocol/src/index.ts",
@@ -106212,6 +106233,9 @@
     ],
     "PLACE_PRICE_LEVELS": [
       "packages/contracts/types/src/places-search.ts"
+    ],
+    "Placed": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "PlacedChatPrompt": [
       "tools/evals/src/chat-prompt.ts"
@@ -130830,6 +130854,9 @@
     "run_stdio_host": [
       "apps/desktop/src-tauri/src/integrations/native_messaging/host.rs"
     ],
+    "run_style": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "run_to_exit_code": [
       "apps/cli/src/lib.rs"
     ],
@@ -133868,6 +133895,13 @@
     ],
     "ScheduledTaskRunJournal": [
       "apps/extension/src/features/background/scheduled-task-runs.ts"
+    ],
+    "scheduledTasksLockedTitle": [
+      "apps/mobile/src/features/schedules/index.ts",
+      "apps/mobile/src/features/schedules/policy.ts"
+    ],
+    "scheduledTasksMinimumPlan": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "ScheduledTasksPanel": [
       "apps/desktop/src/features/scheduler/ScheduledTasksPanel.tsx"
@@ -143677,6 +143711,12 @@
     "SLIDE_SEPARATOR": [
       "packages/ui/unified-chat/src/lib/deck-model.ts"
     ],
+    "SlideChecker": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
+    "SlideContext": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "Slider": [
       "apps/desktop/src/ui/Slider.tsx",
       "packages/ui/ui/src/index.ts",
@@ -152086,6 +152126,9 @@
     ],
     "TEXT_POLICY": [
       "scripts/check-document-classes.mjs"
+    ],
+    "text_style_chain": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "TEXT_STYLE_LABEL": [
       "apps/web/features/chat/components/artifacts/DocumentFormattingToolbar.tsx"
