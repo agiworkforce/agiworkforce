@@ -4,7 +4,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createMemoryKeyValueStore, type MemoryKeyValueStore } from '@agiworkforce/key-value';
 import { FreeOfferingRequestSchema } from '@agiworkforce/cloud-contracts';
 import { extractEmbeddedProvenance } from '@agiworkforce/compliance';
+import { providerTransportQualified } from '@agiworkforce/model-registry';
 import { getProviderOfferings } from '@agiworkforce/types';
+import { FREE_QUOTA_FAILURE_CODES } from '@/features/models/lib/free-quota-copy';
 import {
   credentialSha256,
   readFreeQuotaDailyUse,
@@ -68,6 +70,7 @@ const mocks = vi.hoisted(() => ({
   after: vi.fn(),
   consent: vi.fn(),
   keepsOutOfTraining: vi.fn<(providerId: string) => boolean | null>(() => null),
+  transportQualified: vi.fn<(providerId: string) => boolean | null>(() => true),
 }));
 
 vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
@@ -91,6 +94,8 @@ vi.mock('@agiworkforce/model-registry', async (importOriginal) => {
     ...actual,
     providerKeepsInputsOutOfTraining: (providerId: string) =>
       mocks.keepsOutOfTraining(providerId) ?? actual.providerKeepsInputsOutOfTraining(providerId),
+    providerTransportQualified: (providerId: string) =>
+      mocks.transportQualified(providerId) ?? actual.providerTransportQualified(providerId),
   };
 });
 vi.mock('@/lib/server/named-provider-consent', () => ({
@@ -356,6 +361,9 @@ beforeEach(async () => {
     file: { id: MEDIA_ASSET_ID, uri: `/api/files/${MEDIA_ASSET_ID}` },
   });
   mocks.keepsOutOfTraining.mockReset().mockReturnValue(null);
+  // The other gates are tested with the direct transport's legal hold lifted; the
+  // hold itself is tested against the real registry below.
+  mocks.transportQualified.mockReset().mockReturnValue(true);
   await writeQuotaAttestation(mocks.store, {
     sourceUrl: 'https://home.qwencloud.com/benefits',
     checkedAtMs: Date.now() - 60_000,
@@ -368,6 +376,23 @@ beforeEach(async () => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
+});
+
+describe('a free model whose provider transport is held', () => {
+  it('refuses before any provider request while the registry holds the transport', async () => {
+    mocks.transportQualified.mockReturnValue(null);
+    expect(providerTransportQualified('qwen')).toBe(false);
+
+    const response = await send(chatModel, 'turn-transport-held');
+
+    expect(response.status).not.toBe(200);
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe(FREE_QUOTA_FAILURE_CODES.unavailable);
+    expect(mocks.stream).not.toHaveBeenCalled();
+    expect(mocks.media).not.toHaveBeenCalled();
+    expect(mocks.otherProvider).not.toHaveBeenCalled();
+    expect(await meterReads(chatModel)).toBe(0);
+  });
 });
 
 describe('a free model when the user keeps chats out of training', () => {

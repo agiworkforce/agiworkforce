@@ -11,6 +11,9 @@ vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
 vi.mock('@/features/marketing/components/MarketingFooter', () => ({
   MarketingFooter: () => null,
 }));
+// The refund request form is an account control, not policy text, and needs a signed-in
+// session to render.
+vi.mock('@/app/refund-policy/RefundRequestForm', () => ({ RefundRequestForm: () => null }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {}, back: () => {} }),
   usePathname: () => '/',

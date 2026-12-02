@@ -198,6 +198,16 @@ export interface TransportOperatorJurisdiction {
   note?: string;
 }
 
+export type TransportQualificationStatus = 'qualified' | 'restricted' | 'unreviewed' | 'disabled';
+
+export interface TransportQualification {
+  status: TransportQualificationStatus;
+  reasons: readonly string[];
+  reviewedOn: string | null;
+  source: string | null;
+  note?: string;
+}
+
 export interface TransportZeroDataRetention {
   mode: TransportZeroDataRetentionMode;
   source: string;
@@ -212,6 +222,7 @@ interface ProviderGovernanceRecord {
   inferenceLocation?: InferenceLocation;
   operatorJurisdiction?: TransportOperatorJurisdiction;
   zeroDataRetention?: TransportZeroDataRetention;
+  qualification?: TransportQualification;
 }
 
 const governanceRecords = registry.governance as unknown as Readonly<
@@ -234,6 +245,21 @@ export function getProviderTrainingPolicy(providerId: string): ProviderTrainingP
 export function providerKeepsInputsOutOfTraining(providerId: string): boolean {
   const policy = getProviderTrainingPolicy(providerId);
   return policy === 'never' || policy === 'opt_in';
+}
+
+/** A transport's own qualification for managed traffic, or null when the catalog records none. */
+export function getProviderQualification(providerId: string): TransportQualification | null {
+  return governanceRecords[providerId]?.qualification ?? null;
+}
+
+/**
+ * Whether managed traffic may be sent to a transport at all. Every path that dials a
+ * provider on AGI's key outside route admission must ask this, so a held transport is
+ * held everywhere, not only where routing reads the route's copy of the hold.
+ */
+export function providerTransportQualified(providerId: string): boolean {
+  const qualification = getProviderQualification(providerId);
+  return qualification === null || qualification.status === 'qualified';
 }
 
 export type ReasoningTokenBillingClass = 'included_in_output' | 'additional_to_output';

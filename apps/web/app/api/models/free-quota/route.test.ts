@@ -25,6 +25,12 @@ const mocks = vi.hoisted(() => ({
   mediaStorage: false,
 }));
 
+// These tests cover the allowance's other gates, so the direct transport's legal hold is
+// lifted here; free-quota-transport-hold.test.ts keeps it.
+vi.mock('@agiworkforce/model-registry', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  providerTransportQualified: () => true,
+}));
 vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
   ...(await importOriginal<ScanModule6>()),
   isGeneratedMediaStorageConfigured: () => mocks.mediaStorage,
