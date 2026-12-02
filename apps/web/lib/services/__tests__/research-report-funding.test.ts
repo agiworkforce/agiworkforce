@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
 
+type UsageFundingModule = typeof import('@/lib/services/usage-funding');
+
 const mocks = vi.hoisted(() => ({ funding: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
+  ...(await importOriginal<UsageFundingModule>()),
   readPlanWeeklyBudgetMicrousd: (...args: unknown[]) => mocks.funding(...args),
 }));
 
