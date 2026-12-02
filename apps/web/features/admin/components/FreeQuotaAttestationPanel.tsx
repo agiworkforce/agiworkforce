@@ -63,6 +63,7 @@ const OUTCOME_LABEL: Record<FreeQuotaBlockedOutcome, string> = {
   attestation_stale: 'Console check ran out',
   attestation_excludes_offering: 'Not covered by the console check',
   managed_route_shares_allowance: 'Allowance shared with a paid route',
+  transport_held: 'Provider transport held for Cloud',
   provider_withdrawn: 'Withdrawn by the provider',
   provider_refused: 'Refused by the provider for this account',
   exhausted: 'Free allowance used up',
