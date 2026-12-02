@@ -101,7 +101,10 @@ jobs:
 
       - name: Measure coverage slice
         if: ${{ !cancelled() }}
-        run: node scripts/run-coverage.mjs ${{ matrix.args }} --out coverage/slices/${{ matrix.id }}
+        env:
+          COVERAGE_ARGS: ${{ matrix.args }}
+          COVERAGE_SLICE: ${{ matrix.id }}
+        run: node scripts/run-coverage.mjs $COVERAGE_ARGS --out "coverage/slices/$COVERAGE_SLICE"
 
       - name: Preserve coverage slice
         if: ${{ !cancelled() }}

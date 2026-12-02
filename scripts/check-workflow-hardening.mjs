@@ -507,6 +507,26 @@ function checkScriptInjection({ workflows, contract, errors }) {
   reportBaseline({ rule: 'runInterpolatesUntrustedInput', found, contract, errors });
 }
 
+// Semgrep's GitHub Actions rules read a step's `run` as Bash and substitute only the first
+// `${{ }}` expression, so a second one is a syntax error. The scan then reports itself
+// incomplete and the security gate fails. Pass each further value through `env:` instead.
+function checkSemgrepParseableRuns({ workflows, errors }) {
+  for (const { file, jobs } of workflows) {
+    for (const [name, job] of jobs) {
+      for (const step of steps(job)) {
+        if (typeof step.run !== 'string') continue;
+        const expressions = step.run.match(/\$\{\{/g)?.length ?? 0;
+        if (expressions < 2) continue;
+        errors.push(
+          `${WORKFLOW_DIR}/${file}:${name}: a run step holds ${expressions} \`\${{ }}\` expressions, ` +
+            'which Semgrep cannot parse as Bash, so its scan is reported incomplete; ' +
+            'pass each value through `env:` and read it as a shell variable.',
+        );
+      }
+    }
+  }
+}
+
 export function checkWorkflowHardening(repoRoot = REPO_ROOT) {
   const errors = [];
   const contract = loadContract(repoRoot);
@@ -545,6 +565,7 @@ export function checkWorkflowHardening(repoRoot = REPO_ROOT) {
   checkOidcInstalls({ workflows, contract, errors });
   checkPullRequestTarget({ workflows, errors });
   checkScriptInjection({ workflows, contract, errors });
+  checkSemgrepParseableRuns({ workflows, errors });
 
   return {
     errors,

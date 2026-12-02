@@ -90,6 +90,17 @@ test('a synthetic clean workflow passes', () => {
   assert.deepEqual(errorsFor({ 'clean.yml': CLEAN_WORKFLOW }), []);
 });
 
+test('a run step with two expressions fails, because Semgrep cannot parse it', () => {
+  const body = (run) => CLEAN_WORKFLOW.replace('- run: pnpm test', `- run: ${run}`);
+  const errors = errorsFor({
+    'two.yml': body('echo ${{ matrix.a }} ${{ matrix.b }}'),
+    'one.yml': body('echo ${{ matrix.a }}'),
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /two\.yml:build: a run step holds 2 .* expressions/);
+  assert.deepEqual(errorsFor({ 'env.yml': body('echo $A $B') }), []);
+});
+
 test('an action pinned to a tag fails', () => {
   const errors = errorsFor({
     'tagged.yml': CLEAN_WORKFLOW.replace(
