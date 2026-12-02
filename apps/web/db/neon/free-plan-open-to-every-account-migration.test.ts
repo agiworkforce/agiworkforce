@@ -41,6 +41,17 @@ describe('0462 free plan open to every account', () => {
     );
   });
 
+  it('rolls back to refusing every account outside the cohort under the release code', () => {
+    const down = readFileSync(
+      join(__dirname, 'down', '0462_free_plan_open_to_every_account.down.sql'),
+      'utf8',
+    );
+    // A null mode reads as OUTSIDE_COHORT_DEFAULT_MODE, 'provisional_free', in
+    // the code that ships with 0462, so the reversal must name the mode.
+    expect(down).toMatch(/outside_cohort_mode = 'waitlist_only'/);
+    expect(down).not.toMatch(/outside_cohort_mode = null/);
+  });
+
   it('opens the outside-cohort path and turns the cohort off', () => {
     expect(sql).toMatch(/outside_cohort_mode\s*=\s*'provisional_free'/);
     expect(sql).toMatch(/cohort_enabled\s*=\s*false/);
