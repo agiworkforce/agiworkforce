@@ -207,6 +207,9 @@ importers:
       lint-staged:
         specifier: ^17.6.0
         version: 17.6.0
+      node-gyp:
+        specifier: 12.4.0
+        version: 12.4.0(patch_hash=4159c7c92d4cf882b6f286ad86c9a362fe93173d13508fa59c35a13fc426aefd)
       pg:
         specifier: ^8.23.1
         version: 8.23.1
