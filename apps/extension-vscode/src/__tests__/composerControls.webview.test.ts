@@ -101,7 +101,7 @@ describe('compact composer controls', () => {
     postHostMessage('modeChanged', { mode: 'plan' });
     postHostMessage('effortChanged', { effort: 'high', supportsEffort: true });
     expect(controls?.textContent).toBe('Plan');
-    expect(document.getElementById('modelPill')?.textContent).toBe('Auto · High');
+    expect(document.getElementById('modelPill')?.textContent).toBe('Auto · high');
     expect(controls?.getAttribute('aria-label')).toBe('Controls: Plan mode, high effort');
 
     postHostMessage('effortChanged', { effort: 'low', supportsEffort: false });
