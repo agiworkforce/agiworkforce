@@ -14,6 +14,7 @@ import {
   type ManagedToolInventoryFields,
 } from './managed-tool-inventory';
 import { resolveUsageCreditsNotice } from '@/lib/server/usage-credits-notice';
+import { admitDeepResearchRun } from '@/lib/server/deep-research-count';
 import { conversationInstructionBlock } from '@/lib/prompts/conversation-instructions';
 import {
   agentAllowsImageGeneration,
@@ -7334,6 +7335,9 @@ async function processAdmittedRequest(
       }
     }
 
+    // A Deep Research run is counted when it starts; a resumed or approved
+    // continuation of the same run is not counted again.
+    let researchRun: { release: () => Promise<void> } | null = null;
     try {
       const scoped = await scopedDbPromise;
       if (scoped.userId !== userId) {
@@ -7342,6 +7346,9 @@ async function processAdmittedRequest(
           403,
           'tenant_mismatch',
         );
+      }
+      if (researchMode && !chatRequest.research_resume) {
+        researchRun = await admitDeepResearchRun({ userId, plan: subscription.plan_tier });
       }
       isFlagshipRequest = isFlagshipModel(chatRequest.model);
       quotaFeature = turnQuotaFeature({ model: chatRequest.model, deviceHost });
@@ -7405,6 +7412,7 @@ async function processAdmittedRequest(
       held.reservation = managedUsage;
       estimatedCostMicrousd = estimateMicrousdOf(managedUsage);
     } catch (error) {
+      await researchRun?.release();
       const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
       return { ok: false, response: managedUsageErrorResponse(managedError, subscription) };
     }
