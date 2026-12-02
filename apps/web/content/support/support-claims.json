@@ -8347,6 +8347,57 @@
       ]
     },
     {
+      "id": "usage-credits-free-shares-a-scaling-daily-limit",
+      "doc": "usage-and-credits",
+      "section": "When the allowance runs out",
+      "kind": "prose",
+      "sentence": "On the {{PLAN.free}} plan, cloud usage also shares one daily limit across every Free account, and that limit grows with the number of accounts using Free that day.",
+      "implementation": [
+        "apps/web/db/neon/0462_free_plan_open_to_every_account.sql#free_usage_line_limit",
+        "apps/web/db/neon/0462_free_plan_open_to_every_account.sql#free_usage_count_active_account"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/free-usage-program.live.test.ts",
+          "name": "scales the shared Free stop with active accounts, between its floor and its ceiling"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/db/neon/free-plan-open-to-every-account-migration.test.ts",
+          "name": "seeds a shared daily stop that scales under the owner ceiling"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-free-daily-limit-stops-until-midnight",
+      "doc": "usage-and-credits",
+      "section": "When the allowance runs out",
+      "kind": "prose",
+      "sentence": "When it is reached, Free cloud requests stop until midnight UTC, and the message says when they resume.",
+      "implementation": [
+        "apps/web/lib/early-access/free-usage-program.ts#freeUsageRefusalMessage",
+        "apps/web/db/neon/0440_free_usage_budget_ledger.sql#free_usage_period_end"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/free-usage-program.live.test.ts",
+          "name": "trips at the scaled stop, admits a newcomer up to its share, and pages until delivered"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/lib/early-access/free-usage-program.ts",
+          "text": "Free cloud usage has reached today's shared limit and is paused${untilMoment(at)}."
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/early-access/__tests__/free-usage-program.test.ts",
+          "name": "names the date a budget pause ends and the date the cohort ended"
+        }
+      ]
+    },
+    {
       "id": "usage-credits-credits-are-a-separate-prepaid-balance",
       "doc": "usage-and-credits",
       "section": "Credits",

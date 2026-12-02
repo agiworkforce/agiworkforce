@@ -16,7 +16,8 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
 - **D-2026-12-01-01 Free is open to every account.** Every account gets the Free plan's allowance
   with no invitation and no end date, as ChatGPT Free does. Limits are counted per account; the
   pooled Free budget line stays only as an emergency stop. Migration 0462 sets this, and the
-  early-access cohort is off.
+  early-access cohort is off. Since D-2026-12-02-08 that stop scales with active Free accounts
+  under a fixed ceiling and pages the founder when it trips.
 - **D-2026-12-01-02 Only short windows grow.** Daily and five-hour limits are generous; weekly and
   monthly totals do not change, and every plan keeps the half-price rule
   (`packages/contracts/types/src/billing-revenue.ts`). Each paid plan's five-hour window is half

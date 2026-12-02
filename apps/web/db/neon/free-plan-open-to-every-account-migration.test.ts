@@ -25,6 +25,22 @@ describe('0462 free plan open to every account', () => {
     );
   });
 
+  it('seeds a shared daily stop that scales under the owner ceiling of 25 USD (D-2026-12-02-08)', () => {
+    const OWNER_CEILING_MICROUSD = 25_000_000;
+    const ceiling = setValue('limit_microusd');
+    const perAccount = setValue('per_active_account_microusd');
+    const floor = setValue('floor_microusd');
+    expect(ceiling).toBeLessThanOrEqual(OWNER_CEILING_MICROUSD);
+    expect(perAccount).toBeGreaterThan(0);
+    expect(floor).toBeLessThanOrEqual(ceiling);
+    // No single account can trip the stop alone: the floor is above one
+    // account's short Free window.
+    expect(floor).toBeGreaterThan(setValue('provisional_five_hour_microusd'));
+    expect(sql).toMatch(
+      /public_free_day_ceiling\s+check \(funding_class <> 'public_free' or period <> 'day' or limit_microusd <= 25000000\)/,
+    );
+  });
+
   it('opens the outside-cohort path and turns the cohort off', () => {
     expect(sql).toMatch(/outside_cohort_mode\s*=\s*'provisional_free'/);
     expect(sql).toMatch(/cohort_enabled\s*=\s*false/);

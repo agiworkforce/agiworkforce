@@ -5,7 +5,7 @@ type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service
 
 /**
  * The Free funding path against PostgreSQL, through the real service code.
- * The database must hold the migration chain through 0441 and be a local
+ * The database must hold the migration chain through 0462 and be a local
  * disposable one whose name ends in _test; rows are committed (concurrency
  * needs separate connections), and each case truncates what it wrote.
  */
@@ -21,6 +21,8 @@ if (connectionString) {
 let serviceDb: DatabaseAdapter;
 
 vi.mock('server-only', () => ({}));
+const pageOnCall = vi.fn();
+vi.mock('@/lib/server/incident/pager', () => ({ pageOnCall }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => serviceDb,
   getNeonChatDb: () => serviceDb,
@@ -42,6 +44,7 @@ const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger
 const { recordFreeVoiceSpend } = await import('@/lib/voice/free-voice-program');
 const { withPlanBreakerAllowance } = await import('@/lib/server/plan-spend-breaker');
 const { USER_SCOPED_TABLES } = await import('@/lib/server/account-erasure');
+const { raiseFreeUsageAlerts } = await import('@/lib/early-access/free-usage-program');
 
 const { FREE_TRIAL_MODEL } = await import('@/lib/free-trial-config');
 const { getModelMetadataById } = await import('@agiworkforce/types');
@@ -184,6 +187,11 @@ async function resetFixture(): Promise<void> {
         else 0 end, active = true`,
   );
   await serviceDb.execute(
+    `update public.free_usage_budget_lines
+        set per_active_account_microusd = 250000, floor_microusd = 10000000
+      where id = 'public_free_all_day'`,
+  );
+  await serviceDb.execute(
     `insert into public.managed_usage_plan_breakers
        (plan_tier, trip_margin, expected_share, alert_multiple)
      values ('*', 1.5, 0.25, 2)
@@ -198,7 +206,7 @@ async function resetFixture(): Promise<void> {
   );
 }
 
-// llm-guardrail-allow: requires a local disposable _test database at 0441; each case truncates its rows.
+// llm-guardrail-allow: requires a local disposable _test database at 0462; each case truncates its rows.
 describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
   beforeAll(() => {
     serviceDb = createDatabaseClient({
@@ -372,7 +380,7 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(unfunded).toMatchObject({ ok: false, reason: 'public_budget_exhausted' });
 
     await serviceDb.execute(
-      `update public.free_usage_budget_lines set limit_microusd = 50000000 where id = 'public_free_all_day'`,
+      `update public.free_usage_budget_lines set limit_microusd = 25000000 where id = 'public_free_all_day'`,
     );
     const admitted = await begin(stranger!, 'stranger-0003', 20_000);
     expect(admitted.ok).toBe(true);
@@ -724,6 +732,144 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       expect(Object.values(await rowsFor(userId)).every((n) => n === 0)).toBe(true);
     }
     expect((await counters())['early_access_all_day']?.spent).toBe(spentBefore);
+  });
+
+  /** Opens Free to every account (0462) with a public stop shaped as given. */
+  async function openPublicFree(stop: { ceiling: number; perAccount: number; floor: number }) {
+    await serviceDb.execute(
+      `update public.free_usage_controls set outside_cohort_mode = 'provisional_free',
+         cohort_enabled = false, provisional_five_hour_microusd = 7500000,
+         provisional_weekly_microusd = 9000000, provisional_monthly_microusd = 10000000`,
+    );
+    await serviceDb.execute(
+      `update public.free_usage_budget_lines
+          set limit_microusd = $1, per_active_account_microusd = $2, floor_microusd = $3
+        where id = 'public_free_all_day'`,
+      [stop.ceiling, stop.perAccount, stop.floor],
+    );
+  }
+
+  async function publicStop(asking: string | null = null): Promise<number> {
+    const [row] = await serviceDb.query<{ stop: string }>(
+      `select public.free_usage_line_limit(line, (now() at time zone 'UTC')::date, $1)::text as stop
+         from public.free_usage_budget_lines line where line.id = 'public_free_all_day'`,
+      [asking],
+    );
+    return Number(row?.stop);
+  }
+
+  async function activeAccounts(): Promise<number> {
+    const [row] = await serviceDb.query<{ active: number }>(
+      `select active_accounts as active from public.free_usage_budget_counters
+        where line_id = 'public_free_all_day' and period_start = (now() at time zone 'UTC')::date`,
+    );
+    return Number(row?.active ?? 0);
+  }
+
+  it('scales the shared Free stop with active accounts, between its floor and its ceiling', async () => {
+    const SEEDED = { ceiling: 25_000_000, perAccount: 250_000, floor: 10_000_000 };
+    await openPublicFree(SEEDED);
+    expect(await publicStop()).toBe(SEEDED.floor);
+
+    const first = await makeAccounts('ea-public-a', 60, false);
+    const opened = await Promise.all(
+      first.flatMap((userId) => [0, 1].map((turn) => begin(userId, `pa-${userId}-${turn}`, 5_000))),
+    );
+    expect(opened.every((result) => result.ok)).toBe(true);
+    // Each account counts once however many requests it made, also concurrently.
+    expect(await activeAccounts()).toBe(60);
+    expect(await publicStop()).toBe(60 * SEEDED.perAccount);
+    // An account asking for the first time today brings its share with it.
+    const [newcomer] = await makeAccounts('ea-public-new', 1, false);
+    expect(await publicStop(newcomer!)).toBe(61 * SEEDED.perAccount);
+    expect(await publicStop(first[0]!)).toBe(60 * SEEDED.perAccount);
+
+    const more = await makeAccounts('ea-public-b', 50, false);
+    const later = await Promise.all(more.map((userId) => begin(userId, `pb-${userId}`, 5_000)));
+    expect(later.every((result) => result.ok)).toBe(true);
+    expect(await activeAccounts()).toBe(110);
+    expect(await publicStop()).toBe(SEEDED.ceiling);
+  });
+
+  it('refuses a public Free stop above the owner ceiling, whatever an operator writes', async () => {
+    await expect(
+      serviceDb.execute(
+        `update public.free_usage_budget_lines set limit_microusd = 25000001
+          where id = 'public_free_all_day'`,
+      ),
+    ).rejects.toThrow(/public_free_day_ceiling/);
+    await expect(
+      serviceDb.execute(
+        `insert into public.free_usage_budget_lines (id, funding_class, period, limit_microusd)
+         values ('public_free_extra_day', 'public_free', 'day', 30000000)`,
+      ),
+    ).rejects.toThrow(/public_free_day_ceiling/);
+    const [seeded] = await serviceDb.query<{ ceiling: string }>(
+      `select limit_microusd::text as ceiling from public.free_usage_budget_lines
+        where id = 'public_free_all_day'`,
+    );
+    expect(Number(seeded?.ceiling)).toBeLessThanOrEqual(25_000_000);
+  });
+
+  it('trips at the scaled stop, admits a newcomer up to its share, and pages until delivered', async () => {
+    const SHARE = 1_000_000;
+    await openPublicFree({ ceiling: 25_000_000, perAccount: SHARE, floor: SHARE });
+    const [early, newcomer] = await makeAccounts('ea-public-trip', 2, false);
+
+    expect((await begin(early!, 'trip-0001', SHARE)).ok).toBe(true);
+    const [trip] = await serviceDb.query<{ limit_microusd: string }>(
+      `select limit_microusd::text from public.free_usage_budget_alerts
+        where line_id = 'public_free_all_day' and threshold_pct = 100`,
+    );
+    // The alert names the scaled stop it crossed, not the ceiling.
+    expect(Number(trip?.limit_microusd)).toBe(SHARE);
+    expect(await begin(early!, 'trip-0002', SHARE)).toMatchObject({
+      ok: false,
+      reason: 'public_budget_exhausted',
+    });
+    expect((await begin(newcomer!, 'trip-0003', SHARE)).ok).toBe(true);
+    expect(await begin(newcomer!, 'trip-0004', SHARE)).toMatchObject({
+      ok: false,
+      reason: 'public_budget_exhausted',
+    });
+
+    pageOnCall.mockReset();
+    pageOnCall.mockResolvedValue('unconfigured');
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(pageOnCall).toHaveBeenCalledTimes(1);
+    const unreported = await serviceDb.query<{ threshold_pct: number }>(
+      `select threshold_pct from public.free_usage_budget_alerts
+        where reported_at is null order by threshold_pct`,
+    );
+    expect(unreported.map((row) => row.threshold_pct)).toEqual([100]);
+
+    pageOnCall.mockResolvedValue('paged');
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(pageOnCall).toHaveBeenCalledTimes(2);
+    const [left] = await serviceDb.query<{ open: string }>(
+      `select count(*)::text as open from public.free_usage_budget_alerts where reported_at is null`,
+    );
+    expect(left?.open).toBe('0');
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(pageOnCall).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds an alert claimed by a sweep away from an overlapping one', async () => {
+    await openPublicFree({ ceiling: 25_000_000, perAccount: 1_000_000, floor: 1_000_000 });
+    const [account] = await makeAccounts('ea-public-claim', 1, false);
+    expect((await begin(account!, 'claim-0001', 1_000_000)).ok).toBe(true);
+
+    const taken = await serviceDb.query(`select * from public.free_usage_take_alerts(50)`);
+    expect(taken.length).toBe(3);
+    expect(await serviceDb.query(`select * from public.free_usage_take_alerts(50)`)).toEqual([]);
+    await serviceDb.execute(
+      `select public.free_usage_settle_alert('public_free_all_day',
+         (now() at time zone 'UTC')::date, 100, false)`,
+    );
+    const retaken = await serviceDb.query<{ threshold_pct: number }>(
+      `select threshold_pct from public.free_usage_take_alerts(50)`,
+    );
+    expect(retaken.map((row) => row.threshold_pct)).toEqual([100]);
   });
 
   it('rejects a feature switch the program does not know', async () => {
