@@ -5,7 +5,12 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { logger } from '@/lib/logger';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
-import { chargeMicrousdForProviderCost, getModelMetadataById } from '@agiworkforce/types';
+import {
+  chargeMicrousdForProviderCost,
+  getModelMetadataById,
+  MANAGED_USAGE_LIMITS,
+  shortWindowHoursFor,
+} from '@agiworkforce/types';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 import { eventAllowsModel } from '@/lib/server/event-access';
 import { rollingResetAt, toIsoTimestamp } from '@/lib/server/capability-limit-resets';
@@ -50,7 +55,7 @@ import {
 
 export const FREE_TRIAL_INTERNAL_USAGE_POLICY = Object.freeze({
   fiveHourBudgetMicrousd: getPlanFiveHourUsageBudgetMicrousd('free'),
-  fiveHourWindowHours: 5,
+  fiveHourWindowHours: shortWindowHoursFor(MANAGED_USAGE_LIMITS.free),
   weeklyBudgetMicrousd: getPlanWeeklyUsageBudgetMicrousd('free'),
   weeklyWindowHours: 7 * 24,
   monthlyBudgetMicrousd: getPlanMonthlyUsageBudgetMicrousd('free'),
