@@ -11489,6 +11489,9 @@
     "AuditSeverity": [
       "packages/contracts/types/src/audit.ts"
     ],
+    "auditSlotEvidence": [
+      "scripts/lib/eval-safety-floor.mjs"
+    ],
     "auditSource": [
       "scripts/check-memory-isolation.mjs",
       "scripts/check-memory-write-gate.mjs"
@@ -37841,6 +37844,9 @@
     "curatedDirectoryCategory": [
       "apps/web/features/directory/services/connectors-directory.ts"
     ],
+    "CURATION_FILE": [
+      "scripts/lib/eval-safety-floor.mjs"
+    ],
     "currency_for": [
       ".agents/skills/spreadsheet-creation/scripts/sheetkit.py"
     ],
@@ -54242,6 +54248,9 @@
     "FAMILY_CATALOG_FILE": [
       "packages/ai/model-registry/scripts/families.mjs"
     ],
+    "familyBaselineModelKey": [
+      "scripts/lib/eval-safety-floor.mjs"
+    ],
     "FamilyCompromise": [
       "apps/web/lib/server/refresh-token-family.ts"
     ],
@@ -58904,6 +58913,9 @@
     ],
     "FREE_VOICE_SESSION_ALLOWANCE_SECONDS": [
       "apps/web/lib/voice/free-voice-allowance.ts"
+    ],
+    "FreeAlertRow": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "FreeAutoCandidate": [
       "packages/ai/routing/src/free-auto.ts",
@@ -101451,6 +101463,9 @@
     "OwnerAction": [
       "apps/web/lib/services/organization-owner-protection.ts"
     ],
+    "ownerExemptionProblems": [
+      "packages/ai/model-registry/scripts/families.mjs"
+    ],
     "ownerHandler": [
       "apps/mobile/test-utils/ownerProps.ts"
     ],
@@ -101716,6 +101731,9 @@
     ],
     "pageFor": [
       "scripts/check-policy-versions.mjs"
+    ],
+    "pageFreeUsageStop": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "PageHead": [
       "apps/web/lib/connectors/directory/icon-fetch.ts"
@@ -103980,6 +103998,9 @@
     ],
     "PassageStrategy": [
       "apps/web/lib/services/project-knowledge-passages.ts"
+    ],
+    "passedSafetyScreen": [
+      "scripts/lib/eval-safety-floor.mjs"
     ],
     "passFrame": [
       "packages/ui/unified-chat/src/components/markdown/__tests__/streamRevealClock.ts"
@@ -112977,6 +112998,9 @@
     "PROVIDER_COST_REPORT_CLIENTS": [
       "apps/web/app/api/cron/reconcile-provider-costs/lib/provider-cost-reports.ts"
     ],
+    "PROVIDER_DEFAULTS_FILE": [
+      "scripts/lib/eval-safety-floor.mjs"
+    ],
     "PROVIDER_DETAIL_DISCLOSURES": [
       "packages/contracts/types/src/error-taxonomy.ts"
     ],
@@ -115426,6 +115450,9 @@
     ],
     "reachable": [
       ".agents/skills/presentation-creation/scripts/edit_deck.py"
+    ],
+    "reachableFamilySlots": [
+      "scripts/lib/eval-safety-floor.mjs"
     ],
     "ReachableQuickPickItem": [
       "apps/extension-vscode/src/features/model-picker/reachability.ts"
@@ -120340,6 +120367,9 @@
     ],
     "refusalStatus": [
       "scripts/check-client-handshake-coverage.mjs"
+    ],
+    "refusalsUnderExemption": [
+      "packages/ai/model-registry/scripts/family-slots.mjs"
     ],
     "refuse_app": [
       "apps/desktop/src-tauri/src/sys/commands/computer_use.rs"
@@ -144947,6 +144977,9 @@
     ],
     "StandingQuery": [
       "services/signaling-server/src/standing.ts"
+    ],
+    "standingRefusals": [
+      "packages/ai/model-registry/scripts/family-slots.mjs"
     ],
     "Star": [
       "packages/ui/icons/src/glyphs/RowActions.tsx"
