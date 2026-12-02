@@ -311,3 +311,28 @@ describe('GET /api/search message scoping', () => {
     ]);
   });
 });
+
+describe('GET /api/search temporary chats', () => {
+  function fileQuery(): QueryCall {
+    const call = (mockNeonQuery.mock.calls as QueryCall[]).find(([sql]) =>
+      sql.includes('from media_assets'),
+    );
+    expect(call, 'no media_assets query was issued').toBeDefined();
+    return call!;
+  }
+
+  // A temporary chat is never stored for search, so each content query must
+  // exclude it in its own WHERE clause; nothing downstream filters the rows.
+  it.each([
+    ['title', sessionQuery, 'coalesce(is_temporary, false) = false'],
+    ['file', fileQuery, 'not temporary_chat'],
+    ['message', messageQuery, 'coalesce(c.is_temporary, false) = false'],
+  ])("keeps a temporary chat's %s out of the query", async (_what, query, clause) => {
+    await GET(searchRequest());
+    expect(query()[0]).toContain(clause);
+
+    mockNeonQuery.mockClear();
+    await GET(searchRequest('&includeArchived=true&startDate=2026-01-01&role=user'));
+    expect(query()[0]).toContain(clause);
+  });
+});
