@@ -74,22 +74,18 @@ const allowedRootFiles = new Set([
 const knownRootDebt = new Set(['.DS_Store', '.mcp.json']);
 
 const allowedRootDirs = new Set([
-  '.agent',
   '.agents',
   '.cache',
   '.cargo',
   '.claude',
-  '.code-review-graph',
   '.codex',
   '.git',
   '.github',
   '.husky',
   '.remember',
-  '.tmp_capture',
   '.vercel',
   '.vscode',
   '.worktrees',
-  '_archive',
   'apps',
   'audit',
   'cookbook',
@@ -103,10 +99,8 @@ const allowedRootDirs = new Set([
   'patches',
   // Staged contents of the public repositories scripts/public-export publishes to.
   'public-repos',
-  'reports',
   'scripts',
   'services',
-  'tasks',
   'tools',
 ]);
 
