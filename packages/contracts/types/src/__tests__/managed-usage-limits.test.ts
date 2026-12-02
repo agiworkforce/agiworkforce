@@ -46,11 +46,11 @@ describe('plan economics', () => {
     }
   });
 
-  it('gives Free a hundred times its earlier 2, 15 and 20 credits per 5 hours, week and month', () => {
+  it('gives Free 750, 1,500 and 2,000 credits per 5 hours, week and month', () => {
     expect(MANAGED_USAGE_LIMITS.free).toEqual({
       monthlyCredits: 2_000,
       weeklyCredits: 1_500,
-      fiveHourCredits: 200,
+      fiveHourCredits: 750,
       dailyCredits: 0,
       unlimited: false,
     });
@@ -64,7 +64,7 @@ describe('plan economics', () => {
     expect(managedUsageLimitsForCatalogVersion(1)).toEqual(MANAGED_USAGE_LIMITS);
   });
 
-  it('keeps five-hour limits on the other paid plans and removes only Ultra’s session cap', () => {
+  it('sets each paid plan’s five-hour window to half its week and removes only Ultra’s session cap', () => {
     for (const tier of pricedTiers) {
       const limit = MANAGED_USAGE_LIMITS[tier];
       if (tier === 'max_15x') {
@@ -72,15 +72,14 @@ describe('plan economics', () => {
         expect(limit.weeklyCredits).toBe(5_000);
         expect(limit.monthlyCredits).toBe(20_000);
       } else {
-        expect(limit.fiveHourCredits).toBe(Math.ceil(limit.weeklyCredits * 0.1));
+        expect(limit.fiveHourCredits).toBe(Math.ceil(limit.weeklyCredits * 0.5));
       }
     }
   });
 
-  it('sets the Free five-hour window directly, above a tenth of its week', () => {
+  it('sets the Free five-hour window to half its week', () => {
     const free = MANAGED_USAGE_LIMITS.free;
-    expect(free.fiveHourCredits).toBe(200);
-    expect(free.fiveHourCredits).toBeGreaterThan(Math.ceil(free.weeklyCredits * 0.1));
+    expect(free.fiveHourCredits).toBe(Math.ceil(free.weeklyCredits * 0.5));
     expect(free.fiveHourCredits).toBeLessThanOrEqual(free.weeklyCredits);
   });
 
