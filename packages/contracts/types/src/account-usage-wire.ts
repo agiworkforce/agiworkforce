@@ -55,6 +55,7 @@ export interface TierUnitUsage extends TierUnitAllowance {
 export interface MonthlyImageUsage {
   images: number;
   requests: number;
+  /** Credits that bought or given credits paid for images; 0 when the plan paid. */
   credits: number;
 }
 
@@ -76,14 +77,19 @@ export interface AccountUsageLimitsResponse {
   images: MonthlyImageUsage;
   responses: ManagedTurnSlotReading | null;
   storage: AccountFileStorageMeter;
-  /** Credits a minute of voice draws from the shared budget at today's price on this plan. */
+  /** Always null: a plan's draw is never stated in credits (owner decision 2026-12-02). */
   voiceMinuteCredits: number | null;
 }
 
 export interface ManagedUsageTurnCost {
   requestId: string;
   status: 'settled' | 'pending';
+  /** Credits that bought or given credits paid; 0 when the plan paid, never the plan's cost. */
   credits: number | null;
+  /** Who paid; absent on an older server, which sent every cost in credits. */
+  funding?: 'plan' | 'credits';
+  /** What the plan paid, as a whole percentage of its week (0 is under 1%). */
+  planSharePercent?: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -228,7 +234,17 @@ export function parseManagedUsageTurnCost(value: unknown): ManagedUsageTurnCost 
   const requestId = typeof value['requestId'] === 'string' ? value['requestId'] : '';
   if (value['status'] === 'pending') return { requestId, status: 'pending', credits: null };
   if (value['status'] === 'settled' && isFiniteNumber(value['credits'])) {
-    return { requestId, status: 'settled', credits: value['credits'] };
+    return {
+      requestId,
+      status: 'settled',
+      credits: value['credits'],
+      ...(value['funding'] === 'plan' || value['funding'] === 'credits'
+        ? { funding: value['funding'] }
+        : {}),
+      ...(isFiniteNumber(value['planSharePercent']) && value['planSharePercent'] >= 0
+        ? { planSharePercent: Math.floor(value['planSharePercent']) }
+        : {}),
+    };
   }
   return null;
 }

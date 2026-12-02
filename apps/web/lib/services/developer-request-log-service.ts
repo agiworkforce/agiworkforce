@@ -8,6 +8,7 @@ import {
   type DeveloperRequestLogStep,
 } from '@agiworkforce/cloud-contracts';
 import { creditsFromMicrousd } from '@agiworkforce/types';
+import { PLAN_FUNDED, type UsageFunding } from '@/lib/services/usage-funding';
 import {
   MICROSECOND_SORT_KEY_FORMAT,
   buildPage,
@@ -22,6 +23,7 @@ interface RequestLogRow {
   model: string;
   final_error_code: string | null;
   actual_cost_microusd: string | number | null;
+  is_overage?: boolean | null;
   usage: Record<string, unknown> | null;
   provider_started_at: string | Date | null;
   provider_succeeded_at: string | Date | null;
@@ -48,7 +50,10 @@ function codeExecutionRuns(usage: Record<string, unknown>): number | null {
   return count(evidence as Record<string, unknown>, 'requests');
 }
 
-export function toDeveloperRequestLog(row: RequestLogRow): DeveloperRequestLog {
+export function toDeveloperRequestLog(
+  row: RequestLogRow,
+  funding: UsageFunding = PLAN_FUNDED,
+): DeveloperRequestLog {
   const usage = row.usage ?? {};
   const steps: DeveloperRequestLogStep[] = (
     [
@@ -72,8 +77,9 @@ export function toDeveloperRequestLog(row: RequestLogRow): DeveloperRequestLog {
     model: row.model,
     servedModel: typeof servedModel === 'string' ? servedModel : null,
     errorCode: row.final_error_code,
+    // Only credits that bought or given credits paid; a plan's cost is never stated in credits.
     credits:
-      row.actual_cost_microusd === null
+      row.actual_cost_microusd === null || !(funding.allCredits || row.is_overage === true)
         ? null
         : creditsFromMicrousd(Number(row.actual_cost_microusd)),
     inputTokens: count(usage, 'inputTokens'),
@@ -91,6 +97,7 @@ export async function listDeveloperRequestLogs(
   db: DatabaseAdapter,
   userId: string,
   before: string | null,
+  funding: UsageFunding = PLAN_FUNDED,
 ): Promise<DeveloperRequestLogPage> {
   const cursor = decodeKeysetCursor(before);
   const params: unknown[] = [userId];
@@ -112,7 +119,7 @@ export async function listDeveloperRequestLogs(
   const rows = await db.query<RequestLogRow>(
     `select * from (
        select r.id, r.created_at, r.status, r.model, r.final_error_code, r.actual_cost_microusd,
-              r.usage, r.provider_started_at, r.provider_succeeded_at, r.client_delivered_at,
+              r.is_overage, r.usage, r.provider_started_at, r.provider_succeeded_at, r.client_delivered_at,
               r.finalized_at, k.name as key_name, k.key_prefix,
               to_char(r.created_at at time zone 'utc', ${MICROSECOND_SORT_KEY_FORMAT}) as page_sort_key
          from public.managed_usage_requests r
@@ -133,7 +140,7 @@ export async function listDeveloperRequestLogs(
     id: row.id,
   }));
   return {
-    logs: page.items.map(toDeveloperRequestLog),
+    logs: page.items.map((row) => toDeveloperRequestLog(row, funding)),
     nextBefore: page.nextCursor,
   };
 }

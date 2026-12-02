@@ -16,6 +16,7 @@ import {
   usageHistoryWindowStart,
   type AccountUsageRecord,
 } from '@/lib/services/account-usage-history-service';
+import { readUsageFunding } from '@/lib/services/usage-funding';
 import { resolveUsageWindow } from '@/lib/services/usage-aggregation';
 import { rateCardUsageLabel } from '@agiworkforce/types';
 
@@ -31,6 +32,7 @@ const HEADER = [
   'input_tokens',
   'output_tokens',
   'credits',
+  'paid_with',
 ];
 
 async function handler(request: NextRequest) {
@@ -53,7 +55,13 @@ async function handler(request: NextRequest) {
 
   let records: AccountUsageRecord[];
   try {
-    records = await readAccountUsageRecords(scoped.db, scoped.userId, window);
+    records = await readAccountUsageRecords(
+      scoped.db,
+      scoped.userId,
+      window,
+      {},
+      await readUsageFunding(scoped.db, scoped.userId),
+    );
   } catch (error) {
     logger.error({ error, userId: scoped.userId }, 'Failed to export usage');
     throw createError.internal('Failed to export usage');
@@ -75,6 +83,7 @@ async function handler(request: NextRequest) {
       record.inputTokens,
       record.outputTokens,
       Number(record.credits.toFixed(4)),
+      record.funding,
     ]),
   ]);
 

@@ -15,6 +15,7 @@ import {
   resolveUsageHistoryGranularity,
   usageHistoryWindowStart,
 } from '@/lib/services/account-usage-history-service';
+import { readUsageFunding } from '@/lib/services/usage-funding';
 import { resolveUsageWindow } from '@/lib/services/usage-aggregation';
 import { USAGE_WORKLOADS, type UsageWorkload } from '@/lib/billing/usage-attribution';
 
@@ -52,6 +53,7 @@ async function handler(request: NextRequest) {
       window,
       granularity,
       { workload },
+      await readUsageFunding(scoped.db, scoped.userId),
     );
     return NextResponse.json(history);
   } catch (error) {

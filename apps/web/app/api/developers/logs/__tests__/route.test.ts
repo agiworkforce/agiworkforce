@@ -4,6 +4,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { DEVELOPER_REQUEST_LOGS_PATH } from '@agiworkforce/cloud-contracts';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
+  readUsageFunding: vi.fn(async () => ({ allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 })),
+}));
 
 const mocks = vi.hoisted(() => ({
   getUserScopedDb: vi.fn(),
@@ -79,13 +83,19 @@ describe(DEVELOPER_REQUEST_LOGS_PATH, () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(await response.json()).toEqual({ logs: [], nextBefore: null });
-    expect(mocks.listDeveloperRequestLogs).toHaveBeenCalledWith(db, 'user-1', null);
+    expect(mocks.listDeveloperRequestLogs).toHaveBeenCalledWith(db, 'user-1', null, {
+      allCredits: false,
+      weeklyBudgetMicrousd: 1_000_000_000,
+    });
   });
 
   it('passes the page cursor through to the next page', async () => {
     const before = '2026-10-19T10:00:00.000Z';
     await GET(request(`?before=${encodeURIComponent(before)}`));
-    expect(mocks.listDeveloperRequestLogs).toHaveBeenCalledWith(db, 'user-1', before);
+    expect(mocks.listDeveloperRequestLogs).toHaveBeenCalledWith(db, 'user-1', before, {
+      allCredits: false,
+      weeklyBudgetMicrousd: 1_000_000_000,
+    });
   });
 
   it('passes an opaque keyset cursor through to the next page', async () => {
@@ -93,7 +103,10 @@ describe(DEVELOPER_REQUEST_LOGS_PATH, () => {
       JSON.stringify(['2026-10-19T10:00:00.123456Z', '0190a000-0000-7000-8000-000000000004']),
     ).toString('base64url');
     await GET(request(`?before=${before}`));
-    expect(mocks.listDeveloperRequestLogs).toHaveBeenCalledWith(db, 'user-1', before);
+    expect(mocks.listDeveloperRequestLogs).toHaveBeenCalledWith(db, 'user-1', before, {
+      allCredits: false,
+      weeklyBudgetMicrousd: 1_000_000_000,
+    });
   });
 
   it('rejects a cursor that is not a timestamp before reaching the database', async () => {

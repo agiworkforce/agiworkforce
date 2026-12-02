@@ -14,30 +14,14 @@ import { isApiKeyScopeError } from '@/lib/api-key-scope-error';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { readTierUnitUsage } from '@/lib/services/tier-unit-quota-service';
 import { readMonthlyImageUsage } from '@/lib/services/account-usage-history-service';
-import {
-  creditsFromMicrousd,
-  getRoutingSlotModel,
-  getVoiceLiveBackendModel,
-} from '@agiworkforce/types';
-import { liveVoiceBlockChargeMicrousd } from '@/lib/voice/live-voice-billing';
+import { readUsageFunding } from '@/lib/services/usage-funding';
 import {
   freeVoiceAllowanceSeconds,
   readFreeVoiceConsumedSeconds,
 } from '@/lib/voice/free-voice-allowance';
 
-const CREDIT_PRECISION = 100;
 const SECONDS_PER_MINUTE = 60;
 const VOICE_MINUTES_UNIT = 'voice_minutes';
-
-function voiceMinuteCredits(planTier: string): number | null {
-  const microusd = liveVoiceBlockChargeMicrousd(
-    getRoutingSlotModel('voice_live'),
-    getVoiceLiveBackendModel(planTier),
-  );
-  return microusd === null
-    ? null
-    : Math.ceil(creditsFromMicrousd(microusd) * CREDIT_PRECISION) / CREDIT_PRECISION;
-}
 
 export const runtime = 'nodejs';
 
@@ -66,9 +50,10 @@ async function handler(request: NextRequest) {
 
   try {
     const planTier = await resolveEntitledPlanTier(scoped.db, scoped.userId);
+    const funding = await readUsageFunding(scoped.db, scoped.userId);
     const [period, images, responses, storage] = await Promise.all([
       readTierUnitUsage(scoped.db, scoped.userId, planTier),
-      readMonthlyImageUsage(scoped.db, scoped.userId),
+      readMonthlyImageUsage(scoped.db, scoped.userId, funding),
       readRunningResponses(scoped.userId, planTier),
       readFileStorageMeter({
         db: scoped.db,
@@ -97,7 +82,8 @@ async function handler(request: NextRequest) {
       images,
       responses,
       storage,
-      voiceMinuteCredits: voiceMinuteCredits(planTier),
+      // A plan's draw per voice minute is never stated in credits (owner decision 2026-12-02).
+      voiceMinuteCredits: null,
     };
     return NextResponse.json(body, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
