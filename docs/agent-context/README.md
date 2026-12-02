@@ -12,13 +12,15 @@ that query or open that one file, and stop. Do not read this folder end to end.
 | You need                                   | Run or open                                                                       |
 | ------------------------------------------ | --------------------------------------------------------------------------------- |
 | Where a unit lives, its owner and checks   | `pnpm kg unit <name>`; `pnpm kg files <prefix>`                                   |
-| A file's imports, importers and lanes      | `pnpm kg file <path>`; `pnpm kg importers <path>`; `pnpm kg deps <unit>`          |
+| A file's imports and lanes                 | `pnpm kg file <path>`; `pnpm kg deps <unit>`                                      |
 | A symbol, route or migration               | `pnpm kg symbol <name>`; `pnpm kg route <path>`; `pnpm kg migration <number>`     |
-| Anything else in the code graph            | `pnpm kg search <term>`; `pnpm kg stats` lists the commands                       |
+| Anything else in the code graph            | `pnpm kg search <terms>`, every term must match; `pnpm kg stats` lists commands   |
+| Who owns a concept (until `kg owner`)      | `ARCHITECTURE.md`, then `concept-registry.json` as queried below                  |
 | Who may write a path                       | `pnpm kg lane <id>`; `node scripts/check-lane-ownership.mjs --lane <id> --staged` |
 | A command, and how to run it               | `commands.json`; `wrappers` names heavy or light, `spendsMoney` the paid ones     |
 | Risk areas and their checks                | `risk-map.json`                                                                   |
 | Whether a defect is already known          | `git grep -n <term> audit/registers/known-flaws.md`                               |
+| What breaks if I change a file             | `pnpm kg importers <path>`: direct users, then users through re-export barrels    |
 | What a change invalidates                  | `pnpm evidence:affected`                                                          |
 | What is current, historical or a note      | `doc-status.json`                                                                 |
 | A product or architecture decision         | `../decisions/README.md`, then the record it names                                |
@@ -33,7 +35,7 @@ that query or open that one file, and stop. Do not read this folder end to end.
 
 `generated/` holds the code graph and indexes the `kg` queries read. Regenerate with
 `scripts/dev/heavy-job.sh pnpm generate:agent-context-indexes`; `pnpm check:agent-context-indexes`
-fails on drift.
+fails on drift. The same command renders `knowledge-base/index.json`; run it after every merge.
 
 ## Never open whole
 
@@ -43,10 +45,12 @@ Search these with `git grep`, `jq` or `pnpm kg`, and read only the lines you nee
 - `knowledge-base/index.json`, `knowledge-base/20-features/catalog.json` and `registry.json`
 - every shard under `generated/knowledge-graph/files/`, and `generated/knowledge-graph/symbols.json`
 - `docs/decisions/wire-or-cut.md`
+- `audit/registers/known-flaws.md` (1.6 MB): `git grep -n <term-or-ID>` on it
+- `audit/ledger/feature-surface-map.json`: `jq '.features[] | select(.id == "<id>")'` on it
+- `packages/contracts/types/src/concept-registry.json`: `git grep -n <name>` on it
 
 Over 40 KB, so read a section rather than the file: `repo-map.json` (query it with `pnpm kg`),
-`docs/product/definition.md`, `docs/product/competitive-guidance.md`,
-`audit/registers/known-flaws.md` and `audit/ledger/feature-surface-map.json`.
+`docs/product/definition.md` and `docs/product/competitive-guidance.md`.
 
 ## Rules
 
