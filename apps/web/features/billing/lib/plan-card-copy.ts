@@ -51,9 +51,9 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
   free: ['cardLimitedChat', 'cardLimitedProjects', 'cardLimitedUploads', 'freeFeature2'],
   basic: [
     'basicFeature2',
+    'cardResearchAndImages',
     'cardExpandedProjects',
     'cardStandardChats',
-    'cardScheduledWork',
     'basicFeature3',
   ],
   pro: [
