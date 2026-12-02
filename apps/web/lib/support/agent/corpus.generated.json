@@ -2771,7 +2771,7 @@
         "out of capacity"
       ],
       "description": "How usage is measured, what happens when an allowance runs out and how credits and concurrency limits work.",
-      "updated": "2026-09-19",
+      "updated": "2026-12-02",
       "source": "content/support/usage-and-credits.md",
       "onPhone": false,
       "chunks": [
@@ -2794,7 +2794,7 @@
           "ordinal": 2,
           "heading": "Credits",
           "headingPath": "Usage limits, credits and top-ups › Credits",
-          "text": "Credits are a prepaid balance you can buy and spend on managed usage, separate\nfrom the plan allowance. **Top-up purchase** takes a custom amount in whole\ndollars. The **Credit history** list shows every purchase, bonus and spend\nagainst the balance."
+          "text": "Credits are a prepaid balance you can buy and spend on managed usage, separate\nfrom the plan allowance. **Top-up purchase** takes a custom amount in whole\ndollars. The **Credit history** list shows every purchase, bonus and spend\nagainst the balance.\n\nCredits bought on the web expire 12 months after purchase, or 6 months after\npurchase when bought in Japan, and you get a reminder before they do: 30 days\nahead, or 7 days ahead for credits bought in Japan. Credits bought in the App\nStore or Google Play don't expire."
         },
         {
           "id": "usage-and-credits#3",

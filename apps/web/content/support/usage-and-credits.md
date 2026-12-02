@@ -4,7 +4,7 @@ title: Usage limits, credits and top-ups
 path: /pricing
 category: billing
 tags: usage, limit, quota, capacity, allowance, reset, credits, top up, buy credits, overage, ran out, rate limit, out of capacity
-updated: 2026-09-19
+updated: 2026-12-02
 description: How usage is measured, what happens when an allowance runs out and how credits and concurrency limits work.
 scope: public
 ---
@@ -31,6 +31,11 @@ Credits are a prepaid balance you can buy and spend on managed usage, separate
 from the plan allowance. **Top-up purchase** takes a custom amount in whole
 dollars. The **Credit history** list shows every purchase, bonus and spend
 against the balance.
+
+Credits bought on the web expire 12 months after purchase, or 6 months after
+purchase when bought in Japan, and you get a reminder before they do: 30 days
+ahead, or 7 days ahead for credits bought in Japan. Credits bought in the App
+Store or Google Play don't expire.
 
 ## Keeping going past a limit
 

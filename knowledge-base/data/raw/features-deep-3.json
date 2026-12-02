@@ -134246,7 +134246,7 @@
                 "Referral friend trial of 7 days applies to Pro checkout for a referred user (apps/web/lib/services/referral-service.ts:223-236; referral-program.ts:9).",
                 "Promotion code check on an upgrade of an existing Stripe subscription, bound to the signed preview (apps/web/app/api/upgrade/route.ts:256-292).",
                 "Bonus credits: grant, 90-day expiry, daily expiry job, shown in Usage (apps/web/lib/services/bonus-credit-service.ts:7,66-90; vercel.json /api/cron/expire-bonus-credits; UsageSection.tsx:421-431).",
-                "Purchased lots expire only where local law requires, via a daily job (vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).",
+                "Purchased lots bought on the web expire 12 months after purchase (6 months in Japan), with a reminder 30 days ahead (7 in Japan); store packs never expire; a daily job expires due lots (packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE, PURCHASED_CREDIT_EXPIRY_RULES; vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).",
                 "Operator goodwill grants (apps/web/app/api/operator/route.ts:173) and usage-limit promotions behind the flag billing.usage_promotions (apps/web/lib/feature-flags/usage-promotions.ts:4; migration 0390)."
               ],
               "incomplete": [
@@ -134312,7 +134312,7 @@
               ],
               "proposed": [
                 "[proposed] Add one place that grants a code-granted trial, with an audit event, so the expiry job has a producer in the repository.",
-                "[proposed] Reconcile the commercial document (purchases older than 12 months excluded) with the interface copy (purchased credits do not expire except where local law requires).",
+                "[proposed] Change the web Usage page's credit balance copy, which still says purchased credits don't expire, to the 12-month web rule (UsageSection.tsx).",
                 "[proposed] Show the overage switch state in the CLI and VS Code usage summary."
               ]
             },
@@ -134393,7 +134393,7 @@
                 "kind": "service",
                 "name": "purchased-credit-expiry-service",
                 "path": "apps/web/lib/services/purchased-credit-expiry-service.ts",
-                "role": "Expires purchase lots where local law requires"
+                "role": "Expires web purchase lots after 12 months (6 in Japan) and sends the reminders"
               },
               {
                 "kind": "service",
@@ -134790,10 +134790,10 @@
                 "work_needed": "Confirm the applied state with the migration status command; update the headers."
               },
               {
-                "gap": "Documentation and interface disagree on purchase expiry (12 months vs no expiry except local law)",
-                "affects": "All apps showing purchased credits",
-                "evidence": "docs/product/commercial.md:236 vs UsageSection.tsx:410-413 and TopUpPanel.tsx:122-124",
-                "work_needed": "Check the code of the carry function and fix the document or the copy."
+                "gap": "The web Usage page still says purchased credits don't expire, while web packs expire after 12 months",
+                "affects": "Web Usage page",
+                "evidence": "apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE",
+                "work_needed": "Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do."
               },
               {
                 "gap": "Tauri desktop has no overage switch or promotion box",
@@ -137941,7 +137941,7 @@
                   "what": "Bonus grants and purchased credit lots",
                   "where_stored": "Server database lots read by prepaid_credit_lots_microusd; exact table names not opened.",
                   "synced": "Server is the source. Apps read it.",
-                  "retained_or_deleted": "Bonus lots expire 90 days after grant and the daily sweep takes back lapsed amounts (apps/web/lib/services/bonus-credit-service.ts:7, 125-160). Purchased credits may expire where local law requires (apps/web/features/settings/sections/UsageSection.tsx:402)."
+                  "retained_or_deleted": "Bonus lots expire 90 days after grant and the daily sweep takes back lapsed amounts (apps/web/lib/services/bonus-credit-service.ts:7, 125-160). Purchased credits bought on the web expire 12 months after purchase, 6 in Japan; store packs do not expire (packages/contracts/types/src/billing-topups.ts)."
                 }
               ],
               "models_and_providers": "No model or provider reads this. Credits are an account balance. Spend is priced per model by the rate card elsewhere (see SYS-model-catalog-and-routing)."
@@ -138118,7 +138118,7 @@
                 "work_needed": "Correct the brief or add the display."
               },
               {
-                "gap": "Draft says purchased credits have an expiry date of their own. Code says they usually do not expire, with expiring amounts only where local law requires.",
+                "gap": "Draft says purchased credits have an expiry date of their own. Code agrees for web packs (12 months, 6 in Japan); store packs do not expire.",
                 "affects": "Testers",
                 "evidence": "apps/web/features/settings/sections/UsageSection.tsx:398-404",
                 "work_needed": "Correct wording."

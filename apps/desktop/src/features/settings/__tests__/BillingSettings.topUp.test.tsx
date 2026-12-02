@@ -172,7 +172,10 @@ describe('BillingSettings usage top-up', () => {
     render(<BillingSettings />);
 
     const section = screen.getByRole('region', { name: 'Buy credits' });
-    expect(section).toHaveTextContent('don’t expire');
+    // Desktop packs are bought on the web, so they carry the web rule (owner decision 2026-12-02).
+    expect(section).toHaveTextContent(
+      'Purchased credits expire 12 months after purchase, or 6 months in Japan.',
+    );
     expect(section).toHaveTextContent(
       `Up to ${usd(DAILY_TOP_UP_LIMIT_USD * CENTS_PER_USD)} a day.`,
     );

@@ -125,7 +125,7 @@ From reading the code. Not a test result.
 - Referral friend trial of 7 days applies to Pro checkout for a referred user (apps/web/lib/services/referral-service.ts:223-236; referral-program.ts:9).
 - Promotion code check on an upgrade of an existing Stripe subscription, bound to the signed preview (apps/web/app/api/upgrade/route.ts:256-292).
 - Bonus credits: grant, 90-day expiry, daily expiry job, shown in Usage (apps/web/lib/services/bonus-credit-service.ts:7,66-90; vercel.json /api/cron/expire-bonus-credits; UsageSection.tsx:421-431).
-- Purchased lots expire only where local law requires, via a daily job (vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).
+- Purchased lots bought on the web expire 12 months after purchase (6 months in Japan), with a reminder 30 days ahead (7 in Japan); store packs never expire; a daily job expires due lots (packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE, PURCHASED_CREDIT_EXPIRY_RULES; vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).
 - Operator goodwill grants (apps/web/app/api/operator/route.ts:173) and usage-limit promotions behind the flag billing.usage_promotions (apps/web/lib/feature-flags/usage-promotions.ts:4; migration 0390).
 
 **Incomplete**
@@ -177,7 +177,7 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Add one place that grants a code-granted trial, with an audit event, so the expiry job has a producer in the repository.
-- [proposed] Reconcile the commercial document (purchases older than 12 months excluded) with the interface copy (purchased credits do not expire except where local law requires).
+- [proposed] Change the web Usage page's credit balance copy, which still says purchased credits don't expire, to the 12-month web rule (UsageSection.tsx).
 - [proposed] Show the overage switch state in the CLI and VS Code usage summary.
 
 ## 5. Implementation map
@@ -196,7 +196,7 @@ From reading the code. Not a test result.
 | job | remind-trials cron | `apps/web/app/api/cron/remind-trials/route.ts` | Sends the trial-ending reminder email |
 | service | trial-reminder-service | `apps/web/lib/services/trial-reminder-service.ts` | Reminder timing (2 days) and cancel-link state |
 | service | bonus-credit-service | `apps/web/lib/services/bonus-credit-service.ts` | Grants bonus credits, 90-day expiry, balance lots |
-| service | purchased-credit-expiry-service | `apps/web/lib/services/purchased-credit-expiry-service.ts` | Expires purchase lots where local law requires |
+| service | purchased-credit-expiry-service | `apps/web/lib/services/purchased-credit-expiry-service.ts` | Expires web purchase lots after 12 months (6 in Japan) and sends the reminders |
 | service | managed-usage-request-service | `apps/web/lib/services/managed-usage-request-service.ts` | Admission and refusal wording for limit and credit turns |
 | service | spendable-credits | `apps/web/lib/server/spendable-credits.ts` | Reads overage_enabled and available credits for a user |
 | config | billing-topups constants | `packages/contracts/types/src/billing-topups.ts` | Pack sizes, limits, discounts, quote function shared by apps |
@@ -341,7 +341,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No plan sets trial days, so checkout trials exist only through referral** Affects: Web, Desktop; every new user expecting a plan trial. Evidence: packages/contracts/types/src/billing-catalog.ts:150,1047-1052 and no plan entry sets it. Work needed: Decide if a plan trial is wanted; if yes set trialDays in the catalog and test the checkout, reminder and end flow.
 - **No producer of code-granted trials found, only the expiry job** Affects: Operators, web. Evidence: apps/web/lib/services/code-trial-expiry.ts is the only match for the code-trial name. Work needed: Locate or build the grant path with audit and a visible end date.
 - **Migrations 0281, 0402, 0414 are marked not yet applied in their headers** Affects: Web overage accuracy and purchased-credit carry. Evidence: first lines of those files. Work needed: Confirm the applied state with the migration status command; update the headers.
-- **Documentation and interface disagree on purchase expiry (12 months vs no expiry except local law)** Affects: All apps showing purchased credits. Evidence: docs/product/commercial.md:236 vs UsageSection.tsx:410-413 and TopUpPanel.tsx:122-124. Work needed: Check the code of the carry function and fix the document or the copy.
+- **The web Usage page still says purchased credits don't expire, while web packs expire after 12 months** Affects: Web Usage page. Evidence: apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE. Work needed: Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do.
 - **Tauri desktop has no overage switch or promotion box** Affects: Tauri desktop (internal). Evidence: only CreditTopUp.tsx and status labels found. Work needed: Wire it or record that the public Electron Desktop shows the web app instead.
 - **Mobile trial and top-up UI is switched off** Affects: Mobile. Evidence: apps/mobile/lib/v1FeatureFlags.ts:6. Work needed: Owner switch-on and store products (brief S81.23).
 - **No overage, promotion or trial control on CLI, VS Code or Chrome** Affects: CLI, VS Code, Chrome. Evidence: no matches in apps/cli, apps/extension-vscode, apps/extension beyond status text. Work needed: Decide whether these surfaces link to web Billing and add that link.
