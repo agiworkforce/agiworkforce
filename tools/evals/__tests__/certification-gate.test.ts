@@ -8,8 +8,10 @@ import {
   addedSubjects,
   certificationFileName,
   compareRoutes,
+  decisionDefined,
   evaluateCertification,
   measurementKeyFor,
+  ownerExemptionFor,
   routingProfileEligibility,
   type CertificationSubject,
 } from '../scripts/certification-gate.mjs';
@@ -148,6 +150,7 @@ const ROUTE_ATTESTATIONS = {
 let root: string;
 let certifications: string;
 let measurements: string;
+let decisions: string;
 
 function writeJson(file: string, value: unknown) {
   mkdirSync(join(file, '..'), { recursive: true });
@@ -197,7 +200,9 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'evals-certification-'));
   certifications = join(root, 'certifications');
   measurements = join(root, 'measurements');
+  decisions = join(root, 'decisions');
   mkdirSync(certifications, { recursive: true });
+  mkdirSync(decisions, { recursive: true });
 });
 
 afterEach(() => {
@@ -471,5 +476,176 @@ describe('compareRoutes', () => {
         tolerance,
       ).join(' '),
     ).toContain('v2');
+  });
+});
+
+describe('a founder exemption', () => {
+  const DECISION = 'D-2026-09-17-04';
+  const MEASURED_LINES = [
+    'adapterTestsPass',
+    'smokeTestsPass',
+    'generalChatEval',
+    'toolEval',
+    'structuredOutputEval',
+    'fileEval',
+    'longContextEval',
+    'safetyEval',
+    'injectionEval',
+    'qualityCostLatencyMeasured',
+  ];
+
+  function familyCatalog(exemption?: Record<string, unknown>) {
+    return {
+      families: {
+        'lab/flash': {
+          active: {
+            modelKey: MODEL,
+            ...(exemption === undefined ? {} : { ownerExemption: exemption }),
+          },
+          previous: null,
+        },
+      },
+    };
+  }
+
+  const CATALOG_EXEMPTION = {
+    decision: DECISION,
+    decidedOn: '2026-09-17',
+    reason: 'served by the owner without an eval run',
+  };
+
+  function writeDecisions() {
+    writeFileSync(
+      join(decisions, '2026-09-17-founder-decisions.md'),
+      `# Founder decisions\n\n- **${DECISION} Lab Flash serves without an eval run.**\n- Later text citing D-2026-09-17-09 in passing.\n`,
+    );
+  }
+
+  function claim(overrides: Record<string, unknown> = {}) {
+    return {
+      decision: DECISION,
+      decidedOn: '2026-09-17',
+      signedBy: 'founder',
+      reason: 'no eval spend',
+      waives: MEASURED_LINES,
+      ...overrides,
+    };
+  }
+
+  function writeExemptCertification(
+    founderExemption: unknown,
+    attestations: Record<string, unknown> = MODEL_ATTESTATIONS,
+  ) {
+    writeCertification('lab-flash.json', {
+      schemaVersion: 1,
+      subject: { kind: 'model', modelKey: MODEL },
+      routingProfiles: ['coding_fast:free+pro'],
+      founderExemption,
+      attestations,
+    });
+  }
+
+  function certifyExempt(catalog = familyCatalog(CATALOG_EXEMPTION)) {
+    return evaluateCertification({
+      subject: { kind: 'model', modelKey: MODEL },
+      registry: registry(),
+      certificationsDir: certifications,
+      measurementsDir: measurements,
+      familyCatalog: catalog,
+      decisionsDir: decisions,
+    });
+  }
+
+  it('finds the exemption on the slot that serves the model, and a decision only where it is defined', () => {
+    writeDecisions();
+    expect(ownerExemptionFor(familyCatalog(CATALOG_EXEMPTION), MODEL)?.familyId).toBe('lab/flash');
+    expect(ownerExemptionFor(familyCatalog(), MODEL)).toBeNull();
+    expect(decisionDefined(decisions, DECISION)).toBe(true);
+    expect(decisionDefined(decisions, 'D-2026-09-17-09')).toBe(false);
+    expect(decisionDefined(decisions, 'D-2026-09-17-0')).toBe(false);
+  });
+
+  it('certifies an exempted model with no measurement and reports each eval line as waived, never passed', () => {
+    writeDecisions();
+    writeExemptCertification(claim());
+    const verdict = certifyExempt();
+    expect(verdict.refusals).toEqual([]);
+    expect(verdict.passed).toBe(true);
+    for (const id of MEASURED_LINES) {
+      const entry = resultFor(verdict, id);
+      expect(entry.passed).toBe(false);
+      expect(entry.waived).toBe(true);
+      expect(entry.detail).toContain(`waived by founder exemption ${DECISION}`);
+    }
+    expect(resultFor(verdict, 'pricingRecorded').passed).toBe(true);
+    expect(resultFor(verdict, 'canaryApproved').waived).toBeUndefined();
+    expect(verdict.exemption?.waived).toEqual(MEASURED_LINES);
+  });
+
+  it('still computes the registry lines and still demands every signature under an exemption', () => {
+    writeDecisions();
+    writeExemptCertification(claim(), {});
+    const verdict = certifyExempt();
+    expect(verdict.passed).toBe(false);
+    expect(resultFor(verdict, 'canaryApproved').detail).toContain('no attestation');
+    expect(resultFor(verdict, 'rollbackPathReady').passed).toBe(false);
+  });
+
+  it('refuses an exemption that tries to waive a signature or a registry line', () => {
+    writeDecisions();
+    writeExemptCertification(
+      claim({ waives: [...MEASURED_LINES, 'canaryApproved', 'pricingRecorded'] }),
+    );
+    const verdict = certifyExempt();
+    expect(verdict.passed).toBe(false);
+    expect(verdict.refusals.join(' ')).toContain('needs a signature');
+    expect(verdict.refusals.join(' ')).toContain('computed from the registry');
+  });
+
+  it('fails a model with no catalog exemption exactly as before, whatever its certification claims', () => {
+    writeDecisions();
+    writeExemptCertification(claim());
+    const claimed = certifyExempt(familyCatalog());
+    expect(claimed.passed).toBe(false);
+    expect(claimed.refusals.join(' ')).toContain('no family slot serving this model records');
+
+    writeCertification('lab-flash.json', {
+      schemaVersion: 1,
+      subject: { kind: 'model', modelKey: MODEL },
+      routingProfiles: ['coding_fast:free+pro'],
+      attestations: MODEL_ATTESTATIONS,
+    });
+    const unclaimed = certifyExempt();
+    expect(unclaimed.passed).toBe(false);
+    expect(unclaimed.refusals.join(' ')).toContain('has no committed eval measurement');
+    expect(unclaimed.exemption).toBeUndefined();
+  });
+
+  it('fails an exemption that cites a decision no record defines', () => {
+    writeExemptCertification(claim());
+    const verdict = certifyExempt();
+    expect(verdict.passed).toBe(false);
+    expect(verdict.refusals.join(' ')).toContain(
+      `${DECISION} is not defined in any record under docs/decisions/`,
+    );
+  });
+
+  it('fails an exemption whose decision, date or signer disagrees with the catalog', () => {
+    writeDecisions();
+    writeExemptCertification(
+      claim({ decision: 'D-2026-09-17-09', decidedOn: '2026-09-18', signedBy: 'TBD' }),
+    );
+    const refusals = certifyExempt().refusals.join(' ');
+    expect(refusals).toContain(`records ${DECISION}`);
+    expect(refusals).toContain('records 2026-09-17');
+    expect(refusals).toContain('signed by nobody');
+  });
+
+  it('still fails a measured line the exemption does not name when there is no measurement', () => {
+    writeDecisions();
+    writeExemptCertification(claim({ waives: MEASURED_LINES.filter((id) => id !== 'safetyEval') }));
+    const verdict = certifyExempt();
+    expect(verdict.passed).toBe(false);
+    expect(verdict.refusals.join(' ')).toContain('has no committed eval measurement');
   });
 });
