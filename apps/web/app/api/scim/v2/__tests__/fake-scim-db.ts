@@ -392,6 +392,23 @@ export function createFakeScimDb(seed: Partial<FakeScimDbState> = {}) {
       return row ? [row] : [];
     }
 
+    if (q.startsWith('select om.user_id from scim_group_members gm')) {
+      return state.scim_group_members
+        .filter((edge) => edge['group_id'] === p[0] && edge['organization_id'] === p[1])
+        .flatMap((edge) =>
+          state.scim_provisioned_users.filter((user) => user['id'] === edge['scim_user_id']),
+        )
+        .flatMap((user) =>
+          state.organization_members.filter(
+            (member) =>
+              member['organization_id'] === p[1] &&
+              member['user_id'] === user['linked_user_id'] &&
+              member['role'] === 'admin',
+          ),
+        )
+        .map((member) => ({ user_id: member['user_id'] }));
+    }
+
     if (q.startsWith('select organization_id, role from organization_members')) {
       return state.organization_members
         .filter(

@@ -9,6 +9,8 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import { stepUpEmailResource } from '@/lib/server/step-up/actions';
 import { requireMemberPermission } from '@/lib/services/organization-permission-service';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import type { OrganizationMemberRow } from '@/lib/server/neon-types';
@@ -20,6 +22,7 @@ import {
   formatInvitation,
   listInvitations,
 } from '@/lib/services/organization-invitation-service';
+import { roleGrantsAdministration } from '@/lib/services/organization-member-admin-service';
 import { getOrganizationSeatState } from '@/lib/services/organization-seat-service';
 import { requireTeamAdminAccess } from '../team-admin-access';
 import { assertMembershipRoleWithinActor } from '../membership-role-ceiling';
@@ -115,6 +118,19 @@ async function handleCreate(request: NextRequest) {
     role,
     request,
   });
+
+  // Whoever accepts this invitation becomes an administrator, so it asks for the same fresh
+  // proof as promoting an existing member. Nothing has been written yet when it is refused.
+  if (roleGrantsAdministration(role)) {
+    await requireStepUp({
+      userId,
+      action: 'organization.member_role_change',
+      resourceId: stepUpEmailResource(email),
+      organizationId,
+      request,
+      endpoint: '/api/settings/team/invitations',
+    });
+  }
 
   const { invitation, token } = await createInvitation(db, {
     organizationId,

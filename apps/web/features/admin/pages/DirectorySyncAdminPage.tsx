@@ -3,6 +3,8 @@
 import { useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
 
 import { useCallback, useEffect, useState } from 'react';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { responseErrorMessage } from '@/shared/utils/api-error';
 
@@ -123,6 +125,7 @@ export default function DirectorySyncAdminPage({
   const { plural } = useUiTranslation('settings');
   const orgQuery = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : '';
   const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const [connections, setConnections] = useState<Connection[]>([]);
   const [events, setEvents] = useState<SyncEvent[]>([]);
   const [tokens, setTokens] = useState<TokenSummary[]>([]);
@@ -266,17 +269,24 @@ export default function DirectorySyncAdminPage({
     setError(null);
     setFreshToken(null);
     try {
-      const csrf = await getCsrfToken();
-      const response = await fetch('/api/admin/directory-sync/tokens', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
-        body: JSON.stringify({
-          connectionId: tokenConnectionId,
-          name: tokenName.trim(),
-          organizationId,
-        }),
-      });
+      // Minting a token asks for a fresh proof naming the workspace that owns the connection.
+      const tokenOrganizationId =
+        connections.find((connection) => connection.id === tokenConnectionId)?.organization_id ??
+        organizationId ??
+        null;
+      const response = await withStepUp(async (headers) => {
+        const csrf = await getCsrfToken();
+        return fetch('/api/admin/directory-sync/tokens', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { ...headers, 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+          body: JSON.stringify({
+            connectionId: tokenConnectionId,
+            name: tokenName.trim(),
+            organizationId,
+          }),
+        });
+      }, tokenOrganizationId);
       if (!response.ok) {
         setError(await responseErrorMessage(response));
         return;
@@ -285,6 +295,9 @@ export default function DirectorySyncAdminPage({
       setFreshToken(body.raw_token ?? null);
       setTokenName('');
       await load();
+    } catch (error) {
+      if (isStepUpCancelled(error)) return;
+      setError('Could not reach the directory sync API.');
     } finally {
       setBusy(false);
     }
@@ -294,13 +307,16 @@ export default function DirectorySyncAdminPage({
     setBusy(true);
     setError(null);
     try {
-      const csrf = await getCsrfToken();
-      const response = await fetch('/api/admin/directory-sync/groups', {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
-        body: JSON.stringify({ groupId, mappedRole, organizationId }),
-      });
+      // A mapping that grants or removes administration asks for a fresh proof naming the group.
+      const response = await withStepUp(async (headers) => {
+        const csrf = await getCsrfToken();
+        return fetch('/api/admin/directory-sync/groups', {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { ...headers, 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+          body: JSON.stringify({ groupId, mappedRole, organizationId }),
+        });
+      }, groupId);
       if (!response.ok) {
         setError(await responseErrorMessage(response));
         return;
@@ -314,7 +330,8 @@ export default function DirectorySyncAdminPage({
       } else {
         await load();
       }
-    } catch {
+    } catch (error) {
+      if (isStepUpCancelled(error)) return;
       setError('Could not reach the directory sync API.');
     } finally {
       setBusy(false);
@@ -343,6 +360,7 @@ export default function DirectorySyncAdminPage({
   return (
     <div className="min-h-screen bg-background text-foreground">
       {confirmDialog}
+      {stepUpDialog}
       <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
           <h1 className="text-h1 text-foreground">Directory sync (SCIM 2.0)</h1>

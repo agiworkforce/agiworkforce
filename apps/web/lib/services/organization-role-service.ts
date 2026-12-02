@@ -200,7 +200,20 @@ function assertRoleVersion(row: RoleRow, expected: number | null | undefined): v
 
 export async function updateCustomRole(
   db: DatabaseAdapter,
-  input: CustomRoleInput & { roleId: string; expectedVersion?: number | null },
+  input: CustomRoleInput & {
+    roleId: string;
+    expectedVersion?: number | null;
+    /**
+     * Runs once the actor is known to be allowed to make this edit and before it is
+     * written, with the permissions the role holds now, the ones it will hold and how many
+     * members and groups hold it. A throw abandons the edit.
+     */
+    authorizeChange?: (change: {
+      currentPermissions: readonly string[];
+      nextPermissions: readonly string[];
+      holders: number;
+    }) => Promise<void>;
+  },
 ): Promise<OrganizationRoleSummary> {
   const existing = await readCustomRole(db, input.organizationId, input.roleId);
   assertRoleVersion(existing, input.expectedVersion);
@@ -209,6 +222,11 @@ export async function updateCustomRole(
     [...new Set([...(existing.permissions ?? []), ...permissions])],
     input.actorPermissions,
   );
+  await input.authorizeChange?.({
+    currentPermissions: existing.permissions ?? [],
+    nextPermissions: permissions,
+    holders: toCount(existing.member_count) + toCount(existing.group_count),
+  });
 
   const [row] = await db.query<RoleRow>(
     `update public.organization_roles
@@ -241,6 +259,16 @@ export async function deleteCustomRole(
     actorPermissions: ReadonlySet<string>;
     reassignToRoleId?: string | null;
     expectedVersion?: number | null;
+    /**
+     * Runs once the actor is known to be allowed to delete the role and before anything
+     * is written, with what the role holds, what its holders keep through the replacement
+     * and how many members and groups hold it. A throw abandons the delete.
+     */
+    authorizeChange?: (change: {
+      permissions: readonly string[];
+      replacementPermissions: readonly string[];
+      holders: number;
+    }) => Promise<void>;
   },
 ): Promise<{ reassignedMembers: number; reassignedGroups: number }> {
   const existing = await readCustomRole(db, input.organizationId, input.roleId);
@@ -265,6 +293,7 @@ export async function deleteCustomRole(
     let reassignedMembers = 0;
     let reassignedGroups = 0;
 
+    let replacementPermissions: readonly string[] = [];
     if (replacementId !== null && held > 0) {
       const [replacement] = await readGrantableRoles(tx, input.organizationId, [replacementId]);
       if (!replacement) {
@@ -272,8 +301,16 @@ export async function deleteCustomRole(
           .validation('That replacement role does not exist in this workspace.')
           .asUserSafe();
       }
-      assertPermissionsWithinActor(replacement.permissions ?? [], input.actorPermissions);
+      replacementPermissions = replacement.permissions ?? [];
+      assertPermissionsWithinActor(replacementPermissions, input.actorPermissions);
+    }
+    await input.authorizeChange?.({
+      permissions: existing.permissions ?? [],
+      replacementPermissions,
+      holders: held,
+    });
 
+    if (replacementId !== null && held > 0) {
       reassignedMembers = await tx.execute(
         `insert into public.organization_member_roles
            (organization_id, user_id, role_id, granted_by_user_id)
@@ -626,6 +663,12 @@ export async function setWorkspaceGroupMembers(
     userIds: readonly string[];
     actorUserId: string;
     actorPermissions: ReadonlySet<string>;
+    /**
+     * Runs when the membership changes, once the actor is known to hold what the group's
+     * roles carry and before anything is written, with those permissions. A throw
+     * abandons the change.
+     */
+    authorizeChange?: (change: { conferredPermissions: readonly string[] }) => Promise<void>;
   },
 ): Promise<{ added: string[]; removed: string[] }> {
   const next = [...new Set(input.userIds)];
@@ -662,10 +705,9 @@ export async function setWorkspaceGroupMembers(
           where gr.organization_id = $1 and gr.group_id = $2`,
         [input.organizationId, input.groupId],
       );
-      const missing = missingOrganizationPermissions(
-        input.actorPermissions,
-        conferred.flatMap((role) => role.permissions ?? []),
-      );
+      const conferredPermissions = conferred.flatMap((role) => role.permissions ?? []);
+      const missing = missingOrganizationPermissions(input.actorPermissions, conferredPermissions);
+      if (missing.length === 0) await input.authorizeChange?.({ conferredPermissions });
       if (missing.length > 0) {
         const refused: RoleChangeCheck = {
           added,
@@ -744,6 +786,12 @@ export async function setDirectoryGroupRoles(
     roleIds: readonly string[];
     actorUserId: string;
     actorPermissions: ReadonlySet<string>;
+    /**
+     * Runs when the roles change, once the actor is known to hold what they carry and
+     * before anything is written, with the permissions of every role added or removed.
+     * A throw abandons the change.
+     */
+    authorizeChange?: (change: { changedPermissions: readonly string[] }) => Promise<void>;
   },
 ): Promise<{ added: string[]; removed: string[] }> {
   const nextIds = [...new Set(input.roleIds)];
@@ -765,6 +813,14 @@ export async function setDirectoryGroupRoles(
       input.actorPermissions,
     );
     if (change.missing.length > 0) return change;
+    if (change.added.length > 0 || change.removed.length > 0) {
+      const byId = new Map(roles.map((role) => [role.id, role]));
+      await input.authorizeChange?.({
+        changedPermissions: [...change.added, ...change.removed].flatMap(
+          (id) => byId.get(id)?.permissions ?? [],
+        ),
+      });
+    }
     if (change.removed.length > 0) {
       await tx.query(
         `delete from public.organization_group_roles

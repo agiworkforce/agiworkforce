@@ -12,6 +12,7 @@ type ScanModule7 = typeof import('@/lib/services/organization-permission-service
 type ScanModule8 = typeof import('@/lib/services/organization-invitation-service');
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'org-invitation-step-up-secret-long-enough';
 
 const session = vi.hoisted(() => ({ userId: 'user-admin', role: 'admin' as OrganizationRole }));
 const state = vi.hoisted(() => ({ db: null as unknown }));
@@ -87,6 +88,8 @@ import {
   type WorkspaceAdminWorld,
 } from '../../__tests__/workspace-admin-api-world';
 import { GET, POST } from '../route';
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant, resetStepUpSigningKeyCache } from '@/lib/server/step-up/grant-token';
 
 const URL_BASE = 'https://app.test/api/settings/organization/invitations';
 const INVITE_ID = '55555555-5555-4555-8555-555555555555';
@@ -125,6 +128,21 @@ function post(body: unknown, headers: Record<string, string> = {}) {
   });
 }
 
+function proofFor(
+  resourceId: string | null,
+  options: {
+    userId?: string;
+    action?: 'organization.member_role_change' | 'api_credential.reveal';
+  } = {},
+): string {
+  return createStepUpGrant({
+    userId: options.userId ?? 'user-admin',
+    action: options.action ?? 'organization.member_role_change',
+    resourceId,
+    method: 'second_factor',
+  }).token;
+}
+
 function invitedEvent() {
   return mocks.recordAuditEvent.mock.calls
     .map(([event]) => event as Record<string, unknown>)
@@ -133,6 +151,7 @@ function invitedEvent() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetStepUpSigningKeyCache();
   clearIpAllowListCacheForTests();
   session.userId = 'user-admin';
   session.role = 'admin';
@@ -270,14 +289,70 @@ describe('POST /api/settings/organization/invitations', () => {
     });
   });
 
-  it('lets an admin invite another admin', async () => {
-    const response = await POST(post({ email: 'second.admin@example.com', role: 'admin' }));
+  describe('inviting an administrator asks for a fresh proof', () => {
+    const admin = { email: 'Second.Admin@Example.com', role: 'admin' };
 
-    expect(response.status).toBe(201);
-    expect(mocks.createInvitation).toHaveBeenCalledWith(
-      state.db,
-      expect.objectContaining({ role: 'admin' }),
-    );
+    async function refusal(response: Response) {
+      expect(response.status).toBe(403);
+      const body = (await response.json()) as {
+        error: { code: string; details?: { action?: string } };
+      };
+      expect(body.error.code).toBe('STEP_UP_REQUIRED');
+      expect(body.error.details?.action).toBe('organization.member_role_change');
+      expect(mocks.createInvitation).not.toHaveBeenCalled();
+      expect(mocks.sendInvitationEmail).not.toHaveBeenCalled();
+    }
+
+    it('refuses with no proof and creates no invitation', async () => {
+      await refusal(await POST(post(admin)));
+    });
+
+    it('refuses a proof bound to a different address', async () => {
+      await refusal(
+        await POST(post(admin, { [STEP_UP_TOKEN_HEADER]: proofFor('other@example.com') })),
+      );
+    });
+
+    it('refuses a proof for a different action', async () => {
+      await refusal(
+        await POST(
+          post(admin, {
+            [STEP_UP_TOKEN_HEADER]: proofFor('second.admin@example.com', {
+              action: 'api_credential.reveal',
+            }),
+          }),
+        ),
+      );
+    });
+
+    it('refuses a proof another administrator minted', async () => {
+      await refusal(
+        await POST(
+          post(admin, {
+            [STEP_UP_TOKEN_HEADER]: proofFor('second.admin@example.com', { userId: 'user-other' }),
+          }),
+        ),
+      );
+    });
+
+    it('invites the administrator with a fresh proof for that address, however it is cased', async () => {
+      const response = await POST(
+        post(admin, { [STEP_UP_TOKEN_HEADER]: proofFor('second.admin@example.com') }),
+      );
+
+      expect(response.status).toBe(201);
+      expect(mocks.createInvitation).toHaveBeenCalledWith(
+        state.db,
+        expect.objectContaining({ role: 'admin' }),
+      );
+    });
+
+    it.each(['member', 'viewer'])('still invites a %s with no proof', async (role) => {
+      const response = await POST(post({ email: 'plain@example.com', role }));
+
+      expect(response.status).toBe(201);
+      expect(mocks.createInvitation).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('lets a workspace API key invite a viewer and marks the event as the key', async () => {

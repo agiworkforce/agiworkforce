@@ -65,10 +65,15 @@ const MEMBER_ROLE_PERMISSIONS = expandOrganizationPermissions(
   BUILT_IN_ORGANIZATION_ROLES.member.permissions,
 );
 
-export function roleGrantsAdministration(role: OrganizationRole): boolean {
-  return [...expandOrganizationPermissions(BUILT_IN_ORGANIZATION_ROLES[role].permissions)].some(
+/** A permission set grants administration when it holds anything a plain member does not. */
+export function permissionsGrantAdministration(permissions: Iterable<string>): boolean {
+  return [...expandOrganizationPermissions(permissions)].some(
     (permission) => !MEMBER_ROLE_PERMISSIONS.has(permission),
   );
+}
+
+export function roleGrantsAdministration(role: OrganizationRole): boolean {
+  return permissionsGrantAdministration(BUILT_IN_ORGANIZATION_ROLES[role].permissions);
 }
 
 /**
