@@ -1,0 +1,20 @@
+{
+  "_description": "Paths that were moved or deleted, read by scripts/check-retired-paths.mjs. A commit that moves or deletes a path adds it to retired with its replacement and batch, and the guard then fails on any tracked or untracked, not ignored, text file that still cites it. permanentSkips are files and folders that may cite old paths for good (history, append-only records, labelled fixtures, imported prose); an entry that ends in / is a folder, * and ** are globs. pendingDeletion lists files that still cite an old path and are deleted in a later batch; the guard fails when one is gone or no longer cites a retired path, so that list only shrinks.",
+  "permanentSkips": [
+    "CHANGELOG.md",
+    "apps/web/db/neon/",
+    "docs/agent-context/generated/",
+    "tools/evals/**/cases.json",
+    "scripts/config/retired-paths.json",
+    "audit/schema/sources.json",
+    "audit/candidates/",
+    "audit/ledger/verification-records.jsonl",
+    "audit/findings/",
+    "knowledge-base/data/",
+    "knowledge-base/graph/",
+    "knowledge-base/80-gaps/",
+    "knowledge-base/tools/"
+  ],
+  "pendingDeletion": [],
+  "retired": []
+}

@@ -1,54 +1,15 @@
 ---
-id: "INDEX"
-type: "index"
-title: "Index of every page"
-last_reviewed: "2026-11-24"
-revision: "f51d16e747"
+id: INDEX
+type: index
+title: Index of every page
+last_reviewed: 2026-11-24
+revision: f51d16e747
 ---
 # Index of every page
 
-2079 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
+<!-- Generated from the knowledge-base pages by scripts/generate-knowledge-base-index.mjs (pnpm generate:knowledge-base-index); pnpm check:knowledge-base-index compares the bytes. -->
 
-## 'index' (1)
-
-- ['Requirements'](10-requirements/README.md) `'REQ-README'`
-
-## 'meta' (2)
-
-- ['How each team uses this knowledge base'](90-meta/audiences.md) `'META-audiences'`
-- ['Maintenance guide'](90-meta/maintenance-guide.md) `'META-maintenance-guide'`
-
-## 'overview' (1)
-
-- ['Product overview'](00-start/product-overview.md) `'OVERVIEW-product'`
-
-## 'proposal' (1)
-
-- ['Optional: retrieval and graph infrastructure'](90-meta/retrieval-proposal.md) `'META-retrieval-proposal'`
-
-## 'qa' (1)
-
-- ['QA: testing the apps like a person'](70-qa/README.md) `'QA-README'`
-
-## 'qa-method' (1)
-
-- ['Where things stand'](70-qa/start-here/where-things-stand.md) `'DOC-70-qa-start-here-where-things-stand'`
-
-## 'readme' (1)
-
-- ['AGI Workforce knowledge base'](README.md) `'KB-README'`
-
-## 'reference' (1)
-
-- ['Evidence labels and status words'](00-start/evidence-and-status.md) `'REF-evidence-and-status'`
-
-## 'requirements' (1)
-
-- ['Product principles'](10-requirements/principles.md) `'REQ-principles'`
-
-## 'setup' (1)
-
-- ['Running the Web app locally'](70-qa/setup/web.md) `'DOC-70-qa-setup-web'`
+2078 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
 
 ## area (106)
 
@@ -354,22 +315,25 @@ revision: "f51d16e747"
 
 ## index (6)
 
+- [Requirements](10-requirements/README.md) `REQ-README`
 - [Requirement items by area](10-requirements/capability-index.md) `REQ-INDEX`
 - [Apps](30-surfaces/README.md) `INDEX-30-surfaces`
 - [Systems](40-systems/README.md) `INDEX-40-systems`
 - [Competitors to requirements](50-competitors/README.md) `INDEX-50-competitors`
 - [Engineering](60-engineering/README.md) `INDEX-60-engineering`
-- [Index of every page](index.md) `INDEX`
 
-## meta (4)
+## meta (6)
 
+- [How each team uses this knowledge base](90-meta/audiences.md) `META-audiences`
 - [Where the capability ledger and the feature pages disagree](90-meta/ledger-corrections.md) `META-ledger-corrections`
+- [Maintenance guide](90-meta/maintenance-guide.md) `META-maintenance-guide`
 - [Project documents found out of date](90-meta/outdated-documents.md) `META-outdated-documents`
 - [Knowledge-base pages found wrong while testing](90-meta/pages-found-wrong.md) `META-pages-found-wrong`
 - [Review of the knowledge base](90-meta/review.md) `META-review`
 
-## overview (1)
+## overview (2)
 
+- [Product overview](00-start/product-overview.md) `OVERVIEW-product`
 - [System architecture](00-start/system-architecture.md) `OVERVIEW-system-architecture`
 
 ## page (12)
@@ -392,18 +356,35 @@ revision: "f51d16e747"
 - [Fable architecture assessment, 25 November 2026](70-qa/fable-architecture-2026-11-25.md) `DOC-70-qa-fable-architecture-2026-11-25`
 - [AGI Workforce product improvement plan](70-qa/product-improvement-plan.md) `DOC-70-qa-product-improvement-plan`
 
-## qa-method (4)
+## proposal (1)
+
+- [Optional: retrieval and graph infrastructure](90-meta/retrieval-proposal.md) `META-retrieval-proposal`
+
+## qa (1)
+
+- [QA: testing the apps like a person](70-qa/README.md) `QA-README`
+
+## qa-method (5)
 
 - [Reference screenshots needed from ChatGPT and Claude](70-qa/screenshots-needed.md) `DOC-70-qa-screenshots-needed`
 - [Controlling the apps on macOS](70-qa/start-here/controlling-apps-on-macos.md) `DOC-70-qa-start-here-controlling-apps-on-macos`
 - [How to test like a human](70-qa/start-here/how-to-test-like-a-human.md) `DOC-70-qa-start-here-how-to-test-like-a-human`
 - [The owner's rules](70-qa/start-here/rules.md) `DOC-70-qa-start-here-rules`
+- [Where things stand](70-qa/start-here/where-things-stand.md) `DOC-70-qa-start-here-where-things-stand`
+
+## readme (1)
+
+- [AGI Workforce knowledge base](README.md) `KB-README`
+
+## reference (1)
+
+- [Evidence labels and status words](00-start/evidence-and-status.md) `REF-evidence-and-status`
 
 ## relationship-map (1)
 
 - [Relationship map](graph/README.md) `GRAPH`
 
-## requirements (108)
+## requirements (109)
 
 - [Requirement items: Public website and acquisition screens](10-requirements/capabilities/002-public-website-and-acquisition-screens.md) `REQ-AREA-002`
 - [Requirement items: Authentication and onboarding screens](10-requirements/capabilities/003-authentication-and-onboarding-screens.md) `REQ-AREA-003`
@@ -513,6 +494,7 @@ revision: "f51d16e747"
 - [Requirement items: Cross-product experiences to include in the product map](10-requirements/capabilities/110-cross-product-experiences-to-include-in-the-product-map.md) `REQ-AREA-110`
 - [Established product requirements and decisions](10-requirements/established-requirements.md) `REF-product-requirements-sources`
 - [Open product choices](10-requirements/open-product-choices.md) `REQ-open-product-choices`
+- [Product principles](10-requirements/principles.md) `REQ-principles`
 
 ## results (10)
 
@@ -545,7 +527,7 @@ revision: "f51d16e747"
 - [WORK-FREE-AND-RELOAD](70-qa/defects/root-causes/WORK-FREE-AND-RELOAD.md) `DOC-70-qa-defects-root-causes-work-free-and-reload`
 - [XLSX: an Excel file with a formula cannot be created](70-qa/defects/root-causes/XLSX.md) `DOC-70-qa-defects-root-causes-xlsx`
 
-## setup (7)
+## setup (8)
 
 - [Test accounts (local only)](70-qa/setup/accounts.md) `DOC-70-qa-setup-accounts`
 - [Running the Chrome app locally](70-qa/setup/chrome.md) `DOC-70-qa-setup-chrome`
@@ -554,6 +536,7 @@ revision: "f51d16e747"
 - [Running the Mobile app locally](70-qa/setup/mobile.md) `DOC-70-qa-setup-mobile`
 - [Running the VS Code app locally](70-qa/setup/vscode.md) `DOC-70-qa-setup-vscode`
 - [Web run kit: how to test the AGI web app like a person](70-qa/setup/web-local-kit/RUNKIT.md) `DOC-70-qa-setup-web-local-kit-runkit`
+- [Running the Web app locally](70-qa/setup/web.md) `DOC-70-qa-setup-web`
 
 ## surface (6)
 
