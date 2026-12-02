@@ -4,8 +4,6 @@ import {
   MANAGED_USAGE_BUCKET_ORDER,
   USAGE_WARNING_DISMISSAL_FALLBACK_MS,
   dismissUsageWarning,
-  formatCreditWindowUsage,
-  formatPlanCreditAllowanceLine,
   formatUsageRemaining,
   formatUsageResetIn,
   isUsageWarningDismissed,
@@ -85,27 +83,25 @@ describe('formatUsageRemaining', () => {
 
 describe('selectUsageWarning', () => {
   it('says a used-up window now draws on extra usage when extra usage is on', () => {
-    const warning = selectUsageWarning(
-      [{ bucket: 'session', percentRemaining: 0, allowanceCredits: 50, usedCredits: 50 }],
-      Date.now(),
-      { planTier: 'pro', extraUsageCredits: 999.7994 },
-    );
+    const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], Date.now(), {
+      planTier: 'pro',
+      extraUsageCredits: 999.7994,
+    });
     expect(warning).toMatchObject({
       severity: 'warning',
-      headline: 'You have used your 50 credits for this 5-hour window',
+      headline: "You've used all of your current session limit",
       note: 'Now using extra usage · 999.8 credits left',
     });
   });
 
   it('keeps the limit warning when extra usage has nothing left', () => {
-    const warning = selectUsageWarning(
-      [{ bucket: 'session', percentRemaining: 0, allowanceCredits: 50, usedCredits: 50 }],
-      Date.now(),
-      { planTier: 'pro', extraUsageCredits: 0 },
-    );
+    const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], Date.now(), {
+      planTier: 'pro',
+      extraUsageCredits: 0,
+    });
     expect(warning).toMatchObject({
       severity: 'critical',
-      headline: 'You have used your 50 credits for this 5-hour window',
+      headline: "You've used all of your current session limit",
     });
     expect(warning?.note).toBeUndefined();
   });
@@ -188,36 +184,16 @@ describe('selectUsageWarning', () => {
   });
 });
 
-describe('usage copy stated in credits', () => {
-  it('names the amount and the window rather than a share', () => {
-    const warning = selectUsageWarning([
-      { bucket: 'session', percentRemaining: 8, allowanceCredits: 25, usedCredits: 23 },
-    ]);
-    expect(warning?.headline).toBe('You have used 23 of your 25 credits for this 5-hour window');
-    expect(warning?.headline).not.toContain('%');
-    expect(warning?.headline).not.toContain('$');
-  });
-
-  it('drops the "of" clause once the window is spent', () => {
-    const warning = selectUsageWarning([
-      { bucket: 'session', percentRemaining: 0, allowanceCredits: 25, usedCredits: 25 },
-    ]);
-    expect(warning?.headline).toBe('You have used your 25 credits for this 5-hour window');
-  });
-
-  it('falls back to the share wording when the server names no allowance', () => {
+describe('usage copy for a plan (owner decision 2026-12-02)', () => {
+  it('states a plan limit as a share, never in credits', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 8 }]);
     expect(warning?.headline).toBe("You've used 92% of your current session limit");
+    expect(warning?.headline).not.toMatch(/credit|\$/);
   });
 
-  it('keeps a fractional credit visible in a bar label', () => {
-    expect(formatCreditWindowUsage(1.25, 3.75)).toBe('Used 1.3 of 3.8 credits · 2.5 left');
-  });
-
-  it('states a plan allowance across all three windows', () => {
-    expect(formatPlanCreditAllowanceLine('Pro', { monthly: 500, weekly: 125, fiveHour: 25 })).toBe(
-      'Pro · 500 credits/month · 125 credits/week · 25 credits per 5 hours',
-    );
+  it('says the window is used up without an amount', () => {
+    const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }]);
+    expect(warning?.headline).toBe("You've used all of your current session limit");
   });
 });
 
@@ -232,8 +208,6 @@ describe('usage warnings on the Free plan', () => {
           bucket: 'session',
           percentRemaining: 0,
           resetAt: RESET,
-          allowanceCredits: 2,
-          usedCredits: 2,
         },
       ],
       NOW,
@@ -246,23 +220,19 @@ describe('usage warnings on the Free plan', () => {
   });
 
   it('says the Free limit is near without a share or an amount', () => {
-    const warning = selectUsageWarning(
-      [{ bucket: 'weekly', percentRemaining: 20, allowanceCredits: 10, usedCredits: 8 }],
-      NOW,
-      { planTier: 'free' },
-    );
+    const warning = selectUsageWarning([{ bucket: 'weekly', percentRemaining: 20 }], NOW, {
+      planTier: 'free',
+    });
 
     expect(warning?.headline).toBe("You're close to the Free limit for now");
   });
 
-  it('keeps stating paid limits in credits', () => {
-    const warning = selectUsageWarning(
-      [{ bucket: 'session', percentRemaining: 0, allowanceCredits: 25, usedCredits: 25 }],
-      NOW,
-      { planTier: 'pro' },
-    );
+  it('states a reached paid limit without a credit figure', () => {
+    const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], NOW, {
+      planTier: 'pro',
+    });
 
-    expect(warning?.headline).toBe('You have used your 25 credits for this 5-hour window');
+    expect(warning?.headline).toBe("You've used all of your current session limit");
   });
 });
 
