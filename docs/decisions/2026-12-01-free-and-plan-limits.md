@@ -22,8 +22,8 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
   (`packages/contracts/types/src/billing-revenue.ts`). Each paid plan's five-hour window is half
   its week; Ultra keeps no five-hour cap. Free has a day instead of five hours: it may use 75% of
   its month in any 24 hours and 90% in any week, so the last tenth opens only in the second week,
-  and the month resets on the date the account started. Basic's month is 800 credits, half its
-  price, and Premium is no longer presented as a multiple of Basic.
+  and the month resets on the date the account started. Premium is no longer presented as a
+  multiple of Basic.
 - **D-2026-12-01-03 Paid limits scale with price.** Counting Basic as $5, Premium is 4x Basic, Max
   20x and Ultra 40x; each daily count has a weekly cap of five days' worth. Every count also spends
   from the plan's unchanged usage windows.
@@ -45,6 +45,17 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
   weekly use already spent, so the new plan's windows count it. Every plan below Ultra keeps a
   five-hour window, which slows how fast a week can be spent before an upgrade; Ultra has none
   because no plan sits above it.
+- **D-2026-12-01-08 Proprietary models get half the week.** Heavy use of a proprietary model is
+  cheapest inside its developer's own subscription, so on every paid plan, Ultra included,
+  proprietary models may use at most half of each week. Open-weight
+  models, and the everyday models Auto uses by default, may use all of it. Past the half, a model
+  the user picked runs only on usage credits they turned on; otherwise the refusal says when the
+  share resets and that open models still work. Auto never draws usage credits for a model the
+  user did not pick: once the share is spent it chooses among the models that do not count.
+- **D-2026-12-01-09 Plan usage is shown as a share, never in credits.** Every surface shows a
+  subscription's usage as the percentage used and when it resets, as ChatGPT and Claude do. Credits
+  appear only for credits a user bought (and bonus credits); no client receives or can reconstruct
+  a plan's allowance in credits (`docs/product/definition.md`, Billing and Usage).
 
 ## Open
 
