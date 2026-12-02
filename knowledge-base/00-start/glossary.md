@@ -82,7 +82,7 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:5-15). 
 
 | Tier id (`plan:`) | User sees | Interface label | Meaning | Defined |
 | --- | --- | --- | --- | --- |
-| `local-only` | Local | "Local Mode" (catalog); "Local-only" (pricing page) | Free of charge; no plan credits; no managed cloud use | T/billing-catalog.ts:167; I/pricing.json:3 |
+| `local-only` | Local | "Local Mode" (catalog); "Local-only" (pricing page) | Free of charge; no plan usage; no managed cloud use | T/billing-catalog.ts:167; I/pricing.json:3 |
 | `byok` | BYOK | "Local Mode + BYOK" (catalog); "BYOK" (pricing page) | Free of charge; the user's own provider key pays the provider | T/billing-catalog.ts:173; I/pricing.json:4 |
 | `free` | Free | "Free" | Entry Cloud plan with a managed allowance | T/billing-catalog.ts:179; I/pricing.json:2 |
 | `basic` | Basic | "Basic" | First paid plan (catalog price 8 USD a month) | T/billing-catalog.ts:185 |
@@ -165,7 +165,7 @@ Implementation status: defined and consumed in the cited files. Verification sta
 | Local (`mode:local`) | Local | "Local" | `PrivacyMode` `local`; `ChatExecutionMode` `local_only` labelled "Local Mode + Local LLMs"; `ProviderMode` `Local` | Runs on the device or local host; must not call Cloud or a BYOK provider; never syncs | T/suite-contracts.ts:18, 67-72, 118-125; T/trust-mode-contract.ts:50-59 |
 | Own key (`mode:own-key`) | BYOK | "BYOK"; "Local Mode + BYOK" | `PrivacyMode` `byok`; `ChatExecutionMode` `byok`; `ProviderMode` `DirectByok` | Requests go straight to the user's own provider key; no plan credits spent; same-trust-boundary failover | T/suite-contracts.ts:73-78, 99-103, 126-132; T/trust-mode-contract.ts:61-68 |
 | Cloud (`mode:cloud`) | Cloud | "Cloud" | `PrivacyMode` `managed`; `ChatExecutionMode` `cloud_managed`; `ProviderMode` `ManagedGateway` (label "Cloud gateway") or `ManagedNative` ("Cloud service") | Uses our hosted provider access; spends plan credits; syncs across devices | T/suite-contracts.ts:79-83, 105-115, 133-140; T/trust-mode-contract.ts:69-76 |
-| Usage implication | one sentence per mode | n/a | `PRIVACY_MODE_USAGE_IMPLICATION` | Local and BYOK spend no plan credits; Cloud spends them | T/suite-contracts.ts:85-89 |
+| Usage implication | one sentence per mode | n/a | `PRIVACY_MODE_USAGE_IMPLICATION` | Local and BYOK spend no plan usage; Cloud spends them | T/suite-contracts.ts:85-89 |
 | Provider id `managed_cloud` | Cloud | provider list entry "Cloud" | `Provider` value `managed_cloud` | The provider name for our own hosted route | T/provider.ts:78; I/models.json:3 |
 | Trust mode contract | n/a | n/a | `TRUST_MODE_CONTRACTS` (storage, key attribution, failover, cloud egress, sync, fallback approval) | One object stating what each mode promises | T/trust-mode-contract.ts:50-84 |
 | Failover policy | n/a | n/a | `refuse`, `same-trust-boundary`, `any-eligible-route` | What may serve a turn when the chosen route fails | T/trust-mode-contract.ts:27 |

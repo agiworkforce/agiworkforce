@@ -287,7 +287,7 @@ describe('UsageSection', () => {
 
     expect(
       await screen.findByText(
-        'Your billing period ended and has not renewed yet, so there are no credits to use. Check Billing.',
+        'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/2,000 left|0 of 2,000/)).toBeNull();

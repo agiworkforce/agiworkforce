@@ -52,17 +52,17 @@ function consequence(charge: RefundableChargeView, reason: RefundRequestReason):
   if (withdrawal !== null) {
     const effect =
       charge.kind === 'plan'
-        ? 'Your plan ends today and its remaining credits for this period are removed.'
+        ? 'Your plan ends today and the usage left in this period is removed.'
         : 'The credits from this payment that you have not spent leave your balance.';
     const amount = formatPaymentAmount(withdrawal, charge.currency);
     const refund = charge.withdrawalProrated
-      ? `${amount}: you asked for immediate access when you paid, so the refund is reduced in proportion to the credits you have used`
+      ? `${amount}: you asked for immediate access when you paid, so the refund is reduced in proportion to the plan usage you have used`
       : `the whole payment, ${amount}`;
     return `You are within 14 days of this payment, so as soon as you confirm you get back ${refund}. ${effect} A refund cannot be undone.`;
   }
   const effect =
     charge.kind === 'plan'
-      ? 'your plan ends today and its credits for this period are removed'
+      ? 'your plan ends today and the usage left in this period is removed'
       : 'the credits this payment bought are removed from your balance';
   return `If this payment qualifies under the policy above, it is refunded as soon as you confirm, and ${effect}. A refund cannot be undone. If it needs a person to decide, it waits and nothing changes until then.`;
 }
@@ -72,10 +72,10 @@ function withdrawalHint(charge: RefundableChargeView): string | null {
   if (charge.withdrawalRefundCents > 0) {
     const amount = formatPaymentAmount(charge.withdrawalRefundCents, charge.currency);
     return charge.withdrawalProrated
-      ? `You are within 14 days of this payment. Withdrawing refunds ${amount}, reduced in proportion to the credits you have used, as you agreed when you paid.`
+      ? `You are within 14 days of this payment. Withdrawing refunds ${amount}, reduced in proportion to the plan usage you have used, as you agreed when you paid.`
       : `You are within 14 days of this payment. Withdrawing refunds the whole payment, ${amount}.`;
   }
-  return 'You have used the credits this payment bought, so a refund prorated by use comes to nothing. A person can still review the request.';
+  return 'You have used what this payment bought, so a refund prorated by use comes to nothing. A person can still review the request.';
 }
 
 function outcomeText(request: RefundRequestView): string {

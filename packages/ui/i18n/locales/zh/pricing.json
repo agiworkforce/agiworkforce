@@ -208,7 +208,7 @@
   "usageSameAs": "与 {{baseline}} 用量相同",
   "usageSameAsPerSeat": "每个席位与 {{baseline}} 用量相同",
   "usageWindowsExplainer": "适用每周和每月使用额度。{{sessionExemptPlan}} 没有五小时会话上限，其他自助方案另有五小时额度。没有固定的消息条数。",
-  "flagshipShare": "在 {{baseline}} 及更高套餐中，专有模型最多可使用每周积分的 {{percent}}%，开放模型可使用全部积分。",
+  "flagshipShare": "在 {{baseline}} 及更高套餐中，专有模型最多可使用每周使用额度的 {{percent}}%，开放模型可使用全部额度。",
   "switchToPlanCta": "切换到 {{plan}}",
   "joinPlanWaitlistCta": "加入 {{plan}} 候补名单",
   "onPlanWaitlistNote": "你已在候补名单中",

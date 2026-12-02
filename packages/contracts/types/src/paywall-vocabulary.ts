@@ -61,7 +61,7 @@ export const PAYWALL_FEATURE_COPY: Readonly<Record<PaywallFeature, PaywallFeatur
     },
     rolling_capacity: {
       upgradeLabel: 'higher usage limits',
-      limitHeadline: 'You have used your credits for this window',
+      limitHeadline: 'You have reached your usage limit for this window',
     },
     request_rate: {
       upgradeLabel: 'a higher request rate',
