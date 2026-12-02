@@ -286,10 +286,11 @@
           "upstreamPin": {
             "region": "us",
             "endpoints": ["alibaba/us-east-1"],
+            "operatorJurisdiction": "SG",
             "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints",
             "verifiedOn": "2026-11-29"
           },
-          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. OpenRouter's endpoints API (https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints, read 2026-11-30) lists supports_implicit_caching false on both Alibaba endpoints and prices a cache write at 1.25x input, so this route caches explicitly with cache_control breakpoints, as the synced row for the same wire id already says."
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). The pin records SG, the headquarters OpenRouter lists for the host, as the 3.8 Flash pin does; whether the Chinese parent makes it a covered operator under the legal exclusion list stays open in POLICY-QWEN-LEGAL-PENDING-01, and recording CN here would refuse the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. OpenRouter's endpoints API (https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints, read 2026-11-30) lists supports_implicit_caching false on both Alibaba endpoints and prices a cache write at 1.25x input, so this route caches explicitly with cache_control breakpoints, as the synced row for the same wire id already says."
         },
         {
           "provider": "vercel_gateway",
