@@ -164,29 +164,23 @@ describe('usageMeter', () => {
     ).toBeNull();
   });
 
-  it('carries the credit windows from account usage onto a managed meter', async () => {
-    const credits = {
-      monthly: { allowance: 2_000, used: 800, remaining: 1_200, reset_at: null },
-      weekly: { allowance: 500, used: 125, remaining: 375, reset_at: null },
-      five_hour: { allowance: 50, used: 10, remaining: 40, reset_at: null },
-      flagship_weekly: null,
-      purchased: { remaining: 250, overage_enabled: true },
-    };
+  it('carries the bought credit balance onto a managed meter, never the plan in credits', async () => {
     vi.mocked(fetchTierInfo).mockResolvedValue({
       tier: 'pro',
       usagePercentage: 40,
       resetsAt: '2026-06-01T00:00:00.000Z',
       creditBalanceCents: 125,
       overageEnabled: true,
-      credits,
     });
 
-    await expect(resolveUsageMeter(secrets)).resolves.toMatchObject({
+    const meter = await resolveUsageMeter(secrets);
+    expect(meter).toMatchObject({
       source: 'managed-plan',
-      credits,
+      remaining: 0.6,
       creditBalanceCents: 125,
       overageEnabled: true,
     });
+    expect(meter).not.toHaveProperty('credits');
   });
 
   it('formats fallback labels from the canonical trust mode vocabulary', () => {

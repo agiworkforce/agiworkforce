@@ -1,18 +1,16 @@
 import {
   MANAGED_USAGE_BUCKET_ORDER,
-  formatCreditWindowUsage,
   formatUsageResetIn,
   managedUsageBucketLabel,
   usageWorkloadLabel,
   type ManagedUsageBucket,
-  type ManagedUsageCreditWindow,
-  type ManagedUsageCredits,
+  type ManagedUsageBucketReading,
 } from '@agiworkforce/types';
 import type { UsageHistory } from '../protocol/apiResponses';
 import { modelDisplayLabel } from '../features/model-picker/modelConstants';
 import { tPlural } from '../l10n';
 
-export interface CreditWindowRow {
+export interface UsageWindowRow {
   bucket: ManagedUsageBucket;
   label: string;
   usage: string;
@@ -41,36 +39,26 @@ const HISTORY_MODEL_LIMIT = 8;
 const HISTORY_PERIOD_LIMIT = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function creditWindowFor(
-  credits: ManagedUsageCredits,
-  bucket: ManagedUsageBucket,
-): ManagedUsageCreditWindow | null {
-  switch (bucket) {
-    case 'session':
-      return credits.five_hour;
-    case 'weekly':
-      return credits.weekly;
-    case 'weeklyFlagship':
-      return credits.flagship_weekly;
-    case 'period':
-      return credits.monthly;
-  }
-}
-
-export function creditWindowRows(
-  credits: ManagedUsageCredits,
+/**
+ * One row per plan usage window, stated as a percentage used and its reset.
+ * A plan's allowance is never shown in credits (owner decision 2026-12-02);
+ * only bought and given credits are.
+ */
+export function usageWindowRows(
+  buckets: readonly ManagedUsageBucketReading[],
   nowMs: number = Date.now(),
-): CreditWindowRow[] {
+): UsageWindowRow[] {
   return MANAGED_USAGE_BUCKET_ORDER.flatMap((bucket) => {
-    const window = creditWindowFor(credits, bucket);
-    if (window === null || window.allowance <= 0) return [];
+    const reading = buckets.find((candidate) => candidate.bucket === bucket);
+    if (!reading || !Number.isFinite(reading.percentRemaining)) return [];
+    const usedPercent = Math.min(100, Math.max(0, Math.round(100 - reading.percentRemaining)));
     return [
       {
         bucket,
         label: managedUsageBucketLabel(bucket),
-        usage: formatCreditWindowUsage(window.used, window.allowance),
-        reset: formatUsageResetIn(window.reset_at, nowMs),
-        usedPercent: Math.min(100, Math.round((window.used / window.allowance) * 100)),
+        usage: `${usedPercent}% used`,
+        reset: formatUsageResetIn(reading.resetAt ?? null, nowMs),
+        usedPercent,
       },
     ];
   });

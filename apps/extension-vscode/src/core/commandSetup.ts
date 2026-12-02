@@ -2209,7 +2209,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         formatUsageMeterFallbackLabel,
         resolveUsageMeter,
       } = await import('../data/usageMeter');
-      const { creditWindowRows, summarizeUsageHistory } = await import('../data/usagePresentation');
+      const { usageWindowRows, summarizeUsageHistory } = await import('../data/usagePresentation');
 
       const counter = getTokenCounter();
       const [capturedAccountToken, capturedTierInfo, capturedAccountIdentity, usageHistory] =
@@ -2306,10 +2306,10 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           },
         );
 
-      if (!freePlan && tierInfo?.credits !== undefined) {
+      if (!freePlan && (tierInfo?.usageBuckets?.length ?? 0) > 0) {
         items.push(
           { label: `${planLabel} plan usage`, kind: vscode.QuickPickItemKind.Separator },
-          ...creditWindowRows(tierInfo.credits).map((row) => ({
+          ...usageWindowRows(tierInfo?.usageBuckets ?? []).map((row) => ({
             label: `$(pulse) ${row.label}: ${row.usage}`,
             description: row.reset ?? 'No reset pending',
           })),
