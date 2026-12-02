@@ -231,7 +231,29 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     ).toBeTruthy();
     expect(getByText('Bonus credits')).toBeTruthy();
     expect(getByText('Purchased credits')).toBeTruthy();
-    expect(getByText("Purchased credits don't expire.")).toBeTruthy();
+    expect(getByText('Purchased credits don’t expire.')).toBeTruthy();
+  });
+
+  it('dates the web credits that expire and says credits bought in the app do not', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(
+      snap({
+        planTier: 'pro',
+        credits: {
+          monthly: { allowance: 5000, used: 1000, remaining: 4000, reset_at: null },
+          weekly: { allowance: 1200, used: 10, remaining: 1190, reset_at: null },
+          five_hour: null,
+          flagship_weekly: null,
+          purchased: { remaining: 250, overage_enabled: false },
+          purchase_expiry: { expiring_credits: 100, next_expiry_at: '2028-01-15T00:00:00.000Z' },
+          bonus: { remaining: 40, next_expiry_at: null },
+        },
+      }),
+    );
+
+    const { getByText } = render(<CloudUsageScreen />);
+
+    await waitFor(() => expect(getByText(/bought on the web expire, the next on/)).toBeTruthy());
+    expect(getByText(/Credits bought in the app don’t expire\.$/)).toBeTruthy();
   });
 
   it('keeps server diagnostics private and recovers on retry', async () => {

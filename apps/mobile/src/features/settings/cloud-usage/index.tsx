@@ -55,7 +55,11 @@ import {
   type UsageOverage,
 } from '@/services/usage';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
-import { getBillingPlanPricing, isFreeBillingPlanTier } from '@agiworkforce/types';
+import {
+  getBillingPlanPricing,
+  isFreeBillingPlanTier,
+  purchasedCreditLifetimeLine,
+} from '@agiworkforce/types';
 import { formatAttachmentSize } from '@/src/features/chat/utils/attachmentSize';
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
@@ -399,8 +403,8 @@ function purchasedRow(credits: ManagedUsageCredits): { value: string; detail: st
     value: remaining > 0 ? formatCreditAmount(remaining) : 'None',
     detail:
       expiry && expiry.expiring_credits > 0 && expiry.next_expiry_at
-        ? `${formatCreditAmount(expiry.expiring_credits)} expire as local law requires where they were bought, the next on ${formatLongDate(expiry.next_expiry_at)}. The rest don't expire.`
-        : "Purchased credits don't expire.",
+        ? `${formatCreditAmount(expiry.expiring_credits)} bought on the web expire, the next on ${formatLongDate(expiry.next_expiry_at)}.${expiry.expiring_credits < remaining ? ' Credits bought in the app don’t expire.' : ''}`
+        : purchasedCreditLifetimeLine('store'),
   };
 }
 

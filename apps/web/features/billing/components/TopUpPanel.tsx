@@ -16,6 +16,7 @@ import {
   isBasicPlanTier,
   isFreeBillingPlanTier,
   isProPlanTier,
+  purchasedCreditLifetimeLine,
   quoteTopUp,
   type SelfServeIndividualPlanTier,
   type TopUpQuote,
@@ -119,8 +120,7 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
         </h2>
         <p className="mt-1 text-[13px] text-muted-foreground">
           Credits you buy are added to your balance and don&rsquo;t change your plan or renewal
-          date. They don&rsquo;t expire, except where local law requires it, such as in Japan.
-          Purchases are non-refundable except where our{' '}
+          date. {purchasedCreditLifetimeLine('web')} Purchases are non-refundable except where our{' '}
           <Link href="/refund-policy" className="underline underline-offset-2">
             refund policy
           </Link>{' '}

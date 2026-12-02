@@ -17,6 +17,7 @@ import {
   isFreeBillingPlanTier,
   isProPlanTier,
   normalizeBillingPlanTier,
+  purchasedCreditLifetimeLine,
   quoteTopUp,
 } from '@agiworkforce/types';
 import { Button } from '@/ui/Button';
@@ -107,8 +108,7 @@ export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void })
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Credits you buy are added to your balance and don&rsquo;t change your plan or renewal
-          date. They don&rsquo;t expire, except where local law requires it, such as in Japan.
-          Purchases are non-refundable except where our{' '}
+          date. {purchasedCreditLifetimeLine('web')} Purchases are non-refundable except where our{' '}
           <button
             type="button"
             onClick={() => void openExternalUrl(`${WEB_APP_URL}/refund-policy`)}
