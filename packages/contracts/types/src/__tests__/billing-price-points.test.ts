@@ -96,8 +96,9 @@ describe('upgrade highlights', () => {
       expect.arrayContaining([
         BILLING_PLAN_CAPABILITY_LABELS.connectors,
         BILLING_PLAN_CAPABILITY_LABELS.remote_control,
+        BILLING_PLAN_CAPABILITY_LABELS.deep_research,
+        BILLING_PLAN_CAPABILITY_LABELS.image_generation,
         'AGI Code',
-        'Scheduled tasks',
         'Unlimited projects',
       ]),
     );
