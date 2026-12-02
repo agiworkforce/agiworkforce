@@ -755,7 +755,7 @@ const userFacingCliDocs = [
   'README.md',
   'apps/cli/README.md',
   'apps/cli/scripts/demo.sh',
-  'docs/development/agent-operability.md',
+  'docs/development/agent-workflow.md',
   'docs/standards/naming-conventions.md',
   'docs/decisions/README.md',
 ].filter(exists);

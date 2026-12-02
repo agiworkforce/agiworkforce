@@ -22,29 +22,16 @@ exactly one home; this directory holds the rows that live under `docs/`.
 Documentation describes current reality unless it is explicitly historical. If a
 new document does not fit a tier, settle ownership before writing it.
 
-## September 21, 2026 baseline
+## Where to start
 
-The current product baseline is not reconstructed from dated work logs. Start
-with `product/definition.md`, `product/requirements.md`, `product/suite.md`,
-`product/commercial.md`, `architecture/overview.md`,
-`architecture/trust-boundaries.md`, and `decisions/README.md`.
-`product/competitive-guidance.md` owns the standing competitor-evidence and
-parity workflow; it does not override those product and architecture owners.
-
-Those owners define one account and effective entitlement across the suite,
-Managed Free after sign-in, waitlist/access-code-gated new paid acquisition,
-an Account Cloud continuity domain for eligible consumer clients, a Host
-Developer continuity domain for Desktop Code/CLI/VS Code, and explicit handoff
-between them. The September 21 competitor and continuity research under
-`research/` explains the evidence behind that direction but does not prove the
-repository implements it. Current implementation and release state live in
-`audit/prior-audits/parity-implementation-matrix.md`, `audit/prior-audits/active-issues-register.md`, and the active surface
-release audit.
+Agents start at `agent-context/README.md`, which routes each question to its one owner; people
+start with `product/definition.md` and `decisions/README.md`.
 
 ## Precedence
 
-Code, guards and tests outrank every document here, see `AGENTS.md` §2 for the
-full order. Within this directory:
+Each question has one owner, settled by `AGENTS.md` §2: code answers what the
+code does, and code that contradicts an approved requirement or decision is the
+defect. Within this directory:
 
 - Research under `research/` records what was observed on a date. It never
   overrides code, current official documentation, or a locked decision.

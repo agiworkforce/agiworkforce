@@ -84,10 +84,9 @@ requireIncludes('docs/agent-context/README.md', 'service-layer.md');
 requireIncludes('docs/development/README.md', 'service-layer.md');
 requireIncludes('docs/development/agent-workflow.md', 'service-layer.md');
 requireIncludes(
-  'docs/development/harness-rollout.md',
+  'docs/development/agent-workflow.md',
   'Service-layer architecture is part of the harness',
 );
-requireIncludes('docs/development/agent-operability.md', 'service-layer.md');
 
 requireIncludes('docs/standards/service-layer.md', 'Actions/routes orchestrate domain rules.');
 requireIncludes('docs/standards/service-layer.md', 'Service functions own reusable mechanics.');

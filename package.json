@@ -165,6 +165,7 @@
     "check:executable-docs": "node scripts/check-executable-docs.mjs",
     "generate:agent-context-indexes": "node scripts/generate-agent-context-indexes.mjs",
     "check:agent-context-indexes": "node --test scripts/check-agent-context-indexes.test.mjs && node scripts/check-agent-context-indexes.mjs",
+    "kg": "node scripts/query-knowledge-graph.mjs",
     "check:repo-organization": "node scripts/check-repo-organization.mjs",
     "check:workspace-scripts": "node scripts/check-workspace-scripts.mjs",
     "ci:prove": "bash scripts/dev/heavy-job.sh node scripts/ci-lane-proof.mjs prove",

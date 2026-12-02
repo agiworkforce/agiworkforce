@@ -3,25 +3,14 @@
 Status: Current
 Owner: Founder + platform lead
 Last reviewed: 2026-09-22
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 This is the conflict-resolution index for current product and architecture decisions. It is intentionally shorter than the archived PRD corpus.
 
 ## Decision Sources
 
-Current sources of truth:
-
-- `docs/product/definition.md` - single product definition, v1 target, current repo position, parity baseline, docs rule, and verification rule.
-- `docs/product/requirements.md` - long-form PRD, serial surface order, Mobile v1 release bar, and decision-complete feature requirements.
-- `audit/prior-audits/parity-implementation-matrix.md` - feature, option, component, contract, surface, source, and current-status matrix for implementation agents.
-- `docs/architecture/byok-provider-strategy.md` - BYOK provider classes, hosted open-model APIs, open model priorities, and developer-surface model-selector rules.
-- `docs/product/suite.md` - product thesis, surfaces, trust modes, and sync boundary.
-- `docs/architecture/overview.md` - monorepo shape, runtime boundaries, provider strategy, generated files, and enterprise control plane.
-- `docs/product/commercial.md` - Local/BYOK/Managed launch posture, waitlist, payment, and enterprise gates.
-- `docs/development/agent-operability.md` - repo/docs/agent workflow rules.
-- `PLAN.md` - active transition plan.
-- `audit/plan/waves.md` - the execution order for all open work (root `TODO.md` was retired in commit `906fe5cda`).
-- `ARCHITECTURE.md` - the compact repository map.
+Which source answers which question is settled by `AGENTS.md` section 2, not by a list here;
+agents find the owner for a question through `docs/agent-context/README.md`.
 
 Dated decision records in this folder (each is a record of what was decided on
 its date; a later record or the code can supersede it):
@@ -98,13 +87,13 @@ Archived source material:
     Evidence: `docs/product/commercial.md`, `packages/contracts/types/src/enterprise/`, `apps/web/db/neon/` (the enterprise control-plane doc was retired in `906fe5cda`; git history only).
 
 14. Documentation is current by default and lives in the `docs/` taxonomy described in `AGENTS.md`; historical material lives only in git history. If a live doc conflicts with historical material, the live doc wins.
-    Evidence: `docs/README.md`, `docs/development/agent-operability.md`.
+    Evidence: `docs/README.md`, `docs/development/agent-workflow.md`.
 
 15. The primary CLI command is `agi`. `agiworkforce` remains a compatibility alias, not the preferred user-facing command. User docs and command examples should prefer `agi`; packages, crates, release archives, repo URLs, and existing `~/.agiworkforce` state paths keep `agiworkforce` unless a separate migration plan is approved.
     Evidence: `docs/standards/naming-conventions.md`, `apps/cli/Cargo.toml`, `apps/web/public/install.sh`.
 
 16. Repo naming follows the locked engineering convention: root `PLAN.md` for strategy, `docs/work/` for dated execution queues, root `TODO.md` was retired in commit `906fe5cda`, `CHANGELOG.md` for completed work, durable knowledge in the `docs/` taxonomy described by `docs/README.md`, and evidence ledgers in the live root `audit/` directory. The former `reports/`, `tasks/`, and `docs/archive/` roots were removed on 2026-06-28 (git history only).
-    Evidence: `docs/standards/naming-conventions.md`, `docs/development/agent-operability.md`, `scripts/check-structure-conventions.mjs`.
+    Evidence: `docs/standards/naming-conventions.md`, `docs/development/agent-workflow.md`, `scripts/check-structure-conventions.mjs`.
 
 17. The cloud foundation is Clerk for managed identity and Neon for Postgres. The migration off Supabase is complete: no `@supabase`/Supabase client usage remains in app/package/service code, there is no root `supabase/` directory, and the canonical migrations live in `apps/web/db/neon`. Do not reintroduce Supabase or switch providers by docs-only claims. (Updated 2026-06-27: superseded the prior "production stays on Supabase until verified" wording, which was stale.)
     Evidence: `apps/web/lib/identity/Provider.tsx`, `packages/platform/data-layer/src/adapters/neon.ts`, `apps/web/db/neon/`, `apps/web/.env.example`.

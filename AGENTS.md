@@ -200,7 +200,7 @@ never the only home of a rule, decision or state. Git carries history; the live 
 | Feature under development       | a directory under `docs/specs/`                |
 | Dated external research         | `docs/research/`                               |
 | Generated from the repo         | `docs/generated/`                              |
-| Machine-readable agent context  | `docs/agent-context/`                          |
+| Machine-readable agent context  | `docs/agent-context/`; query with `pnpm kg`    |
 | Temporary operational work      | `docs/work/`                                   |
 | Audits, gaps, open product work | `audit/` only; read `audit/README.md`          |
 | Product and feature reference   | `knowledge-base/`; read its README             |

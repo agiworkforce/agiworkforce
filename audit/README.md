@@ -8,10 +8,8 @@ remain. This file is the index: every live tracker is listed once below, with
 what it holds, who writes it and how an item closes. A tracker that is not
 listed here is not a tracker; add it here or delete it.
 
-Start with [`plan/waves.md`](plan/waves.md) for the order of engineering work,
-[`registers/known-flaws.md`](registers/known-flaws.md) for open defects, and
-[`decisions/founder-actions.md`](decisions/founder-actions.md) for what only
-the founder can do.
+Agents start at [`docs/agent-context/README.md`](../docs/agent-context/README.md); work order is
+[`plan/waves.md`](plan/waves.md), founder-only work [`decisions/founder-actions.md`](decisions/founder-actions.md).
 
 The UI gap campaign of 2026-10-21 to 2026-10-23 ran outside the repository: of
 its 3,427 rows, 594 were fixed, 1,210 already met, 1,535 recorded as intentional
