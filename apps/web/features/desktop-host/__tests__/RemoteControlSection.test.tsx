@@ -31,6 +31,11 @@ vi.mock('../lib/runtime-client', () => ({
   stopRemoteControl,
 }));
 vi.mock('../lib/host', () => ({ useDesktopHost: () => bridge }));
+// Remote Control ships as Coming soon (decision E31); these cases cover the released behavior.
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  remoteControlReleased: () => true,
+}));
 vi.mock('@agiworkforce/local-runtime-contract', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getHostBridge: () => bridge,

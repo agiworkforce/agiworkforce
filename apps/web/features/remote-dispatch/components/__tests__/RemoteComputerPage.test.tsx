@@ -34,6 +34,11 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+// Remote Control ships as Coming soon (decision E31); these cases cover the released behavior.
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  remoteControlReleased: () => true,
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => mocks.router,
 }));

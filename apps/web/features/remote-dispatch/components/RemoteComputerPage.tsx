@@ -6,6 +6,7 @@ import type { DevicePresence } from '@agiworkforce/cloud-contracts';
 import {
   REMOTE_CODE_LIMITS,
   runStatusLabel,
+  remoteControlReleased,
   type DispatchTaskLifecycleStatus,
 } from '@agiworkforce/types';
 import { Mic } from '@agiworkforce/icons';
@@ -17,6 +18,7 @@ import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
 import { useDictation } from '@features/chat/hooks/use-dictation';
 import { toUserMessage } from '@/lib/user-error-message';
+import { RemoteControlComingSoon } from './RemoteControlComingSoon';
 import { readBrowserPairing, type BrowserPairing } from '../lib/browser-pairing';
 import {
   connectRemoteDispatch,
@@ -116,6 +118,23 @@ function titleFor(prompt: string): string {
 }
 
 export function RemoteComputerPage() {
+  if (!remoteControlReleased()) {
+    return (
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10 text-foreground">
+        <Link
+          href={CODE_PATH}
+          className="inline-flex items-center self-start text-sm text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
+        >
+          Code
+        </Link>
+        <RemoteControlComingSoon heading={HEADING} headingLevel="h1" />
+      </div>
+    );
+  }
+  return <ReleasedRemoteComputerPage />;
+}
+
+function ReleasedRemoteComputerPage() {
   const router = useGuardedRouter();
   const [computers, setComputers] = useState<ListedComputer[] | null>(null);
   const [phase, setPhase] = useState<ConnectionPhase>('idle');
