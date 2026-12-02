@@ -1104,6 +1104,11 @@ function expandedJobNames(job) {
   const matrix = job.strategy?.matrix;
   if (!matrix || typeof matrix.include === 'string') return [template];
   const axes = Object.entries(matrix).filter(([key]) => key !== 'include');
+  if (axes.length === 0 && Array.isArray(matrix.include)) {
+    return matrix.include.map((row) =>
+      template.replace(/\$\{\{ matrix\.(\w+) \}\}/g, (_, key) => String(row[key])),
+    );
+  }
   const rows = axes.reduce(
     (combinations, [key, values]) =>
       combinations.flatMap((row) => values.map((value) => ({ ...row, [key]: value }))),
@@ -1130,7 +1135,14 @@ test('every CI lane names the real jobs of its workflow, and every gated job has
         );
         continue;
       }
-      assert.deepEqual(lane.jobs, expandedJobNames(job) ?? [lane.job], `${workflow} ${lane.job}`);
+      assert.deepEqual(
+        lane.jobs,
+        [
+          ...(expandedJobNames(job) ?? [lane.job]),
+          ...(lane.after ?? []).map((name) => jobs[name]?.name ?? name),
+        ],
+        `${workflow} ${lane.job}`,
+      );
     }
     const laneJobs = new Set(lanes.map((lane) => lane.job));
     for (const [id, job] of Object.entries(jobs)) {
@@ -1511,11 +1523,39 @@ function needsFor(workflow, decide, results = {}) {
   }
   const needs = { scope: { result: 'success', outputs } };
   for (const entry of CI_LANES[workflow]) {
-    needs[entry.job] ??= { result: decide(entry) ? 'success' : 'skipped', outputs: {} };
+    for (const job of [entry.job, ...(entry.after ?? [])]) {
+      needs[job] ??= { result: decide(entry) ? 'success' : 'skipped', outputs: {} };
+    }
   }
   for (const [job, result] of Object.entries(results)) needs[job] = { result, outputs: {} };
   return needs;
 }
+
+test('a lane whose follow-up job did not succeed fails the verdict', () => {
+  assert.deepEqual(
+    ciCompleteErrors(
+      'test-l1.yml',
+      needsFor('test-l1.yml', () => true),
+    ),
+    [],
+  );
+  for (const result of ['skipped', 'failure']) {
+    assert.match(
+      ciCompleteErrors(
+        'test-l1.yml',
+        needsFor('test-l1.yml', () => true, { 'coverage-merge': result }),
+      ).join(),
+      new RegExp(`coverage-merge was selected for test_l1 but ended ${result}`),
+    );
+  }
+  assert.deepEqual(
+    ciCompleteErrors(
+      'test-l1.yml',
+      needsFor('test-l1.yml', () => false),
+    ),
+    [],
+  );
+});
 
 test('the run verdict fails when a lane output is missing or a selected lane did not succeed', () => {
   const webOnly = (entry) => entry.inputs('apps/web/a.ts');
