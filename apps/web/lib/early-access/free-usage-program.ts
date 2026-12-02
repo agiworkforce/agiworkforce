@@ -302,6 +302,8 @@ export interface FreeAlertRow {
   /** The period's UTC day as text, so it goes back to settle the alert unchanged. */
   period_day: string;
   threshold_pct: number;
+  /** For a trip, whether the line had reached its ceiling, so no new account reopens it. */
+  at_ceiling: boolean;
   committed_microusd: number | string;
   limit_microusd: number | string;
 }
@@ -313,23 +315,26 @@ function usd(microusd: number | null): string {
 }
 
 /**
- * Pages the owner through PAGER_WEBHOOK_URL when a global Free budget line is
- * spent: the requests it covers are refused until its period ends
- * (D-2026-12-02-08). Best-effort like every page; the caller retries an alert
- * that was not paged.
+ * Pages the owner through PAGER_WEBHOOK_URL when a global Free budget line
+ * trips (D-2026-12-02-08). A scaled line pages once when it closes below its
+ * ceiling, where newly active accounts reopen it, and once more when it closes
+ * at its ceiling, where nothing does until the period ends (migration 0462).
+ * Best-effort like every page; the caller retries an alert that was not paged.
  */
 export async function pageFreeUsageStop(alert: FreeAlertRow): Promise<PageOutcome> {
   const environment = deploymentEnvironment();
   const outcome = await pageOnCall(
     'warning',
-    `[AGI WARNING] ${environment} Free budget stop tripped · ${alert.line_id}`,
+    `[AGI WARNING] ${environment} Free budget stop ${alert.at_ceiling ? 'at its ceiling' : 'tripped'} · ${alert.line_id}`,
     [
       `Environment: ${environment}`,
       `Budget line: ${alert.line_id}`,
       `Period starting: ${alert.period_day} (UTC)`,
       `Committed: ${usd(asMicrousd(alert.committed_microusd))} of ${usd(asMicrousd(alert.limit_microusd))}`,
       '',
-      'Free requests this line covers are refused until its period ends.',
+      alert.at_ceiling
+        ? 'The line is at its ceiling: Free requests it covers are refused until its period ends.'
+        : 'The line is below its ceiling: it reopens as newly active Free accounts raise it, and pages again if it closes at its ceiling.',
     ].join('\n'),
     undefined,
     'free-usage-budget',
@@ -364,7 +369,7 @@ interface BreakerAlertRow {
 export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Promise<number> {
   const [freeAlerts, breakerAlerts] = await Promise.all([
     db.query<FreeAlertRow>(
-      `select line_id, period_start::text as period_day, threshold_pct,
+      `select line_id, period_start::text as period_day, threshold_pct, at_ceiling,
               committed_microusd, limit_microusd
          from public.free_usage_take_alerts($1)`,
       [limit],
@@ -381,6 +386,7 @@ export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Pro
         lineId: alert.line_id,
         periodStart: alert.period_day,
         thresholdPct: alert.threshold_pct,
+        atCeiling: alert.at_ceiling,
         committedMicrousd: asMicrousd(alert.committed_microusd),
         limitMicrousd: asMicrousd(alert.limit_microusd),
       },
@@ -389,10 +395,11 @@ export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Pro
         : '[free-usage] a global Free budget line crossed an alert threshold',
     );
     const delivered = spent ? (await pageFreeUsageStop(alert)) === 'paged' : true;
-    await db.execute('select public.free_usage_settle_alert($1, $2::date, $3, $4)', [
+    await db.execute('select public.free_usage_settle_alert($1, $2::date, $3, $4, $5)', [
       alert.line_id,
       alert.period_day,
       alert.threshold_pct,
+      alert.at_ceiling,
       delivered,
     ]);
   }
