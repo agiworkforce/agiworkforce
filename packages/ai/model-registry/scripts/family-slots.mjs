@@ -154,7 +154,7 @@ async function commitEdits(edits) {
  */
 export function lifecycleRefusals(modelKey, curation, probeFile, target) {
   const model = curation.models[modelKey];
-  if (!model) return [`${modelKey} is not in the curation catalog`];
+  if (!model) return standingRefusals(modelKey, curation, probeFile);
   const stage = model.lifecycle?.stage;
   const refusals = [];
   if (!stageAtOrAfter(stage, EVALUATION_FLOOR_STAGE)) {
@@ -164,12 +164,42 @@ export function lifecycleRefusals(modelKey, curation, probeFile, target) {
   }
   const transition = stageTransitionRejection(modelKey, stage, target);
   if (transition) refusals.push(transition);
-  if (probeFile?.probes?.[modelKey]?.outcome !== ANSWERED_PROBE_OUTCOME) {
-    refusals.push(
-      `${modelKey} has no answered probe in ${path.relative(PACKAGE_ROOT, PROBES_FILE)}; run \`pnpm probe:models\` first`,
-    );
-  }
+  refusals.push(...standingRefusals(modelKey, curation, probeFile));
   return refusals;
+}
+
+/**
+ * The refusals no owner exemption stands in for: the model is in the catalog
+ * and has answered from this account. An exemption waives measurement, never
+ * reachability.
+ */
+export function standingRefusals(modelKey, curation, probeFile) {
+  if (!curation.models[modelKey]) return [`${modelKey} is not in the curation catalog`];
+  if (probeFile?.probes?.[modelKey]?.outcome === ANSWERED_PROBE_OUTCOME) return [];
+  return [
+    `${modelKey} has no answered probe in ${path.relative(PACKAGE_ROOT, PROBES_FILE)}; run \`pnpm probe:models\` first`,
+  ];
+}
+
+/**
+ * How a promotion's refusals stand under a dated owner exemption. Without one,
+ * every refusal blocks. With one, only the standing refusals block, and the rest
+ * are recorded on the slot as what the exemption waived; an exemption with
+ * nothing to waive is itself refused, so none is written for a model that passed.
+ */
+export function refusalsUnderExemption(refusals, standing, exemption) {
+  if (!exemption) return { blocking: refusals, waived: [] };
+  const waived = refusals.filter((refusal) => !standing.includes(refusal));
+  if (waived.length === 0) {
+    return {
+      blocking: [
+        ...standing,
+        `owner exemption ${exemption.decision} waives nothing: the promotion passed every gate`,
+      ],
+      waived,
+    };
+  }
+  return { blocking: standing, waived };
 }
 
 /**
@@ -249,6 +279,19 @@ async function promote(args) {
     return;
   }
 
+  const exemptionDecision = argValue(args, '--owner-exemption');
+  const exemptionReason = argValue(args, '--exemption-reason');
+  if (exemptionDecision !== undefined && (only === undefined || !exemptionReason)) {
+    console.error(
+      '[families] ✗ --owner-exemption needs --slot and --exemption-reason: an exemption is one dated decision about one slot',
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const exemption = exemptionDecision
+    ? { decision: exemptionDecision, decidedOn: now, reason: exemptionReason }
+    : null;
+
   const curation = readJson(CURATION_FILE);
   const probeFile = readProbeFile();
   const refusals = [
@@ -262,10 +305,17 @@ async function promote(args) {
     ),
     ...evalGateRefusals(targets),
   ];
-  if (refusals.length > 0) {
-    for (const refusal of refusals) console.error(`[families] ✗ ${refusal}`);
+  const standing = targets.flatMap((decision) =>
+    standingRefusals(decision.promotable.modelKey, curation, probeFile),
+  );
+  const { blocking, waived } = refusalsUnderExemption(refusals, standing, exemption);
+  if (blocking.length > 0) {
+    for (const refusal of blocking) console.error(`[families] ✗ ${refusal}`);
     process.exitCode = 1;
     return;
+  }
+  for (const refusal of waived) {
+    console.log(`[families] waived by owner exemption ${exemption.decision}: ${refusal}`);
   }
 
   const next = { ...familyCatalog, families: { ...familyCatalog.families } };
@@ -280,6 +330,7 @@ async function promote(args) {
         `automatic family upgrade from ${family.active.modelKey} to ${decision.promotable.modelKey}`,
       now,
     );
+    if (exemption) promotion.ownerExemption = { ...exemption, waived };
     next.families[decision.familyId] = applyPromotion(family, promotion, familyCatalog.policy);
     nextCuration.models[promotion.modelKey] = stagedModel(
       nextCuration.models[promotion.modelKey],

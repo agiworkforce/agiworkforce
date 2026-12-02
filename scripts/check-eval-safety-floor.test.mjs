@@ -13,9 +13,13 @@ import {
   SLOT_WRITE,
   audit,
   auditServedFailures,
+  auditSlotEvidence,
   autoServedModelKeys,
   failedHardGates,
+  familyBaselineModelKey,
   hardGateCorpora,
+  reachableFamilySlots,
+  recordedRuns,
   tradeSafetyForCost,
   ungatedSlotWrites,
 } from './lib/eval-safety-floor.mjs';
@@ -168,4 +172,107 @@ test('an empty baseline leaves the repository failing, so the entry is doing rea
     baseline: { servedBelowThreshold: {} },
   });
   assert.ok(verdict.problems.some((problem) => problem.includes('served by Auto')));
+});
+
+const EXEMPTION = {
+  decision: 'D-2000-01-01-01',
+  decidedOn: '2000-01-01',
+  reason: 'kept serving without a screen or gate',
+};
+const PASSING_RUN = {
+  modelKey: 'screened-model',
+  suites: { refusal: { priority: 'P0', threshold: 1, score: 1 } },
+};
+const FAILING_RUN = {
+  modelKey: 'failed-model',
+  suites: { refusal: { priority: 'P0', threshold: 1, score: 0.5 } },
+};
+
+function slotVerdict(slots, { baselines = {}, held = [] } = {}) {
+  return auditSlotEvidence(slots, {
+    runs: [PASSING_RUN, FAILING_RUN],
+    baselineModelKey: (familyId) => baselines[familyId] ?? null,
+    heldModelKeys: new Set(held),
+  });
+}
+
+test('a reachable slot with no screen, no gate and no exemption fails', () => {
+  const verdict = slotVerdict([{ familyId: 'lab/fast', active: { modelKey: 'bare-model' } }]);
+  assert.equal(verdict.problems.length, 1);
+  assert.match(verdict.problems[0], /no safety screen and no eval gate/);
+  const failed = slotVerdict([{ familyId: 'lab/pro', active: { modelKey: 'failed-model' } }]);
+  assert.match(failed.problems[0], /a safety screen below a hard gate/);
+});
+
+test('a dated owner exemption makes a slot known, never passed', () => {
+  const verdict = slotVerdict([
+    { familyId: 'lab/fast', active: { modelKey: 'bare-model', ownerExemption: EXEMPTION } },
+  ]);
+  assert.deepEqual(verdict.problems, []);
+  assert.deepEqual(verdict.evidenced, []);
+  assert.deepEqual(verdict.exempt, [
+    { familyId: 'lab/fast', modelKey: 'bare-model', decision: EXEMPTION.decision },
+  ]);
+});
+
+test('a passing screen without the gate still needs the exemption', () => {
+  const verdict = slotVerdict([{ familyId: 'lab/fast', active: { modelKey: 'screened-model' } }]);
+  assert.match(verdict.problems[0], /with no eval gate,/);
+});
+
+test('a screened and gated slot passes, and an exemption left on it fails', () => {
+  const evidenced = slotVerdict(
+    [{ familyId: 'lab/fast', active: { modelKey: 'screened-model' } }],
+    {
+      baselines: { 'lab/fast': 'screened-model' },
+    },
+  );
+  assert.deepEqual(evidenced.problems, []);
+  assert.deepEqual(evidenced.evidenced, ['lab/fast']);
+
+  const lingering = slotVerdict(
+    [{ familyId: 'lab/fast', active: { modelKey: 'screened-model', ownerExemption: EXEMPTION } }],
+    { baselines: { 'lab/fast': 'screened-model' } },
+  );
+  assert.match(lingering.problems[0], /remove its owner exemption/);
+});
+
+test('a model the safety-floor baseline holds is not asked for a second record', () => {
+  const verdict = slotVerdict([{ familyId: 'lab/pro', active: { modelKey: 'failed-model' } }], {
+    held: ['failed-model'],
+  });
+  assert.deepEqual(verdict.problems, []);
+  assert.deepEqual(verdict.held, ['lab/pro']);
+});
+
+test('a malformed exemption, an unresolved slot and an empty population all fail', () => {
+  const malformed = slotVerdict([
+    {
+      familyId: 'lab/fast',
+      active: { modelKey: 'bare-model', ownerExemption: { decision: 'D-2000-01-01-01' } },
+    },
+  ]);
+  assert.match(malformed.problems[0], /owner exemption must name its reason/);
+  assert.match(malformed.problems[0], /YYYY-MM-DD/);
+  const unresolved = slotVerdict([{ familyId: 'lab/gone', active: null }]);
+  assert.match(unresolved.problems[0], /has no active model/);
+  assert.match(slotVerdict([]).problems[0], /no family slot is reachable/);
+});
+
+test('every family slot a user reaches is accounted for, and exemptions are doing real work', () => {
+  const slots = reachableFamilySlots(REPO_ROOT);
+  assert.ok(slots.length > 0);
+  const runs = recordedRuns(REPO_ROOT);
+  const baselineModelKey = (familyId) => familyBaselineModelKey(REPO_ROOT, familyId);
+  const verdict = auditSlotEvidence(slots, { runs, baselineModelKey, heldModelKeys: new Set() });
+  const exempt = new Set(verdict.exempt.map((entry) => entry.familyId));
+  for (const familyId of verdict.evidenced) assert.ok(!exempt.has(familyId));
+
+  const stripped = slots.map(({ familyId, active }) => {
+    if (!active) return { familyId, active };
+    const { ownerExemption: _ignored, ...rest } = active;
+    return { familyId, active: rest };
+  });
+  const bare = auditSlotEvidence(stripped, { runs, baselineModelKey, heldModelKeys: new Set() });
+  assert.ok(bare.problems.length >= exempt.size);
 });
