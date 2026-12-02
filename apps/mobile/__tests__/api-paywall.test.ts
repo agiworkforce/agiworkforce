@@ -90,6 +90,7 @@ import {
   resetApiAccountState,
   recoverStreamSession,
 } from '../services/api';
+import { BILLING_PLAN_CAPABILITY_TIERS } from '@agiworkforce/types';
 import { CloudCredentialUnavailableError } from '../services/apiErrors';
 import { Alert } from 'react-native';
 import { registerAppTransactionForAccount } from '../src/features/age-assurance/appTransaction';
@@ -1155,7 +1156,7 @@ describe('403 subscription feature classification', () => {
       expect(error).toMatchObject({
         code,
         feature: 'image_generation',
-        requiredTier: 'pro',
+        requiredTier: BILLING_PLAN_CAPABILITY_TIERS.image_generation[0],
         reason: shown,
         recoveryAction: code === 'subscription_required' ? 'subscribe' : 'manage_billing',
       });
