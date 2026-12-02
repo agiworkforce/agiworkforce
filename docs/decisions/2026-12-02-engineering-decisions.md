@@ -75,3 +75,16 @@ described in words; the catalog owns their identifiers.
 - **Decision.** Remote Control, which drives a session through the relay, ships at launch as
   Coming soon and stays off until the founder turns it on.
 - **Decided by.** The founder, 2026-12-01.
+
+## E32 Granting or removing an administrative role needs a fresh step-up
+
+- **Decision.** Changing a workspace member's role asks the person making the change to verify
+  again (step-up) when the member's old or new role grants administration, as transferring
+  ownership already does. Editing a custom role always asks, since a custom role can carry any
+  permission. A change between non-administrative roles does not ask. Workspace API keys cannot
+  present a proof and may only assign non-administrative roles.
+- **Why.** A hijacked session must not be able to hand itself or another account administrative
+  control; the leaders guard their most sensitive account actions behind recent re-verification.
+- **Owners.** `apps/web/lib/server/step-up/actions.ts` (`organization.member_role_change`) and
+  `changeMemberRole`; the web team page, the workspace console and mobile use the step-up dialog.
+  The Tauri desktop UI points the person to web settings.
