@@ -1339,14 +1339,17 @@ export function useRemoveTeamMember(): UseMutationResult<
  *
  * @returns UseMutationResult for updating team member role
  */
-export function useUpdateTeamMemberRole(): UseMutationResult<
+export type UpdateTeamMemberRoleMutation = UseMutationResult<
   void,
   Error,
   { memberId: string; organizationId: string; role: TeamMember['role'] }
-> {
-  const queryClient: QueryClient = useQueryClient();
+> & { stepUpDialog: ReactElement | null };
 
-  return useMutation<
+export function useUpdateTeamMemberRole(): UpdateTeamMemberRoleMutation {
+  const queryClient: QueryClient = useQueryClient();
+  const { withStepUp, dialog } = useStepUp();
+
+  const mutation = useMutation<
     void,
     Error,
     { memberId: string; organizationId: string; role: TeamMember['role'] }
@@ -1362,17 +1365,22 @@ export function useUpdateTeamMemberRole(): UseMutationResult<
       const token = await getAuthToken();
       if (!token) throw new Error('User not authenticated');
 
-      const csrfToken = await getCsrfToken();
-
-      const res = await fetch(`/api/settings/team/${encodeURIComponent(memberId)}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-          'x-csrf-token': csrfToken,
-        },
-        body: JSON.stringify({ role }),
-      });
+      // Granting or removing an administrative role asks for a fresh proof naming
+      // the member, which the server reads from the "<organizationId>:<userId>" id.
+      const targetUserId = memberId.slice(memberId.indexOf(':') + 1);
+      const res = await withStepUp(async (headers) => {
+        const csrfToken = await getCsrfToken();
+        return fetch(`/api/settings/team/${encodeURIComponent(memberId)}`, {
+          method: 'PATCH',
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            'x-csrf-token': csrfToken,
+          },
+          body: JSON.stringify({ role }),
+        });
+      }, targetUserId);
 
       if (!res.ok) {
         throw new Error(await readApiError(res));
@@ -1386,10 +1394,13 @@ export function useUpdateTeamMemberRole(): UseMutationResult<
       toast.success('Member role updated');
     },
     onError: (error: Error) => {
+      if (isStepUpCancelled(error)) return;
       logger.error('Failed to update team member role:', error);
       toast.error('Failed to update role');
     },
   });
+
+  return { ...mutation, stepUpDialog: dialog };
 }
 
 // ============================================================================

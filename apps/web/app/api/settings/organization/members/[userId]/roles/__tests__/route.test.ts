@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { createError } from '@/lib/errors';
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'member-roles-step-up-secret-long-enough-here';
 
 const mocks = vi.hoisted(() => ({
   withRateLimit: vi.fn(),
@@ -101,16 +102,33 @@ vi.mock('@/app/api/settings/organization/workspace-access', () => ({
 }));
 
 import { PUT } from '../route';
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant, resetStepUpSigningKeyCache } from '@/lib/server/step-up/grant-token';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const ROLE = '33333333-3333-4333-8333-333333333333';
 const permissions = new Set(['roles.manage']);
 
-function put(body: unknown, userId = 'user_target') {
+function proofFor(actor: string, target: string): string {
+  return createStepUpGrant({
+    userId: actor,
+    action: 'organization.member_role_change',
+    resourceId: target,
+    method: 'second_factor',
+  }).token;
+}
+
+/** Carries a fresh proof for the target unless the case passes another one, or `null` for none. */
+function put(body: unknown, userId = 'user_target', proof?: string | null) {
+  const token =
+    proof === undefined ? proofFor('admin-1', userId.trim().slice(0, 255) || 'x') : proof;
   return PUT(
     new NextRequest(`http://localhost/api/settings/organization/members/${userId}/roles`, {
       method: 'PUT',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { [STEP_UP_TOKEN_HEADER]: token } : {}),
+      },
       body: JSON.stringify(body),
     }),
     { params: Promise.resolve({ userId }) },
@@ -120,6 +138,7 @@ function put(body: unknown, userId = 'user_target') {
 describe('PUT /api/settings/organization/members/[userId]/roles', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetStepUpSigningKeyCache();
     mocks.withRateLimit.mockResolvedValue(null);
     mocks.requireCsrfToken.mockResolvedValue(null);
     mocks.requireWorkspaceConsolePermission.mockResolvedValue({
@@ -201,7 +220,9 @@ describe('PUT /api/settings/organization/members/[userId]/roles', () => {
     await put({ roleIds: [ROLE] });
 
     expect(mocks.invalidateActiveOrganizationCache).toHaveBeenCalledWith('user_target');
-    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'member_role_changed' }),
+    );
   });
 
   it('takes the already-decoded segment as is, so an id with % is not decoded twice', async () => {
@@ -212,5 +233,65 @@ describe('PUT /api/settings/organization/members/[userId]/roles', () => {
       mocks.neonDb,
       expect.objectContaining({ userId: 'user%target' }),
     );
+  });
+});
+
+describe('PUT /api/settings/organization/members/[userId]/roles step-up', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetStepUpSigningKeyCache();
+    mocks.withRateLimit.mockResolvedValue(null);
+    mocks.requireCsrfToken.mockResolvedValue(null);
+    mocks.requireWorkspaceConsolePermission.mockResolvedValue({
+      userId: 'admin-1',
+      organizationId: ORG,
+      access: { role: 'admin', permissions },
+    });
+    mocks.setMemberRoles.mockResolvedValue({ added: [ROLE], removed: [] });
+  });
+
+  it('refuses a role change with no proof and assigns nothing', async () => {
+    const response = await put({ roleIds: [ROLE] }, 'user_target', null);
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
+    expect(mocks.setMemberRoles).not.toHaveBeenCalled();
+    expect(mocks.invalidateActiveOrganizationCache).not.toHaveBeenCalled();
+  });
+
+  it('refuses a proof minted for a different member', async () => {
+    const response = await put({ roleIds: [ROLE] }, 'user_target', proofFor('admin-1', 'someone'));
+
+    expect(response.status).toBe(403);
+    expect(mocks.setMemberRoles).not.toHaveBeenCalled();
+  });
+
+  it('refuses a proof that another administrator minted', async () => {
+    const response = await put(
+      { roleIds: [ROLE] },
+      'user_target',
+      proofFor('admin-2', 'user_target'),
+    );
+
+    expect(response.status).toBe(403);
+    expect(mocks.setMemberRoles).not.toHaveBeenCalled();
+  });
+
+  it('assigns the roles once the administrator has verified themselves for that member', async () => {
+    const response = await put({ roleIds: [ROLE] }, 'user_target');
+
+    expect(response.status).toBe(200);
+    expect(mocks.setMemberRoles).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks a caller without roles.manage for nothing and leaves that refusal first', async () => {
+    mocks.requireWorkspaceConsolePermission.mockRejectedValue(createError.forbidden('no'));
+
+    const response = await put({ roleIds: [ROLE] }, 'user_target', null);
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.not.toMatchObject({
+      error: { code: 'STEP_UP_REQUIRED' },
+    });
   });
 });

@@ -9,10 +9,15 @@ import { logger } from '@/lib/logger';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { requireStepUp } from '@/lib/server/step-up-auth';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { deprovisionMember } from '@/lib/services/deprovision-service';
-import { changeMemberRole, removeMember } from '@/lib/services/organization-member-admin-service';
+import {
+  changeMemberRole,
+  removeMember,
+  roleChangeNeedsStepUp,
+} from '@/lib/services/organization-member-admin-service';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { requireTeamAdminAccess } from '../team-admin-access';
 import { getIdentityProvider } from '@/lib/server/identity';
@@ -128,6 +133,17 @@ async function handleUpdateRole(
     targetUserId,
     role: newRole,
     request,
+    authorizeChange: async ({ previousRole: current }) => {
+      if (!roleChangeNeedsStepUp(current, newRole)) return;
+      await requireStepUp({
+        userId: requesterId,
+        action: 'organization.member_role_change',
+        resourceId: targetUserId,
+        organizationId,
+        request,
+        endpoint: '/api/settings/team/[memberId]',
+      });
+    },
   });
 
   await invalidateActiveOrganizationCache(targetUserId);

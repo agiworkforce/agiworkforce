@@ -12,6 +12,7 @@ import type {
   WorkspacePolicyOverrideSubject,
 } from '@agiworkforce/types';
 import { getAuthToken } from '@shared/lib/get-auth-token';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 
@@ -79,14 +80,22 @@ async function readApiError(res: Response): Promise<string> {
   }
 }
 
-async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+async function send(
+  url: string,
+  init: RequestInit = {},
+  extraHeaders: Record<string, string> = {},
+): Promise<Response> {
   const token = await getAuthToken();
   if (!token) throw new Error('User not authenticated');
   const method = init.method ?? 'GET';
-  const baseHeaders: Record<string, string> = { Authorization: `Bearer ${token}` };
+  const baseHeaders: Record<string, string> = { Authorization: `Bearer ${token}`, ...extraHeaders };
   if (init.body) baseHeaders['Content-Type'] = 'application/json';
   const headers = method === 'GET' ? baseHeaders : await addCsrfHeaders(baseHeaders);
-  const res = await fetch(url, { ...init, headers });
+  return fetch(url, { ...init, headers });
+}
+
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(url, init);
   if (!res.ok) throw new Error(await readApiError(res));
   return (await res.json()) as T;
 }
@@ -176,14 +185,28 @@ export function useDeleteWorkspaceRole() {
 }
 
 export function useSetMemberRoles() {
-  return useInvalidatingMutation(
-    ({ userId, roleIds }: { userId: string; roleIds: string[] }) =>
-      request(`/api/settings/organization/members/${encodeURIComponent(userId)}/roles`, {
-        method: 'PUT',
-        body: JSON.stringify({ roleIds }),
-      }),
-    [WORKSPACE_ROLES_QUERY_KEY],
-  );
+  const queryClient = useQueryClient();
+  const { withStepUp, dialog } = useStepUp();
+  const mutation = useMutation({
+    mutationFn: async ({ userId, roleIds }: { userId: string; roleIds: string[] }) => {
+      // Changing the roles a member holds asks for a fresh proof naming the member.
+      const response = await withStepUp(
+        (headers) =>
+          send(
+            `/api/settings/organization/members/${encodeURIComponent(userId)}/roles`,
+            { method: 'PUT', body: JSON.stringify({ roleIds }) },
+            headers,
+          ),
+        userId,
+      );
+      if (!response.ok) throw new Error(await readApiError(response));
+      return (await response.json()) as unknown;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: WORKSPACE_ROLES_QUERY_KEY });
+    },
+  });
+  return { ...mutation, stepUpDialog: dialog };
 }
 
 export function useSetGroupRoles() {

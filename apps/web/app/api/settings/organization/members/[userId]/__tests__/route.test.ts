@@ -13,6 +13,7 @@ type ScanModule8 = typeof import('@/lib/services/deprovision-service');
 type ScanModule9 = typeof import('@/lib/services/organization-permission-service');
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'member-role-step-up-secret-long-enough-here';
 
 const session = vi.hoisted(() => ({ userId: 'user-admin', role: 'admin' as OrganizationRole }));
 const state = vi.hoisted(() => ({ db: null as unknown }));
@@ -87,6 +88,8 @@ import {
   type WorkspaceAdminWorld,
 } from '../../../__tests__/workspace-admin-api-world';
 import { DELETE, GET, PATCH } from '../route';
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant, resetStepUpSigningKeyCache } from '@/lib/server/step-up/grant-token';
 
 const URL_BASE = 'https://app.test/api/settings/organization/members';
 
@@ -96,14 +99,32 @@ function context(userId: string) {
   return { params: Promise.resolve({ userId }) };
 }
 
+function proofFor(actor: string, target: string): string {
+  return createStepUpGrant({
+    userId: actor,
+    action: 'organization.member_role_change',
+    resourceId: target,
+    method: 'second_factor',
+  }).token;
+}
+
+/** A person's PATCH carries a fresh proof unless the case says otherwise; a key never presents one. */
 function request(
   method: string,
   userId: string,
-  options: { body?: unknown; headers?: Record<string, string> } = {},
+  options: { body?: unknown; headers?: Record<string, string>; proof?: string | null } = {},
 ) {
+  const proof =
+    method === 'PATCH' && options.headers === undefined && options.proof !== null
+      ? (options.proof ?? proofFor(session.userId, userId))
+      : null;
   return new NextRequest(`${URL_BASE}/${encodeURIComponent(userId)}`, {
     method,
-    headers: { 'content-type': 'application/json', ...options.headers },
+    headers: {
+      'content-type': 'application/json',
+      ...(proof ? { [STEP_UP_TOKEN_HEADER]: proof } : {}),
+      ...options.headers,
+    },
     ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
   });
 }
@@ -141,6 +162,7 @@ function auditEvents(eventType: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetStepUpSigningKeyCache();
   clearIpAllowListCacheForTests();
   world = defaultWorld();
   state.db = createWorkspaceAdminDb(world);
@@ -503,5 +525,67 @@ describe('DELETE /api/settings/organization/members/[userId]', () => {
 
     expect(response.status).toBe(404);
     expect(mocks.deprovisionMember).not.toHaveBeenCalled();
+  });
+});
+
+describe('PATCH /api/settings/organization/members/[userId] step-up', () => {
+  const change = (userId: string, role: string, proof?: string | null) =>
+    PATCH(request('PATCH', userId, { body: { role }, proof }), context(userId));
+
+  it('refuses to grant admin without a proof and changes nothing', async () => {
+    const response = await change('user-member', 'admin', null);
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'STEP_UP_REQUIRED' } });
+    expect(roleOf('user-member')).toBe('member');
+    expect(mocks.invalidateActiveOrganization).not.toHaveBeenCalled();
+    expect(auditEvents('member_role_changed')).toEqual([]);
+  });
+
+  it('refuses to remove admin without a proof', async () => {
+    world.members.push(member('user-second-admin', 'admin'));
+
+    const response = await change('user-second-admin', 'member', null);
+
+    expect(response.status).toBe(403);
+    expect(roleOf('user-second-admin')).toBe('admin');
+  });
+
+  it('refuses a proof that was minted for a different member', async () => {
+    const response = await change('user-member', 'admin', proofFor('user-admin', 'user-viewer'));
+
+    expect(response.status).toBe(403);
+    expect(roleOf('user-member')).toBe('member');
+  });
+
+  it('refuses a proof that another administrator minted', async () => {
+    const response = await change('user-member', 'admin', proofFor('user-owner', 'user-member'));
+
+    expect(response.status).toBe(403);
+    expect(roleOf('user-member')).toBe('member');
+  });
+
+  it('grants admin once the administrator has verified themselves for that member', async () => {
+    const response = await change('user-member', 'admin', proofFor('user-admin', 'user-member'));
+
+    expect(response.status).toBe(200);
+    expect(roleOf('user-member')).toBe('admin');
+    expect(auditEvents('member_role_changed')).toHaveLength(1);
+  });
+
+  it('still changes a non-administrative role with no proof at all', async () => {
+    const response = await change('user-member', 'viewer', null);
+
+    expect(response.status).toBe(200);
+    expect(roleOf('user-member')).toBe('viewer');
+  });
+
+  it('does not ask a workspace API key for a proof it cannot give', async () => {
+    const response = await PATCH(
+      request('PATCH', 'user-member', { body: { role: 'viewer' }, headers: keyHeaders() }),
+      context('user-member'),
+    );
+
+    expect(response.status).toBe(200);
   });
 });
