@@ -312,6 +312,31 @@ export function getImageGenerationJobByIdempotencyKey(
   );
 }
 
+/**
+ * Images a person has asked for since `since`, across every workspace: what
+ * is queued or running, and what finished. A job that failed or was cancelled
+ * and released its reservation was never paid for, so it does not count; one
+ * that billed anyway does. The job under `excludingIdempotencyKey` is left out
+ * so a replay of an admitted request is not refused by its own row.
+ */
+export async function countRequestedImagesSince(
+  db: DatabaseAdapter,
+  userId: string,
+  since: Date,
+  excludingIdempotencyKey?: string,
+): Promise<number> {
+  const [row] = await db.query<{ images: number | string | null }>(
+    `select coalesce(sum(image_count), 0)::integer as images
+       from public.image_generation_jobs
+      where user_id = $1
+        and created_at >= $2
+        and ($3::text is null or idempotency_key <> $3)
+        and (status not in ('failed', 'canceled') or billing_outcome = 'completed')`,
+    [userId, since.toISOString(), excludingIdempotencyKey ?? null],
+  );
+  return Number(row?.images ?? 0);
+}
+
 export async function listImageGenerationJobAssetIds(
   db: DatabaseAdapter,
   jobId: string,

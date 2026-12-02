@@ -365,6 +365,7 @@ vi.mock('next/server', async () => {
 });
 
 const imageJobMocks = vi.hoisted(() => ({
+  count: vi.fn(),
   create: vi.fn(),
   claim: vi.fn(),
   complete: vi.fn(),
@@ -373,6 +374,7 @@ const imageJobMocks = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/server/image-generation-jobs', async (importOriginal) => ({
   ...(await importOriginal<ScanModule8>()),
+  countRequestedImagesSince: (...args: unknown[]) => imageJobMocks.count(...args),
   createImageGenerationJob: (...args: unknown[]) => imageJobMocks.create(...args),
   claimImageGenerationJobAttempt: (...args: unknown[]) => imageJobMocks.claim(...args),
   completeImageGenerationJob: (...args: unknown[]) => imageJobMocks.complete(...args),
@@ -575,6 +577,7 @@ describe('POST /api/media/image/generate', () => {
       userId: TEST_USER.userId,
       organizationId: null,
     });
+    imageJobMocks.count.mockResolvedValue(0);
     mediaAssetReadinessMocks.insertAtomically.mockResolvedValue([]);
     mediaPersistenceMocks.storageConfigured.mockReturnValue(false);
     mediaPersistenceMocks.storeMedia.mockResolvedValue({
@@ -841,14 +844,44 @@ describe('POST /api/media/image/generate', () => {
       expect(data.error.required_plans).toContain('pro');
     });
 
-    it('should return 403 when plan tier is basic', async () => {
+    it('should allow basic tier subscription (owner decision 2026-12-01)', async () => {
       mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'basic' });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: [{ url: 'https://example.com/image.png' }] }),
+      });
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
+
+      expect(response.status).toBe(200);
+    });
+
+    it('refuses once the plan image count is used, says when it resets, and reserves nothing', async () => {
+      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'basic' });
+      imageJobMocks.count.mockResolvedValue(10);
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();
 
-      expect(response.status).toBe(403);
-      expect(data.error.code).toBe('plan_upgrade_required');
+      expect(response.status).toBe(429);
+      expect(data.error.code).toBe('image_limit_reached');
+      expect(data.error.message).toMatch(
+        /^Basic plans include 10 images a day, and today’s are used\. More are available on \w+day, \d+ \w+ at 00:00 UTC\.$/,
+      );
+      expect(Date.parse(data.error.resets_at)).toBeGreaterThan(Date.now());
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(imageJobMocks.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses rather than generates uncounted when the image count cannot be read', async () => {
+      imageJobMocks.count.mockRejectedValue(new Error('db down'));
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
+      const data = await response.json();
+
+      expect(response.status).toBe(503);
+      expect(data.error.code).toBe('image_count_unavailable');
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
     });
 
     it('should allow trialing subscription status', async () => {
