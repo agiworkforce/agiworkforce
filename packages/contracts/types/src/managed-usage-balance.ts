@@ -64,6 +64,23 @@ export interface ManagedUsagePurchaseExpiry {
   next_expiry_at: string | null;
 }
 
+/**
+ * The only credits a customer is shown: what they bought, what they were
+ * given, and when bought credits expire. A plan's own allowance is never
+ * stated in credits to a client, only as a percentage used and a reset time
+ * (owner decision 2026-12-02; docs/product/definition.md, Billing and Usage).
+ */
+export interface ManagedUsagePrepaidCredits {
+  purchased: ManagedUsagePurchasedCredits;
+  bonus: ManagedUsageBonusCredits | null;
+  purchase_expiry: ManagedUsagePurchaseExpiry | null;
+}
+
+/**
+ * The plan windows in credits. Retired from the wire: servers stop sending it,
+ * and no client may read its windows; `prepaidCreditsOfUsageSummary` takes only
+ * the bought and given balances from an older server's copy.
+ */
 export interface ManagedUsageCredits {
   monthly: ManagedUsageCreditWindow;
   weekly: ManagedUsageCreditWindow;
@@ -107,6 +124,8 @@ export interface ManagedUsageSummaryResponse {
    * to the percentages above rather than printing a zero allowance.
    */
   credits?: ManagedUsageCredits;
+  /** Bought and given credits; absent on servers older than this field, which send them inside `credits`. */
+  prepaid_credits?: ManagedUsagePrepaidCredits;
   /** Absent while usage promotions are switched off, and on any server older than this field. */
   limit_promotions?: UsageLimitPromotionState;
 }
@@ -192,6 +211,49 @@ function readPurchaseExpiry(value: unknown): ManagedUsagePurchaseExpiry | null {
   return {
     expiring_credits: readCredits(record, 'expiring_credits'),
     next_expiry_at: readNullableTimestamp(record, 'next_expiry_at'),
+  };
+}
+
+function readPurchasedCredits(value: unknown, key: string): ManagedUsagePurchasedCredits {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError(`${key} must be an object`);
+  }
+  const record = value as Record<string, unknown>;
+  return {
+    remaining: record['remaining'] === null ? null : readCredits(record, 'remaining'),
+    overage_enabled: record['overage_enabled'] === true,
+    ...(record['self_serve'] === undefined ? {} : { self_serve: record['self_serve'] === true }),
+  };
+}
+
+function readPrepaidCredits(value: unknown): ManagedUsagePrepaidCredits {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError('prepaid_credits must be an object');
+  }
+  const record = value as Record<string, unknown>;
+  return {
+    purchased: readPurchasedCredits(record['purchased'], 'prepaid_credits.purchased'),
+    bonus: record['bonus'] === undefined ? null : readBonusCredits(record['bonus']),
+    purchase_expiry:
+      record['purchase_expiry'] === undefined
+        ? null
+        : readPurchaseExpiry(record['purchase_expiry']),
+  };
+}
+
+/**
+ * The bought and given credits of a usage summary, from `prepaid_credits` or,
+ * on an older server, from inside `credits`; never the plan's windows.
+ */
+export function prepaidCreditsOfUsageSummary(
+  summary: Pick<ManagedUsageSummaryResponse, 'prepaid_credits' | 'credits'>,
+): ManagedUsagePrepaidCredits | null {
+  if (summary.prepaid_credits) return summary.prepaid_credits;
+  if (!summary.credits) return null;
+  return {
+    purchased: summary.credits.purchased,
+    bonus: summary.credits.bonus ?? null,
+    purchase_expiry: summary.credits.purchase_expiry ?? null,
   };
 }
 
@@ -297,6 +359,9 @@ export function parseManagedUsageSummaryResponse(value: unknown): ManagedUsageSu
     ...(record['credits'] === undefined || record['credits'] === null
       ? {}
       : { credits: readManagedUsageCredits(record['credits']) }),
+    ...(record['prepaid_credits'] === undefined || record['prepaid_credits'] === null
+      ? {}
+      : { prepaid_credits: readPrepaidCredits(record['prepaid_credits']) }),
     ...readLimitPromotions(record['limit_promotions']),
   };
 }
