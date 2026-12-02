@@ -52,9 +52,12 @@ numbers are owned by code: `packages/contracts/types/src/managed-usage-limits.ts
 
 - **D-2026-12-02-11 Open-weight models first, on US-operated hosts that state US processing.**
   The newest Moonshot and Xiaomi models are added (catalog notes of 2026-12-02). Direct
-  DeepInfra and Together accounts serve open-weight routes alongside OpenRouter.
+  DeepInfra and Together accounts serve open-weight routes alongside OpenRouter. Both models ship
+  in a follow-up pull request once their release certification (14C.591) is complete; the branch
+  is `fin/models-kimi-mimo`.
 - **D-2026-12-02-12 Moonshot's newest model is available on Premium and up, including Auto**, by
-  founder exemption from its 2026-11-30 safety screen.
+  founder exemption from its 2026-11-30 safety screen. It ships in that follow-up pull request once
+  its release certification (14C.591) is complete.
 - **D-2026-12-02-13 No test spend for models already serving.** Models that serve without a safety
   screen or eval gate keep serving under dated founder exemptions recorded on their catalog rows.
 - **D-2026-12-02-14 Google's top Gemini model (the Argon row) moves from Premium to Max.**

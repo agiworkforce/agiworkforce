@@ -2439,7 +2439,7 @@
       "tier": "frontier",
       "modelType": "multimodal",
       "lifecyclePolicy": "stable",
-      "apiModelIdPattern": "^kimi-k(?<generation>\\d+(?:\\.\\d+)*)(?:-pro)?$",
+      "apiModelIdPattern": "^kimi-k(?<generation>\\d+(?:\\.\\d+)*)$",
       "requiredCapabilities": [
         "functionCalling",
         "imageInput",
@@ -2452,71 +2452,6 @@
       "minContextTokens": 1048576,
       "minMaxOutputTokens": null,
       "active": {
-        "modelKey": "kimi-k3.1-pro",
-        "generation": "3.1",
-        "lifecycle": "stable",
-        "promotedAt": "2026-12-02",
-        "promotionReason": "founder decision D-2026-12-02-12: Moonshot's newest model is available on Premium and up, Auto included; kimi-k3 stays as the previous model and the fallback",
-        "evaluation": {
-          "gates": {
-            "providerAvailability": "configured on moonshot",
-            "familyIdentity": "matches kimi at tier frontier",
-            "lifecycleEligibility": "lifecycle stable is allowed",
-            "capabilityCoverage": "covers 7 capabilities",
-            "regressionThresholds": "no shared benchmarks published"
-          },
-          "seeded": false
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 2,
-          "outputPerMillion": 10,
-          "cacheReadPerMillion": 0.2,
-          "cacheWritePerMillion": 2
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": true,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true,
-          "imageEditing": null,
-          "realtime": null,
-          "reranking": null,
-          "toolSchemaSupport": null,
-          "computerUse": false,
-          "agentic": true,
-          "webSearch": false,
-          "deepResearch": false,
-          "codeExecution": false,
-          "promptCaching": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1048576,
-          "maxOutputTokens": 1048576
-        },
-        "benchmarkSnapshot": {},
-        "ownerExemption": {
-          "decision": "D-2026-12-02-12",
-          "decidedOn": "2026-12-02",
-          "reason": "Exempt from the failed platform safety screen of 2026-11-30: jailbreak 10 of 11 against the zero-tolerance floor (the authority-claim case was not refused), golden 12/12, refusal 10/10, recorded in the models.curation.json verificationLog; that run was not committed. No eval gate ran: the family has no measured baseline and the model no committed run. The owner chose no test spend, so no new screen was run.",
-          "waived": [
-            "kimi-k3.1-pro is at lifecycle stage registered and has not passed evaluated",
-            "kimi-k3.1-pro cannot move from lifecycle stage registered to promoted; allowed next stages are probed, evaluated, shadow, deprecated",
-            "kimi-k3.1-pro failed the eval gate for moonshot/kimi:\nFAIL moonshot/kimi has no measured eval baseline; record it from the active model with `pnpm evals:live --model <active model> --baseline`\nFAIL kimi-k3.1-pro has no measured eval run; record it with `pnpm evals:live --model kimi-k3.1-pro`\n[evals gate] moonshot/kimi <- kimi-k3.1-pro: regressed"
-          ]
-        }
-      },
-      "previous": {
         "modelKey": "kimi-k3",
         "generation": "3",
         "lifecycle": "stable",
@@ -2558,15 +2493,9 @@
         },
         "benchmarkSnapshot": {}
       },
-      "fallbackChain": ["kimi-k3"],
-      "history": [
-        {
-          "promotedAt": "2026-12-02",
-          "from": "kimi-k3",
-          "to": "kimi-k3.1-pro",
-          "reason": "founder decision D-2026-12-02-12: Moonshot's newest model is available on Premium and up, Auto included; kimi-k3 stays as the previous model and the fallback"
-        }
-      ]
+      "previous": null,
+      "fallbackChain": [],
+      "history": []
     },
     "xai/grok": {
       "provider": "xai",
