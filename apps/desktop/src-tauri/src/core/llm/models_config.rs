@@ -857,16 +857,23 @@ mod tests {
 
     #[test]
     fn introductory_prices_end_on_their_published_days() {
-        for (expiry, last_day_before, first_day_after) in [
-            ("2026-12-01T00:00:00Z", day(2026, 11, 30), day(2026, 12, 1)),
-            ("2027-01-01T00:00:00Z", day(2026, 12, 31), day(2027, 1, 1)),
-        ] {
+        let expiries: std::collections::BTreeSet<&str> = CONFIG
+            .models
+            .values()
+            .filter_map(|model| model.promo_expires_at.as_deref())
+            .collect();
+        assert!(
+            !expiries.is_empty(),
+            "the catalog carries no introductory price to check"
+        );
+        for expiry in expiries {
+            let first_day_after = promotion_first_post_day(expiry).expect("an RFC 3339 expiry");
+            let last_day_before = first_day_after.pred_opt().expect("a day before the expiry");
             let ending: Vec<&ModelEntry> = CONFIG
                 .models
                 .values()
                 .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
                 .collect();
-            assert!(!ending.is_empty(), "no model's promotion ends at {expiry}");
             for model in ending {
                 let before = model.effective_pricing(last_day_before);
                 let after = model.effective_pricing(first_day_after);

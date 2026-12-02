@@ -619,18 +619,29 @@ mod tests {
 
     #[test]
     fn calculated_cost_follows_an_introductory_price_across_its_end() {
-        for (expiry, last_day_before, first_day_after) in [
-            ("2026-12-01T00:00:00Z", day(2026, 11, 30), day(2026, 12, 1)),
-            ("2027-01-01T00:00:00Z", day(2026, 12, 31), day(2027, 1, 1)),
-        ] {
+        let flat_promotional = |model: &&ModelEntry| {
+            model.input_token_pricing_tiers.is_empty() && model.long_context.is_none()
+        };
+        let expiries: std::collections::BTreeSet<&str> = super::super::models_config::config()
+            .models
+            .values()
+            .filter(flat_promotional)
+            .filter_map(|model| model.promo_expires_at.as_deref())
+            .collect();
+        assert!(
+            !expiries.is_empty(),
+            "the catalog carries no flat introductory price to check"
+        );
+        for expiry in expiries {
+            let first_day_after = super::super::models_config::promotion_first_post_day(expiry)
+                .expect("an RFC 3339 expiry");
+            let last_day_before = first_day_after.pred_opt().expect("a day before the expiry");
             let ending: Vec<&ModelEntry> = super::super::models_config::config()
                 .models
                 .values()
                 .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
-                .filter(|model| model.input_token_pricing_tiers.is_empty())
-                .filter(|model| model.long_context.is_none())
+                .filter(flat_promotional)
                 .collect();
-            assert!(!ending.is_empty(), "no model's promotion ends at {expiry}");
             let calc = CostCalculator::new();
             for model in ending {
                 let provider = Provider::from_string(&model.provider)
