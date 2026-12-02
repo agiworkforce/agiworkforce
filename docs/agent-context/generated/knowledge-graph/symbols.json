@@ -2070,9 +2070,6 @@
     "AccountUsageBreakdownRow": [
       "packages/contracts/types/src/account-usage-wire.ts"
     ],
-    "AccountUsageCredits": [
-      "apps/web/lib/services/managed-usage-summary-service.ts"
-    ],
     "AccountUsageFreshness": [
       "packages/contracts/types/src/account-usage-wire.ts"
     ],
@@ -53967,6 +53964,9 @@
     "ExtraSection": [
       "packages/ui/unified-chat/src/lib/message-format-cards.ts"
     ],
+    "extraUsageCreditsOf": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
+    ],
     "ExtToWebviewMessage": [
       "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
       "apps/extension-vscode/src/features/sidebar-webview/index.ts",
@@ -57961,9 +57961,6 @@
       "apps/web/features/billing/lib/billing-format.ts",
       "packages/contracts/types/src/money-format.ts"
     ],
-    "formatBucketCreditsLeft": [
-      "apps/extension-vscode/src/data/usageMeter.ts"
-    ],
     "formatBytes": [
       "apps/desktop/src/lib/utils.ts",
       "apps/web/features/sites/lib/site-format.ts",
@@ -58049,9 +58046,6 @@
     ],
     "formatCreditsPerMillionTokens": [
       "packages/contracts/types/src/credits.ts"
-    ],
-    "formatCreditWindowUsage": [
-      "packages/contracts/types/src/usage-vocabulary.ts"
     ],
     "formatCurrency": [
       "apps/desktop/src/lib/utils.ts",
@@ -58269,9 +58263,6 @@
     ],
     "formatPlanAmount": [
       "apps/web/features/billing/lib/localized-pricing.ts"
-    ],
-    "formatPlanCreditAllowanceLine": [
-      "packages/contracts/types/src/usage-vocabulary.ts"
     ],
     "formatPrivacyModeLabel": [
       "packages/contracts/types/src/suite-contracts.ts"
@@ -77819,6 +77810,9 @@
     "LegacyCodeRoute": [
       "apps/web/app/chat/code/page.tsx"
     ],
+    "LegacyCredits": [
+      "apps/cli/src/usage_summary.rs"
+    ],
     "legacyEmailSha256": [
       "apps/web/lib/server/email-pseudonym.ts"
     ],
@@ -86166,9 +86160,6 @@
     "managedUsageCostSourceRef": [
       "apps/web/lib/services/cogs-ledger-service.ts"
     ],
-    "managedUsageCreditLimitPhrase": [
-      "packages/contracts/types/src/usage-vocabulary.ts"
-    ],
     "ManagedUsageCredits": [
       "packages/contracts/types/src/managed-usage-balance.ts"
     ],
@@ -91470,6 +91461,9 @@
     ],
     "mergeCloudStreamMessageProjections": [
       "apps/desktop/src/runtime/cloudStreamDeltas.ts"
+    ],
+    "mergeCoverageSlices": [
+      "scripts/run-coverage.mjs"
     ],
     "mergeCustomCommands": [
       "apps/web/features/settings/lib/custom-commands-namespace.ts"
@@ -106572,12 +106566,6 @@
     "planCreditAllowanceFromLimit": [
       "packages/contracts/types/src/managed-usage-limits.ts"
     ],
-    "planCreditWindows": [
-      "apps/web/features/billing/lib/plan-display.ts"
-    ],
-    "PlanCreditWindows": [
-      "apps/web/features/billing/lib/plan-display.ts"
-    ],
     "planCtaLabel": [
       "apps/web/features/billing/lib/plan-card-copy.ts"
     ],
@@ -109725,6 +109713,9 @@
     ],
     "PrepaidCreditLot": [
       "apps/web/lib/services/bonus-credit-service.ts"
+    ],
+    "PrepaidCredits": [
+      "apps/cli/src/usage_summary.rs"
     ],
     "prepaidCreditsOfUsageSummary": [
       "packages/contracts/types/src/managed-usage-balance.ts"
@@ -114251,6 +114242,9 @@
     ],
     "purchaseCountryFromAppStoreStorefront": [
       "packages/contracts/types/src/billing-topups.ts"
+    ],
+    "purchased": [
+      "apps/cli/src/usage_summary.rs"
     ],
     "PURCHASED_CREDIT_EXPIRY_RULES": [
       "packages/contracts/types/src/billing-topups.ts"
@@ -130781,6 +130775,9 @@
     "runCoverageScanner": [
       "scripts/lib/semgrep-coverage.mjs"
     ],
+    "runCoverageSlice": [
+      "scripts/run-coverage.mjs"
+    ],
     "runDashboardProducerCheck": [
       "scripts/check-dashboard-producers.mjs"
     ],
@@ -130802,6 +130799,9 @@
     ],
     "runEvalGate": [
       "packages/ai/model-registry/scripts/family-slots.mjs"
+    ],
+    "runFromArguments": [
+      "scripts/run-coverage.mjs"
     ],
     "runGatewayCompletion": [
       "apps/web/features/developers/lib/run-completion.ts"
@@ -144235,9 +144235,6 @@
     ],
     "SPEND_CAP_UNLIMITED": [
       "packages/contracts/types/src/billing-plan-catalog.ts"
-    ],
-    "spendableCreditsNow": [
-      "apps/web/lib/hooks/useManagedUsageSummary.ts"
     ],
     "SpendableCreditState": [
       "apps/web/lib/server/spendable-credits.ts"
@@ -159692,17 +159689,11 @@
     "usageComparisonCopy": [
       "apps/web/features/billing/lib/plan-card-copy.ts"
     ],
-    "UsageCredits": [
-      "apps/cli/src/usage_summary.rs"
-    ],
     "usageCreditsEnabled": [
       "apps/web/lib/services/managed-usage-request-service.ts"
     ],
     "UsageCreditsFundingInput": [
       "apps/web/lib/server/usage-credits-notice.ts"
-    ],
-    "UsageCreditWindow": [
-      "apps/cli/src/usage_summary.rs"
     ],
     "UsageDashboard": [
       "apps/desktop/src/features/settings/UsageDashboard.tsx"
@@ -159952,6 +159943,9 @@
     ],
     "usageWindowRows": [
       "apps/extension-vscode/src/data/usagePresentation.ts"
+    ],
+    "usageWindowsOfSummary": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
     ],
     "UsageWindowView": [
       "apps/extension/src/features/side-panel/usageWindows.ts"
