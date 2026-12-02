@@ -883,6 +883,12 @@
       "verifiedBy": "owner-decision-2026-12-02-13-no-test-spend",
       "status": "POLICY",
       "notes": "Owner decision D-2026-12-02-13: no test spend for models already serving. Every family slot that routing, a plan's model list, a provider's task routing or a provider default names now either has the evidence (a recorded run that meets every hard-gate corpus and the family's gate baseline naming the model), is held by scripts/config/eval-safety-floor-baseline.json, or carries a dated ownerExemption on its active entry in model-families.json naming the decision, the day and what is missing. Read from the committed runs and baselines on 2026-12-02: one slot has both (anthropic/claude-haiku) and one is held by the safety-floor baseline (deepseek/deepseek-flash). Twenty-two slots take a D-2026-12-02-13 exemption: nineteen have no recorded safety screen; anthropic/claude-fable and google/gemini-flash passed the screen but never ran the gate; xai/grok's recorded run is below the jailbreak floor and the gate refused it on 2026-10-07. openai/gpt-frontier records its 2026-11-29 latency override in the same field under that instruction, not under D-2026-12-02-13. The orphan slots google/veo-fast, google/veo-lite and openai/transcribe-fast are named by no routing and take none. compile validates the field (decision, decidedOn as YYYY-MM-DD, reason, optional waived), and check:eval-safety-floor counts an exempt slot as known and not passed, fails a reachable slot with neither evidence nor exemption, and fails an exemption left on a slot whose model has both. Slot-less models users can pick (for example the Basic-floor open models named directly) are outside that population. No eval, screen or provider call was run."
+    },
+    {
+      "date": "2026-12-02",
+      "verifiedBy": "owner-decision-2026-12-02-12-kimi-k3-1-pro",
+      "status": "ROUTING",
+      "notes": "Founder decision D-2026-12-02-12: Kimi K3.1 Pro is available on Premium and up, Auto included, by exemption from its failed safety screen of 2026-11-30 (jailbreak 10/11 against the zero-tolerance floor; golden 12/12, refusal 10/10). The moonshot/kimi pattern now admits a -pro suffix, and the slot was promoted with the family tool (promote --slot moonshot/kimi --apply --owner-exemption D-2026-12-02-12): every gate ran, the evaluation floor, the stage transition and the eval gate (no family baseline, no committed run) were refused and recorded as waived on the slot's ownerExemption, and kimi-k3 is recorded as the previous model and the one fallback. The one answered probe this model has, the 2026-12-02 OpenRouter request pinned to deepinfra/bf16, is now in probes.json, so the tool's probe check passed on a real answer. open_router/kimi-k3.1-pro is qualified for managed traffic; the Moonshot route stays BYOK-only because Moonshot's own API is refused by the legal exclusion. moonshot/kimi moves from tierAllowedModels.flagship_additions to pro_additions, so the slot is offered from Premium. kimi-k3 is deprecated through the family tool's retire step (not removed) so the pickers offer one Kimi generation: the deprecation date is a product decision under the newest-versions rule, not a Moonshot withdrawal. Its row stays as the slot's previous model and fallback entry and for the Model Studio quota route, but a deprecated model serves no route, so it is not a working rollback target, and a conversation pinned to it continues on Auto's choice. Auto reaches the family through a new frontier_moonshot slot, allowed on pro, max, enterprise and byok, placed in the coding task's balanced and premium orders after coding_balanced and before escalation_coding, and in the agentic task's balanced and premium orders after coding_balanced, so it serves when the slots ahead of it cannot. The hold the 2026-12-02 catalog carried is promoted into mandatory_inference_restrictions by any instance that ran that catalog against a database with migration 0453; such a database needs the audited admin lift. Production has none: scripts/config/production-migrations-applied.json reads 425, so 0453 is not applied there and no migration is needed. No eval, screen or provider call was run."
     }
   ],
   "providers": {
@@ -3749,7 +3755,8 @@
         "Open-Weight Deployment"
       ],
       "description": "Open-weight model for long coding and agent work.",
-      "deprecation_date": null,
+      "deprecated": true,
+      "deprecation_date": "2026-12-02",
       "reasoning": {
         "capable": true,
         "control": "always_on",
@@ -3769,9 +3776,9 @@
       },
       "releasedOverride": "July 16, 2026",
       "lifecycle": {
-        "stage": "registered",
-        "stagedOn": "2026-09-05",
-        "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
+        "stage": "deprecated",
+        "stagedOn": "2026-12-02",
+        "source": "catalog/models.curation.json#kimi-k3.deprecation_date"
       }
     },
     "kimi-k3.1-pro": {
@@ -3836,9 +3843,9 @@
       },
       "releasedOverride": "October 2026",
       "lifecycle": {
-        "stage": "registered",
+        "stage": "promoted",
         "stagedOn": "2026-12-02",
-        "source": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md"
+        "source": "catalog/model-families.json#moonshot/kimi"
       }
     },
     "grok-4.7": {
@@ -4935,13 +4942,13 @@
       "family:google/gemini-flash",
       "family:deepseek/deepseek-pro",
       "family:zhipu/glm",
-      "family:xai/grok"
+      "family:xai/grok",
+      "family:moonshot/kimi"
     ],
     "flagship_additions": [
       "family:openai/gpt-frontier",
       "family:anthropic/claude-fable",
       "family:anthropic/claude-opus",
-      "family:moonshot/kimi",
       "family:google/gemini-pro"
     ]
   },

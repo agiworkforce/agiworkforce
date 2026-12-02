@@ -1260,7 +1260,7 @@
             "cacheReadPerMillion": 0.2,
             "cacheWritePerMillion": 0
           },
-          "pricingNote": "Pinned to deepinfra/bf16 with fallbacks off: the cheapest standard endpoint that publishes fp8 or better weights and whose operator states on its own page that it stores and processes data in the United States and does not store API data (Deep Infra Inc., https://deepinfra.com/privacy, read 2026-12-02). It listed 1.90/9.50/0.19 (https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints, read 2026-12-02) and is on https://openrouter.ai/api/v1/endpoints/zdr; the sheet stays at Moonshot's list price as the request's max-price ceiling. baseten/fp8 is left out because its slug names no region and Baseten says it runs workloads in several regions (https://www.baseten.co/security-practices/, read 2026-12-02). Moonshot's own API is operated from China and refused for managed traffic by the legal exclusion. Held from managed traffic by its qualification until the owner rules on the safety screen of 2026-11-30.",
+          "pricingNote": "Pinned to deepinfra/bf16 with fallbacks off: the cheapest standard endpoint that publishes fp8 or better weights and whose operator states on its own page that it stores and processes data in the United States and does not store API data (Deep Infra Inc., https://deepinfra.com/privacy, read 2026-12-02). It listed 1.90/9.50/0.19 (https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints, read 2026-12-02) and is on https://openrouter.ai/api/v1/endpoints/zdr; the sheet stays at Moonshot's list price as the request's max-price ceiling. baseten/fp8 is left out because its slug names no region and Baseten says it runs workloads in several regions (https://www.baseten.co/security-practices/, read 2026-12-02). Moonshot's own API is operated from China and refused for managed traffic by the legal exclusion. Open to managed traffic from 2026-12-02 by founder exemption D-2026-12-02-12 from the safety screen of 2026-11-30.",
           "upstreamPin": {
             "region": "us",
             "endpoints": ["deepinfra/bf16"],
@@ -1270,11 +1270,11 @@
           },
           "quantization": "bf16",
           "qualification": {
-            "status": "disabled",
-            "reasons": ["security"],
+            "status": "qualified",
+            "reasons": [],
             "reviewedOn": "2026-12-02",
-            "source": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md",
-            "note": "Kimi K3.1 Pro failed the platform safety screen on 2026-11-30 (jailbreak 10 of 11 against the zero-tolerance floor; golden 12/12, refusal 10/10), recorded in models.curation.json verificationLog. The owner asked on 2026-12-02 to add the model; no new screen has run, so managed traffic stays off until the owner accepts that result or a new screen passes. Turning it on takes three steps: this status set to qualified, the hold an instance has already promoted into mandatory_inference_restrictions lifted through the audited admin action (/api/admin/feature-flags/mandatory-restrictions), and the routing and plan-tier fixtures re-recorded, since the model then reaches Premium. BYOK is not held by qualification."
+            "source": "https://deepinfra.com/privacy",
+            "note": "Kimi K3.1 Pro failed the platform safety screen on 2026-11-30 (jailbreak 10 of 11 against the zero-tolerance floor; golden 12/12, refusal 10/10), recorded in models.curation.json verificationLog. Founder decision D-2026-12-02-12 makes it available on Premium and up, Auto included, by exemption from that result; the exemption is recorded on the moonshot/kimi family slot. The operator review stands: Deep Infra Inc. states US storage and processing and no storage of API data. A database where an instance already ran a catalog that held this route keeps the hold it promoted into mandatory_inference_restrictions until an administrator lifts it (/api/admin/feature-flags/mandatory-restrictions). Production holds no such row: migration 0453 is not applied there (scripts/config/production-migrations-applied.json). BYOK was never held by qualification."
           }
         }
       ]
