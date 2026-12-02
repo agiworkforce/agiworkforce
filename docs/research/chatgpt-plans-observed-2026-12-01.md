@@ -240,6 +240,11 @@ The same Free account, driven in a browser with synthetic business prompts and T
   could not be ranked. A later turn showed "Your file storage is full. Free up space or upgrade
   to upload more files." with Manage storage and Upgrade to Plus, although this upload had been
   accepted.
+- **Storage while over the Free cap:** Settings, Storage read "6.30 GB of 512 MB used" (files
+  5.91 GB in 1,012 files, images 399 MB in 907 images), left over from the account's Pro period.
+  Nothing was deleted on the downgrade: Library keeps every file, shows "Your storage is full. New
+  files can't be added until you free up space or upgrade", and offers Manage and Upgrade. Chat
+  attachments for analysis and new generated images still worked while over the cap.
 
 ## Where the pricing page and the product disagree
 
@@ -256,7 +261,7 @@ The same Free account, driven in a browser with synthetic business prompts and T
   the product shows no counts until a limit is hit.
 - Go, Plus and Pro in the product; to be checked the same way after an upgrade.
 - Voice mode and a deep research run on Free.
-- Whether storage-full blocks the next upload; one upload was accepted before the notice appeared.
+- What a Free account that never paid sees for storage; this one was a former Pro account.
 - Whether a paused Dot can be resumed on Free, and whether leftover scheduled tasks still run.
 - ChatGPT Work in the Free desktop app.
 - The ChatGPT desktop and mobile apps on Free.
