@@ -10326,8 +10326,18 @@
       "upstreamPin": {
         "region": "us",
         "endpoints": ["alibaba/us-east-1"],
+        "operatorJurisdiction": "SG",
         "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints",
         "verifiedOn": "2026-11-29"
+      },
+      "training": {
+        "trainsOnInputs": "never",
+        "sources": [
+          "https://openrouter.ai/privacy",
+          "https://openrouter.ai/api/frontend/v1/public/catalog/all-providers",
+          "https://www.alibabacloud.com/help/en/model-studio/privacy-notice"
+        ],
+        "verifiedOn": "2026-12-02"
       },
       "developer": "qwen",
       "operator": "alibaba",
