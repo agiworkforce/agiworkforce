@@ -78,6 +78,7 @@ const LIMITS = [
   'A tracked path the renderer is told is opaque, such as a measurement file named after the model it measured, is folded into one record for its directory with a count, because the model registry owns every model id.',
   'Export and import names come from a scan of code tokens. A name built by concatenation is not expanded.',
   "export * and pub use glob re-exports keep an edge to the target module and do not copy that module's names.",
+  'importers follows a relative TypeScript re-export at query time to the files whose source names a re-exported name. A re-export through a package name or alias, and pub use, is not followed.',
   'A call inside a function body is not an edge. Follow the import to the file and read it.',
   'Workspace edges come from the TypeScript task graph and cargo metadata. Path aliases and relative imports are resolved to tracked files when the target exists.',
   'Route urls are Next.js app-router and Expo Router paths. An intercepting or parallel route keeps its file and segments and has no canonical url.',
@@ -2248,44 +2249,151 @@ function formatLane(lanesDoc, id) {
   ].join('\n');
 }
 
+const SCRIPT_EXTENSION = /\.(?:[cm]?[jt]sx?)$/;
+const RE_EXPORT =
+  /export\s+(?:type\s+)?(\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*['"]([^'"]+)['"]/g;
+
+function moduleKey(filePath) {
+  return filePath.replace(SCRIPT_EXTENSION, '').replace(/\/index$/, '');
+}
+
+function readSource(repoRoot, filePath) {
+  try {
+    return fs.readFileSync(path.join(repoRoot, filePath), 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+// The names `barrel` passes on from `target`, read from its source: the graph keeps an
+// `export *` as a plain import edge and does not copy the names (see LIMITS).
+function reExportedNames(repoRoot, barrel, target, targetNames) {
+  if (!SCRIPT_EXTENSION.test(barrel)) return [];
+  const source = readSource(repoRoot, barrel);
+  if (!source) return [];
+  const names = new Set();
+  for (const match of maskComments(source).matchAll(RE_EXPORT)) {
+    const [, clause, spec] = match;
+    if (!spec.startsWith('.')) continue;
+    if (moduleKey(path.posix.join(path.posix.dirname(barrel), spec)) !== moduleKey(target)) {
+      continue;
+    }
+    if (clause.startsWith('*')) {
+      const alias = clause.match(/as\s+([\w$]+)/);
+      for (const name of alias ? [alias[1]] : targetNames) names.add(name);
+      continue;
+    }
+    for (const part of clause.slice(1, -1).split(',')) {
+      const words = part
+        .replace(/^\s*type\s+/, '')
+        .trim()
+        .split(/\s+as\s+/);
+      const local = words[0]?.trim();
+      if (local && targetNames.includes(local)) names.add((words[1] ?? local).trim());
+    }
+  }
+  names.delete('default');
+  return [...names];
+}
+
+function isUnitEntry(unit, filePath) {
+  if (!unit) return false;
+  const entries = (unit.entry ?? []).map((entry) => moduleKey(path.posix.join(unit.path, entry)));
+  return entries.includes(moduleKey(filePath));
+}
+
+function mentionsAny(source, names) {
+  return names.some((name) =>
+    new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`).test(source),
+  );
+}
+
 function formatImporters(repoRoot, index, target) {
   if (!target) return 'Usage: importers <file-or-unit-path>';
-  const hits = [];
+  const importersOf = new Map();
+  const records = new Map();
   eachFileRecord(repoRoot, index.manifest, (record) => {
-    if ((record.imports ?? []).some((item) => item === target || item.startsWith(`${target}/`))) {
-      hits.push(record.path);
+    records.set(record.path, record);
+    for (const item of record.imports ?? []) {
+      if (!importersOf.has(item)) importersOf.set(item, []);
+      importersOf.get(item).push(record.path);
     }
   });
-  if (hits.length === 0) return `No indexed importer of ${target}.`;
-  return capLines(hits.slice(0, 50), hits.length);
+  const direct = new Set();
+  for (const [item, paths] of importersOf) {
+    if (item === target || item.startsWith(`${target}/`))
+      for (const file of paths) direct.add(file);
+  }
+  // A file that only re-exports the target hides its real users: they import the barrel, or the
+  // package whose entry the barrel is. Those users are kept when their source names a
+  // re-exported name, so an impact question does not stop at the barrel.
+  const via = new Map();
+  const targetRecord = records.get(target);
+  const queue = targetRecord
+    ? [...direct].map((barrel) => ({ barrel, from: target, names: targetRecord.exports ?? [] }))
+    : [];
+  const visited = new Set([target]);
+  while (queue.length > 0) {
+    const { barrel, from, names } = queue.shift();
+    if (visited.has(barrel)) continue;
+    visited.add(barrel);
+    const passed = reExportedNames(repoRoot, barrel, from, names);
+    if (passed.length === 0) continue;
+    const barrelRecord = records.get(barrel);
+    const unit = index.units.find((item) => item.path === barrelRecord?.unit);
+    const users = [...(importersOf.get(barrel) ?? [])];
+    if (isUnitEntry(unit, barrel)) users.push(...(importersOf.get(unit.path) ?? []));
+    for (const user of users) {
+      if (user === target || direct.has(user) || via.has(user)) continue;
+      const source = readSource(repoRoot, user);
+      if (!source || !mentionsAny(source, passed)) continue;
+      via.set(user, barrel);
+      queue.push({ barrel: user, from: barrel, names: passed });
+    }
+  }
+  if (direct.size === 0 && via.size === 0) return `No indexed importer of ${target}.`;
+  const lines = [
+    ...[...direct].sort((a, b) => a.localeCompare(b)),
+    ...[...via.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([user, barrel]) => `${user}\tvia ${barrel}`),
+  ];
+  return capLines(lines.slice(0, 60), lines.length);
 }
 
 function formatSearch(repoRoot, index, text) {
   if (!text) return 'Usage: search <text>';
-  const needle = text.toLowerCase();
+  // Every whitespace-separated term must appear, in any order, so "billing catalog" finds
+  // billing-catalog.ts and BILLING_CATALOG as "billing-catalog" does.
+  const terms = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (hay) => {
+    const lower = hay.toLowerCase();
+    return terms.every((term) => lower.includes(term));
+  };
   const lines = [];
   for (const unit of index.units) {
-    const hay = `${unit.path} ${unit.name} ${unit.purpose ?? ''}`.toLowerCase();
-    if (hay.includes(needle)) lines.push(`unit\t${unit.path}\t${unit.purpose ?? ''}`);
+    if (matches(`${unit.path} ${unit.name} ${unit.purpose ?? ''}`)) {
+      lines.push(`unit\t${unit.path}\t${unit.purpose ?? ''}`);
+    }
   }
   for (const [name, paths] of Object.entries(index.symbols)) {
-    if (name.toLowerCase().includes(needle)) {
+    if (matches(name)) {
       lines.push(`symbol\t${name}\t${paths[0]}${paths.length > 1 ? ` +${paths.length - 1}` : ''}`);
     }
   }
   for (const route of index.routes) {
-    if (`${route.url ?? ''} ${route.file}`.toLowerCase().includes(needle)) {
+    if (matches(`${route.url ?? ''} ${route.file}`)) {
       lines.push(`route\t${route.url ?? '(no canonical url)'}\t${route.file}`);
     }
   }
   for (const migration of index.migrations) {
-    if (`${migration.path} ${migration.tables.join(' ')}`.toLowerCase().includes(needle)) {
+    if (matches(`${migration.path} ${migration.tables.join(' ')}`)) {
       lines.push(`migration\t${migration.path}\t${migration.tables.join(', ')}`);
     }
   }
   if (lines.length < 40) {
     eachFileRecord(repoRoot, index.manifest, (record) => {
-      if (record.path.toLowerCase().includes(needle)) lines.push(`file\t${record.path}`);
+      if (matches(record.path)) lines.push(`file\t${record.path}`);
     });
   }
   if (lines.length === 0) return `No match for ${text}.`;
