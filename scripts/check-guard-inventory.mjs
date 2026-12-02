@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * A guard nothing runs is a green check that measures nothing. This enumerates
- * every scripts/check-*.mjs and asks the one question the chain cannot answer
+ * check-*.mjs under scripts/, at any depth, and asks the one question the chain cannot answer
  * about itself: does anything execute it.
  */
 import fs from 'node:fs';
@@ -9,8 +9,10 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { GUARD_INVENTORY_BASELINE } from './lib/repo-paths.mjs';
+
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const BASELINE_PATH = 'scripts/config/guard-inventory.json';
+export const BASELINE_PATH = GUARD_INVENTORY_BASELINE;
 export const ROOT_CHAIN = 'check:llm-operability';
 const WORKFLOW_DIR = '.github/workflows';
 const MIN_REASON = 60;
@@ -20,12 +22,34 @@ function read(root, relative) {
   return fs.readFileSync(path.join(root, relative), 'utf8');
 }
 
+// Fixture trees hold guard-shaped files that are inputs to a test, not guards.
+const SKIPPED_DIRS = new Set(['node_modules', '__fixtures__']);
+
+/**
+ * Guards live in subfolders too (scripts/release/, scripts/public-export/), so the walk is
+ * recursive. Each entry is the path below scripts/, which is what package.json and workflow
+ * steps cite after `scripts/`.
+ */
 export function guardFiles(root) {
-  const dir = path.join(root, 'scripts');
-  return fs
-    .readdirSync(dir)
-    .filter((name) => /^check-.*\.mjs$/.test(name) && !name.endsWith('.test.mjs'))
-    .sort();
+  const found = [];
+  const walk = (relative) => {
+    for (const entry of fs.readdirSync(path.join(root, 'scripts', relative), {
+      withFileTypes: true,
+    })) {
+      const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIPPED_DIRS.has(entry.name)) walk(child);
+      } else if (
+        entry.isFile() &&
+        /^check-.*\.mjs$/.test(entry.name) &&
+        !entry.name.endsWith('.test.mjs')
+      ) {
+        found.push(child);
+      }
+    }
+  };
+  walk('');
+  return found.sort();
 }
 
 /**
@@ -174,9 +198,13 @@ const UNWIRED_REASON =
   'The guard exists and passes, but no chain and no workflow step executes it, so it is a green check that measures nothing. This is an oversight, not a decision.';
 
 function owedLine(file) {
-  const name = file.replace(/^check-/, '').replace(/\.mjs$/, '');
+  const name = path.posix
+    .basename(file)
+    .replace(/^check-/, '')
+    .replace(/\.mjs$/, '');
+  const stem = file.replace(/\.mjs$/, '');
   return (
-    `Add "check:${name}": "node --test scripts/check-${name}.test.mjs && node scripts/check-${name}.mjs" ` +
+    `Add "check:${name}": "node --test scripts/${stem}.test.mjs && node scripts/${file}" ` +
     `to the root manifest and "pnpm check:${name}" to check:llm-operability, then delete this entry.`
   );
 }

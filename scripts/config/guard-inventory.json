@@ -5,6 +5,11 @@
       "guard": "check-audit-progress.mjs",
       "reason": "It is the release-completion gate that scripts/launch-readiness-check.sh runs: it exits 1 while audit/registers/known-flaws.md has an open row or audit/blockers/ has a file, so in CI it would stay red by design until both are empty. It is a release tool, not a merge gate.",
       "owed": "Wire it into the release workflow once audit/registers/known-flaws.md has no open rows and audit/blockers/ is empty."
+    },
+    {
+      "guard": "release/check-release-environments.mjs",
+      "reason": "An owner-run, read-only probe of live GitHub settings: every check is a gh api GET against the repository's environments, secrets and tag rulesets with the operator's own gh login, which neither the guard chain nor any workflow step has. Its evaluation logic runs offline in check-workflow-hardening.test.mjs, and the release runbooks run the probe by hand before a tag.",
+      "owed": "Run it as the first step of each release workflow with a read-only token that can list environment protection rules and rulesets, then delete this entry."
     }
   ]
 }

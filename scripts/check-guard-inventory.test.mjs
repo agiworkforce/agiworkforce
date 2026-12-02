@@ -23,6 +23,7 @@ function fixture({ scripts = {}, guards = [], workflow = '', baseline }) {
   fs.mkdirSync(path.join(root, '.github/workflows'), { recursive: true });
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ scripts }));
   for (const guard of guards) {
+    fs.mkdirSync(path.dirname(path.join(root, 'scripts', guard.file)), { recursive: true });
     fs.writeFileSync(path.join(root, 'scripts', guard.file), '// fixture\n');
     if (guard.selfTest) {
       fs.writeFileSync(
@@ -151,6 +152,36 @@ test('a wired guard whose self-test nothing runs fails', () => {
   assert.deepEqual(checkGuardInventory(run).failures, []);
 });
 
+test('a guard in a subfolder of scripts/ is inventoried, but not one in a fixture tree', () => {
+  const root = fixture({
+    scripts: { [ROOT_CHAIN]: 'true' },
+    guards: [
+      { file: 'release/check-nested.mjs' },
+      { file: '__fixtures__/check-sample.mjs' },
+      { file: 'tool/node_modules/check-vendored.mjs' },
+    ],
+  });
+  assert.deepEqual(guardFiles(root), ['release/check-nested.mjs']);
+  const { failures } = checkGuardInventory(root);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /release\/check-nested\.mjs is in neither/);
+
+  const wired = fixture({
+    scripts: { [ROOT_CHAIN]: 'true' },
+    guards: [{ file: 'release/check-nested.mjs', selfTest: true }],
+    workflow:
+      'jobs:\n  a:\n    steps:\n      - run: node --test scripts/release/check-nested.test.mjs && node scripts/release/check-nested.mjs\n',
+  });
+  assert.deepEqual(checkGuardInventory(wired).failures, []);
+
+  const untested = fixture({
+    scripts: { [ROOT_CHAIN]: 'true' },
+    guards: [{ file: 'release/check-nested.mjs', selfTest: true }],
+    workflow: 'jobs:\n  a:\n    steps:\n      - run: node scripts/release/check-nested.mjs\n',
+  });
+  assert.match(checkGuardInventory(untested).failures.join('\n'), /self-test that nothing runs/);
+});
+
 test('the chain closure is taken over script bodies', () => {
   const closure = chainClosure({ a: 'pnpm b && pnpm c', b: 'pnpm d', c: 'x', d: 'y' }, ['a']);
   assert.deepEqual([...closure.names].sort(), ['a', 'b', 'c', 'd']);
@@ -161,5 +192,9 @@ test('the repository itself passes and every guard is accounted for', () => {
   assert.deepEqual(failures, []);
   assert.equal(guards.length, guardFiles(REPO_ROOT).length);
   assert.ok(guards.length > 150, `expected the full guard corpus, found ${guards.length}`);
+  assert.ok(
+    guards.some((guard) => guard.file.includes('/')),
+    'guards in subfolders of scripts/ are inventoried',
+  );
   assert.ok(workflowCommands(REPO_ROOT).includes('pnpm'), 'workflow run steps should be readable');
 });
