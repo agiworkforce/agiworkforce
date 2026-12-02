@@ -634,7 +634,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "3.0.0",
-      "computedHash": "sha256-tree-v1:a14de6d1cb5af9399db1f37ab170d0189b7773fa005f4c68293cb83ed4e1fa6b"
+      "computedHash": "sha256-tree-v1:b51af0fee1694586eae4ddf0160ec8e5a8f963cc652501a30c7567dc4d7a5d82"
     },
     "pricing": {
       "path": ".agents/skills/pricing",
@@ -810,7 +810,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "3.0.0",
-      "computedHash": "sha256-tree-v1:2963bfe6466642279abaa5028e8b52d9c8071c33c19ccd564e958d394dee4561"
+      "computedHash": "sha256-tree-v1:2fbe7ded61b6a0f9708fd7e51fcecdddf6391cd6e4cc608f581f2ab7090eccea"
     },
     "supabase-postgres-best-practices": {
       "path": ".agents/skills/supabase-postgres-best-practices",

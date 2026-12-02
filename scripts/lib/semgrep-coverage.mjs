@@ -15,6 +15,10 @@ const MAX_STREAM_BYTES = 64 * 1024 * 1024;
 const SCANNER_DEADLINE_MS = 120_000;
 const COVERAGE_BUDGET_MS = 900_000;
 const TAINT_LANGUAGES = ['js', 'ts', 'javascript', 'typescript'];
+// A Python singleton qualifies only by complete native replay. The structural fallback
+// below is calibrated on JS/TS canaries, so a Python rule that still times out is refused.
+const REPLAY_ONLY_LANGUAGES = ['python', 'python2', 'python3', 'py'];
+const REPLAY_ONLY_EXTENSIONS = ['.py', '.pyi'];
 const DEFAULT_LABEL = '__SOURCE__';
 const FORMULA_KEYS = ['pattern', 'patterns', 'pattern-either', 'pattern-regex'];
 const SPEC_KEYS = {
@@ -498,15 +502,18 @@ export async function qualifyInternalCoverage({
     );
     if (identity.count === 1) {
       const rule = rules.get(identity.rule);
+      const languages = Array.isArray(rule.languages) ? rule.languages : [];
+      const structural =
+        languages.length > 0 && languages.every((value) => TAINT_LANGUAGES.includes(value));
+      const replayOnly =
+        languages.length > 0 &&
+        languages.every((value) => REPLAY_ONLY_LANGUAGES.includes(value)) &&
+        REPLAY_ONLY_EXTENSIONS.includes(path.extname(identity.path));
       requireValue(
-        report.engine_requested === 'OSS' &&
-          rule.mode === 'taint' &&
-          Array.isArray(rule.languages) &&
-          rule.languages.length > 0 &&
-          rule.languages.every((value) => ['js', 'ts', 'javascript', 'typescript'].includes(value)),
+        report.engine_requested === 'OSS' && rule.mode === 'taint' && (structural || replayOnly),
         'Singleton diagnostic rule or engine is unsupported.',
       );
-      directPairs.set(`${identity.rule}\0${identity.path}`, { ...identity, file });
+      directPairs.set(`${identity.rule}\0${identity.path}`, { ...identity, file, structural });
     } else {
       requireValue(
         report.engine_requested === 'OSS',
@@ -646,6 +653,10 @@ export async function qualifyInternalCoverage({
             fs.realpathSync(path.resolve(root, replay.paths.scanned[0])) ===
               fs.realpathSync(target.file),
           'Singleton taint analysis did not select exactly the whole source.',
+        );
+        requireValue(
+          replay.time.fixpoint_timeouts.length === 0 || target.structural !== false,
+          'Replay-only singleton taint analysis did not converge.',
         );
         for (const warning of replay.time.fixpoint_timeouts) {
           const identity = warningIdentity(warning, new Set(replay.paths.scanned));

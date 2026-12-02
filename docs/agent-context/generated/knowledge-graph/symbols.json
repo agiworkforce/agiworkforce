@@ -629,6 +629,10 @@
     "_recycle": [
       ".agents/skills/presentation-creation/scripts/deckicons.py"
     ],
+    "_refuse": [
+      ".agents/skills/presentation-creation/scripts/safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/safexml.py"
+    ],
     "_rejection": [
       "tools/skill-vetting/tests/test_meta_analyzer_injection.py"
     ],
@@ -2560,8 +2564,7 @@
       "apps/cli/src/mcp/registry.rs",
       "apps/cli/src/path_security/file_authority.rs",
       "crates/agiworkforce-agent-core/src/lib.rs",
-      "knowledge-base/70-qa/results/basics/fixtures/code-bench/sum.py",
-      "knowledge-base/tools/04_build_indexes.py"
+      "knowledge-base/70-qa/results/basics/fixtures/code-bench/sum.py"
     ],
     "ADD_ACCOUNT_PARAM": [
       "apps/mobile/src/features/auth/services/accountAddition.ts"
@@ -13910,6 +13913,10 @@
     "BillingUsage": [
       "apps/web/features/billing/hooks/use-billing-queries.ts"
     ],
+    "billion_laughs": [
+      ".agents/skills/presentation-creation/tests/test_safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/test_safexml.py"
+    ],
     "binary": [
       "apps/cli/src/repo/setup.rs",
       "crates/agiworkforce-protocol/src/code_domain.rs",
@@ -15476,6 +15483,9 @@
     "build_from_memories": [
       "apps/desktop/src-tauri/src/core/agi/semantic_search.rs"
     ],
+    "build_gaps": [
+      "knowledge-base/tools/04_build_indexes.py"
+    ],
     "build_gemini_request_body": [
       "crates/agiworkforce-llm/src/lib.rs",
       "crates/agiworkforce-llm/src/stream.rs"
@@ -15483,6 +15493,9 @@
     "build_generated_document_manifest": [
       "apps/desktop/src-tauri/src/features/document/generated_file_manifest.rs",
       "apps/desktop/src-tauri/src/features/document/mod.rs"
+    ],
+    "build_graph": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "build_heartbeat": [
       "apps/cli/src/device_registry.rs"
@@ -20631,6 +20644,8 @@
     ],
     "check": [
       ".agents/skills/pdf-creation/scripts/pdftools.py",
+      ".agents/skills/presentation-creation/scripts/safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/safexml.py",
       "apps/cli/src/permissions.rs",
       "apps/desktop/gpui/src/updates.rs",
       "apps/desktop/src-tauri/src/automation/browser/dom_operations.rs",
@@ -20722,6 +20737,9 @@
     ],
     "check_out": [
       "apps/cli/src/cloud/code_teleport.rs"
+    ],
+    "check_pages": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "check_patterns": [
       "apps/desktop/src-tauri/src/automation/mod.rs",
@@ -31294,6 +31312,9 @@
     "Connection": [
       "apps/cli/src/app_server/account_cloud.rs",
       "apps/cli/src/sessions.rs"
+    ],
+    "connection_env": [
+      "tools/evals/app-tier/local_db.py"
     ],
     "CONNECTION_FAILED_MESSAGE": [
       "apps/desktop/src/lib/errorMessages.ts"
@@ -48982,9 +49003,6 @@
     "EcosystemContext": [
       "apps/cli/src/ecosystem.rs"
     ],
-    "edge": [
-      "knowledge-base/tools/04_build_indexes.py"
-    ],
     "EDGE_COPY": [
       "apps/mobile/src/features/edge-cases/components/copy.ts"
     ],
@@ -51049,6 +51067,9 @@
     ],
     "equalFooterState": [
       "apps/web/e2e/lib/public-footer-capture.ts"
+    ],
+    "Equivalence": [
+      ".agents/skills/presentation-creation/tests/test_safexml.py"
     ],
     "eraseAnonymousSubjectByEmail": [
       "apps/web/lib/server/anonymous-erasure.ts"
@@ -59963,6 +59984,10 @@
     "fromAppearanceNamespace": [
       "apps/web/features/settings/lib/appearance-namespace.ts"
     ],
+    "fromstring": [
+      ".agents/skills/presentation-creation/scripts/safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/safexml.py"
+    ],
     "front_app_state": [
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",
       "apps/desktop/src-tauri/src/automation/computer_use/targeted_input.rs"
@@ -64959,6 +64984,9 @@
     "GRACEFUL_SHUTDOWN_TIMEOUT_MS": [
       "services/signaling-server/src/constants.ts"
     ],
+    "grade_result": [
+      "tools/evals/app-tier/grade_app.py"
+    ],
     "gradeCase": [
       "tools/evals/src/grader.ts"
     ],
@@ -69711,6 +69739,9 @@
     ],
     "index_message": [
       "apps/desktop/src-tauri/src/features/search/fts.rs"
+    ],
+    "index_pages": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "index_policy": [
       "apps/cli/src/repo/mod.rs"
@@ -83487,6 +83518,7 @@
       "apps/mobile/scripts/release/parse-privacy-manifest.py",
       "apps/mobile/scripts/release/setup-privacy-parser.py",
       "apps/web/scripts/normalize-project-knowledge-keys.mjs",
+      "knowledge-base/tools/03_render_pages.py",
       "packages/tools/skills/reference-bundles/skill-creator/eval-viewer/generate_review.py",
       "packages/tools/skills/reference-bundles/skill-creator/scripts/aggregate_benchmark.py",
       "packages/tools/skills/reference-bundles/skill-creator/scripts/generate_report.py",
@@ -83503,6 +83535,8 @@
       "scripts/neon-migrate.mjs",
       "scripts/ops/wipe-test-billing.mjs",
       "scripts/run-semgrep.py",
+      "tools/evals/app-tier/grade_app.py",
+      "tools/evals/app-tier/run_app.py",
       "tools/skill-vetting/src/skillspector/cli.py"
     ],
     "main_checkout_root": [
@@ -96235,7 +96269,6 @@
       "apps/desktop/src-tauri/src/core/llm/prompt_policy.rs"
     ],
     "node": [
-      "knowledge-base/tools/04_build_indexes.py",
       "tools/skill-vetting/src/skillspector/nodes/analyzers/behavioral_ast.py",
       "tools/skill-vetting/src/skillspector/nodes/analyzers/behavioral_taint_tracking.py",
       "tools/skill-vetting/src/skillspector/nodes/analyzers/mcp_least_privilege.py",
@@ -102489,9 +102522,6 @@
     "parse_package_json_workspaces": [
       "apps/cli/src/repo/mod.rs",
       "apps/cli/src/repo/workspace.rs"
-    ],
-    "parse_package_xml": [
-      ".agents/skills/spreadsheet-creation/scripts/recalc.py"
     ],
     "parse_pairing": [
       ".agents/skills/antislop-human/contrast-check.py"
@@ -114784,9 +114814,6 @@
     "pythonFigureProvenanceBootstrap": [
       "apps/web/lib/e2b/python-figure-provenance.ts"
     ],
-    "q": [
-      "tools/evals/app-tier/grade_app.py"
-    ],
     "QA_CALCULATOR_SOURCE": [
       "apps/web/test/fixtures/chat-rendering.ts"
     ],
@@ -114867,6 +114894,9 @@
     ],
     "quantize": [
       ".agents/skills/pdf-creation/scripts/localefmt.py"
+    ],
+    "query": [
+      "tools/evals/app-tier/local_db.py"
     ],
     "query_all": [
       "apps/desktop/src-tauri/src/automation/browser/cdp_client.rs",
@@ -120491,6 +120521,10 @@
       "apps/desktop/src-tauri/src/automation/audit.rs",
       "apps/desktop/src-tauri/src/sys/commands/capabilities.rs"
     ],
+    "Refusal": [
+      ".agents/skills/presentation-creation/tests/test_safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/test_safexml.py"
+    ],
     "refusal_for": [
       "apps/cli/src/features/exec/tools/web/site_rules.rs"
     ],
@@ -122573,6 +122607,9 @@
     "render_code_worktrees": [
       "apps/desktop/gpui/src/ui/code_worktrees.rs"
     ],
+    "render_competitors": [
+      "knowledge-base/tools/03_render_pages.py"
+    ],
     "render_composer": [
       "apps/desktop/gpui/src/ui/frame.rs"
     ],
@@ -122621,6 +122658,9 @@
     ],
     "render_footer": [
       "apps/cli/src/sources.rs"
+    ],
+    "render_foundations": [
+      "knowledge-base/tools/03_render_pages.py"
     ],
     "render_header": [
       "apps/desktop/gpui/src/ui/frame.rs"
@@ -122684,6 +122724,9 @@
     ],
     "render_mobile": [
       "apps/cli/src/claude_parity.rs"
+    ],
+    "render_open_product_choices": [
+      "knowledge-base/tools/03_render_pages.py"
     ],
     "render_outcome": [
       "apps/cli/src/cloud/code_handoff.rs"
@@ -122763,6 +122806,9 @@
     ],
     "render_replay": [
       "apps/cli/src/claude_parity.rs"
+    ],
+    "render_requirement_areas": [
+      "knowledge-base/tools/03_render_pages.py"
     ],
     "render_resolution": [
       "apps/cli/src/merge_conflicts.rs"
@@ -144535,6 +144581,9 @@
     "SPEND_CAP_UNLIMITED": [
       "packages/contracts/types/src/billing-plan-catalog.ts"
     ],
+    "spend_guard": [
+      "tools/evals/app-tier/run_app.py"
+    ],
     "SpendableCreditState": [
       "apps/web/lib/server/spendable-credits.ts"
     ],
@@ -148335,7 +148384,8 @@
       "apps/desktop/src-tauri/src/core/agi/mod.rs"
     ],
     "summarize": [
-      "scripts/run-guard-chain.mjs"
+      "scripts/run-guard-chain.mjs",
+      "tools/evals/app-tier/grade_app.py"
     ],
     "summarizeActivity": [
       "apps/desktop/src/features/settings/UsageDashboard.tsx"
@@ -157451,9 +157501,6 @@
     "typeCredentialIntoAgentHome": [
       "apps/web/lib/e2b/agent-home-credential.ts"
     ],
-    "typed": [
-      "knowledge-base/tools/04_build_indexes.py"
-    ],
     "TypedReactFlowEdge": [
       "packages/contracts/types/src/tauri.ts"
     ],
@@ -158437,6 +158484,10 @@
     ],
     "unsafeCalls": [
       "scripts/check-tool-gate-approval-mode.mjs"
+    ],
+    "UnsafeXMLError": [
+      ".agents/skills/presentation-creation/scripts/safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/safexml.py"
     ],
     "unsandboxed_consequence": [
       "apps/desktop/src-tauri/src/core/mcp/sandbox.rs"
@@ -159846,9 +159897,6 @@
     ],
     "URL_FETCH_TOOL_PROMPT_ID": [
       "apps/web/lib/url-fetch/url-fetch-tool.ts"
-    ],
-    "url_ok": [
-      "knowledge-base/tools/03_render_pages.py"
     ],
     "UrlContextItem": [
       "packages/contracts/types/src/context.ts"
@@ -168184,6 +168232,9 @@
     "WorkbookRuleError": [
       ".agents/skills/spreadsheet-creation/scripts/xlsx_helpers.py"
     ],
+    "Workbooks": [
+      ".agents/skills/spreadsheet-creation/scripts/test_safexml.py"
+    ],
     "WorkbookSheet": [
       "apps/web/features/chat/lib/office-file-preview.ts",
       "apps/web/lib/services/managed-workbook-builder.ts",
@@ -169825,6 +169876,9 @@
     "write_account_skills": [
       "apps/cli/src/cloud/skills.rs"
     ],
+    "write_codebase_coverage": [
+      "knowledge-base/tools/04_build_indexes.py"
+    ],
     "write_config_file": [
       "apps/cli/src/config.rs"
     ],
@@ -169851,11 +169905,20 @@
     "write_file_without_following_async": [
       "apps/desktop/src-tauri/src/sys/utils.rs"
     ],
+    "write_gap_register": [
+      "knowledge-base/tools/04_build_indexes.py"
+    ],
+    "write_graph": [
+      "knowledge-base/tools/04_build_indexes.py"
+    ],
     "write_json": [
       "scripts/run-semgrep.py"
     ],
     "write_keep": [
       "crates/agiworkforce-worktree/src/managed.rs"
+    ],
+    "write_ledger_corrections": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "write_legacy": [
       "apps/cli/src/app_server/instruction_settings.rs"
@@ -169868,6 +169931,9 @@
     ],
     "WRITE_OUTCOMES": [
       "packages/contracts/types/src/resource-metadata-contract.ts"
+    ],
+    "write_outdated_documents": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "write_owner_only": [
       "apps/cli/src/secure_store.rs"
@@ -169885,6 +169951,9 @@
     ],
     "write_report": [
       "apps/cli/src/crash_reports.rs"
+    ],
+    "write_review": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "write_screenshot": [
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",

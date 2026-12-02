@@ -9,10 +9,10 @@ import re
 import sys
 import struct
 import zipfile
-from xml.sax.saxutils import escape as _escape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import deckicons  # noqa: E402
+from safexml import escape as _escape  # noqa: E402
 
 EMU = 914400
 SLIDE_W = 12192000
