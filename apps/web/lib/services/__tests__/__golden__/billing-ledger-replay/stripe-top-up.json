@@ -35,12 +35,26 @@
         "metadata": {
           "charged_cents": 2000,
           "charged_currency": "usd",
-          "purchase_country": "US"
+          "purchase_country": "US",
+          "purchase_expires_at": "T0+12mo"
         },
         "transaction_type": "purchase"
       }
     ],
-    "expiring_credit_purchases": [],
+    "expiring_credit_purchases": [
+      {
+        "created_by": null,
+        "credit_account_id": "<id 1>",
+        "credit_transaction_id": "<id 3>",
+        "expired_at": null,
+        "expires_at": "T0+12mo",
+        "purchase_country": "US",
+        "purchased_microusd": 5000000,
+        "reference": "Credit top-up purchase cs_test_ledgerReplayTopUp",
+        "remaining_microusd": 5000000,
+        "reminded_at": null
+      }
+    ],
     "mobile_iap_transactions": [],
     "subscriptions": [
       {
