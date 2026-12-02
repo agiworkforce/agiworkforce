@@ -66,9 +66,9 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
       shortWindowHours: 24,
     },
     basic: {
-      monthlyCredits: 400,
-      weeklyCredits: 100,
-      fiveHourCredits: 50,
+      monthlyCredits: 800,
+      weeklyCredits: 200,
+      fiveHourCredits: 100,
       dailyCredits: 0,
       unlimited: false,
     },
@@ -178,7 +178,6 @@ export function managedUsageMultipliers(
 
 export const MANAGED_USAGE_BASELINES: Readonly<Partial<Record<BillingPlanTier, BillingPlanTier>>> =
   Object.freeze({
-    pro: 'basic',
     max: 'pro',
     max_15x: 'pro',
     team: 'pro',

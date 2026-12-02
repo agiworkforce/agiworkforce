@@ -25,7 +25,7 @@ const MULTIPLIER_CLAIM = /(\d+)x\s+(?:more\s+usage\s+than|Pro\s+usage|Basic\s+us
 
 describe('published usage multipliers are derived, not asserted', () => {
   it('computes the multipliers from the governing usage table', () => {
-    expect(managedUsageMultiplier('pro', 'basic')).toBe(5);
+    expect(managedUsageMultiplier('pro', 'basic')).toBeNull();
     expect(managedUsageMultiplier('max', 'pro')).toBe(5);
     expect(managedUsageMultiplier('max_15x', 'pro')).toBeNull();
     expect(MANAGED_USAGE_LIMITS.max_15x.fiveHourCredits).toBeNull();
@@ -87,7 +87,7 @@ describe('published usage multipliers are derived, not asserted', () => {
   });
 
   it('refuses to publish a comparison the table cannot support', () => {
-    expect(managedUsageComparisonLabel('pro', 'basic', 'Basic')).toBe('5x more usage than Basic');
+    expect(managedUsageComparisonLabel('pro', 'basic', 'Basic')).toBeNull();
     const weeklyMultiple =
       MANAGED_USAGE_LIMITS.max_15x.weeklyCredits / MANAGED_USAGE_LIMITS.pro.weeklyCredits;
     expect(managedUsageComparisonLabel('max_15x', 'pro', 'Pro')).toBe(

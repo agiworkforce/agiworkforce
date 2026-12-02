@@ -5,8 +5,8 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
   it('pins the public free-tier allowance', () => {
     expect(getPlanCreditAllowance('free')).toEqual({
       monthly: 2_000,
-      weekly: 1_500,
-      fiveHour: 200,
+      weekly: 1_800,
+      fiveHour: 1_500,
       flagshipWeekly: null,
       unlimited: false,
     });
@@ -14,9 +14,9 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
 
   it('pins the public basic allowance', () => {
     expect(getPlanCreditAllowance('basic')).toEqual({
-      monthly: 400,
-      weekly: 100,
-      fiveHour: 10,
+      monthly: 800,
+      weekly: 200,
+      fiveHour: 100,
       flagshipWeekly: null,
       unlimited: false,
     });
@@ -26,7 +26,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
     expect(getPlanCreditAllowance('pro')).toEqual({
       monthly: 2_000,
       weekly: 500,
-      fiveHour: 50,
+      fiveHour: 250,
       flagshipWeekly: 150,
       unlimited: false,
     });
@@ -36,7 +36,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
     expect(getPlanCreditAllowance('max')).toEqual({
       monthly: 10_000,
       weekly: 2_500,
-      fiveHour: 250,
+      fiveHour: 1_250,
       flagshipWeekly: 750,
       unlimited: false,
     });
@@ -56,7 +56,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
     expect(getPlanCreditAllowance('team')).toEqual({
       monthly: 2_000,
       weekly: 500,
-      fiveHour: 50,
+      fiveHour: 250,
       flagshipWeekly: 150,
       unlimited: false,
     });

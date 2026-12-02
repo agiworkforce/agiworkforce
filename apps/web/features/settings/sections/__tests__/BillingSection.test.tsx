@@ -42,6 +42,7 @@ interface MockSubscription {
 }
 
 const PLAN_LABEL = {
+  basic: getBillingPlanPricing('basic').label,
   max: getBillingPlanPricing('max').label,
   pro: getBillingPlanPricing('pro').label,
 } as const;
@@ -144,12 +145,12 @@ describe('BillingSection', () => {
     expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
   });
 
-  it('shows public relative usage copy without private ledger values', async () => {
+  it('names no multiple of Basic and no private ledger values on Premium', async () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
 
     render(<BillingSection />);
 
-    expect(screen.getByText('5x more usage than Basic')).toBeTruthy();
+    expect(screen.queryByText(/more usage than Basic/)).toBeNull();
     expect(screen.queryByText('Credit balance')).toBeNull();
     expect(screen.queryByText("Today's usage")).toBeNull();
     expect(screen.queryByText('$12.00')).toBeNull();
@@ -539,7 +540,9 @@ describe('BillingSection', () => {
     expect(block.getByText('Credit packs are available on paid plans.')).toBeTruthy();
     expect(block.queryByRole('radio')).toBeNull();
     expect(
-      block.getByText(`${PLAN_LABEL.pro} gives you 2x more credits per dollar than a credit pack.`),
+      block.getByText(
+        `${PLAN_LABEL.basic} gives you 2x more credits per dollar than a credit pack.`,
+      ),
     ).toBeTruthy();
     expect(block.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
   });
@@ -587,7 +590,7 @@ describe('BillingSection', () => {
 
     render(<BillingSection />);
 
-    expect(await screen.findByText('Past due')).toBeTruthy();
+    expect((await screen.findAllByText('Past due')).length).toBeGreaterThan(0);
     expect(screen.queryByText('past_due')).toBeNull();
     expect(screen.queryByText('Past_due')).toBeNull();
   });

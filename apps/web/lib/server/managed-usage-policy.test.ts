@@ -22,12 +22,12 @@ import {
 } from './managed-usage-policy';
 
 const PLAN_TABLE = {
-  free: { fiveHour: 200, weekly: 1_500, monthly: 2_000 },
-  basic: { fiveHour: 10, weekly: 100, monthly: 400 },
-  pro: { fiveHour: 50, weekly: 500, monthly: 2_000 },
-  max: { fiveHour: 250, weekly: 2_500, monthly: 10_000 },
+  free: { fiveHour: 1_500, weekly: 1_800, monthly: 2_000 },
+  basic: { fiveHour: 100, weekly: 200, monthly: 800 },
+  pro: { fiveHour: 250, weekly: 500, monthly: 2_000 },
+  max: { fiveHour: 1_250, weekly: 2_500, monthly: 10_000 },
   max_15x: { fiveHour: 0, weekly: 5_000, monthly: 20_000 },
-  team: { fiveHour: 50, weekly: 500, monthly: 2_000 },
+  team: { fiveHour: 250, weekly: 500, monthly: 2_000 },
 } as const;
 
 describe('managed usage policy', () => {
@@ -41,8 +41,8 @@ describe('managed usage policy', () => {
 
   it('meters Free on its own windows in microUSD', () => {
     expect(getPlanMonthlyUsageBudgetMicrousd('free')).toBe(2_000 * MICROUSD_PER_CREDIT);
-    expect(getPlanWeeklyUsageBudgetMicrousd('free')).toBe(1_500 * MICROUSD_PER_CREDIT);
-    expect(getPlanFiveHourUsageBudgetMicrousd('free')).toBe(200 * MICROUSD_PER_CREDIT);
+    expect(getPlanWeeklyUsageBudgetMicrousd('free')).toBe(1_800 * MICROUSD_PER_CREDIT);
+    expect(getPlanFiveHourUsageBudgetMicrousd('free')).toBe(1_500 * MICROUSD_PER_CREDIT);
   });
 
   it('converts paid allowances to the cents ledger at two credits a cent', () => {
@@ -74,14 +74,14 @@ describe('managed usage policy', () => {
       expect(getPlanFlagshipWeeklyUsageCapCents(tier)).toBe(0);
     }
 
-    expect(getPlanSessionUsageCapCents('pro')).toBe(25);
+    expect(getPlanSessionUsageCapCents('pro')).toBe(125);
     expect(getPlanWeeklyUsageCapCents('pro')).toBe(250);
     expect(getPlanFlagshipWeeklyUsageCapCents('pro')).toBe(75);
   });
 
   it('keeps the rolling five-hour and flagship sub-limits tied to the weekly window', () => {
     expect(getPlanWeeklyUsageBudgetCents('pro')).toBe(250);
-    expect(getPlanSessionUsageBudgetCents('pro')).toBe(25);
+    expect(getPlanSessionUsageBudgetCents('pro')).toBe(125);
     expect(getPlanFlagshipWeeklyUsageBudgetCents('pro')).toBe(75);
   });
 

@@ -126,7 +126,7 @@ describe('plan comparison copy', () => {
   it('compares each plan with the plan below it and Team seats with Pro', () => {
     expect(managedUsageComparisonLines('free')).toEqual([]);
     expect(managedUsageComparisonLines('basic')).toEqual([]);
-    expect(managedUsageComparisonLines('pro')).toEqual(['5x more usage than Basic']);
+    expect(managedUsageComparisonLines('pro')).toEqual([]);
     expect(managedUsageComparisonLines('max')).toEqual(['5x more usage than Premium']);
     expect(managedUsageComparisonLines('max_15x')).toEqual(['10x more weekly usage than Premium']);
     expect(managedUsageComparisonLines('team')).toEqual(['Same usage as Premium for every seat']);
