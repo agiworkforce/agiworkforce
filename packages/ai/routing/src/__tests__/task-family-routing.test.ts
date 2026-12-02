@@ -269,9 +269,14 @@ describe('orderPreferredSlotsForTaskFamily · floor and cost', () => {
     const ordering = orderPreferredSlotsForTaskFamily(
       taskInput('code_execution', 'coding', 'premium', fakeCents),
     )!;
-    const balancedBand = [CODING_BALANCED_MODEL_ID, CODING_ESCALATION_MODEL_ID].sort(
-      (left, right) => fakeCents(left) - fakeCents(right),
+    // Every premium coding slot sits in the balanced band, so the ladder is that band by cost.
+    const balancedBand = policy.tasks.coding!.preferredSlots.premium.map(
+      (slotId) => policy.slots[slotId]!.modelKey,
     );
+    expect(balancedBand).toEqual(
+      expect.arrayContaining([CODING_BALANCED_MODEL_ID, CODING_ESCALATION_MODEL_ID]),
+    );
+    balancedBand.sort((left, right) => fakeCents(left) - fakeCents(right));
     expect(ordering.escalationLadder).toEqual(balancedBand);
     expect(ordering.escalationLadder).not.toContain(FLAGSHIP_CODING_MODEL_ID);
   });

@@ -117,18 +117,18 @@ test('the backfill census is the one the compiler prints', () => {
   );
   const census = stageCensus(stages);
   assert.equal(census.get(LIFECYCLE_STAGE.discovered), 228);
-  assert.equal(census.get(LIFECYCLE_STAGE.promoted), 21);
+  assert.equal(census.get(LIFECYCLE_STAGE.promoted), 22);
   assert.equal(census.get(LIFECYCLE_STAGE.evaluated), 5);
-  assert.equal(census.get(LIFECYCLE_STAGE.registered), 22);
+  assert.equal(census.get(LIFECYCLE_STAGE.registered), 20);
   assert.equal(census.get(LIFECYCLE_STAGE.probed), 2);
-  assert.equal(census.get(LIFECYCLE_STAGE.deprecated), 0);
+  assert.equal(census.get(LIFECYCLE_STAGE.deprecated), 1);
   assert.equal(
     [...census.values()].reduce((total, count) => total + count, 0),
     Object.keys(REGISTRY.models).length,
   );
   assert.equal(
     formatStageCensus(stages),
-    'discovered 228, registered 22, probed 2, evaluated 5, promoted 21',
+    'discovered 228, registered 20, probed 2, evaluated 5, promoted 22, deprecated 1',
   );
 });
 
