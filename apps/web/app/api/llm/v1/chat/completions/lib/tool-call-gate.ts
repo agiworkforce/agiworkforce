@@ -19,6 +19,7 @@ import {
   toolCreatesEgressPath,
   toolFetchesUrl,
   toolSendsOutward,
+  toolWritesThroughConnector,
 } from './tool-metadata';
 
 export const TOOL_CALL_GATE_REASONS = [
@@ -59,6 +60,12 @@ export interface ToolCallGateContext {
    */
   cloudHostPresent: boolean;
   untrustedContentInContext: boolean;
+  /**
+   * The run was started by an event an outside system wrote (a trigger). It
+   * arms the injection check for outward calls only, the way untrusted content
+   * does in a chat under Auto, so a search or sandbox code still runs.
+   */
+  untrustedEventInContext?: boolean;
   sensitiveSourceAvailable: boolean;
   /** Normalized URLs already shown in the conversation; see `collectContextUrls`. */
   knownUrls?: ReadonlySet<string>;
@@ -249,24 +256,34 @@ function fetchTargetIsKnown(subject: Omit<ToolCallGateSubject, 'trifecta'>): boo
   return target !== null && subject.knownUrls?.has(target) === true;
 }
 
+// A call that reaches outside the account: a send or post, a connector tool
+// that changes something, a tool with no metadata, or a page fetch whose URL
+// the conversation has not already shown (a URL the model built can carry data
+// out in its query string). Search and sandbox code are not in it.
+function callActsOutward(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+  return (
+    toolSendsOutward(subject.qualifiedName, subject.annotations) ||
+    toolWritesThroughConnector(subject.qualifiedName, subject.annotations) ||
+    (toolFetchesUrl(subject.qualifiedName) && !fetchTargetIsKnown(subject))
+  );
+}
+
 // Untrusted content, a reachable sensitive source and an egress call, all at once.
 // An undeclared tool counts as creating an egress path. Under `autonomous` the
-// egress leg is an outward send or a tool with no metadata, or a page fetch whose
-// URL the conversation has not already shown (a URL the model built can carry
-// data out in its query string). Sends and undeclared tools ask there anyway
-// (E29); the leg makes a saved or conversation allow for one ask again, and
-// makes a fetch of an unshown URL ask. Code, search and fetches of shown URLs run.
+// egress leg is a call that acts outward; those ask there anyway (E29), so the
+// leg makes a saved or conversation allow for one ask again, and makes a fetch
+// of an unshown URL ask. Code, search and fetches of shown URLs run. A trigger's
+// event arms the leg for outward calls under every policy, so a crafted event
+// never sends, posts or writes through a connector without a fresh approval.
 export function toolCallCompletesTrifecta(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+  if (!subject.sensitiveSourceAvailable) return false;
+  const outward = callActsOutward(subject);
+  if (subject.untrustedEventInContext === true && outward) return true;
   const egress =
     subject.toolApprovalPolicy === 'autonomous'
-      ? toolSendsOutward(subject.qualifiedName, subject.annotations) ||
-        (toolFetchesUrl(subject.qualifiedName) && !fetchTargetIsKnown(subject))
+      ? outward
       : toolCreatesEgressPath(subject.qualifiedName);
-  return (
-    (subject.untrustedContentInContext || subject.batchIntroducesUntrustedContent) &&
-    subject.sensitiveSourceAvailable &&
-    egress
-  );
+  return (subject.untrustedContentInContext || subject.batchIntroducesUntrustedContent) && egress;
 }
 
 export function resolveToolCallGate(

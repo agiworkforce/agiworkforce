@@ -228,8 +228,11 @@ critical tool is refused a standing allow and asks on every call. An unattended
 run (scheduled or triggered) that reaches a call which asks pauses at an
 approval checkpoint and notifies the person; it does not drop the call. A run
 started by an event gets the gated page fetch (`untrustedEventContent` in
-`scheduled-agent-executor.ts`), but the loop does not yet count the event as
-untrusted content (WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01).
+`scheduled-agent-executor.ts`), and the gate counts the event as untrusted for
+calls that act outward (`untrustedEventInContext`): a send, a post, a connector
+write, a tool with no metadata or a fetch of a URL the run has not shown pauses
+for a fresh approval even under a saved Always allow, while search, sandbox code
+and connector reads still run.
 
 A provider's own page fetch runs inside the provider's turn, where this gate
 never sees it, so request processing and scheduled runs offer it only while the
@@ -268,11 +271,11 @@ reads worse than the reality.
 Escalates auto-approval to a human ask when all three hold at once: untrusted
 content in context (U) + a sensitive source reachable (S) + the pending call
 creates an egress path (E). Under `autonomous` the E leg is narrower: an outward
-send (`external_send`), a tool with no metadata, or a page fetch of a URL the
-conversation has not shown, so sandbox code, search and fetches of shown URLs
-run after untrusted content there. Sends and tools with no metadata ask under
-`autonomous` anyway; the leg makes a saved or conversation allow for one ask
-again. Documented in-file (`tool-call-gate.ts`) as a
+send (`external_send`), a declared connector write, a tool with no metadata, or a
+page fetch of a URL the conversation has not shown, so sandbox code, search and
+fetches of shown URLs run after untrusted content there. Sends, connector writes
+and tools with no metadata ask under `autonomous` anyway; the leg makes a saved
+or conversation allow for one ask again. Documented in-file (`tool-call-gate.ts`) as a
 mitigation, not a proof. The limits are published verbatim on `/agent-permissions`
 because a security reviewer will find them anyway:
 

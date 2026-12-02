@@ -34,7 +34,9 @@ then. Spending money and deletes that cannot be undone ask every time.
 
 A scheduled or triggered task that reaches an action which asks pauses and
 notifies you, and continues when you approve it. A tool you set to **Always
-allow** runs in scheduled tasks without pausing.
+allow** runs in scheduled tasks without pausing. In a task an email or other
+outside event started, a send or a change in a connected app still pauses for
+your approval.
 
 Your saved choice syncs to your account. If the website cannot read it, tools
 ask rather than assuming automatic approval.

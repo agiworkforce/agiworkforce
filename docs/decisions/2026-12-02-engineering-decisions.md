@@ -23,9 +23,11 @@ described in words; the catalog owns their identifiers.
   A critical tool is never allowed always. A saved Ask or Block still wins.
 - **Unattended runs.** A scheduled or triggered run that reaches a call which asks pauses at an
   approval checkpoint and notifies the person ("Scheduled task needs your approval"); it is never
-  dropped silently. An Always allow lets a routine send without pausing. A run started by an event
-  (a Gmail trigger, for example) gets the gated page fetch; counting the event in the loop's
-  injection check is open (WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01).
+  dropped silently. An Always allow lets a scheduled routine send without pausing. A run started
+  by an event (a Gmail trigger, for example) treats the event as untrusted for calls that act
+  outward: a send, post, connector write or fetch of an unshown URL pauses for a fresh approval
+  even under Always allow, as it does in a chat after untrusted content, while search, sandbox
+  code and connector reads run. It also gets the gated page fetch.
 - **Native page fetch.** A provider's own page fetch runs inside the provider's turn, where the
   injection check never sees it. It is offered only while the chat holds no untrusted content (an
   upload, selected connector context, an earlier page fetch or search call of ours, a summarized

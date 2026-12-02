@@ -1117,6 +1117,14 @@ export function toolSendsOutward(name: string, annotations?: ToolAnnotations): b
   return !metadata.declared || metadata.actionClass === 'external_send';
 }
 
+/** A declared connector tool that changes something in the connected app. */
+export function toolWritesThroughConnector(name: string, annotations?: ToolAnnotations): boolean {
+  const metadata = resolveToolMetadata(name, annotations);
+  return (
+    metadata.declared && metadata.actionClass !== 'read' && parseQualifiedToolName(name) !== null
+  );
+}
+
 function riskTierOf(metadata: ToolMetadata): ToolRiskTier {
   const derived = deriveRiskTier(metadata);
   if (!metadata.riskTier) return derived;
@@ -1243,9 +1251,7 @@ function autonomousRunsUnasked(
   annotations: ToolAnnotations | undefined,
 ): boolean {
   if (!metadata.declared || metadata.actionClass === 'external_send') return false;
-  if (parseQualifiedToolName(qualifiedName) !== null && metadata.actionClass !== 'read') {
-    return false;
-  }
+  if (toolWritesThroughConnector(qualifiedName, annotations)) return false;
   return toolRiskTier(qualifiedName, annotations) !== 'critical';
 }
 

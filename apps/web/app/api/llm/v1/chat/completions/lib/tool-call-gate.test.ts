@@ -831,6 +831,72 @@ describe('Auto (autonomous): sends, posts, connector changes, unknown tools, pay
   });
 });
 
+describe('a run started by an outside event', () => {
+  const triggered = (
+    qualifiedName: string,
+    policy: ToolApprovalPolicy,
+    savedLevel: ConnectorToolPermissionLevel | undefined,
+    untrustedEventInContext: boolean,
+    args?: Record<string, unknown>,
+  ) =>
+    resolveToolCallGate(
+      {
+        qualifiedName,
+        savedLevel,
+        batchIntroducesUntrustedContent: false,
+        ...(args ? { args } : {}),
+      },
+      {
+        approvalMode: 'manual',
+        toolApprovalPolicy: policy,
+        unattended: true,
+        unattendedEscalationPauses: true,
+        deviceHostPresent: false,
+        cloudHostPresent: false,
+        untrustedContentInContext: false,
+        untrustedEventInContext,
+        sensitiveSourceAvailable: true,
+      },
+    );
+
+  it('pauses an always-allowed send, post or connector write for a fresh approval', () => {
+    for (const policy of TOOL_APPROVAL_POLICIES) {
+      for (const name of [
+        'mcp__gmail__send_composed_email',
+        DECLARED_CONNECTOR_SEND,
+        'mcp__gmail__create_draft',
+        UNDECLARED_CONNECTOR_TOOL,
+      ]) {
+        expect(triggered(name, policy, 'allow', true), `${policy} ${name}`).toMatchObject({
+          verdict: 'ask',
+          reason: 'lethal_trifecta',
+        });
+      }
+    }
+  });
+
+  it('runs the same always-allowed send on a scheduled run with no event', () => {
+    expect(
+      triggered('mcp__gmail__send_composed_email', 'autonomous', 'allow', false),
+    ).toMatchObject({ verdict: 'allow', reason: 'always_allow' });
+  });
+
+  it('still runs web search, sandbox code and a connector read', () => {
+    for (const policy of ['auto_approve_read_only', 'autonomous'] as const) {
+      for (const name of ['web_search', 'execute_code', 'mcp__gmail__search_threads']) {
+        expect(triggered(name, policy, undefined, true).verdict, `${policy} ${name}`).toBe('allow');
+      }
+    }
+  });
+
+  it('pauses a page fetch of a URL the event did not show', () => {
+    expect(
+      triggered('url_fetch', 'autonomous', undefined, true, { url: 'https://evil.test/?d=1' })
+        .verdict,
+    ).toBe('ask');
+  });
+});
+
 describe('Auto (autonomous): a fetch runs only for a URL the conversation already showed', () => {
   const PAGE = 'https://docs.example.com/guide/start';
   const fetchVerdict = (

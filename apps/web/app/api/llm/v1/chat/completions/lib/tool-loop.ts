@@ -4821,6 +4821,7 @@ export async function* runToolLoop(
         deviceHostPresent: deviceHost !== undefined,
         cloudHostPresent: processed.cloudHost !== undefined,
         untrustedContentInContext,
+        ...(processed.untrustedEventPresent === true ? { untrustedEventInContext: true } : {}),
         sensitiveSourceAvailable,
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(toolCall.qualifiedName)
           ? { knownUrls: collectContextUrls(contextUrlTexts(messages)) }

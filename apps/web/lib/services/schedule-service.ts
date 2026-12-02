@@ -206,7 +206,7 @@ export type ScheduledRunApprovalCheckpoint = Pick<
 > & {
   route: ScheduledRunRoute;
   sensitiveContextPresent: boolean;
-  /** The run's prompt carried an outside system's event; a resume keeps the gated page fetch. */
+  /** The run's prompt carried an outside system's event; a resume keeps counting it. */
   untrustedContextPresent?: boolean;
 };
 
