@@ -599,3 +599,55 @@ describe('runToolLoop, approval review on x_tool_approval_request', () => {
     });
   });
 });
+
+describe('the page fetch offered after a result brings outside content in', () => {
+  const NATIVE_FETCH = {
+    type: 'web_fetch_20260209',
+    name: 'web_fetch',
+    allowed_callers: ['direct'],
+  };
+  const stepToolNames = (call: unknown[] | undefined): string[] =>
+    (((call?.[2] as ProcessedRequest['llmRequest'] | undefined)?.tools ?? []) as unknown[]).map(
+      (tool) =>
+        (tool as { function?: { name?: string } }).function?.name ??
+        (tool as { type?: string }).type ??
+        '',
+    );
+
+  beforeEach(() => provider.stream.mockReset());
+
+  it('withdraws the provider fetch for the gated url_fetch from the next step', async () => {
+    provider.stream.mockResolvedValueOnce(toolCallStream(CONNECTOR_TOOL.qualifiedName, {}));
+    provider.stream.mockResolvedValueOnce(
+      stream([
+        { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }], model: 'fixture-model' },
+      ]),
+    );
+    const processed = makeProcessed();
+    processed.llmRequest.tools = [NATIVE_FETCH];
+    await collect(
+      runToolLoop(processed, {
+        approvalMode: 'manual',
+        mcpTools: [CONNECTOR_TOOL],
+        toolApprovalPolicy: 'autonomous',
+        connectorExecutor: vi.fn(async () => ({
+          handled: true,
+          content: 'A page someone else wrote.',
+          isError: false,
+        })),
+        connectorPermissions: connectorToolPermissionsFromEntries([
+          {
+            connectorId: CONNECTOR_TOOL.serverId,
+            toolName: CONNECTOR_TOOL.toolName,
+            level: 'allow',
+          },
+        ]),
+      }),
+    );
+
+    const [first, second] = provider.stream.mock.calls;
+    expect(stepToolNames(first)).toContain('web_fetch_20260209');
+    expect(stepToolNames(second)).not.toContain('web_fetch_20260209');
+    expect(stepToolNames(second)).toContain('url_fetch');
+  });
+});
