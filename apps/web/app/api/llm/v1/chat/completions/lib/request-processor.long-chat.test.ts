@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
+  canAccessModelForSubscriptionTier,
   getAllowedModelsForTier,
   getDefaultModelFor,
   getEconomyFallbackModels,
@@ -432,14 +433,23 @@ describe('messageLengthRefusal', () => {
 describe('the insufficient-credits fallback', () => {
   it('offers a lighter model whose window fits what the chat would read, not the picked one', async () => {
     const windowOf = (model: string) => getModelMetadataById(model)?.contextWindow ?? 0;
-    const narrowestFallbackWindow = Math.min(
+    // Built from the plan roster rather than from whichever family is Max-only
+    // today: the narrowest model a Max account may pick that some lighter
+    // fallback is wider than.
+    const widestFallbackWindow = Math.max(
       ...getEconomyFallbackModels().map((fallback) => windowOf(fallback.model)),
     );
-    const narrowFirst = getAllowedModelsForTier('flagship_additions')
-      .filter((model) => windowOf(model) > 0 && windowOf(model) < narrowestFallbackWindow)
+    const planRoster = new Set([
+      ...getAllowedModelsForTier('economy'),
+      ...getAllowedModelsForTier('pro_additions'),
+      ...getAllowedModelsForTier('flagship_additions'),
+    ]);
+    const narrowFirst = [...planRoster]
+      .filter((model) => canAccessModelForSubscriptionTier(model, 'max'))
+      .filter((model) => windowOf(model) > 0 && windowOf(model) < widestFallbackWindow)
       .sort((left, right) => windowOf(left) - windowOf(right))[0];
     if (!narrowFirst)
-      throw new Error('A Max model narrower than every economy fallback is missing');
+      throw new Error('A Max-pickable model narrower than some economy fallback is missing');
     const firstWindow = windowOf(narrowFirst);
     const messageChars = Math.ceil((firstWindow * 3.5 * 1.05) / 4);
     vi.spyOn(CreditService, 'checkAvailableMicrousd')
