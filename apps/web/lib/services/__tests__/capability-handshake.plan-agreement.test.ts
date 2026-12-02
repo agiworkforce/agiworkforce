@@ -6,12 +6,6 @@ import {
   type BillingPlanTier,
 } from '@agiworkforce/types';
 
-import {
-  getPlanSessionUsageCapCents,
-  getPlanUsageBudgetCents,
-  getPlanWeeklyUsageBudgetCents,
-  isPlanUsageUncapped,
-} from '@/lib/server/managed-usage-policy';
 import { buildMeCapabilityHandshake } from '@/lib/services/capability-handshake-service';
 
 /**
@@ -109,33 +103,18 @@ describe('what a plan is told it has agrees with what it may do', () => {
     expect(limitIds(plan)).not.toContain('flagship_tokens_per_day');
   });
 
-  it('still publishes the limits that are real', () => {
-    expect(limitIds('pro')).toContain('managed_usage_billing_period_cents');
-  });
-
   /**
-   * The fold once priced Basic's usage windows at Pro's budget and Max 15x's at
-   * Max's, so a client rationing against `/api/me` promised Basic five times what
-   * metering allows it.
+   * A plan's usage budget is never published to a client, in credits or in
+   * cents (owner decision 2026-12-02); clients show percentages and resets.
    */
-  it.each(CUSTOMER_PLANS)('publishes to %s the usage budget metering holds it to', (plan) => {
-    const published = (id: string) =>
-      buildMeCapabilityHandshake({
-        userId: 'user_plan_agreement',
-        tier: plan,
-        surface: 'web',
-        cloudExecutionDeploymentEnabled: true,
-      }).limits.find((limit) => limit.id === id)?.limit;
-    const uncapped = isPlanUsageUncapped(plan);
-
-    expect(published('managed_usage_billing_period_cents')).toBe(
-      uncapped ? null : getPlanUsageBudgetCents(plan),
-    );
-    expect(published('managed_usage_rolling_five_hour_cents')).toBe(
-      getPlanSessionUsageCapCents(plan),
-    );
-    expect(published('managed_usage_rolling_weekly_cents')).toBe(
-      uncapped ? null : getPlanWeeklyUsageBudgetCents(plan),
-    );
+  it.each(CUSTOMER_PLANS)('publishes no usage budget to %s', (plan) => {
+    const limits = buildMeCapabilityHandshake({
+      userId: 'user_plan_agreement',
+      tier: plan,
+      surface: 'web',
+      cloudExecutionDeploymentEnabled: true,
+    }).limits;
+    expect(limits.filter((limit) => limit.id.startsWith('managed_usage_'))).toEqual([]);
+    expect(limits.some((limit) => limit.unit === 'usage_cents')).toBe(false);
   });
 });

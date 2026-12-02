@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseManagedUsageSummaryResponse,
   prepaidCreditsOfUsageSummary,
+  usageWindowsOfSummary,
 } from '../managed-usage-balance';
 import { resolveExhaustedUsageRecovery } from '../work-usage';
 
@@ -78,5 +79,31 @@ describe('prepaid credits on the usage summary (owner decision 2026-12-02)', () 
         readings: [],
       }),
     ).toBe('enable_usage_credits');
+  });
+
+  it("names the windows the plan has from usage_windows, or from an older server's credits block", () => {
+    expect(
+      usageWindowsOfSummary(
+        parseManagedUsageSummaryResponse({
+          ...SUMMARY,
+          usage_windows: ['weekly', 'period', 'bogus'],
+        }),
+      ),
+    ).toEqual(['weekly', 'period']);
+    expect(
+      usageWindowsOfSummary(
+        parseManagedUsageSummaryResponse({
+          ...SUMMARY,
+          credits: {
+            monthly: { allowance: 1, used: 0, remaining: 1, reset_at: null },
+            weekly: { allowance: 1, used: 0, remaining: 1, reset_at: null },
+            five_hour: null,
+            flagship_weekly: null,
+            purchased: { remaining: 0, overage_enabled: false },
+          },
+        }),
+      ),
+    ).toEqual(['weekly', 'period']);
+    expect(usageWindowsOfSummary(parseManagedUsageSummaryResponse(SUMMARY))).toBeNull();
   });
 });
