@@ -32,7 +32,7 @@ describe('Deep Research tier claims', () => {
     );
     expect(DEEP_RESEARCH).toMatch(/Deep Research is included on \{RESEARCH_PLANS\} plans/);
     expect(billingPlanCapabilityPlanLabels('deep_research')).toMatch(
-      new RegExp(`^${getBillingPlanPricing('pro').label}\\b`),
+      new RegExp(`^${getBillingPlanPricing('basic').label}\\b`),
     );
     for (const source of [FEATURES, DEEP_RESEARCH]) {
       expect(source).not.toMatch(/free trial/i);
@@ -41,8 +41,7 @@ describe('Deep Research tier claims', () => {
 
   it('keeps the phrase true against the catalog', () => {
     expect(canUseBillingPlanCapability('free', 'deep_research')).toBe(false);
-    expect(canUseBillingPlanCapability('basic', 'deep_research')).toBe(false);
-    for (const tier of ['pro', 'max', 'max_15x', 'team', 'enterprise']) {
+    for (const tier of ['basic', 'pro', 'max', 'max_15x', 'team', 'enterprise']) {
       expect(canUseBillingPlanCapability(tier, 'deep_research')).toBe(true);
     }
   });

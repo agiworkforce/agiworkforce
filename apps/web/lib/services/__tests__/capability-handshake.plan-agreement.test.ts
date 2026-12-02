@@ -90,9 +90,13 @@ describe('what a plan is told it has agrees with what it may do', () => {
     expect(limitIds('enterprise')).not.toContain('video_seconds_per_month');
   });
 
-  /** Basic inherits Pro's policy through the fold, and the image route refuses it. */
-  it('does not promise image generation to Basic, which the image route paywalls', () => {
-    expect(canUseBillingPlanCapability('basic', 'image_generation')).toBe(false);
+  /**
+   * Basic includes image generation (owner decision 2026-12-01). Its counts
+   * are a day and a week from the billing catalog, which the image route
+   * enforces; no monthly image quota is applied, so none is published.
+   */
+  it('publishes no unenforced monthly image quota now that Basic includes images', () => {
+    expect(canUseBillingPlanCapability('basic', 'image_generation')).toBe(true);
     expect(limitIds('basic')).not.toContain('images_per_month');
   });
 
