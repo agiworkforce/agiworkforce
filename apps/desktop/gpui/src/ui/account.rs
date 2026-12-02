@@ -477,9 +477,6 @@ impl Desktop {
             if let Some(tier) = &status.tier {
                 panel = panel.child(gpui::text!(format!("Plan: {tier}")));
             }
-            if let Some(balance) = status.balance_credits {
-                panel = panel.child(gpui::text!(format!("Plan credits remaining: {balance}")));
-            }
             if let Some(balance) = status.purchased_credits {
                 panel = panel.child(gpui::text!(format!("Purchased credits: {balance}")));
             }

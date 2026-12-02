@@ -318,16 +318,17 @@ pub struct CreditBalance {
     pub period_start: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub period_end: Option<String>,
-    /// Monthly credits allocated (API returns `credits_allocated_cents`)
+    /// Plan allowance in the monthly window, in cents (API returns `credits_allocated_cents`).
+    /// Only older servers send it; the desktop shows the share used, never an amount.
     #[serde(
         alias = "credits_allocated_cents",
         skip_serializing_if = "Option::is_none"
     )]
     pub allocated_cents: Option<i32>,
-    /// Monthly credits used (API returns `credits_used_cents`)
+    /// Plan usage in the monthly window, in cents (API returns `credits_used_cents`).
     #[serde(alias = "credits_used_cents", skip_serializing_if = "Option::is_none")]
     pub used_cents: Option<i32>,
-    /// Monthly credits remaining (API returns `credits_remaining_cents`)
+    /// Plan allowance left in the monthly window, in cents (API returns `credits_remaining_cents`).
     #[serde(
         alias = "credits_remaining_cents",
         skip_serializing_if = "Option::is_none"
@@ -335,13 +336,13 @@ pub struct CreditBalance {
     pub remaining_cents: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub percentage_used: Option<f64>,
-    /// Daily credit limit in cents
+    /// Daily usage limit of the plan, in cents
     #[serde(skip_serializing_if = "Option::is_none")]
     pub daily_limit_cents: Option<i32>,
-    /// Daily credits used
+    /// Daily plan usage, in cents
     #[serde(skip_serializing_if = "Option::is_none")]
     pub daily_used_cents: Option<i32>,
-    /// Daily credits remaining
+    /// Daily plan allowance left, in cents
     #[serde(skip_serializing_if = "Option::is_none")]
     pub daily_remaining_cents: Option<i32>,
     /// Last daily reset timestamp

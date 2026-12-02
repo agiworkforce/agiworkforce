@@ -85,6 +85,5 @@ fn signed_out_status_discards_stale_identity_and_does_not_invent_balances() {
     assert!(!view.signed_in);
     assert!(view.email.is_none());
     assert!(view.tier.is_none());
-    assert!(view.balance_credits.is_none());
     assert!(view.purchased_credits.is_none());
 }

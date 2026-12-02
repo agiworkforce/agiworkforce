@@ -515,24 +515,7 @@ impl LLMProvider for ManagedCloudProvider {
             402 => {
                 // Try to parse error response for detailed information
                 let error_body: Value = res.json().await.unwrap_or(Value::Null);
-                let error_code = error_body
-                    .get("code")
-                    .and_then(|c| c.as_str())
-                    .unwrap_or("CREDIT_LIMIT_REACHED");
-
-                let error_message = if error_code == "DAILY_CREDIT_LIMIT_REACHED" {
-                    let reset_hours = error_body
-                        .get("reset_in_hours")
-                        .and_then(|h| h.as_f64())
-                        .map(|h| h.ceil() as u64)
-                        .unwrap_or(24);
-                    format!(
-                        "Daily credit limit reached. You can use more credits in {} hours.",
-                        reset_hours
-                    )
-                } else {
-                    "Monthly credit limit reached. Please upgrade your plan (Pro/Max) to continue using Cloud models.".to_string()
-                };
+                let error_message = plan_limit_message(&error_body, chrono::Utc::now());
 
                 Err(Box::new(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
@@ -608,24 +591,7 @@ impl LLMProvider for ManagedCloudProvider {
             let status = res.status().as_u16();
             if status == 402 {
                 let error_body: Value = res.json().await.unwrap_or(Value::Null);
-                let error_code = error_body
-                    .get("code")
-                    .and_then(|c| c.as_str())
-                    .unwrap_or("CREDIT_LIMIT_REACHED");
-
-                let error_message = if error_code == "DAILY_CREDIT_LIMIT_REACHED" {
-                    let reset_hours = error_body
-                        .get("reset_in_hours")
-                        .and_then(|h| h.as_f64())
-                        .map(|h| h.ceil() as u64)
-                        .unwrap_or(24);
-                    format!(
-                        "Daily credit limit reached. You can use more credits in {} hours.",
-                        reset_hours
-                    )
-                } else {
-                    "Monthly credit limit reached. Please upgrade your plan (Pro/Max) to continue using Cloud models.".to_string()
-                };
+                let error_message = plan_limit_message(&error_body, chrono::Utc::now());
 
                 return Err(Box::new(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
@@ -698,6 +664,35 @@ impl LLMProvider for ManagedCloudProvider {
     }
 }
 
+/// What a refused request says when the plan's usage limit is reached: that it
+/// was, and when it resets. A plan's usage is never named in credits, and no
+/// plan is named (D-2026-12-01-06, owner decision 2026-12-02). The reset comes
+/// from `error.resets_at` (the gateway's error body), `resets_at`, or
+/// `reset_in_hours`; without any of them the message says only that it resets.
+fn plan_limit_message(body: &Value, now: chrono::DateTime<chrono::Utc>) -> String {
+    let resets_at = body
+        .pointer("/error/resets_at")
+        .or_else(|| body.get("resets_at"))
+        .and_then(Value::as_str)
+        .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
+        .map(|value| value.with_timezone(&chrono::Utc));
+    let hours = resets_at
+        .map(|at| (at - now).num_minutes().max(0) as f64 / 60.0)
+        .or_else(|| body.get("reset_in_hours").and_then(Value::as_f64));
+    match hours {
+        Some(hours) if hours <= 1.0 => "Your plan's usage limit was reached. It resets within the hour.".to_string(),
+        Some(hours) if hours < 48.0 => format!(
+            "Your plan's usage limit was reached. It resets in about {} hours.",
+            hours.ceil() as u64
+        ),
+        Some(hours) => format!(
+            "Your plan's usage limit was reached. It resets in about {} days.",
+            (hours / 24.0).ceil() as u64
+        ),
+        None => "Your plan's usage limit was reached. It resets on its own schedule.".to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -708,6 +703,41 @@ mod tests {
         replace_access_token_for_managed_boundary_test, scope_managed_auth_boundary,
     };
     use base64::Engine;
+
+    #[test]
+    fn a_reached_plan_limit_says_when_it_resets_and_never_speaks_of_credits_or_plan_names() {
+        let now = chrono::DateTime::parse_from_rfc3339("2026-12-02T10:00:00Z")
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        let gateway = serde_json::json!({
+            "error": { "code": "weekly_limit", "resets_at": "2026-12-02T15:30:00Z" }
+        });
+        let hours = serde_json::json!({ "reset_in_hours": 3.2 });
+        let soon = serde_json::json!({ "resets_at": "2026-12-02T10:20:00Z" });
+        let days = serde_json::json!({ "resets_at": "2026-12-06T10:00:00Z" });
+
+        assert_eq!(
+            plan_limit_message(&gateway, now),
+            "Your plan's usage limit was reached. It resets in about 6 hours."
+        );
+        assert_eq!(
+            plan_limit_message(&hours, now),
+            "Your plan's usage limit was reached. It resets in about 4 hours."
+        );
+        assert_eq!(
+            plan_limit_message(&soon, now),
+            "Your plan's usage limit was reached. It resets within the hour."
+        );
+        assert_eq!(
+            plan_limit_message(&days, now),
+            "Your plan's usage limit was reached. It resets in about 4 days."
+        );
+        for body in [&gateway, &hours, &soon, &days, &Value::Null] {
+            let message = plan_limit_message(body, now).to_lowercase();
+            assert!(!message.contains("credit"), "{message}");
+            assert!(!message.contains("pro") && !message.contains("max"), "{message}");
+        }
+    }
 
     fn managed_test_token(subject: &str, session_id: &str) -> String {
         let header = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(br#"{"alg":"none"}"#);
