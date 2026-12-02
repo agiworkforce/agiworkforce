@@ -723,7 +723,19 @@ describe('runToolLoop, required web search', () => {
   });
 
   it('marks an account-bound search refusal unavailable without invoking the provider', async () => {
-    mockResolveSearchBudget.mockResolvedValue({ outcome: 'blocked', reason: 'plan_bound' });
+    mockResolveSearchBudget.mockResolvedValue({
+      outcome: 'blocked',
+      reason: 'plan_bound',
+      refusal: {
+        feature: 'web_search',
+        window: 'day',
+        limit: 50,
+        used: 50,
+        resetsAt: '2026-12-03T00:00:00.000Z',
+        message:
+          'Free plans include 50 web searches a day, and today’s are used. More are available on Thursday, 3 December at 00:00 UTC.',
+      },
+    });
     mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
     mockBuildToolLoopStream.mockResolvedValueOnce(
       memoryAnswerStep('I could not search because the account reached its included search limit.'),
@@ -736,7 +748,7 @@ describe('runToolLoop, required web search', () => {
     const output = await drain(runToolLoop(processed, { approvalMode: 'auto', userId: 'user-1' }));
 
     expect(mockExecuteWebSearch).not.toHaveBeenCalled();
-    expect(output).toContain('20 included searches in the last 30 days');
+    expect(output).toContain('More are available on Thursday, 3 December at 00:00 UTC.');
     expect(output).toContain('"name":"web_search","status":"failed"');
     expect(output).toContain('"isError":true');
     expect(output).toContain(
@@ -928,7 +940,19 @@ describe('runToolLoop, required web search', () => {
   });
 
   it('reports a server-owned search allowance refusal as unavailable, not empty sources', async () => {
-    mockResolveSearchBudget.mockResolvedValue({ outcome: 'blocked', reason: 'plan_bound' });
+    mockResolveSearchBudget.mockResolvedValue({
+      outcome: 'blocked',
+      reason: 'plan_bound',
+      refusal: {
+        feature: 'web_search',
+        window: 'day',
+        limit: 50,
+        used: 50,
+        resetsAt: '2026-12-03T00:00:00.000Z',
+        message:
+          'Free plans include 50 web searches a day, and today’s are used. More are available on Thursday, 3 December at 00:00 UTC.',
+      },
+    });
     mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Unsourced answer.'));
 
     const processed = makeProcessed({
@@ -940,7 +964,7 @@ describe('runToolLoop, required web search', () => {
     const output = await drain(runToolLoop(processed, { approvalMode: 'auto', userId: 'user-1' }));
 
     expect(mockExecuteWebSearch).not.toHaveBeenCalled();
-    expect(output).toContain('20 included searches in the last 30 days');
+    expect(output).toContain('More are available on Thursday, 3 December at 00:00 UTC.');
     expect(output).toContain('web_search_not_performed');
     expect(output).not.toContain('web_search_no_sources');
     expect(output).not.toContain('Unsourced answer.');
