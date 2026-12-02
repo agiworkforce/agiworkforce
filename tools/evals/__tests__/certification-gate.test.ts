@@ -14,6 +14,8 @@ import {
   ownerExemptionFor,
   routingProfileEligibility,
   type CertificationSubject,
+  type FamilyCatalogSlice,
+  type OwnerExemption,
 } from '../scripts/certification-gate.mjs';
 
 const MODEL = 'lab-flash';
@@ -494,7 +496,7 @@ describe('a founder exemption', () => {
     'qualityCostLatencyMeasured',
   ];
 
-  function familyCatalog(exemption?: Record<string, unknown>) {
+  function familyCatalog(exemption?: OwnerExemption): FamilyCatalogSlice {
     return {
       families: {
         'lab/flash': {
@@ -508,7 +510,7 @@ describe('a founder exemption', () => {
     };
   }
 
-  const CATALOG_EXEMPTION = {
+  const CATALOG_EXEMPTION: OwnerExemption = {
     decision: DECISION,
     decidedOn: '2026-09-17',
     reason: 'served by the owner without an eval run',
