@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('server-only', () => ({}));
 // Remote Control ships as Coming soon; these cases cover the policy, plan and switch behind it.
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  ...(await importOriginal<AgiTypesModule>()),
   remoteControlReleased: () => true,
 }));
 vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
@@ -82,6 +82,8 @@ import { versionDisableDefinition } from '@/lib/feature-flags/version-disable';
 
 import { POST as initiate } from '../initiate/route';
 import { POST as claim } from '../claim/route';
+
+type AgiTypesModule = typeof import('@agiworkforce/types');
 
 const SWITCHED_OFF =
   'Remote Control is temporarily switched off while we investigate a problem with it.';

@@ -4,6 +4,8 @@ import { REMOTE_CONTROL_COMING_SOON_DETAIL } from '@agiworkforce/types';
 
 import { PairBody } from '../PairBody';
 
+type AgiTypesModule = typeof import('@agiworkforce/types');
+
 describe('/pair while Remote Control is coming soon', () => {
   it('says pairing is coming soon and no longer sends people to start it in Desktop', () => {
     render(<PairBody />);
@@ -18,7 +20,7 @@ describe('/pair once Remote Control is released', () => {
   it('sends people to start pairing from Desktop', async () => {
     vi.resetModules();
     vi.doMock('@agiworkforce/types', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+      ...(await importOriginal<AgiTypesModule>()),
       remoteControlReleased: () => true,
     }));
     const { PairBody: ReleasedPairBody } = await import('../PairBody');

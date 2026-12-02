@@ -83,7 +83,7 @@ function fakeDb() {
 vi.mock('server-only', () => ({}));
 // Remote Control ships as Coming soon; these cases cover the policy, plan and switch behind it.
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  ...(await importOriginal<AgiTypesModule>()),
   remoteControlReleased: () => true,
 }));
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
@@ -139,6 +139,8 @@ import { createError } from '@/lib/errors';
 
 import { POST as standing } from '../standing/route';
 import { POST as initiate } from '../initiate/route';
+
+type AgiTypesModule = typeof import('@agiworkforce/types');
 
 function workspacePolicy({
   remoteControl = true,

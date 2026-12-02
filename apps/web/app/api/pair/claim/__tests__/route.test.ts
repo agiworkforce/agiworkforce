@@ -5,7 +5,7 @@ type ScanModule0 = typeof import('@/lib/feature-flags/flag-store');
 vi.mock('server-only', () => ({}));
 // Remote Control ships as Coming soon; these cases cover the policy, plan and switch behind it.
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  ...(await importOriginal<AgiTypesModule>()),
   remoteControlReleased: () => true,
 }));
 
@@ -44,6 +44,8 @@ vi.mock('@/lib/feature-flags/flag-store', async (importOriginal) => ({
 }));
 
 import { POST } from '../route';
+
+type AgiTypesModule = typeof import('@agiworkforce/types');
 
 const CODE = 'ABCD1234WXYZ';
 const USER_ID = 'user-1';
