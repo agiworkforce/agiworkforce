@@ -46,6 +46,7 @@ import { addCsrfHeaders, getCsrfToken } from '@/lib/client/csrf';
 import type { CreateApiKeyFormData } from '../schemas/settings-validation';
 import { toUserMessage } from '@/lib/user-error-message';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { stepUpEmailResource } from '@/lib/server/step-up/actions';
 import { useStepUp } from './useStepUp';
 import {
   useSelectWorkspace,
@@ -1142,27 +1143,39 @@ export function useTeamInvitations(
   });
 }
 
-export function useCreateTeamInvitation(): UseMutationResult<
+export type CreateTeamInvitationMutation = UseMutationResult<
   TeamInvitationCredentialResult,
   Error,
   { organizationId: string; email: string; role: TeamInvitation['role'] }
-> {
-  const queryClient = useQueryClient();
+> & { stepUpDialog: ReactElement | null };
 
-  return useMutation({
+export function useCreateTeamInvitation(): CreateTeamInvitationMutation {
+  const queryClient = useQueryClient();
+  const { withStepUp, dialog } = useStepUp();
+
+  const mutation = useMutation<
+    TeamInvitationCredentialResult,
+    Error,
+    { organizationId: string; email: string; role: TeamInvitation['role'] }
+  >({
     mutationFn: async (input) => {
       const token = await getAuthToken();
       if (!token) throw new Error('User not authenticated');
-      const csrfToken = await getCsrfToken();
-      const response = await fetch('/api/settings/team/invitations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-          'x-csrf-token': csrfToken,
-        },
-        body: JSON.stringify(input),
-      });
+      // Inviting someone as an administrator asks for a fresh proof naming the address,
+      // which the server reads from the invitation body.
+      const response = await withStepUp(async (headers) => {
+        const csrfToken = await getCsrfToken();
+        return fetch('/api/settings/team/invitations', {
+          method: 'POST',
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            'x-csrf-token': csrfToken,
+          },
+          body: JSON.stringify(input),
+        });
+      }, stepUpEmailResource(input.email));
       if (!response.ok) throw new Error(await readApiError(response));
       return TeamInvitationCredentialResultSchema.parse(await response.json());
     },
@@ -1173,8 +1186,13 @@ export function useCreateTeamInvitation(): UseMutationResult<
       queryClient.invalidateQueries({ queryKey: ['settings', 'organization'] });
       toast.success('Invitation created. Copy the private link to share it.');
     },
-    onError: (error: Error) => toast.error(toUserMessage(error, 'Failed to create invitation')),
+    onError: (error: Error) => {
+      if (isStepUpCancelled(error)) return;
+      toast.error(toUserMessage(error, 'Failed to create invitation'));
+    },
   });
+
+  return { ...mutation, stepUpDialog: dialog };
 }
 
 export function useResendTeamInvitation(): UseMutationResult<

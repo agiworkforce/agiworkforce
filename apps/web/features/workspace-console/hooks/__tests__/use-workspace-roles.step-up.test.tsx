@@ -19,7 +19,13 @@ vi.mock('@/features/settings/hooks/useStepUp', () => ({
   useStepUp: () => ({ withStepUp: mocks.withStepUp, dialog: null }),
 }));
 
-import { useSetMemberRoles } from '../use-workspace-roles';
+import {
+  useDeleteWorkspaceRole,
+  useSetGroupRoles,
+  useSetMemberRoles,
+  useSetWorkspaceGroupMembers,
+  useUpdateWorkspaceRole,
+} from '../use-workspace-roles';
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -71,5 +77,64 @@ describe('useSetMemberRoles', () => {
       result.current.mutate({ userId: 'user-9', roleIds: [] });
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe('the bulk administration changes', () => {
+  async function run(
+    hook: () => { mutate: (input: never) => void; isSuccess: boolean; stepUpDialog: unknown },
+    input: unknown,
+  ) {
+    const { result } = renderHook(hook, { wrapper });
+    expect('stepUpDialog' in result.current).toBe(true);
+    await act(async () => {
+      result.current.mutate(input as never);
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const [url, init] = mocks.fetch.mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get('x-step-up-token')).toBe('fresh-proof');
+    return { url, init };
+  }
+
+  it('sends a group role change through step-up naming the group', async () => {
+    const { url, init } = await run(useSetGroupRoles, { groupId: 'group-1', roleIds: ['r-1'] });
+
+    expect(mocks.withStepUp.mock.calls[0]?.[1]).toBe('group-1');
+    expect(url).toBe('/api/settings/organization/groups/group-1/roles');
+    expect(init.method).toBe('PUT');
+  });
+
+  it('sends a group member change through step-up naming the group', async () => {
+    const { url, init } = await run(useSetWorkspaceGroupMembers, {
+      groupId: 'group-1',
+      userIds: ['user-1'],
+    });
+
+    expect(mocks.withStepUp.mock.calls[0]?.[1]).toBe('group-1');
+    expect(url).toBe('/api/settings/organization/groups/group-1/members');
+    expect(init.method).toBe('PUT');
+  });
+
+  it('sends a custom role edit through step-up naming the role', async () => {
+    const { url, init } = await run(useUpdateWorkspaceRole, {
+      roleId: 'role-1',
+      draft: { name: 'Lead', description: null, permissions: ['feature.content.view'] },
+    });
+
+    expect(mocks.withStepUp.mock.calls[0]?.[1]).toBe('role-1');
+    expect(url).toBe('/api/settings/organization/roles/role-1');
+    expect(init.method).toBe('PATCH');
+  });
+
+  it('sends a custom role delete through step-up naming the role', async () => {
+    const { url, init } = await run(useDeleteWorkspaceRole, {
+      roleId: 'role-1',
+      version: 2,
+      reassignToRoleId: 'role-2',
+    });
+
+    expect(mocks.withStepUp.mock.calls[0]?.[1]).toBe('role-1');
+    expect(url).toBe('/api/settings/organization/roles/role-1?version=2&reassignToRoleId=role-2');
+    expect(init.method).toBe('DELETE');
   });
 });
