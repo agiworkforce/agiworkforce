@@ -25,6 +25,11 @@ Managed cloud requests stop until the allowance resets. Local mode and BYOK are
 unaffected, because they do not run on AGI-operated provider access: neither one
 draws on a managed allowance.
 
+On the {{PLAN.free}} plan, cloud usage also shares one daily limit across every
+Free account, and that limit grows with the number of accounts using Free that
+day. When it is reached, Free cloud requests stop until midnight UTC, and the
+message says when they resume.
+
 ## Credits
 
 Credits are a prepaid balance you can buy and spend on managed usage, separate
