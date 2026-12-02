@@ -538,6 +538,9 @@ the capability handshake read the `connectors` capability
 (`lib/connectors/connector-capability.ts`), and `/api/pair/initiate` and
 `/api/pair/claim` refuse a plan without `remote_control` with
 `plan_upgrade_required`.
+While Remote Control is Coming soon (`packages/contracts/types/src/remote-control-release.ts`),
+those routes and the relay's `/api/pair/standing` recheck refuse every account first with
+`remote_control_coming_soon`.
 
 Per-user connector tool count is capped per plan (`getPlanMaxConnectorTools`,
 falling back to `MAX_CONNECTOR_TOOLS_PER_USER`). Remote endpoints pass

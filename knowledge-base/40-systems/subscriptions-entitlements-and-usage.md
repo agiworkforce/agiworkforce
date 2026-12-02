@@ -114,7 +114,7 @@ Allowances are scaled by the revenue the subscriber's channel and currency produ
 ### Capabilities by plan
 [code] (billing-catalog.ts:322-364)
 - Free and up: managed chat, chat tools, projects, memory, skills, cloud sync.
-- Basic and up: connectors, Remote Control.
+- Basic and up: connectors, Remote Control. Remote Control is Coming soon: `planCapabilityReleased('remote_control')` is false until `REMOTE_CONTROL_RELEASE_STATE` in `packages/contracts/types/src/remote-control-release.ts` is turned on, so pricing and plan cards do not list it.
 - Premium and up (incl. team plans, Enterprise): AGI Work, Deep Research, image generation, managed API, developer surfaces (CLI and VS Code cloud), Slack app, artifact connectors.
 - Ultra and Enterprise only: video generation.
 - Team, Team Premium, Enterprise: team admin. Enterprise only: SSO, SCIM and admin controls.
