@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'directory-revocation-step-up-secret-long';
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -55,6 +56,8 @@ vi.mock('@/lib/services/deprovision-service', async (importOriginal) => ({
 
 import { createFakeScimDb, type FakeScimDbState } from '@/app/api/scim/v2/__tests__/fake-scim-db';
 import { PATCH } from '../route';
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant, resetStepUpSigningKeyCache } from '@/lib/server/step-up/grant-token';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const CONNECTION = '22222222-2222-4222-8222-222222222222';
@@ -143,11 +146,21 @@ function world(active: boolean) {
   return state;
 }
 
+// Mapping a group to admin asks for a fresh proof naming the group; these cases are about what
+// happens to the members afterwards, so they present one.
 function changeMapping(mappedRole: string | null) {
   return PATCH(
     new Request('https://app.example.com/api/admin/directory-sync/groups', {
       method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        [STEP_UP_TOKEN_HEADER]: createStepUpGrant({
+          userId: OWNER,
+          action: 'organization.admin_access_change',
+          resourceId: GROUP,
+          method: 'second_factor',
+        }).token,
+      },
       body: JSON.stringify({ groupId: GROUP, mappedRole, organizationId: ORG }),
     }) as never,
   );
@@ -166,6 +179,7 @@ function mappingEvent(state: FakeScimDbState): Record<string, unknown> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetStepUpSigningKeyCache();
 });
 
 describe('a group role mapping change that re-reconciles a deactivated member', () => {

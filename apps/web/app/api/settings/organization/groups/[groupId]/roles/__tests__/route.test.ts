@@ -194,6 +194,7 @@ describe('PUT /api/settings/organization/groups/[groupId]/roles', () => {
       roleIds: [ROLE],
       actorUserId: 'actor-1',
       actorPermissions: new Set(['groups.manage']),
+      authorizeChange: expect.any(Function),
     });
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
