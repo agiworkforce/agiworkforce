@@ -3772,6 +3772,7 @@
 {"path":"apps/web/db/neon/feedback-ratings-drop-answer-text-migration.test.ts","unit":"apps/web","role":"test","imports":["packages/contracts/cloud-contracts","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/feedback-screenshot-cleanups-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/free-daily-usage-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
+{"path":"apps/web/db/neon/free-plan-open-to-every-account-migration.test.ts","unit":"apps/web","role":"test","imports":["packages/contracts/types","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/github-installation-ownership-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/github-installation-writable-repositories-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/github-webhook-deliveries-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}

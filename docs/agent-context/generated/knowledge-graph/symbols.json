@@ -40823,6 +40823,9 @@
     "DEFAULT_SESSION_TIMEOUT": [
       "apps/mobile/src/features/settings/account-security/service.ts"
     ],
+    "DEFAULT_SHORT_WINDOW_HOURS": [
+      "packages/contracts/types/src/managed-usage-limits.ts"
+    ],
     "DEFAULT_SHORTCUTS": [
       "apps/desktop/electron/garnishCore.ts",
       "apps/desktop/src/constants/shortcuts.ts"
@@ -140568,6 +140571,9 @@
     ],
     "ShortlistThresholds": [
       "apps/web/lib/services/semantic-decisions/questions/connector-tool-shortlist.ts"
+    ],
+    "shortWindowHoursFor": [
+      "packages/contracts/types/src/managed-usage-limits.ts"
     ],
     "should_auto_compact": [
       "apps/desktop/src-tauri/src/core/agent/context_compactor.rs"
