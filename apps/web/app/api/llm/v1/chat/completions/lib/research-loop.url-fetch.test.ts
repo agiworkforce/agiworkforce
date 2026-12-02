@@ -817,7 +817,9 @@ describe('research loop tool-call gate', () => {
     const fetchMock = pageFetch();
     vi.stubGlobal('fetch', fetchMock);
     const processed = makeProcessed();
-    processed.llmRequest.messages = [IMAGE_MESSAGE] as typeof processed.llmRequest.messages;
+    processed.llmRequest.messages = [
+      IMAGE_MESSAGE,
+    ] as unknown as typeof processed.llmRequest.messages;
 
     try {
       await collectRaw(
