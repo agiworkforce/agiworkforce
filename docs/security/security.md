@@ -225,19 +225,21 @@ Always allow is honoured wherever `decisionTimeConnectorLevel` decides: the
 tool loop (also when an approval or resume re-enters it), research, voice and
 scheduled runs. Only a
 critical tool is refused a standing allow and asks on every call. An unattended
-run (scheduled, triggered or Slack) that reaches a call which asks pauses at an
+run (scheduled or triggered) that reaches a call which asks pauses at an
 approval checkpoint and notifies the person; it does not drop the call. A run
-started by an event counts the event as untrusted content
-(`untrustedEventContent` in `scheduled-agent-executor.ts`).
+started by an event gets the gated page fetch (`untrustedEventContent` in
+`scheduled-agent-executor.ts`), but the loop does not yet count the event as
+untrusted content (WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01).
 
 A provider's own page fetch runs inside the provider's turn, where this gate
 never sees it, so request processing and scheduled runs offer it only while the
 chat holds no untrusted content (an upload, selected connector context, an
-earlier page fetch or search call, a summarized history that held one, a
+earlier page fetch or search call of ours, a summarized history that held one, a
 triggering event, `turn-trust-context.ts`); otherwise the turn gets the gated
 `url_fetch`, and a non-streaming request that would need it is refused with 422
-`web_fetch_stream_required`. Provider-native web search and code execution keep
-following the account policy alone.
+`web_fetch_stream_required`. A fetch or search the provider ran in an earlier
+turn leaves no call record and is not counted. Provider-native web search and
+code execution keep following the account policy alone.
 
 The `device_*` steps run on the user's own computer through the desktop app. On
 a turn that carries a device host they pass at rank 6 and the desktop asks

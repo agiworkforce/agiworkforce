@@ -21,14 +21,16 @@ described in words; the catalog owns their identifiers.
   connector or MCP tool, so a third-party tool asks once per conversation when the person picks
   the conversation grant (`connector-tool-session-grants`), and never again after Always allow.
   A critical tool is never allowed always. A saved Ask or Block still wins.
-- **Unattended runs.** A scheduled, triggered or Slack run that reaches a call which asks pauses
-  at an approval checkpoint and notifies the person ("Scheduled task needs your approval"); it is
-  never dropped silently. An Always allow lets a routine send without pausing. A run started by an
-  event (a Gmail trigger, for example) counts the event as untrusted content.
+- **Unattended runs.** A scheduled or triggered run that reaches a call which asks pauses at an
+  approval checkpoint and notifies the person ("Scheduled task needs your approval"); it is never
+  dropped silently. An Always allow lets a routine send without pausing. A run started by an event
+  (a Gmail trigger, for example) gets the gated page fetch; counting the event in the loop's
+  injection check is open (WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01).
 - **Native page fetch.** A provider's own page fetch runs inside the provider's turn, where the
   injection check never sees it. It is offered only while the chat holds no untrusted content (an
   upload, selected connector context, an earlier page fetch or search call of ours, a summarized
-  history that held one, a triggering event); otherwise the turn gets the gated page fetch. A non-streaming request
+  history that held one, a triggering event); otherwise the turn gets the gated page fetch. A
+  fetch or search the provider ran in an earlier turn leaves no call record and is not counted. A non-streaming request
   that would need the gated one is refused with 422 `web_fetch_stream_required`. Native web search
   keeps its current rule: Anthropic's web fetch documentation warns against untrusted input beside
   sensitive data and restricts fetches to URLs already in the conversation, its web search
@@ -42,10 +44,15 @@ described in words; the catalog owns their identifiers.
 - **Default.** Auto stays the default for new website accounts, as the founder instructed. This
   supersedes only the default clause of D-2026-09-15-01; its list of consequential actions that
   ask stands and is what Auto now keeps.
-- **Sources.** OpenAI Help Center, "Connecting custom MCP servers in ChatGPT" (12584461) and
-  "Troubleshooting plugins and apps in ChatGPT" (20001497); Claude Help Center, "Get started with
-  Claude Cowork" (13345190); Claude Code docs, "Automate work with scheduled tasks"; Claude
-  Platform docs, "Web fetch tool" and "Web search tool". All read 2026-12-02.
+- **Sources.** Read 2026-12-02: Claude Platform docs "Web fetch tool" and "Web search tool";
+  Claude Code docs "Automate work with scheduled tasks" (a run stops and waits for an answer on
+  an ask rule or repeated blocks); Claude Help Center "Get started with Claude Cowork" (a
+  scheduled task may wait for an answer, or a tool can be allowed for all scheduled runs). Taken
+  from search summaries and not opened, because OpenAI's pages refuse automated reads: OpenAI Help
+  Center "Connecting custom MCP servers in ChatGPT" and "Troubleshooting plugins and apps in
+  ChatGPT" (a scheduled task waits for approval of an action that sends a message or changes
+  external data). Claude's "Automatically approve" pausing on unsafe connector use is taken from
+  the lead's brief.
 - **Owners.** `policyAutoApprovesTool` in
   `apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts`; the gate in `tool-call-gate.ts`;
   native fetch in `request-processor.ts` and `scheduled-agent-executor.ts`; the published matrix in

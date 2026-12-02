@@ -269,7 +269,7 @@
       "id": "unattended-run-pauses-at-an-ask",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "An unattended run (scheduled, triggered or Slack) that reaches a call which asks pauses at an approval checkpoint and notifies the person; it does not drop the call.",
+      "sentence": "An unattended run (scheduled or triggered) that reaches a call which asks pauses at an approval checkpoint and notifies the person; it does not drop the call.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate",
         "apps/web/lib/services/scheduled-agent-executor.ts#runScheduledToolLoop",
@@ -280,6 +280,16 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "pauses an unattended run at a send instead of dropping it, and runs it under a saved allow"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/scheduled-agent-executor.tools.test.ts",
+          "name": "offers a connector tool with no saved verdict, since calling it pauses the run for approval"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/schedule-notification-service.test.ts",
+          "name": "sends an approval notice to the schedule, where Approve and Deny are"
         }
       ]
     },
@@ -287,7 +297,7 @@
       "id": "native-fetch-only-without-untrusted-content",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "A provider's own page fetch runs inside the provider's turn, where this gate never sees it, so request processing and scheduled runs offer it only while the chat holds no untrusted content (an upload, selected connector context, an earlier page fetch or search call, a summarized history that held one, a triggering event, `turn-trust-context.ts`); otherwise the turn gets the gated `url_fetch`, and a non-streaming request that would need it is refused with 422 `web_fetch_stream_required`.",
+      "sentence": "A provider's own page fetch runs inside the provider's turn, where this gate never sees it, so request processing and scheduled runs offer it only while the chat holds no untrusted content (an upload, selected connector context, an earlier page fetch or search call of ours, a summarized history that held one, a triggering event, `turn-trust-context.ts`); otherwise the turn gets the gated `url_fetch`, and a non-streaming request that would need it is refused with 422 `web_fetch_stream_required`.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts#resolveWebFetchTools",
         "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#hasUntrustedContext",
@@ -3286,6 +3296,27 @@
         "apps/desktop/electron/runtime/developerSessionService.ts#readDeveloperModels"
       ],
       "reason": "the retained Tauri tree and the shipped Electron desktop are separate build graphs and no guard enumerates unreachability across them yet"
+    },
+    {
+      "id": "trigger-event-not-in-injection-leg",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A run started by an event gets the gated page fetch (`untrustedEventContent` in `scheduled-agent-executor.ts`), but the loop does not yet count the event as untrusted content (WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01).",
+      "implementation": [
+        "apps/web/lib/services/scheduled-agent-executor.ts#buildScheduledToolPlan",
+        "apps/web/lib/triggers/trigger-fire.ts"
+      ],
+      "reason": "a published limit recorded as WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01; the plan-level fetch withholding has no executor-level test yet"
+    },
+    {
+      "id": "provider-run-calls-not-counted",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A fetch or search the provider ran in an earlier turn leaves no call record and is not counted.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#priorToolCallNames"
+      ],
+      "reason": "a published limit: provider-run server tools leave no tool_calls in the transcript, so no test can show a record that does not exist"
     }
   ],
   "narrative": [

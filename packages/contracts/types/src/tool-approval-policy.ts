@@ -70,7 +70,7 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
     policy: 'autonomous',
     shortLabel: 'Auto',
     label: 'Run actions without asking',
-    hint: 'Runs on its own; sends, app changes, unknown tools, payments and permanent deletes ask.',
+    hint: 'Runs on its own; asks before sends, app changes and payments.',
     description:
       'Reads, searches, page fetches, sandbox code and changes inside AGI run without waiting. Sends and posts, changes in your connected apps, tools AGI does not know, spending money and deletes that cannot be recovered still ask. Always allow and Allow for this conversation let a tool run; workspace blocks and your Ask or Deny choices win.',
   },
