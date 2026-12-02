@@ -63335,6 +63335,9 @@
     "getProviderProxyUsageParser": [
       "apps/web/lib/e2b/provider-proxy-usage.ts"
     ],
+    "getProviderQualification": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
     "getProviderReasoningTokenBillingClass": [
       "packages/ai/model-registry/generated/registry.ts",
       "packages/contracts/types/src/model-catalog.ts"
@@ -113541,6 +113544,9 @@
     "ProviderTrait": [
       "packages/contracts/types/src/provider-adapter.ts"
     ],
+    "providerTransportQualified": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
     "ProviderUsage": [
       "apps/desktop/src-tauri/src/sys/commands/llm.rs"
     ],
@@ -155860,6 +155866,12 @@
       "apps/cli/src/mcp/registry.rs"
     ],
     "TransportOperatorJurisdiction": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "TransportQualification": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "TransportQualificationStatus": [
       "packages/ai/model-registry/generated/registry.ts"
     ],
     "TransportType": [
