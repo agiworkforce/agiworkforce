@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BILLING_PLAN_CAPABILITY_TIERS,
+  BILLING_PLAN_PRICING,
   getAutoRoutingProfiles,
   getModelMetadataById,
   getModelsForTierAndSurface,
+  getPlanMaxSandboxes,
+  type BillingPlanCapability,
+  type BillingPlanTier,
 } from '@agiworkforce/types';
 
 import {
@@ -20,6 +25,21 @@ const MODEL_TYPES: Array<'chat' | 'code' | 'reasoning' | 'multimodal' | 'search'
   'multimodal',
   'search',
 ];
+
+const BILLING_TIERS = Object.keys(BILLING_PLAN_PRICING) as BillingPlanTier[];
+
+// The billing catalog owns which plans hold a capability; the projection must follow it exactly,
+// and a capability held by every plan or by none would make that comparison vacuous.
+function expectFollowsCatalog(
+  capability: BillingPlanCapability,
+  canUse: (tier: BillingPlanTier) => boolean,
+) {
+  const holders = BILLING_PLAN_CAPABILITY_TIERS[capability];
+  const projected = BILLING_TIERS.filter(canUse);
+  expect(projected).toEqual(BILLING_TIERS.filter((tier) => holders.includes(tier)));
+  expect(projected.length).toBeGreaterThan(0);
+  expect(projected.length).toBeLessThan(BILLING_TIERS.length);
+}
 
 const modelOptions = () => ({ modelTypes: [...MODEL_TYPES] });
 
@@ -71,25 +91,19 @@ describe('Desktop Cloud entitlement projection', () => {
   });
 
   it('matches the server billing gates for AGI Work, images, and managed sandboxes', () => {
-    expect(canUseDesktopCloudAgiWork('basic')).toBe(false);
-    expect(canUseDesktopCloudAgiWork('pro')).toBe(true);
-    expect(canUseDesktopCloudImageGeneration('basic')).toBe(false);
-    expect(canUseDesktopCloudImageGeneration('pro')).toBe(true);
+    expectFollowsCatalog('agi_work', (tier) => canUseDesktopCloudAgiWork(tier));
+    expectFollowsCatalog('image_generation', (tier) => canUseDesktopCloudImageGeneration(tier));
 
-    expect(canUseDesktopCloudCodeExecution('free', true)).toBe(true);
-    expect(canUseDesktopCloudCodeExecution('basic', true)).toBe(true);
-    expect(canUseDesktopCloudCodeExecution('pro', false)).toBe(false);
+    for (const tier of BILLING_TIERS) {
+      expect(canUseDesktopCloudCodeExecution(tier, true)).toBe(getPlanMaxSandboxes(tier) > 0);
+      expect(canUseDesktopCloudCodeExecution(tier, false)).toBe(false);
+    }
   });
 
   it('does not advertise Deep Research below the canonical tier policy', () => {
     const auto = getAutoRoutingProfiles()[0]?.id;
     expect(auto).toBeTruthy();
-    expect(canUseDesktopCloudResearch('free', auto)).toBe(false);
-    expect(canUseDesktopCloudResearch('basic', auto)).toBe(false);
-    expect(canUseDesktopCloudResearch('pro', auto)).toBe(true);
-    expect(canUseDesktopCloudResearch('team', auto)).toBe(true);
-    expect(canUseDesktopCloudResearch('max', auto)).toBe(true);
-    expect(canUseDesktopCloudResearch('enterprise', auto)).toBe(true);
+    expectFollowsCatalog('deep_research', (tier) => canUseDesktopCloudResearch(tier, auto));
   });
 
   it('combines tier admission with the selected model capability and fails closed on unknown', () => {
