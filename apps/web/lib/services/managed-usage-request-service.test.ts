@@ -73,7 +73,7 @@ function fakeDb(rows: Record<string, unknown>[]): DatabaseAdapter {
   } as unknown as DatabaseAdapter;
 }
 
-const PRO_FIVE_HOUR_MICROUSD = 50 * MICROUSD_PER_CREDIT;
+const PRO_FIVE_HOUR_MICROUSD = 250 * MICROUSD_PER_CREDIT;
 const PRO_WEEKLY_MICROUSD = 500 * MICROUSD_PER_CREDIT;
 const PRO_FLAGSHIP_WEEKLY_MICROUSD = 150 * MICROUSD_PER_CREDIT;
 
