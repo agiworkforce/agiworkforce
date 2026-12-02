@@ -590,7 +590,17 @@ export const CI_LANES = {
     {
       id: 'test_l1',
       job: 'test-l1',
-      jobs: ['test-l1'],
+      jobs: [
+        'test-l1 (web 1 of 4)',
+        'test-l1 (web 2 of 4)',
+        'test-l1 (web 3 of 4)',
+        'test-l1 (web 4 of 4)',
+        'test-l1 (every other project)',
+        'Coverage merge',
+      ],
+      // Jobs that join the lane job's parts. They need the lane job, not the
+      // scope, so the verdict requires each of them whenever the lane ran.
+      after: ['coverage-merge'],
       // Runs every workspace suite, so it reads what every test lane reads.
       // Unconditional on main before lane selection existed; kept that way.
       alwaysOnMain: true,
@@ -1006,10 +1016,13 @@ export function ciCompleteErrors(workflow, needs) {
       errors.push(`scope output ${name} is ${JSON.stringify(value ?? null)}, not true or false`);
       continue;
     }
-    if (value === 'true' && needs[lane.job]?.result !== 'success') {
-      errors.push(
-        `${lane.job} was selected for ${lane.id} but ended ${needs[lane.job]?.result ?? 'missing'}`,
-      );
+    if (value !== 'true') continue;
+    for (const job of [lane.job, ...(lane.after ?? [])]) {
+      if (needs[job]?.result !== 'success') {
+        errors.push(
+          `${job} was selected for ${lane.id} but ended ${needs[job]?.result ?? 'missing'}`,
+        );
+      }
     }
   }
   if (workflow === 'ci.yml') {

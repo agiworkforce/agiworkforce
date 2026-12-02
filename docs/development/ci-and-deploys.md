@@ -214,8 +214,17 @@ lane is skipped:
   without failing anything. `ci-complete` in `ci.yml`, and the `complete` job in `test-l1.yml` and
   `security-scanning.yml`, run `production-deploy-scope.mjs --ci-complete`. It fails the run unless
   every lane output is exactly `true` or `false`, every selected lane's job ended `success`, and the
-  JavaScript test matrix matches the selected test lanes. CodeQL has no such job, because on a
-  private repository its scope step is skipped by design and its Rust output is empty.
+  JavaScript test matrix matches the selected test lanes. A lane may name `after` jobs that join
+  its job's parts (they need the lane job alone and run whenever it ran); the verdict requires
+  each of them too. CodeQL has no such job, because on a private repository its scope step is
+  skipped by design and its Rust output is empty.
+- **Coverage lane:** `test-l1.yml` measures coverage in parallel parts: the web suite as four
+  vitest shards and every other project together, which also runs the Priority Level 1 tests
+  (`node scripts/run-coverage.mjs --project <path> --shard i/n` or `--except <path>`, each with
+  `--out`). `coverage-merge` joins them with `pnpm test:coverage:merge` and applies the floors; a
+  part that never arrived, a project measured twice, or a failure in any part fails the merge.
+  A project with its own line floor is never sharded. `pnpm test:coverage` still runs every
+  project in one process for a local check.
 
 Lane inputs, in brief:
 
