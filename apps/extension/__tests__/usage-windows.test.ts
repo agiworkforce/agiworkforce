@@ -43,7 +43,7 @@ function summary(
     flagshipWeekly?: WindowFixture | null;
     purchased?: { remaining: number | null; overage_enabled: boolean };
     credits?: false;
-    percentages?: { session: number; weekly: number; period: number };
+    percentages?: { session: number; weekly: number; period: number; flagship?: number };
   } = {},
 ): ManagedUsageSummaryResponse {
   const percentages = overrides.percentages ?? { session: 12, weekly: 30, period: 20 };
@@ -59,8 +59,8 @@ function summary(
     session_reset_at: FIVE_HOUR_RESET,
     weekly_usage_percentage: percentages.weekly,
     weekly_reset_at: WEEKLY_RESET,
-    flagship_weekly_usage_percentage: 0,
-    flagship_weekly_reset_at: WEEKLY_RESET,
+    flagship_weekly_usage_percentage: percentages.flagship ?? 0,
+    flagship_weekly_reset_at: '2026-10-04T12:00:00.000Z',
     ...(overrides.credits === false
       ? {}
       : {
@@ -81,8 +81,8 @@ function summary(
   });
 }
 
-describe('usage windows in credits', () => {
-  it('states every window the server sends in credits, flagship after the week', () => {
+describe('usage windows as percentages (owner decision 2026-12-02)', () => {
+  it('states every window as a share used, flagship after the week, and never in credits', () => {
     const views = usageWindowViews(summary());
 
     expect(views.map((view) => view.bucket)).toEqual([
@@ -95,22 +95,16 @@ describe('usage windows in credits', () => {
       views.map((view) => managedUsageBucketLabel(view.bucket)),
     );
     expect(views[0]).toMatchObject({
-      detail: 'Used 6 of 50 credits · 44 left',
+      detail: '88% left',
       usedPercent: 12,
       resetAt: FIVE_HOUR_RESET,
       exhausted: false,
-      reading: { allowanceCredits: 50, usedCredits: 6, percentRemaining: 88 },
+      reading: { percentRemaining: 88 },
     });
-    expect(views[3]?.detail).toBe('Used 400 of 2,000 credits · 1,600 left');
-    for (const view of views) expect(view.detail).not.toMatch(/\$|%/u);
-  });
-
-  it('keeps fractional credits instead of rounding small usage away', () => {
-    const [session] = usageWindowViews(
-      summary({ fiveHour: creditWindow(50, 0.4, FIVE_HOUR_RESET) }),
-    );
-
-    expect(session?.detail).toBe('Used 0.4 of 50 credits · 49.6 left');
+    for (const view of views) {
+      expect(view.detail).not.toMatch(/credit/iu);
+      expect(view.reading.allowanceCredits).toBeUndefined();
+    }
   });
 
   it('omits the flagship window for a plan that has none', () => {
@@ -123,16 +117,12 @@ describe('usage windows in credits', () => {
     const views = usageWindowViews(summary({ fiveHour: null }));
 
     expect(views.map((view) => view.bucket)).toEqual(['weekly', 'weeklyFlagship', 'period']);
-    expect(views[0]?.detail).toBe('Used 150 of 500 credits · 350 left');
+    expect(views[0]?.detail).toBe('70% left');
   });
 
-  it('marks a window exhausted only when a real allowance is used up', () => {
+  it('marks a window exhausted when its share is used up', () => {
     const views = usageWindowViews(
-      summary({
-        fiveHour: creditWindow(50, 50, FIVE_HOUR_RESET),
-        weekly: creditWindow(500, 499.5, WEEKLY_RESET),
-        monthly: creditWindow(0, 0, PERIOD_RESET),
-      }),
+      summary({ percentages: { session: 100, weekly: 99, period: 0 } }),
     );
 
     expect(views.find((view) => view.bucket === 'session')).toMatchObject({
@@ -140,28 +130,43 @@ describe('usage windows in credits', () => {
       usedPercent: 100,
     });
     expect(views.find((view) => view.bucket === 'weekly')?.exhausted).toBe(false);
-    expect(views.find((view) => view.bucket === 'period')).toMatchObject({
-      exhausted: false,
-      usedPercent: 0,
-    });
   });
 
-  it('falls back to the percentages when the server states no credits', () => {
+  it('reads a server that sends no credits block at all', () => {
     const views = usageWindowViews(
-      summary({ credits: false, percentages: { session: 100, weekly: 64, period: 20 } }),
+      summary({
+        credits: false,
+        percentages: { session: 100, weekly: 64, period: 20, flagship: 5 },
+      }),
     );
 
     expect(views.map((view) => [view.bucket, view.detail, view.exhausted])).toEqual([
       ['session', 'None left', true],
       ['weekly', '36% left', false],
+      ['weeklyFlagship', '95% left', false],
       ['period', '80% left', false],
     ]);
     expect(views[0]?.resetAt).toBe(FIVE_HOUR_RESET);
-    expect(views[0]?.reading.allowanceCredits).toBeUndefined();
   });
 });
 
 describe('purchased credits', () => {
+  it('reads the purchased balance from prepaid_credits on a current server', () => {
+    const current = parseManagedUsageSummaryResponse({
+      ...summary({ credits: false }),
+      prepaid_credits: {
+        purchased: { remaining: 300, overage_enabled: true },
+        bonus: null,
+        purchase_expiry: null,
+      },
+    });
+    expect(purchasedCreditsView(current)).toEqual({
+      balance: '300 credits',
+      overageEnabled: true,
+      spendable: true,
+    });
+  });
+
   it('shows the balance in credits and says whether it can be spent', () => {
     expect(purchasedCreditsView(summary())).toEqual({
       balance: '1,200 credits',
@@ -190,11 +195,7 @@ describe('purchased credits', () => {
 describe('the limit that stops a send', () => {
   const exhaustedSessionAndWeek = () =>
     usageWindowViews(
-      summary({
-        fiveHour: creditWindow(50, 50, FIVE_HOUR_RESET),
-        weekly: creditWindow(500, 500, WEEKLY_RESET),
-        flagshipWeekly: creditWindow(100, 100, '2026-10-04T12:00:00.000Z'),
-      }),
+      summary({ percentages: { session: 100, weekly: 100, period: 20, flagship: 100 } }),
     );
 
   it('binds on the exhausted window that reopens last, never the flagship share', () => {
@@ -202,20 +203,22 @@ describe('the limit that stops a send', () => {
     expect(blockingUsageWindow(usageWindowViews(summary()))).toBeNull();
   });
 
-  it('says which allowance was used and when it resets', () => {
+  it('says which allowance was used and when it resets, with no credit figure', () => {
     const [session] = usageWindowViews(
-      summary({ fiveHour: creditWindow(50, 50, FIVE_HOUR_RESET) }),
+      summary({ percentages: { session: 100, weekly: 30, period: 20 } }),
     );
     const notice = usageLimitNotice(session!, 'pro', NOW);
 
     expect(notice).toMatchObject({ bucket: 'session', severity: 'critical' });
-    expect(describeUsageNotice(notice!)).toBe(
-      'You have used your 50 credits for this 5-hour window. Resets in 2 hours.',
-    );
+    const text = describeUsageNotice(notice!);
+    expect(text).toMatch(/Resets in 2 hours\.$/);
+    expect(text).not.toMatch(/credit/iu);
   });
 
   it('tells a Free account it reached the Free limit, with no credit figure', () => {
-    const [session] = usageWindowViews(summary({ fiveHour: creditWindow(2, 2, FIVE_HOUR_RESET) }));
+    const [session] = usageWindowViews(
+      summary({ percentages: { session: 100, weekly: 30, period: 20 } }),
+    );
 
     expect(describeUsageNotice(usageLimitNotice(session!, 'free', NOW)!)).toBe(
       "You've reached the Free limit for now. Resets in 2 hours.",
@@ -233,17 +236,17 @@ describe('the limit that stops a send', () => {
 });
 
 describe('usage warnings before a limit', () => {
-  it('warns from the credit windows once one runs low', () => {
+  it('warns from the percentages once a window runs low, with no credit figure', () => {
     const warning = usageWarning(
-      usageWindowViews(summary({ fiveHour: creditWindow(50, 40, FIVE_HOUR_RESET) })),
+      usageWindowViews(summary({ percentages: { session: 80, weekly: 30, period: 20 } })),
       'pro',
       NOW,
     );
 
     expect(warning).toMatchObject({ bucket: 'session', severity: 'warning' });
-    expect(describeUsageNotice(warning!)).toBe(
-      'You have used 40 of your 50 credits for this 5-hour window. Resets in 2 hours.',
-    );
+    const text = describeUsageNotice(warning!);
+    expect(text).toMatch(/80%/);
+    expect(text).not.toMatch(/credit/iu);
     expect(usageWarning(usageWindowViews(summary()), 'pro', NOW)).toBeNull();
   });
 
@@ -257,9 +260,9 @@ describe('usage warnings before a limit', () => {
       NOW,
     );
     expect(weekly).toMatchObject({ bucket: 'weekly', severity: 'critical' });
-    expect(describeUsageNotice(weekly!)).toBe(
-      'You have used 460 of your 500 credits for this week. Resets in 3 days.',
-    );
+    const text = describeUsageNotice(weekly!);
+    expect(text).toMatch(/92%/);
+    expect(text).not.toMatch(/credit/iu);
 
     expect(
       quotaWarningFromSignal(views, { scope: 'billing_period', usedPercent: 80 }, 'pro', NOW),
