@@ -25,10 +25,9 @@ const QUESTIONS = [
         the model you picked, and what <em>they</em> do with it is governed by their terms, not
         ours. On the Free plan, a chat on the default model goes to OpenAI. A Free account may also
         pick a model from Anthropic or Qwen; a chat on that Qwen model goes through OpenRouter to
-        Alibaba Cloud, which processes it in its US East region. A free model you choose by name
-        from the free models list is served by Alibaba Cloud Model Studio, on AGI&rsquo;s own key at
-        its international endpoint in Singapore. The reply shows the model that answered. We make no
-        promise on their behalf, as section 02 of the{' '}
+        Alibaba Cloud, which processes it in its US East region. No model on the free models list is
+        served while Alibaba Cloud Model Studio&rsquo;s own route is held under review. The reply
+        shows the model that answered. We make no promise on their behalf, as section 02 of the{' '}
         <PageLink href={CANONICAL_POLICY_ROUTES.privacy} className="agi-ds-link">
           privacy policy
         </PageLink>{' '}
@@ -143,9 +142,8 @@ const QUESTIONS = [
         EU, the UK or India, so using Cloud means your data is transferred there. If you require
         data residency, we do not currently meet that requirement. A chat is also processed where
         the model provider that answers it runs that model: on the Free plan, Alibaba Cloud&rsquo;s
-        US East region for the Qwen model you may pick, and Alibaba Cloud Model Studio&rsquo;s
-        international endpoint in Singapore for a free model you choose by name from the free models
-        list, as described above. The transfer mechanisms are section 08 of the{' '}
+        US East region for the Qwen model you may pick, as described above. The transfer mechanisms
+        are section 08 of the{' '}
         <PageLink href={CANONICAL_POLICY_ROUTES.privacy} className="agi-ds-link">
           privacy policy
         </PageLink>{' '}

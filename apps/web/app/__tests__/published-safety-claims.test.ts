@@ -9,6 +9,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
+import { providerTransportQualified } from '@agiworkforce/model-registry';
 import { checkContentFilter, getDefaultModelFor } from '@agiworkforce/types';
 import { AI_GENERATED_HEADER, ARTICLE_50_2_WEB_SCOPE } from '@/lib/compliance/ai-act';
 import { SENSITIVE_DATA_CONNECTORS } from '@/lib/connectors/sensitive-data-connectors';
@@ -768,20 +769,17 @@ describe('where a Free plan chat on the default model is sent', () => {
     expect(defaultRoute?.provider).toBe('openai');
   });
 
-  it('gives Singapore as the region because the adapter defaults to the international endpoint', () => {
-    expect(
-      readFileSync(
-        path.join(WEB_ROOT, '..', '..', 'packages/ai/providers/qwen/src/base-url.ts'),
-        'utf8',
-      ),
-    ).toContain("QWEN_DEFAULT_BASE_URL = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1'");
+  it('says Cloud sends nothing to Model Studio because the registry holds that transport on every path', () => {
+    expect(providerTransportQualified('qwen')).toBe(false);
+    expect(read('lib/free-quota-authorization.ts')).toContain(
+      "if (!providerTransportQualified(offering.provider)) return unavailable('transport_held');",
+    );
     const subprocessors = read('app/subprocessors/page.tsx');
     expect(subprocessors).toContain(
-      'Singapore for the Alibaba Cloud Model Studio international endpoint',
+      'A Qwen request goes through OpenRouter to Alibaba Cloud’s US East hosts',
     );
-    expect(subprocessors).toContain(
-      'A Qwen request goes to Alibaba Cloud Model Studio on AGI’s own key',
-    );
+    expect(subprocessors).toContain('so it receives nothing from Cloud today, and no model on the');
+    expect(subprocessors).not.toContain('A Qwen request goes to Alibaba Cloud Model Studio');
   });
 
   it('shows the model that answered', () => {
@@ -1052,38 +1050,43 @@ describe('the two gateways whose routes are not qualified for Cloud', () => {
 });
 
 describe('where the pages say a Free plan chat goes', () => {
-  it('sends the default model to OpenAI and a free model chosen by name to Alibaba', () => {
+  it('sends the default model to OpenAI, a picked Qwen model through OpenRouter, and nothing to Model Studio', () => {
     expect(getDefaultModelFor('free', 'chat')).toBeDefined();
-    expect(read('lib/server/free-quota-catalogue.ts')).toContain('chosenOnlyByName');
+    expect(providerTransportQualified('qwen')).toBe(false);
     const pages = {
       privacy: prose('app/privacy/page.tsx'),
       dataUse: prose('app/data-use/page.tsx'),
       subprocessors: prose('app/subprocessors/page.tsx'),
+      terms: prose('app/terms/page.tsx'),
+      indiaPrivacy: prose('app/privacy/india/page.tsx'),
+      faq: prose('app/faq/page.tsx'),
     };
     for (const [name, text] of Object.entries(pages)) {
-      expect(text, name).not.toMatch(
-        /Alibaba Cloud Model Studio,? on AGI&rsquo;s own key at its international endpoint in Singapore, or OpenAI/u,
-      );
+      // The subprocessor list still gives the region that service runs in; no page may say a
+      // chat is sent there.
+      if (name !== 'subprocessors') expect(text, name).not.toMatch(/Singapore/u);
+      expect(text, name).not.toMatch(/own key (at|to) (its|Alibaba Cloud Model Studio)/u);
+      expect(text, name).not.toMatch(/served by Alibaba Cloud Model Studio/u);
       expect(text, name).not.toMatch(/OpenAI or Alibaba/u);
       expect(text, name).not.toMatch(/answer a Free plan chat on the default model/u);
-      expect(text, name).not.toMatch(/Free plan&rsquo;s default model that can be Alibaba/u);
     }
     expect(pages.privacy).toContain('On the Free plan, a chat on the default model goes to OpenAI');
     expect(pages.dataUse).toContain(
       'On the Free plan, a chat on the default model goes to OpenAI.',
     );
-    expect(pages.subprocessors).toContain('a free model you choose by name goes to Alibaba');
+    expect(pages.subprocessors).toContain(
+      'a Qwen model you pick goes through OpenRouter to Alibaba Cloud',
+    );
   });
 });
 
 describe('what the terms of service say about Free plan routing', () => {
-  it('match the privacy policy: OpenAI for the default model, Alibaba for free models chosen by name', () => {
+  it('match the privacy policy: OpenAI for the default model, nothing to Model Studio', () => {
     const terms = prose('app/terms/page.tsx');
     expect(terms).toContain('plan, a chat on the default model goes to OpenAI.');
     expect(terms).toContain(
-      'A free model you choose by name from the free models list is served by',
+      'No model on the free models list is served while Alibaba Cloud Model Studio&rsquo;s own route is held under review.',
     );
-    expect(terms).not.toMatch(/endpoint in Singapore, or OpenAI/u);
   });
 
   it('describe no Experiential Labs promotional route, because the free models were removed', () => {
