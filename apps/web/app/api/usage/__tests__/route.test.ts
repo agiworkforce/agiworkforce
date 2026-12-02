@@ -160,7 +160,7 @@ describe('GET /api/usage', () => {
     const json = await res.json();
 
     expect(json.usage_percentage).toBe(10);
-    expect(json.session_usage_percentage).toBe(40);
+    expect(json.session_usage_percentage).toBe(8);
     expect(json.session_reset_at).toBe(
       new Date(Date.parse('2026-07-05T03:00:00.000Z') + 5 * 60 * 60 * 1000).toISOString(),
     );
@@ -169,7 +169,7 @@ describe('GET /api/usage', () => {
     expect(json.credits).toMatchObject({
       monthly: { allowance: 2_000, used: 200, remaining: 1_800, reset_at: json.usage_reset_at },
       weekly: { allowance: 500, used: 100, remaining: 400, reset_at: json.weekly_reset_at },
-      five_hour: { allowance: 50, used: 20, remaining: 30, reset_at: json.session_reset_at },
+      five_hour: { allowance: 250, used: 20, remaining: 230, reset_at: json.session_reset_at },
       flagship_weekly: {
         allowance: 150,
         used: 20,
@@ -280,8 +280,8 @@ describe('GET /api/usage', () => {
     });
     mockGetRollingUsage
       .mockResolvedValueOnce({
-        usedMicrousd: 1000000,
-        usedCents: 100,
+        usedMicrousd: 1250000,
+        usedCents: 125,
         oldestAt: '2026-07-18T16:00:00.000Z',
       })
       .mockResolvedValueOnce({
