@@ -1288,7 +1288,7 @@ export function UsageSection() {
       <section aria-labelledby="usage-limits-heading" style={CARD}>
         <div style={CARD_HEADER}>
           <h2 id="usage-limits-heading" style={CARD_TITLE}>
-            {isFreePlan ? 'Upgrade for higher capacity' : 'Plan usage limits'}
+            {isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}
           </h2>
         </div>
 

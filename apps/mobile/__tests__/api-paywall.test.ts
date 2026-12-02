@@ -920,7 +920,7 @@ describe('429 free-capacity payload', () => {
     return {
       error: {
         message:
-          'No free capacity right now. Try again shortly, or use your own provider key. Paid plans carry more capacity. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.',
+          'No free capacity right now. Try again shortly, or use your own provider key. Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.',
         type: 'insufficient_quota',
         code: 'free_capacity_unavailable',
         ...(retryAt ? { retry_at: retryAt } : {}),

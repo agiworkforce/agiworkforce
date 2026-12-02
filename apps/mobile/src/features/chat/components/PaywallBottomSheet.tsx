@@ -33,7 +33,7 @@ const FEATURE_LABELS: Record<string, string> = {
   deep_research: 'Deep research',
   image_quota: 'More image generation',
   image_generation: 'AI image generation',
-  token_cap: 'Higher token limits',
+  token_cap: 'More models and features',
   mcp: 'MCP server support',
   web_search: 'Web search',
   model_access: 'This model',

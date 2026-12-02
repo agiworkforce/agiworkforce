@@ -157,7 +157,7 @@
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
-    "text": "Upgrade for higher capacity"
+    "text": "Upgrade for more models and features"
    }
   ],
   "needs": "a signed-in account on a plan below the top plan",
@@ -166,7 +166,7 @@
   "steps": [
    "Press Cmd+Shift+P, type \"Compare Plans\" and choose \"Code: Compare Plans\".",
    "Read the detail line of each plan. Plans above your plan show \"Adds over <your plan>: <features>\", and your plan shows its own features.",
-   "Open Code: Open Actions and find \"Upgrade for higher capacity\" (or run Code: Upgrade Your Plan) to see the upgrade prompt.",
+   "Open Code: Open Actions and find \"Upgrade for more models and features\" (or run Code: Upgrade Your Plan) to see the upgrade prompt.",
    "Compare with Expected: each plan should explain what it adds, and a blocked feature should say which plan it needs. The blocked-feature wording is in the server copy, not the extension."
   ],
   "where": "Command Palette > Code: Compare Plans, then the \"Adds over\" detail of each plan"

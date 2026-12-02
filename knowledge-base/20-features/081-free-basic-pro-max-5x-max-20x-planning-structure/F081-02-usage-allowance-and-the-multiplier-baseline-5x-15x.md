@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: Pricing page, usage comparison line on each plan card and row 'Cloud usage' in the table (apps/web/app/pricing/page.tsx:793; apps/web/features/billing/lib/plan-card-copy.ts:107)
-- Web: Settings > Usage; card heading 'Plan usage limits' on paid plans, 'Upgrade for higher capacity' with an Upgrade button on Free (apps/web/features/settings/sections/UsageSection.tsx:1313,1224)
+- Web: Settings > Usage; card heading 'Plan usage limits' on paid plans, 'Upgrade for more models and features' with an Upgrade button on Free (apps/web/features/settings/sections/UsageSection.tsx:1313,1224)
 - Desktop (public Electron app): same web pages
 - Mobile: plans screen usage line; Settings > Subscription > 'Usage' row (apps/mobile/src/features/settings/plans/index.tsx:62; apps/mobile/src/features/settings/cloud-billing/index.tsx:392)
 - CLI: commands 'usage' and 'plans' (apps/cli/src/lib.rs:1057-1060; apps/cli/src/usage_summary.rs:564)
@@ -224,7 +224,7 @@ From reading the code. Not a test result.
 | Over the flagship cap | 429 flagship_weekly_limit_reached with a suggestion to pick a standard model | apps/web/lib/services/managed-usage-request-service.ts:454-459; billing-catalog.ts:942 |
 | Unlimited plan | No multiplier shown and caps are null | packages/contracts/types/src/managed-usage-limits.ts:123-135; apps/web/lib/server/managed-usage-policy.ts:121-135 |
 | Ultra session window | Usage views omit the session meter and add 'No session limit' | apps/web/features/billing/lib/plan-card-copy.ts:107-110; doc: docs/product/commercial.md |
-| Free plan on web | No meters, only 'Upgrade for higher capacity' | apps/web/features/settings/sections/UsageSection.tsx:1313-1330 |
+| Free plan on web | No meters, only 'Upgrade for more models and features' | apps/web/features/settings/sections/UsageSection.tsx:1313-1330 |
 | Free plan in CLI plans | CLI prints the Free credit numbers with 'free models only' | apps/cli/src/plans.rs:176-190 |
 | Usage not provisioned yet | CLI prints 'Allowance: not provisioned yet' | apps/cli/src/usage_summary.rs:571-573 |
 | Retry | Not handled in the code beyond waiting for the reset time; the 'free_pool' alternative offered after a paid-plan refusal is not traced | apps/web/lib/services/managed-usage-request-service.ts:473-500 |

@@ -43,10 +43,11 @@ function formatHighlights(highlights: readonly string[]): string {
 }
 
 /**
- * Why the next plan is worth it. When its included credits cost less than a
- * pack, that is the reason; otherwise the prompt names what the plan adds, so a
- * plan that is not cheaper per credit (Basic over Free) still says what it is
- * for instead of the prompt disappearing.
+ * Why the next plan is worth it. For a paid plan whose next plan's included
+ * credits cost less than a pack, that is the reason; otherwise the prompt names
+ * what the plan adds. Free is always told what the next plan adds, never that
+ * it carries more usage: Free is more generous than the entry plan until the
+ * plan numbers are revised (D-2026-12-02-05).
  */
 function upgradePrompt(plan: string | null | undefined): string | null {
   const current = normalizeBillingPlanTier(plan);
@@ -58,7 +59,7 @@ function upgradePrompt(plan: string | null | undefined): string | null {
   if (!next || !price) return null;
   const ratio = MANAGED_USAGE_LIMITS[next].monthlyCredits / price / TOP_UP_UNITS_PER_USD;
   // A plan's allowance is never stated in credits (owner decision 2026-12-02).
-  if (Number.isFinite(ratio) && ratio > 1) {
+  if (!isFreeBillingPlanTier(current) && Number.isFinite(ratio) && ratio > 1) {
     return `${PLAN_LABEL[next]} gives you more usage for the money than credit packs.`;
   }
   const highlights = billingPlanUpgradeHighlights(next, current);

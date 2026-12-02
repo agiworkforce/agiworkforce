@@ -10,7 +10,7 @@ import {
 import { NATIVE_PURCHASES_AVAILABLE } from '../src/features/billing/nativePurchaseAvailability';
 
 const PAID_UPGRADE_ACCESS_NOTE =
-  'Paid plans carry more capacity. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
+  'Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
 
 const STEERING_VOCABULARY =
   /upgrade|upgrading|pricing|access code|waitlist|add credits|top up|contact sales|subscribe|paid plan/i;
@@ -241,7 +241,7 @@ describe('what this app is allowed to say about paying us', () => {
       'This plan’s daily AGI Code spending ceiling is reached. Wait for earlier usage to leave the 24-hour window.',
     ],
     [
-      'Your Free usage cannot cover sandbox time right now. It refills as earlier usage leaves the window, or upgrade for a higher limit.',
+      'Your Free usage cannot cover sandbox time right now. It refills as earlier usage leaves the window, or upgrade for more models and features.',
       'Your Free usage cannot cover sandbox time right now. It refills as earlier usage leaves the window.',
     ],
     [
@@ -257,7 +257,7 @@ describe('what this app is allowed to say about paying us', () => {
       'That server exposes 40 tools, above the 10-tool limit for Free plans.',
     ],
     [
-      'You have reached the current free usage limit. Upgrade for more hosted capacity.',
+      'You have reached the current free usage limit. Upgrade for more models and features.',
       'You have reached the current free usage limit.',
     ],
     [
@@ -315,7 +315,7 @@ describe('a build that sells plans in the app', () => {
       `You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going. ${PAID_UPGRADE_ACCESS_NOTE}`,
     );
     expect(freeLimit).toBe(
-      'You have reached the free usage limit on your account. Try again after it resets. Paid plans carry more capacity.',
+      'You have reached the free usage limit on your account. Try again after it resets. Paid plans add more models and features.',
     );
     expect(freeLimit).not.toMatch(/pricing|access code|waitlist/i);
     expect(

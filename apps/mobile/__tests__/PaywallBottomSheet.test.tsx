@@ -118,7 +118,7 @@ describe('PaywallBottomSheet rendering', () => {
 
   it('renders the feature description text', () => {
     const { getByText } = render(<PaywallBottomSheet {...defaultProps} />);
-    expect(getByText(/Higher token limits/i)).toBeTruthy();
+    expect(getByText(/More models and features/i)).toBeTruthy();
   });
 
   it('names the Opus paywall without a model version', () => {

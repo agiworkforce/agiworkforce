@@ -62,7 +62,7 @@
     "text": "This billing period"
    }
   ],
-  "needs": "a paid account (a Free account sees only Upgrade for higher capacity)",
+  "needs": "a paid account (a Free account sees only Upgrade for more models and features)",
   "note": "The overall meter is the This billing period bar; the Free account shows a waitlist/upgrade card instead.",
   "reachable": "yes",
   "steps": [

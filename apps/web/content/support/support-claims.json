@@ -7633,7 +7633,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/UsageSection.tsx",
-          "text": "{isFreePlan ? 'Upgrade for higher capacity' : 'Plan usage limits'}"
+          "text": "{isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}"
         },
         {
           "kind": "test",
