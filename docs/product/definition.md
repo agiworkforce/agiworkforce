@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-29
+Last updated: 2026-12-02
 
 This is the compact source of truth for what AGI is, what v1 means, where the repo stands today, and how agents should avoid stale-doc hallucination.
 
@@ -302,7 +302,8 @@ Pro to Premium, Max 5x to Max and Max 20x to Ultra, with the internal ids `pro`,
 | Enterprise | Contract                         | Contract                           | Contract | Contract   | Contract                   | Yes              | Yes              | Yes             |
 
 Entitlements (owner decision 2026-10-22): Remote Control and connectors,
-custom MCP servers included, come with paid plans only; past-chat reference
+custom MCP servers included, come with paid plans only (Remote Control ships as
+Coming soon until the founder turns it on, decision E31); past-chat reference
 stays on every plan; single sign-on stays on Enterprise. Published copy never
 says "unlimited": a limit the catalog leaves open is shown as "No set limit".
 The owner is `BILLING_PLAN_CAPABILITY_TIERS` in

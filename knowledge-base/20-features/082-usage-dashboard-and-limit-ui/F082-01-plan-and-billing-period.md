@@ -89,7 +89,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web: 'Last updated: <time>' with '(refresh failed)' when the last refresh failed (apps/web/features/settings/sections/UsageSection.tsx:1256-1263).
 - Web: an alert box with the error text when the first read fails (apps/web/features/settings/sections/UsageSection.tsx:1301-1308).
-- Web: when a paid period ended and has not renewed, the period meter says 'Your billing period ended and has not renewed yet, so there are no credits to use. Check Billing.' (apps/web/features/settings/sections/UsageSection.tsx:299-300, 1211-1214, 1393-1395).
+- Web: when a paid period ended and has not renewed, the period meter says 'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.' (apps/web/features/settings/sections/UsageSection.tsx:299-300, 1211-1214, 1393-1395).
 - Mobile: 'Updated <time>' and a red error box with 'Retry' (apps/mobile/src/features/settings/cloud-usage/index.tsx:1214-1217, 1048-1088).
 - CLI: 'Unavailable: <reason>' or 'session expired, run `agi login`' (apps/cli/src/usage_summary.rs:303-312, 557-562).
 

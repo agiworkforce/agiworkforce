@@ -2,13 +2,24 @@
 
 Status: Current
 Owner: Desktop and mobile surface maintainers
-Last updated: 2026-11-24
+Last updated: 2026-12-02
 
 How a phone drives a coding session on the desktop, or in a VS Code window, the user is
 signed in on.
 This is the map of the path and its trust boundaries. The rules that govern
 changing any of it are in `AGENTS.md`; the surrounding architecture is in
 `docs/architecture/overview.md`.
+
+## Release state
+
+Remote Control ships as Coming soon (`docs/decisions/2026-12-02-engineering-decisions.md`, E31)
+because the signaling relay is always-on paid infrastructure. The one owner of the state is
+`packages/contracts/types/src/remote-control-release.ts`, which defaults to `coming_soon`.
+While it is not released, pricing says Coming soon, every entry point (web settings, `/pair`, Your
+computer, the desktop panel, the VS Code command, the mobile screens) says so and starts nothing,
+and the server refuses `/api/pair/initiate`, `/api/pair/claim` and the relay's
+`/api/pair/standing` recheck with 403 and `remote_control_coming_soon`, so a live pairing ends.
+Listing, renaming, unlinking and stopping remote work on a device keep working.
 
 ## What it is, and what it is not
 
