@@ -55,7 +55,10 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
 - **D-2026-12-01-09 Plan usage is shown as a share, never in credits.** Every surface shows a
   subscription's usage as the percentage used and when it resets, as ChatGPT and Claude do. Credits
   appear only for credits a user bought (and bonus credits); no client receives or can reconstruct
-  a plan's allowance in credits (`docs/product/definition.md`, Billing and Usage).
+  a plan's allowance in credits (`docs/product/definition.md`, Billing and Usage). The two are kept
+  in different units so nobody mistakes one for the other: plan usage is a share of a window that
+  refills on its own, and credits are a balance the user paid for, which goes down only as it is
+  spent. The word "credits" never names plan usage.
 
 ## Open
 
