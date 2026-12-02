@@ -450,9 +450,11 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Examples:</strong> push tokens for the mobile apps. For a desktop download: a hashed
         IP, the user-agent, the referring page and a coarse country in the download record, and
-        separately, your <em>unhashed</em> IP address in our server logs. When you pair a device for
-        Remote Control: a pairing record holding the pairing code, your account and the workspace it
-        was made in, the paired device identifiers and a rotating connection credential.
+        separately, your <em>unhashed</em> IP address in our server logs. Remote Control is not
+        offered yet: pairing is refused, and we collect no pairing or relay data. If we offer it,
+        pairing a device would create a pairing record holding the pairing code, your account and
+        the workspace it was made in, the paired device identifiers and a rotating connection
+        credential.
         <br />
         <strong>Why, and how it is protected:</strong> delivering notifications you asked for,
         connecting the devices you paired, and understanding which builds are being downloaded.{' '}
@@ -796,13 +798,15 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
     label: 'Remote Control pairings',
     value: (
       <>
-        <strong>Retention:</strong> while the pairing lasts, at most seven days from when it was
-        made, plus about an hour after it expires.
+        <strong>Retention:</strong> none today, because Remote Control is not offered yet and no
+        pairing record is made. If it is offered, a record is kept while the pairing lasts, at most
+        seven days from when it was made, plus about an hour after it expires.
         <br />
-        <strong>Enforced by:</strong> the signaling server deletes the pairing record when either
-        device ends the pairing; otherwise its sweep deletes it about an hour after the pairing
-        expires. Deleting your account deletes it too. It is left out of your data export because it
-        holds a live credential.
+        <strong>Enforced by:</strong> the server refuses new pairings while Remote Control is not
+        offered. Once offered, the signaling server deletes the pairing record when either device
+        ends the pairing; otherwise its sweep deletes it about an hour after the pairing expires.
+        Deleting your account deletes it too. It is left out of your data export because it holds a
+        live credential.
       </>
     ),
   },

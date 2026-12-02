@@ -335,7 +335,7 @@
         {
           "date": "2026-11-30",
           "digest": "c2965c583687c32a",
-          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist.",
+          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist. Remote Control is not offered yet: pairing is refused and no pairing or relay data is collected; the pairing record and its retention are described as what would apply if it is offered.",
           "note": "Substantive. The OpenRouter, direct-provider and Free plan sentences predated 53f37e75af, the jurisdiction exclusion and 3ca9aa73f0. Needs owner and human legal review before release."
         },
         {
@@ -349,6 +349,11 @@
           "digest": "6eaf159dac8547f6",
           "summary": "Besides the default model, which goes to OpenAI, a Free account may pick a model from Anthropic or Qwen: a chat on the Anthropic model goes to Anthropic, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud sends nothing to Alibaba Cloud Model Studio's own service while that route is held under review, so no model on the free models list is served; the page no longer says such a model is served in Singapore.",
           "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive. The free models list dialled Alibaba Cloud Model Studio on AGI's key outside route admission, so the transport's legal_pending hold (provider-governance.json qwen, POLICY-QWEN-LEGAL-PENDING-01) did not reach it. decideFreeQuotaOffering in apps/web/lib/free-quota-authorization.ts now refuses an offering whose transport the registry does not qualify (providerTransportQualified in the model registry), as transport_held, so Cloud sends nothing to Model Studio on any path and the Singapore sentences are no longer true. Tested by apps/web/lib/free-quota-transport-hold.test.ts and free-quota-turn.test.ts. Re-date it to the ship day if it ships later. The public summary on the first entry for this date was revised the same day to match."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "10aa4e7999cec997",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive. Remote Control ships as Coming soon (decision E31): REMOTE_CONTROL_RELEASE_STATE is coming_soon in packages/contracts/types/src/remote-control-release.ts on fin/release-1202, and the server refuses new pairings with remote_control_coming_soon. The Devices and downloads row and the Remote Control pairings retention row described pairing as live; they now say it is not offered, nothing is collected for it, and give the pairing record and its retention only as what would apply if it is offered. The 2026-11-11 and 2026-11-13 entries, which production served, are not changed. This text is true once that release state reaches this branch; it must not ship without it. The public summary on the first entry for this date was revised the same day to match. Re-date it to the ship day if it ships later."
         }
       ]
     },
@@ -962,6 +967,12 @@
           "digest": "16e8983458c38814",
           "note": "Re-issued on 2026-10-08, the public launch date, on the owner’s instruction. No change to the text.",
           "summary": "Re-issued on the public launch date, 2026-10-08. No change to the text."
+        },
+        {
+          "date": "2026-12-02",
+          "digest": "47eb99aa52e116ac",
+          "summary": "We stop calling plan usage credits. A plan upgrade counts the usage you already had this period against the new plan's allowance, and a withdrawal within 14 days is prorated by the share of the period's plan usage you have not used, or by the credits you bought and have not spent. Checkout now asks you to confirm a wording that names plan usage and bought credits apart; consents you gave before keep the wording you confirmed.",
+          "note": "Substantive wording correction; no refund amount, period or right changes. Owner decision D-2026-12-01-09: credits name only purchased and bonus credits, never plan usage. The proration follows unusedPlanShare and unspentTopUpShare in apps/web/lib/services/billing-refund-service.ts. The checkout consent wording is versioned in apps/web/lib/billing/withdrawal-consent.ts: 2026-09-27 is kept unchanged for the consents that record it, and 2026-12-02 is the wording checkout now shows and records. It replaces the 2026-10-08 version, which production served (publications record of 2026-11-21), so that text is not edited in place. Dated 2026-12-02, the day it was written; re-date it to the ship day if it ships later."
         }
       ]
     },
