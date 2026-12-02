@@ -12,8 +12,8 @@ scope: public
 ## How usage is measured
 
 Managed cloud usage is metered. For plans with included allowances, Settings,
-Usage shows consumption, remaining allowance and reset times. Purchased credits
-are shown separately from the plan allowance.
+Usage shows each window as the share used and when it resets. Plan usage is
+never shown in credits: credits appear only for credits you bought or were given.
 
 Enterprise allowances and billing follow the workspace contract. Use **View
 workspace usage** to see organization consumption; the contract determines the
