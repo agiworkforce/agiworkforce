@@ -44,8 +44,27 @@ describe('mobile usage meter', () => {
       },
     });
     const usage = await fetchUsageSnapshot();
-    expect(usage.credits?.five_hour).toBeNull();
     expect(usage.sessionResetAt).toBeNull();
-    expect(usage.credits?.weekly.remaining).toBe(5_000);
+    // An older server still sends plan windows in credits; only the bought balance is kept.
+    expect(usage).not.toHaveProperty('credits');
+    expect(usage.prepaidCredits?.purchased.remaining).toBe(0);
+  });
+
+  it('reads bought and given credits from prepaid_credits and keeps no plan credit figure', async () => {
+    jest.spyOn(api, 'get').mockResolvedValueOnce({
+      ...SUMMARY,
+      prepaid_credits: {
+        purchased: { remaining: 120, overage_enabled: true },
+        bonus: { remaining: 5, next_expiry_at: null },
+        purchase_expiry: null,
+      },
+    });
+    const usage = await fetchUsageSnapshot();
+    expect(usage.prepaidCredits).toEqual({
+      purchased: { remaining: 120, overage_enabled: true },
+      bonus: { remaining: 5, next_expiry_at: null },
+      purchase_expiry: null,
+    });
+    expect(JSON.stringify(usage)).not.toMatch(/allowance/);
   });
 });

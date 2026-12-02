@@ -9,11 +9,12 @@ import {
   parseAccountUsageHistoryResponse,
   parseAccountUsageLimitsResponse,
   parseManagedUsageSummaryResponse,
+  prepaidCreditsOfUsageSummary,
   type AccountUsageLimitsResponse,
   type AccountUsageHistoryGranularity,
   type AccountUsageHistoryResponse,
   type ManagedUsageBucket,
-  type ManagedUsageCredits,
+  type ManagedUsagePrepaidCredits,
   type ManagedUsageSummaryResponse,
   type UsageLimitPromotionState,
 } from '@agiworkforce/types';
@@ -32,7 +33,8 @@ export interface UsageSnapshot {
   weeklyResetAt: string | null;
   flagshipWeeklyUsagePercentage: number;
   flagshipWeeklyResetAt: string | null;
-  credits: ManagedUsageCredits | null;
+  /** Bought and given credits only; a plan's allowance is shown as a percentage, never in credits. */
+  prepaidCredits: ManagedUsagePrepaidCredits | null;
   usageAllocation?: 'provisioned' | 'pending';
   limitPromotions: UsageLimitPromotionState | null;
 }
@@ -52,7 +54,7 @@ function project(summary: ManagedUsageSummaryResponse): UsageSnapshot {
     weeklyResetAt: summary.weekly_reset_at,
     flagshipWeeklyUsagePercentage: summary.flagship_weekly_usage_percentage,
     flagshipWeeklyResetAt: summary.flagship_weekly_reset_at,
-    credits: summary.credits ?? null,
+    prepaidCredits: prepaidCreditsOfUsageSummary(summary),
     limitPromotions: summary.limit_promotions ?? null,
     ...(summary.usage_allocation ? { usageAllocation: summary.usage_allocation } : {}),
   };

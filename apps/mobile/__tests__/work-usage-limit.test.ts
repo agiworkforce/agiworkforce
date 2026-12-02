@@ -50,14 +50,13 @@ import {
 } from '../src/features/auth/services/cloudAccountSession';
 import type { UsageSnapshot } from '../services/usage';
 
-type Credits = NonNullable<UsageSnapshot['credits']>;
+type Credits = NonNullable<UsageSnapshot['prepaidCredits']>;
 const OWNER = 'usage-limit-owner';
 
 function snapshot(
   overrides: Partial<UsageSnapshot> = {},
   credits: Partial<Credits> = {},
 ): UsageSnapshot {
-  const window = { allowance: 100, used: 100, remaining: 0, reset_at: null };
   return {
     planTier: 'pro',
     usagePercentage: 40,
@@ -73,13 +72,10 @@ function snapshot(
     flagshipWeeklyUsagePercentage: 0,
     flagshipWeeklyResetAt: null,
     usageAllocation: 'provisioned',
-    credits: {
-      monthly: window,
-      weekly: window,
-      five_hour: window,
-      flagship_weekly: null,
+    prepaidCredits: {
       purchased: { remaining: 0, overage_enabled: false },
       bonus: null,
+      purchase_expiry: null,
       ...credits,
     } as Credits,
     ...overrides,
