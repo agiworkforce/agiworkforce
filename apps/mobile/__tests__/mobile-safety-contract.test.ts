@@ -97,7 +97,9 @@ describe('a notification opens what it is about', () => {
   });
 
   it('opens the app rather than a sign-in wall when nobody is signed in', () => {
-    expect(NOTIFICATIONS).toMatch(/if\s*\(!_isSignedIn\)\s*\{\s*\n\s*safeNavigate/);
+    expect(NOTIFICATIONS).toMatch(
+      /if\s*\(!_isSignedIn\)\s*\{\s*\n\s*navigate\(\{ pathname: '\/\(app\)' as const \}\)/,
+    );
   });
 });
 

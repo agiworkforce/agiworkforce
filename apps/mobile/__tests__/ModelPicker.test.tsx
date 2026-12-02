@@ -113,6 +113,14 @@ jest.mock('react-native-gesture-handler', () => {
   };
 });
 
+jest.mock('../src/features/model-picker/service', () => {
+  const actual = jest.requireActual('../src/features/model-picker/service');
+  return {
+    ...actual,
+    getModelListForCloudAccess: jest.fn(actual.getModelListForCloudAccess),
+  };
+});
+
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   ...jest.requireActual('@/__mocks__/expo-router.mock').expoRouterMock(),
@@ -364,13 +372,17 @@ describe('ModelPickerSheet', () => {
   it('says plainly that no model is available when the account can choose none', () => {
     activateCloudAccount('account-a');
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'no-such-plan' } as never);
+    useTierStore.setState({ tier: 'free' } as never);
     useFreeQuotaCatalogueStore.setState({
       account: captureCloudAccountEpoch(),
       catalogue: null,
       loading: false,
       error: null,
     });
+    // Every real plan can choose a model, and a plan key the billing catalog does not know is
+    // refused rather than read as a plan, so the account that can choose none is simulated.
+    const accessList = jest.mocked(getModelListForCloudAccess);
+    accessList.mockReturnValue([]);
 
     try {
       const screen = renderPicker({ modelScope: 'cloud' });
@@ -379,7 +391,9 @@ describe('ModelPickerSheet', () => {
       expect(screen.queryByText(/provider-funded Free chat models/)).toBeNull();
       expect(screen.queryByText(/No models matching/)).toBeNull();
     } finally {
-      useTierStore.setState({ tier: 'free' } as never);
+      accessList.mockImplementation(
+        jest.requireActual('../src/features/model-picker/service').getModelListForCloudAccess,
+      );
     }
   });
 

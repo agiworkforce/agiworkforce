@@ -41,7 +41,7 @@ exports[`code-card header row labels a fence that declares its language 1`] = `
           ]
         }
       >
-        python
+        Python
       </Text>
       <View
         style={
@@ -378,7 +378,7 @@ exports[`code-card header row labels a fence that declares its language 1`] = `
     >
       <View>
         <Text
-          accessibilityLabel="python code block"
+          accessibilityLabel="Python code block"
           accessibilityValue={
             {
               "text": "print("hi")",
