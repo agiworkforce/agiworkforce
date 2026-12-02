@@ -48,7 +48,8 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
 - **D-2026-12-01-08 Proprietary models get half the week.** Heavy use of a proprietary model is
   cheapest inside its developer's own subscription, so on every paid plan, Ultra included,
   proprietary models may use at most half of each week. Open-weight
-  models, and the everyday models Auto uses by default, may use all of it. Past the half, a model
+  models and the everyday class Auto uses on every plan (the fast OpenAI and Anthropic families) may
+  use all of it; a proprietary model that is a plan's default, such as Premium's and Max's, counts. Past the half, a model
   the user picked runs only on usage credits they turned on; otherwise the refusal says when the
   share resets and that open models still work. Auto never draws usage credits for a model the
   user did not pick: once the share is spent it chooses among the models that do not count.
