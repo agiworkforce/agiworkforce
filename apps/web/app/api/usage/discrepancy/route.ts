@@ -2,12 +2,7 @@ import 'server-only';
 
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import {
-  formatCreditAmount,
-  getBillingPlanPricing,
-  isBillingPlanTier,
-  type ManagedUsageCreditWindow,
-} from '@agiworkforce/types';
+import { formatCreditAmount, getBillingPlanPricing, isBillingPlanTier } from '@agiworkforce/types';
 
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { requireReplyEmail } from '@/lib/auth/email-confirmation';
@@ -59,10 +54,9 @@ function planLabel(tier: string): string {
   return isBillingPlanTier(normalized) ? getBillingPlanPricing(normalized).label : tier;
 }
 
-function windowLine(label: string, window: ManagedUsageCreditWindow | null | undefined) {
-  if (!window) return [];
-  const resets = window.reset_at ? `, resets ${window.reset_at}` : '';
-  return [`${label}: used ${credits(window.used)} of ${credits(window.allowance)}${resets}`];
+function windowLine(label: string, usedPercent: number, resetAt: string | null) {
+  const resets = resetAt ? `, resets ${resetAt}` : '';
+  return [`${label}: ${usedPercent}% used${resets}`];
 }
 
 interface RecordLine {
@@ -95,15 +89,23 @@ function requestLines(record: AccountUsageRecord | null): string[] {
   ];
 }
 
+/**
+ * The plan's windows as percentages (a plan is never stated in credits, owner
+ * decision 2026-12-02) and the bought and given credits. A plan with no
+ * managed allowance, such as a contract, sends no prepaid block and is named
+ * alone.
+ */
 function balanceLines(summary: AccountUsageSummary): string[] {
-  const balances = summary.credits;
+  const balances = summary.prepaid_credits;
   if (!balances) return [`Plan: ${planLabel(summary.plan_tier)}`];
   const bonus = balances.bonus;
   return [
     `Plan: ${planLabel(summary.plan_tier)}`,
-    ...windowLine('5-hour window', balances.five_hour),
-    ...windowLine('Week', balances.weekly),
-    ...windowLine('Month', balances.monthly),
+    ...(summary.session_reset_at === null
+      ? []
+      : windowLine('5-hour window', summary.session_usage_percentage, summary.session_reset_at)),
+    ...windowLine('Week', summary.weekly_usage_percentage, summary.weekly_reset_at),
+    ...windowLine('Month', summary.usage_percentage, summary.usage_reset_at),
     bonus === null
       ? 'Bonus credits: could not be read'
       : `Bonus credits: ${credits(bonus.remaining)}${

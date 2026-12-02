@@ -1,5 +1,6 @@
 import { isTeamSeatType, type TeamSeatType } from './billing-catalog';
 import { effectivePlanTier } from './subscription-entitlement';
+import type { ManagedUsageBucket } from './usage-vocabulary';
 import {
   parseUsageLimitPromotionState,
   type UsageLimitPromotionState,
@@ -12,9 +13,6 @@ export interface ManagedUsageBalance {
   has_usage_remaining: boolean;
   usage_visible: boolean;
   usage_allocation?: 'provisioned' | 'pending';
-  allowance_credits?: number | null;
-  used_credits?: number | null;
-  remaining_credits?: number | null;
 }
 
 export interface ManagedUsageSubscription {
@@ -126,6 +124,11 @@ export interface ManagedUsageSummaryResponse {
   credits?: ManagedUsageCredits;
   /** Bought and given credits; absent on servers older than this field, which send them inside `credits`. */
   prepaid_credits?: ManagedUsagePrepaidCredits;
+  /**
+   * The usage windows this plan has, so a client shows a meter for each and
+   * no other; absent on older servers (see `usageWindowsOfSummary`).
+   */
+  usage_windows?: ManagedUsageBucket[];
   /** Absent while usage promotions are switched off, and on any server older than this field. */
   limit_promotions?: UsageLimitPromotionState;
 }
@@ -241,6 +244,37 @@ function readPrepaidCredits(value: unknown): ManagedUsagePrepaidCredits {
   };
 }
 
+const USAGE_WINDOW_BUCKETS: readonly ManagedUsageBucket[] = [
+  'session',
+  'weekly',
+  'weeklyFlagship',
+  'period',
+];
+
+function readUsageWindows(value: unknown): { usage_windows?: ManagedUsageBucket[] } {
+  if (!Array.isArray(value)) return {};
+  return {
+    usage_windows: USAGE_WINDOW_BUCKETS.filter((bucket) => value.includes(bucket)),
+  };
+}
+
+/**
+ * Which windows the plan has: the server's list, or on an older server which
+ * windows its `credits` block names (never their amounts), or null when
+ * neither says, so the caller shows every window.
+ */
+export function usageWindowsOfSummary(
+  summary: Pick<ManagedUsageSummaryResponse, 'usage_windows' | 'credits'>,
+): readonly ManagedUsageBucket[] | null {
+  if (summary.usage_windows) return summary.usage_windows;
+  if (!summary.credits) return null;
+  return USAGE_WINDOW_BUCKETS.filter(
+    (bucket) =>
+      (bucket !== 'session' || summary.credits?.five_hour !== null) &&
+      (bucket !== 'weeklyFlagship' || summary.credits?.flagship_weekly !== null),
+  );
+}
+
 /**
  * The bought and given credits of a usage summary, from `prepaid_credits` or,
  * on an older server, from inside `credits`; never the plan's windows.
@@ -255,6 +289,14 @@ export function prepaidCreditsOfUsageSummary(
     bonus: summary.credits.bonus ?? null,
     purchase_expiry: summary.credits.purchase_expiry ?? null,
   };
+}
+
+/** Bought credits a reached limit may spend while extra usage is on; null otherwise. */
+export function extraUsageCreditsOf(
+  summary: Pick<ManagedUsageSummaryResponse, 'prepaid_credits' | 'credits'> | null,
+): number | null {
+  const prepaid = summary ? prepaidCreditsOfUsageSummary(summary) : null;
+  return prepaid?.purchased.overage_enabled ? prepaid.purchased.remaining : null;
 }
 
 function readManagedUsageCredits(value: unknown): ManagedUsageCredits {
@@ -362,6 +404,7 @@ export function parseManagedUsageSummaryResponse(value: unknown): ManagedUsageSu
     ...(record['prepaid_credits'] === undefined || record['prepaid_credits'] === null
       ? {}
       : { prepaid_credits: readPrepaidCredits(record['prepaid_credits']) }),
+    ...readUsageWindows(record['usage_windows']),
     ...readLimitPromotions(record['limit_promotions']),
   };
 }
