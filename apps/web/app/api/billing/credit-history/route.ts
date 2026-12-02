@@ -10,6 +10,7 @@ import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-respo
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { creditsFromCents, creditsFromMicrousd } from '@agiworkforce/types';
 import { usageSubjectLabel } from '@/lib/billing/usage-labels';
+import { readUsageFunding } from '@/lib/services/usage-funding';
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
@@ -24,6 +25,20 @@ function parsePositiveInt(raw: string | null, fallback: number, max?: number): n
 // tick, not something the user did or paid for, so the ledger leaves them out.
 const USER_FACING_TRANSACTION_TYPES = ['purchase', 'adjustment', 'refund', 'bonus', 'deduction'];
 const TRANSACTION_TYPE_IN_LIST = USER_FACING_TRANSACTION_TYPES.map((t) => `'${t}'`).join(', ');
+
+/**
+ * The list is the history of bought and given credits (owner decision
+ * 2026-12-02): spending the plan paid for, and the revocation of a plan's
+ * allowance after a refund, are not credits and would state the plan's
+ * allowance in them. An account with no plan window spends only credits.
+ */
+function creditsOnlyFilter(allCredits: boolean): string {
+  const deductions = allCredits
+    ? ''
+    : `and (transaction_type <> 'deduction' or metadata->>'is_overage' = 'true')`;
+  return `${deductions}
+           and not (transaction_type = 'refund' and metadata->>'plan_refund' = 'true')`;
+}
 
 interface CreditHistoryRow {
   id: string;
@@ -116,6 +131,7 @@ async function handleGetCreditHistory(request: NextRequest) {
     parsePositiveInt(url.searchParams.get('limit'), DEFAULT_LIMIT, MAX_LIMIT) || DEFAULT_LIMIT;
   const offset = parsePositiveInt(url.searchParams.get('offset'), 0);
 
+  const funding = await readUsageFunding(db, userId);
   try {
     // One managed request writes a reservation and then its actual-cost
     // reconciliation. They are one charge to the user, so they are listed as
@@ -131,6 +147,7 @@ async function handleGetCreditHistory(request: NextRequest) {
          from public.credit_transactions
          where user_id = $1
            and transaction_type in (${TRANSACTION_TYPE_IN_LIST})
+           ${creditsOnlyFilter(funding.allCredits)}
        )
        select (array_agg(id order by created_at, id))[1] as id,
               (array_agg(transaction_type order by created_at, id))[1] as transaction_type,
