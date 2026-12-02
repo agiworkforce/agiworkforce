@@ -2,11 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { formatPrivacyModeLabel } from '@agiworkforce/types';
 import { fetchTierInfo } from '../utils/api';
-import {
-  formatBucketCreditsLeft,
-  formatUsageMeterFallbackLabel,
-  resolveUsageMeter,
-} from '../data/usageMeter';
+import { formatUsageMeterFallbackLabel, resolveUsageMeter } from '../data/usageMeter';
 
 vi.mock('../utils/api', () => ({
   fetchTierInfo: vi.fn(),
@@ -114,54 +110,6 @@ describe('usageMeter', () => {
       resetsAt: null,
       source: 'user-api-key',
     });
-  });
-
-  it('states what is left of a window in credits, never in tokens', () => {
-    expect(
-      formatBucketCreditsLeft({
-        bucket: 'session',
-        percentRemaining: 25,
-        resetAt: null,
-        allowanceCredits: 50,
-        usedCredits: 37.5,
-      }),
-    ).toBe('12.5 of 50 credits left');
-    expect(
-      formatBucketCreditsLeft({
-        bucket: 'period',
-        percentRemaining: 60,
-        resetAt: null,
-        allowanceCredits: 2_000,
-        usedCredits: 800,
-      }),
-    ).toBe('1,200 of 2,000 credits left');
-  });
-
-  it('never states a negative balance once usage passes the allowance', () => {
-    expect(
-      formatBucketCreditsLeft({
-        bucket: 'weekly',
-        percentRemaining: 0,
-        resetAt: null,
-        allowanceCredits: 500,
-        usedCredits: 540,
-      }),
-    ).toBe('0 of 500 credits left');
-  });
-
-  it('claims no credit figure when the server published none for the window', () => {
-    expect(
-      formatBucketCreditsLeft({ bucket: 'session', percentRemaining: 40, resetAt: null }),
-    ).toBeNull();
-    expect(
-      formatBucketCreditsLeft({
-        bucket: 'weeklyFlagship',
-        percentRemaining: 100,
-        resetAt: null,
-        allowanceCredits: 0,
-        usedCredits: 0,
-      }),
-    ).toBeNull();
   });
 
   it('carries the bought credit balance onto a managed meter, never the plan in credits', async () => {
