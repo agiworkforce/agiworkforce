@@ -38,8 +38,8 @@ numbers are owned by code: `packages/contracts/types/src/managed-usage-limits.ts
   name when usage resets (D-2026-12-01-06).
 - **D-2026-12-02-07 Purchased and bonus credits stay usable without an active paid plan**, at
   credit prices. Web credits expire 12 months after purchase (6 months in Japan) with a reminder
-  before expiry; store packs never expire. The web minimum purchase is $20. Counsel confirms the
-  wording.
+  before expiry; store packs never expire. The web minimum purchase is $20. The wording follows the
+  published policies of ChatGPT, Claude and Gemini (D-2026-12-02-24).
 - **D-2026-12-02-08 Free's shared daily stop scales with active Free accounts** under a fixed
   ceiling, and its tripping alerts the founder. Figures: private archive.
 - **D-2026-12-02-09 Enterprise default spending terms are approved as seeded** in migration 0436:
