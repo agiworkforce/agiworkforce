@@ -793,6 +793,36 @@
       "verifiedBy": "owner-decision-2026-12-01-flash-lite-off-free-and-qwen-image-bound",
       "status": "POLICY",
       "notes": "Owner decision of 2026-12-01, relayed by the coordinator: gemini-3.5-flash-lite comes off the Free plan, because its output is $2.50 per million tokens, five times gpt-6-luna's $0.50. It returns to tierPolicy.minTier basic, and its Free pick-only slot fast_google is removed from routing-policies.json (slot, tierAllowedSlots.free and pickOnlySlots); Basic and higher plans keep explicit picks through vision_fast, as before. The Free roster is now gpt-6-luna, claude-haiku-5-5 and qwen-3.8-flash. qwen-3.8-flash takes imageInput.maxInputTokensPerImage 16386 so a Free picture turn on it can be budgeted. Alibaba Cloud Model Studio's vision guide (https://www.alibabacloud.com/help/en/model-studio/vision, last updated 2026-11-24, read 2026-12-01) gives image tokens as scaled height times width over the pixels per token, plus 2 for the start and end markers. For the Qwen3.8 series (with Qwen3.7, Qwen3.6, Qwen3.5 and Qwen3-VL) a token is 32x32 pixels, and an image is capped at 16,384 tokens (16,777,216 pixels) when vl_high_resolution_images is true, or 2,560 tokens by default; the default max_pixels can be raised to the same 16,777,216. The bound carried is the largest: 16,384 plus the 2 marker tokens. The model page (https://www.alibabacloud.com/help/en/model-studio/qwen3-8-flash) lists image input and gives no separate image limit. qwen-3.8-flash takes no PDF input, so no page-image bound applies. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. deepseek/deepseek-pro moves from tierAllowedModels.economy to pro_additions and deepseek-v4-pro takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. zhipu/glm moves from tierAllowedModels.economy to pro_additions and glm-5.3 takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. Its Basic pick-only slot advanced_zhipu is removed (slot, tierAllowedSlots.basic and pickOnlySlots); Premium and higher keep reaching it through escalation_coding. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. xai/grok moves from tierAllowedModels.economy to pro_additions and grok-4.7 takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. google/gemini-flash moves from tierAllowedModels.economy to pro_additions and gemini-4-hydrogen takes tierPolicy.minTier pro, so a five-hour window lasts about two hours on its plan; on Basic it would not. Its Basic pick-only slot advanced_google is removed (slot, tierAllowedSlots.basic and pickOnlySlots); Premium and higher keep reaching it through multimodal_balanced and search_premium. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. moonshot/kimi moves from tierAllowedModels.pro_additions to flagship_additions and kimi-k3 takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not. No live provider call was made."
     }
   ],
   "providers": {
@@ -2359,7 +2389,7 @@
         "cached_input": 0.044
       },
       "tierPolicy": {
-        "minTier": "basic"
+        "minTier": "pro"
       },
       "releasedOverride": "August 13, 2026",
       "providerCompatibility": {
@@ -3441,7 +3471,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "basic"
+        "minTier": "pro"
       },
       "releasedOverride": "November 2026",
       "lifecycle": {
@@ -3507,7 +3537,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "basic"
+        "minTier": "pro"
       },
       "lifecycle": {
         "stage": "promoted",
@@ -3677,7 +3707,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "pro"
+        "minTier": "max"
       },
       "releasedOverride": "July 16, 2026",
       "lifecycle": {
@@ -3732,7 +3762,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "basic"
+        "minTier": "pro"
       },
       "contextOverride": 500000,
       "capabilitiesOverride": {
@@ -4710,25 +4740,25 @@
     "economy": [
       "family:openai/gpt-fast",
       "family:google/gemini-flash-lite",
-      "family:google/gemini-flash",
       "family:qwen/qwen-flash",
       "family:anthropic/claude-haiku",
       "family:deepseek/deepseek-flash",
-      "family:deepseek/deepseek-pro",
-      "family:qwen/qwen-plus",
-      "family:zhipu/glm",
-      "family:xai/grok"
+      "family:qwen/qwen-plus"
     ],
     "pro_additions": [
       "family:openai/gpt-balanced",
       "family:anthropic/claude-sonnet",
       "family:google/gemini-pro",
-      "family:moonshot/kimi"
+      "family:google/gemini-flash",
+      "family:deepseek/deepseek-pro",
+      "family:zhipu/glm",
+      "family:xai/grok"
     ],
     "flagship_additions": [
       "family:openai/gpt-frontier",
       "family:anthropic/claude-fable",
-      "family:anthropic/claude-opus"
+      "family:anthropic/claude-opus",
+      "family:moonshot/kimi"
     ]
   },
   "providersInOrder": [

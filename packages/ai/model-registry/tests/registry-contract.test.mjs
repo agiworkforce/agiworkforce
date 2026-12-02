@@ -204,15 +204,10 @@ test('emits separated registry records and cross-language artifacts', () => {
     false,
     'Auto must never route a turn to the fast Anthropic slot; it serves explicit picks only',
   );
-  // Owner decision 2026-12-01: Free may pick the open everyday class and Basic
-  // the advanced class. Those slots are declared pick-only, so no Auto path may
-  // name them and the compiler refuses one that does.
-  assert.deepEqual(registry.policies.auto.pickOnlySlots, [
-    'fast_qwen',
-    'advanced_qwen',
-    'advanced_google',
-    'advanced_zhipu',
-  ]);
+  // Owner decisions of 2026-12-01: Free may pick Qwen Flash and Basic Qwen Plus
+  // through slots declared pick-only, so no Auto path may name them and the
+  // compiler refuses one that does.
+  assert.deepEqual(registry.policies.auto.pickOnlySlots, ['fast_qwen', 'advanced_qwen']);
   const autoNamedSlots = JSON.stringify([
     Object.values(registry.policies.auto.tasks).map((task) => task.preferredSlots),
     registry.policies.auto.slotBackups,
@@ -226,7 +221,7 @@ test('emits separated registry records and cross-language artifacts', () => {
       `${slotId} serves explicit picks only; Auto must never place a turn on it`,
     );
   }
-  for (const slotId of ['advanced_qwen', 'advanced_google', 'advanced_zhipu']) {
+  for (const slotId of ['advanced_qwen']) {
     assert.ok(
       registry.policies.auto.tierAllowedSlots.basic.includes(slotId),
       `basic must admit an explicit pick through ${slotId}`,
