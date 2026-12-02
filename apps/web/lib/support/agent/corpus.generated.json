@@ -2787,7 +2787,7 @@
           "ordinal": 1,
           "heading": "When the allowance runs out",
           "headingPath": "Usage limits, credits and top-ups › When the allowance runs out",
-          "text": "Managed cloud requests stop until the allowance resets. Local mode and BYOK are\nunaffected, because they do not run on AGI-operated provider access: neither one\ndraws on a managed allowance."
+          "text": "Managed cloud requests stop until the allowance resets. Local mode and BYOK are\nunaffected, because they do not run on AGI-operated provider access: neither one\ndraws on a managed allowance.\n\nOn the {{PLAN.free}} plan, cloud usage also shares one daily limit across every\nFree account, and that limit grows with the number of accounts using Free that\nday. When it is reached, Free cloud requests stop until midnight UTC, and the\nmessage says when they resume."
         },
         {
           "id": "usage-and-credits#2",
