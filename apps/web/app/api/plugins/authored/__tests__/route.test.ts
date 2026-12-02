@@ -34,7 +34,10 @@ vi.mock('@/lib/services/connector-policy-gate', () => ({
 import { NextRequest, NextResponse } from 'next/server';
 import { parseSkillFile } from '@/features/plugins/server/directory/skill-files';
 import { hashSkillContent } from '@agiworkforce/skills';
-import { USER_SKILL_AUTHORING_ENV_VAR } from '@/lib/services/user-skill-authoring';
+import {
+  USER_SKILL_AUTHORING_ENV_VAR,
+  USER_SKILL_AUTHORING_OFF,
+} from '@/lib/services/user-skill-authoring';
 import { POST } from '../route';
 
 const USER_ID = 'user-1';
@@ -79,6 +82,7 @@ function authoredRequest(body: unknown): NextRequest {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  featureGateMock.mockResolvedValue(null);
   process.env[USER_SKILL_AUTHORING_ENV_VAR] = '1';
   csrfMock.mockResolvedValue(null);
   rateLimitMock.mockResolvedValue(null);
@@ -182,6 +186,53 @@ describe('POST /api/plugins/authored', () => {
   it('refuses a description longer than the entries table accepts', async () => {
     const response = await POST(authoredRequest(draft({ description: 'x'.repeat(2_001) })));
     expect(response.status).toBe(422);
+    expect(storeOwnedPluginSourceMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses with not found, and stores nothing, when skill authoring is switched off', async () => {
+    process.env[USER_SKILL_AUTHORING_ENV_VAR] = USER_SKILL_AUTHORING_OFF;
+
+    const response = await POST(authoredRequest(draft()));
+
+    expect(response.status).toBe(404);
+    expect(featureGateMock).not.toHaveBeenCalled();
+    expect(storeOwnedPluginSourceMock).not.toHaveBeenCalled();
+  });
+
+  it('returns the workspace skills gate refusal that plain installs do not check, and stores nothing', async () => {
+    featureGateMock.mockImplementation(async (_userId, _request, feature) =>
+      feature === 'skills'
+        ? NextResponse.json({ error: { code: 'feature_disabled' } }, { status: 403 })
+        : null,
+    );
+
+    const response = await POST(authoredRequest(draft()));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'feature_disabled' } });
+    expect(storeOwnedPluginSourceMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a plugin the workspace policy does not permit, and stores nothing', async () => {
+    pluginPolicyMock.mockResolvedValue({
+      allowed: false,
+      code: 'blocked',
+      reason: 'Your workspace does not allow this plugin.',
+      organizationId: 'org-1',
+    });
+
+    const response = await POST(authoredRequest(draft()));
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      error: {
+        code: 'PLUGIN_NOT_PERMITTED',
+        message: 'Your workspace does not allow this plugin.',
+      },
+    });
+    expect(pluginPolicyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: USER_ID, pluginKey: 'release-notes' }),
+    );
     expect(storeOwnedPluginSourceMock).not.toHaveBeenCalled();
   });
 
