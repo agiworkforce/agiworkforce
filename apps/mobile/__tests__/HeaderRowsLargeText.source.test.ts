@@ -3,10 +3,14 @@ import { join } from 'path';
 
 const ROOT = join(__dirname, '..');
 const TITLE_CAP = 'maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}';
+// A stacked title owns its whole row and shrinks to fit it, so the shared header caps only the
+// centred title that shares a row with the back control.
+const STACKABLE_TITLE_CAP =
+  'maxFontSizeMultiplier={stackTitle ? undefined : HEADER_TEXT_SCALE_LIMIT}';
 const FIXED_ROW_HEIGHT =
   /(?<![\w-])h-(?:11|12|13|14)\b|(?<![A-Za-z])(?<!width: 48,\s+)height: (?:48|58),/;
 
-const HEADER_SCREENS: Array<{ file: string; titles: number }> = [
+const HEADER_SCREENS: Array<{ file: string; titles: number; cap?: string }> = [
   { file: 'app/(app)/(tabs)/projects.tsx', titles: 1 },
   { file: 'app/(app)/about.tsx', titles: 1 },
   { file: 'app/(app)/companion/agent/[id].tsx', titles: 2 },
@@ -22,7 +26,7 @@ const HEADER_SCREENS: Array<{ file: string; titles: number }> = [
   { file: 'src/features/compare/index.tsx', titles: 1 },
   { file: 'src/features/library/index.tsx', titles: 1 },
   { file: 'src/features/projects/components/ProjectEditorModal.tsx', titles: 1 },
-  { file: 'src/shared/components/cloud-screen/index.tsx', titles: 1 },
+  { file: 'src/shared/components/cloud-screen/index.tsx', titles: 1, cap: STACKABLE_TITLE_CAP },
   { file: 'src/features/settings/permissions/Detail.tsx', titles: 2 },
 ];
 
@@ -42,10 +46,10 @@ describe('screen header rows at large text sizes', () => {
 
   it.each(HEADER_SCREENS)(
     '$file caps its header title like the other headers',
-    ({ file, titles }) => {
+    ({ file, titles, cap = TITLE_CAP }) => {
       const source = readFileSync(join(ROOT, file), 'utf8');
 
-      expect(source.split(TITLE_CAP).length - 1).toBeGreaterThanOrEqual(titles);
+      expect(source.split(cap).length - 1).toBeGreaterThanOrEqual(titles);
     },
   );
 

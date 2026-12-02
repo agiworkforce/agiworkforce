@@ -40,7 +40,7 @@ exports[`code card extraction renders finished fence 0 as before 1`] = `
         ]
       }
     >
-      python
+      Python
     </Text>
     <View
       style={
@@ -562,7 +562,7 @@ exports[`code card extraction renders finished fence 0 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="python code block"
+        accessibilityLabel="Python code block"
         accessibilityValue={
           {
             "text": "print(add(1,2))
@@ -704,7 +704,7 @@ exports[`code card extraction renders finished fence 1 as before 1`] = `
         ]
       }
     >
-      bash
+      Bash
     </Text>
     <View
       style={
@@ -1226,7 +1226,7 @@ exports[`code card extraction renders finished fence 1 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="bash code block"
+        accessibilityLabel="Bash code block"
         accessibilityValue={
           {
             "text": "npm install",
@@ -1290,7 +1290,7 @@ exports[`code card extraction renders finished fence 2 as before 1`] = `
         ]
       }
     >
-      diff
+      Diff
     </Text>
     <View
       style={
@@ -2528,7 +2528,7 @@ exports[`code card extraction renders finished fence 4 as before 1`] = `
         ]
       }
     >
-      python
+      Python
     </Text>
     <View
       style={
@@ -3064,7 +3064,7 @@ exports[`code card extraction renders finished fence 4 as before 1`] = `
     >
       <View>
         <Text
-          accessibilityLabel="python code block"
+          accessibilityLabel="Python code block"
           accessibilityValue={
             {
               "text": "print(0)
@@ -3844,7 +3844,7 @@ exports[`code card extraction renders finished fence 5 as before 1`] = `
         ]
       }
     >
-      python
+      Python
     </Text>
     <View
       style={
@@ -4018,7 +4018,7 @@ exports[`code card extraction renders finished fence 5 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="python code block"
+        accessibilityLabel="Python code block"
         accessibilityValue={
           {
             "text": "",
@@ -4080,7 +4080,7 @@ exports[`code card extraction renders streaming fence 0 as before 1`] = `
         ]
       }
     >
-      python
+      Python
     </Text>
     <View
       style={
@@ -4254,7 +4254,7 @@ exports[`code card extraction renders streaming fence 0 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="python code block"
+        accessibilityLabel="Python code block"
         accessibilityValue={
           {
             "text": "print(add(1,2))
@@ -4320,7 +4320,7 @@ exports[`code card extraction renders streaming fence 1 as before 1`] = `
         ]
       }
     >
-      bash
+      Bash
     </Text>
     <View
       style={
@@ -4494,7 +4494,7 @@ exports[`code card extraction renders streaming fence 1 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="bash code block"
+        accessibilityLabel="Bash code block"
         accessibilityValue={
           {
             "text": "npm install",
@@ -4558,7 +4558,7 @@ exports[`code card extraction renders streaming fence 2 as before 1`] = `
         ]
       }
     >
-      diff
+      Diff
     </Text>
     <View
       style={

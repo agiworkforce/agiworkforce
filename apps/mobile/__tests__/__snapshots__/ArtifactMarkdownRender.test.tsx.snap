@@ -513,7 +513,7 @@ exports[`ArtifactFullScreen markdown rendering (PAR-M08) locks the rendered docu
                   ]
                 }
               >
-                bash
+                Bash
               </Text>
               <View
                 style={
@@ -623,7 +623,7 @@ exports[`ArtifactFullScreen markdown rendering (PAR-M08) locks the rendered docu
             >
               <View>
                 <Text
-                  accessibilityLabel="bash code block"
+                  accessibilityLabel="Bash code block"
                   accessibilityValue={
                     {
                       "text": "pnpm test",

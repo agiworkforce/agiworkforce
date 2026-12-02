@@ -102,6 +102,25 @@ import {
 } from '../src/features/auth/services/cloudAccountSession';
 import { ASK_INTENT_KEYCHAIN_KEY } from '../src/features/siri/askIntentToken';
 
+function clerkSession(id: string, userId: string) {
+  return {
+    id,
+    status: 'active',
+    user: { id: userId, primaryEmailAddress: { emailAddress: `${userId}@example.com` } },
+    publicUserData: { identifier: `${userId}@example.com`, userId },
+  };
+}
+
+function clerkWith(sessions: ReturnType<typeof clerkSession>[], multiSession: boolean) {
+  return {
+    __internal_environment: { authConfig: { singleSessionMode: !multiSession } },
+    session: sessions[0],
+    client: { signedInSessions: sessions },
+    setActive: (...args: unknown[]) => mockClerkSetActive(...args),
+    signOut: (...args: unknown[]) => mockClerkSignOut(...args),
+  };
+}
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((done) => {
@@ -121,34 +140,27 @@ describe('local wipe cleanup ordering', () => {
     mockSecureFetch.mockResolvedValue({ ok: true });
     mockClearMmkv.mockImplementation(() => mockMarkers.clear());
     useAuthStore.setState({ isClerkSignedIn: true, clerkUserId: 'account-a' });
-    mockClerkInstance = null;
+    mockClerkInstance = clerkWith([clerkSession('sess_a', 'account-a')], false);
   });
 
   it('ends every account on the phone instead of handing over to a second one', async () => {
-    const signedIn = (id: string, userId: string) => ({
-      id,
-      status: 'active',
-      user: { id: userId, primaryEmailAddress: { emailAddress: `${userId}@example.com` } },
-      publicUserData: { identifier: `${userId}@example.com`, userId },
-    });
-    const first = signedIn('sess_a', 'account-a');
-    mockClerkInstance = {
-      __internal_environment: { authConfig: { singleSessionMode: false } },
-      session: first,
-      client: { signedInSessions: [first, signedIn('sess_b', 'account-b')] },
-      setActive: (...args: unknown[]) => mockClerkSetActive(...args),
-      signOut: (...args: unknown[]) => mockClerkSignOut(...args),
-    };
+    mockClerkInstance = clerkWith(
+      [clerkSession('sess_a', 'account-a'), clerkSession('sess_b', 'account-b')],
+      true,
+    );
 
     await wipeAllLocalData();
 
     expect(mockClerkSetActive).not.toHaveBeenCalled();
-    expect(mockClerkSignOut).not.toHaveBeenCalled();
-    expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
+    expect(mockClerkSignOut.mock.calls).toEqual([
+      [{ sessionId: 'sess_a' }],
+      [{ sessionId: 'sess_b' }],
+    ]);
+    expect(mockClearAuthSession).not.toHaveBeenCalled();
     const unregister = new URL(mockSecureFetch.mock.calls[0]![0] as string);
     expect(unregister.pathname).toBe('/api/mobile/push-token');
     expect(unregister.searchParams.get('release')).toBeNull();
-    expect(mockClearAuthSession.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(mockClerkSignOut.mock.invocationCallOrder[0]).toBeLessThan(
       mockClearMmkv.mock.invocationCallOrder[0]!,
     );
   });
@@ -158,7 +170,7 @@ describe('local wipe cleanup ordering', () => {
     async (marker) => {
       if (marker === 'pending') {
         mockMarkers.clear();
-        mockMarkers.set('ask-from-siri-pending-revoke-token-v1', 'pending-token');
+        mockMarkers.set('ask-from-siri-pending-revoke-token-v1', 'install');
       }
       const token = deferred<string>();
       const authStarted = deferred<void>();
@@ -186,7 +198,7 @@ describe('local wipe cleanup ordering', () => {
       await wipe;
 
       expect(mockAuthToken).toHaveBeenCalledTimes(1);
-      expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
+      expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
       expect(mockSecureFetch).toHaveBeenCalledTimes(2);
       const endpoints = mockSecureFetch.mock.calls.map(([url]) => new URL(url));
       expect(endpoints[0].searchParams.get('deviceId')).toBe('old-install');
@@ -194,7 +206,7 @@ describe('local wipe cleanup ordering', () => {
       expect(mockSecureFetch.mock.invocationCallOrder[1]).toBeLessThan(
         mockExec.mock.invocationCallOrder[0],
       );
-      expect(mockClearAuthSession.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(mockClerkSignOut.mock.invocationCallOrder[0]).toBeLessThan(
         mockClearMmkv.mock.invocationCallOrder[0],
       );
       expect(mockClearMmkv.mock.invocationCallOrder[0]).toBeLessThan(
@@ -217,7 +229,7 @@ describe('local wipe cleanup ordering', () => {
       mockClearCloudState.mock.invocationCallOrder[0]!,
     );
     expect(mockWithdrawSharing.mock.invocationCallOrder[0]).toBeLessThan(
-      mockClearAuthSession.mock.invocationCallOrder[0]!,
+      mockClerkSignOut.mock.invocationCallOrder[0]!,
     );
     expect(mockWithdrawSharing.mock.invocationCallOrder[0]).toBeLessThan(
       mockSecureFetch.mock.invocationCallOrder[0]!,
@@ -304,7 +316,7 @@ describe('local wipe cleanup ordering', () => {
       const resetIdentity = jest.fn();
       await wipeAllLocalData({ afterPersistentWipe: resetIdentity });
       expect(mockSecureFetch).toHaveBeenCalledTimes(4);
-      expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
+      expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
       expect(mockDeleteKeychainItem).toHaveBeenCalledTimes(1);
       expect(mockClearMmkv).toHaveBeenCalledTimes(1);
       expect(resetIdentity).toHaveBeenCalledTimes(1);
@@ -318,7 +330,7 @@ describe('local wipe cleanup ordering', () => {
     await wipeAllLocalData();
     expect(mockSecureFetch).not.toHaveBeenCalled();
     expect(mockDeleteKeychainItem).toHaveBeenCalledTimes(1);
-    expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
+    expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
     expect(mockClearMmkv).toHaveBeenCalledTimes(1);
   });
 
@@ -328,7 +340,7 @@ describe('local wipe cleanup ordering', () => {
     await expect(wipeAllLocalData({ afterPersistentWipe: resetIdentity })).rejects.toThrow(
       'database unavailable',
     );
-    expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
+    expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
     expect(mockClearMmkv).not.toHaveBeenCalled();
     expect(resetIdentity).not.toHaveBeenCalled();
     expect(mockDeleteFile).not.toHaveBeenCalled();
@@ -358,7 +370,7 @@ describe('local wipe cleanup ordering', () => {
       }),
     ).rejects.toThrow('reset failure');
     expect(mockAuthToken).toHaveBeenCalledTimes(1);
-    expect(mockClearAuthSession).toHaveBeenCalledTimes(1);
+    expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
     expect(mockClearMmkv).toHaveBeenCalledTimes(1);
     expect(mockDeleteFile).not.toHaveBeenCalled();
   });
