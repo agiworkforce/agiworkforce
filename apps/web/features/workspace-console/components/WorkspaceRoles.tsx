@@ -469,6 +469,7 @@ function MemberRoleRow({ member, data }: { member: TeamMember; data: WorkspaceRo
           </div>
         </div>
       ) : null}
+      {setRoles.stepUpDialog}
     </li>
   );
 }
