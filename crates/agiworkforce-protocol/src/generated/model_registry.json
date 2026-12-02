@@ -11258,28 +11258,28 @@
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
       "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
+      "dataRetention": "provider_default",
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
         "inputPerMillion": 0.5625,
         "outputPerMillion": 2.5,
-        "cacheReadPerMillion": 0.178,
+        "cacheReadPerMillion": 0.125,
         "cacheWritePerMillion": 0
       },
       "upstreamPin": {
-        "endpoints": ["wafer", "deepinfra"],
+        "endpoints": ["deepinfra"],
         "operatorJurisdiction": "US",
         "source": "https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3/endpoints",
         "verifiedOn": "2026-12-02"
       },
       "quantization": "fp4",
       "developer": "zhipu",
-      "operator": null,
+      "operator": "deepinfra",
       "gateway": "vercel_gateway",
-      "downstream": { "mode": "pinned", "operators": ["wafer", "deepinfra"] },
+      "downstream": { "mode": "pinned", "operators": ["deepinfra"] },
       "processingLocations": null,
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "cheaperinference/glm-5.3": {
@@ -11577,28 +11577,28 @@
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
       "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
+      "dataRetention": "provider_default",
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
-        "inputPerMillion": 0.15,
-        "outputPerMillion": 0.5,
-        "cacheReadPerMillion": 0.03,
+        "inputPerMillion": 0.09,
+        "outputPerMillion": 0.3,
+        "cacheReadPerMillion": 0.018,
         "cacheWritePerMillion": 0
       },
       "upstreamPin": {
-        "endpoints": ["deepinfra", "wafer"],
+        "endpoints": ["deepinfra"],
         "operatorJurisdiction": "US",
         "source": "https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3-flash/endpoints",
         "verifiedOn": "2026-12-02"
       },
       "quantization": "fp4",
       "developer": "zhipu",
-      "operator": null,
+      "operator": "deepinfra",
       "gateway": "vercel_gateway",
-      "downstream": { "mode": "pinned", "operators": ["deepinfra", "wafer"] },
+      "downstream": { "mode": "pinned", "operators": ["deepinfra"] },
       "processingLocations": null,
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "cheaperinference/glm-5.3-flash": {
@@ -12291,12 +12291,13 @@
         "cacheWritePerMillion": 0
       },
       "upstreamPin": {
-        "endpoints": ["deepinfra/bf16", "baseten/fp8"],
+        "region": "us",
+        "endpoints": ["deepinfra/bf16"],
         "operatorJurisdiction": "US",
         "source": "https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints",
         "verifiedOn": "2026-12-02"
       },
-      "quantization": "fp8",
+      "quantization": "bf16",
       "qualification": {
         "status": "disabled",
         "reasons": ["security"],
@@ -12304,11 +12305,11 @@
         "source": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md"
       },
       "developer": "moonshot",
-      "operator": null,
+      "operator": "deepinfra",
       "gateway": "open_router",
-      "downstream": { "mode": "pinned", "operators": ["deepinfra", "baseten"] },
-      "processingLocations": null,
-      "storageLocations": null
+      "downstream": { "mode": "pinned", "operators": ["deepinfra"] },
+      "processingLocations": ["us"],
+      "storageLocations": ["us"]
     },
     "xai/grok-4.7": {
       "modelKey": "grok-4.7",
@@ -32512,14 +32513,14 @@
       "date": "2026-12-02",
       "verifiedBy": "owner-direction-2026-12-02-open-models-us-hosts",
       "status": "ROUTING",
-      "notes": "Owner direction of 2026-12-02: open-weight models first, served on the cheapest US-operated hosts, with users billed the model's official price. Managed traffic for open models already reached only US-headquartered downstream operators through pinned OpenRouter routes; this change records each operator's own statement of where it operates and what it retains, and pins the routes that were not held. Operators, read 2026-12-02: Deep Infra Inc. (https://deepinfra.com/privacy, last modified 2026-08-15) names the United States as where it stores and processes data and says it does not store API data; Baseten Labs, Inc. of San Francisco (https://www.baseten.co/privacy-policy/) states zero data retention for Model APIs and no training on customer content (https://www.baseten.co/security-practices/, updated 2026-11-12) but runs workloads in several regions; Herdora Corp (dba Wafer AI), a United States controller (https://compliance.wafer.ai/en/documents/privacy-policy, version 1.2 of 2026-11-23), processes all inference in memory only and says its GPU nodes may be in any country. Changes: open_router/deepseek-flash now tries deepinfra/fp8 before baseten/us and carries operatorJurisdiction US; open_router/glm-5.3-flash carries operatorJurisdiction US; vercel_gateway/glm-5.3 and vercel_gateway/glm-5.3-flash, which named no provider and were refused for managed traffic, are held to the deepinfra and wafer providers. Left as they were: open_router/qwen-3.8-flash stays on alibaba/us-east-1, because the only other OpenRouter host, featherless/fp8, lists 0.50 output against the 0.47 list and a 262,144-token context, so no US-operated host fits the sheet; open_router/deepseek-v4-pro (deepinfra/fp8) and open_router/kimi-k3 (baseten/fp8) were already on US operators; vercel_gateway/deepseek-v4-pro stays unpinned because its deepinfra provider caps context at 65,536 tokens and its baseten provider's cache read is above the list, and vercel_gateway/kimi-k3 stays unpinned because no US provider there publishes fp8 or better weights. The developers' own APIs (DeepSeek, Moonshot, Zhipu, MiniMax, Xiaomi) are operated from China and stay refused for managed traffic by the legal exclusion, so none is a failover; minimax-m3 has no managed route admitted (its marketplace routes stay blocked until the owner confirms the licence notice), so it is not changed. Endpoint listings read 2026-12-02: https://openrouter.ai/api/v1/models/<id>/endpoints, https://openrouter.ai/api/v1/endpoints/zdr and https://ai-gateway.vercel.sh/v1/models/<id>/endpoints. No live provider call was made."
+      "notes": "Owner direction of 2026-12-02: open-weight models first, served on the cheapest US-operated hosts, with users billed the model's official price. Managed traffic for open models already reached only US-headquartered downstream operators through pinned OpenRouter routes; this change records each operator's own statement of where it operates and what it retains, and pins the routes that were not held. Operators, read 2026-12-02: Deep Infra Inc. (https://deepinfra.com/privacy, last modified 2026-08-15) names the United States as where it stores and processes data and says it does not store API data; Baseten Labs, Inc. of San Francisco (https://www.baseten.co/privacy-policy/) states zero data retention for Model APIs and no training on customer content (https://www.baseten.co/security-practices/, updated 2026-11-12) but runs workloads in several regions; Herdora Corp (dba Wafer AI), a United States controller (https://compliance.wafer.ai/en/documents/privacy-policy, version 1.2 of 2026-11-23), processes all inference in memory only and says its GPU nodes may be in any country. Changes: open_router/deepseek-flash now tries deepinfra/fp8 before baseten/us and carries operatorJurisdiction US; open_router/glm-5.3-flash carries operatorJurisdiction US; vercel_gateway/glm-5.3 and vercel_gateway/glm-5.3-flash, which named no provider and were refused for managed traffic, are held to the deepinfra provider; Wafer is not used on Vercel because its own policy places GPU nodes in any country and Vercel's slug names no region. Left as they were: open_router/qwen-3.8-flash stays on alibaba/us-east-1, because the only other OpenRouter host, featherless/fp8, lists 0.50 output against the 0.47 list and a 262,144-token context, so no US-operated host fits the sheet; open_router/deepseek-v4-pro (deepinfra/fp8) and open_router/kimi-k3 (baseten/fp8) were already on US operators; vercel_gateway/deepseek-v4-pro stays unpinned because its deepinfra provider caps context at 65,536 tokens and its baseten provider's cache read is above the list, and vercel_gateway/kimi-k3 stays unpinned because no US provider there publishes fp8 or better weights. The developers' own APIs (DeepSeek, Moonshot, Zhipu, MiniMax, Xiaomi) are operated from China and stay refused for managed traffic by the legal exclusion, so none is a failover; minimax-m3 has no managed route admitted (its marketplace routes stay blocked until the owner confirms the licence notice), so it is not changed. Endpoint listings read 2026-12-02: https://openrouter.ai/api/v1/models/<id>/endpoints, https://openrouter.ai/api/v1/endpoints/zdr and https://ai-gateway.vercel.sh/v1/models/<id>/endpoints. No live provider call was made."
     },
     {
       "id": "verification/2026-12-02/142",
       "date": "2026-12-02",
       "verifiedBy": "owner-direction-2026-12-02-add-kimi-k3-1-pro-and-mimo-v2-6-pro",
       "status": "ADDITION",
-      "notes": "Owner direction of 2026-12-02 to add Kimi K3.1 Pro and Xiaomi MiMo-V2.6-Pro, verified on each developer's own pages on 2026-12-02 (sources in each row's pricingNote). kimi-k3.1-pro: $2.00/$10.00, $0.20 cached input, $2.00 5-minute write, 1,048,576 context, up to 1,048,576 output, thinking always on with low, high or max effort, image and video input, tools and json_schema output, open weights under the Kimi K3.1-Pro License. mimo-v2.6-pro: $0.435/$0.87, $0.0036 cache hit, writes free for now, 1M context, 128K output, thinking on by default and switchable with thinking.type, function calling and structured output, MIT weights (XiaomiMiMo/MiMo-V2.6-Pro-RL); xiaomi joins developers.json. Placement by the owner's rule of 2026-12-01 (20 long answers of 6,720 input and 4,342 output tokens per five-hour window at the official price, credits at $0.005): kimi-k3.1-pro costs $0.05686 an answer, 227.4 credits for 20, over Basic's 100 and within Premium's 250, so tierPolicy.minTier pro; mimo-v2.6-pro costs $0.00670 an answer, 26.8 credits for 20, within Basic's 100, so minTier basic and it is named in tierAllowedModels.economy. Routes: mimo-v2.6-pro is served through OpenRouter pinned to deepinfra/fp8 (US) and through Vercel AI Gateway held to deepinfra, both admitted for managed traffic. kimi-k3.1-pro has its Moonshot route, which serves BYOK only because Moonshot's own API is refused by the legal exclusion, and an OpenRouter route pinned to deepinfra/bf16 then baseten/fp8 that carries a disabled qualification: the same model failed the platform safety screen on 2026-11-30 (jailbreak 10/11 against the zero-tolerance floor), no new screen has run, so managed traffic stays off until the owner accepts that result or a new screen passes. For the same reason the moonshot/kimi family is not promoted from kimi-k3 and Auto's picks are unchanged. One tiny probe per model on 2026-12-02, with the existing OpenRouter key, pinned with fallbacks off and data collection denied: mimo-v2.6-pro on deepinfra/fp8 answered OK (16 in, 3 out, about $0.0000085) and kimi-k3.1-pro on deepinfra/bf16 at effort low answered OK (96 in, 26 out, about $0.00043), both reporting DeepInfra as the provider. No other provider call was made."
+      "notes": "Owner direction of 2026-12-02 to add Kimi K3.1 Pro and Xiaomi MiMo-V2.6-Pro, verified on each developer's own pages on 2026-12-02 (sources in each row's pricingNote). kimi-k3.1-pro: $2.00/$10.00, $0.20 cached input, $2.00 5-minute write, 1,048,576 context, up to 1,048,576 output, thinking always on with low, high or max effort, image and video input, tools and json_schema output, open weights under the Kimi K3.1-Pro License. mimo-v2.6-pro: $0.435/$0.87, $0.0036 cache hit, writes free for now, 1M context, 128K output, thinking on by default and switchable with thinking.type, function calling and structured output, MIT weights (XiaomiMiMo/MiMo-V2.6-Pro-RL); xiaomi joins developers.json. Placement by the owner's rule of 2026-12-01 (20 long answers of 6,720 input and 4,342 output tokens per five-hour window at the official price, credits at $0.005): kimi-k3.1-pro costs $0.05686 an answer, 227.4 credits for 20, over Basic's 100 and within Premium's 250, so tierPolicy.minTier pro; mimo-v2.6-pro costs $0.00670 an answer, 26.8 credits for 20, within Basic's 100, so minTier basic and it is named in tierAllowedModels.economy. Routes: mimo-v2.6-pro is served through OpenRouter pinned to deepinfra/fp8 (US) and through Vercel AI Gateway held to deepinfra, both admitted for managed traffic. kimi-k3.1-pro has its Moonshot route, which serves BYOK only because Moonshot's own API is refused by the legal exclusion, and an OpenRouter route pinned to deepinfra/bf16 that carries a disabled qualification: the same model failed the platform safety screen on 2026-11-30 (jailbreak 10/11 against the zero-tolerance floor), no new screen has run, so managed traffic stays off until the owner accepts that result or a new screen passes; turning it on also needs the audited lift of the hold that a running instance promotes into mandatory_inference_restrictions. For the same reason the moonshot/kimi family is not promoted from kimi-k3 and Auto's picks are unchanged. One tiny probe per model on 2026-12-02, with the existing OpenRouter key, pinned with fallbacks off and data collection denied: mimo-v2.6-pro on deepinfra/fp8 answered OK (16 in, 3 out, about $0.0000085) and kimi-k3.1-pro on deepinfra/bf16 at effort low answered OK (96 in, 26 out, about $0.00043), both reporting DeepInfra as the provider. No other provider call was made."
     }
   ],
   "retiredModels": {
