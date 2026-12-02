@@ -1448,32 +1448,46 @@ describe('managed Word editing searches text in linear time', () => {
   const RUN_CHARACTERS = 6 * 1024 * 1024;
   const INCOMPRESSIBLE_BYTES = 128 * 1024;
 
+  // Keys that make a naive substring search compare most of the key at every position of the run.
   function periodicKey(split: number): string {
     return `${'a'.repeat(split)}b${'a'.repeat(1_999 - split)}`;
+  }
+
+  // Keys of the same length and count that never match past their first character, so a
+  // naive search is also fast on them. Only the key's shape differs from periodicKey.
+  function plainKey(split: number): string {
+    return `${'c'.repeat(split)}d${'c'.repeat(1_999 - split)}`;
+  }
+
+  async function replaceAll(keys: string[]) {
+    const data = await documentPackage(
+      `<w:p><w:r><w:t>${'a'.repeat(RUN_CHARACTERS)}${keys.join('')}marker</w:t></w:r></w:p><w:p><w:r><w:t>${randomBytes(INCOMPRESSIBLE_BYTES).toString('base64')}</w:t></w:r></w:p>`,
+      'STORE',
+    );
+    const replacements = keys.map((find, index) => ({
+      find,
+      replace: `key${index}`,
+      expectedMatches: 1,
+    }));
+    const started = performance.now();
+    const edited = await editDocument(data, replacements);
+    const elapsed = performance.now() - started;
+    expect(await readPart(edited.data, 'word/document.xml')).toContain('key0key1key2marker</w:t>');
+    return elapsed;
   }
 
   it(
     'replaces find strings built to defeat substring search in one long run',
     async () => {
-      const keys = [999, 500, 1_500].map(periodicKey);
-      const data = await documentPackage(
-        `<w:p><w:r><w:t>${'a'.repeat(RUN_CHARACTERS)}${keys.join('')}marker</w:t></w:r></w:p><w:p><w:r><w:t>${randomBytes(INCOMPRESSIBLE_BYTES).toString('base64')}</w:t></w:r></w:p>`,
-        'STORE',
-      );
-      const { result, scanMs } = await scanTimeBeyondControl(
-        {
-          hostile: keys.map((find, index) => ({
-            find,
-            replace: `key${index}`,
-            expectedMatches: 1,
-          })),
-          control: [{ find: 'marker', replace: 'done', expectedMatches: 1 }],
-        },
-        (requested) => editDocument(data, requested),
-      );
-      const xml = await readPart(result.data, 'word/document.xml');
-      expect(xml).toContain('key0key1key2marker</w:t>');
-      expect(scanMs).toBeLessThan(SCAN_TIME_BOUND_MS);
+      const splits = [999, 500, 1_500];
+      // The same edit with keys a naive search finds easy is the yardstick, so the ratio holds
+      // on a slow or loaded machine: a linear search costs about twice as much on the
+      // periodic keys, a quadratic one dozens of times more. The ceiling only stops a run
+      // that never ends.
+      const plainMs = await replaceAll(splits.map(plainKey));
+      const hostileMs = await replaceAll(splits.map(periodicKey));
+      expect(hostileMs / plainMs).toBeLessThan(8);
+      expect(hostileMs).toBeLessThan(HOSTILE_TEST_TIMEOUT_MS / 2);
     },
     HOSTILE_TEST_TIMEOUT_MS,
   );
