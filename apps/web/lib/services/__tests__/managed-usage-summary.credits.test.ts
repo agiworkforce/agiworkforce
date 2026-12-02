@@ -298,15 +298,15 @@ describe('managed usage summary, stated in credits', () => {
       reset_at: '2026-10-01T00:00:00.000Z',
     });
     expect(summary.credits?.weekly).toEqual({
-      allowance: 1_500,
+      allowance: 1_800,
       used: 3,
-      remaining: 1_497,
+      remaining: 1_797,
       reset_at: '2026-10-03T00:00:00.000Z',
     });
     expect(summary.credits?.five_hour).toEqual({
-      allowance: 750,
+      allowance: 1_500,
       used: 1,
-      remaining: 749,
+      remaining: 1_499,
       reset_at: '2026-09-27T15:00:00.000Z',
     });
     expect(summary.usage_percentage).toBe(25);

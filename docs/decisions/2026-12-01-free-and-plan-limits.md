@@ -19,8 +19,10 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
   early-access cohort is off.
 - **D-2026-12-01-02 Only short windows grow.** Daily and five-hour limits are generous; weekly and
   monthly totals do not change, and every plan keeps the half-price rule
-  (`packages/contracts/types/src/billing-revenue.ts`). Each plan's five-hour window is half its
-  week; Ultra keeps no five-hour cap.
+  (`packages/contracts/types/src/billing-revenue.ts`). Each paid plan's five-hour window is half
+  its week; Ultra keeps no five-hour cap. Free has a day instead of five hours: it may use 75% of
+  its month in any 24 hours and 90% in any week, so the last tenth opens only in the second week,
+  and the month resets on the date the account started.
 - **D-2026-12-01-03 Paid limits scale with price.** Counting Basic as $5, Premium is 4x Basic, Max
   20x and Ultra 40x; each daily count has a weekly cap of five days' worth. Every count also spends
   from the plan's unchanged usage windows.

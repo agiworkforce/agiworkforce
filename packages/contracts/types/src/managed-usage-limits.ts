@@ -11,9 +11,18 @@ import { BILLING_PLAN_CATALOG_VERSION } from './billing-plan-catalog';
 export interface ManagedUsageLimit {
   monthlyCredits: number;
   weeklyCredits: number;
+  /** The short rolling window's allowance; its length is `shortWindowHours`. */
   fiveHourCredits: number | null;
   dailyCredits: number;
   unlimited: boolean;
+  /** Length of the short window in hours; five unless a plan sets it. */
+  shortWindowHours?: number;
+}
+
+export const DEFAULT_SHORT_WINDOW_HOURS = 5;
+
+export function shortWindowHoursFor(limit: ManagedUsageLimit): number {
+  return limit.shortWindowHours ?? DEFAULT_SHORT_WINDOW_HOURS;
 }
 
 const NO_MANAGED_USAGE: ManagedUsageLimit = {
@@ -46,12 +55,15 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
   Object.freeze({
     'local-only': NO_MANAGED_USAGE,
     byok: NO_MANAGED_USAGE,
+    // Owner, 2026-12-01: Free may use 75% of its month in one day and 90% in
+    // one week, so the last tenth opens only in the second week.
     free: {
       monthlyCredits: 2_000,
-      weeklyCredits: 1_500,
-      fiveHourCredits: 750,
+      weeklyCredits: 1_800,
+      fiveHourCredits: 1_500,
       dailyCredits: 0,
       unlimited: false,
+      shortWindowHours: 24,
     },
     basic: {
       monthlyCredits: 400,
