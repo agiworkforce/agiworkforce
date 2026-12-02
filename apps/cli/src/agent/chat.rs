@@ -2789,29 +2789,33 @@ impl TurnHost for TurnHostAdapter<'_> {
         }
         let routing_profile = self.session.request_routing_profile();
         let offer_search = self.session.offers_hosted_search();
-        let completion = match phase {
-            TurnPhase::First if self.search_turn => {
-                models::routed(routing_profile, models::searching(self.complete_first())).await
+        let memory_enabled = self.session.memory_enabled;
+        let completion = models::memory_scoped(memory_enabled, async {
+            match phase {
+                TurnPhase::First if self.search_turn => {
+                    models::routed(routing_profile, models::searching(self.complete_first())).await
+                }
+                TurnPhase::First if offer_search => {
+                    models::routed(
+                        routing_profile,
+                        models::offering_search(self.complete_first()),
+                    )
+                    .await
+                }
+                TurnPhase::First => models::routed(routing_profile, self.complete_first()).await,
+                TurnPhase::Continuation if offer_search => {
+                    models::routed(
+                        routing_profile,
+                        models::offering_search(self.complete_continuation()),
+                    )
+                    .await
+                }
+                TurnPhase::Continuation => {
+                    models::routed(routing_profile, self.complete_continuation()).await
+                }
             }
-            TurnPhase::First if offer_search => {
-                models::routed(
-                    routing_profile,
-                    models::offering_search(self.complete_first()),
-                )
-                .await
-            }
-            TurnPhase::First => models::routed(routing_profile, self.complete_first()).await,
-            TurnPhase::Continuation if offer_search => {
-                models::routed(
-                    routing_profile,
-                    models::offering_search(self.complete_continuation()),
-                )
-                .await
-            }
-            TurnPhase::Continuation => {
-                models::routed(routing_profile, self.complete_continuation()).await
-            }
-        };
+        })
+        .await;
         self.session.drain_transcript_renderer();
         if let Ok(completion) = &completion {
             self.record_completion_usage(completion);
