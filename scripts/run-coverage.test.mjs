@@ -184,7 +184,9 @@ test('CI propagates coverage failures and uploads only explicit coverage reports
   );
   const slices = workflow.jobs['test-l1'];
   const measure = slices.steps.find((step) => step.name === 'Measure coverage slice');
-  assert.match(measure.run, /^node scripts\/run-coverage\.mjs \$\{\{ matrix\.args \}\} --out /);
+  assert.match(measure.run, /^node scripts\/run-coverage\.mjs \$COVERAGE_ARGS --out /);
+  assert.equal(measure.env.COVERAGE_ARGS, '${{ matrix.args }}');
+  assert.equal(measure.env.COVERAGE_SLICE, '${{ matrix.id }}');
   assert.notEqual(measure['continue-on-error'], true);
   assert.equal(
     slices.steps.find((step) => step.name === 'Preserve coverage slice').with['if-no-files-found'],
