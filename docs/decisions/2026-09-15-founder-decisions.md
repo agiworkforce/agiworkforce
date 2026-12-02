@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder, recorded by Fable (architect)
-Last updated: 2026-11-29
+Last updated: 2026-12-02
 
 The founder's answers of 2026-09-15 to the open product, privacy, security,
 reliability, billing, connector, QA and policy questions, in the living
@@ -49,6 +49,9 @@ capabilities hidden or clearly unavailable, never presented as working.
 - Closes: D-2026-09-10-02.
 - Follow-through: `apps/web/shared/types/toolApprovalPolicy.ts`, the
   Capabilities copy and banners, the CLI and VS Code read-only mode.
+- Superseded in part: the default clause by E29 in
+  `2026-12-02-engineering-decisions.md`. New website accounts default to Auto,
+  which still asks before the consequential actions listed here.
 
 ## D-2026-09-15-02 Auto-memory
 

@@ -278,25 +278,24 @@
       ]
     },
     {
-      "id": "approvals-auto-asks-only-for-money-deletes-and-injected-sends",
+      "id": "approvals-auto-asks-before-sends-app-changes-and-unknown-tools",
       "doc": "tool-approvals",
       "section": "The account-wide default",
       "kind": "prose",
-      "sentence": "Spending money and deletes that cannot be undone still ask, and so does a send right after the chat has read untrusted content while private data is in reach.",
+      "sentence": "Sending or posting anything, changing data in a connected app, and any tool AGI does not know still ask, and so do spending money and deletes that cannot be undone.",
       "implementation": [
-        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool",
-        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolCallCompletesTrifecta"
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
       ],
       "proof": [
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
-          "name": "asks before payments and deletes that cannot be recovered"
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
         },
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
-          "name": "asks before a send, or a tool with no metadata, after untrusted content meets a private source"
+          "name": "asks before payments and deletes that cannot be recovered"
         }
       ]
     },
@@ -305,15 +304,49 @@
       "doc": "tool-approvals",
       "section": "The account-wide default",
       "kind": "prose",
-      "sentence": "When a tool asks, choose **Always allow** to stop it asking again.",
+      "sentence": "When a connected app's tool asks, choose **Allow for this conversation** to stop it asking in this chat, or **Always allow** to stop it asking anywhere.",
       "implementation": [
-        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#decisionTimeConnectorLevel"
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#decisionTimeConnectorLevel",
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#withSessionGrants"
       ],
       "proof": [
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/always-allow-honoured.test.ts",
           "name": "is honoured on the next call, so a send is not asked about twice"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "runs a tool with no metadata once the person allowed it for this conversation or always"
+        }
+      ]
+    },
+    {
+      "id": "approvals-always-allow-runs-in-scheduled-tasks",
+      "doc": "tool-approvals",
+      "section": "The account-wide default",
+      "kind": "prose",
+      "sentence": "A tool you set to **Always allow** runs in scheduled tasks without pausing.",
+      "implementation": [
+        "apps/web/lib/services/unattended-tool-gate.ts#runsUnattendedWithoutAsking",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/unattended-tool-gate.test.ts",
+          "name": "under Auto, a routine asks before a send unless the person always allowed it (E29)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "pauses an unattended run at a send instead of dropping it, and runs it under a saved allow"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "sends without pausing when the same routine runs on its schedule"
         }
       ]
     },
@@ -335,16 +368,21 @@
       ]
     },
     {
-      "id": "agi-work-auto-still-asks-for-money-and-deletes",
+      "id": "agi-work-auto-still-asks-before-consequential-actions",
       "doc": "agi-work",
       "section": "Approvals during a session",
       "kind": "prose",
-      "sentence": "Spending money, deletes that cannot be undone, saved Ask and Deny choices, and workspace restrictions still apply.",
+      "sentence": "Sends and posts, changes in connected apps, unknown tools, spending money, deletes that cannot be undone, saved Ask and Deny choices, and workspace restrictions still apply.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate"
       ],
       "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
+        },
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
@@ -3354,7 +3392,7 @@
       "doc": "troubleshooting",
       "section": "A tool or connector did nothing",
       "kind": "prose",
-      "sentence": "A session may still wait for spending money, a delete that cannot be undone, a saved Ask choice, or a workspace restriction.",
+      "sentence": "A session still waits before a send or post, a change in a connected app, a tool AGI does not know, spending money, a delete that cannot be undone, a saved Ask choice, or a workspace restriction.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#loadToolApprovalPolicy"
@@ -3374,6 +3412,11 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "asks before payments and deletes that cannot be recovered"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
         }
       ]
     },
@@ -4224,7 +4267,7 @@
       "doc": "glossary",
       "section": "Tools and connectors",
       "kind": "prose",
-      "sentence": "On the website, an account that has never chosen one defaults to **Run actions without asking**, which runs every tool without asking except spending money and deletes that cannot be undone.",
+      "sentence": "On the website, an account that has never chosen one defaults to **Run actions without asking**, which runs reads, searches and changes inside AGI without asking and still asks before sends, changes in connected apps, unknown tools, spending money and deletes that cannot be undone.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
@@ -4242,13 +4285,18 @@
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
-          "name": "asks for an undeclared tool except under autonomous, where only a destructive hint asks"
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "keeps the loop in manual mode when a destructive tool is offered under autonomous"
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
-          "name": "keeps the loop in manual mode when a destructive tool is offered under autonomous"
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
+          "name": "asks for an undeclared tool under every setting, whatever its hints say"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
         }
       ]
     },

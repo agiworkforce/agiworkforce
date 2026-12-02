@@ -69,7 +69,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
-          "name": "runs an undeclared connector tool under autonomous and asks under the stricter policies"
+          "name": "asks before an undeclared connector tool under every policy, Auto included (E29)"
         }
       ]
     },
@@ -234,7 +234,7 @@
       "id": "undeclared-tool-asks-under-every-policy",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "An undeclared one resolves to `UNKNOWN_TOOL_METADATA`, an irreversible write with egress, which asks under `ask_every_time` and `auto_approve_read_only` and runs under `autonomous` only while it stays below the critical tier.",
+      "sentence": "An undeclared one resolves to `UNKNOWN_TOOL_METADATA`, an irreversible write with egress, which asks under all three policies until the person allows it for the conversation or always.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#UNKNOWN_TOOL_METADATA"
       ],
@@ -242,7 +242,12 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
-          "name": "asks for an undeclared tool except under autonomous, where only a destructive hint asks"
+          "name": "asks for an undeclared tool under every setting, whatever its hints say"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "runs a tool with no metadata once the person allowed it for this conversation or always"
         }
       ]
     },
@@ -250,21 +255,115 @@
       "id": "github-builtins-are-declared",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "The three GitHub built-ins are declared, so `get_pull_request_diff` runs under `auto_approve_read_only` while `post_issue_comment` and `post_pull_request_review` never run unasked under the two stricter policies and run under `autonomous`.",
+      "sentence": "The three GitHub built-ins are declared, so `get_pull_request_diff` runs under `auto_approve_read_only` and `autonomous` while `post_issue_comment` and `post_pull_request_review` ask under every policy.",
       "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"],
       "proof": [
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
-          "name": "reads a declared GitHub built-in without asking, and sends only under autonomous"
+          "name": "reads a declared GitHub built-in without asking, and asks before a post under every setting"
         }
       ]
     },
     {
-      "id": "autonomous-runs-below-critical",
+      "id": "unattended-run-pauses-at-an-ask",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "Under `autonomous` every tool below the critical risk tier runs without prompting, the way a tool set to Always allow runs: sends, connector writes, tools with no metadata, and `workspaceOnly` tools (`write_file`, `edit_file`, `create_folder`, `execute_code`).",
+      "sentence": "An unattended run (scheduled or triggered) that reaches a call which asks pauses at an approval checkpoint and notifies the person; it does not drop the call.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate",
+        "apps/web/lib/services/scheduled-agent-executor.ts#runScheduledToolLoop",
+        "apps/web/lib/services/schedule-notification-service.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "pauses an unattended run at a send instead of dropping it, and runs it under a saved allow"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/scheduled-agent-executor.tools.test.ts",
+          "name": "offers a connector tool with no saved verdict, since calling it pauses the run for approval"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/schedule-notification-service.test.ts",
+          "name": "sends an approval notice to the schedule, where Approve and Deny are"
+        }
+      ]
+    },
+    {
+      "id": "trigger-event-arms-outward-calls",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A run started by an event gets the gated page fetch (`untrustedEventContent` in `scheduled-agent-executor.ts`), and the gate counts the event as untrusted for calls that act outward (`untrustedEventInContext`): a send, a post, a connector write, a tool with no metadata or a fetch of a URL the run has not shown pauses for a fresh approval even under a saved Always allow, while search, sandbox code and connector reads still run.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolCallCompletesTrifecta",
+        "apps/web/lib/services/scheduled-agent-executor.ts#buildScheduledToolPlan",
+        "apps/web/lib/triggers/trigger-fire.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "pauses before the send when a Gmail event started the run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "sends without pausing when the same routine runs on its schedule"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "still runs a web search in a triggered run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "pauses an always-allowed send, post or connector write for a fresh approval"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/scheduled-tool-plan-trigger-fetch.test.ts",
+          "name": "gives a triggered run under %s the gated url_fetch instead"
+        }
+      ]
+    },
+    {
+      "id": "native-fetch-only-without-untrusted-content",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A provider's own page fetch runs inside the provider's turn, where this gate never sees it, so request processing and scheduled runs offer it only while the chat holds no untrusted content (an upload, selected connector context, an earlier page fetch or search call of ours, a summarized history that held one, a triggering event, `turn-trust-context.ts`); otherwise the turn gets the gated `url_fetch`, and a non-streaming request that would need it is refused with 422 `web_fetch_stream_required`.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts#resolveWebFetchTools",
+        "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#hasUntrustedContext",
+        "apps/web/lib/services/scheduled-agent-executor.ts#buildScheduledToolPlan"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.web-search.test.ts",
+          "name": "offers an Anthropic turn under %s its native fetch only while the chat holds no upload"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.web-search.test.ts",
+          "name": "refuses a non-streaming native fetch with 422 when the chat holds an upload under Auto"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.web-search.test.ts",
+          "name": "falls back to the gated url_fetch when native fetch is not permitted"
+        }
+      ]
+    },
+    {
+      "id": "autonomous-asks-past-the-account",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "It asks before anything that reaches past the account (E29 in `docs/decisions/2026-12-02-engineering-decisions.md`): an outward send or post (`external_send`), a declared connector tool that is not a read, and a tool with no metadata, which is how a third-party credential change or deploy arrives.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
       ],
@@ -272,7 +371,12 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
-          "name": "runs sends, connector writes and tools with no metadata"
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a third-party credential change or deploy, which no metadata declares"
         },
         {
           "kind": "test",
@@ -285,7 +389,7 @@
       "id": "critical-tier-is-money-and-unrecoverable-deletes",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "A critical tool asks: a payment or purchase, or a delete that cannot be recovered.",
+      "sentence": "A critical tool asks too: a payment or purchase, or a delete that cannot be recovered.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#deriveRiskTier"
       ],
@@ -294,6 +398,28 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "asks before payments and deletes that cannot be recovered"
+        }
+      ]
+    },
+    {
+      "id": "autonomous-runs-allowed-connector-tools",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A saved Always allow, or a grant for this conversation, reaches the gate as a saved `allow` (rank 8), so a connector tool the person allowed runs; rank 7 still asks when the injection triple holds.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#withSessionGrants",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#TOOL_CALL_GATE_RANKS"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "runs a tool with no metadata once the person allowed it for this conversation or always"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, or a tool with no metadata, after untrusted content meets a private source"
         }
       ]
     },
@@ -692,7 +818,7 @@
       "id": "oauth-registry-ships-no-providers",
       "section": "1.8 Known gaps this file deliberately records rather than papers over",
       "kind": "prose",
-      "sentence": "**A connector that needs an operator OAuth client can only be connected where the operator configured it.** The hosted broker exists end to end (`/api/connectors/oauth/start` \u2192 `/api/connectors/oauth/callback`, grants in `apps/web/lib/connectors/oauth-store.ts`), and `apps/web/lib/connectors/oauth-registry.ts` ships **zero** descriptor providers on purpose, so such a provider becomes connectable only when an operator supplies its endpoints and client credentials, while a self-registered MCP endpoint or a directory-discovered server needs no operator client.",
+      "sentence": "**A connector that needs an operator OAuth client can only be connected where the operator configured it.** The hosted broker exists end to end (`/api/connectors/oauth/start` → `/api/connectors/oauth/callback`, grants in `apps/web/lib/connectors/oauth-store.ts`), and `apps/web/lib/connectors/oauth-registry.ts` ships **zero** descriptor providers on purpose, so such a provider becomes connectable only when an operator supplies its endpoints and client credentials, while a self-registered MCP endpoint or a directory-discovered server needs no operator client.",
       "implementation": [
         "apps/web/lib/connectors/oauth-registry.ts",
         "apps/web/lib/connectors/mcp-endpoints.ts#isSelfServiceConnector"
@@ -1200,7 +1326,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 a ciphertext belongs to one tenant and one key version"
+          "name": "envelope · a ciphertext belongs to one tenant and one key version"
         },
         {
           "kind": "test",
@@ -1219,7 +1345,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 every corruption fails closed"
+          "name": "envelope · every corruption fails closed"
         },
         {
           "kind": "guard",
@@ -1237,7 +1363,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 a ciphertext with no associated data"
+          "name": "envelope · a ciphertext with no associated data"
         }
       ]
     },
@@ -1255,7 +1381,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 a ciphertext with no associated data"
+          "name": "envelope · a ciphertext with no associated data"
         }
       ]
     },
@@ -1989,7 +2115,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 a ciphertext belongs to one tenant and one key version"
+          "name": "envelope · a ciphertext belongs to one tenant and one key version"
         },
         {
           "kind": "test",
@@ -2066,7 +2192,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 a ciphertext belongs to one tenant and one key version"
+          "name": "envelope · a ciphertext belongs to one tenant and one key version"
         }
       ]
     },
@@ -2206,7 +2332,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/managed-usage-request-service.artifact-cap.test.ts",
-          "name": "rechecks the app\u2019s ceiling on every later provider step"
+          "name": "rechecks the app’s ceiling on every later provider step"
         },
         {
           "kind": "test",
@@ -2288,12 +2414,12 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/artifacts/runtime/[token]/storage/__tests__/route.handler.test.ts",
-          "name": "refuses a viewer\u2019s write to data the publisher can read, without writing"
+          "name": "refuses a viewer’s write to data the publisher can read, without writing"
         },
         {
           "kind": "test",
           "file": "apps/web/app/api/artifacts/runtime/[token]/complete/__tests__/route.test.ts",
-          "name": "refuses a viewer\u2019s connected apps before any gate or billing"
+          "name": "refuses a viewer’s connected apps before any gate or billing"
         }
       ]
     },
@@ -2436,7 +2562,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
-          "name": "sends through the gated executor and records the person\u2019s approval and the send"
+          "name": "sends through the gated executor and records the person’s approval and the send"
         },
         {
           "kind": "test",
@@ -3208,6 +3334,16 @@
         "apps/desktop/electron/runtime/developerSessionService.ts#readDeveloperModels"
       ],
       "reason": "the retained Tauri tree and the shipped Electron desktop are separate build graphs and no guard enumerates unreachability across them yet"
+    },
+    {
+      "id": "provider-run-calls-not-counted",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A fetch or search the provider ran in an earlier turn leaves no call record and is not counted.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts#priorToolCallNames"
+      ],
+      "reason": "a published limit: provider-run server tools leave no tool_calls in the transcript, so no test can show a record that does not exist"
     }
   ],
   "narrative": [

@@ -73,6 +73,22 @@ describe('runsUnattendedWithoutAsking', () => {
     ).toBe(true);
   });
 
+  it('under Auto, a routine asks before a send unless the person always allowed it (E29)', () => {
+    const none = connectorToolPermissionsFromEntries([]);
+    expect(runsUnattendedWithoutAsking(POST_COMMENT, 'autonomous', none)).toBe(false);
+    expect(
+      runsUnattendedWithoutAsking(
+        POST_COMMENT,
+        'autonomous',
+        allowed('github', 'post_issue_comment'),
+      ),
+    ).toBe(true);
+    expect(runsUnattendedWithoutAsking(ARCHIVE, 'autonomous', none)).toBe(false);
+    expect(
+      runsUnattendedWithoutAsking(ARCHIVE, 'autonomous', allowed('notes', 'archive_note')),
+    ).toBe(true);
+  });
+
   it('never runs a blocked tool', () => {
     const blocked = connectorToolPermissionsFromEntries([
       { connectorId: 'onedrive', toolName: 'read_file', level: 'deny' },

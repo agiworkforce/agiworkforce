@@ -66484,6 +66484,9 @@
     "hasNewsIntent": [
       "apps/web/features/chat/utils/news-stories.ts"
     ],
+    "hasNonTextPart": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts"
+    ],
     "hasNotificationRoute": [
       "apps/desktop/src/features/notifications/notificationRoutes.ts"
     ],
@@ -66674,7 +66677,8 @@
       "apps/extension-vscode/src/features/sidebar-webview/turnChanges.ts"
     ],
     "hasUntrustedContext": [
-      "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts"
     ],
     "hasUsableClerkSessionToken": [
       "apps/web/lib/clerk-session.ts"
@@ -110470,6 +110474,9 @@
     ],
     "priorityRank": [
       "apps/web/lib/support/handoff/priority.ts"
+    ],
+    "priorToolCallNames": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts"
     ],
     "priorTurnsHoldCache": [
       "packages/ai/routing/src/index.ts",
@@ -155005,6 +155012,9 @@
     "ToolWithdrawalReason": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-turn-governor.ts"
     ],
+    "toolWritesThroughConnector": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
+    ],
     "toOmitted": [
       "apps/web/lib/services/usage-aggregation.ts"
     ],
@@ -163927,6 +163937,12 @@
     "VersionControl": [
       "apps/cli/src/repo/layout.rs",
       "apps/cli/src/repo/mod.rs"
+    ],
+    "versionCopySources": [
+      "scripts/check-policy-versions.mjs"
+    ],
+    "versionDigest": [
+      "scripts/check-policy-versions.mjs"
     ],
     "versionDisableBlockers": [
       "apps/web/lib/feature-flags/version-disable.ts"

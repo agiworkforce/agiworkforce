@@ -135,7 +135,7 @@ import { publisherFromTitle, rankSources } from '@agiworkforce/search';
 import { toolInvocationIdempotencyKey } from '@agiworkforce/provider-runtime';
 
 import { executionChartsToPersist } from './execution-charts';
-import { messageCarriesSummarizedUntrustedHistory } from './summarized-history';
+import { hasNonTextPart, hasUntrustedContext, priorToolCallNames } from './turn-trust-context';
 import { runToolCallOnce } from './tool-idempotency';
 import {
   ARTIFACT_REPAIR_MISSING_NOTICE,
@@ -483,7 +483,6 @@ import {
   resolveToolCallGate,
   sensitiveSourceReachable,
   toolResultCarriesUntrustedContent,
-  untrustedToolContentInContext,
   type ToolCallGate,
 } from './tool-call-gate';
 import {
@@ -4086,46 +4085,7 @@ export function* contextUrlTexts(
   }
 }
 
-function priorToolCallNames(
-  messages: readonly ProcessedRequest['llmRequest']['messages'][number][],
-): string[] {
-  return messages.flatMap((message) =>
-    Array.isArray(message.tool_calls)
-      ? parseAssistantToolCalls(message.tool_calls).map((call) => call.qualifiedName)
-      : [],
-  );
-}
-
-/**
- * An attachment reaches the loop in `multimodal_content`, never in `content`.
- *
- * The original check looked only at `content`, which `buildLlmRequest` has
- * already normalised: array content is MOVED into `multimodal_content` and
- * `content` is left a string. So the leg that was supposed to notice
- * attachments could not fire, and an uploaded document, image or file did not
- * count as private context for the trifecta gate. Both shapes are read here,
- * because the wire type still permits either.
- */
-function hasNonTextPart(message: ProcessedRequest['llmRequest']['messages'][number]): boolean {
-  const parts: unknown[] = Array.isArray(message.content)
-    ? (message.content as unknown[])
-    : (message.multimodal_content ?? []);
-  return parts.some((part) => (part as { type?: string })?.type !== 'text');
-}
-
-export function hasUntrustedContext(
-  processed: Pick<ProcessedRequest, 'untrustedContextPresent'>,
-  messages: readonly ProcessedRequest['llmRequest']['messages'][number][],
-): boolean {
-  return (
-    processed.untrustedContextPresent === true ||
-    messages.some(
-      (message) =>
-        hasNonTextPart(message) || messageCarriesSummarizedUntrustedHistory(message.content),
-    ) ||
-    untrustedToolContentInContext(priorToolCallNames(messages))
-  );
-}
+export { hasUntrustedContext };
 
 export function toolAuditEventType(toolName: string): AuditEventType {
   if (isBrowserCommand(toolName)) return 'browser_action';
@@ -4861,6 +4821,7 @@ export async function* runToolLoop(
         deviceHostPresent: deviceHost !== undefined,
         cloudHostPresent: processed.cloudHost !== undefined,
         untrustedContentInContext,
+        ...(processed.untrustedEventPresent === true ? { untrustedEventInContext: true } : {}),
         sensitiveSourceAvailable,
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(toolCall.qualifiedName)
           ? { knownUrls: collectContextUrls(contextUrlTexts(messages)) }

@@ -206,6 +206,8 @@ export type ScheduledRunApprovalCheckpoint = Pick<
 > & {
   route: ScheduledRunRoute;
   sensitiveContextPresent: boolean;
+  /** The run's prompt carried an outside system's event; a resume keeps counting it. */
+  untrustedContextPresent?: boolean;
 };
 
 export interface ScheduledRunApproval {

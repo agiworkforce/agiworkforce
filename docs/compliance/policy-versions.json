@@ -1561,6 +1561,16 @@
           "digest": "12d8c273255c37e2",
           "summary": "Adds a section on agent approvals: a chat with an agent runs at the stricter of the agent's approval level and your own, Allow for this task covers one tool until the task ends and is never offered for spending money, unrecoverable deletes or steps on your computer, an approval carries a fingerprint of the exact call and is refused if the waiting call differs, only the run's owner can answer an approval and text in content never counts as one, and the approval card shows the agent, the reason, every recipient, the whole message, any amount and when the request expires.",
           "note": "Substantive, recorded 2026-11-30. Commits e5fb6953ab, 61b1278b4d, 9db67a7173 and 74e9d4018c add the An approval covers one exact action section and reorder the alternating section backgrounds; no existing rule's wording changes. The owner approved shipping this text with the 2026-11-30 release, so POLICY_LAST_UPDATED.agentPermissions is 2026-11-30; if the release slips, the date and this version move to the day it ships. Needs owner and human legal review before release."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "def608455ab881ac",
+          "copySources": [
+            "packages/contracts/types/src/tool-approval-policy.ts",
+            "apps/web/lib/tool-approval-view.ts",
+            "apps/web/lib/tool-copy.ts"
+          ],
+          "note": "Substantive, recorded 2026-12-02, amending the 2026-11-30 version before it ships (the last production read, 2026-11-30, still serves 2026-11-13), so the date stays under the owner's rule that it moves to the day this text ships. E29 (docs/decisions/2026-12-02-engineering-decisions.md): the Run actions without asking row now says sends, changes in connected apps and payments ask; the escalation now covers a saved Always allow and a task an outside event started; a scheduled or triggered task pauses for the person instead of being refused. From this version the digest also covers the shared modules the page renders its approval rows from (copySources), so a change there is a new version; the earlier versions keep page-only digests. Needs owner and human legal review before release."
         }
       ]
     },
