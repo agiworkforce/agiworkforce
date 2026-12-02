@@ -1121,14 +1121,15 @@ export default function PrivacyPage() {
                     MiniMax models receive nothing from Cloud and are reachable only with your own
                     key. Which one depends on the model you select, with one exception.{' '}
                     <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A
-                    free model you choose by name from the free models list is served by Alibaba
-                    Cloud Model Studio, on AGI&rsquo;s own key at its international endpoint in
-                    Singapore. At Alibaba the model that answers can be a Qwen model or another
-                    developer&rsquo;s model that Alibaba hosts. The reply shows the model that
-                    answered. Alibaba&rsquo;s published privacy notice says it never uses your data
-                    for model training; we rely on that statement and cannot verify it. A Free
-                    account may also pick a model from Anthropic, and a chat on it goes to
-                    Anthropic.{' '}
+                    Free account may also pick a model from Anthropic or Qwen, and a chat on it goes
+                    to Anthropic or Qwen. A chat on that Qwen model goes through OpenRouter to
+                    Alibaba Cloud, which processes it in its US East region. A free model you choose
+                    by name from the free models list is served by Alibaba Cloud Model Studio, on
+                    AGI&rsquo;s own key at its international endpoint in Singapore. There the model
+                    that answers can be a Qwen model or another developer&rsquo;s model that Alibaba
+                    hosts. The reply shows the model that answered. Alibaba&rsquo;s published
+                    privacy notice says it never uses your data for model training; we rely on that
+                    statement and cannot verify it.{' '}
                     <strong>
                       OpenRouter carries a Cloud request only on a route that names the hosts
                       allowed to serve it

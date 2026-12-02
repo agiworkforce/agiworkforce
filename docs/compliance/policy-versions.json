@@ -156,6 +156,12 @@
           "date": "2026-11-30",
           "digest": "0a71670ebd7bbe62",
           "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive, section 10. Owner decision 2026-12-02: web credit packs expire 12 months after purchase; Japan keeps 6 months (Payment Services Act exemption); store packs never expire (App Store Review Guideline 3.1.1, Google Play payments policy). The text follows WEB_PURCHASED_CREDIT_EXPIRY_RULE and PURCHASED_CREDIT_EXPIRY_RULES in packages/contracts/types/src/billing-topups.ts, the expiring lots of apps/web/db/neon/0298_purchased_credit_lifetime.sql and the reminders in apps/web/lib/services/purchased-credit-expiry-service.ts. No credits have been sold (sales open 2027-01-01). Whether the change is material under section 18, and so whether MIN_REQUIRED_TERMS_VERSION should be set, is left to counsel; it stays null. Needs owner and human legal review before release; re-date it to the ship day if it ships later."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "4bf47de685c5f93b",
+          "summary": "Section 05 now also says that a Free account may pick a model from Anthropic or Qwen, and that a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region.",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive: section 05 named no model a Free account may pick besides the default and the free models list; a Free account can also pick a Qwen model, which goes through OpenRouter to Alibaba Cloud in its US East region. The text follows the registry: routing-policies.json auto.tierAllowedSlots.free admits the Anthropic and Qwen fast slots besides the default; the direct Qwen transport is held as legal_pending (provider-governance.json qwen, known flaw POLICY-QWEN-LEGAL-PENDING-01) and the Together and Novita routes are experimental_only, so the only route that serves the Qwen pick to Cloud is the OpenRouter route pinned to Alibaba's us-east-1 endpoint with processingLocations us (model-routes.json). The free models list still dispatches to Alibaba Cloud Model Studio's international endpoint (apps/web/lib/server/free-quota-turn.ts, packages/ai/providers/qwen/src/base-url.ts), so that sentence stays. No storage location or retention is claimed for the pinned route, whose record has neither. Founder decisions D-2026-12-02-23 and D-2026-12-02-24; no counsel is retained. Whether the change is material under section 18 is left to counsel; MIN_REQUIRED_TERMS_VERSION stays null. Re-date it to the ship day if it ships later."
         }
       ]
     },
@@ -325,6 +331,12 @@
           "digest": "c2965c583687c32a",
           "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI while Alibaba serves free models you choose by name. We remove the description of Experiential Labs promotional routes, which no longer exist.",
           "note": "Substantive. The OpenRouter, direct-provider and Free plan sentences predated 53f37e75af, the jurisdiction exclusion and 3ca9aa73f0. Needs owner and human legal review before release."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "93f5798472241f1e",
+          "summary": "We correct which models a Free account may pick and where those chats go: besides the default model, which goes to OpenAI, a Free account may pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. Free models chosen by name from the free models list are still served by Alibaba Cloud Model Studio in Singapore.",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive: the page said a Free account could also pick a model from Anthropic only; it can also pick a Qwen model, which goes through OpenRouter to Alibaba Cloud in its US East region. The text follows the registry: routing-policies.json auto.tierAllowedSlots.free admits the Anthropic and Qwen fast slots besides the default; the direct Qwen transport is held as legal_pending (provider-governance.json qwen, known flaw POLICY-QWEN-LEGAL-PENDING-01) and the Together and Novita routes are experimental_only, so the only route that serves the Qwen pick to Cloud is the OpenRouter route pinned to Alibaba's us-east-1 endpoint with processingLocations us (model-routes.json). The free models list still dispatches to Alibaba Cloud Model Studio's international endpoint (apps/web/lib/server/free-quota-turn.ts, packages/ai/providers/qwen/src/base-url.ts), so that sentence stays. No storage location or retention is claimed for the pinned route, whose record has neither. Founder decisions D-2026-12-02-23 and D-2026-12-02-24; no counsel is retained. Re-date it to the ship day if it ships later."
         }
       ]
     },
@@ -1353,6 +1365,12 @@
           "date": "2026-11-21",
           "digest": "e532fd981b9ffe41",
           "note": "Editorial. Replaces the outdated VS Code availability wording with the existing CLI requirement for BYOK. Data handling and the policy date are unchanged."
+        },
+        {
+          "date": "2026-12-02",
+          "digest": "8a6119b152443e2b",
+          "summary": "We correct where a Free plan chat goes. The default model goes to OpenAI; the notice said it could go to Alibaba Cloud Model Studio in Singapore or OpenAI. A Free account may also pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. A free model you choose by name from the free models list is served by Alibaba Cloud Model Studio in Singapore.",
+          "note": "Substantive, the model providers paragraph. It replaces the 2026-11-21 version, which production served (publications record of 2026-11-21), so that text is not edited in place. The default model has run on its OpenAI route since 3ca9aa73f0; the Singapore-or-OpenAI sentence predates it. The text follows the registry: routing-policies.json auto.tierAllowedSlots.free admits the Anthropic and Qwen fast slots besides the default; the direct Qwen transport is held as legal_pending (provider-governance.json qwen, known flaw POLICY-QWEN-LEGAL-PENDING-01) and the Together and Novita routes are experimental_only, so the only route that serves the Qwen pick to Cloud is the OpenRouter route pinned to Alibaba's us-east-1 endpoint with processingLocations us (model-routes.json). The free models list still dispatches to Alibaba Cloud Model Studio's international endpoint (apps/web/lib/server/free-quota-turn.ts, packages/ai/providers/qwen/src/base-url.ts), so that sentence stays. No storage location or retention is claimed for the pinned route, whose record has neither. Founder decisions D-2026-12-02-23 and D-2026-12-02-24; no counsel is retained. Dated 2026-12-02, the day it was written; under the owner's standing rule that a release carrying policy text moves the date to the ship day, re-date it if it ships later."
         }
       ]
     },
@@ -1457,6 +1475,12 @@
           "digest": "7dd129aa14a4583e",
           "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore.",
           "note": "Substantive, two answers. The default model has run on its OpenAI route since 3ca9aa73f0. Needs owner and human legal review before release."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "a0716506055eeb7d",
+          "summary": "The answers on training and on where your data is now also say that a Free account may pick a model from Anthropic or Qwen, and that a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region.",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive: the answers named no model a Free account may pick besides the default and the free models list, and the answer on where data is placed every chosen free model in Singapore; a Free account can also pick a Qwen model, which goes through OpenRouter to Alibaba Cloud in its US East region. The text follows the registry: routing-policies.json auto.tierAllowedSlots.free admits the Anthropic and Qwen fast slots besides the default; the direct Qwen transport is held as legal_pending (provider-governance.json qwen, known flaw POLICY-QWEN-LEGAL-PENDING-01) and the Together and Novita routes are experimental_only, so the only route that serves the Qwen pick to Cloud is the OpenRouter route pinned to Alibaba's us-east-1 endpoint with processingLocations us (model-routes.json). The free models list still dispatches to Alibaba Cloud Model Studio's international endpoint (apps/web/lib/server/free-quota-turn.ts, packages/ai/providers/qwen/src/base-url.ts), so that sentence stays. No storage location or retention is claimed for the pinned route, whose record has neither. Founder decisions D-2026-12-02-23 and D-2026-12-02-24; no counsel is retained. Re-date it to the ship day if it ships later."
         }
       ]
     },

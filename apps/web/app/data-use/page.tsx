@@ -23,10 +23,12 @@ const QUESTIONS = [
         <strong>No.</strong> AGI does not train AGI-owned models on your prompts, responses or
         files. One thing to understand: in Cloud we send your prompt to the model provider serving
         the model you picked, and what <em>they</em> do with it is governed by their terms, not
-        ours. On the Free plan, a chat on the default model goes to OpenAI. A free model you choose
-        by name from the free models list is served by Alibaba Cloud Model Studio, on AGI&rsquo;s
-        own key at its international endpoint in Singapore. The reply shows the model that answered.
-        We make no promise on their behalf, as section 02 of the{' '}
+        ours. On the Free plan, a chat on the default model goes to OpenAI. A Free account may also
+        pick a model from Anthropic or Qwen; a chat on that Qwen model goes through OpenRouter to
+        Alibaba Cloud, which processes it in its US East region. A free model you choose by name
+        from the free models list is served by Alibaba Cloud Model Studio, on AGI&rsquo;s own key at
+        its international endpoint in Singapore. The reply shows the model that answered. We make no
+        promise on their behalf, as section 02 of the{' '}
         <PageLink href={CANONICAL_POLICY_ROUTES.privacy} className="agi-ds-link">
           privacy policy
         </PageLink>{' '}
@@ -140,9 +142,10 @@ const QUESTIONS = [
         <strong>AGI stores it in the United States.</strong> We do not offer data residency in the
         EU, the UK or India, so using Cloud means your data is transferred there. If you require
         data residency, we do not currently meet that requirement. A chat is also processed where
-        the model provider that answers it runs that model: for a free model you choose by name on
-        the Free plan, that is Alibaba Cloud Model Studio&rsquo;s international endpoint in
-        Singapore, as described above. The transfer mechanisms are section 08 of the{' '}
+        the model provider that answers it runs that model: on the Free plan, Alibaba Cloud&rsquo;s
+        US East region for the Qwen model you may pick, and Alibaba Cloud Model Studio&rsquo;s
+        international endpoint in Singapore for a free model you choose by name from the free models
+        list, as described above. The transfer mechanisms are section 08 of the{' '}
         <PageLink href={CANONICAL_POLICY_ROUTES.privacy} className="agi-ds-link">
           privacy policy
         </PageLink>{' '}
