@@ -256,7 +256,6 @@ import {
   CREDIT_BALANCE_LABEL,
   CREDIT_TOP_UP_LABEL,
   daysUntilReset,
-  formatBucketCreditsLeft,
   formatCreditBalance,
   formatCreditSpendability,
   formatUsageMeterFallbackLabel,
@@ -887,8 +886,7 @@ function buildUsageMeterBuckets(meter: ExtensionUsageMeter, nowMs: number): Usag
   if (meter.source !== 'managed-plan' || meter.buckets === undefined) return [];
   return meter.buckets.map((reading) => ({
     label: managedUsageBucketLabel(reading.bucket),
-    remainingLabel:
-      formatBucketCreditsLeft(reading) ?? formatUsageRemaining(reading.percentRemaining),
+    remainingLabel: formatUsageRemaining(reading.percentRemaining),
     resetsIn: formatUsageResetIn(reading.resetAt ?? null, nowMs),
     binding: reading.bucket === meter.bindingBucket,
   }));
