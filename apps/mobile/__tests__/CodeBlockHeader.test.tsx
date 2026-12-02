@@ -17,7 +17,7 @@ describe('code-card header row', () => {
   it('labels a fence that declares its language', () => {
     const screen = renderFence('```python\nprint("hi")\n```');
 
-    expect(screen.getByText('python')).toHaveStyle({
+    expect(screen.getByText('Python')).toHaveStyle({
       fontSize: typeScale.caption,
       color: lightColors.textMuted,
     });
@@ -41,7 +41,7 @@ describe('code-card header row', () => {
     const copy = screen.getByLabelText('Copy code');
     expect(copy).not.toHaveStyle({ position: 'absolute' });
 
-    const label = screen.getByText('ts');
+    const label = screen.getByText('TypeScript');
     expect(label.parent).toBeTruthy();
     expect(copy.parent).toBeTruthy();
   });

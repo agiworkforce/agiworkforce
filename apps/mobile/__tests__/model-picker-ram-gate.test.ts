@@ -22,10 +22,14 @@ jest.mock('@/storage/installedModels', () => ({
   recordInstalledModel: jest.fn(),
 }));
 
-jest.mock('@agiworkforce/local-llm', () => ({
-  ...jest.requireActual('@agiworkforce/local-llm'),
-  getCapabilities: jest.fn(),
-}));
+jest.mock('@agiworkforce/local-llm', () => {
+  const getCapabilities = jest.fn();
+  return {
+    ...jest.requireActual('@agiworkforce/local-llm'),
+    getCapabilities,
+    refreshCapabilities: jest.fn(() => getCapabilities()),
+  };
+});
 
 const mockGetCapabilities = getCapabilities as jest.MockedFunction<typeof getCapabilities>;
 const VISION_CATALOG_MODEL = getModelsForRole('premium-vision-pack').find(
@@ -88,6 +92,7 @@ function resetStore(): void {
     installedModelIds: [],
     readySystemModelIds: [],
     totalRAMMB: null,
+    tier2Available: null,
     jobs: {},
   });
 }
@@ -126,8 +131,22 @@ describe('multimodal RAM gate (>=3.5GB) in the model picker install store', () =
     mockGetCapabilities.mockResolvedValue(capsWithRam(2048));
     await useModelInstallStore.getState().hydrateInstalledModels();
 
-    const status = useModelInstallStore.getState().statusForModel(textDefaultDef());
-    expect(status.status).toBe('download_required');
+    // Below the floor an ExecuTorch row is unavailable because the device cannot run it, which is
+    // a different state from the multimodal lock and carries its own reason.
+    expect(useModelInstallStore.getState().statusForModel(textDefaultDef())).toEqual({
+      status: 'unavailable',
+      progress: 0,
+      error: 'This device cannot run this on-device model.',
+    });
+  });
+
+  it('offers a non-multimodal ExecuTorch row for download at the floor', async () => {
+    mockGetCapabilities.mockResolvedValue(capsWithRam(MULTIMODAL_MIN_RAM_MB));
+    await useModelInstallStore.getState().hydrateInstalledModels();
+
+    expect(useModelInstallStore.getState().statusForModel(textDefaultDef()).status).toBe(
+      'download_required',
+    );
   });
 
   it('prepareModel hard-refuses a below-floor multimodal install (no download starts)', async () => {

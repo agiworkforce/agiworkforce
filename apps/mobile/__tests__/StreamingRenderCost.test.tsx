@@ -50,7 +50,7 @@ describe('what a streamed token costs to render', () => {
   it('still shows the code while it streams, unhighlighted', () => {
     const { getByText } = renderMarkdown(FENCE, false);
     expect(getByText('const answer = 42;')).toBeTruthy();
-    expect(getByText('ts')).toBeTruthy();
+    expect(getByText('TypeScript')).toBeTruthy();
   });
 
   it('highlights once the turn settles', () => {

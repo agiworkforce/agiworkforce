@@ -49,13 +49,8 @@ jest.mock('@/storage/installedModels', () => ({
   markInstalledModelUsed: jest.fn(),
 }));
 
-jest.mock('@agiworkforce/local-llm', () => ({
-  ...jest.requireActual('@agiworkforce/local-llm'),
-  tier2LoadModel: jest.fn(),
-  tier2IsPresetDownloaded: jest.fn(),
-  tier2Release: jest.fn(),
-  loadedLocalModel: jest.fn().mockReturnValue(null),
-  getCapabilities: jest.fn().mockResolvedValue({
+jest.mock('@agiworkforce/local-llm', () => {
+  const capabilities = {
     totalRAMMB: 8192,
     osVersion: '17.0',
     thermalThrottled: false,
@@ -64,8 +59,17 @@ jest.mock('@agiworkforce/local-llm', () => ({
     tier1Status: 'unavailable',
     tier2Available: true,
     tier3Available: true,
-  }),
-}));
+  };
+  return {
+    ...jest.requireActual('@agiworkforce/local-llm'),
+    tier2LoadModel: jest.fn(),
+    tier2IsPresetDownloaded: jest.fn(),
+    tier2Release: jest.fn(),
+    loadedLocalModel: jest.fn().mockReturnValue(null),
+    getCapabilities: jest.fn().mockResolvedValue(capabilities),
+    refreshCapabilities: jest.fn().mockResolvedValue(capabilities),
+  };
+});
 
 const CATALOG_MODEL = getLiteModeModel()!;
 const PRESET = CATALOG_MODEL.executorchPreset!;

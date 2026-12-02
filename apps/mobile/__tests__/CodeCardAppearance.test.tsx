@@ -55,12 +55,12 @@ beforeEach(() => {
 describe('chat code blocks follow the code font', () => {
   it('draws a fenced block in the saved code font and follows a change made while it is open', () => {
     const screen = renderFence('```python\nprint(1)\n```');
-    expect(familyOf(screen.getByLabelText('python code block'))).toBe(
+    expect(familyOf(screen.getByLabelText('Python code block'))).toBe(
       resolveCodeFontFamily('default'),
     );
 
     act(() => useCodePreferences.getState().setCodeFont('courier'));
-    expect(familyOf(screen.getByLabelText('python code block'))).toBe(
+    expect(familyOf(screen.getByLabelText('Python code block'))).toBe(
       resolveCodeFontFamily('courier'),
     );
   });
@@ -123,8 +123,8 @@ describe('expanded code under a transcript font', () => {
     fireEvent.press(screen.getByLabelText('Expand code'));
 
     const sheet = screen.getByTestId('code-full-screen');
-    expect(familyOf(within(sheet).getByText('python'))).toBeUndefined();
-    expect(familyOf(within(sheet).getByLabelText('python code block'))).toBe(
+    expect(familyOf(within(sheet).getByText('Python'))).toBeUndefined();
+    expect(familyOf(within(sheet).getByLabelText('Python code block'))).toBe(
       resolveCodeFontFamily('default'),
     );
   });
