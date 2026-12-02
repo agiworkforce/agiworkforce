@@ -100,15 +100,23 @@ storage, limited voice chats, ad supported) and Plus marked Recommended ("Advanc
 advanced models, higher-quality images, agentic actions across apps and files, Codex, expanded
 memory and 20 GB storage, email and calendar connections, larger projects, personal finance and
 data analysis tools, no ads; "No commitment. Cancel anytime."). Go and Pro sit behind "See all
-plans".
+plans", which opens four columns: Go at $8 ("Expanded access": more messages with tools, more image
+creation, more memory and storage, more voice chats, ad supported), Plus, and Pro ("Frontier
+intelligence") with a 100, 200 or 500 switch priced $100, $200 and $500. Every Pro tier lists the
+most capable Pro model, Dots, maximum memory with 100 GB of storage, early access and no ads; Codex
+and agentic usage is "More" at 100, "Faster" at 200 and "Fastest" at 500, and 500 adds "Ultrafast
+speed".
 
 **Projects (Free offer).** "Create project" opens with no plan gate: a name, a memory setting and
-Create. Creation itself was not submitted.
+Create. Creation itself was not submitted. A project's menu offers Project settings, Pin, Share
+project, Rename, Project home and Delete; the project home has an icon and color, Share, a "New chat
+in" composer, and Chats and Sources tabs.
 
 **Plugins (Free offer).** The directory has Plugins and Skills tabs, installed, popular, new and
 noteworthy, and categories. Its Add menu offers Create plugin, Upload plugin archive and Add custom
 MCP server; the custom MCP form (server URL or tunnel, OAuth or none, a risk acknowledgement) opens
-on Free with no gate. Nothing was submitted, so whether Free is refused at submit is unknown.
+on Free with no gate. Nothing was submitted, so whether Free is refused at submit is unknown. The
+Skills tab reads "Skills aren't available for this account".
 
 **Scheduled tasks (leftover).** The page lists the account's earlier tasks; some still show a next
 run (daily) and "Always on" monitors. The "Schedule a task" form (instructions, repeat, time, end,
@@ -119,7 +127,32 @@ scheduled tasks, so whether these keep running on Free is unverified.
 browser and recent activity. Resume was not pressed. The pricing page lists Dots for Pro only.
 
 **Images (Free offer).** The Images page has Trending, Templates and My images, about forty style
-presets, and its own "Describe a new image" composer with the Think toggle.
+presets, and its own "Describe a new image" composer with the Think toggle. One test image came back
+in about ten seconds with Edit, Share, Copy image and Try again, and no limit notice; it was saved
+although Library storage was full. Choosing Create image in the chat composer also shows the presets
+and an "Upload a photo" tile.
+
+**Other tool modes (Free offer).** Deep research becomes a chip in the composer; no remaining count
+shows before sending (a report was not run). Chips are $-mentions: deleting the chip leaves
+"$deep-research" as text. Sketch opens a drawing editor (select, pen, text, shapes, eraser, undo,
+redo, brush size, 13 colors and a custom color) with "Attach sketch". Voice mode was not started.
+
+**Temporary chat (Free offer).** "This chat can reference memory, plugins, and custom instructions,
+but it won't appear in your history", with a Personalized or Unpersonalized switch and "For safety,
+we may keep a copy of this chat for up to 30 days." Its "+" menu greys out Create image and leaves
+out Deep research, Work in a project and Sketch.
+
+**Search, Health, Finances, Maps (Free offer).** Search opens a dialog of recent chats. Health has
+Home, Chats, Records and Accounts tabs, prompts built from connected health data, and a "not
+intended for diagnosis or treatment" notice. Finances is a "Connect accounts" page with a preview of
+net worth, spending and portfolio views. Maps has an "Ask ChatGPT what's nearby" composer, a prompt
+to share location, and a map of rated nearby places with place cards.
+
+**Library (Free offer).** Tabs Suggested, Favorites, Folders, Images and All, grid and list views,
+filters and search. "New" creates a Note, Image, Document, Spreadsheet, Presentation or Folder, or
+uploads files.
+
+**Profile menu.** Name and plan, Upgrade plan, Personalization, Profile, Settings, Help, Log out.
 
 **GPTs.** A banner reads "GPTs will be retired on December 11"; GPTs their creators migrate stay
 available as plugins.
@@ -134,7 +167,17 @@ code review. Personalization offers memory, a memory summary, reference photos f
 yourself, tone controls (base style, warmth, enthusiasm, emoji, visual answers, headers and lists),
 custom instructions, and switches for fast answers, personalized suggestions, recording history,
 automatic web search, voice, library search and connector search. Billing shows the plan, a balance
-with "Redeem gift card", transaction history, billing details and payment methods.
+with "Redeem gift card", transaction history, billing details and payment methods. Security and
+login has passkeys, password, account PIN for locked chats, authenticator and text-message MFA,
+active sessions, security history, "Sign in with ChatGPT" connections, advanced account security,
+lockdown mode against prompt injection, and app security switches. Account shows name, username,
+email, plan, age range, builder profile and Delete account. Parental controls link teen accounts;
+Trusted contact may be notified if a chat shows a serious self-harm risk. Appearance has color
+mode, theme presets, accent, background and foreground colors. Notifications cover Codex, dots,
+group chats, health, library, marketing, tips, projects, responses, tasks and usage resets (push or
+email). Keyboard lists customizable shortcuts, including ones for model effort. Passwords stores
+website logins and can use 1Password. Archived chats failed to load ("Couldn't load cloud chats")
+on two tries.
 
 **Signed out.** chatgpt.com works without an account: New chat, Images, Plugins, plans and pricing,
 Help, Deep research and Settings, with "Log in to get answers based on saved chats, plus create
@@ -147,12 +190,14 @@ images and upload files."
 - The pricing table says Free has no scheduled tasks and no plugin creation, yet both forms open on
   Free. Whether they are refused at submit is unverified.
 - The Codex page omits Free and Go; the pricing table gives both limited Codex.
+- The pricing table gives Free Skills; the Skills tab says skills aren't available for this account.
 
 ## Not yet verified
 
 - Numeric Free limits for messages with tools, uploads, images, voice, deep research and memory:
   the product shows no counts until a limit is hit.
 - Go, Plus and Pro in the product; to be checked the same way after an upgrade.
+- Voice mode, a deep research run and a Thinking answer on Free.
 - The ChatGPT desktop and mobile apps on Free.
 - A never-paid Free account.
 
