@@ -11,12 +11,14 @@ import {
   chainClosure,
   checkGuardInventory,
   guardFiles,
+  testFiles,
+  unrunTests,
   workflowCommands,
 } from './check-guard-inventory.mjs';
 
 const roots = [];
 
-function fixture({ scripts = {}, guards = [], workflow = '', baseline }) {
+function fixture({ scripts = {}, guards = [], tests = [], workflow = '', baseline }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-inventory-'));
   roots.push(root);
   fs.mkdirSync(path.join(root, 'scripts/config'), { recursive: true });
@@ -31,6 +33,10 @@ function fixture({ scripts = {}, guards = [], workflow = '', baseline }) {
         '// fixture\n',
       );
     }
+  }
+  for (const file of tests) {
+    fs.mkdirSync(path.dirname(path.join(root, 'scripts', file)), { recursive: true });
+    fs.writeFileSync(path.join(root, 'scripts', file), '// fixture\n');
   }
   if (workflow.length > 0) {
     fs.writeFileSync(path.join(root, '.github/workflows/ci.yml'), workflow);
@@ -182,6 +188,60 @@ test('a guard in a subfolder of scripts/ is inventoried, but not one in a fixtur
   assert.match(checkGuardInventory(untested).failures.join('\n'), /self-test that nothing runs/);
 });
 
+test('a test that nothing runs fails until it runs or is declared with a reason', () => {
+  const scripts = { [ROOT_CHAIN]: 'pnpm check:script-tests', 'check:script-tests': 'node --test' };
+  const tests = ['ops/live.test.mjs', 'ops/offline.test.mjs', '__fixtures__/sample.test.mjs'];
+  const run = { ...scripts, 'check:script-tests': 'node --test scripts/ops/offline.test.mjs' };
+  assert.deepEqual(testFiles(fixture({ tests })), ['ops/live.test.mjs', 'ops/offline.test.mjs']);
+
+  const undeclared = fixture({ scripts: run, tests });
+  assert.deepEqual(unrunTests(undeclared), ['ops/live.test.mjs']);
+  const failures = checkGuardInventory(undeclared).failures;
+  assert.equal(failures.length, 1, failures.join('\n'));
+  assert.match(failures[0], /scripts\/ops\/live\.test\.mjs is a test that no chain/);
+
+  const declared = fixture({
+    scripts: run,
+    tests,
+    baseline: { unwired: [], unrunTests: [{ test: 'ops/live.test.mjs', reason: REASON }] },
+  });
+  assert.deepEqual(checkGuardInventory(declared).failures, []);
+
+  const nameOnly = fixture({
+    scripts: run,
+    tests,
+    baseline: { unwired: [], unrunTests: [{ test: 'ops/live.test.mjs', reason: 'live' }] },
+  });
+  assert.match(checkGuardInventory(nameOnly).failures.join('\n'), /needs a reason, not a name/);
+});
+
+test('an unrun-test entry fails once the test runs or is gone, so the list only shrinks', () => {
+  const baseline = { unwired: [], unrunTests: [{ test: 'ops/live.test.mjs', reason: REASON }] };
+  const runsNow = fixture({
+    scripts: {
+      [ROOT_CHAIN]: 'pnpm check:script-tests',
+      'check:script-tests': 'node --test scripts/ops/live.test.mjs',
+    },
+    tests: ['ops/live.test.mjs'],
+    baseline,
+  });
+  assert.match(checkGuardInventory(runsNow).failures.join('\n'), /runs now; drop its unrunTests/);
+
+  const gone = fixture({ scripts: { [ROOT_CHAIN]: 'true' }, baseline });
+  assert.match(checkGuardInventory(gone).failures.join('\n'), /no longer a test in the tree/);
+});
+
+test("a guard's own self-test is left to the guard's entry", () => {
+  const root = fixture({
+    scripts: { [ROOT_CHAIN]: 'pnpm check:one', 'check:one': 'node scripts/check-one.mjs' },
+    guards: [{ file: 'check-one.mjs', selfTest: true }],
+  });
+  assert.deepEqual(unrunTests(root), []);
+  const failures = checkGuardInventory(root).failures;
+  assert.equal(failures.length, 1, failures.join('\n'));
+  assert.match(failures[0], /self-test that nothing runs/);
+});
+
 test('the chain closure is taken over script bodies', () => {
   const closure = chainClosure({ a: 'pnpm b && pnpm c', b: 'pnpm d', c: 'x', d: 'y' }, ['a']);
   assert.deepEqual([...closure.names].sort(), ['a', 'b', 'c', 'd']);
@@ -197,4 +257,6 @@ test('the repository itself passes and every guard is accounted for', () => {
     'guards in subfolders of scripts/ are inventoried',
   );
   assert.ok(workflowCommands(REPO_ROOT).includes('pnpm'), 'workflow run steps should be readable');
+  assert.ok(testFiles(REPO_ROOT).length > 200, 'every test under scripts/ is inventoried');
+  assert.deepEqual(unrunTests(REPO_ROOT), ['ops/wipe-test-billing.live.test.mjs']);
 });

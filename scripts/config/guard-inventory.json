@@ -1,5 +1,5 @@
 {
-  "_description": "Guards that nothing executes. Every entry names why and the line that removes it. The guard refuses an undeclared unwired guard, and refuses an entry for a guard that has since been wired, so this list only shrinks.",
+  "_description": "Guards that nothing executes. Every entry names why and the line that removes it. The guard refuses an undeclared unwired guard, and refuses an entry for a guard that has since been wired, so this list only shrinks. unrunTests does the same for test files under scripts/ that no chain or workflow step runs, each with its reason.",
   "unwired": [
     {
       "guard": "check-audit-progress.mjs",
@@ -10,6 +10,12 @@
       "guard": "release/check-release-environments.mjs",
       "reason": "An owner-run, read-only probe of live GitHub settings: every check is a gh api GET against the repository's environments, secrets and tag rulesets with the operator's own gh login, which neither the guard chain nor any workflow step has. Its evaluation logic runs offline in check-workflow-hardening.test.mjs, and the release runbooks run the probe by hand before a tag.",
       "owed": "Run it as the first step of each release workflow with a read-only token that can list environment protection rules and rulesets, then delete this entry."
+    }
+  ],
+  "unrunTests": [
+    {
+      "test": "ops/wipe-test-billing.live.test.mjs",
+      "reason": "Intentionally unrun by the chain and CI: it seeds billing rows and wipes them, so it needs a scratch database built through the migration chain (AGI_WIPE_TEST_DATABASE_URL), which neither the guard chain nor any workflow step has. The offline cases run in scripts/ops/wipe-test-billing.test.mjs under check:script-tests; an operator runs this file by hand, as its header says."
     }
   ]
 }
