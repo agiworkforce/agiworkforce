@@ -674,8 +674,7 @@
         "computer_use_balanced",
         "image_generation",
         "vision_fast",
-        "fast_anthropic",
-        "frontier_moonshot"
+        "fast_anthropic"
       ],
       "max": [
         "workhorse_general",
@@ -695,8 +694,7 @@
         "computer_use_premium",
         "image_generation",
         "vision_fast",
-        "fast_anthropic",
-        "frontier_moonshot"
+        "fast_anthropic"
       ],
       "enterprise": [
         "workhorse_general",
@@ -716,8 +714,7 @@
         "computer_use_premium",
         "image_generation",
         "vision_fast",
-        "fast_anthropic",
-        "frontier_moonshot"
+        "fast_anthropic"
       ],
       "byok": [
         "workhorse_general",
@@ -737,8 +734,7 @@
         "computer_use_premium",
         "image_generation",
         "vision_fast",
-        "fast_anthropic",
-        "frontier_moonshot"
+        "fast_anthropic"
       ]
     },
     "pickOnlySlots": ["fast_qwen", "advanced_qwen"],
@@ -935,13 +931,8 @@
         "requiredHarnessFeatures": [],
         "preferredSlots": {
           "economy": ["coding_fast", "workhorse_general"],
-          "balanced": [
-            "coding_balanced",
-            "frontier_moonshot",
-            "escalation_coding",
-            "workhorse_general"
-          ],
-          "premium": ["coding_balanced", "frontier_moonshot", "escalation_coding"]
+          "balanced": ["coding_balanced", "escalation_coding", "workhorse_general"],
+          "premium": ["coding_balanced", "escalation_coding"]
         },
         "benchmarkWeights": {
           "swebench": 0.7,
@@ -1007,8 +998,8 @@
         "requiredHarnessFeatures": ["toolDiscovery"],
         "preferredSlots": {
           "economy": ["coding_fast", "workhorse_general"],
-          "balanced": ["general_balanced", "coding_balanced", "frontier_moonshot"],
-          "premium": ["general_balanced", "coding_balanced", "frontier_moonshot"]
+          "balanced": ["general_balanced", "coding_balanced"],
+          "premium": ["general_balanced", "coding_balanced"]
         },
         "benchmarkWeights": {
           "swebench": 0.5,
@@ -1200,9 +1191,6 @@
       },
       "fast_qwen": {
         "modelKey": "family:qwen/qwen-flash"
-      },
-      "frontier_moonshot": {
-        "modelKey": "family:moonshot/kimi"
       }
     }
   }

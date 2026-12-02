@@ -105,12 +105,6 @@
       "jurisdiction": "US",
       "jurisdictionSource": "https://en.wikipedia.org/wiki/Runway_(company)"
     },
-    "xiaomi": {
-      "label": "Xiaomi",
-      "aliases": ["xiaomi", "xiaomimimo"],
-      "jurisdiction": "CN",
-      "jurisdictionSource": "https://en.wikipedia.org/wiki/Xiaomi"
-    },
     "openrouter": {
       "label": "OpenRouter",
       "aliases": ["openrouter"],
