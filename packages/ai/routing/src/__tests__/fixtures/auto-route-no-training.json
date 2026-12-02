@@ -295,8 +295,6 @@
   "no_training_explicit|gpt-oss-safeguard-20b|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|grok-4.7|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|kimi-k3|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
-  "no_training_explicit|kimi-k3.1-pro|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
-  "no_training_explicit|mimo-v2.6-pro|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|minimax-m3|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|minimax-m3.1-flash|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|openrouter-auto|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
