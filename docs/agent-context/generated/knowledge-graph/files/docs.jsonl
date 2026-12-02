@@ -1,5 +1,4 @@
 {"$generated":"GENERATED FILE, do not edit. Run `node scripts/generate-agent-context-indexes.mjs` after tracked files change; it renders from git ls-files, so a file that is not committed is not in the graph, and `pnpm check:agent-context-indexes` byte-compares this against a fresh render."}
-{"path":"docs/agent-context/agent-task-templates.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/bug-finding-guide.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/commands.json","unit":"docs","role":"config","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/doc-status.json","unit":"docs","role":"config","lanes":["repo-operability"],"unparsed":"notCode"}
@@ -107,12 +106,10 @@
 {"path":"docs/decisions/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/wire-or-cut.md","unit":"docs","role":"doc","unparsed":"oversize"}
 {"path":"docs/development/add-a-gateway.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
-{"path":"docs/development/agent-operability.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/agent-workflow.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/ci-and-deploys.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/connectors-setup.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/dead-code-detection.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
-{"path":"docs/development/harness-rollout.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/local-test-accounts.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/plugins-directory.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/README.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
