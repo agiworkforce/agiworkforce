@@ -103,7 +103,6 @@ describe('usage windows as percentages (owner decision 2026-12-02)', () => {
     });
     for (const view of views) {
       expect(view.detail).not.toMatch(/credit/iu);
-      expect(view.reading.allowanceCredits).toBeUndefined();
     }
   });
 

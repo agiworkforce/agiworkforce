@@ -163,14 +163,12 @@ export function quotaWarningFromSignal(
 ): ManagedUsageWarning | null {
   const bucket = WARNING_SCOPE_BUCKET[signal.scope];
   const view = views.find((candidate) => candidate.bucket === bucket);
-  const allowanceCredits = view?.reading.allowanceCredits;
   return selectUsageWarning(
     [
       {
         bucket,
         percentRemaining: 100 - signal.usedPercent,
         resetAt: view?.resetAt ?? null,
-        ...(allowanceCredits !== undefined ? { allowanceCredits } : {}),
       },
     ],
     now,
