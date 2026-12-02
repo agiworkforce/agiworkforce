@@ -10,8 +10,6 @@ const { mockGetUserScopedDb, mockQuery } = vi.hoisted(() => ({
 vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: (...args: unknown[]) => mockGetUserScopedDb(...args),
 }));
-const { mockFunding } = vi.hoisted(() => ({ mockFunding: vi.fn() }));
-vi.mock('@/lib/services/usage-funding', () => ({ readUsageFunding: mockFunding }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -32,7 +30,6 @@ beforeEach(() => {
     userId: 'user-1',
     organizationId: null,
   });
-  mockFunding.mockResolvedValue({ allCredits: false, weeklyBudgetMicrousd: 1_000_000 });
 });
 
 describe('GET /api/billing/credit-history', () => {
@@ -65,17 +62,6 @@ describe('GET /api/billing/credit-history', () => {
 
     const sql = String(mockQuery.mock.calls[0]?.[0]);
     expect(sql).toContain(`transaction_type <> 'deduction' or metadata->>'is_overage' = 'true'`);
-    expect(sql).toContain(`metadata->>'plan_refund' = 'true'`);
-  });
-
-  it('lists every debit for an account with no plan window, which spends only credits', async () => {
-    mockFunding.mockResolvedValue({ allCredits: true, weeklyBudgetMicrousd: null });
-    mockQuery.mockResolvedValue([]);
-
-    await GET(req());
-
-    const sql = String(mockQuery.mock.calls[0]?.[0]);
-    expect(sql).not.toContain(`metadata->>'is_overage'`);
     expect(sql).toContain(`metadata->>'plan_refund' = 'true'`);
   });
 

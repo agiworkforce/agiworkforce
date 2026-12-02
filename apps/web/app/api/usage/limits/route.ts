@@ -14,7 +14,6 @@ import { isApiKeyScopeError } from '@/lib/api-key-scope-error';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { readTierUnitUsage } from '@/lib/services/tier-unit-quota-service';
 import { readMonthlyImageUsage } from '@/lib/services/account-usage-history-service';
-import { readUsageFunding } from '@/lib/services/usage-funding';
 import {
   freeVoiceAllowanceSeconds,
   readFreeVoiceConsumedSeconds,
@@ -50,10 +49,9 @@ async function handler(request: NextRequest) {
 
   try {
     const planTier = await resolveEntitledPlanTier(scoped.db, scoped.userId);
-    const funding = await readUsageFunding(scoped.db, scoped.userId);
     const [period, images, responses, storage] = await Promise.all([
       readTierUnitUsage(scoped.db, scoped.userId, planTier),
-      readMonthlyImageUsage(scoped.db, scoped.userId, funding),
+      readMonthlyImageUsage(scoped.db, scoped.userId),
       readRunningResponses(scoped.userId, planTier),
       readFileStorageMeter({
         db: scoped.db,

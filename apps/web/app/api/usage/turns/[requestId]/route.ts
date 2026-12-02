@@ -15,7 +15,6 @@ import {
 } from '@/lib/services/managed-usage-request-service';
 import type { ManagedUsageTurnCost } from '@agiworkforce/types';
 import { readManagedUsageTurnCost } from '@/lib/services/account-usage-history-service';
-import { readUsageFunding } from '@/lib/services/usage-funding';
 
 export const runtime = 'nodejs';
 
@@ -49,12 +48,7 @@ async function handler(request: NextRequest, context: RouteContext) {
 
   let turn: ManagedUsageTurnCost | null;
   try {
-    turn = await readManagedUsageTurnCost(
-      scoped.db,
-      scoped.userId,
-      requestId,
-      await readUsageFunding(scoped.db, scoped.userId),
-    );
+    turn = await readManagedUsageTurnCost(scoped.db, scoped.userId, requestId);
   } catch (error) {
     logger.error({ error, userId: scoped.userId }, 'Failed to read the settled cost of a turn');
     throw createError.internal('Failed to read the settled cost of this request');

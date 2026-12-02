@@ -49,13 +49,9 @@ describe('developer request logs', () => {
   });
 
   it('states a request in credits only where credits paid for it, never what the plan paid', () => {
-    const plan = { allCredits: false, weeklyBudgetMicrousd: 1_000_000 };
-    expect(toDeveloperRequestLog({ ...row(1), is_overage: false }, plan).credits).toBeNull();
-    expect(toDeveloperRequestLog(row(1), plan).credits).toBeNull();
-    expect(toDeveloperRequestLog({ ...row(1), is_overage: true }, plan).credits).not.toBeNull();
-    expect(
-      toDeveloperRequestLog(row(1), { allCredits: true, weeklyBudgetMicrousd: null }).credits,
-    ).not.toBeNull();
+    expect(toDeveloperRequestLog({ ...row(1), is_overage: false }).credits).toBeNull();
+    expect(toDeveloperRequestLog(row(1)).credits).toBeNull();
+    expect(toDeveloperRequestLog({ ...row(1), is_overage: true }).credits).not.toBeNull();
   });
 
   it('records a billed milestone only for completed requests', () => {

@@ -10,7 +10,6 @@ import { createError } from '@/lib/errors';
 import { decodeKeysetCursor, isTimestampUuidCursor } from '@/lib/identity/pagination';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { readUsageFunding } from '@/lib/services/usage-funding';
 import { listDeveloperRequestLogs } from '@/lib/services/developer-request-log-service';
 
 const LegacyBeforeSchema = z.iso.datetime({ offset: true });
@@ -33,9 +32,7 @@ async function handleGet(request: NextRequest) {
 
   const { db, userId } = await getUserScopedDb(request);
   return NextResponse.json(
-    DeveloperRequestLogPageSchema.parse(
-      await listDeveloperRequestLogs(db, userId, before.data, await readUsageFunding(db, userId)),
-    ),
+    DeveloperRequestLogPageSchema.parse(await listDeveloperRequestLogs(db, userId, before.data)),
     { headers: { 'Cache-Control': 'private, no-store' } },
   );
 }

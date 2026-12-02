@@ -5,11 +5,6 @@ const { mockGetUserScopedDb, mockDbQuery } = vi.hoisted(() => ({
   mockDbQuery: vi.fn(),
 }));
 
-vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
-  readUsageFunding: vi.fn(async () => ({ allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 })),
-}));
-
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getUserScopedDb: mockGetUserScopedDb,

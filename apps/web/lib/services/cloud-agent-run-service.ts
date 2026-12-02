@@ -701,7 +701,14 @@ function mapSettledUsage(row: CloudAgentRunRow): CloudAgentRun['usage'] {
   const charged = entries.filter(
     (entry) => entry.costCents !== null && entry.funding === 'credits',
   );
-  const planPaid = charged.length === 0 && entries.some((entry) => entry.funding === 'plan');
+  // An entry with a cost and no mark was settled by a managed allowance before
+  // the mark existed, and was the plan's unless it said otherwise.
+  const planPaid =
+    charged.length === 0 &&
+    entries.some(
+      (entry) =>
+        entry.funding === 'plan' || (entry.funding === undefined && entry.costCents !== null),
+    );
   return {
     providerCalls: entries.reduce((total, entry) => total + entry.providerCalls, 0),
     inputTokens: entries.reduce((total, entry) => total + entry.inputTokens, 0),

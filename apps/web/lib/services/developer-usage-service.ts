@@ -5,7 +5,7 @@ import { creditsFromMicrousd } from '@agiworkforce/types';
 
 import type { DeveloperUsage, DeveloperUsageFigures } from '@/features/developers/types';
 import { SETTLED, UNSETTLED, num } from '@/lib/services/usage-aggregation';
-import { PLAN_FUNDED, creditFundedCostSql, type UsageFunding } from '@/lib/services/usage-funding';
+import { creditFundedCostSql } from '@/lib/services/usage-funding';
 
 export interface DeveloperUsageWindow {
   from: string;
@@ -39,13 +39,12 @@ export async function readDeveloperUsage(
   db: DatabaseAdapter,
   userId: string,
   window: DeveloperUsageWindow,
-  funding: UsageFunding = PLAN_FUNDED,
 ): Promise<DeveloperUsage> {
   const rows = await db.query<KeyUsageRow>(
     `select r.api_key_id,
             k.project_id,
             count(*) filter (where ${SETTLED})::int as requests,
-            coalesce(sum(${creditFundedCostSql(funding, 'r')}) filter (where ${SETTLED}), 0)::bigint as cost_microusd,
+            coalesce(sum(${creditFundedCostSql('r')}) filter (where ${SETTLED}), 0)::bigint as cost_microusd,
             count(*) filter (where ${UNSETTLED})::int as unsettled
        from public.managed_usage_requests r
        join public.api_keys k

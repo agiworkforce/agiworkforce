@@ -45,12 +45,9 @@ function agg(over: Record<string, unknown> = {}) {
 beforeEach(() => vi.clearAllMocks());
 
 describe('what the plan paid is never stated in credits', () => {
-  const PLAN = { allCredits: false, weeklyBudgetMicrousd: 1_000_000 };
-  const ALL_CREDITS = { allCredits: true, weeklyBudgetMicrousd: null };
-
-  it('sums only credit-funded requests in every aggregate for an account with a plan', async () => {
+  it('sums only credit-funded requests in every aggregate, whatever plan is held now', async () => {
     const h = harness();
-    await readAccountUsageHistory(h.db, USER, WINDOW, 'day', { workload: null }, PLAN);
+    await readAccountUsageHistory(h.db, USER, WINDOW);
 
     const aggregates = h.query.mock.calls.filter(
       ([sql]) => !/unsettled_requests/.test(String(sql)),
@@ -58,24 +55,6 @@ describe('what the plan paid is never stated in credits', () => {
     expect(aggregates.length).toBe(5);
     for (const [sql] of aggregates) {
       expect(String(sql)).toContain('case when is_overage then coalesce(actual_cost_microusd, 0)');
-    }
-  });
-
-  it('sums every request in credits for an account with no plan window', async () => {
-    const h = harness();
-    await readAccountUsageHistory(h.db, USER, WINDOW, 'day', { workload: null }, ALL_CREDITS);
-
-    for (const [sql] of h.query.mock.calls) {
-      expect(String(sql)).not.toContain('is_overage');
-    }
-  });
-
-  it('states no credits by default, before the funding is known', async () => {
-    const h = harness();
-    await readAccountUsageHistory(h.db, USER, WINDOW);
-
-    for (const [sql] of h.query.mock.calls.filter(([s]) => !/unsettled_requests/.test(String(s)))) {
-      expect(String(sql)).toContain('case when is_overage');
     }
   });
 
@@ -114,8 +93,6 @@ describe('what the plan paid is never stated in credits', () => {
       { query, execute: vi.fn() } as unknown as DatabaseAdapter,
       USER,
       WINDOW,
-      {},
-      PLAN,
     );
     expect(records.map((record) => [record.funding, record.credits])).toEqual([
       ['plan', 0],

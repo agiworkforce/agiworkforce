@@ -14,7 +14,6 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { MAX_TICKET_MESSAGE_CHARS, openTicket } from '@/lib/support/tickets/service';
-import { readUsageFunding } from '@/lib/services/usage-funding';
 import {
   readAccountUsageHistory,
   readAccountUsageRecords,
@@ -169,21 +168,14 @@ async function handleCreate(request: NextRequest) {
   const { db } = await getUserScopedDb(request);
   const window = resolveUsageWindow(parsed.data.from, parsed.data.to);
 
-  const funding = await readUsageFunding(db, userId);
   const [history, summary, disputed] = await Promise.all([
-    readAccountUsageHistory(db, userId, window, 'day', { workload: null }, funding),
+    readAccountUsageHistory(db, userId, window, 'day'),
     getManagedUsageSummary(db, userId),
     parsed.data.requestId
-      ? readAccountUsageRecords(
-          db,
-          userId,
-          resolveUsageWindow(EARLIEST_REQUEST_LOOKUP, null),
-          {
-            requestId: parsed.data.requestId,
-            limit: 1,
-          },
-          funding,
-        )
+      ? readAccountUsageRecords(db, userId, resolveUsageWindow(EARLIEST_REQUEST_LOOKUP, null), {
+          requestId: parsed.data.requestId,
+          limit: 1,
+        })
       : Promise.resolve([]),
   ]);
 

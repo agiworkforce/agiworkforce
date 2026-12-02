@@ -9,11 +9,6 @@ type ScanModule3 = typeof import('@/lib/services/account-usage-history-service')
 const mocks = vi.hoisted(() => ({ userScopedDb: vi.fn(), records: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
-  readUsageFunding: vi.fn(async () => ({ allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 })),
-}));
-
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -87,13 +82,7 @@ describe('GET /api/usage/export', () => {
       'attachment; filename="usage-2026-08-01-to-2026-08-31.csv"',
     );
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(mocks.records).toHaveBeenCalledWith(
-      DB,
-      USER,
-      { from: FROM, to: TO },
-      {},
-      { allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 },
-    );
+    expect(mocks.records).toHaveBeenCalledWith(DB, USER, { from: FROM, to: TO });
     expect(lines(await response.text())).toEqual([
       `# window_from,${FROM}`,
       `# window_to,${TO}`,

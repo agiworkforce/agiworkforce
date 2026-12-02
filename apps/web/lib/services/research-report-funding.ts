@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
-import { planSharePercent, readUsageFunding } from '@/lib/services/usage-funding';
+import { planSharePercent, readPlanWeeklyBudgetMicrousd } from '@/lib/services/usage-funding';
 
 /**
  * A run's settled cost is sent in credits only where bought or given credits
@@ -18,9 +18,7 @@ export async function withFundedResearchCost(
 ): Promise<PersistedResearchReport[]> {
   const costed = reports.filter((report) => typeof report.settledCostMicrousd === 'number');
   if (costed.length === 0) return [...reports];
-  const funding = await readUsageFunding(db, userId);
-  if (funding.allCredits) return [...reports];
-
+  const weeklyBudget = await readPlanWeeklyBudgetMicrousd(db, userId);
   const paidByCredits = new Set<string>();
   try {
     const rows = await db.query<{ idempotency_key: string }>(
@@ -37,7 +35,7 @@ export async function withFundedResearchCost(
     const cost = report.settledCostMicrousd;
     if (typeof cost !== 'number' || paidByCredits.has(report.requestId)) return report;
     const { settledCostMicrousd: _plan, ...rest } = report;
-    const share = planSharePercent(cost, funding);
+    const share = planSharePercent(cost, weeklyBudget);
     return share === null ? rest : { ...rest, planSharePercent: share };
   });
 }

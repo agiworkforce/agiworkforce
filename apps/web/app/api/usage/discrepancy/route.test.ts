@@ -26,11 +26,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
-  readUsageFunding: vi.fn(async () => ({ allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 })),
-}));
-
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -174,14 +169,7 @@ describe('POST /api/usage/discrepancy', () => {
       },
       staffNotified: true,
     });
-    expect(mocks.history).toHaveBeenCalledWith(
-      DB,
-      USER,
-      { from: FROM, to: TO },
-      'day',
-      { workload: null },
-      { allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 },
-    );
+    expect(mocks.history).toHaveBeenCalledWith(DB, USER, { from: FROM, to: TO }, 'day');
     expect(mocks.summary).toHaveBeenCalledWith(DB, USER);
     expect(mocks.records).not.toHaveBeenCalled();
 
