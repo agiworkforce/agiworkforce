@@ -2113,7 +2113,7 @@ describe('chatStore, streaming state', () => {
       expect(capturedLocalGenerateOptions?.messages).toEqual([
         {
           role: 'system',
-          content: expect.stringContaining('helpful assistant running locally'),
+          content: expect.stringContaining('running locally on this device'),
         },
         {
           role: 'system',
@@ -2178,7 +2178,7 @@ describe('chatStore, streaming state', () => {
       expect(capturedLocalGenerateOptions?.messages).toEqual([
         {
           role: 'system',
-          content: expect.stringContaining('helpful assistant running locally'),
+          content: expect.stringContaining('running locally on this device'),
         },
         { role: 'user', content: 'Earlier context' },
         { role: 'assistant', content: 'Earlier response' },

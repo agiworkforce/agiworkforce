@@ -24,7 +24,18 @@ if (bareReactNative !== nestedReactNative) {
   );
 }
 
-const { Animated, NativeModules } = require('react-native');
+const { Animated, AppState, NativeModules } = require('react-native');
+
+// A device reports its app state from launch, but the jest preset leaves a mock function there,
+// which the app reads as a background app. Every finished chat turn then waits on notification
+// preferences that nothing in a unit test hydrates, and that wait outlives the test environment.
+if (typeof AppState.currentState !== 'string') {
+  Object.defineProperty(AppState, 'currentState', {
+    configurable: true,
+    writable: true,
+    value: 'active',
+  });
+}
 
 if (!NativeModules.UIManager) {
   NativeModules.UIManager = {};
