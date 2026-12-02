@@ -57,8 +57,9 @@ function upgradePrompt(plan: string | null | undefined): string | null {
   const price = next ? getPlanPriceUsd(next, 'monthly') : null;
   if (!next || !price) return null;
   const ratio = MANAGED_USAGE_LIMITS[next].monthlyCredits / price / TOP_UP_UNITS_PER_USD;
+  // A plan's allowance is never stated in credits (owner decision 2026-12-02).
   if (Number.isFinite(ratio) && ratio > 1) {
-    return `${PLAN_LABEL[next]} gives you ${ratio.toLocaleString(undefined, { maximumFractionDigits: 1 })}x more credits per dollar.`;
+    return `${PLAN_LABEL[next]} gives you more usage for the money than credit packs.`;
   }
   const highlights = billingPlanUpgradeHighlights(next, current);
   return highlights.length > 0 ? `${PLAN_LABEL[next]} adds ${formatHighlights(highlights)}.` : null;

@@ -229,17 +229,17 @@ describe('CreditTopUp upgrade prompt', () => {
   }
 
   it.each(['basic', 'pro'])(
-    'tells a %s plan how many more credits per dollar the next plan gives',
+    'tells a %s plan the next plan gives more usage for the money, with no credit figure',
     async (plan) => {
       const user = userEvent.setup();
       const onComparePlans = vi.fn();
       Object.assign(authState, { plan });
-      const { label, ratio } = creditsPerDollarRatio(plan);
+      const { label } = creditsPerDollarRatio(plan);
 
       render(<CreditTopUp onComparePlans={onComparePlans} />);
 
       expect(
-        screen.getByText(`${label} gives you ${ratio}x more credits per dollar.`),
+        screen.getByText(`${label} gives you more usage for the money than credit packs.`),
       ).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Compare plans' }));
       expect(onComparePlans).toHaveBeenCalledTimes(1);
@@ -256,29 +256,29 @@ describe('CreditTopUp upgrade prompt', () => {
     render(<CreditTopUp onComparePlans={onComparePlans} />);
 
     if (basicPerDollar > TOP_UP_UNITS_PER_USD) {
-      const { label, ratio } = creditsPerDollarRatio('free');
+      const { label } = creditsPerDollarRatio('free');
       expect(
-        screen.getByText(`${label} gives you ${ratio}x more credits per dollar.`),
+        screen.getByText(`${label} gives you more usage for the money than credit packs.`),
       ).toBeInTheDocument();
     } else {
       const prompt = screen.getByText(/^Basic adds /);
       for (const highlight of billingPlanUpgradeHighlights('basic', 'free')) {
         expect(prompt.textContent).toContain(highlight);
       }
-      expect(screen.queryByText(/more credits per dollar/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/more usage for the money/)).not.toBeInTheDocument();
     }
     await user.click(screen.getByRole('button', { name: 'Compare plans' }));
     expect(onComparePlans).toHaveBeenCalledTimes(1);
   });
 
-  it('states the ratio without a Compare plans action when none is wired', () => {
+  it('states the comparison without a Compare plans action when none is wired', () => {
     Object.assign(authState, { plan: 'pro' });
-    const { label, ratio } = creditsPerDollarRatio('pro');
+    const { label } = creditsPerDollarRatio('pro');
 
     render(<CreditTopUp />);
 
     expect(
-      screen.getByText(`${label} gives you ${ratio}x more credits per dollar.`),
+      screen.getByText(`${label} gives you more usage for the money than credit packs.`),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Compare plans' })).not.toBeInTheDocument();
   });
@@ -290,7 +290,7 @@ describe('CreditTopUp upgrade prompt', () => {
 
       render(<CreditTopUp onComparePlans={vi.fn()} />);
 
-      expect(screen.queryByText(/more credits per dollar/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/more usage for the money/)).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Compare plans' })).not.toBeInTheDocument();
     },
   );
