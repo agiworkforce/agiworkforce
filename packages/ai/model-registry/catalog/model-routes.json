@@ -876,10 +876,20 @@
           "upstreamPin": {
             "region": "us",
             "endpoints": ["alibaba/us-east-1"],
+            "operatorJurisdiction": "SG",
             "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints",
             "verifiedOn": "2026-11-29"
           },
-          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. The pinned alibaba/us-east-1 endpoint lists supports_implicit_caching true and no cache write price on https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints (read 2026-11-30), so the route caches implicitly and creation bills at the input rate; the other Alibaba endpoint, which prices a write, is not pinned. The synced row for the same wire id declares explicit caching because it carries no pin."
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/api/frontend/v1/public/catalog/all-providers",
+              "https://www.alibabacloud.com/help/en/model-studio/privacy-notice"
+            ],
+            "verifiedOn": "2026-12-02"
+          },
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). The pin records SG, the headquarters OpenRouter lists for the host, which is the source every other pin here uses for its operator; the parent is the Chinese company, whether that makes it a covered operator under the legal exclusion list stays open in POLICY-QWEN-LEGAL-PENDING-01, and recording CN here would refuse the route for every managed request. Training: OpenRouter's provider data policy for the Alibaba host (https://openrouter.ai/api/frontend/v1/public/catalog/all-providers, read 2026-12-02) states training false, and the Model Studio privacy notice states Alibaba Cloud will never use the data for model training (read 2026-12-02). The endpoint is not on OpenRouter's zero-data-retention list. The pinned alibaba/us-east-1 endpoint lists supports_implicit_caching true and no cache write price on https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints (read 2026-11-30), so the route caches implicitly and creation bills at the input rate; the other Alibaba endpoint, which prices a write, is not pinned. The synced row for the same wire id declares explicit caching because it carries no pin."
         },
         {
           "provider": "together",
