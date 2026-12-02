@@ -143,8 +143,10 @@ RAM and contains:
 - the public repository cloned at main, with its pnpm store warm
 
 The template records the lockfile's hash. When the tested commit's
-`pnpm-lock.yaml` differs from it, the sandbox runs `pnpm install
---frozen-lockfile` before the lane. Refresh the template when main's lockfile
+`pnpm-lock.yaml` differs from it, the sandbox deletes every `node_modules` and
+runs `pnpm install --frozen-lockfile` from the warm store before the lane.
+Installing over the template's tree once left a newly patched package
+(node-gyp) unpatched, which failed tests that pass on a fresh install. Refresh the template when main's lockfile
 has moved far, because each lane otherwise downloads the difference. The clone
 step names main's commit, so a refresh reuses the cached toolchain layers and
 reclones only when main moved. Pass `--no-cache` for a full rebuild.

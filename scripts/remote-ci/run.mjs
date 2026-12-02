@@ -203,7 +203,9 @@ async function prepareSandbox(sandbox, { apiKey, run, bundle, log, swapGiB = 0 }
     'git clean -ffdxq -e node_modules',
     `expected=$(node -p 'require("${TEMPLATE_STATE_FILE}").lockfileSha256')`,
     'actual=$(sha256sum pnpm-lock.yaml | cut -d" " -f1)',
-    'if [ "$expected" != "$actual" ]; then echo "pnpm-lock.yaml differs from the template; installing"; pnpm install --frozen-lockfile --prefer-offline; fi',
+    // Installing over the template's node_modules left a newly patched package
+    // (node-gyp, 2026-12-02) unpatched; a fresh tree from the warm store patches it.
+    'if [ "$expected" != "$actual" ]; then echo "pnpm-lock.yaml differs from the template; reinstalling node_modules from the warm store"; find . -name node_modules -type d -prune -exec rm -rf {} +; pnpm install --frozen-lockfile --prefer-offline --reporter=append-only | tail -5; fi',
     // GitHub's runners have 16 GiB of RAM and the sandbox 8; swap on the
     // sandbox disk covers the difference for the lanes that peak past 8.
     `if [ ${swapGiB} -gt 0 ] && ! swapon --show | grep -q /swapfile; then sudo fallocate -l ${swapGiB}G /swapfile && sudo chmod 600 /swapfile && sudo mkswap -q /swapfile && sudo swapon /swapfile; fi`,
