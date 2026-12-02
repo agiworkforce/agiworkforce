@@ -398,6 +398,8 @@ import {
   URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN,
   URL_FETCH_MAX_CALLS_PER_TURN,
   urlFetchBudgetExhaustedMessage,
+  URL_FETCH_TOOL,
+  withGatedPageFetch,
 } from '@/lib/url-fetch/url-fetch-tool';
 import {
   isWebSearchTool,
@@ -7943,8 +7945,15 @@ export async function* runToolLoop(
         seenCallerToolNames.add(name);
         return true;
       });
+      // A provider-run page fetch is never offered beside untrusted content, and
+      // a result this turn brought in can be the first of it; the gated fetch
+      // takes its place from the next step on.
+      const fetchGatedTools = untrustedContentInContext
+        ? withGatedPageFetch(requestTools)
+        : requestTools;
+      if (fetchGatedTools !== requestTools) availableTools.add(URL_FETCH_TOOL);
       const turnTools =
-        stepMcpTools.length > 0 ? [...(requestTools ?? []), ...stepMcpTools] : requestTools;
+        stepMcpTools.length > 0 ? [...(fetchGatedTools ?? []), ...stepMcpTools] : fetchGatedTools;
       // The tool list is part of the cached prompt prefix, so it stays the same
       // from step to step and a closed tool is refused when it is called. A
       // provider-run tool is the exception: nothing here sees its call to refuse.
