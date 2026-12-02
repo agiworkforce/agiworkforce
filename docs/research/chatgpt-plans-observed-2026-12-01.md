@@ -246,6 +246,12 @@ The same Free account, driven in a browser with synthetic business prompts and T
   files can't be added until you free up space or upgrade", and offers Manage and Upgrade. Chat
   attachments for analysis and new generated images still worked while over the cap.
 
+- **Deep research and the image counter:** the composer + menu lists "Deep research: Get a
+  detailed report" and "Create image: 0 images left until 7:20 PM". A deep research request on
+  this account ended after "Worked for a couple of seconds" with only "Rate limit has been
+  reached": no report, no reset time and no upgrade offer. Whether a Free account that never
+  paid gets any deep research runs is unverified.
+
 ## Where the pricing page and the product disagree
 
 - The pricing table gives Free Projects; the Plus card lists "Projects, scheduled tasks, and custom
@@ -260,7 +266,7 @@ The same Free account, driven in a browser with synthetic business prompts and T
 - Numeric Free limits for messages with tools, uploads, images, voice, deep research and memory:
   the product shows no counts until a limit is hit.
 - Go, Plus and Pro in the product; to be checked the same way after an upgrade.
-- Voice mode and a deep research run on Free.
+- Voice mode on Free, and whether a never-paid Free account gets any deep research runs.
 - What a Free account that never paid sees for storage; this one was a former Pro account.
 - Whether a paused Dot can be resumed on Free, and whether leftover scheduled tasks still run.
 - ChatGPT Work in the Free desktop app.
