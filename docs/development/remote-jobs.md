@@ -86,21 +86,24 @@ commit deep.
 
 ## Limits and cost controls
 
-The runner is sized for the E2B Hobby plan, because the account's plan is not
-recorded here. Hobby allows 8 vCPU, 8 GiB of RAM, 1 hour of runtime and 10
-concurrent sandboxes. The sandbox mirrors GitHub's public ubuntu runner where it
-can:
+The runner keeps to the E2B Hobby plan's CPU, memory, runtime and concurrency
+limits, because the account's plan is not recorded here: 8 vCPU, 8 GiB of RAM,
+1 hour of runtime and 10 concurrent sandboxes. It does not fit Hobby's 10 GiB
+disk. The template alone takes 9.2 GiB, and lanes peak at 12 to 19 GiB with
+swap. The team's measured sandbox disk is 30 GiB, so the account is on a plan
+with more disk than Hobby. A Hobby account needs the template trimmed first.
+
+The sandbox mirrors GitHub's public ubuntu runner where it can:
 
 - **4 vCPU, as on GitHub.** Test runners size their worker pools from the CPU
-  count. With 8 vCPU the pools doubled inside 8 GiB, memory ran out, and a
-  timing-sensitive unified-chat test failed that passes on GitHub.
+  count. On 8 vCPU one timing-sensitive unified-chat test failed that passes on
+  GitHub, and it passed on 4. Each result comes from a single run, so the
+  worker pools are the likely cause, not a proven one.
 - **16 GiB of memory, 8 of it swap.** GitHub has 16 GiB of RAM. Without swap,
   the type check peaked at 7.9 GiB and the sandbox stopped answering, so each
-  lane gets an 8 GiB swap file.
+  lane gets an 8 GiB swap file instead of being marked unsupported.
 - **Steps run at `nice 5`,** so the sandbox agent stays responsive while a step
   saturates the CPUs.
-- **The disk is 30 GiB, not Hobby's 10.** That is the measured sandbox disk;
-  the template takes 9.2 GiB of it.
 
 | Setting                           | Default | Meaning                                                                                            |
 | --------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |

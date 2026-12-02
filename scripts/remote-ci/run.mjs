@@ -365,12 +365,9 @@ async function main() {
       `This month's remote CI use is ${(usage.vcpuSeconds / 3600).toFixed(1)} vCPU-hours, at or past AGI_REMOTE_MONTHLY_VCPU_HOURS=${limits.monthlyVcpuHours} (${usageFile()}).`,
     );
   }
-  if (
-    options.commit === 'HEAD' &&
-    git(['status', '--porcelain', '--untracked-files=no'], { cwd: root }).trim()
-  ) {
+  if (options.commit === 'HEAD' && git(['status', '--porcelain'], { cwd: root }).trim()) {
     reporter.line(
-      'warning: the working tree has uncommitted changes; only the committed HEAD is tested',
+      'warning: the working tree has uncommitted or untracked files; only the committed HEAD is tested',
     );
   }
 
@@ -441,6 +438,11 @@ async function main() {
         if (spent) usages.push(spent);
       }
       reporter.line(`planning ${planResult}`);
+      // A failed planning job leaves no outputs, so every lane would read as
+      // not selected and the run would pass over nothing.
+      if (planResult !== 'passed') {
+        throw new Error(`a planning job failed; see ${path.join(runDir, 'planning.log')}`);
+      }
     }
 
     const lanes = allLanes(texts, { run, pins, plans }).filter((lane) => !lane.planning);
@@ -450,6 +452,12 @@ async function main() {
     }
     const matches = (lane) =>
       !options.lanes.length || options.lanes.some((text) => lane.id.includes(text));
+    const unmatched = options.lanes.filter((text) => !lanes.some((lane) => lane.id.includes(text)));
+    if (unmatched.length) {
+      throw new Error(
+        `--lane ${unmatched.join(', ')} matches no lane; pnpm remote:list prints the ids`,
+      );
+    }
     const chosen = lanes.filter((lane) => lane.supported && lane.selected && matches(lane));
     const notRun = lanes.filter((lane) => matches(lane) && !chosen.includes(lane));
     reporter.line(

@@ -116,6 +116,7 @@ export class SandboxPool {
       sandbox,
       lane,
       startedAt: Date.now(),
+      timeoutMs,
       cpus: SANDBOX_CPUS,
       memoryMB: SANDBOX_MEMORY_MB,
     };
@@ -153,7 +154,8 @@ export class SandboxPool {
     } catch {
       // Its own timeoutMs ends it if the kill call fails.
     }
-    const seconds = (Date.now() - record.startedAt) / 1000;
+    // E2B ends a sandbox at its own timeout even if this process slept past it.
+    const seconds = Math.min(Date.now() - record.startedAt, record.timeoutMs) / 1000;
     const usage = {
       at: new Date().toISOString(),
       run: this.runId,

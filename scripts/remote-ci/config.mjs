@@ -10,11 +10,11 @@ export const TEMPLATE_NAME = 'agi-remote-ci';
 export const SANDBOX_HOME = '/home/user';
 export const REPO_DIR = `${SANDBOX_HOME}/repo`;
 export const TEMPLATE_STATE_FILE = `${SANDBOX_HOME}/.agi-remote/template.json`;
-// The sandbox shape. GitHub's public ubuntu runners have 4 vCPU, and test
-// runners size their worker pools from the CPU count: with 8 vCPU in 8 GiB the
-// pools doubled, memory ran out, and timing-sensitive tests failed that pass on
-// GitHub. So the sandbox matches GitHub's CPU count, inside Hobby's 8 vCPU / 8
-// GiB. The ledger multiplies wall time by these numbers.
+// The sandbox shape matches the CPU count of GitHub's public ubuntu runners
+// (4 vCPU), inside Hobby's 8 vCPU / 8 GiB. Test runners size worker pools from
+// the CPU count; on 8 vCPU one unified-chat timing test failed that passes on
+// GitHub, and passed on 4 (one run each, so a likely cause, not a proven one).
+// The ledger multiplies wall time by these numbers.
 export const SANDBOX_CPUS = 4;
 export const SANDBOX_MEMORY_MB = 8192;
 // Hobby sandboxes live at most one hour; a lane gets 55 minutes and the

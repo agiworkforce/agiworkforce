@@ -33,8 +33,7 @@ export const EVENT_PATH = '/tmp/agi-ci/event.json';
 // here only after a run shows them.
 export const MEASURED_LIMITS = {
   // The unsharded coverage job of test-l1.yml before it was cut into slices:
-  // 95 minutes on GitHub for e281fd1dbe; a 2026-12-02 run here was still in
-  // the coverage step when its sandbox stopped answering at 54 minutes.
+  // GitHub run 46855794009 on e281fd1dbe spent 95 minutes in it.
   'test-l1/test-l1': 'runs longer than the 55-minute lane (95 minutes on GitHub)',
 };
 
