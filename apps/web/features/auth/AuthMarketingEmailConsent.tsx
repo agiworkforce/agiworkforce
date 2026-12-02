@@ -29,6 +29,7 @@ export function AuthMarketingEmailConsent({
 }) {
   const copy = useAuthCopy();
   const checkboxId = useId();
+  const labelId = useId();
   const noteId = useId();
   const held = choice.refusedBySignal;
 
@@ -46,11 +47,12 @@ export function AuthMarketingEmailConsent({
             checked={choice.wanted}
             disabled={disabled}
             aria-disabled={held || undefined}
+            aria-labelledby={labelId}
             aria-describedby={held ? noteId : undefined}
             onChange={(event) => choice.choose(event.target.checked)}
             className={AUTH_CHECKBOX_CLASS}
           />
-          <span>
+          <span id={labelId}>
             {copy.text('flow.consent.marketingEmail', MARKETING_EMAIL_CONSENT_PURPOSE.label)}
           </span>
         </label>
