@@ -72,6 +72,23 @@ test('relative links, line suffixes and anchors are citations; other paths are n
   assert.equal([...'ledger/flows-two/one.md'.matchAll(folder)].length, 0);
 });
 
+test('a Markdown link relative to the citing file is a citation', () => {
+  const root = fixture({
+    config: { retired: [OLD, { path: 'ledger/flows', replacement: 'docs/flows/', batch: 'B6' }] },
+    files: {
+      'ledger/README.md': 'Open work: [register](old-register.md).\n',
+      'ledger/sub/notes.md': 'See [it](../old-register.md#rows) and [a flow](../flows/one.md).\n',
+      'docs/ok.md':
+        'See [other](../ledger/old-register-two.md) and [web](https://x.test/ledger/old-register.md).\n',
+    },
+  });
+  const failures = checkRetiredPaths(root).failures.sort();
+  assert.equal(failures.length, 3, failures.join('\n'));
+  assert.match(failures[0], /^ledger\/README\.md:1 cites ledger\/old-register\.md/);
+  assert.match(failures[1], /^ledger\/sub\/notes\.md:1 cites ledger\/flows, retired in B6/);
+  assert.match(failures[2], /^ledger\/sub\/notes\.md:1 cites ledger\/old-register\.md/);
+});
+
 test('a clean tree passes, and an ignored file is not read', () => {
   const root = fixture({
     config: { retired: [OLD] },

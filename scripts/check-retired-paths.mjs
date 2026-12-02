@@ -127,17 +127,47 @@ function readText(root, file) {
   return bytes.toString('utf8');
 }
 
-function citationsIn(text, patterns) {
-  const found = [];
+// A Markdown link target is written relative to the file that holds it, so `[x](registers/a.md)`
+// in audit/README.md cites audit/registers/a.md without spelling it out.
+const MARKDOWN_LINK = /\]\(\s*<?([^)\s>#?]+)/g;
+
+function linkTargets(file, text) {
+  const targets = [];
+  for (const match of text.matchAll(MARKDOWN_LINK)) {
+    const target = match[1];
+    if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('/')) continue;
+    const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), target));
+    if (resolved.startsWith('../')) continue;
+    targets.push({ resolved, index: match.index });
+  }
+  return targets;
+}
+
+function cites(resolved, retired) {
+  const base = retired.replace(/\/$/, '');
+  return resolved === base || resolved.startsWith(`${base}/`);
+}
+
+function citationsIn(file, text, patterns) {
+  const found = new Map();
+  const lineOf = (index) => text.slice(0, index).split('\n').length;
   for (const { retired, pattern } of patterns) {
     if (!text.includes(retired.path)) continue;
     pattern.lastIndex = 0;
     for (const match of text.matchAll(pattern)) {
-      const line = text.slice(0, match.index).split('\n').length;
-      found.push({ retired, line });
+      const line = lineOf(match.index);
+      found.set(`${retired.path}:${line}`, { retired, line });
     }
   }
-  return found;
+  const targets = text.includes('](') ? linkTargets(file, text) : [];
+  for (const { resolved, index } of targets) {
+    for (const { retired } of patterns) {
+      if (!cites(resolved, retired.path)) continue;
+      const line = lineOf(index);
+      found.set(`${retired.path}:${line}`, { retired, line });
+    }
+  }
+  return [...found.values()];
 }
 
 export function checkRetiredPaths(root = REPO_ROOT) {
@@ -179,7 +209,7 @@ export function checkRetiredPaths(root = REPO_ROOT) {
     const text = readText(root, file);
     if (text === null) continue;
     scanned += 1;
-    const found = citationsIn(text, patterns);
+    const found = citationsIn(file, text, patterns);
     if (owners.length > 0) {
       if (found.length > 0) for (const owner of owners) owner.cites = true;
       continue;
