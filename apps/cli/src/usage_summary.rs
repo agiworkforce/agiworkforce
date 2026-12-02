@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use std::time::Duration;
 
-use crate::cost_ledger::{credit_amount, format_credits, format_usd_as_credits};
+use crate::cost_ledger::{format_credits, format_usd_as_credits};
 use crate::tier_cache::{self, UserTier};
 
 const USAGE_FETCH_TIMEOUT: Duration = Duration::from_secs(5);
@@ -35,15 +35,6 @@ const HISTORY_PERIOD_LIMIT: usize = 7;
 const SECONDS_PER_DAY: i64 = 86_400;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-pub struct UsageCreditWindow {
-    pub allowance: f64,
-    pub used: f64,
-    pub remaining: f64,
-    #[serde(default)]
-    pub reset_at: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct PurchasedCredits {
     #[serde(default)]
     pub remaining: Option<f64>,
@@ -51,15 +42,35 @@ pub struct PurchasedCredits {
     pub overage_enabled: bool,
 }
 
+/// Bought and given credits, the only credits a client is shown (owner
+/// decision 2026-12-02). Bonus and expiry details are not printed here.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-pub struct UsageCredits {
-    pub monthly: UsageCreditWindow,
-    pub weekly: UsageCreditWindow,
-    #[serde(deserialize_with = "Option::deserialize")]
-    pub five_hour: Option<UsageCreditWindow>,
-    #[serde(default)]
-    pub flagship_weekly: Option<UsageCreditWindow>,
+pub struct PrepaidCredits {
     pub purchased: PurchasedCredits,
+}
+
+/// An older server's `credits` block. A plan's allowance is never shown in
+/// credits, so only which windows it names and its purchased balance are
+/// read; the window amounts are skipped unread.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct LegacyCredits {
+    #[serde(default = "window_assumed", deserialize_with = "window_present")]
+    pub five_hour: bool,
+    #[serde(default, deserialize_with = "window_present")]
+    pub flagship_weekly: bool,
+    pub purchased: PurchasedCredits,
+}
+
+fn window_assumed() -> bool {
+    true
+}
+
+fn window_present<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let window: Option<serde::de::IgnoredAny> = serde::Deserialize::deserialize(deserializer)?;
+    Ok(window.is_some())
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -88,7 +99,11 @@ pub struct AccountUsage {
     #[serde(default)]
     pub usage_allocation: Option<String>,
     #[serde(default)]
-    pub credits: Option<UsageCredits>,
+    pub credits: Option<LegacyCredits>,
+    #[serde(default)]
+    pub prepaid_credits: Option<PrepaidCredits>,
+    #[serde(default)]
+    pub usage_windows: Option<Vec<String>>,
 }
 
 impl AccountUsage {
@@ -96,6 +111,28 @@ impl AccountUsage {
         self.effective_plan_tier
             .as_deref()
             .unwrap_or(self.plan_tier.as_str())
+    }
+
+    /// The purchased balance, from `prepaid_credits` or an older server's `credits`.
+    pub fn purchased(&self) -> Option<&PurchasedCredits> {
+        self.prepaid_credits
+            .as_ref()
+            .map(|prepaid| &prepaid.purchased)
+            .or_else(|| self.credits.as_ref().map(|credits| &credits.purchased))
+    }
+
+    /// Whether the plan has this window: the server's list, else an older
+    /// server's credits block, else every window but an unused proprietary share.
+    fn has_window(&self, bucket: &str) -> bool {
+        if let Some(windows) = &self.usage_windows {
+            return windows.iter().any(|window| window == bucket);
+        }
+        match (bucket, &self.credits) {
+            ("session", Some(credits)) => credits.five_hour,
+            ("weeklyFlagship", Some(credits)) => credits.flagship_weekly,
+            ("weeklyFlagship", None) => self.flagship_weekly_usage_percentage > 0.0,
+            _ => true,
+        }
     }
 }
 
@@ -217,26 +254,15 @@ pub struct UsageLimitContext {
 }
 
 fn limit_window_reset<'a>(usage: &'a AccountUsage, code: &str) -> Option<&'a str> {
-    let credits = usage.credits.as_ref();
     match code {
-        "rolling_five_hour_limit_reached" => credits
-            .and_then(|credits| credits.five_hour.as_ref())
-            .and_then(|window| window.reset_at.as_deref())
-            .or(usage.session_reset_at.as_deref()),
-        "rolling_weekly_limit_reached" => credits
-            .and_then(|credits| credits.weekly.reset_at.as_deref())
-            .or(usage.weekly_reset_at.as_deref()),
-        FLAGSHIP_LIMIT_CODE => credits
-            .and_then(|credits| credits.flagship_weekly.as_ref())
-            .and_then(|window| window.reset_at.as_deref())
-            .or(usage.flagship_weekly_reset_at.as_deref()),
+        "rolling_five_hour_limit_reached" => usage.session_reset_at.as_deref(),
+        "rolling_weekly_limit_reached" => usage.weekly_reset_at.as_deref(),
+        FLAGSHIP_LIMIT_CODE => usage.flagship_weekly_reset_at.as_deref(),
         "insufficient_credits"
         | "monthly_limit_exceeded"
         | "monthly_credit_limit_reached"
         | "model_exceeds_remaining_usage"
-        | "free_trial_token_budget_reached" => credits
-            .and_then(|credits| credits.monthly.reset_at.as_deref())
-            .or(usage.usage_reset_at.as_deref()),
+        | "free_trial_token_budget_reached" => usage.usage_reset_at.as_deref(),
         _ => None,
     }
 }
@@ -587,48 +613,42 @@ pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<Str
         lines.push("  Allowance: not provisioned yet".to_string());
     }
 
-    match usage.credits.as_ref() {
-        Some(credits) => {
-            if let Some(window) = credits.five_hour.as_ref() {
-                lines.push(credit_line("5-hour window", window, now));
-            }
-            lines.push(credit_line("Weekly", &credits.weekly, now));
-            lines.push(credit_line("Monthly", &credits.monthly, now));
-            if let Some(flagship) = credits.flagship_weekly.as_ref() {
-                lines.push(credit_line("Proprietary models", flagship, now));
-            }
-            lines.push(purchased_line(&credits.purchased));
+    // A plan is stated as a share used and its reset, never in credits (owner
+    // decision 2026-12-02); only the purchased balance is in credits.
+    if usage.has_window("session") {
+        lines.push(percent_line(
+            "5-hour window",
+            usage.session_usage_percentage,
+            usage.session_reset_at.as_deref(),
+            now,
+        ));
+    }
+    lines.push(percent_line(
+        "Weekly",
+        usage.weekly_usage_percentage,
+        usage.weekly_reset_at.as_deref(),
+        now,
+    ));
+    lines.push(percent_line(
+        "Monthly",
+        usage.usage_percentage,
+        usage.usage_reset_at.as_deref(),
+        now,
+    ));
+    if usage.has_window("weeklyFlagship") {
+        lines.push(percent_line(
+            "Proprietary models",
+            usage.flagship_weekly_usage_percentage,
+            usage.flagship_weekly_reset_at.as_deref(),
+            now,
+        ));
+    }
+    match usage.purchased() {
+        Some(purchased) => {
+            lines.push(purchased_line(purchased));
             lines.push(format!("  Add credits: {}", web_link(BILLING_PATH)));
         }
-        None => {
-            lines.push(percent_line(
-                "5-hour window",
-                usage.session_usage_percentage,
-                usage.session_reset_at.as_deref(),
-                now,
-            ));
-            lines.push(percent_line(
-                "Weekly",
-                usage.weekly_usage_percentage,
-                usage.weekly_reset_at.as_deref(),
-                now,
-            ));
-            lines.push(percent_line(
-                "Monthly",
-                usage.usage_percentage,
-                usage.usage_reset_at.as_deref(),
-                now,
-            ));
-            if usage.flagship_weekly_usage_percentage > 0.0 {
-                lines.push(percent_line(
-                    "Proprietary models",
-                    usage.flagship_weekly_usage_percentage,
-                    usage.flagship_weekly_reset_at.as_deref(),
-                    now,
-                ));
-            }
-            lines.push("  Credits: not reported by this server".to_string());
-        }
+        None => lines.push("  Credits: not reported by this server".to_string()),
     }
 
     if !usage.has_usage_remaining {
@@ -682,16 +702,6 @@ fn subscription_lines(status: Option<&str>) -> Vec<String> {
         lines.push(format!("  Choose a plan at {}", web_link(PRICING_PATH)));
     }
     lines
-}
-
-fn credit_line(label: &str, window: &UsageCreditWindow, now: DateTime<Utc>) -> String {
-    format!(
-        "  {label}: {} of {} credits used, {} left{}",
-        credit_amount(window.used),
-        credit_amount(window.allowance),
-        credit_amount(window.remaining),
-        reset_suffix(window.reset_at.as_deref(), now)
-    )
 }
 
 fn percent_line(
@@ -963,32 +973,11 @@ mod tests {
             "credit_balance_cents": 1250,
             "overage_enabled": true,
             "usage_allocation": "provisioned",
-            "credits": {
-                "monthly": {
-                    "allowance": 10000,
-                    "used": 4200.5,
-                    "remaining": 5799.5,
-                    "reset_at": "2026-09-30T00:00:00.000Z"
-                },
-                "weekly": {
-                    "allowance": 2500,
-                    "used": 450,
-                    "remaining": 2050,
-                    "reset_at": "2026-09-15T00:00:00.000Z"
-                },
-                "five_hour": {
-                    "allowance": 200,
-                    "used": 10.25,
-                    "remaining": 189.75,
-                    "reset_at": "2026-09-13T15:00:00.000Z"
-                },
-                "flagship_weekly": {
-                    "allowance": 500,
-                    "used": 15,
-                    "remaining": 485,
-                    "reset_at": "2026-09-15T00:00:00.000Z"
-                },
-                "purchased": { "remaining": 120.5, "overage_enabled": true }
+            "usage_windows": ["session", "weekly", "weeklyFlagship", "period"],
+            "prepaid_credits": {
+                "purchased": { "remaining": 120.5, "overage_enabled": true },
+                "bonus": null,
+                "purchase_expiry": null
             }
         }"#
     }
@@ -1005,55 +994,69 @@ mod tests {
         assert_eq!(usage.plan_tier, "max_15x");
         assert!(usage.has_usage_remaining);
         assert_eq!(usage.usage_allocation.as_deref(), Some("provisioned"));
-
-        let credits = usage.credits.expect("fixture states credits");
-        let five_hour = credits
-            .five_hour
-            .expect("fixture states a five-hour window");
-        assert_eq!(five_hour.allowance, 200.0);
-        assert_eq!(five_hour.used, 10.25);
-        assert_eq!(five_hour.remaining, 189.75);
-        assert_eq!(
-            five_hour.reset_at.as_deref(),
-            Some("2026-09-13T15:00:00.000Z")
-        );
-        assert_eq!(credits.weekly.remaining, 2050.0);
-        assert_eq!(credits.monthly.remaining, 5799.5);
-        assert_eq!(
-            credits
-                .flagship_weekly
-                .expect("fixture has flagship")
-                .remaining,
-            485.0
-        );
-        assert_eq!(credits.purchased.remaining, Some(120.5));
-        assert!(credits.purchased.overage_enabled);
+        assert!(usage.credits.is_none());
+        let purchased = usage
+            .purchased()
+            .expect("fixture states a purchased balance");
+        assert_eq!(purchased.remaining, Some(120.5));
+        assert!(purchased.overage_enabled);
     }
 
     #[test]
-    fn renders_each_meter_with_remaining_and_reset() {
+    fn renders_each_meter_as_a_share_used_never_in_credits() {
         let usage = parse_account_usage(contract_fixture()).expect("contract fixture must parse");
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
         assert!(rendered.contains("Plan: Ultra"), "{rendered}");
         assert!(
-            rendered
-                .contains("5-hour window: 10.25 of 200 credits used, 189.75 left, resets in 3h 0m"),
+            rendered.contains("5-hour window: 5% used, resets in 3h 0m"),
             "{rendered}"
         );
         assert!(
-            rendered.contains("Weekly: 450 of 2,500 credits used, 2,050 left, resets in 1d 12h"),
+            rendered.contains("Weekly: 18% used, resets in 1d 12h"),
             "{rendered}"
         );
+        assert!(rendered.contains("Monthly: 42% used"), "{rendered}");
         assert!(
-            rendered.contains("Monthly: 4,200.5 of 10,000 credits used"),
-            "{rendered}"
-        );
-        assert!(
-            rendered.contains("Proprietary models: 15 of 500 credits used"),
+            rendered.contains("Proprietary models: 3% used"),
             "{rendered}"
         );
         assert!(
             rendered.contains("Purchased credits: 120.5 credits, overage on"),
+            "{rendered}"
+        );
+        assert!(!rendered.contains("credits used"), "{rendered}");
+    }
+
+    #[test]
+    fn an_older_server_is_read_for_its_windows_and_purchased_balance_only() {
+        let body = r#"{
+            "plan_tier": "pro",
+            "usage_percentage": 20,
+            "has_usage_remaining": true,
+            "session_usage_percentage": 0,
+            "weekly_usage_percentage": 10,
+            "flagship_weekly_usage_percentage": 0,
+            "credits": {
+                "monthly": { "allowance": 2000, "used": 400, "remaining": 1600, "reset_at": null },
+                "weekly": { "allowance": 500, "used": 50, "remaining": 450, "reset_at": null },
+                "five_hour": null,
+                "flagship_weekly": { "allowance": 250, "used": 0, "remaining": 250, "reset_at": null },
+                "purchased": { "remaining": 80, "overage_enabled": false }
+            }
+        }"#;
+        let usage = parse_account_usage(body).expect("an older summary must still parse");
+        let rendered = render_account_usage(&usage, fixture_now()).join("\n");
+        assert!(!rendered.contains("5-hour window"), "{rendered}");
+        assert!(
+            rendered.contains("Proprietary models: 0% used"),
+            "{rendered}"
+        );
+        assert!(
+            rendered.contains("Purchased credits: 80 credits"),
+            "{rendered}"
+        );
+        assert!(
+            !rendered.contains("2,000") && !rendered.contains("1,600"),
             "{rendered}"
         );
     }
@@ -1100,6 +1103,8 @@ mod tests {
             subscription_status: None,
             usage_allocation: None,
             credits: None,
+            prepaid_credits: None,
+            usage_windows: None,
         };
         let rendered = render_account_usage(&usage, fixture_now()).join("\n");
         assert!(rendered.contains("No allowance remaining"), "{rendered}");
@@ -1154,24 +1159,15 @@ mod tests {
     }
 
     #[test]
-    fn a_null_five_hour_window_keeps_the_other_credit_windows() {
+    fn a_plan_without_a_session_window_shows_none() {
         let mut body: serde_json::Value =
             serde_json::from_str(contract_fixture()).expect("contract fixture must parse");
-        body["credits"]["five_hour"] = serde_json::Value::Null;
-        let usage = parse_account_usage(&body.to_string()).expect("null window is valid");
+        body["usage_windows"] = serde_json::json!(["weekly", "weeklyFlagship", "period"]);
+        let usage = parse_account_usage(&body.to_string()).expect("window list is valid");
         let lines = render_account_usage(&usage, fixture_now());
-        assert!(usage.credits.as_ref().unwrap().five_hour.is_none());
         assert!(!lines.iter().any(|line| line.contains("5-hour window")));
         assert!(lines.iter().any(|line| line.contains("Weekly")));
         assert!(lines.iter().any(|line| line.contains("Monthly")));
-    }
-
-    #[test]
-    fn an_omitted_five_hour_window_remains_an_invalid_contract() {
-        let mut body: serde_json::Value =
-            serde_json::from_str(contract_fixture()).expect("contract fixture must parse");
-        body["credits"].as_object_mut().unwrap().remove("five_hour");
-        assert!(parse_account_usage(&body.to_string()).is_err());
     }
 
     #[test]
@@ -1258,10 +1254,9 @@ mod tests {
     }
 
     #[test]
-    fn a_reset_is_read_from_the_percentage_fields_when_no_credits_are_stated() {
+    fn a_reset_is_read_from_the_percentage_fields() {
         let mut usage =
             parse_account_usage(contract_fixture()).expect("contract fixture must parse");
-        usage.credits = None;
         usage.session_reset_at = Some("2026-09-13T12:45:00Z".to_string());
         assert_eq!(
             usage_limit_context_from(&usage, "rolling_five_hour_limit_reached", fixture_now())
