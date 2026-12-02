@@ -932,12 +932,86 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(await serviceDb.query(`select * from public.free_usage_take_alerts(50)`)).toEqual([]);
     await serviceDb.execute(
       `select public.free_usage_settle_alert('public_free_all_day',
-         (now() at time zone 'UTC')::date, 100, false)`,
+         (now() at time zone 'UTC')::date, 100, false, false)`,
     );
     const retaken = await serviceDb.query<{ threshold_pct: number }>(
       `select threshold_pct from public.free_usage_take_alerts(50)`,
     );
     expect(retaken.map((row) => row.threshold_pct)).toEqual([100]);
+  });
+
+  it('admits pre-cohort accounts with the cohort off without the controls row lock, and the stop stays exact', async () => {
+    const STOP = 60_000;
+    const HOLD = 7_000;
+    await openPublicFree({ ceiling: STOP, perAccount: 1, floor: STOP });
+    // existing = true: created before existing_accounts_before, so 0440 would
+    // try to grandfather each of them into the closed cohort on every request.
+    const accounts = await makeAccounts('ea-prelaunch', 30, true);
+    const stalled = Symbol('stalled');
+    const results = await serviceDb.transaction(async (tx) => {
+      await tx.query(`select id from public.free_usage_controls where id for update`);
+      return Promise.race([
+        Promise.all(
+          accounts.flatMap((userId) =>
+            [0, 1, 2].map((turn) => begin(userId, `pre-${userId}-${turn}`, HOLD)),
+          ),
+        ),
+        new Promise<typeof stalled>((resolve) => setTimeout(() => resolve(stalled), 4_000)),
+      ]);
+    });
+    expect(results).not.toBe(stalled);
+    if (results === stalled) return;
+    const admitted = results.filter((result) => result.ok);
+    expect(admitted.length).toBe(Math.floor(STOP / HOLD));
+    expect(
+      results.every(
+        (result) =>
+          result.ok ||
+          (result.code === 'program_refused' && result.reason === 'public_budget_exhausted'),
+      ),
+    ).toBe(true);
+    expect((await counters())['public_free_all_day']).toEqual({
+      held: admitted.length * HOLD,
+      spent: 0,
+    });
+    const [members] = await serviceDb.query<{ count: string }>(
+      `select count(*)::text from public.early_access_cohort_members`,
+    );
+    expect(members?.count).toBe('0');
+  });
+
+  it('pages a scaled stop once below its ceiling and once at it, never twice for one state', async () => {
+    const SHARE = 1_000_000;
+    await openPublicFree({ ceiling: 2 * SHARE, perAccount: SHARE, floor: SHARE });
+    const [first, second, third] = await makeAccounts('ea-public-levels', 3, false);
+
+    expect((await begin(first!, 'levels-0001', SHARE)).ok).toBe(true);
+    expect(await begin(first!, 'levels-0002', SHARE)).toMatchObject({
+      ok: false,
+      reason: 'public_budget_exhausted',
+    });
+    expect((await begin(second!, 'levels-0003', SHARE)).ok).toBe(true);
+    expect(await begin(second!, 'levels-0004', SHARE)).toMatchObject({ ok: false });
+    expect(await begin(third!, 'levels-0005', SHARE)).toMatchObject({
+      ok: false,
+      reason: 'public_budget_exhausted',
+    });
+
+    const trips = await serviceDb.query<{ at_ceiling: boolean; stop: string }>(
+      `select at_ceiling, limit_microusd::text as stop from public.free_usage_budget_alerts
+        where line_id = 'public_free_all_day' and threshold_pct = 100 order by at_ceiling`,
+    );
+    expect(trips).toEqual([
+      { at_ceiling: false, stop: String(SHARE) },
+      { at_ceiling: true, stop: String(2 * SHARE) },
+    ]);
+
+    pageOnCall.mockReset();
+    pageOnCall.mockResolvedValue('paged');
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(pageOnCall).toHaveBeenCalledTimes(2);
+    await raiseFreeUsageAlerts(serviceDb);
+    expect(pageOnCall).toHaveBeenCalledTimes(2);
   });
 
   it('rejects a feature switch the program does not know', async () => {

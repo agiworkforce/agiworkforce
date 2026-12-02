@@ -12,6 +12,7 @@ const SPENT = {
   line_id: 'public_free_all_day',
   period_day: '2026-12-02',
   threshold_pct: 100,
+  at_ceiling: false,
   committed_microusd: '12000000',
   limit_microusd: '12000000',
 };
@@ -50,8 +51,8 @@ describe('Free budget alerts', () => {
     expect(source).toBe('free-usage-budget');
     expect(settled(execute)).toEqual([
       {
-        sql: 'select public.free_usage_settle_alert($1, $2::date, $3, $4)',
-        params: ['public_free_all_day', '2026-12-02', 100, true],
+        sql: 'select public.free_usage_settle_alert($1, $2::date, $3, $4, $5)',
+        params: ['public_free_all_day', '2026-12-02', 100, false, true],
       },
     ]);
   });
@@ -69,6 +70,7 @@ describe('Free budget alerts', () => {
         '2026-12-02',
         100,
         false,
+        false,
       ]);
     },
   );
@@ -79,7 +81,30 @@ describe('Free budget alerts', () => {
     await raiseFreeUsageAlerts(db);
 
     expect(pageOnCall).not.toHaveBeenCalled();
-    expect(settled(execute)[0]?.params).toEqual(['public_free_all_day', '2026-12-02', 80, true]);
+    expect(settled(execute)[0]?.params).toEqual([
+      'public_free_all_day',
+      '2026-12-02',
+      80,
+      false,
+      true,
+    ]);
+  });
+
+  it('tells the owner whether a tripped stop can still reopen or is closed at its ceiling', async () => {
+    pageOnCall.mockResolvedValue('paged');
+    const { db, execute } = fakeDb([SPENT, { ...SPENT, at_ceiling: true }]);
+
+    await raiseFreeUsageAlerts(db);
+
+    expect(pageOnCall).toHaveBeenCalledTimes(2);
+    const [below, ceiling] = pageOnCall.mock.calls;
+    expect(below?.[2]).toContain('reopens as newly active Free accounts raise it');
+    expect(ceiling?.[1]).toContain('at its ceiling');
+    expect(ceiling?.[2]).toContain('refused until its period ends');
+    expect(settled(execute).map(({ params }) => params)).toEqual([
+      ['public_free_all_day', '2026-12-02', 100, false, true],
+      ['public_free_all_day', '2026-12-02', 100, true, true],
+    ]);
   });
 
   it('reads the period day as text so the settle call names the same alert', async () => {
