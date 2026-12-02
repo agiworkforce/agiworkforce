@@ -154,6 +154,18 @@ function begin(userId: string, requestId: string, estimatedMicrousd?: number) {
   });
 }
 
+/** The Free plan outside the cohort as migration 0462 sets it: the plan's windows and a funded public line. */
+async function openFreePlan(): Promise<void> {
+  await serviceDb.execute(
+    `update public.free_usage_controls
+        set provisional_five_hour_microusd = 7500000, provisional_weekly_microusd = 9000000,
+            provisional_monthly_microusd = 10000000`,
+  );
+  await serviceDb.execute(
+    `update public.free_usage_budget_lines set limit_microusd = 25000000 where id = 'public_free_all_day'`,
+  );
+}
+
 async function resetFixture(): Promise<void> {
   await serviceDb.execute(
     `truncate public.managed_usage_plan_daily_spend, public.managed_usage_plan_daily_spend_changes,
@@ -366,15 +378,19 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     ).rejects.toThrow(/another account/);
   });
 
-  it('keeps accounts outside the cohort off managed usage under the default mode', async () => {
+  it('gives accounts outside the cohort the Free plan under the default mode, and refuses them only under waitlist_only', async () => {
     const [stranger] = await makeAccounts('ea-stranger', 1, false);
-    const refused = await begin(stranger!, 'stranger-0001', 5_000);
-    expect(refused).toMatchObject({ ok: false, code: 'program_refused', reason: 'waitlist' });
+    // The default mode is the Free plan (D-2026-12-01-01); until its windows are set the request fails closed.
+    const unconfigured = await begin(stranger!, 'stranger-0001', 5_000);
+    expect(unconfigured).toMatchObject({
+      ok: false,
+      code: 'program_refused',
+      reason: 'provisional_unconfigured',
+    });
 
     await serviceDb.execute(
-      `update public.free_usage_controls set outside_cohort_mode = 'provisional_free',
-         provisional_five_hour_microusd = 25000, provisional_weekly_microusd = 125000,
-         provisional_monthly_microusd = 250000`,
+      `update public.free_usage_controls set provisional_five_hour_microusd = 25000,
+         provisional_weekly_microusd = 125000, provisional_monthly_microusd = 250000`,
     );
     const unfunded = await begin(stranger!, 'stranger-0002', 5_000);
     expect(unfunded).toMatchObject({ ok: false, reason: 'public_budget_exhausted' });
@@ -390,6 +406,15 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     expect(await begin(stranger!, 'stranger-0004', 10_000)).toMatchObject({
       ok: false,
       code: 'budget_reached',
+    });
+
+    await serviceDb.execute(
+      `update public.free_usage_controls set outside_cohort_mode = 'waitlist_only'`,
+    );
+    expect(await begin(stranger!, 'stranger-0005', 5_000)).toMatchObject({
+      ok: false,
+      code: 'program_refused',
+      reason: 'waitlist',
     });
   });
 
@@ -415,12 +440,20 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     if (chat.ok) expect(chat.reservation.disabledFeatures).toEqual(['background']);
 
     await serviceDb.execute(
-      `update public.free_usage_controls set disabled_features = '{}', cohort_enabled = false`,
+      `update public.free_usage_controls set disabled_features = '{}', cohort_enabled = false,
+         outside_cohort_mode = 'waitlist_only'`,
     );
     expect(await begin(OLD_ACCOUNT, 'switch-0004', 5_000)).toMatchObject({
       ok: false,
       reason: 'cohort_paused',
     });
+
+    // Under the default mode a paused cohort leaves the account on the Free plan.
+    await openFreePlan();
+    await serviceDb.execute(`update public.free_usage_controls set outside_cohort_mode = null`);
+    const paused = await begin(OLD_ACCOUNT, 'switch-0005', 5_000);
+    expect(paused.ok).toBe(true);
+    if (paused.ok) expect(paused.reservation.fundingClass).toBe('public_free');
   });
 
   it('moves an account out of the cohort when its term or the cohort ends', async () => {
@@ -428,6 +461,10 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     await serviceDb.execute(
       `update public.early_access_cohort_members
           set enrolled_at = now() - interval '61 days', expires_at = now() - interval '1 day'`,
+    );
+    // The reason an account left the cohort shows only when nothing replaces the cohort.
+    await serviceDb.execute(
+      `update public.free_usage_controls set outside_cohort_mode = 'waitlist_only'`,
     );
     const expired = await begin(OLD_ACCOUNT, 'term-0002', 5_000);
     expect(expired).toMatchObject({ ok: false, reason: 'member_expired' });
@@ -443,6 +480,13 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       ok: false,
       reason: 'cohort_ended',
     });
+
+    // Under the default mode the same account is served by the Free plan, not the cohort's budget.
+    await openFreePlan();
+    await serviceDb.execute(`update public.free_usage_controls set outside_cohort_mode = null`);
+    const open = await begin(OLD_ACCOUNT, 'term-0004', 5_000);
+    expect(open.ok).toBe(true);
+    if (open.ok) expect(open.reservation.fundingClass).toBe('public_free');
   });
 
   it('records a Free model call in the cost ledger under its funding class', async () => {
