@@ -8,7 +8,9 @@ packages:
 minimumReleaseAge: 10080
 
 minimumReleaseAgeExclude:
-  - 'glob@14.0.2'
+  # Security fix for 18 tar advisories (GHSA set in Dependabot alerts 188-198 and others):
+  # security updates are not held by the release-age cooldown, as with Dependabot's cooldown.
+  - 'tar@8.0.2'
   - 'path-scurry@3.0.0'
   - '@isaacs/nonrecursive-glob-match@1.0.3'
   - '@next/env@16.4.3'
