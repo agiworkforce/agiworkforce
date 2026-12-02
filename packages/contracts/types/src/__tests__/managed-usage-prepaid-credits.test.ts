@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  nextRequestPaidInCredits,
   parseManagedUsageSummaryResponse,
   prepaidCreditsOfUsageSummary,
   usageWindowsOfSummary,
@@ -105,5 +106,32 @@ describe('prepaid credits on the usage summary (owner decision 2026-12-02)', () 
       ),
     ).toEqual(['weekly', 'period']);
     expect(usageWindowsOfSummary(parseManagedUsageSummaryResponse(SUMMARY))).toBeNull();
+  });
+});
+
+describe('nextRequestPaidInCredits', () => {
+  const plan = {
+    plan_tier: 'pro',
+    subscription_status: 'active',
+    overage_enabled: false,
+    session_usage_percentage: 10,
+    weekly_usage_percentage: 20,
+    flagship_weekly_usage_percentage: 0,
+  };
+
+  it('states no estimate in credits for a request the plan will pay, or before the summary loads', () => {
+    expect(nextRequestPaidInCredits(plan)).toBe(false);
+    expect(nextRequestPaidInCredits(null)).toBe(false);
+    expect(nextRequestPaidInCredits({ ...plan, overage_enabled: true })).toBe(false);
+  });
+
+  it('allows credits for Free, which has no plan window, and for a reached limit with extra usage on', () => {
+    expect(
+      nextRequestPaidInCredits({ ...plan, plan_tier: 'free', subscription_status: 'none' }),
+    ).toBe(true);
+    expect(
+      nextRequestPaidInCredits({ ...plan, overage_enabled: true, weekly_usage_percentage: 100 }),
+    ).toBe(true);
+    expect(nextRequestPaidInCredits({ ...plan, weekly_usage_percentage: 100 })).toBe(false);
   });
 });

@@ -128,19 +128,38 @@ describe('Settings > Usage history', () => {
     expect(await screen.findByText('Where your usage went')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('By product area')).toBeTruthy());
 
-    expect(screen.getByText('9 requests · 12.50 credits')).toBeTruthy();
+    expect(screen.getByText('9 requests · 12.50 credits from your credits')).toBeTruthy();
     expect(screen.getByText('By day')).toBeTruthy();
     expect(screen.getByText('AGI Work')).toBeTruthy();
     expect(screen.getByText('Chat')).toBeTruthy();
-    expect(screen.getByText('6 requests · 10 credits')).toBeTruthy();
+    expect(screen.getByText('6 requests · 10 credits from your credits')).toBeTruthy();
     expect(screen.getByText('By model')).toBeTruthy();
     expect(screen.getByText('Fixture Model')).toBeTruthy();
-    expect(screen.getByText('7 requests · 10.50 credits')).toBeTruthy();
+    expect(screen.getByText('7 requests · 10.50 credits from your credits')).toBeTruthy();
     expect(screen.getByText('By project')).toBeTruthy();
     expect(screen.getByText('Launch plan')).toBeTruthy();
     expect(screen.getByText('Project not in this workspace')).toBeTruthy();
-    expect(screen.getByText('1 request · 0.50 credits')).toBeTruthy();
+    expect(screen.getByText('1 request · 0.50 credits from your credits')).toBeTruthy();
     expect(historyCard().textContent).not.toMatch(/\$|tokens/iu);
+  });
+
+  it('states requests only, never credits, for usage the plan paid for', async () => {
+    stubUsageApi('pro', () => ({
+      ok: true,
+      body: history({
+        totals: { requests: 9, inputTokens: 900, outputTokens: 270, credits: 0 },
+        periods: [{ start: '2026-08-22T00:00:00.000Z', requests: 9, credits: 0 }],
+        byWorkload: [row('work', 9, 0)],
+        byModel: [row('fixture-model', 9, 0, 'Fixture Model')],
+        byProject: [],
+      }),
+    }));
+    renderSection();
+
+    await waitFor(() => expect(screen.getByText('By product area')).toBeTruthy());
+
+    expect(screen.getAllByText('9 requests').length).toBeGreaterThan(0);
+    expect(historyCard().textContent).not.toMatch(/credit/iu);
   });
 
   it('shows the newest day first so the most recent spend is not below the fold', async () => {
@@ -233,7 +252,7 @@ describe('Settings > Usage history', () => {
     expect(retry.textContent).toBe('Try again');
     fireEvent.click(retry);
 
-    expect(await screen.findByText('9 requests · 12.50 credits')).toBeTruthy();
+    expect(await screen.findByText('9 requests · 12.50 credits from your credits')).toBeTruthy();
   });
 
   it('refuses a body that is not this account usage history rather than rendering it', async () => {

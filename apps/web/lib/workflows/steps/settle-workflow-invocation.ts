@@ -443,17 +443,14 @@ async function settledResearch(
     requestId: input.processed.requestId,
   });
   if (!report) return null;
-  const recorded =
-    costMicrousd !== null &&
-    (await recordResearchRunSettledCost(scopedDb, {
+  if (costMicrousd !== null) {
+    await recordResearchRunSettledCost(scopedDb, {
       userId: input.userId,
       requestId: input.processed.requestId,
       settledCostMicrousd: costMicrousd,
-    }));
-  return buildPersistedTurnResearch(
-    report,
-    recorded && costMicrousd !== null ? { settledCostMicrousd: costMicrousd } : {},
-  );
+    });
+  }
+  return buildPersistedTurnResearch(report);
 }
 
 /** Exported for tests; not a Workflow step. `serving` is the route that answered, the opening one until failover rotates. */

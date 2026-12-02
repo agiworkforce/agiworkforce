@@ -827,7 +827,11 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
                   Images
                 </span>
                 <span style={DETAIL}>
-                  {`${formatCount(data.images.images, 'counts.usageImages', 'image', 'images')} · ${formatCreditAmount(data.images.credits)}`}
+                  {`${formatCount(data.images.images, 'counts.usageImages', 'image', 'images')}${
+                    data.images.credits > 0
+                      ? ` · ${formatCreditAmount(data.images.credits)} from your credits`
+                      : ''
+                  }`}
                 </span>
               </div>
             )}
@@ -836,6 +840,16 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
       </div>
     </section>
   );
+}
+
+/**
+ * Requests, and credits only where bought or given credits paid: a plan's
+ * usage is never stated in credits (owner decision 2026-12-02), so the history
+ * says nothing of cost for requests the plan covered.
+ */
+function requestsAndCredits(requests: number, credits: number): string {
+  const count = formatCount(requests, 'counts.usageRequests', 'request', 'requests');
+  return credits > 0 ? `${count} · ${formatCreditAmount(credits)} from your credits` : count;
 }
 
 function HistoryRows({
@@ -860,9 +874,7 @@ function HistoryRows({
           <span style={{ color: 'var(--text-2)', minWidth: 0, overflowWrap: 'anywhere' }}>
             {labelFor(row)}
           </span>
-          <span style={{ flexShrink: 0 }}>
-            {`${formatCount(row.requests, 'counts.usageRequests', 'request', 'requests')} · ${formatCreditAmount(row.credits)}`}
-          </span>
+          <span style={{ flexShrink: 0 }}>{requestsAndCredits(row.requests, row.credits)}</span>
         </div>
       ))}
     </div>
@@ -975,7 +987,7 @@ function DiscrepancyReportForm({
           <option value={REPORT_WINDOW}>{`Everything shown (${formatWindow(history)})`}</option>
           {periods.map((period) => (
             <option key={period.start} value={period.start}>
-              {`${formatPeriod(period.start, history.granularity)} · ${formatCreditAmount(period.credits)}`}
+              {`${formatPeriod(period.start, history.granularity)} · ${requestsAndCredits(period.requests, period.credits)}`}
             </option>
           ))}
         </select>
@@ -1098,7 +1110,7 @@ function UsageHistorySection({ enabled }: { enabled: boolean }) {
         {shown && shown.totals.requests > 0 && (
           <>
             <span style={{ fontSize: 14, color: 'var(--text-2)' }}>
-              {`${formatCount(shown.totals.requests, 'counts.usageRequests', 'request', 'requests')} · ${formatCreditAmount(shown.totals.credits)}`}
+              {requestsAndCredits(shown.totals.requests, shown.totals.credits)}
             </span>
             <HistoryRows
               caption={GRANULARITY_CAPTION[shown.granularity]}

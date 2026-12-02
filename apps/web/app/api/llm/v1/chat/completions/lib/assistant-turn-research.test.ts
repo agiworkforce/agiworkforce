@@ -24,19 +24,10 @@ const REPORT = {
 } as unknown as PersistedResearchReport;
 
 describe('buildPersistedTurnResearch', () => {
-  it('carries the run settlement through as credits', () => {
-    const research = buildPersistedTurnResearch(REPORT, { settledCostMicrousd: 240_000 });
-
-    expect(research.credits).toBe(48);
-  });
-
-  it('falls back to the amount already stored on the report', () => {
-    const research = buildPersistedTurnResearch({ ...REPORT, settledCostMicrousd: 100_000 });
-
-    expect(research.credits).toBe(20);
-  });
-
-  it('leaves credits absent when the run was never settled', () => {
+  it('never stores what the run cost, which would state a plan funded run in credits', () => {
     expect(buildPersistedTurnResearch(REPORT).credits).toBeUndefined();
+    expect(
+      buildPersistedTurnResearch({ ...REPORT, settledCostMicrousd: 100_000 }).credits,
+    ).toBeUndefined();
   });
 });

@@ -124,6 +124,19 @@ export function formatUsageRemaining(percentRemaining: number): string {
   return `${clamped}% left`;
 }
 
+/**
+ * What a plan paid for one thing, as a share of its week; never in credits
+ * (owner decision 2026-12-02). 0 is under a percent, and a missing share says
+ * only that the plan paid.
+ */
+export function formatPlanShare(percent: number | null | undefined): string {
+  if (typeof percent !== 'number' || !Number.isFinite(percent) || percent < 0) {
+    return 'Uses your plan';
+  }
+  const whole = Math.floor(percent);
+  return whole === 0 ? 'Under 1% of this week' : `About ${whole}% of this week`;
+}
+
 export const USAGE_WARNING_REMAINING_PERCENT = 25;
 
 export const USAGE_CRITICAL_REMAINING_PERCENT = 10;

@@ -1,4 +1,4 @@
-import { isTeamSeatType, type TeamSeatType } from './billing-catalog';
+import { isFreeBillingPlanTier, isTeamSeatType, type TeamSeatType } from './billing-catalog';
 import { effectivePlanTier } from './subscription-entitlement';
 import type { ManagedUsageBucket } from './usage-vocabulary';
 import {
@@ -359,6 +359,36 @@ export function entitledPlanTierOfUsageSummary(
 ): string {
   return (
     summary.effective_plan_tier ?? effectivePlanTier(summary.plan_tier, summary.subscription_status)
+  );
+}
+
+/**
+ * Whether the next request is paid in credits rather than the plan: an account
+ * with no plan window (Free), or a plan with a limit reached and extra usage
+ * on. Before the summary has loaded nothing is known, and an estimate is not
+ * stated in credits: a plan's spending in credits would state its allowance.
+ */
+export function nextRequestPaidInCredits(
+  summary: Pick<
+    ManagedUsageSummaryResponse,
+    | 'plan_tier'
+    | 'effective_plan_tier'
+    | 'subscription_status'
+    | 'overage_enabled'
+    | 'session_usage_percentage'
+    | 'weekly_usage_percentage'
+    | 'flagship_weekly_usage_percentage'
+  > | null,
+): boolean {
+  if (!summary) return false;
+  if (isFreeBillingPlanTier(entitledPlanTierOfUsageSummary(summary).toLowerCase())) return true;
+  return (
+    summary.overage_enabled === true &&
+    [
+      summary.session_usage_percentage,
+      summary.weekly_usage_percentage,
+      summary.flagship_weekly_usage_percentage,
+    ].some((percent) => percent >= 100)
   );
 }
 

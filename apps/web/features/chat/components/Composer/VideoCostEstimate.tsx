@@ -1,6 +1,7 @@
 'use client';
 
-import { formatCredits } from '@agiworkforce/types';
+import { formatCredits, nextRequestPaidInCredits } from '@agiworkforce/types';
+import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { estimateVideoCredits } from '@/lib/billing/credit-estimates';
 import { cn } from '@shared/lib/utils';
 
@@ -19,8 +20,11 @@ export function VideoCostEstimate({
   durationSecs,
   className,
 }: VideoCostEstimateProps) {
+  const { usage } = useManagedUsageSummary();
   const estimate = estimateVideoCredits({ modelId, resolution, aspectRatio, durationSecs });
-  if (estimate === null) return null;
+  // Only a video credits will pay for is priced in them: a plan's spending in
+  // credits would state its allowance (owner decision 2026-12-02).
+  if (estimate === null || !nextRequestPaidInCredits(usage)) return null;
 
   // A plan's remaining allowance is never sent in credits (owner decision
   // 2026-12-02), so the estimate is not compared with it; the server's own

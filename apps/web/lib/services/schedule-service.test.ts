@@ -1581,6 +1581,8 @@ describe('routine credit caps', () => {
     ]);
     const [sql] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('charge.scheduled_task_run_id = paged_runs.id');
+    // A run is priced in credits only where credits paid for it, never the plan.
+    expect(sql).toContain('filter (where charge.is_overage)');
     expect(sql).toContain("charge.status = 'completed'");
   });
 });

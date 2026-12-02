@@ -20,7 +20,6 @@
 import 'server-only';
 
 import {
-  creditsFromMicrousd,
   isPausedResearchReport,
   type ResearchRunConfig,
   type ResearchStep,
@@ -33,6 +32,7 @@ export interface PersistedTurnResearch {
   sources: number;
   steps?: ResearchStep[];
   elapsedMs?: number;
+  /** Only on turns stored before the plan's cost stopped being kept here; never read. */
   credits?: number;
   error?: string;
   runConfig?: ResearchRunConfig;
@@ -53,10 +53,7 @@ function phaseOf(report: PersistedResearchReport): PersistedTurnResearch['phase'
   return 'error';
 }
 
-export function buildPersistedTurnResearch(
-  report: PersistedResearchReport,
-  settlement: { settledCostMicrousd?: number } = {},
-): PersistedTurnResearch {
+export function buildPersistedTurnResearch(report: PersistedResearchReport): PersistedTurnResearch {
   const research: PersistedTurnResearch = {
     phase: phaseOf(report),
     sources: Math.max(0, Math.trunc(report.sourcesConsulted)),
@@ -66,10 +63,9 @@ export function buildPersistedTurnResearch(
   if (typeof report.totalDurationMs === 'number' && Number.isFinite(report.totalDurationMs)) {
     research.elapsedMs = Math.max(0, Math.trunc(report.totalDurationMs));
   }
-  const settledCostMicrousd = settlement.settledCostMicrousd ?? report.settledCostMicrousd;
-  if (typeof settledCostMicrousd === 'number' && Number.isFinite(settledCostMicrousd)) {
-    research.credits = creditsFromMicrousd(Math.max(0, settledCostMicrousd));
-  }
+  // The settled cost is read back from /api/research/reports, which states it in
+  // credits only for a run that credits paid for; a plan's cost is never stored
+  // here, where it would reach every client that reloads the turn.
   if (report.error) research.error = report.error;
   if (report.deliverable && report.sourceSelection) {
     research.runConfig = { sources: report.sourceSelection, deliverable: report.deliverable };

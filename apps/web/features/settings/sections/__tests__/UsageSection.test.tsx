@@ -498,7 +498,7 @@ describe('UsageSection this month', () => {
     expect(screen.getByText('This month')).toBeTruthy();
     expect(screen.getByText('3 requests, no monthly cap')).toBeTruthy();
     expect(screen.queryByText('Video')).toBeNull();
-    expect(screen.getByText('4 images · 12 credits')).toBeTruthy();
+    expect(screen.getByText('4 images · 12 credits from your credits')).toBeTruthy();
     expect(screen.getByText('Responses running now')).toBeTruthy();
     expect(screen.getByText('1 of 3 at a time')).toBeTruthy();
   });
