@@ -946,6 +946,8 @@ mod tests {
         model.cached_write_1h = Some(6.0);
         model.input_token_pricing_tiers.clear();
         model.long_context = None;
+        model.promo_expires_at = None;
+        model.post_promo_prices = None;
         model.pricing_schedule = vec![
             PricingWindowEntry {
                 effective_from: None,
@@ -1004,7 +1006,11 @@ mod tests {
         let model = CONFIG
             .models
             .values()
-            .find(|entry| entry.context_window.is_some() && entry.pricing_schedule.is_empty())
+            .find(|entry| {
+                entry.context_window.is_some()
+                    && entry.pricing_schedule.is_empty()
+                    && entry.promo_expires_at.is_none()
+            })
             .expect("catalog must include a scheduleless prompt-consuming model");
         let early = model.effective_pricing(day(2020, 1, 1));
         let late = model.effective_pricing(day(2099, 12, 31));
