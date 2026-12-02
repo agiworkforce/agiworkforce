@@ -1,6 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SUBSCRIPTION_GUIDE } from '../lib/blog-posts';
+import {
+  getBillingPlanProductLimits,
+  SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
+  type BillingPlanLimit,
+} from '@agiworkforce/types';
+import { formatBytes } from '@agiworkforce/utils';
 import { PAID_UPGRADE_ACCESS_NOTE } from '../lib/billing/paid-upgrade-copy';
+
+// The pricing table's own source: the catalog's limits for the plans the page lists, formatted
+// the way the page formats them, so a catalog change moves the page and this spec together.
+const individualPlanLimits = (['free', ...SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER] as const).map(
+  (plan) => getBillingPlanProductLimits(plan),
+);
+
+function limitText(limit: BillingPlanLimit | undefined, format: (value: number) => string): string {
+  if (limit === undefined) throw new Error('A listed plan has no catalog limit for this row');
+  if (limit === 'unlimited') return 'No set limit';
+  if (limit === 'custom') return 'Custom';
+  return format(limit);
+}
 
 const routes = [
   '/',
@@ -323,21 +342,21 @@ test.describe('public buying guidance', () => {
                 .getByRole('row')
                 .filter({ has: page.getByRole('rowheader', { name: label, exact: true }) })
                 .getByRole('cell');
-            await expect(comparisonValues('Knowledge storage')).toHaveText([
-              '500 MB',
-              '4 GB',
-              '20 GB',
-              '50 GB',
-              '100 GB',
-            ]);
-            await expect(comparisonValues('File downloads a month')).toHaveText([
-              '775 MB',
-              '1 GB',
-              '3 GB',
-              '15 GB',
-              '30 GB',
-            ]);
-            await expect(comparisonValues('Chats at once')).toHaveText(['1', '1', '3', '5', '10']);
+            await expect(comparisonValues('Knowledge storage')).toHaveText(
+              individualPlanLimits.map((limits) =>
+                limitText(limits?.knowledgeStorageBytes, (bytes) => formatBytes(bytes, 0)),
+              ),
+            );
+            await expect(comparisonValues('File downloads a month')).toHaveText(
+              individualPlanLimits.map((limits) =>
+                limitText(limits?.monthlyDownloadBytes, (bytes) => formatBytes(bytes, 1)),
+              ),
+            );
+            await expect(comparisonValues('Chats at once')).toHaveText(
+              individualPlanLimits.map((limits) =>
+                limitText(limits?.maxConcurrentTurns, (count) => String(count)),
+              ),
+            );
             await page.getByRole('button', { name: 'Team & Enterprise', exact: true }).click();
             await page.locator('#team-seat-count').fill('3');
             await page.getByRole('button', { name: 'Individual', exact: true }).click();

@@ -116,9 +116,17 @@ describe('Q-2 · "A Block is absolute" and does not hide the tool', () => {
     expect(TOOL_LOOP).toMatch(
       /const stepMcpTools = offeredMcpToolDefs\(\)\s*\.filter\(\(tool\) => !callerOwnedTools\.has\(tool\.qualifiedName\)\)\s*\.map\(toOpenAiToolDef\);/,
     );
+    // The step's list is the request's tools (with the page fetch swapped for the
+    // gated one beside untrusted content) plus those connector tools, and no
+    // permission verdict is consulted while it is built.
     expect(TOOL_LOOP).toMatch(
-      /const turnTools =\s*stepMcpTools\.length > 0 \? \[\.\.\.\(requestTools \?\? \[\]\), \.\.\.stepMcpTools\] : requestTools;/,
+      /const turnTools =\s*stepMcpTools\.length > 0 \? \[\.\.\.\(fetchGatedTools \?\? \[\]\), \.\.\.stepMcpTools\] : fetchGatedTools;/,
     );
+    const listStart = TOOL_LOOP.indexOf('const stepMcpTools = offeredMcpToolDefs()');
+    const listEnd = TOOL_LOOP.indexOf('const turnTools =', listStart);
+    expect(listStart).toBeGreaterThan(-1);
+    expect(listEnd).toBeGreaterThan(listStart);
+    expect(TOOL_LOOP.slice(listStart, listEnd)).not.toMatch(/isDenied|connectorPermissions/);
     // The gate decides one call at a time and can reach no catalog to filter.
     const imports = gateModuleImports();
     expect(imports.length).toBeGreaterThan(0);
