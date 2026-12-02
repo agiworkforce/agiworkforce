@@ -651,13 +651,7 @@
       "byok": "premium"
     },
     "tierAllowedSlots": {
-      "free": [
-        "free_workhorse",
-        "free_workhorse_fast",
-        "fast_anthropic",
-        "fast_qwen",
-        "fast_google"
-      ],
+      "free": ["free_workhorse", "free_workhorse_fast", "fast_anthropic", "fast_qwen"],
       "basic": [
         "workhorse_general",
         "reasoning_economy",
@@ -749,13 +743,7 @@
         "fast_anthropic"
       ]
     },
-    "pickOnlySlots": [
-      "fast_qwen",
-      "fast_google",
-      "advanced_qwen",
-      "advanced_google",
-      "advanced_zhipu"
-    ],
+    "pickOnlySlots": ["fast_qwen", "advanced_qwen", "advanced_google", "advanced_zhipu"],
     "providerPolicies": {
       "usOnly": {
         "allowedTiers": ["max", "enterprise"],
@@ -1215,9 +1203,6 @@
       },
       "fast_qwen": {
         "modelKey": "family:qwen/qwen-flash"
-      },
-      "fast_google": {
-        "modelKey": "family:google/gemini-flash-lite"
       }
     }
   }
