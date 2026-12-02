@@ -85,6 +85,21 @@ described in words; the catalog owns their identifiers.
   present a proof and may only assign non-administrative roles.
 - **Why.** A hijacked session must not be able to hand itself or another account administrative
   control; the leaders guard their most sensitive account actions behind recent re-verification.
-- **Owners.** `apps/web/lib/server/step-up/actions.ts` (`organization.member_role_change`) and
+- **Owners.** `apps/web/lib/server/step-up/actions.ts` (`organization.member_role_change`,
+  `organization.admin_access_change`) and
   `changeMemberRole`; the web team page, the workspace console and mobile use the step-up dialog.
   The Tauri desktop UI points the person to web settings.
+- **Gated paths.** Every route that can grant or remove administration asks. A proof names its
+  target: a member's user id for a role change, the invited or added address for an invitation or
+  a direct add, and the group or custom role for the bulk paths (`organization.admin_access_change`).
+  Role change: `PATCH /api/settings/team/[memberId]`, `PATCH` and role `PUT` under
+  `/api/settings/organization/members/[userId]`. Invitation as admin:
+  `POST /api/settings/team/invitations` and `POST /api/settings/organization/invitations`. Direct
+  add as admin: `POST /api/settings/team`. Groups, when the roles added, removed or held carry
+  administration: group roles `PUT` and group members `PUT`. Custom role edit or delete, when a
+  member or group holds it and its permissions or its replacement carry administration:
+  `PATCH` and `DELETE /api/settings/organization/roles/[roleId]`. Directory group mapping, when the
+  old or new mapped role is admin or an administrator sits in the group:
+  `PATCH /api/admin/directory-sync/groups`. Provider SCIM pushes carry a bearer token and cannot
+  present a proof; they only place people in groups, and the role a group confers comes from that
+  mapping, which the interactive owner confirms with the proof above.
