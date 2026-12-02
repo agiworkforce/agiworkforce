@@ -62,11 +62,8 @@ function captureSignOutScope(clerk: DeviceAccountsClerk | null): SignOutScope {
 }
 
 function stillOnEndingSession(scope: SignOutScope): boolean {
-  return (
-    scope.clerk !== null &&
-    scope.activeId !== null &&
-    activeDeviceSessionId(scope.clerk) === scope.activeId
-  );
+  const activeNow = scope.clerk ? activeDeviceSessionId(scope.clerk) : null;
+  return activeNow === scope.activeId;
 }
 
 function hasCapturedDeviceSession(clerk: DeviceAccountsClerk, sessionId: string): boolean {
