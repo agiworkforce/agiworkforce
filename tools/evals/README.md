@@ -320,6 +320,30 @@ files):
 }
 ```
 
+A model the founder let serve without an eval run certifies through a
+**founder exemption**, and only when its family slot in
+`packages/ai/model-registry/catalog/model-families.json` carries a dated
+`ownerExemption`. The certification restates it:
+
+```json
+"founderExemption": {
+  "decision": "D-2026-12-02-12",
+  "decidedOn": "2026-12-02",
+  "signedBy": "founder",
+  "reason": "why no eval was run",
+  "waives": ["generalChatEval", "safetyEval"]
+}
+```
+
+The decision must be defined (a bolded item or heading opening with the id) in
+a record under `docs/decisions/`, and its id and date must match the slot's
+exemption. It may waive only the lines read from the committed measurement; a
+line computed from the registry is still computed, and an operational line still
+needs its signature, because no decision says a canary was watched. The gate
+prints each waived line as `WAIVED` with the decision, never as `pass`, and the
+summary names the exemption. A certification without `founderExemption` is
+judged exactly as before, whatever the catalog records.
+
 `routingProfiles` is the Auto slots the model occupies with the plan tiers that
 reach them; the gate recomputes it from the registry, so a stale claim fails
 rather than reads well. `referenceRouteId` is the existing route a new route is

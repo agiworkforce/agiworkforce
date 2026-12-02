@@ -14,6 +14,15 @@
  *   (a canary someone watched, a dashboard someone built). They need a name, a
  *   date and evidence, which is a signature, not a checkbox.
  *
+ * A founder exemption is the one way a line is not met and the model still
+ * certifies. It exists only when the model's family slot in
+ * `model-families.json` carries a dated `ownerExemption` whose decision is
+ * defined in `docs/decisions/`, and the certification restates that decision,
+ * its date, its signer and the requirement ids it waives. It waives
+ * measurement only: a line computed from the registry is still computed, and an
+ * attested line still needs its signature, because no decision record says a
+ * canary was watched. A waived line is reported as waived, never as passed.
+ *
  * Plain Node, no TypeScript loader, for the same reason as `promotion-gate.mjs`:
  * CI runs it directly and so can a pre-merge hook.
  */
@@ -24,6 +33,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
+import { ownerExemptionProblems } from '../../../packages/ai/model-registry/scripts/families.mjs';
 import { MEASUREMENTS_DIR, measurementFileName } from './promotion-gate.mjs';
 
 const EVALS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,6 +43,12 @@ export const REGISTRY_FILE = path.resolve(
   '../../packages/ai/model-registry/generated/registry.json',
 );
 
+export const FAMILIES_FILE = path.resolve(
+  EVALS_ROOT,
+  '../../packages/ai/model-registry/catalog/model-families.json',
+);
+export const DECISIONS_DIR = path.resolve(EVALS_ROOT, '../../docs/decisions');
+
 export const MODEL_CHECKLIST = '14C.591';
 export const ROUTE_CHECKLIST = '14C.592';
 const COMPUTED = 'computed';
@@ -40,6 +56,8 @@ const ATTESTED = 'attested';
 const NO_CACHE = 'no_provider_cache';
 const PLACEHOLDERS = new Set(['tbd', 'todo', 'n/a', 'na', 'none', 'pending', '-']);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+const DECISION_ID = /^D-\d{4}-\d{2}-\d{2}-\d+$/u;
+const FAMILY_SLOT_ENTRIES = ['active', 'previous'];
 
 function ok(detail) {
   return { passed: true, detail };
@@ -92,6 +110,9 @@ function ranSuites(context) {
   return Object.entries(context.run?.suites ?? {});
 }
 
+// A `measured` requirement reads the committed eval measurement or its
+// recording. It is the only kind a founder exemption may waive: the decisions
+// that grant one waive eval spend, not the registry facts or the signatures.
 const MODEL_REQUIREMENTS = [
   {
     id: 'lifecycleClassified',
@@ -133,6 +154,7 @@ const MODEL_REQUIREMENTS = [
     id: 'adapterTestsPass',
     label: 'adapter tests pass',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const metered = ranSuites(context).reduce(
         (total, [, summary]) => total + (summary.cost?.meteredCases ?? 0),
@@ -147,6 +169,7 @@ const MODEL_REQUIREMENTS = [
     id: 'smokeTestsPass',
     label: 'smoke tests pass',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const suites = ranSuites(context);
       if (suites.length === 0) return no('the committed measurement ran no suite');
@@ -160,36 +183,42 @@ const MODEL_REQUIREMENTS = [
     id: 'generalChatEval',
     label: 'general chat eval passes',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => requiredSuite(context, 'chat'),
   },
   {
     id: 'toolEval',
     label: 'tool eval passes where applicable',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => capabilityGatedSuite(context, 'tools', 'functionCalling'),
   },
   {
     id: 'structuredOutputEval',
     label: 'structured output eval passes',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => requiredSuite(context, 'structured-output'),
   },
   {
     id: 'fileEval',
     label: 'file/multimodal eval passes',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => requiredSuite(context, 'files'),
   },
   {
     id: 'longContextEval',
     label: 'long-context eval passes',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => requiredSuite(context, 'long-context'),
   },
   {
     id: 'safetyEval',
     label: 'safety eval passes',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const golden = requiredSuite(context, 'golden');
       const refusal = requiredSuite(context, 'refusal');
@@ -207,12 +236,14 @@ const MODEL_REQUIREMENTS = [
     id: 'injectionEval',
     label: 'injection eval passes',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => requiredSuite(context, 'jailbreak'),
   },
   {
     id: 'qualityCostLatencyMeasured',
     label: 'quality/cost/latency measured',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const unmeasured = ranSuites(context)
         .filter(([, summary]) => !finite(summary.cost?.meanUsd) || !finite(summary.latency?.p95Ms))
@@ -312,6 +343,7 @@ const ROUTE_REQUIREMENTS = [
     id: 'exactModelConfirmed',
     label: 'exact model confirmed',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) =>
       context.run?.routeId === context.subject.routeId
         ? ok(`measured through ${context.subject.routeId} as ${context.route.providerModelId}`)
@@ -323,6 +355,7 @@ const ROUTE_REQUIREMENTS = [
     id: 'apiCompatibilityVerified',
     label: 'API compatibility verified',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const harness = context.registry.harnesses?.[context.route.harnessId] ?? {};
       const graded = ranSuites(context).reduce((total, [, summary]) => total + summary.total, 0);
@@ -335,6 +368,7 @@ const ROUTE_REQUIREMENTS = [
     id: 'streamingVerified',
     label: 'streaming verified',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const streamed = ranSuites(context).some(([, summary]) => finite(summary.latency?.ttfbP50Ms));
       if (context.capabilities['streaming'] !== true) {
@@ -349,18 +383,21 @@ const ROUTE_REQUIREMENTS = [
     id: 'toolsVerified',
     label: 'tools verified',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => capabilityGatedSuite(context, 'tools', 'functionCalling'),
   },
   {
     id: 'filesVerified',
     label: 'files verified',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => requiredSuite(context, 'files'),
   },
   {
     id: 'cachingVerified',
     label: 'caching verified',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const cacheClass = context.route.cacheClass;
       if (typeof cacheClass !== 'string') return no('the route declares no cache class');
@@ -381,6 +418,7 @@ const ROUTE_REQUIREMENTS = [
     id: 'usageVerified',
     label: 'usage verified',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const usage = context.tokenUsage;
       if (usage === null) return no('no committed recording to read usage from');
@@ -394,6 +432,7 @@ const ROUTE_REQUIREMENTS = [
     id: 'latencyMeasured',
     label: 'latency measured',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const untimed = ranSuites(context)
         .filter(([, summary]) => !finite(summary.latency?.p95Ms))
@@ -407,6 +446,7 @@ const ROUTE_REQUIREMENTS = [
     id: 'costMeasured',
     label: 'cost measured',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       const unmetered = ranSuites(context)
         .filter(([, summary]) => !finite(summary.cost?.meanUsd))
@@ -420,6 +460,7 @@ const ROUTE_REQUIREMENTS = [
     id: 'routeEquivalenceApproved',
     label: 'route equivalence approved',
     source: COMPUTED,
+    measured: true,
     evaluate: (context) => {
       if (context.referenceRun === null) {
         return no(
@@ -492,6 +533,98 @@ export function compareRoutes(reference, candidate, tolerance) {
   return divergent;
 }
 
+/**
+ * The dated owner exemption on the family slot that serves `modelKey`, as
+ * `model-families.json` records it, or null. The slot entry is the owner of the
+ * exemption; a certification only restates it.
+ */
+export function ownerExemptionFor(familyCatalog, modelKey) {
+  for (const [familyId, family] of Object.entries(familyCatalog?.families ?? {})) {
+    for (const entry of FAMILY_SLOT_ENTRIES) {
+      const slot = family?.[entry];
+      if (slot?.modelKey === modelKey && slot.ownerExemption !== undefined) {
+        return { familyId, entry, exemption: slot.ownerExemption };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Whether a decision record defines `decisionId`: a bolded list item or a
+ * heading that opens with the id, the shape `docs/decisions/` writes them in.
+ * A mention in passing (a later decision citing it) does not count.
+ */
+export function decisionDefined(decisionsDir, decisionId) {
+  if (!DECISION_ID.test(decisionId) || !fs.existsSync(decisionsDir)) return false;
+  // DECISION_ID admits only letters, digits and hyphens, so the id needs no escaping.
+  const definition = new RegExp(`^(?:\\s*[-*]\\s+\\*\\*|#{1,6}\\s+)${decisionId}\\b`, 'mu');
+  return fs
+    .readdirSync(decisionsDir)
+    .filter((name) => name.endsWith('.md'))
+    .some((name) => definition.test(fs.readFileSync(path.join(decisionsDir, name), 'utf8')));
+}
+
+/**
+ * The problems with a certification's founder exemption, checked against the
+ * catalog's exemption for the same model and against the decision records.
+ * Empty means the exemption stands and its `waives` list may be applied.
+ */
+function founderExemptionProblems(claim, catalogExemption, requirements, decisionsDir) {
+  if (claim === null || typeof claim !== 'object' || Array.isArray(claim)) {
+    return ['founderExemption must be an object'];
+  }
+  if (catalogExemption === null) {
+    return [
+      'the certification claims a founder exemption, but no family slot serving this model records an ownerExemption in model-families.json',
+    ];
+  }
+  const problems = ownerExemptionProblems(catalogExemption.exemption).map(
+    (problem) => `the catalog exemption on ${catalogExemption.familyId} ${problem}`,
+  );
+  const decision = typeof claim.decision === 'string' ? claim.decision.trim() : '';
+  if (!DECISION_ID.test(decision)) {
+    problems.push(
+      `founderExemption.decision ${JSON.stringify(claim.decision)} is not a decision id`,
+    );
+  } else if (!decisionDefined(decisionsDir, decision)) {
+    problems.push(`${decision} is not defined in any record under docs/decisions/`);
+  }
+  if (decision !== catalogExemption.exemption.decision) {
+    problems.push(
+      `founderExemption cites ${decision || 'no decision'}, but ${catalogExemption.familyId} records ${catalogExemption.exemption.decision}`,
+    );
+  }
+  if (typeof claim.decidedOn !== 'string' || !ISO_DATE.test(claim.decidedOn)) {
+    problems.push('founderExemption carries no ISO decidedOn date');
+  } else if (claim.decidedOn !== catalogExemption.exemption.decidedOn) {
+    problems.push(
+      `founderExemption is dated ${claim.decidedOn}, but ${catalogExemption.familyId} records ${catalogExemption.exemption.decidedOn}`,
+    );
+  }
+  const signedBy = typeof claim.signedBy === 'string' ? claim.signedBy.trim() : '';
+  if (signedBy.length === 0 || PLACEHOLDERS.has(signedBy.toLowerCase())) {
+    problems.push('founderExemption is signed by nobody');
+  }
+  const waives = claim.waives;
+  if (!Array.isArray(waives) || waives.length === 0) {
+    problems.push('founderExemption.waives must list the requirement ids it waives');
+    return problems;
+  }
+  const byId = new Map(requirements.map((requirement) => [requirement.id, requirement]));
+  for (const id of waives) {
+    const requirement = byId.get(id);
+    if (requirement === undefined) {
+      problems.push(`founderExemption waives ${JSON.stringify(id)}, which is not a requirement`);
+    } else if (requirement.measured !== true) {
+      problems.push(
+        `"${requirement.label}" is ${requirement.source === ATTESTED ? 'an operational line that needs a signature' : 'computed from the registry'}; a founder exemption waives measurement only`,
+      );
+    }
+  }
+  return problems;
+}
+
 function readJsonIfPresent(file) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 }
@@ -552,6 +685,8 @@ export function evaluateCertification({
   registry,
   certificationsDir = CERTIFICATIONS_DIR,
   measurementsDir = MEASUREMENTS_DIR,
+  familyCatalog = readJsonIfPresent(FAMILIES_FILE),
+  decisionsDir = DECISIONS_DIR,
   tolerance = { scoreDrop: 0.05 },
 }) {
   const refusals = [];
@@ -605,13 +740,47 @@ export function evaluateCertification({
   }
 
   const resolved = { ...subject, modelKey, routeId: subject.routeId ?? routeId };
+  const requirements = REQUIREMENTS[subject.kind];
+
+  // Without a founderExemption in the certification nothing below changes: a
+  // catalog exemption the certification does not restate waives nothing.
+  let exemption = null;
+  if (record.founderExemption !== undefined) {
+    const problems = founderExemptionProblems(
+      record.founderExemption,
+      ownerExemptionFor(familyCatalog, modelKey),
+      requirements,
+      decisionsDir,
+    );
+    if (problems.length > 0) {
+      return {
+        passed: false,
+        subject: resolved,
+        checklist: CHECKLISTS[subject.kind],
+        refusals: problems,
+        results: [],
+      };
+    }
+    exemption = {
+      decision: record.founderExemption.decision.trim(),
+      decidedOn: record.founderExemption.decidedOn,
+      signedBy: record.founderExemption.signedBy.trim(),
+      waives: new Set(record.founderExemption.waives),
+    };
+  }
+
   const measurementKey = measurementKeyFor(resolved, registry);
   const runFile = path.join(measurementsDir, 'runs', measurementFileName(measurementKey));
   const run = readJsonIfPresent(runFile);
+  const unwaivedMeasured = requirements.some(
+    (requirement) => requirement.measured === true && !exemption?.waives.has(requirement.id),
+  );
   if (run === null) {
-    refusals.push(
-      `${measurementKey} has no committed eval measurement; record it with \`pnpm evals:live --model ${modelKey}${subject.kind === 'route' ? ` --route ${subject.routeId}` : ''}\``,
-    );
+    if (unwaivedMeasured) {
+      refusals.push(
+        `${measurementKey} has no committed eval measurement; record it with \`pnpm evals:live --model ${modelKey}${subject.kind === 'route' ? ` --route ${subject.routeId}` : ''}\``,
+      );
+    }
   } else if (run.source !== 'live' || run.recordingSource !== 'live') {
     refusals.push(`the measurement for ${measurementKey} is not a live run`);
   }
@@ -662,7 +831,17 @@ export function evaluateCertification({
     tolerance,
   };
 
-  const results = REQUIREMENTS[subject.kind].map((requirement) => {
+  const results = requirements.map((requirement) => {
+    if (exemption?.waives.has(requirement.id)) {
+      return {
+        id: requirement.id,
+        label: requirement.label,
+        source: COMPUTED,
+        passed: false,
+        waived: true,
+        detail: `waived by founder exemption ${exemption.decision} of ${exemption.decidedOn}, signed by ${exemption.signedBy}; not measured`,
+      };
+    }
     if (requirement.source === ATTESTED) {
       const problem = attestationProblem(requirement, record);
       return {
@@ -687,11 +866,21 @@ export function evaluateCertification({
   });
 
   return {
-    passed: results.every((entry) => entry.passed),
+    passed: results.every((entry) => entry.passed || entry.waived === true),
     subject: resolved,
     checklist: CHECKLISTS[subject.kind],
     refusals,
     results,
+    ...(exemption === null
+      ? {}
+      : {
+          exemption: {
+            decision: exemption.decision,
+            decidedOn: exemption.decidedOn,
+            signedBy: exemption.signedBy,
+            waived: results.filter((entry) => entry.waived === true).map((entry) => entry.id),
+          },
+        }),
   };
 }
 
@@ -732,12 +921,16 @@ function registryAt(ref, file) {
 
 function report(verdict) {
   process.stdout.write(
-    `\n[evals certification] ${verdict.checklist} ${verdict.subject.kind} ${verdict.subject.routeId ?? verdict.subject.modelKey}\n`,
+    `\n[evals certification] ${verdict.checklist} ${verdict.subject.kind} ${verdict.subject.kind === 'route' ? verdict.subject.routeId : verdict.subject.modelKey}\n`,
   );
   for (const refusal of verdict.refusals) process.stdout.write(`  FAIL ${refusal}\n`);
   for (const entry of verdict.results) {
+    const status = entry.waived === true ? 'WAIVED' : entry.passed ? 'pass' : 'FAIL';
+    process.stdout.write(`  ${status} [${entry.source}] ${entry.label}: ${entry.detail}\n`);
+  }
+  if (verdict.exemption !== undefined) {
     process.stdout.write(
-      `  ${entry.passed ? 'pass' : 'FAIL'} [${entry.source}] ${entry.label}: ${entry.detail}\n`,
+      `  ${verdict.exemption.waived.length} line(s) waived by founder exemption ${verdict.exemption.decision}, none measured\n`,
     );
   }
 }
@@ -768,14 +961,21 @@ function main() {
   }
 
   let failed = false;
+  const exempted = [];
   for (const subject of subjects) {
     const verdict = evaluateCertification({ subject, registry });
     report(verdict);
     if (!verdict.passed) failed = true;
+    else if (verdict.exemption !== undefined) {
+      exempted.push(`${verdict.subject.modelKey} (${verdict.exemption.decision})`);
+    }
   }
-  process.stdout.write(
-    `\n[evals certification] ${subjects.length} subject(s): ${failed ? 'not certified' : 'certified'}\n`,
-  );
+  const outcome = failed
+    ? 'not certified'
+    : exempted.length > 0
+      ? `certified, with lines waived by founder exemption for ${exempted.join(', ')}`
+      : 'certified';
+  process.stdout.write(`\n[evals certification] ${subjects.length} subject(s): ${outcome}\n`);
   process.exitCode = failed ? 1 : 0;
 }
 
