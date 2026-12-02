@@ -229,9 +229,7 @@ async fn account_status_for(
     let email = fetch_email(&context).await;
     let balance_credits = None;
     let purchased_credits = match crate::usage_summary::fetch_account_usage_for(&context).await {
-        Ok(usage) => usage
-            .credits
-            .and_then(|credits| credits.purchased.remaining),
+        Ok(usage) => usage.purchased().and_then(|purchased| purchased.remaining),
         Err(_) => None,
     };
     context
