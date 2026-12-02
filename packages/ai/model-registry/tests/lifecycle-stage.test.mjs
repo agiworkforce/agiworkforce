@@ -119,7 +119,7 @@ test('the backfill census is the one the compiler prints', () => {
   assert.equal(census.get(LIFECYCLE_STAGE.discovered), 241);
   assert.equal(census.get(LIFECYCLE_STAGE.promoted), 21);
   assert.equal(census.get(LIFECYCLE_STAGE.evaluated), 5);
-  assert.equal(census.get(LIFECYCLE_STAGE.registered), 20);
+  assert.equal(census.get(LIFECYCLE_STAGE.registered), 22);
   assert.equal(census.get(LIFECYCLE_STAGE.probed), 2);
   assert.equal(census.get(LIFECYCLE_STAGE.deprecated), 0);
   assert.equal(
@@ -128,7 +128,7 @@ test('the backfill census is the one the compiler prints', () => {
   );
   assert.equal(
     formatStageCensus(stages),
-    'discovered 241, registered 20, probed 2, evaluated 5, promoted 21',
+    'discovered 241, registered 22, probed 2, evaluated 5, promoted 21',
   );
 });
 

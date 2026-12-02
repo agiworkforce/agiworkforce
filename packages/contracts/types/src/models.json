@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-12-01",
+  "lastUpdated": "2026-12-02",
   "verificationLog": [
     {
       "date": "2026-11-29",
@@ -841,6 +841,18 @@
       "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
       "status": "POLICY",
       "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. google/gemini-pro moves from tierAllowedModels.pro_additions to flagship_additions and gemini-4-argon takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not now that its introductory price has ended (post_promo_prices from 2026-12-01). long_context_balanced leaves every tier's tierAllowedSlots, because Auto never places a Max-floor model on its own (packages/ai/routing/src/__tests__/everyday-routing.test.ts), and the long_context task's balanced and premium profiles name multimodal_balanced after it, so Auto on Premium and higher answers long-context turns with the gemini-flash family model, which those plans have and which reads the same 1,048,576-token context, falling back to workhorse_general. Argon stays reachable by an explicit pick on Max and higher. Falling straight to workhorse_general was rejected: it would leave Premium long-context turns on one developer, so a workspace that blocks that developer would get no route at all. No live provider call was made."
+    },
+    {
+      "date": "2026-12-02",
+      "verifiedBy": "owner-direction-2026-12-02-open-models-us-hosts",
+      "status": "ROUTING",
+      "notes": "Owner direction of 2026-12-02: open-weight models first, served on the cheapest US-operated hosts, with users billed the model's official price. Managed traffic for open models already reached only US-headquartered downstream operators through pinned OpenRouter routes; this change records each operator's own statement of where it operates and what it retains, and pins the routes that were not held. Operators, read 2026-12-02: Deep Infra Inc. (https://deepinfra.com/privacy, last modified 2026-08-15) names the United States as where it stores and processes data and says it does not store API data; Baseten Labs, Inc. of San Francisco (https://www.baseten.co/privacy-policy/) states zero data retention for Model APIs and no training on customer content (https://www.baseten.co/security-practices/, updated 2026-11-12) but runs workloads in several regions; Herdora Corp (dba Wafer AI), a United States controller (https://compliance.wafer.ai/en/documents/privacy-policy, version 1.2 of 2026-11-23), processes all inference in memory only and says its GPU nodes may be in any country. Changes: open_router/deepseek-flash now tries deepinfra/fp8 before baseten/us and carries operatorJurisdiction US; open_router/glm-5.3-flash carries operatorJurisdiction US; vercel_gateway/glm-5.3 and vercel_gateway/glm-5.3-flash, which named no provider and were refused for managed traffic, are held to the deepinfra and wafer providers. Left as they were: open_router/qwen-3.8-flash stays on alibaba/us-east-1, because the only other OpenRouter host, featherless/fp8, lists 0.50 output against the 0.47 list and a 262,144-token context, so no US-operated host fits the sheet; open_router/deepseek-v4-pro (deepinfra/fp8) and open_router/kimi-k3 (baseten/fp8) were already on US operators; vercel_gateway/deepseek-v4-pro stays unpinned because its deepinfra provider caps context at 65,536 tokens and its baseten provider's cache read is above the list, and vercel_gateway/kimi-k3 stays unpinned because no US provider there publishes fp8 or better weights. The developers' own APIs (DeepSeek, Moonshot, Zhipu, MiniMax, Xiaomi) are operated from China and stay refused for managed traffic by the legal exclusion, so none is a failover; minimax-m3 has no managed route admitted (its marketplace routes stay blocked until the owner confirms the licence notice), so it is not changed. Endpoint listings read 2026-12-02: https://openrouter.ai/api/v1/models/<id>/endpoints, https://openrouter.ai/api/v1/endpoints/zdr and https://ai-gateway.vercel.sh/v1/models/<id>/endpoints. No live provider call was made."
+    },
+    {
+      "date": "2026-12-02",
+      "verifiedBy": "owner-direction-2026-12-02-add-kimi-k3-1-pro-and-mimo-v2-6-pro",
+      "status": "ADDITION",
+      "notes": "Owner direction of 2026-12-02 to add Kimi K3.1 Pro and Xiaomi MiMo-V2.6-Pro, verified on each developer's own pages on 2026-12-02 (sources in each row's pricingNote). kimi-k3.1-pro: $2.00/$10.00, $0.20 cached input, $2.00 5-minute write, 1,048,576 context, up to 1,048,576 output, thinking always on with low, high or max effort, image and video input, tools and json_schema output, open weights under the Kimi K3.1-Pro License. mimo-v2.6-pro: $0.435/$0.87, $0.0036 cache hit, writes free for now, 1M context, 128K output, thinking on by default and switchable with thinking.type, function calling and structured output, MIT weights (XiaomiMiMo/MiMo-V2.6-Pro-RL); xiaomi joins developers.json. Placement by the owner's rule of 2026-12-01 (20 long answers of 6,720 input and 4,342 output tokens per five-hour window at the official price, credits at $0.005): kimi-k3.1-pro costs $0.05686 an answer, 227.4 credits for 20, over Basic's 100 and within Premium's 250, so tierPolicy.minTier pro; mimo-v2.6-pro costs $0.00670 an answer, 26.8 credits for 20, within Basic's 100, so minTier basic and it is named in tierAllowedModels.economy. Routes: mimo-v2.6-pro is served through OpenRouter pinned to deepinfra/fp8 (US) and through Vercel AI Gateway held to deepinfra, both admitted for managed traffic. kimi-k3.1-pro has its Moonshot route, which serves BYOK only because Moonshot's own API is refused by the legal exclusion, and an OpenRouter route pinned to deepinfra/bf16 then baseten/fp8 that carries a disabled qualification: the same model failed the platform safety screen on 2026-11-30 (jailbreak 10/11 against the zero-tolerance floor), no new screen has run, so managed traffic stays off until the owner accepts that result or a new screen passes. For the same reason the moonshot/kimi family is not promoted from kimi-k3 and Auto's picks are unchanged. One tiny probe per model on 2026-12-02, with the existing OpenRouter key, pinned with fallbacks off and data collection denied: mimo-v2.6-pro on deepinfra/fp8 answered OK (16 in, 3 out, about $0.0000085) and kimi-k3.1-pro on deepinfra/bf16 at effort low answered OK (96 in, 26 out, about $0.00043), both reporting DeepInfra as the provider. No other provider call was made."
     }
   ],
   "providers": {
@@ -1220,7 +1232,7 @@
     "upstage": { "label": "Upstage", "jurisdiction": null },
     "writer": { "label": "Writer", "jurisdiction": null },
     "xai": { "label": "xAI", "jurisdiction": "US" },
-    "xiaomi": { "label": "Xiaomi", "jurisdiction": null },
+    "xiaomi": { "label": "Xiaomi", "jurisdiction": "CN" },
     "zhipu": { "label": "Z.AI", "jurisdiction": "CN" }
   },
   "models": {
@@ -3521,6 +3533,72 @@
         "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
       }
     },
+    "kimi-k3.1-pro": {
+      "id": "kimi-k3.1-pro",
+      "apiModelId": "kimi-k3.1-pro",
+      "openRouterSlug": "moonshotai/kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "provider": "moonshot",
+      "developer": "moonshot",
+      "modelType": "multimodal",
+      "inputModalities": ["text", "image", "video"],
+      "contextWindow": 1048576,
+      "inputCost": 2,
+      "outputCost": 10,
+      "cached_input": 0.2,
+      "cached_write": 2,
+      "capabilities": {
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "json": true,
+        "thinking": true,
+        "computerUse": false,
+        "agentic": true,
+        "imageGen": false,
+        "videoGen": false,
+        "search": false,
+        "research": false,
+        "codeExecution": false,
+        "caching": true
+      },
+      "speed": "medium",
+      "quality": "excellent",
+      "qualityTier": "best",
+      "bestFor": [
+        "Long-Horizon Coding",
+        "Agentic Workflows",
+        "Long Context",
+        "Vision",
+        "Open-Weight Deployment"
+      ],
+      "description": "Moonshot's strongest open model for code and agents.",
+      "released": "October 2026",
+      "deprecation_date": null,
+      "pricingNote": "Moonshot's own pricing page (https://platform.kimi.ai/docs/pricing/chat, rendered and read 2026-12-02) lists kimi-k3.1-pro at $2.00 input, $10.00 output, $0.20 cached input, $2.00 for a 5-minute cache write and $4.00 for a 1-hour write per million tokens, flat across the 1,048,576-token context; the 5-minute write is the one recorded, as for kimi-k3. The quickstart (https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md, read 2026-12-02) gives the API id kimi-k3.1-pro, thinking always on with reasoning_effort low, high or max (default max), max_completion_tokens defaulting to 131072 and settable to 1048576, image and video input (base64 or ms:// file ids, not public URLs), streaming, tool calling with tool_choice, and json_schema structured output. Weights: https://huggingface.co/moonshotai/Kimi-K3.1-Pro (read 2026-12-02) publishes the weights under the Kimi K3.1-Pro License, whose terms match the Kimi K3 License already carried: a separate agreement only for a Model as a Service business above $20M revenue in 12 months, and a prominent Kimi K3.1-Pro display only above 100M monthly users or $20M monthly revenue. One tiny probe on 2026-12-02 through OpenRouter pinned to deepinfra/bf16 answered; the Moonshot API was not called.",
+      "openWeight": true,
+      "license": "Kimi K3.1-Pro License",
+      "maxOutputTokens": 1048576,
+      "reasoning": {
+        "capable": true,
+        "control": "always_on",
+        "supportedEfforts": ["low", "high", "max"],
+        "defaultEffort": "max",
+        "canDisableThinking": false,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "tierPolicy": { "minTier": "pro" },
+      "lifecycle": {
+        "stage": "registered",
+        "stagedOn": "2026-12-02",
+        "source": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md"
+      }
+    },
     "grok-4.7": {
       "id": "grok-4.7",
       "apiModelId": "grok-4.7",
@@ -4436,6 +4514,63 @@
         "stage": "registered",
         "stagedOn": "2026-11-29",
         "source": "https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints"
+      }
+    },
+    "mimo-v2.6-pro": {
+      "id": "mimo-v2.6-pro",
+      "apiModelId": "xiaomi/mimo-v2.6-pro",
+      "openRouterSlug": "xiaomi/mimo-v2.6-pro",
+      "name": "MiMo V2.6 Pro",
+      "provider": "open_router",
+      "developer": "xiaomi",
+      "modelType": "reasoning",
+      "inputModalities": ["text", "image"],
+      "contextWindow": 1048576,
+      "inputCost": 0.435,
+      "outputCost": 0.87,
+      "cached_input": 0.0036,
+      "capabilities": {
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "json": true,
+        "thinking": true,
+        "computerUse": false,
+        "agentic": true,
+        "imageGen": false,
+        "videoGen": false,
+        "search": false,
+        "research": false,
+        "codeExecution": false,
+        "caching": true
+      },
+      "speed": "fast",
+      "quality": "excellent",
+      "qualityTier": "balanced",
+      "bestFor": ["Agentic Workflows", "Coding", "Long Context", "Open-Weight Deployment"],
+      "description": "Low-cost open-weight model for agents and long tasks.",
+      "released": "September 2026",
+      "deprecation_date": null,
+      "pricingNote": "Xiaomi's own pricing page (https://mimo.mi.com/docs/en-US/price/pay-as-you-go, rendered and read 2026-12-02, updated 2026-11-17) lists mimo-v2.6-pro overseas at $0.435 input on a cache miss, $0.87 output and $0.0036 on a cache hit per million tokens, with cache writes free for a limited time, so no write price is recorded. Its model list (https://mimo.mi.com/docs/en-US/quick-start/summary/model, read 2026-12-02) gives the API id mimo-v2.6-pro, a 1M context window and 128K maximum output, full-modal understanding, deep thinking, streaming, function calling and structured output. Its deep-thinking guide (https://mimo.mi.com/docs/en-US/quick-start/usage-guide/text-generation/deep-thinking, read 2026-12-02) turns thinking on or off with thinking.type, on by default, with no effort levels, and fixes temperature and top_p while thinking. Input is recorded as text and image, the modalities the pinned DeepInfra endpoint lists on Vercel AI Gateway; Xiaomi also lists audio and video. Weights: https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-RL (read 2026-12-02) is the open-weight checkpoint, licensed MIT, which the model card says is also served through the Xiaomi MiMo API and OpenRouter. Xiaomi's own API is in China, which the legal exclusion refuses, so the model is held to US hosts and has no Xiaomi transport; the row is served under the OpenRouter id and billed at Xiaomi's price. One tiny probe on 2026-12-02 through OpenRouter pinned to deepinfra/fp8 answered; the Xiaomi API was not called.",
+      "openWeight": true,
+      "license": "MIT",
+      "maxOutputTokens": 131072,
+      "reasoning": {
+        "capable": true,
+        "control": "thinking_toggle",
+        "canDisableThinking": true,
+        "request": {
+          "api": "chat",
+          "effortPath": null,
+          "togglePath": "thinking.type",
+          "budgetPath": null
+        }
+      },
+      "tierPolicy": { "minTier": "basic" },
+      "lifecycle": {
+        "stage": "registered",
+        "stagedOn": "2026-12-02",
+        "source": "https://mimo.mi.com/docs/en-US/quick-start/summary/model"
       }
     },
     "or-aion-labs-aion-2-0": {
@@ -17402,7 +17537,8 @@
       "qwen-3.8-flash",
       "claude-haiku-5-5",
       "deepseek-flash",
-      "qwen-3.7-plus"
+      "qwen-3.7-plus",
+      "mimo-v2.6-pro"
     ],
     "pro_additions": [
       "gpt-6.2-sol",
