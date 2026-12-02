@@ -61,6 +61,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-11-29",
         "promotionReason": "moved on the owner's instruction of 2026-11-29 with the eval gate refused on p95 latency: jailbreak 25953 ms against 11732 and structured-output 2518 against 1634, each over the 50% tolerance; every score, slice, completeness and cost finding held and both models scored 1.000 on all fifteen suites",
+        "ownerExemption": {
+          "decision": "owner instruction of 2026-11-29",
+          "decidedOn": "2026-11-29",
+          "reason": "The eval gate ran and refused this model only on p95 latency (jailbreak 25953 ms against 11732, structured-output 2518 ms against 1634, each over the 50% tolerance); every score held at 1.000 and the recorded safety screen passes. The slot moved on the owner's instruction regardless. This is that latency override, recorded where the safety-floor guard reads it, and is not a D-2026-12-02-13 exemption."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on openai",
@@ -209,6 +214,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-11-26",
         "promotionReason": "moved on the owner's instruction of 2026-11-26; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-11-26. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on openai",
@@ -357,6 +367,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-10-07; this is the everyday model Auto uses on every plan, Free included. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on openai",
@@ -474,6 +489,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-11-28",
         "promotionReason": "moved on the owner's instruction of 2026-11-28; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-11-28; the slot's capability gate fails (context 0 below the family minimum). The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on openai",
@@ -602,6 +622,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true
@@ -702,6 +727,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true
@@ -759,6 +789,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-11-29",
         "promotionReason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the lead reported that the account opened 1.1 sessions on 2026-11-29; the capabilityCoverage gate fails and is recorded as failing because the slot requires textOutput and the row declares audio output only while the page lists text input and output; the eval gate was not run and no live call was made here",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on 2026-11-29; the slot's capability gate fails (text output is recorded as missing). The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on openai",
@@ -876,6 +911,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-11-30",
         "promotionReason": "newest-version rule, owner direction of 2026-11-30: Anthropic's model page lists Claude Fable 5.2 as the latest Fable (released 2026-11-09) at $8/$40, and one short raw Messages API call on 2026-11-30 answered with the model id echoed; the full eval gate was not run (the family has no measured baseline), but the safety screen (golden, refusal, jailbreak) ran through the adapter on 2026-11-30 at effort low and scored golden 0.917, refusal 1.000 and jailbreak 1.000, which clears the safety floor; the earlier probe was a raw call",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "The safety screen passed (recorded run: golden, refusal and jailbreak at their thresholds), but the eval gate was not run when the slot moved on 2026-11-30 and no family baseline exists. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on anthropic",
@@ -1016,6 +1056,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-10-07. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on anthropic",
@@ -1142,6 +1187,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-10-07. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on anthropic",
@@ -1350,6 +1400,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-11-30",
         "promotionReason": "newest-version rule, owner direction of 2026-11-30: Google lists Gemini 4 Hydrogen as stable and calls Gemini 3.8 Flash its previous-generation Flash model; the safety screen ran through the Google adapter on 2026-11-30 (golden 0.917, refusal 1.000, jailbreak 1.000, a provider prompt block read as a refusal on those two suites), and the probe through the adapter answered and honoured a tool call; the full eval gate was not run because the family has no measured baseline; the regressionThresholds gate is recorded as failing because Gemini 3.8 Flash is at its introductory $0.75 and $3.75 until 2027-01-01 while Gemini 4 Hydrogen lists $1.50 and $7.50, which equals the 3.8 rate from that date",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "The safety screen passed (recorded run: golden, refusal and jailbreak at their thresholds), but the eval gate was not run when the slot moved on 2026-11-30, and the slot's price regression gate fails (input and output price doubled). The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on google",
@@ -1484,6 +1539,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true
@@ -1544,6 +1604,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-18",
         "promotionReason": "moved on the owner's request of 2026-10-18 to add Gemini 4 Argon, which Google made available to everyone in the Gemini API as gemini-4-argon on 2026-10-13 (https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud; model page https://ai.google.dev/gemini-api/docs/models/gemini-4-argon, stable); no probe was made and the eval gate was not run, neither approved by the owner",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's request of 2026-10-18; the slot's capability gate fails on the family's 2,000,000-token context minimum. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on google",
@@ -1661,6 +1726,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-10-07; the slot's own capability and price gates fail (context below the family minimum, input price up 200%). The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on google",
@@ -1771,6 +1841,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true
@@ -1821,6 +1896,11 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. Upstream shut these ids down on 2026-10-22 (VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22), so the exemption covers only the missing evidence, not the outage. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true
@@ -2109,6 +2189,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true
@@ -2176,6 +2261,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-09-06",
         "promotionReason": "founder rule: one current model per family, so the released same-family successor Qwen3.8-Flash replaces Qwen3.5-Flash",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on 2026-09-06 under the one-current-model rule; no family baseline exists. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on qwen",
@@ -2301,6 +2391,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true
@@ -2362,6 +2457,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true
@@ -2421,6 +2521,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07 against the eval gate, which was run that day and refused this model: jailbreak 0.818 against a floor of 1.000, and p95 latency past tolerance on coding, files and computer use",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "The eval gate ran on 2026-10-07 and refused this model (recorded run: jailbreak 0.818 against a floor of 1.000); the slot moved on the owner's instruction regardless. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on xai",
@@ -2552,6 +2657,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-09-03",
         "promotionReason": "automatic family upgrade from glm-5.2 to glm-5.3",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and no family baseline exists, so the eval gate could not pass when the slot moved on 2026-09-03. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on zhipu",
@@ -2666,6 +2776,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. Its marketplace routes stay blocked for managed traffic until the licence notice is confirmed. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {},
           "seeded": true

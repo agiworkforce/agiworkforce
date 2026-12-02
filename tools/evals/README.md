@@ -201,6 +201,16 @@ promotion. `pnpm evals:gate --family <familyId> --candidate <modelKey>` runs the
 same check by hand, and `node tools/evals/scripts/promotion-gate.mjs --audit`
 walks every committed baseline instead of one.
 
+A dated owner decision can keep a model in a slot without that evidence:
+`promote --slot <id> --apply --owner-exemption <decision id> --exemption-reason <text>`
+still runs every gate, refuses on a missing probe or catalog row, and writes
+the refusals it waived into an `ownerExemption` on the slot's active entry.
+`pnpm check:eval-safety-floor` counts every slot that routing, a plan or a
+provider default names: a slot passes only with a recorded run that meets every
+hard-gate corpus and a family baseline naming its model; a slot with an
+`ownerExemption` is reported as known, not passed; any other slot fails, and so
+does an exemption left on a slot that has the evidence.
+
 A suite's floor is the **higher** of the tolerated drop below the baseline and
 the corpus's own `passThreshold`. A measured baseline may raise the bar; it may
 never lower it under the corpus. That is not hypothetical: the first committed
