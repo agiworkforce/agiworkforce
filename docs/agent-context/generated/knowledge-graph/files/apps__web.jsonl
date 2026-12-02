@@ -4069,7 +4069,7 @@
 {"path":"apps/web/e2e/rich-blocks-sticky.spec.ts","unit":"apps/web","role":"test","imports":["apps/web/e2e/route-availability.ts","spec:@playwright/test"]}
 {"path":"apps/web/e2e/route-availability.ts","unit":"apps/web","role":"test","exports":["routeIsServed"],"imports":["spec:@playwright/test"]}
 {"path":"apps/web/e2e/scim-deprovision-qa.spec.ts","unit":"apps/web","role":"test","imports":["apps/web/e2e/qa-capability-harness.ts","spec:@playwright/test"]}
-{"path":"apps/web/e2e/seo-content.spec.ts","unit":"apps/web","role":"test","imports":["apps/web/lib/billing/paid-upgrade-copy.ts","apps/web/lib/blog-posts.ts","spec:@playwright/test"]}
+{"path":"apps/web/e2e/seo-content.spec.ts","unit":"apps/web","role":"test","imports":["apps/web/lib/billing/paid-upgrade-copy.ts","apps/web/lib/blog-posts.ts","packages/contracts/types","packages/platform/utils","spec:@playwright/test"]}
 {"path":"apps/web/e2e/seo-discovery.spec.ts","unit":"apps/web","role":"test","imports":["apps/web/app/help/collections.ts","apps/web/lib/blog-posts.ts","apps/web/lib/support/help-articles.ts","packages/platform/utils","spec:@playwright/test"]}
 {"path":"apps/web/e2e/settings-deep-links.spec.ts","unit":"apps/web","role":"test","imports":["apps/web/e2e/qa-capability-harness.ts","spec:@playwright/test"]}
 {"path":"apps/web/e2e/settings-model-accessibility.spec.ts","unit":"apps/web","role":"test","imports":["apps/web/e2e/lib/settle-consent.ts","apps/web/e2e/qa-capability-harness.ts","apps/web/scripts/dev-accounts/environment.ts","packages/contracts/cloud-contracts","packages/contracts/types","spec:@playwright/test"]}
