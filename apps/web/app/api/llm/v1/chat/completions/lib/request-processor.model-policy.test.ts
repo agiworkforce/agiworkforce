@@ -329,6 +329,25 @@ describe('workspace model policy is re-checked on every model this request can r
     });
   });
 
+  it('refuses the turn, retryably, when the workspace policy cannot be read', async () => {
+    mocks.scopedQuery.mockImplementation(async (sql: string) => {
+      if (String(sql).includes(POLICY_TABLE)) throw new Error('policy table unreachable');
+      return [];
+    });
+
+    const result = await run('policy-unreadable', PRO_CHAT_MODEL);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.response.status).toBe(503);
+    expect(result.response.headers.get('Retry-After')).toBe('30');
+    await expect(result.response.json()).resolves.toMatchObject({
+      error: { code: 'policy_unavailable' },
+    });
+    // Refused before any usage lease, so no provider request can follow.
+    expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
+  });
+
   it('reads the policy once per request, and not at all for a personal-scope caller', async () => {
     serveModelPolicy({ blockedModels: ['some-other-model'] });
     const governed = await run('policy-read-once', 'auto');
