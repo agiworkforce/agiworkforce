@@ -1197,7 +1197,8 @@ describe('PricingPage', () => {
         [CAPABILITY.skills]: INCLUDED,
         [CAPABILITY.connectors]:
           plan === 'free' ? NOT_INCLUDED : connectorsPending ? COMING_SOON_LABEL : INCLUDED,
-        [CAPABILITY.remote_control]: included(plan !== 'free'),
+        // Remote Control ships as Coming soon (decision E31) on every plan that would include it.
+        [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
         [CAPABILITY.agi_work]: included(facts.proFeatures),
         [CAPABILITY.deep_research]: included(facts.researchAndImages ?? facts.proFeatures),
         [CAPABILITY.image_generation]: included(facts.researchAndImages ?? facts.proFeatures),

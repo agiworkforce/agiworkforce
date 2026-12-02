@@ -69,6 +69,7 @@ vi.mock('@/lib/security-audit', () => ({
   logRateLimitExceeded: vi.fn(),
 }));
 
+import { remoteControlReleased } from '@agiworkforce/types';
 import { GET } from '../route';
 import { DELETE, PATCH } from '../[deviceId]/route';
 
@@ -100,6 +101,51 @@ beforeEach(() => {
     db: { query: mockQuery, execute: mockExecute, transaction: mockTransaction },
     userId: 'user-1',
     organizationId: null,
+  });
+});
+
+describe('while Remote Control is coming soon', () => {
+  it('is not released, yet a person can still list and unlink the devices on the account', async () => {
+    expect(remoteControlReleased()).toBe(false);
+    mockQuery.mockImplementation(
+      legacyOnly([
+        {
+          device_id: DEVICE_ID,
+          kind: 'desktop',
+          name: 'Work laptop',
+          platform: 'macos',
+          version: '1.4.0',
+          last_seen_at: null,
+          registered_at: '2026-06-01T10:00:00.000Z',
+          live_credentials: 1,
+        },
+      ]),
+    );
+    const listed = await GET(req());
+    expect(listed.status).toBe(200);
+    await expect(listed.json()).resolves.toMatchObject({ devices: [{ id: DEVICE_ID }] });
+
+    mockQuery.mockImplementation(async (sql: string) =>
+      sql.includes('from device_registrations')
+        ? [
+            {
+              kind: 'mobile',
+              name: 'Phone',
+              install_id: null,
+              credential_family_id: null,
+              identity_session_id: null,
+            },
+          ]
+        : [],
+    );
+    mockTransaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
+      fn({ query: vi.fn(async () => []), execute: mockExecute }),
+    );
+    const unlinked = await DELETE(
+      new Request('http://localhost:3000/api/settings/devices/x', { method: 'DELETE' }) as never,
+      params(REGISTERED_ID),
+    );
+    expect(unlinked.status).toBe(200);
   });
 });
 

@@ -81,6 +81,11 @@ function fakeDb() {
 }
 
 vi.mock('server-only', () => ({}));
+// Remote Control ships as Coming soon; these cases cover the policy, plan and switch behind it.
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  remoteControlReleased: () => true,
+}));
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
   ...(await importOriginal<ApiAuthModule>()),
   assertAccountActive: vi.fn(async () => undefined),
