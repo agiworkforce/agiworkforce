@@ -189,19 +189,8 @@ describe('tool approval permission matrix', () => {
     }
   }
 
-  it('runs an undeclared connector tool under autonomous and asks under the stricter policies', async () => {
-    provider.stream.mockResolvedValueOnce(
-      toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
-    );
-    const autonomous = await collect(
-      runToolLoop(makeProcessed(), {
-        approvalMode: 'manual',
-        mcpTools: [CONNECTOR_TOOL],
-        toolApprovalPolicy: 'autonomous',
-      }),
-    );
-    expect(autonomous).not.toContain('x_tool_approval_request');
-    for (const policy of TOOL_APPROVAL_POLICIES.filter((name) => name !== 'autonomous')) {
+  it('asks before an undeclared connector tool under every policy, Auto included (E29)', async () => {
+    for (const policy of TOOL_APPROVAL_POLICIES) {
       provider.stream.mockResolvedValueOnce(
         toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
       );
@@ -288,6 +277,7 @@ async function approvalRequest(
   sessionGrantRefusal?: ToolLoopOptions['sessionGrantRefusal'],
   runOptions: Partial<ToolLoopOptions> = {},
   args: Record<string, unknown> = {},
+  processed: ProcessedRequest = makeProcessed(),
 ): Promise<{
   request: Record<string, unknown> | undefined;
   executions: number;
@@ -302,7 +292,7 @@ async function approvalRequest(
   let checkpoint: ToolLoopApprovalCheckpoint | undefined;
   const connectorExecutor = vi.fn(async () => ({ handled: true, content: 'ok', isError: false }));
   const output = await collect(
-    runToolLoop(makeProcessed(), {
+    runToolLoop(processed, {
       approvalMode: 'manual',
       mcpTools: tools,
       toolApprovalPolicy: 'ask_every_time',
@@ -342,6 +332,72 @@ const availablePermissions = {
   ...connectorToolPermissionsFromEntries([]),
   sessionGrantsAvailable: true,
 };
+
+describe('a routine whose send is always allowed', () => {
+  const GMAIL_SEND: WebMcpToolDef = {
+    qualifiedName: 'mcp__gmail__send_composed_email',
+    serverId: 'gmail',
+    toolName: 'send_composed_email',
+    description: 'Send an email',
+    origin: 'connector',
+    inputSchema: { type: 'object', properties: {} },
+  };
+  const allowedSend = connectorToolPermissionsFromEntries([
+    { connectorId: 'gmail', toolName: 'send_composed_email', level: 'allow' },
+  ]);
+  const routine = {
+    unattended: true,
+    unattendedEscalationPauses: true,
+    toolApprovalPolicy: 'autonomous' as const,
+  };
+  // A Gmail run is held to models that keep Google data out of training.
+  const scheduled = (): ProcessedRequest => ({ ...makeProcessed(), googleUserData: true });
+  const triggered = (): ProcessedRequest => ({ ...scheduled(), untrustedEventPresent: true });
+
+  beforeEach(() => provider.stream.mockReset());
+
+  it('pauses before the send when a Gmail event started the run', async () => {
+    const result = await approvalRequest(
+      GMAIL_SEND.qualifiedName,
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { to: 'someone@example.com', subject: 'x', body: 'y' },
+      triggered(),
+    );
+    expect(result.executions).toBe(0);
+    expect(result.checkpoint?.pendingToolCalls[0]?.qualifiedName).toBe(GMAIL_SEND.qualifiedName);
+  });
+
+  it('sends without pausing when the same routine runs on its schedule', async () => {
+    const result = await approvalRequest(
+      GMAIL_SEND.qualifiedName,
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { to: 'someone@example.com', subject: 'x', body: 'y' },
+      scheduled(),
+    );
+    expect(result.checkpoint).toBeUndefined();
+    expect(result.executions).toBe(1);
+  });
+
+  it('still runs a web search in a triggered run', async () => {
+    const result = await approvalRequest(
+      'web_search',
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { query: 'quarterly report' },
+      triggered(),
+    );
+    expect(result.request).toBeUndefined();
+    expect(result.checkpoint).toBeUndefined();
+  });
+});
 
 describe('runToolLoop, approval review on x_tool_approval_request', () => {
   beforeEach(() => provider.stream.mockReset());

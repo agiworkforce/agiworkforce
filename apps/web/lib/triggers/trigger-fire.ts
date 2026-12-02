@@ -149,6 +149,7 @@ export async function fireEventTriggerJob(
 
   const execute = scheduledAgentExecutor({
     googleUserDataEvent: GOOGLE_USER_DATA_TRIGGER_SOURCES.has(payload.event.source),
+    untrustedEventContent: true,
   });
   const run = await processClaimedScheduleRun(scopedDb, claim, execute, {
     timeoutMs: RUN_TIMEOUT_MS,

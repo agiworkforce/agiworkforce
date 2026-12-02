@@ -283,6 +283,12 @@ export async function buildScheduledToolPlan(input: {
   agentWebDomains?: { name: string; allow: readonly string[]; deny: readonly string[] } | null;
   /** The agent the run belongs to: its level can only tighten the account's. Absent for a run with no agent. */
   agent?: AgentToolApprovalContext | null;
+  /**
+   * The prompt carries content an outside system wrote, such as a trigger's
+   * event. The provider's own page fetch runs where the injection check cannot
+   * see it, so the run gets the gated fetch instead.
+   */
+  untrustedContent?: boolean;
 }): Promise<ScheduledToolPlan> {
   const capabilities = getModelMetadataById(input.model)?.capabilities;
   const policy = getTierPolicy(input.planTier);
@@ -351,7 +357,8 @@ export async function buildScheduledToolPlan(input: {
         tools,
         toolsCapable: true,
         stream: true,
-        nativeFetchPermitted: !asks(URL_FETCH_TOOL) && !webDomainPolicy,
+        nativeFetchPermitted:
+          !asks(URL_FETCH_TOOL) && !webDomainPolicy && input.untrustedContent !== true,
       }) ?? tools;
   }
 
@@ -591,6 +598,7 @@ function buildScheduledProcessedRequest(input: {
   organizationId?: string | null;
   reservation: ManagedUsageRequestReservation;
   sensitiveContextPresent: boolean;
+  untrustedEventPresent: boolean;
   googleUserData: boolean;
   reasoning: ScheduledReasoning;
 }): ProcessedRequest {
@@ -607,6 +615,7 @@ function buildScheduledProcessedRequest(input: {
     requestId: `schedule-run-${input.runId}`,
     chatSurface: 'web',
     sensitiveContextPresent: input.sensitiveContextPresent,
+    ...(input.untrustedEventPresent ? { untrustedEventPresent: true } : {}),
     googleUserData: input.googleUserData,
     organizationId: input.organizationId,
     managedUsage: input.reservation,
@@ -993,6 +1002,12 @@ export function approvalToolCalls(
 export interface ScheduledAgentRunOptions {
   /** The run was started by an event carrying Google user data, such as a Gmail trigger. */
   googleUserDataEvent?: boolean;
+  /**
+   * The prompt carries an event an outside system wrote. The run gets the gated
+   * page fetch instead of the provider's own, and the loop's injection check
+   * counts the event for sends, posts, connector writes and page fetches.
+   */
+  untrustedEventContent?: boolean;
 }
 
 export function scheduledAgentExecutor(
@@ -1069,6 +1084,9 @@ async function runScheduledAgent(
   if (agentTurn) task = { ...task, model: agentModelFor(task.model, agentTurn.config) ?? null };
 
   const taskType = classifyTaskLocally(prompt, []).type;
+  const untrustedContextPresent = resume
+    ? resume.checkpoint.untrustedContextPresent === true
+    : options.untrustedEventContent === true;
   const sources = task.sources ?? MANAGED_CLOUD_SCHEDULE_DEFAULT_SOURCES;
   const googleUserData =
     options.googleUserDataEvent === true ||
@@ -1112,6 +1130,7 @@ async function runScheduledAgent(
       : null,
     // Nobody is watching, so an agent with no level of its own asks before changes.
     agent: agentToolApprovalContext(agentTurn, 'unattended'),
+    untrustedContent: untrustedContextPresent,
   });
   const reasoning = await resolveScheduledReasoning({
     scope,
@@ -1248,6 +1267,7 @@ async function runScheduledAgent(
             organizationId: scope.organizationId,
             reservation,
             sensitiveContextPresent,
+            untrustedEventPresent: untrustedContextPresent,
             googleUserData: googleUserData || modelKeepsInputsOutOfTraining(route.modelKey),
             reasoning,
           }),
@@ -1309,6 +1329,7 @@ async function runScheduledAgent(
                 pendingToolCalls: completion.approval.pendingToolCalls,
                 route,
                 sensitiveContextPresent,
+                ...(untrustedContextPresent ? { untrustedContextPresent: true } : {}),
               },
               toolCalls: approvalToolCalls(completion.approval),
             },
