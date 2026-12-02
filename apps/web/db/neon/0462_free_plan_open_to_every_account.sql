@@ -35,13 +35,12 @@
 --          limit all call it. A line without a per-account amount keeps its
 --          fixed limit (the early-access lines).
 --
---          public_free_all_day, the stop every public Free request charges:
---          0.25 USD per active account a UTC day, a 10 USD floor, a 25 USD
---          ceiling. The floor is above one account's 24-hour Free window
---          (7.50 USD), so a single account can never trip the stop alone; the
---          ceiling is reached at 100 active accounts. A CHECK keeps every
---          public_free day line at or under 25 USD, so no operator edit can
---          raise the ceiling past the owner's limit.
+--          public_free_all_day, the stop every public Free request charges, is
+--          seeded with a per-account amount, a floor and a ceiling (values
+--          below). The floor is above one account's 24-hour Free window, so a
+--          single account can never trip the stop alone, and the ceiling is the
+--          owner's limit. A CHECK keeps every public_free day line at or under
+--          that limit, so no operator edit can raise it.
 --
 -- Active : free_usage_budget_counters.active_accounts counts, per line and
 --          period, the accounts whose first reservation of the class in that
@@ -57,7 +56,12 @@
 --          a day after it crossed. The application pages a crossing at 100%
 --          through PAGER_WEBHOOK_URL.
 --
--- Access : no grant or policy changes. free_usage_settle_alert, like
+--          A request refused because a line lacks room for it trips the stop
+--          even below 100%, so free_usage_record_stop records the binding
+--          line's 100% alert at the refusal.
+--
+-- Access : app_rls may execute free_usage_record_stop, which only records the
+--          alert of the line that refused it. free_usage_settle_alert, like
 --          free_usage_take_alerts, is closed to app_rls: the sweep runs on the
 --          unscoped handle.
 --
@@ -357,6 +361,54 @@ as $$
 $$;
 
 revoke all on function public.free_usage_class_room(text, text) from public;
+
+-- Records that a request was refused because a line has too little room left
+-- for it, which can happen before the line's holds reach 100%: the binding
+-- line gets its 100% alert for the period, at most once, so the sweep pages
+-- the stop it actually tripped. Run inside the admission transaction, which
+-- already holds the class's counter locks.
+create function public.free_usage_record_stop(p_class text, p_provider text)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_room record;
+  v_line public.free_usage_budget_lines%rowtype;
+  v_counter public.free_usage_budget_counters%rowtype;
+begin
+  select * into v_room from public.free_usage_class_room(p_class, p_provider);
+  if v_room.binding_line is null then
+    return;
+  end if;
+  select * into v_line from public.free_usage_budget_lines line where line.id = v_room.binding_line;
+  select * into v_counter
+    from public.free_usage_budget_counters counter
+   where counter.line_id = v_line.id
+     and counter.period_start = public.free_usage_period_start(v_line.period, now());
+  if not found then
+    return;
+  end if;
+  insert into public.free_usage_budget_alerts
+    (line_id, period_start, threshold_pct, committed_microusd, limit_microusd)
+  values (v_line.id, v_counter.period_start, 100,
+          v_counter.held_microusd + v_counter.spent_microusd,
+          public.free_usage_line_limit(v_line, v_counter.period_start, public.current_app_user_id()))
+  on conflict do nothing;
+  update public.free_usage_budget_counters
+     set alerted_pct = 100
+   where line_id = v_counter.line_id
+     and period_start = v_counter.period_start
+     and alerted_pct < 100;
+end;
+$$;
+
+revoke all on function public.free_usage_record_stop(text, text) from public;
+grant execute on function public.free_usage_record_stop(text, text) to app_rls;
+
+comment on function public.free_usage_record_stop(text, text) is
+  'Records the 100% alert of the line that refused a Free request for want of room, so a stop that trips below 100% is still paged.';
 
 -- Returns budget alerts not yet reported and claims each for 15 minutes. An
 -- alert is raised again until free_usage_settle_alert marks it reported, for

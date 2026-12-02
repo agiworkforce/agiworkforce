@@ -161,6 +161,7 @@ $$;
 
 revoke all on function public.free_usage_take_alerts(integer) from public;
 
+drop function public.free_usage_record_stop(text, text);
 drop function public.free_usage_settle_alert(text, date, integer, boolean);
 drop function public.free_usage_count_active_account(public.free_daily_usage_reservations);
 drop function public.free_usage_line_limit(public.free_usage_budget_lines, date, text);
