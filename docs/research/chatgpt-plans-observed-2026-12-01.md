@@ -217,6 +217,30 @@ on two tries.
 Help, Deep research and Settings, with "Log in to get answers based on saved chats, plus create
 images and upload files."
 
+## Free used as a power user (2026-12-01, evening)
+
+The same Free account, driven in a browser with synthetic business prompts and Think switched on.
+
+- **Plain chat:** ten short messages in a row and then a long 90-day plan with tables; no limit,
+  counter or notice appeared. Think stayed on for the conversation and resets to off in a new
+  chat. Trivial prompts were answered without a visible thinking step; the plan showed "Planned
+  growth strategy" and "Planning retention tactics" before answering.
+- **Web search with Think:** a "five biggest AI announcements this week" request ran several
+  searches, stated its date window, verified dates against sources and ended with a ranked
+  table. Two more search requests (flour prices, 2026 cottage-food laws) also answered with
+  sources. Three searches in one evening produced no limit.
+- **Images:** eight images were generated across two chats. The ninth request was answered
+  with "Upgrade to Plus to bring your branded delivery van image closer to the look you want
+  with up to 300 advanced images per day, or try again tomorrow at 7:20 PM", which places the
+  Free advanced-image allowance at about eight per rolling day. Each image turn carried an ad
+  below it, sometimes unrelated to the request (a dog-food ad under a bakery menu board).
+- **Upload and analysis:** a 720-row synthetic sales CSV was attached (the file chooser was
+  driven by script) and analysed in 26 seconds of code execution: net revenue by month and
+  region, a native chart, and a plain statement that the file has no cost column, so margins
+  could not be ranked. A later turn showed "Your file storage is full. Free up space or upgrade
+  to upload more files." with Manage storage and Upgrade to Plus, although this upload had been
+  accepted.
+
 ## Where the pricing page and the product disagree
 
 - The pricing table gives Free Projects; the Plus card lists "Projects, scheduled tasks, and custom
@@ -231,8 +255,8 @@ images and upload files."
 - Numeric Free limits for messages with tools, uploads, images, voice, deep research and memory:
   the product shows no counts until a limit is hit.
 - Go, Plus and Pro in the product; to be checked the same way after an upgrade.
-- Voice mode, a deep research run and a Thinking answer on Free.
-- Uploading a file while storage is full (the browser file chooser could not be driven).
+- Voice mode and a deep research run on Free.
+- Whether storage-full blocks the next upload; one upload was accepted before the notice appeared.
 - Whether a paused Dot can be resumed on Free, and whether leftover scheduled tasks still run.
 - ChatGPT Work in the Free desktop app.
 - The ChatGPT desktop and mobile apps on Free.
@@ -247,3 +271,10 @@ These are observations, not decisions; decisions follow `docs/product/competitiv
 - ChatGPT Free is ad supported, with sponsored product cards below shopping answers.
 - ChatGPT Free has no model picker: one Think toggle plus automatic "Higher intelligence".
 - ChatGPT Free storage is 512 MB, enforced in Library with an upgrade prompt.
+- ChatGPT Free generates about eight advanced images a day and runs Think on hard prompts. AGI
+  Free has no image generation (Premium and above in `BILLING_PLAN_CAPABILITY_TIERS`) and offers
+  extended thinking at the low level only.
+- ChatGPT Free web search runs several searches and checks dates before answering. AGI Free ran
+  one search over five sources and said it read snippets only; AGI Free search is counted
+  against a 30-day allowance.
+- ChatGPT Free connectors work (Gmail, Context7). AGI connectors are a paid capability.
