@@ -5,6 +5,8 @@ import { getClientIp, logSecurityEvent, recordAuditEvent } from '@/lib/security-
 import { withRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import { AppError } from '@/lib/errors';
+import { handleError } from '@/lib/error-handler';
+import { isStepUpRequiredError, requireStepUp } from '@/lib/server/step-up-auth';
 import { requireCsrfToken } from '@/lib/csrf';
 import { readJsonBody } from '@/lib/read-json-body';
 import type { DirectorySyncConnectionRow } from '@/lib/server/neon-types';
@@ -96,6 +98,17 @@ export async function POST(request: NextRequest) {
       expiresAtIso = parsed.toISOString();
     }
 
+    // The token is shown once and lets its holder place people in groups mapped to admin, so
+    // minting it asks for the same fresh proof as a workspace API key, bound to the organization.
+    await requireStepUp({
+      userId: access.userId,
+      action: 'api_credential.reveal',
+      resourceId: access.organizationId,
+      organizationId: access.organizationId,
+      request,
+      endpoint: '/api/admin/directory-sync/tokens',
+    });
+
     const db = access.db;
 
     const connections = await db.query<Pick<DirectorySyncConnectionRow, 'id'>>(
@@ -159,6 +172,8 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
+    // The dialog reads the code and details, which the flat refusal below drops.
+    if (isStepUpRequiredError(error)) return handleError(error);
     if (error instanceof AppError && error.statusCode < 500) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }

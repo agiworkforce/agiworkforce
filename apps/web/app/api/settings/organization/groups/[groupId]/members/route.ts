@@ -10,6 +10,8 @@ import { createError } from '@/lib/errors';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import { permissionsGrantAdministration } from '@/lib/services/organization-member-admin-service';
 import {
   readWorkspaceGroupMembers,
   setWorkspaceGroupMembers,
@@ -68,6 +70,19 @@ async function handleSet(request: NextRequest, context: RouteContext) {
     userIds,
     actorUserId: userId,
     actorPermissions: access.permissions,
+    // Joining or leaving a group gains or loses every role it holds, so a change to a group
+    // whose roles carry administration asks for a fresh proof naming the group.
+    authorizeChange: async ({ conferredPermissions }) => {
+      if (!permissionsGrantAdministration(conferredPermissions)) return;
+      await requireStepUp({
+        userId,
+        action: 'organization.admin_access_change',
+        resourceId: groupId,
+        organizationId,
+        request,
+        endpoint: '/api/settings/organization/groups/[groupId]/members',
+      });
+    },
   });
 
   if (change.added.length > 0 || change.removed.length > 0) {

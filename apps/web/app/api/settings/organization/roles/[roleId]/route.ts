@@ -9,6 +9,8 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import { permissionsGrantAdministration } from '@/lib/services/organization-member-admin-service';
 import { deleteCustomRole, updateCustomRole } from '@/lib/services/organization-role-service';
 import {
   assertWorkspaceRevisionUnchanged,
@@ -57,6 +59,26 @@ async function handleUpdate(request: NextRequest, context: RouteContext) {
     expectedVersion: input.version,
     actorUserId: userId,
     actorPermissions: access.permissions,
+    // Every holder gains or loses what the role carries at once, so an edit that touches
+    // administration, before or after, asks for a fresh proof naming the role. A role nobody
+    // holds yet changes no one's access; handing it out is a gated change of its own.
+    authorizeChange: async ({ currentPermissions, nextPermissions, holders }) => {
+      if (holders === 0) return;
+      if (
+        !permissionsGrantAdministration(currentPermissions) &&
+        !permissionsGrantAdministration(nextPermissions)
+      ) {
+        return;
+      }
+      await requireStepUp({
+        userId,
+        action: 'organization.admin_access_change',
+        resourceId: roleId,
+        organizationId,
+        request,
+        endpoint: '/api/settings/organization/roles/[roleId]',
+      });
+    },
   });
 
   await recordAuditEvent({
@@ -112,6 +134,25 @@ async function handleDelete(request: NextRequest, context: RouteContext) {
     actorPermissions: access.permissions,
     reassignToRoleId,
     expectedVersion: rawVersion === null ? null : Number.parseInt(rawVersion, 10),
+    // Deleting moves every holder onto the replacement role, so it asks when the role or
+    // the replacement carries administration.
+    authorizeChange: async ({ permissions, replacementPermissions, holders }) => {
+      if (holders === 0) return;
+      if (
+        !permissionsGrantAdministration(permissions) &&
+        !permissionsGrantAdministration(replacementPermissions)
+      ) {
+        return;
+      }
+      await requireStepUp({
+        userId,
+        action: 'organization.admin_access_change',
+        resourceId: roleId,
+        organizationId,
+        request,
+        endpoint: '/api/settings/organization/roles/[roleId]',
+      });
+    },
   });
 
   await recordAuditEvent({
