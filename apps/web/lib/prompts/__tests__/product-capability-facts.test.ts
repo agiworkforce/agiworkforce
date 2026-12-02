@@ -213,7 +213,8 @@ describe('the features a plan leaves out, for the chat prompt', () => {
       const granted: readonly string[] = facts(tier);
       expect(planLocked(tier).filter((feature) => granted.includes(feature))).toEqual([]);
     }
-    expect(planLocked('basic')).not.toContain(SCHEDULES_PLAN_FEATURE);
+    // Scheduled tasks start at Premium (owner decision 2026-12-01).
+    expect(planLocked('basic')).toContain(SCHEDULES_PLAN_FEATURE);
     expect(planLocked('basic')).not.toContain('canUseConnectors');
   });
 
