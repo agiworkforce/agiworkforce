@@ -213,7 +213,7 @@ export function checkIndex(root = REPO_ROOT) {
 }
 
 function main() {
-  const root = process.cwd();
+  const root = REPO_ROOT;
   if (process.argv.includes('--check')) {
     const failures = checkIndex(root);
     if (failures.length > 0) {

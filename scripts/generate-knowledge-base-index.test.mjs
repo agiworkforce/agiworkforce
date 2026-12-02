@@ -120,3 +120,13 @@ test('the render groups by type, and --check sees drift', () => {
 test('the committed index matches the pages', () => {
   assert.deepEqual(checkIndex(REPO_ROOT), []);
 });
+
+test('--check reads the repository it lives in, whatever the working folder', () => {
+  const result = spawnSync(process.execPath, ['generate-knowledge-base-index.mjs', '--check'], {
+    cwd: path.join(REPO_ROOT, 'scripts'),
+    encoding: 'utf8',
+    env: gitEnv,
+  });
+  assert.equal(result.status, 0, `${result.stderr}${result.stdout}`);
+  assert.match(result.stdout, /index\.json and index\.md match the pages/);
+});
