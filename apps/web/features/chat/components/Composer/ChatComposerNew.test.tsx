@@ -1680,11 +1680,8 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByText(/\d[\d,.]*\s*(tokens?|prompts?)/i)).not.toBeInTheDocument();
 
     const usageAlert = screen.getByRole('alert');
-    expect(usageAlert).toHaveClass(
-      'border-warning-fill/40',
-      'bg-warning-fill/10',
-      'text-warning-text',
-    );
+    expect(usageAlert).toHaveClass('border-destructive/30', 'bg-destructive/5');
+    expect(document.getElementById('chat-composer')?.contains(usageAlert)).toBe(false);
 
     expect(screen.getByRole('textbox', { name: /message input/i })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
