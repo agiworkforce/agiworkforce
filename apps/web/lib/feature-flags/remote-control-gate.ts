@@ -6,6 +6,9 @@ import {
   billingPlanCapabilityUpgradeMessage,
   billingPlanCapabilityWireTiers,
   canUseBillingPlanCapability,
+  REMOTE_CONTROL_COMING_SOON_CODE,
+  REMOTE_CONTROL_COMING_SOON_MESSAGE,
+  remoteControlReleased,
   wirePlanOf,
   type BillingPlanTier,
 } from '@agiworkforce/types';
@@ -25,6 +28,19 @@ import { buildFlagSubject } from './flag-evaluation-service';
 import { SCREEN_SHARE_CAPABILITY } from './kill-switches';
 
 const REMOTE_CONTROL_LABEL = 'Remote Control';
+
+/**
+ * Remote Control is Coming soon (decision E31): until the release state in
+ * @agiworkforce/types is turned on, nothing here may reach the relay. The
+ * refusal keeps the `error` string that shipped clients show.
+ */
+export function remoteControlComingSoonRefusal(): NextResponse | null {
+  if (remoteControlReleased()) return null;
+  return NextResponse.json(
+    { error: REMOTE_CONTROL_COMING_SOON_MESSAGE, code: REMOTE_CONTROL_COMING_SOON_CODE },
+    { status: 403 },
+  );
+}
 
 /**
  * Remote Control is governed by the screen share switch
@@ -90,9 +106,10 @@ export interface RemoteControlStandingRefusal {
 
 /**
  * Everything that decides whether this account may hold a Remote Control
- * pairing right now: the workspace policy, the plan and the switch. Creating a
- * pairing, claiming one and the relay's recheck of a live one all ask this,
- * so a pairing outlives none of the reasons that would have refused it.
+ * pairing right now: the release state, the workspace policy, the plan and the
+ * switch. Creating a pairing, claiming one and the relay's recheck of a live
+ * one all ask this, so a pairing outlives none of the reasons that would have
+ * refused it, and ends while Remote Control is not released.
  */
 export async function remoteControlStandingRefusal(
   db: DatabaseAdapter,
@@ -101,6 +118,9 @@ export async function remoteControlStandingRefusal(
   surface: PolicySurface,
   options: { originRules?: RequestOriginRules } = {},
 ): Promise<RemoteControlStandingRefusal | null> {
+  const comingSoon = remoteControlComingSoonRefusal();
+  if (comingSoon) return { final: true, response: comingSoon };
+
   const featureGate = await buildWorkspaceFeatureGateResponse(
     userId,
     request,

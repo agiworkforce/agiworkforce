@@ -27,6 +27,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+// Remote Control ships as Coming soon; these cases cover the policy, plan and switch behind it.
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  remoteControlReleased: () => true,
+}));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn(async () => null),

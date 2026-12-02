@@ -4,6 +4,11 @@ import { createServer } from 'node:http';
 type ScanModule0 = typeof import('@/lib/feature-flags/flag-store');
 
 vi.mock('server-only', () => ({}));
+// Remote Control ships as Coming soon; these cases cover the policy, plan and switch behind it.
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  remoteControlReleased: () => true,
+}));
 
 const mocks = vi.hoisted(() => ({
   recordWorkspaceAuditEvent: vi.fn(),
