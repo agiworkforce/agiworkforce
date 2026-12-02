@@ -680,7 +680,9 @@ fn plan_limit_message(body: &Value, now: chrono::DateTime<chrono::Utc>) -> Strin
         .map(|at| (at - now).num_minutes().max(0) as f64 / 60.0)
         .or_else(|| body.get("reset_in_hours").and_then(Value::as_f64));
     match hours {
-        Some(hours) if hours <= 1.0 => "Your plan's usage limit was reached. It resets within the hour.".to_string(),
+        Some(hours) if hours <= 1.0 => {
+            "Your plan's usage limit was reached. It resets within the hour.".to_string()
+        }
         Some(hours) if hours < 48.0 => format!(
             "Your plan's usage limit was reached. It resets in about {} hours.",
             hours.ceil() as u64
@@ -735,7 +737,10 @@ mod tests {
         for body in [&gateway, &hours, &soon, &days, &Value::Null] {
             let message = plan_limit_message(body, now).to_lowercase();
             assert!(!message.contains("credit"), "{message}");
-            assert!(!message.contains("pro") && !message.contains("max"), "{message}");
+            assert!(
+                !message.contains("pro") && !message.contains("max"),
+                "{message}"
+            );
         }
     }
 
