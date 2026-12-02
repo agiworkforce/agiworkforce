@@ -149,8 +149,13 @@
         {
           "date": "2026-11-30",
           "digest": "e59b1a792b58411e",
-          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore. We remove the section on Experiential Labs promotional routes, which no longer exist.",
+          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore. We remove the section on Experiential Labs promotional routes, which no longer exist. Credits you buy on the web expire 12 months after purchase, or 6 months when bought in Japan as before, with a reminder 30 days ahead, or 7 days ahead for credits bought in Japan; credits bought through the App Store or Google Play do not expire.",
           "note": "Substantive, section 05. The default model has run on its OpenAI route since 3ca9aa73f0, which also removed the Experiential Labs free models. Needs owner and human legal review before release."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "0a71670ebd7bbe62",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive, section 10. Owner decision 2026-12-02: web credit packs expire 12 months after purchase; Japan keeps 6 months (Payment Services Act exemption); store packs never expire (App Store Review Guideline 3.1.1, Google Play payments policy). The text follows WEB_PURCHASED_CREDIT_EXPIRY_RULE and PURCHASED_CREDIT_EXPIRY_RULES in packages/contracts/types/src/billing-topups.ts, the expiring lots of apps/web/db/neon/0298_purchased_credit_lifetime.sql and the reminders in apps/web/lib/services/purchased-credit-expiry-service.ts. No credits have been sold (sales open 2027-01-01). Whether the change is material under section 18, and so whether MIN_REQUIRED_TERMS_VERSION should be set, is left to counsel; it stays null. Needs owner and human legal review before release; re-date it to the ship day if it ships later."
         }
       ]
     },
