@@ -27,7 +27,6 @@
 {"path":"tools/evals/app-tier/grade_app.py","unit":"tools/evals","role":"source","exports":["check","q"],"imports":["spec:glob","spec:json","spec:os","spec:re","spec:statistics","spec:subprocess","spec:sys"]}
 {"path":"tools/evals/app-tier/page-driver.txt","unit":"tools/evals","role":"other","unparsed":"notCode"}
 {"path":"tools/evals/app-tier/run_app.py","unit":"tools/evals","role":"source","imports":["spec:json","spec:os","spec:subprocess","spec:sys","spec:time"]}
-{"path":"tools/evals/certifications/","unit":"tools/evals","role":"config","folded":1}
 {"path":"tools/evals/context-suites/memory-quality.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/context-suites/past-chat-retrieval.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/context-suites/project-retrieval.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
