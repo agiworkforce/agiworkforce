@@ -707,8 +707,8 @@ describe('model catalog helpers', () => {
   });
 
   it('composes subscription-tier and runtime-profile admission in one shared selector', () => {
-    // Every chat type, code included: Basic's roster names a code model
-    // (deepseek-flash) since the owner's plan-class decision of 2026-12-01.
+    // Every chat type, code included: since the owner's plan-class decision
+    // of 2026-12-01 Basic's roster names a model whose type is code.
     const basicModels = getModelsForTierAndSurface('basic', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
     const proModels = getModelsForTierAndSurface('pro', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
     const maxModels = getModelsForTierAndSurface('max', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);

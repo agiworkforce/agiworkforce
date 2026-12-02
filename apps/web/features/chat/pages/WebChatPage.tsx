@@ -1978,7 +1978,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       usageWarningDismissals,
     ],
   );
-  const attachedUsageBanner = useMemo(() => renderUsageBanner(true), [renderUsageBanner]);
+  const usageBanner = useMemo(() => renderUsageBanner(false), [renderUsageBanner]);
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
   const unavailableModelNotice = (
     <UnavailableModelNotice
@@ -8213,6 +8213,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     />
                     {studyModeIndicator}
                     {!isEmptyChat && turnErrorNoticeElement}
+                    {usageBanner}
                     {voiceModeActive ? (
                       <VoiceModeSurface
                         variant={
@@ -8267,7 +8268,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                           limitReached: freeUsageLimitReached,
                         }}
                         {...(cloudUsageBlock ? { usageBlock: cloudUsageBlock } : {})}
-                        notice={attachedUsageBanner}
                         suppressAutoFocus={!isEmptyChat && Boolean(highlightMessageId)}
                       />
                     )}

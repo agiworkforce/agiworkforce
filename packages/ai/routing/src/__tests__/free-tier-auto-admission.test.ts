@@ -110,15 +110,22 @@ describe('a free account routed through Auto', () => {
 // resolver a slot preference that promotes any slot the tier allows, so this
 // pins what each of those paths can reach, not only plain Auto.
 describe('automatic free routing', () => {
-  const families = (
-    modelRegistry as unknown as {
-      families: Record<string, { activeModelKey: string }>;
-    }
-  ).families;
-  const everyday = new Set([
-    families['openai/gpt-fast']?.activeModelKey,
-    families['anthropic/claude-haiku']?.activeModelKey,
-  ]);
+  const CHAT_FAMILY_TYPES = new Set(['chat', 'code', 'reasoning', 'multimodal']);
+  const families = Object.values(
+    (
+      modelRegistry as unknown as {
+        families: Record<string, { provider: string; tier: string; activeModelKey: string }>;
+      }
+    ).families,
+  );
+  const fastFamilyOf = (provider: string) =>
+    families.find(
+      (family) =>
+        family.provider === provider &&
+        family.tier === 'fast' &&
+        CHAT_FAMILY_TYPES.has(getModelMetadataById(family.activeModelKey)?.modelType ?? ''),
+    )?.activeModelKey;
+  const everyday = new Set([fastFamilyOf('openai'), fastFamilyOf('anthropic')]);
   const preferences: readonly (readonly [string, readonly string[] | undefined])[] = [
     ['plain Auto', undefined],
     ['a utility call', freeSlots],
@@ -128,6 +135,15 @@ describe('automatic free routing', () => {
   it('knows both everyday models, or this proves nothing', () => {
     expect(everyday.has(undefined)).toBe(false);
     expect(everyday.size).toBe(2);
+  });
+
+  // Utility calls and the speed profile promote EVERY free slot, so until they
+  // skip pick-only slots a free slot is an automatic route whatever its model.
+  it.each([...freeSlots])('%s serves an everyday model', (slotId) => {
+    const modelKey = registry.policies.auto.slots[slotId]?.modelKey;
+    expect(everyday.has(modelKey), `${slotId} puts ${modelKey} in automatic free routing`).toBe(
+      true,
+    );
   });
 
   it.each(preferences)('reaches only the everyday class through %s', (_label, preferSlots) => {
