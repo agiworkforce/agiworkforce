@@ -1158,7 +1158,7 @@
           "unit": "per_million_tokens",
           "inputPerMillion": 2,
           "outputPerMillion": 10,
-          "cacheReadPerMillion": 0.2,
+          "cacheReadPerMillion": 0.1,
           "cacheWritePerMillion": 2.5,
           "cacheWrite1hPerMillion": 4
         },
@@ -1558,10 +1558,9 @@
         "pricingSnapshot": {
           "currency": "USD",
           "unit": "per_million_tokens",
-          "inputPerMillion": 2,
-          "outputPerMillion": 10,
-          "cacheReadPerMillion": 0.1,
-          "promoExpiresAt": "2026-12-01T00:00:00Z"
+          "inputPerMillion": 4,
+          "outputPerMillion": 20,
+          "cacheReadPerMillion": 0.2
         },
         "capabilitySnapshot": {
           "textInput": true,
