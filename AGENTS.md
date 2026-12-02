@@ -173,8 +173,9 @@ files and never delete untracked files, stashes, branches or worktrees they did 
   inventory, not authority; a fix users never see needs no competitor research.
 - **Ask the owner only** when research is exhausted, for a business preference that cannot be
   inferred, for new recurring or idle cost or a purchase (state the cost and the cheaper option),
-  for an irreversible business-critical action, or for legal or other external review; never to
-  choose between established solutions. §6 still bars acting externally without a request.
+  for an irreversible business-critical action, or for an external approval; never to choose
+  between established solutions. §6 still bars acting externally without a request. Legal text
+  follows the leaders' published policies in our own words, the stricter one winning.
 - **The harness is the product:** tools, planning, delegation, context, memory, files, code,
   browser, connectors, MCP, permissions, background work, recovery and verification, alike on six
   surfaces for any model. Web search, memory, MCP, sandboxing, code execution, computer use, image

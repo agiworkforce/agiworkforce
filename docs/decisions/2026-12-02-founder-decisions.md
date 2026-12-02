@@ -72,3 +72,15 @@ numbers are owned by code: `packages/contracts/types/src/managed-usage-limits.ts
   margin figures leave the public tree from now on.
 - **D-2026-12-02-19 Hosting stays on Vercel**, on the Pro plan.
 - **D-2026-12-02-20 Blog posts are published one at a time after the founder approves each.**
+
+## Legal and policy
+
+- **D-2026-12-02-21 Price changes are announced by email and in the product**, take effect only at
+  renewal, and leave the subscriber a right to cancel first. The subscriber email is built before
+  any repricing, and the Terms say so.
+- **D-2026-12-02-22 Security reports get no fixed acknowledgement time** on any page. Decision 7
+  of 2026-10-22 is withdrawn.
+- **D-2026-12-02-23 False statements on legal pages are corrected now**, conservatively worded.
+- **D-2026-12-02-24 No counsel is retained.** Legal and policy text follows the published policies
+  of ChatGPT, Claude, Gemini and similar products, written in our own words and never copied, with
+  the stricter practice winning.
