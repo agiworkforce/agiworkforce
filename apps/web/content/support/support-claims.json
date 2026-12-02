@@ -342,6 +342,11 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "pauses an unattended run at a send instead of dropping it, and runs it under a saved allow"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "sends without pausing when the same routine runs on its schedule"
         }
       ]
     },

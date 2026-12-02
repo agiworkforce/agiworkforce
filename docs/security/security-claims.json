@@ -294,6 +294,44 @@
       ]
     },
     {
+      "id": "trigger-event-arms-outward-calls",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A run started by an event gets the gated page fetch (`untrustedEventContent` in `scheduled-agent-executor.ts`), and the gate counts the event as untrusted for calls that act outward (`untrustedEventInContext`): a send, a post, a connector write, a tool with no metadata or a fetch of a URL the run has not shown pauses for a fresh approval even under a saved Always allow, while search, sandbox code and connector reads still run.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolCallCompletesTrifecta",
+        "apps/web/lib/services/scheduled-agent-executor.ts#buildScheduledToolPlan",
+        "apps/web/lib/triggers/trigger-fire.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "pauses before the send when a Gmail event started the run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "sends without pausing when the same routine runs on its schedule"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "still runs a web search in a triggered run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "pauses an always-allowed send, post or connector write for a fresh approval"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/scheduled-tool-plan-trigger-fetch.test.ts",
+          "name": "gives a triggered run under %s the gated url_fetch instead"
+        }
+      ]
+    },
+    {
       "id": "native-fetch-only-without-untrusted-content",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
@@ -3296,17 +3334,6 @@
         "apps/desktop/electron/runtime/developerSessionService.ts#readDeveloperModels"
       ],
       "reason": "the retained Tauri tree and the shipped Electron desktop are separate build graphs and no guard enumerates unreachability across them yet"
-    },
-    {
-      "id": "trigger-event-not-in-injection-leg",
-      "section": "1.1 Managed Cloud, default tool authority",
-      "kind": "prose",
-      "sentence": "A run started by an event gets the gated page fetch (`untrustedEventContent` in `scheduled-agent-executor.ts`), but the loop does not yet count the event as untrusted content (WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01).",
-      "implementation": [
-        "apps/web/lib/services/scheduled-agent-executor.ts#buildScheduledToolPlan",
-        "apps/web/lib/triggers/trigger-fire.ts"
-      ],
-      "reason": "a published limit recorded as WEB-TRIGGER-EVENT-UNTRUSTED-LEG-01; the plan-level fetch withholding has no executor-level test yet"
     },
     {
       "id": "provider-run-calls-not-counted",

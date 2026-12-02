@@ -2195,6 +2195,11 @@ export type ProcessedRequest = {
   sensitiveContextPresent?: boolean;
   contextPolicySnapshot?: ContextPolicySnapshot;
   untrustedContextPresent?: boolean;
+  /**
+   * A trigger's event, written by an outside system, is in the prompt. The gate
+   * counts it for outward calls only (`untrustedEventInContext`).
+   */
+  untrustedEventPresent?: boolean;
   toolApprovalPolicy?: ToolApprovalPolicy;
   toolLockdown?: boolean;
   connectorsAllowed?: boolean;
