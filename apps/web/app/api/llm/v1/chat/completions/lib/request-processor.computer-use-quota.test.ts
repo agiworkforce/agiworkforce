@@ -76,6 +76,7 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const MAX_CHAT_MODEL = getDefaultModelFor('max', 'chat');
 const FLAGSHIP_MODEL = getAllowedModelsForTier('flagship_additions')[0]!;
+const EVERYDAY_MODEL = getDefaultModelFor('free', 'chat');
 const COMPUTER_USE_HARD_CAP = getTierPolicy('max').computerUseHardCap!;
 const COMPUTER_USE_TOOLS = DEVICE_STEP_TOOLS.filter(
   (tool) => DEVICE_STEP_DEFINITIONS[tool].capability === 'computer.use',
@@ -261,9 +262,12 @@ describe('an explicit flagship pick counts against the flagship weekly share', (
     );
   });
 
-  it('does not flag the plan default model', async () => {
-    expect(isFlagshipModel(MAX_CHAT_MODEL)).toBe(false);
-    const result = await processRequest(chatRequest('flagship-pick-2'), auth());
+  it('does not count an everyday model against the share', async () => {
+    expect(isFlagshipModel(EVERYDAY_MODEL)).toBe(false);
+    const result = await processRequest(
+      chatRequest('flagship-pick-2', { model: EVERYDAY_MODEL }),
+      auth(),
+    );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;

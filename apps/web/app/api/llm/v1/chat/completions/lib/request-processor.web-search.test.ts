@@ -779,12 +779,16 @@ describe('Free capability gate, model-agnostic web search', () => {
     }
   });
 
-  it('keeps the Free catalog to the fast OpenAI and fast Anthropic models, with the fast OpenAI one as the Free plan model', () => {
+  it('keeps the Free catalog to the fast OpenAI, fast Anthropic and open-weight flash models, with the fast OpenAI one as the Free plan model', () => {
     const freeModels = getAllowedModelsForTier('economy').filter(
       (modelId) => getModelMetadataById(modelId)?.tierPolicy?.minTier === 'free',
     );
     expect([...freeModels].sort()).toEqual(
-      [resolveModelFamilySlot('openai/gpt-fast'), getRoutingSlotModel('fast_anthropic')].sort(),
+      [
+        resolveModelFamilySlot('openai/gpt-fast'),
+        getRoutingSlotModel('fast_anthropic'),
+        resolveModelFamilySlot('qwen/qwen-flash'),
+      ].sort(),
     );
     expect(FREE_CHAT_MODEL).toBe(getDefaultModelFor('free', 'chat'));
     expect(FREE_CHAT_MODEL).toBe(resolveModelFamilySlot('openai/gpt-fast'));
