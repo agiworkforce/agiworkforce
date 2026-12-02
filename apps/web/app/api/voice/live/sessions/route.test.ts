@@ -5,6 +5,7 @@ import {
   canAccessModelForSubscriptionTier,
   getModelMetadataById,
   getRoutingSlotModel,
+  isFlagshipModel,
   isModelLive,
   listChatModels,
 } from '@agiworkforce/types';
@@ -338,7 +339,7 @@ describe('POST /api/voice/live/sessions', () => {
       estimatedCostMicrousd: PAID_BLOCK,
       leaseSeconds: LIVE_VOICE_LEASE_SECONDS,
       planTier: 'pro',
-      isFlagship: false,
+      isFlagship: isFlagshipModel(LIVE_MODEL.id) || isFlagshipModel(BACKEND_MODEL.id),
       quotaFeature: 'voice_live',
       conversationId: CONVERSATION_ID,
     });
