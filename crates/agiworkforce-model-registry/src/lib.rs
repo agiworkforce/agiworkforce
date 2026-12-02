@@ -3023,8 +3023,8 @@ mod tests {
         }
     }
 
-    // Gemini 4 Argon's rise on 2026-12-01 has happened, so the catalog now lists its post-rise
-    // price as the base and only the 2027-01-01 rise is still published.
+    // The 2026-12-01 rise has happened, so the catalog now lists that model's post-rise price as
+    // its base and only the 2027-01-01 rise is still published.
     #[test]
     fn the_published_price_rise_lands_on_its_date() {
         let expiring = |instant: &str| {
