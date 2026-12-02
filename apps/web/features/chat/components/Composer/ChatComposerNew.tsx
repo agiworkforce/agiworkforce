@@ -33,6 +33,7 @@ import {
   Brain,
   Maximize2,
   Minimize2,
+  CircleAlert,
 } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -198,6 +199,7 @@ import {
 } from '@agiworkforce/types';
 import { hasExplicitWebFetchIntent, hasExplicitWebSearchIntent } from '@agiworkforce/search';
 import { isWebSearchAvailable } from '@/lib/web-search-support';
+import { TranscriptNotice } from '../messages/TranscriptNotice';
 import {
   isMemoryCapabilityEnabled,
   subscribeMemoryCapability,
@@ -208,7 +210,6 @@ import {
   decideComposerPaste,
   findShortcut,
   matchMentionQuery,
-  ComposerNoticeBar,
   matchesShortcut,
   pastedCodeFence,
   resolveFollowUpState,
@@ -337,6 +338,9 @@ interface QueuedFollowUp {
  * send control is what says a message is waiting.
  */
 const TURN_ACTIVE_PLACEHOLDER = 'Follow up';
+
+const NOTICE_ACTION_CLASSES =
+  'flex min-h-6 shrink-0 items-center rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted pointer-coarse:min-h-11';
 const QUICK_ASK_HIDDEN_DICTATION_NOTE =
   'Recording stopped and was discarded when this window closed. Try again.';
 const LOCAL_FOLDER_ATTACH_UNAVAILABLE_NOTICE =
@@ -5499,6 +5503,65 @@ const ChatComposerNewComponent = ({
         </div>
       )}
 
+      {trialExhausted ? (
+        <TranscriptNotice
+          role="alert"
+          tone="danger"
+          icon={CircleAlert}
+          className="mb-2"
+          message="Free usage limit reached. Upgrade to continue."
+          {...(onUpgradeRequest
+            ? { action: { label: 'Upgrade', onClick: () => onUpgradeRequest() } }
+            : {})}
+        />
+      ) : usageBlock && !agiWorkActive ? (
+        <div data-testid="composer-usage-block" className="mb-2">
+          <TranscriptNotice
+            role="alert"
+            tone="danger"
+            icon={CircleAlert}
+            message={
+              <>
+                {usageBlock.reason}
+                {usageBlockResetLabel ? (
+                  <span className="opacity-80"> {usageBlockResetLabel}.</span>
+                ) : null}
+              </>
+            }
+            actionSlot={
+              <>
+                {onRemindAtReset &&
+                  (usageResetReminder && usageResetReminder !== 'pending' ? (
+                    <span role="status" data-testid="composer-usage-reminder-status">
+                      {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleRemindAtReset}
+                      disabled={usageResetReminder === 'pending'}
+                      aria-busy={usageResetReminder === 'pending'}
+                      className={`${NOTICE_ACTION_CLASSES} gap-1.5 disabled:cursor-wait`}
+                    >
+                      {usageResetReminder === 'pending' ? <Spinner size="sm" aria-hidden /> : null}
+                      Notify me when it resets
+                    </button>
+                  ))}
+                {usageBlock.onRecover && usageBlock.actionLabel && (
+                  <button
+                    type="button"
+                    onClick={usageBlock.onRecover}
+                    className={NOTICE_ACTION_CLASSES}
+                  >
+                    {usageBlock.actionLabel}
+                  </button>
+                )}
+              </>
+            }
+          />
+        </div>
+      ) : null}
+
       <div
         id="chat-composer"
         ref={composerCardRef}
@@ -5511,63 +5574,6 @@ const ChatComposerNewComponent = ({
         className="chat-composer-focus @container relative z-[var(--z-control)] rounded-2xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]"
       >
         {notice}
-        {trialExhausted && (
-          <ComposerNoticeBar role="alert" tone="warning" attached>
-            <span>Free usage limit reached. Upgrade to continue.</span>
-            <button
-              type="button"
-              onClick={() => onUpgradeRequest?.()}
-              className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
-            >
-              Upgrade
-            </button>
-          </ComposerNoticeBar>
-        )}
-
-        {!trialExhausted && usageBlock && !agiWorkActive && (
-          <ComposerNoticeBar
-            role="alert"
-            data-testid="composer-usage-block"
-            tone="warning"
-            attached
-          >
-            <span className="min-w-0">
-              {usageBlock.reason}
-              {usageBlockResetLabel ? (
-                <span className="opacity-80"> {usageBlockResetLabel}.</span>
-              ) : null}
-            </span>
-            <span className="flex shrink-0 items-center gap-3">
-              {onRemindAtReset &&
-                (usageResetReminder && usageResetReminder !== 'pending' ? (
-                  <span role="status" data-testid="composer-usage-reminder-status">
-                    {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleRemindAtReset}
-                    disabled={usageResetReminder === 'pending'}
-                    aria-busy={usageResetReminder === 'pending'}
-                    className="inline-flex min-h-6 items-center gap-1.5 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill disabled:cursor-wait"
-                  >
-                    {usageResetReminder === 'pending' ? <Spinner size="sm" aria-hidden /> : null}
-                    Notify me when it resets
-                  </button>
-                ))}
-              {usageBlock.onRecover && usageBlock.actionLabel && (
-                <button
-                  type="button"
-                  onClick={usageBlock.onRecover}
-                  className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
-                >
-                  {usageBlock.actionLabel}
-                </button>
-              )}
-            </span>
-          </ComposerNoticeBar>
-        )}
-
         {/* Slash Command Menu */}
         {showSlashMenu && (
           <SlashCommandMenu
