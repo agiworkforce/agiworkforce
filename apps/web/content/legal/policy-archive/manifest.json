@@ -629,13 +629,19 @@
     "indiaPrivacy": {
       "route": "/privacy/india",
       "slug": "privacy-india",
-      "current": "2026-11-21",
+      "current": "2026-12-02",
       "versions": [
+        {
+          "date": "2026-12-02",
+          "summary": "We correct where a Free plan chat goes. The default model goes to OpenAI; the notice said it could go to Alibaba Cloud Model Studio in Singapore or OpenAI. A Free account may also pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. A free model you choose by name from the free models list is served by Alibaba Cloud Model Studio in Singapore.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "AGI is not offered to anyone under 18, so no parent or guardian is asked to consent for anyone. The notice now says how the age is checked, on the web once a new account exists or at an existing account's next sign-in, that only the outcome is kept, and that the age is self-declared and not verified, which remains an open item under the Act. The marketing email box is described where it now appears, when you first accept the terms after signing in. The earlier notice said accounts could be held from 13 with a parent or guardian's permission.",
-          "status": "current",
-          "published": null
+          "status": "archived",
+          "published": true
         },
         {
           "date": "2026-11-13",

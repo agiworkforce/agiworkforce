@@ -86,7 +86,7 @@ export const POLICY_LAST_UPDATED = {
   euRepresentative: '2026-10-08',
   mobile: '2026-11-21',
   copyright: '2026-10-08',
-  indiaPrivacy: '2026-11-21',
+  indiaPrivacy: '2026-12-02',
   dataRights: '2026-11-13',
   dataUse: '2026-11-30',
   disclaimer: '2026-10-08',
