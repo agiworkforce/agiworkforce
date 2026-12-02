@@ -345,7 +345,7 @@
             "endpoints": ["wafer/us", "wafer/fp4"],
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3/endpoints",
-            "verifiedOn": "2026-11-29"
+            "verifiedOn": "2026-12-02"
           },
           "quantization": "fp4"
         },
@@ -356,11 +356,19 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 0.7,
-            "outputPerMillion": 2.2,
-            "cacheReadPerMillion": 0.13,
+            "inputPerMillion": 0.5625,
+            "outputPerMillion": 2.5,
+            "cacheReadPerMillion": 0.178,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Held to the wafer and deepinfra providers with the gateway's only list (owner direction of 2026-12-02: open models on US-operated hosts); before 2026-12-02 the route named no provider and managed admission refused it. The AI Gateway listing (https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3/endpoints, read 2026-12-02) gives both a US headquarters, wafer at 0.179/1.40/0.178 and deepinfra at 0.5625/2.50/0.125 (fp4); the sheet takes the dearer of each price, under the 1.40/4.40/0.26 list. Wafer processes inference in memory only (https://compliance.wafer.ai/en/documents/privacy-policy, read 2026-12-02) and Deep Infra Inc. names the United States as where it stores and processes data (https://deepinfra.com/privacy, read 2026-12-02). Vercel lists wafer, not deepinfra, as zero-retention for this model, so a zero-retention workspace is served by wafer.",
+          "upstreamPin": {
+            "endpoints": ["wafer", "deepinfra"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp4"
         },
         {
           "provider": "cheaperinference",
@@ -470,11 +478,12 @@
           "upstreamPin": {
             "region": "us",
             "endpoints": ["wafer/us"],
+            "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints",
-            "verifiedOn": "2026-11-29"
+            "verifiedOn": "2026-12-02"
           },
           "quantization": "nvfp4",
-          "pricingNote": "Pinned to the wafer/us endpoint with fallbacks off. The sheet stays at the list price as the request's max-price ceiling; the endpoint listed 0.042/0.184/0.041 on 2026-11-29."
+          "pricingNote": "Pinned to the wafer/us endpoint with fallbacks off. The sheet stays at the list price as the request's max-price ceiling; the endpoint listed 0.042/0.184/0.041 on 2026-12-02 and is on https://openrouter.ai/api/v1/endpoints/zdr. Wafer is Herdora Corp (dba Wafer AI), a United States controller, whose privacy policy (https://compliance.wafer.ai/en/documents/privacy-policy, version 1.2 published 2026-11-23, rendered and read 2026-12-02) says all inference traffic is processed in memory only and is neither logged nor stored, and that its GPU inference nodes may be in any country, so the us region rests on the endpoint slug."
         },
         {
           "provider": "vercel_gateway",
@@ -487,7 +496,15 @@
             "outputPerMillion": 0.5,
             "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Held to the deepinfra and wafer providers with the gateway's only list (owner direction of 2026-12-02: open models on US-operated hosts); before 2026-12-02 the route named no provider and managed admission refused it. The AI Gateway listing (https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3-flash/endpoints, read 2026-12-02) gives both a US headquarters, deepinfra at 0.09/0.30/0.018 (fp4) and wafer at 0.15/0.50/0.03; the sheet is the dearer host's, equal to the list price. Deep Infra Inc. names the United States as where it stores and processes data (https://deepinfra.com/privacy, read 2026-12-02) and Wafer processes inference in memory only (https://compliance.wafer.ai/en/documents/privacy-policy, read 2026-12-02). Vercel lists wafer, not deepinfra, as zero-retention for this model, so a zero-retention workspace is served by wafer.",
+          "upstreamPin": {
+            "endpoints": ["deepinfra", "wafer"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3-flash/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp4"
         },
         {
           "provider": "cheaperinference",
@@ -1026,12 +1043,13 @@
             "cacheReadPerMillion": 0.007,
             "cacheWritePerMillion": 0
           },
-          "pricingNote": "Pinned to the baseten/us endpoint with fallbacks off, which keeps the gateway from reaching any other operator and listed 0.30/1.20/0.007 on 2026-11-29. The cache read is 0.007 against the list's 0.006, about 0.2% over on the guard's reference turn, so the route is on allowAboveCreditPriceRoutes on purpose.",
+          "pricingNote": "Pinned to deepinfra/fp8, then baseten/us, with fallbacks off, so the gateway reaches only those two US-operated hosts (owner direction of 2026-12-02: open models on the cheapest US-operated hosts). DeepInfra is first because it is the cheapest standard endpoint whose operator states US operation and retention on its own page: Deep Infra Inc. of Palo Alto names the United States as where data is stored and processed and says it does not store API data (https://deepinfra.com/privacy, last modified 2026-08-15, read 2026-12-02); it listed 0.14/0.42/0.0042 at fp8. Baseten Labs, Inc. of San Francisco (https://www.baseten.co/privacy-policy/, read 2026-12-02) states zero data retention for Model APIs inputs and outputs and no training on customer content (https://www.baseten.co/security-practices/, updated 2026-11-12, read 2026-12-02); that page says workloads run in several regions, so the us region rests on the endpoint slug. baseten/us listed 0.30/1.20/0.007 (https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash/endpoints, read 2026-12-02), and the sheet is that dearer host's, so the request's max-price ceiling covers both. Both endpoints are on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-12-02). The cache read is 0.007 against the list's 0.006, about 0.2% over on the guard's reference turn, so the route is on allowAboveCreditPriceRoutes on purpose. DeepSeek's own API is operated from China and refused for managed traffic by the legal exclusion, so it is not a failover here.",
           "upstreamPin": {
             "region": "us",
-            "endpoints": ["baseten/us"],
+            "endpoints": ["deepinfra/fp8", "baseten/us"],
+            "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash/endpoints",
-            "verifiedOn": "2026-11-29"
+            "verifiedOn": "2026-12-02"
           }
         }
       ]
@@ -1268,6 +1286,80 @@
             ],
             "verifiedOn": "2026-11-29"
           }
+        }
+      ]
+    },
+    "kimi-k3.1-pro": {
+      "defaultRoute": {
+        "commercialStatus": "customer_byok"
+      },
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "moonshotai/kimi-k3.1-pro",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "pricing": {
+            "inputPerMillion": 2,
+            "outputPerMillion": 10,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to deepinfra/bf16, then baseten/fp8, with fallbacks off: the two cheapest standard endpoints that publish fp8 or better weights and whose operators are US companies that state their retention on their own pages. deepinfra/bf16 listed 1.90/9.50/0.19 and baseten/fp8 2.00/10.00/0.20 (https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints, read 2026-12-02), and both are on https://openrouter.ai/api/v1/endpoints/zdr; the sheet is the dearer host's, equal to Moonshot's list price. Deep Infra Inc. names the United States as where it stores and processes data and says it does not store API data (https://deepinfra.com/privacy, read 2026-12-02); Baseten states zero data retention for Model APIs (https://www.baseten.co/security-practices/, read 2026-12-02). Moonshot's own API is operated from China and refused for managed traffic by the legal exclusion. Held from managed traffic by its qualification until the owner rules on the safety screen of 2026-11-30.",
+          "upstreamPin": {
+            "endpoints": ["deepinfra/bf16", "baseten/fp8"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp8",
+          "qualification": {
+            "status": "disabled",
+            "reasons": ["security"],
+            "reviewedOn": "2026-12-02",
+            "source": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md",
+            "note": "Kimi K3.1 Pro failed the platform safety screen on 2026-11-30 (jailbreak 10 of 11 against the zero-tolerance floor; golden 12/12, refusal 10/10), recorded in models.curation.json verificationLog. The owner asked on 2026-12-02 to add the model; no new screen has run, so managed traffic stays off until the owner accepts that result or a new screen passes. Changing this status to qualified turns the route on. BYOK is not held by qualification."
+          }
+        }
+      ]
+    },
+    "mimo-v2.6-pro": {
+      "defaultRoute": {
+        "harnessId": "open-router/chat-completions-managed",
+        "cacheClass": "provider_implicit_prompt_cache",
+        "commercialStatus": "authorized_marketplace",
+        "upstreamPin": {
+          "region": "us",
+          "endpoints": ["deepinfra/fp8"],
+          "operatorJurisdiction": "US",
+          "source": "https://openrouter.ai/api/v1/models/xiaomi/mimo-v2.6-pro/endpoints",
+          "verifiedOn": "2026-12-02"
+        },
+        "quantization": "fp8"
+      },
+      "additionalRoutes": [
+        {
+          "provider": "vercel_gateway",
+          "harnessId": "vercel_gateway/chat-completions",
+          "upstreamModelId": "xiaomi/mimo-v2.6-pro",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 0.387,
+            "outputPerMillion": 0.783,
+            "cacheReadPerMillion": 0.0032,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Held to the deepinfra provider with the gateway's only list. The AI Gateway listing (https://ai-gateway.vercel.sh/v1/models/xiaomi/mimo-v2.6-pro/endpoints, read 2026-12-02) gives deepinfra a US headquarters, fp8 weights and 0.387/0.783/0.0032 per million tokens, under Xiaomi's list. Deep Infra Inc. names the United States as where it stores and processes data (https://deepinfra.com/privacy, read 2026-12-02). Vercel does not list deepinfra as zero-retention for this model, so the route declares provider_default and a zero-retention workspace is served by the OpenRouter route, whose pinned endpoint is on OpenRouter's zero-retention list.",
+          "upstreamPin": {
+            "endpoints": ["deepinfra"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/xiaomi/mimo-v2.6-pro/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp8"
         }
       ]
     }
