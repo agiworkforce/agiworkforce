@@ -196,6 +196,16 @@
       "toolOutcome": "skipped",
       "toolDetail": null
     },
+    "mimo-v2.6-pro": {
+      "routeId": "open_router/mimo-v2.6-pro",
+      "probedOn": "2026-12-02",
+      "outcome": "answered",
+      "ttfbMs": null,
+      "echoedModelId": null,
+      "detail": "One tiny request on 2026-12-02 with the existing OpenRouter key, pinned to deepinfra/fp8 with fallbacks off and data collection denied: it answered (16 input and 3 output tokens, about $0.0000085) and OpenRouter reported DeepInfra as the provider, as recorded in the 2026-12-02 ADDITION entry of models.curation.json verificationLog. Not run through the probe script, so no time to first byte or echoed model id was kept; tool support was not probed.",
+      "toolOutcome": "skipped",
+      "toolDetail": null
+    },
     "openrouter-auto": {
       "routeId": "open_router/openrouter-auto",
       "probedOn": "2026-09-12",
