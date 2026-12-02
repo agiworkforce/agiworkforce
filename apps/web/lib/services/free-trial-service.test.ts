@@ -126,6 +126,8 @@ const ANTHROPIC_CHAT_MODEL = (() => {
 const DOCUMENTED_IMAGE_TOKEN_MAXIMUM: Readonly<Record<string, number>> = {
   anthropic: 4_784,
   openai: Math.ceil(30_000 * 2.46),
+  // Model Studio vision guide: 16,384 tokens of 32x32 pixels plus two markers.
+  qwen: 16_384 + 2,
 };
 const DOCUMENTED_PAGE_IMAGE_TOKEN_MAXIMUM: Readonly<Record<string, number>> = {
   anthropic: 4_784,

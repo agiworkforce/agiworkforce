@@ -787,6 +787,12 @@
       "verifiedBy": "owner-decision-2026-12-01-plan-model-classes-free",
       "status": "POLICY",
       "notes": "Free half of the owner's plan-class decision of 2026-12-01, with auto.pickOnlySlots chosen by the coordinator the same day. routing-policies.json now declares pickOnlySlots (fast_qwen, fast_google, advanced_qwen, advanced_google, advanced_zhipu); compile.mjs refuses a declared slot that is allowed for no tier or that a task, slotBackups, jurisdictionFallbackSlots or fallbackSlot names. One predicate, isPickOnlySlot in packages/ai/routing, is read by the utility-call slot preference (UTILITY_SLOTS in apps/web/lib/server/managed-cloud-routing/admission.ts), by speedFirstSlots and by Auto continuity in packages/ai/routing/src/auto.ts, which no longer keeps a conversation on a model the tier admits only through pick-only slots. fast_anthropic, free_workhorse and free_workhorse_fast are not declared, so Haiku on the speed profile, the utility fallback to Haiku and Haiku continuity are unchanged, and the Auto conformance fixture is byte-identical. fast_qwen (qwen/qwen-flash) and fast_google (google/gemini-flash-lite) are added to tierAllowedSlots.free only, since every paid tier already admits both through reasoning_economy and vision_fast, and qwen-3.8-flash and gemini-3.5-flash-lite take tierPolicy.minTier free, so a Free account can pick them while Free Auto, utility calls, the speed profile and continuity reach only gpt-6-luna and claude-haiku-5-5. deepseek-flash is held at minTier basic with no Free slot: a fast_deepseek slot on every tier would make it the only slot that admits DeepSeek Flash on Max, so the pick-only continuity rule would end the Max continuity case the fixture records, and a Free-only slot would gate it off every paid tier in both the TypeScript and the Rust resolver. Free Auto continuity from a deepseek-flash conversation still stays on it at the resolver, as before this change, because no tier-gated slot carries the model. Free picture turns on the two new Free models are not yet budgeted: neither row carries imageInput.maxInputTokensPerImage or documentInput.maxInputTokensPerPageImage, so apps/web/lib/services/free-trial-service.test.ts finds a one-picture turn estimated at millions of tokens and refused on Free; the per-image bounds need Google's and Qwen's documentation. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-decision-2026-12-01-flash-lite-off-free-and-qwen-image-bound",
+      "status": "POLICY",
+      "notes": "Owner decision of 2026-12-01, relayed by the coordinator: gemini-3.5-flash-lite comes off the Free plan, because its output is $2.50 per million tokens, five times gpt-6-luna's $0.50. It returns to tierPolicy.minTier basic, and its Free pick-only slot fast_google is removed from routing-policies.json (slot, tierAllowedSlots.free and pickOnlySlots); Basic and higher plans keep explicit picks through vision_fast, as before. The Free roster is now gpt-6-luna, claude-haiku-5-5 and qwen-3.8-flash. qwen-3.8-flash takes imageInput.maxInputTokensPerImage 16386 so a Free picture turn on it can be budgeted. Alibaba Cloud Model Studio's vision guide (https://www.alibabacloud.com/help/en/model-studio/vision, last updated 2026-11-24, read 2026-12-01) gives image tokens as scaled height times width over the pixels per token, plus 2 for the start and end markers. For the Qwen3.8 series (with Qwen3.7, Qwen3.6, Qwen3.5 and Qwen3-VL) a token is 32x32 pixels, and an image is capped at 16,384 tokens (16,777,216 pixels) when vl_high_resolution_images is true, or 2,560 tokens by default; the default max_pixels can be raised to the same 16,777,216. The bound carried is the largest: 16,384 plus the 2 marker tokens. The model page (https://www.alibabacloud.com/help/en/model-studio/qwen3-8-flash) lists image input and gives no separate image limit. qwen-3.8-flash takes no PDF input, so no page-image bound applies. No live provider call was made."
     }
   ],
   "providers": {
@@ -2141,7 +2147,7 @@
         }
       },
       "tierPolicy": {
-        "minTier": "free"
+        "minTier": "basic"
       },
       "releasedOverride": "July 21, 2026",
       "lifecycle": {
@@ -2440,6 +2446,7 @@
       "provider": "qwen",
       "modelType": "multimodal",
       "inputModalities": ["text", "image", "video"],
+      "imageInput": { "maxInputTokensPerImage": 16386 },
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072,
       "quality": "good",

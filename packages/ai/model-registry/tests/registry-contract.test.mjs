@@ -184,7 +184,6 @@ test('emits separated registry records and cross-language artifacts', () => {
     'free_workhorse_fast',
     'fast_anthropic',
     'fast_qwen',
-    'fast_google',
   ]);
   assert.equal(
     registry.policies.auto.slots.fast_anthropic.modelKey,
@@ -210,7 +209,6 @@ test('emits separated registry records and cross-language artifacts', () => {
   // name them and the compiler refuses one that does.
   assert.deepEqual(registry.policies.auto.pickOnlySlots, [
     'fast_qwen',
-    'fast_google',
     'advanced_qwen',
     'advanced_google',
     'advanced_zhipu',
