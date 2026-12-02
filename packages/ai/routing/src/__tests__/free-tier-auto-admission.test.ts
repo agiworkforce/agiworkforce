@@ -7,6 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { resolveAutoRoute, type RoutingTaskType, type RoutingTrustMode } from '../auto';
+import { speedFirstSlots } from '../speed-first-slots';
 
 // Auto and the explicit picker are two gates over one plan; for free they must
 // agree, and both halves are derived from the compiled registry, not listed.
@@ -99,6 +100,49 @@ describe('a free account routed through Auto', () => {
         getModelMetadataById(decision.modelKey)?.tierPolicy?.minTier,
         `free Auto selected ${decision.modelKey} for ${taskType}`,
       ).toBe(FREE_TIER);
+    }
+  });
+});
+
+// Owner decision 2026-12-01: Free may PICK the open everyday class, but every
+// automatic Free route (Auto, a utility call, the speed profile) stays on the
+// everyday class it reaches today. Utility calls and the speed profile hand the
+// resolver a slot preference that promotes any slot the tier allows, so this
+// pins what each of those paths can reach, not only plain Auto.
+describe('automatic free routing', () => {
+  const families = (
+    modelRegistry as unknown as {
+      families: Record<string, { activeModelKey: string }>;
+    }
+  ).families;
+  const everyday = new Set([
+    families['openai/gpt-fast']?.activeModelKey,
+    families['anthropic/claude-haiku']?.activeModelKey,
+  ]);
+  const preferences: readonly (readonly [string, readonly string[] | undefined])[] = [
+    ['plain Auto', undefined],
+    ['a utility call', freeSlots],
+    ['the speed profile', speedFirstSlots()],
+  ];
+
+  it('knows both everyday models, or this proves nothing', () => {
+    expect(everyday.has(undefined)).toBe(false);
+    expect(everyday.size).toBe(2);
+  });
+
+  it.each(preferences)('reaches only the everyday class through %s', (_label, preferSlots) => {
+    for (const taskType of ALL_TASKS) {
+      const decision = resolveAutoRoute({
+        selection: 'auto',
+        taskType,
+        subscriptionTier: FREE_TIER,
+        trustMode: MANAGED,
+        ...(preferSlots ? { preferSlots } : {}),
+      });
+      if (decision.status !== 'selected') continue;
+      for (const modelKey of [decision.modelKey, ...decision.fallbacks.map((r) => r.modelKey)]) {
+        expect(everyday.has(modelKey), `free ${taskType} reached ${modelKey}`).toBe(true);
+      }
     }
   });
 });

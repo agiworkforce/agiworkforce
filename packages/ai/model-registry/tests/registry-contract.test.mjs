@@ -203,6 +203,31 @@ test('emits separated registry records and cross-language artifacts', () => {
     false,
     'Auto must never route a turn to the fast Anthropic slot; it serves explicit picks only',
   );
+  // Owner decision 2026-12-01: Basic may pick the advanced class. These slots
+  // exist only to admit that pick, so no Auto path may name them.
+  const autoNamedSlots = JSON.stringify([
+    Object.values(registry.policies.auto.tasks).map((task) => task.preferredSlots),
+    registry.policies.auto.slotBackups,
+    registry.policies.auto.jurisdictionFallbackSlots,
+    registry.policies.auto.fallbackSlot,
+  ]);
+  for (const slotId of ['advanced_qwen', 'advanced_google', 'advanced_zhipu']) {
+    assert.ok(
+      registry.policies.auto.tierAllowedSlots.basic.includes(slotId),
+      `basic must admit an explicit pick through ${slotId}`,
+    );
+    assert.equal(
+      autoNamedSlots.includes(`"${slotId}"`),
+      false,
+      `${slotId} serves explicit picks only; Auto must never place a turn on it`,
+    );
+    const modelKey = registry.policies.auto.slots[slotId].modelKey;
+    assert.equal(
+      catalog.models[modelKey].tierPolicy?.minTier,
+      'basic',
+      `${slotId} carries ${modelKey}, which must be a Basic-floor model`,
+    );
+  }
   for (const slotId of registry.policies.auto.tierAllowedSlots.free) {
     const modelKey = registry.policies.auto.slots[slotId].modelKey;
     assert.equal(
