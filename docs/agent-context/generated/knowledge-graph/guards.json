@@ -999,6 +999,12 @@
       ]
     },
     {
+      "path": "scripts/check-retired-paths.mjs",
+      "pnpm": [
+        "check:retired-paths"
+      ]
+    },
+    {
       "path": "scripts/check-retired-plan-keys.mjs",
       "pnpm": [
         "check:retired-plan-keys"
