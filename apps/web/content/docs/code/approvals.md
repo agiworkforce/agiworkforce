@@ -8,11 +8,11 @@ An agent that can run commands, edit files or use your connected accounts needs 
 
 ## The three settings
 
-| Setting                              | What runs without asking                                                                                                                           |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ask before every action              | Nothing. Every action waits for you, reads included.                                                                                               |
-| Run read-only actions without asking | Reads, searches, page fetches and sandbox code. Writes, sends, purchases, credential changes, actions on your machine and unknown tools still ask. |
-| Run actions without asking           | Everything, except spending money, deletes that cannot be recovered, and a send right after untrusted content meets private data. Those still ask. |
+| Setting                              | What runs without asking                                                                                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ask before every action              | Nothing. Every action waits for you, reads included.                                                                                                  |
+| Run read-only actions without asking | Reads, searches, page fetches and sandbox code. Writes, sends, purchases, credential changes, actions on your machine and unknown tools still ask.    |
+| Run actions without asking           | Reads, searches, sandbox code and changes inside AGI. Sends, changes in connected apps, unknown tools, purchases and unrecoverable deletes still ask. |
 
 Your workspace's blocks and your own **Ask** or **Deny** choices for a tool always win over the setting. A workspace administrator can also forbid the third setting for everyone; members who chose it then fall back to asking before every action.
 

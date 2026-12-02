@@ -88,7 +88,8 @@ expose tools. A custom MCP endpoint is a connector too, added with its own URL.
 
 **Tool approval** is the verdict that decides whether a tool may run without
 asking. On the website, an account that has never chosen one defaults to **Run actions
-without asking**, which runs every tool without asking except spending money and
+without asking**, which runs reads, searches and changes inside AGI without asking and
+still asks before sends, changes in connected apps, unknown tools, spending money and
 deletes that cannot be undone.
 
 **AGI Work** is the mode for a multi-step task rather than a question: the
