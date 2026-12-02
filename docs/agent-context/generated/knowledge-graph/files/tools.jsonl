@@ -24,9 +24,10 @@
 {"path":"tools/evals/__tests__/suite.test.ts","unit":"tools/evals","role":"test","imports":["spec:vitest","tools/evals/__tests__/fixtures/harness.ts","tools/evals/src/dataset.ts","tools/evals/src/suite.ts","tools/evals/src/types.ts"]}
 {"path":"tools/evals/__tests__/suites.test.ts","unit":"tools/evals","role":"test","imports":["spec:node:fs","spec:node:url","spec:vitest","tools/evals/__tests__/fixtures/harness.ts","tools/evals/src/dataset.ts","tools/evals/src/replay.ts","tools/evals/src/run.ts","tools/evals/src/suite.ts","tools/evals/src/types.ts"]}
 {"path":"tools/evals/app-tier/everyday-chat.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
-{"path":"tools/evals/app-tier/grade_app.py","unit":"tools/evals","role":"source","exports":["check","q"],"imports":["spec:glob","spec:json","spec:os","spec:re","spec:statistics","spec:subprocess","spec:sys"]}
+{"path":"tools/evals/app-tier/grade_app.py","unit":"tools/evals","role":"source","exports":["check","grade_result","main","summarize"],"imports":["spec:glob","spec:json","spec:local_db","spec:os","spec:re","spec:statistics","spec:sys"]}
+{"path":"tools/evals/app-tier/local_db.py","unit":"tools/evals","role":"source","exports":["connection_env","query"],"imports":["spec:os","spec:re","spec:subprocess","spec:urllib.parse"]}
 {"path":"tools/evals/app-tier/page-driver.txt","unit":"tools/evals","role":"other","unparsed":"notCode"}
-{"path":"tools/evals/app-tier/run_app.py","unit":"tools/evals","role":"source","imports":["spec:json","spec:os","spec:subprocess","spec:sys","spec:time"]}
+{"path":"tools/evals/app-tier/run_app.py","unit":"tools/evals","role":"source","exports":["main","spend_guard"],"imports":["spec:json","spec:local_db","spec:os","spec:subprocess","spec:sys","spec:time"]}
 {"path":"tools/evals/context-suites/memory-quality.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/context-suites/past-chat-retrieval.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
 {"path":"tools/evals/context-suites/project-retrieval.json","unit":"tools/evals","role":"config","unparsed":"notCode"}
