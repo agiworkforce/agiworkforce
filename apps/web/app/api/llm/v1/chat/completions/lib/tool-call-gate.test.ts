@@ -726,7 +726,7 @@ describe('the untrusted leg outside the live turn, as published in 1.1a', () => 
   });
 });
 
-describe('Auto (autonomous): only payments, unrecoverable deletes and an injected send ask', () => {
+describe('Auto (autonomous): sends, posts, connector changes, unknown tools, payments and unrecoverable deletes ask (E29)', () => {
   const auto = (
     qualifiedName: string,
     context: Partial<ToolCallGateContext> = {},
@@ -746,10 +746,61 @@ describe('Auto (autonomous): only payments, unrecoverable deletes and an injecte
       },
     ).verdict;
 
-  it('runs sends, connector writes and tools with no metadata', () => {
-    expect(auto(DECLARED_CONNECTOR_SEND)).toBe('allow');
-    expect(auto('mcp__gmail__create_draft')).toBe('allow');
-    expect(auto(UNDECLARED_CONNECTOR_TOOL)).toBe('allow');
+  it('asks before a send, a post, a connector write and a tool with no metadata', () => {
+    expect(auto('mcp__gmail__send_composed_email')).toBe('ask');
+    expect(auto(DECLARED_CONNECTOR_SEND)).toBe('ask');
+    expect(auto('mcp__github__post_pull_request_review')).toBe('ask');
+    expect(auto('mcp__gmail__create_draft')).toBe('ask');
+    expect(auto('mcp__outlook__create_event')).toBe('ask');
+    expect(auto(UNDECLARED_CONNECTOR_TOOL)).toBe('ask');
+  });
+
+  it('asks before a third-party credential change or deploy, which no metadata declares', () => {
+    for (const name of [
+      'mcp__fixtureserver__rotate_api_key',
+      'mcp__fixtureserver__update_password',
+      'mcp__fixtureserver__deploy_production',
+      'mcp__fixtureserver__promote_release',
+    ]) {
+      expect(auto(name), name).toBe('ask');
+    }
+  });
+
+  it('runs a tool with no metadata once the person allowed it for this conversation or always', () => {
+    expect(auto(UNDECLARED_CONNECTOR_TOOL)).toBe('ask');
+    expect(auto(UNDECLARED_CONNECTOR_TOOL, {}, 'allow')).toBe('allow');
+    expect(auto(DECLARED_CONNECTOR_SEND, {}, 'allow')).toBe('allow');
+  });
+
+  it('runs a declared connector read, our own changes inside AGI, and workspace tools', () => {
+    expect(auto('mcp__gmail__search_threads')).toBe('allow');
+    expect(auto('mcp__github__get_pull_request_diff')).toBe('allow');
+    for (const name of ['save_memory', 'create_office_file', 'write_file', 'execute_code']) {
+      expect(auto(name), name).toBe('allow');
+    }
+  });
+
+  it('pauses an unattended run at a send instead of dropping it, and runs it under a saved allow', () => {
+    const unattended = (savedLevel: ConnectorToolPermissionLevel | undefined) =>
+      resolveToolCallGate(
+        {
+          qualifiedName: 'mcp__gmail__send_composed_email',
+          savedLevel,
+          batchIntroducesUntrustedContent: false,
+        },
+        {
+          approvalMode: 'manual',
+          toolApprovalPolicy: 'autonomous',
+          unattended: true,
+          unattendedEscalationPauses: true,
+          deviceHostPresent: false,
+          cloudHostPresent: false,
+          untrustedContentInContext: false,
+          sensitiveSourceAvailable: true,
+        },
+      );
+    expect(unattended(undefined)).toMatchObject({ verdict: 'ask', reason: 'manual_approval_mode' });
+    expect(unattended('allow')).toMatchObject({ verdict: 'allow', reason: 'always_allow' });
   });
 
   it('runs sandbox code and search after untrusted content', () => {

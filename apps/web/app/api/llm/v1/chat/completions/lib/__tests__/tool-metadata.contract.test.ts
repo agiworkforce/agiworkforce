@@ -145,6 +145,6 @@ describe('web tool metadata declares through the shared contract', () => {
     expect(definition.retrySafety).toBe('at_most_once');
     expect(isParallelSafeTool(definition.name)).toBe(false);
     expect(policyAutoApprovesTool('auto_approve_read_only', definition.name)).toBe(false);
-    expect(policyAutoApprovesTool('autonomous', definition.name)).toBe(true);
+    expect(policyAutoApprovesTool('autonomous', definition.name)).toBe(false);
   });
 });

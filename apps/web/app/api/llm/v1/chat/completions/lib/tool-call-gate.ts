@@ -251,9 +251,11 @@ function fetchTargetIsKnown(subject: Omit<ToolCallGateSubject, 'trifecta'>): boo
 
 // Untrusted content, a reachable sensitive source and an egress call, all at once.
 // An undeclared tool counts as creating an egress path. Under `autonomous` the
-// egress leg is an outward send, or a page fetch whose URL the conversation has
-// not already shown (a URL the model built can carry data out in its query
-// string); code, search and fetches of shown URLs run.
+// egress leg is an outward send or a tool with no metadata, or a page fetch whose
+// URL the conversation has not already shown (a URL the model built can carry
+// data out in its query string). Sends and undeclared tools ask there anyway
+// (E29); the leg makes a saved or conversation allow for one ask again, and
+// makes a fetch of an unshown URL ask. Code, search and fetches of shown URLs run.
 export function toolCallCompletesTrifecta(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
   const egress =
     subject.toolApprovalPolicy === 'autonomous'

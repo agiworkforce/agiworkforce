@@ -1109,7 +1109,8 @@ export function connectorToolRiskTier(
  * Whether the call can put something in front of someone outside the account:
  * a declared send, or any tool we hold no metadata for. Under `autonomous` it
  * is the egress leg of the injection check, which keeps sandbox code, search
- * and page fetches out of it.
+ * and page fetches out of it; such a call already asks there, so the leg
+ * decides whether a saved or conversation allow for it still asks.
  */
 export function toolSendsOutward(name: string, annotations?: ToolAnnotations): boolean {
   const metadata = resolveToolMetadata(name, annotations);
@@ -1236,6 +1237,18 @@ export function toContractToolDefinition(
   };
 }
 
+function autonomousRunsUnasked(
+  qualifiedName: string,
+  metadata: ToolMetadata,
+  annotations: ToolAnnotations | undefined,
+): boolean {
+  if (!metadata.declared || metadata.actionClass === 'external_send') return false;
+  if (parseQualifiedToolName(qualifiedName) !== null && metadata.actionClass !== 'read') {
+    return false;
+  }
+  return toolRiskTier(qualifiedName, annotations) !== 'critical';
+}
+
 /**
  * Does the account's standing policy let this tool run without asking?
  *
@@ -1252,13 +1265,18 @@ export function toContractToolDefinition(
  * the leaders' automatic tools, web search, page fetch and sandboxed code
  * (D-2026-09-15-01).
  *
- * `autonomous` runs everything below the critical tier, the way a tool set to
- * Always allow runs: sends, connector writes and tools we hold no metadata for
- * included. A critical tool, one that moves money or deletes what cannot be
- * recovered, still asks, and an MCP server's `destructiveHint` raises an
- * undeclared tool to that tier. The remaining hard blocks, a per-tool `deny`
- * and the injection escalation, are decided by the gate before this predicate
- * is reached.
+ * `autonomous` runs our own declared tools below the critical tier: reads,
+ * search, page fetch, sandbox code and changes inside AGI. It asks before
+ * anything that reaches past the account (E29, docs/decisions/
+ * 2026-12-02-engineering-decisions.md): an outward send or post, a declared
+ * connector tool that changes something, and a tool we hold no metadata for,
+ * which is how a third-party credential change or deploy reaches us. A
+ * critical tool, one that moves money or deletes what cannot be recovered,
+ * asks too, and an MCP server's `destructiveHint` raises an undeclared tool to
+ * that tier. A saved Always allow or a grant for this conversation reaches the
+ * gate as a saved `allow`, so a tool the person already allowed runs without
+ * this predicate; a per-tool `deny` and the injection escalation are decided by
+ * the gate before it is reached.
  */
 export function policyAutoApprovesTool(
   policy: ToolApprovalPolicy,
@@ -1274,7 +1292,7 @@ export function policyAutoApprovesTool(
   }
   const metadata = resolveToolMetadata(qualifiedName, annotations);
   if (metadata.declared && metadata.autoInReadOnlyMode === true) return true;
-  if (policy === 'autonomous') return toolRiskTier(qualifiedName, annotations) !== 'critical';
+  if (policy === 'autonomous') return autonomousRunsUnasked(qualifiedName, metadata, annotations);
   return (
     metadata.declared &&
     metadata.actionClass === 'read' &&

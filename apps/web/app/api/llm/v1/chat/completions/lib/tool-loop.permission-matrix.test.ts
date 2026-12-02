@@ -189,19 +189,8 @@ describe('tool approval permission matrix', () => {
     }
   }
 
-  it('runs an undeclared connector tool under autonomous and asks under the stricter policies', async () => {
-    provider.stream.mockResolvedValueOnce(
-      toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
-    );
-    const autonomous = await collect(
-      runToolLoop(makeProcessed(), {
-        approvalMode: 'manual',
-        mcpTools: [CONNECTOR_TOOL],
-        toolApprovalPolicy: 'autonomous',
-      }),
-    );
-    expect(autonomous).not.toContain('x_tool_approval_request');
-    for (const policy of TOOL_APPROVAL_POLICIES.filter((name) => name !== 'autonomous')) {
+  it('asks before an undeclared connector tool under every policy, Auto included (E29)', async () => {
+    for (const policy of TOOL_APPROVAL_POLICIES) {
       provider.stream.mockResolvedValueOnce(
         toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
       );
