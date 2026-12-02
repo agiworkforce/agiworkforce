@@ -86,11 +86,12 @@ jest.mock('@/src/features/settings/Common', () => {
 
 const mockFetchUsageSnapshot = jest.fn();
 const mockApplyLimitReset = jest.fn();
+const mockFetchUsageHistory = jest.fn(() => new Promise(() => undefined));
 jest.mock('@/services/usage', () => ({
   applyLimitReset: (...args: unknown[]) => mockApplyLimitReset(...args),
   fetchUsageSnapshot: (...args: unknown[]) => mockFetchUsageSnapshot(...args),
   fetchUsageAllowances: () => new Promise(() => undefined),
-  fetchUsageHistory: () => new Promise(() => undefined),
+  fetchUsageHistory: (...args: unknown[]) => mockFetchUsageHistory(...args),
   fetchUsageOverage: () => new Promise(() => undefined),
   saveUsageOverage: jest.fn(),
 }));
@@ -167,6 +168,37 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     });
     expect(getByText(`${getBillingPlanPricing('pro').label} plan`)).toBeTruthy();
     expect(queryByText(/\$\d/)).toBeNull();
+  });
+
+  it('states history in requests, and in credits only where credits paid for the usage', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'pro', usagePercentage: 25 }));
+    const row = (key: string, requests: number, credits: number) => ({
+      key,
+      label: null,
+      requests,
+      inputTokens: 0,
+      outputTokens: 0,
+      credits,
+    });
+    mockFetchUsageHistory.mockResolvedValue({
+      userId: 'user-a',
+      from: '2026-07-01T00:00:00.000Z',
+      to: '2026-07-31T00:00:00.000Z',
+      granularity: 'day',
+      totals: { requests: 9, inputTokens: 0, outputTokens: 0, credits: 0 },
+      periods: [{ start: '2026-07-30T00:00:00.000Z', requests: 9, credits: 0 }],
+      byWorkload: [row('chat', 6, 0), row('work', 3, 2.5)],
+      byModel: [],
+      byProject: [],
+      freshness: { asOf: '2026-07-31T00:00:00.000Z', latestActivityAt: null, unsettledRequests: 0 },
+    });
+
+    const { findAllByText, getByText, queryByText } = render(<CloudUsageScreen />);
+
+    expect((await findAllByText('9 requests')).length).toBeGreaterThan(0);
+    expect(getByText('6 requests')).toBeTruthy();
+    expect(getByText('3 requests · 2.50 credits from your credits')).toBeTruthy();
+    expect(queryByText(/9 requests ·/)).toBeNull();
   });
 
   it.each([

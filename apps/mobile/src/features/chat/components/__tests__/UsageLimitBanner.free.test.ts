@@ -18,6 +18,7 @@ function snapshot(planTier: string): UsageSnapshot {
     flagshipWeeklyResetAt: null,
     prepaidCredits: null,
     limitPromotions: null,
+    nextRequestInCredits: false,
   };
 }
 

@@ -685,6 +685,7 @@ const SettledUsageEntrySchema = z.object({
   outputTokens: z.number().int().min(0),
   reasoningTokens: z.number().int().min(0),
   costCents: z.number().int().min(0).nullable(),
+  funding: z.enum(['plan', 'credits']).optional(),
   settledAt: z.string().datetime(),
 });
 
@@ -695,7 +696,12 @@ function mapSettledUsage(row: CloudAgentRunRow): CloudAgentRun['usage'] {
   if (!parsed.success) return undefined;
   const entries = Object.values(parsed.data);
   if (entries.length === 0) return undefined;
-  const charged = entries.filter((entry) => entry.costCents !== null);
+  // A cost is stated in credits only where bought or given credits paid; an
+  // entry the plan paid for, or that predates the funding mark, states none.
+  const charged = entries.filter(
+    (entry) => entry.costCents !== null && entry.funding === 'credits',
+  );
+  const planPaid = charged.length === 0 && entries.some((entry) => entry.funding === 'plan');
   return {
     providerCalls: entries.reduce((total, entry) => total + entry.providerCalls, 0),
     inputTokens: entries.reduce((total, entry) => total + entry.inputTokens, 0),
@@ -705,6 +711,11 @@ function mapSettledUsage(row: CloudAgentRunRow): CloudAgentRun['usage'] {
       charged.length === 0
         ? null
         : charged.reduce((total, entry) => total + (entry.costCents ?? 0), 0),
+    ...(charged.length > 0
+      ? { funding: 'credits' as const }
+      : planPaid
+        ? { funding: 'plan' as const }
+        : {}),
     settledAt: entries.reduce(
       (latest, entry) => (entry.settledAt > latest ? entry.settledAt : latest),
       entries[0]!.settledAt,
@@ -1236,6 +1247,8 @@ export async function recordCloudAgentRunSettledUsage(
       outputTokens: number;
       reasoningTokens: number;
       costCents: number | null;
+      /** Whether bought or given credits paid; absent for the free allowance. */
+      fundedByCredits?: boolean;
     };
   },
 ): Promise<CloudAgentRun | null> {
@@ -1247,6 +1260,9 @@ export async function recordCloudAgentRunSettledUsage(
     outputTokens: counter.parse(input.usage.outputTokens),
     reasoningTokens: counter.parse(input.usage.reasoningTokens),
     costCents: input.usage.costCents === null ? null : counter.parse(input.usage.costCents),
+    ...(input.usage.fundedByCredits === undefined
+      ? {}
+      : { funding: input.usage.fundedByCredits ? ('credits' as const) : ('plan' as const) }),
     settledAt: new Date().toISOString(),
   });
   const rows = await db.query<CloudAgentRunRow>(

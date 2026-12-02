@@ -703,6 +703,7 @@ describe('cloud agent run service', () => {
               outputTokens: 340,
               reasoningTokens: 64,
               costCents: 7,
+              funding: 'credits',
               settledAt: '2026-07-17T20:00:05.000Z',
             },
             'agi.chat.web.turn-1.resume-1': {
@@ -711,6 +712,7 @@ describe('cloud agent run service', () => {
               outputTokens: 210,
               reasoningTokens: 0,
               costCents: 4,
+              funding: 'credits',
               settledAt: '2026-07-17T20:09:00.000Z',
             },
           },
@@ -729,8 +731,35 @@ describe('cloud agent run service', () => {
         outputTokens: 550,
         reasoningTokens: 64,
         costCents: 11,
+        funding: 'credits',
         settledAt: '2026-07-17T20:09:00.000Z',
       });
+    });
+
+    it('states no cost in credits for a settlement the plan paid, or one that predates the funding mark', async () => {
+      const entry = (costCents: number, funding?: 'plan' | 'credits') => ({
+        providerCalls: 1,
+        inputTokens: 500,
+        outputTokens: 120,
+        reasoningTokens: 0,
+        costCents,
+        ...(funding ? { funding } : {}),
+        settledAt: '2026-07-17T20:00:05.000Z',
+      });
+      vi.mocked(db.query)
+        .mockResolvedValueOnce([
+          { ...RUN_ROW, settled_usage: { 'agi.chat.web.turn-1': entry(9, 'plan') } },
+        ])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ ...RUN_ROW, settled_usage: { 'agi.chat.web.turn-2': entry(9) } }])
+        .mockResolvedValueOnce([]);
+
+      const plan = await getCloudAgentRun(db, { userId: 'user-1', runId: RUN_ROW.id });
+      expect(plan?.run.usage).toMatchObject({ costCents: null, funding: 'plan' });
+
+      const old = await getCloudAgentRun(db, { userId: 'user-1', runId: RUN_ROW.id });
+      expect(old?.run.usage?.costCents).toBeNull();
+      expect(old?.run.usage?.funding).toBeUndefined();
     });
 
     it('reports no charge when every settlement was metered against a free trial', async () => {
@@ -764,6 +793,7 @@ describe('cloud agent run service', () => {
         outputTokens: 340,
         reasoningTokens: 0,
         costCents: 7,
+        funding: 'credits',
         settledAt: '2026-07-17T20:00:05.000Z',
       };
       vi.mocked(db.query).mockResolvedValueOnce([
@@ -780,6 +810,7 @@ describe('cloud agent run service', () => {
           outputTokens: 340,
           reasoningTokens: 0,
           costCents: 7,
+          fundedByCredits: true,
         },
       });
 
@@ -796,6 +827,7 @@ describe('cloud agent run service', () => {
         outputTokens: 340,
         reasoningTokens: 0,
         costCents: 7,
+        funding: 'credits',
       });
       expect(run?.usage).toMatchObject({ costCents: 7, providerCalls: 2 });
     });

@@ -488,6 +488,9 @@ export async function settleWorkflowInvocation(
       outputTokens: usage.outputTokens,
       reasoningTokens: usage.reasoningTokens,
       costCents,
+      ...(input.billing.kind === 'managed'
+        ? { fundedByCredits: input.billing.fundedByUsageCredits === true }
+        : {}),
     },
   });
 
