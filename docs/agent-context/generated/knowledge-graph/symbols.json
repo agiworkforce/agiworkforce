@@ -37709,12 +37709,6 @@
     "creditWindow": [
       "apps/web/lib/billing/usage-credits.ts"
     ],
-    "CreditWindowRow": [
-      "apps/extension-vscode/src/data/usagePresentation.ts"
-    ],
-    "creditWindowRows": [
-      "apps/extension-vscode/src/data/usagePresentation.ts"
-    ],
     "criteriaCoverage": [
       "scripts/compliance/collect-soc2-evidence.mjs"
     ],
@@ -86217,6 +86211,9 @@
     "ManagedUsagePeriod": [
       "apps/web/lib/server/managed-usage-period.ts"
     ],
+    "ManagedUsagePrepaidCredits": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
+    ],
     "ManagedUsageProviderStepReservation": [
       "apps/web/lib/services/managed-usage-request-service.ts"
     ],
@@ -109728,6 +109725,9 @@
     ],
     "PrepaidCreditLot": [
       "apps/web/lib/services/bonus-credit-service.ts"
+    ],
+    "prepaidCreditsOfUsageSummary": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
     ],
     "PrepaidDrawdown": [
       "packages/contracts/types/src/enterprise/commitments.ts"
@@ -159946,6 +159946,12 @@
     ],
     "UsageWarningOptions": [
       "packages/contracts/types/src/usage-vocabulary.ts"
+    ],
+    "UsageWindowRow": [
+      "apps/extension-vscode/src/data/usagePresentation.ts"
+    ],
+    "usageWindowRows": [
+      "apps/extension-vscode/src/data/usagePresentation.ts"
     ],
     "UsageWindowView": [
       "apps/extension/src/features/side-panel/usageWindows.ts"

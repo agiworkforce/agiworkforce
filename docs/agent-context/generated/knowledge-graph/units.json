@@ -4324,12 +4324,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1035,
+      "files": 1036,
       "roles": {
         "config": 29,
         "generated": 656,
         "source": 187,
-        "test": 163
+        "test": 164
       }
     },
     {
