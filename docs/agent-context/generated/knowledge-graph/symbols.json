@@ -13600,6 +13600,9 @@
     "best_color": [
       "apps/cli/src/tui/terminal_palette.rs"
     ],
+    "best_color_at": [
+      "apps/cli/src/tui/terminal_palette.rs"
+    ],
     "bestOccurrence": [
       "packages/ui/unified-chat/src/lib/artifact-selection-request.ts",
       "packages/ui/unified-chat/src/lib/text-occurrence.ts"
@@ -28763,6 +28766,9 @@
     ],
     "collectWorkspacePackageAliases": [
       "scripts/lib/module-graph.mjs"
+    ],
+    "color_level_of": [
+      "apps/cli/src/tui/terminal_palette.rs"
     ],
     "color_name": [
       "apps/cli/src/agents.rs"
@@ -121678,12 +121684,33 @@
     "remote_control": [
       "apps/cli/src/lib.rs"
     ],
+    "REMOTE_CONTROL_COMING_SOON_CODE": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_COMING_SOON_DETAIL": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_COMING_SOON_LABEL": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_COMING_SOON_MESSAGE": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_COMING_SOON_REASON": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
     "REMOTE_CONTROL_COMMAND": [
       "apps/extension-vscode/src/features/remote-control/index.ts"
     ],
     "REMOTE_CONTROL_COMMANDS": [
       "packages/contracts/local-runtime/src/index.ts",
       "packages/contracts/local-runtime/src/remote-control.ts"
+    ],
+    "REMOTE_CONTROL_RELEASE_STATE": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_RELEASE_STATES": [
+      "packages/contracts/types/src/remote-control-release.ts"
     ],
     "REMOTE_CONTROL_UNAVAILABLE": [
       "apps/desktop/src/lib/remoteControlSupport.ts"
@@ -121859,6 +121886,12 @@
     "remoteControlAvailable": [
       "apps/desktop/electron/remote/remoteControlService.ts"
     ],
+    "RemoteControlComingSoon": [
+      "apps/web/features/remote-dispatch/components/RemoteControlComingSoon.tsx"
+    ],
+    "remoteControlComingSoonRefusal": [
+      "apps/web/lib/feature-flags/remote-control-gate.ts"
+    ],
     "RemoteControlCommand": [
       "packages/contracts/local-runtime/src/index.ts",
       "packages/contracts/local-runtime/src/remote-control.ts"
@@ -121880,6 +121913,12 @@
     "RemoteControlRefused": [
       "packages/platform/utils/src/remoteControl/index.ts",
       "packages/platform/utils/src/remoteControl/remoteControlHost.ts"
+    ],
+    "remoteControlReleased": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "RemoteControlReleaseState": [
+      "packages/contracts/types/src/remote-control-release.ts"
     ],
     "RemoteControlSection": [
       "apps/web/features/desktop-host/components/RemoteControlSection.tsx",
@@ -129429,6 +129468,9 @@
     ],
     "roleCanPerform": [
       "packages/contracts/types/src/resource-lifecycle.ts"
+    ],
+    "roleChangeNeedsStepUp": [
+      "apps/web/lib/services/organization-member-admin-service.ts"
     ],
     "roleGrantsAdministration": [
       "apps/web/lib/services/organization-member-admin-service.ts"
@@ -137714,6 +137756,12 @@
     ],
     "session_manager": [
       "apps/desktop/src-tauri/src/features/terminal/mod.rs"
+    ],
+    "session_memory_enabled": [
+      "apps/cli/src/agent/mod.rs"
+    ],
+    "session_memory_enabled_in": [
+      "apps/cli/src/agent/mod.rs"
     ],
     "session_model_lines": [
       "apps/cli/src/usage_summary.rs"
@@ -158793,6 +158841,9 @@
     ],
     "updateTaskTrigger": [
       "apps/desktop/src/api/cloudTriggers.ts"
+    ],
+    "UpdateTeamMemberRoleMutation": [
+      "apps/web/features/settings/hooks/use-settings-queries.ts"
     ],
     "updateTicketStatus": [
       "apps/web/lib/support/tickets/store.ts"

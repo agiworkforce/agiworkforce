@@ -2511,14 +2511,14 @@
       "lanes": [
         "vscode-extension"
       ],
-      "files": 424,
+      "files": 425,
       "roles": {
         "asset": 3,
         "config": 5,
         "doc": 8,
         "other": 4,
         "source": 205,
-        "test": 199
+        "test": 200
       }
     },
     {
@@ -2558,7 +2558,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 2518,
+      "files": 2519,
       "roles": {
         "asset": 4,
         "config": 14,
@@ -2567,7 +2567,7 @@
         "other": 50,
         "source": 1246,
         "style": 1,
-        "test": 1198
+        "test": 1199
       }
     },
     {
@@ -2622,7 +2622,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9396,
+      "files": 9404,
       "roles": {
         "asset": 51,
         "config": 113,
@@ -2630,9 +2630,9 @@
         "generated": 3,
         "migration": 828,
         "other": 36,
-        "source": 3872,
+        "source": 3873,
         "style": 40,
-        "test": 4386
+        "test": 4393
       }
     },
     {
@@ -4324,12 +4324,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1037,
+      "files": 1039,
       "roles": {
         "config": 29,
         "generated": 656,
-        "source": 187,
-        "test": 165
+        "source": 188,
+        "test": 166
       }
     },
     {
@@ -5131,10 +5131,10 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 19,
+      "files": 20,
       "roles": {
         "config": 1,
-        "other": 17,
+        "other": 18,
         "source": 1
       }
     },
@@ -5177,13 +5177,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 767,
+      "files": 768,
       "roles": {
         "config": 70,
         "doc": 1,
         "other": 21,
         "source": 402,
-        "test": 273
+        "test": 274
       }
     },
     {
