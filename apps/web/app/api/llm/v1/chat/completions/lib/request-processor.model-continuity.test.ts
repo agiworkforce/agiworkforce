@@ -41,7 +41,10 @@ const CODING_BALANCED_MODEL_ID = getRoutingSlotModel('coding_balanced');
 // The rung above the balanced coding model is the next slot in Premium's coding order.
 const CODING_ORDER = modelRegistry.policies.auto.tasks.coding.preferredSlots.balanced;
 const NEXT_CODING_RUNG_MODEL_ID = getRoutingSlotModel(
-  CODING_ORDER[CODING_ORDER.indexOf('coding_balanced') + 1]!,
+  // The registry types a task's slot names as strings; a slot it names exists in the catalog.
+  CODING_ORDER[CODING_ORDER.indexOf('coding_balanced') + 1]! as Parameters<
+    typeof getRoutingSlotModel
+  >[0],
 );
 const WORKHORSE_MODEL_ID = getRoutingSlotModel('workhorse_general');
 
