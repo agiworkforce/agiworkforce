@@ -98,6 +98,7 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   'docs/research/leader-mobile-ecosystem-valuations-2026-10-25.md',
   'docs/research/assistant-comparison-2026-11-11.md',
   'docs/research/claude-chatgpt-comparison-2026-11-18.md',
+  'docs/research/chatgpt-plans-observed-2026-12-01.md',
   'docs/architecture/byok-provider-strategy.md',
 ]);
 
