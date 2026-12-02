@@ -102,7 +102,12 @@ import {
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
 import { selectWithoutPicking } from '@features/chat/lib/last-picked-model';
-import { isAutoModeModelId, paywallLimitHeadline, selectUsageWarning } from '@agiworkforce/types';
+import {
+  extraUsageCreditsOf,
+  isAutoModeModelId,
+  paywallLimitHeadline,
+  selectUsageWarning,
+} from '@agiworkforce/types';
 import {
   UsageWarningBanner,
   isVoiceSessionActive,
@@ -1939,9 +1944,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         ? null
         : selectUsageWarning(readManagedUsageBuckets(managedUsageSummary), Date.now(), {
             planTier: managedUsageSummary?.plan_tier ?? null,
-            extraUsageCredits: managedUsageSummary?.credits?.purchased.overage_enabled
-              ? managedUsageSummary.credits.purchased.remaining
-              : null,
+            extraUsageCredits: extraUsageCreditsOf(managedUsageSummary),
           }),
     [managedUsageSummary, promotedModelActive],
   );

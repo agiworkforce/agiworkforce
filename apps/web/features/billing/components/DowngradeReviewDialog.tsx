@@ -221,7 +221,7 @@ export function DowngradeReviewDialog({
                   : []
               }
             />
-            <ChangeRows title="Usage" rows={summary.credits} />
+            <ChangeRows title="Usage" rows={summary.usage} />
             <ChangeRows title="Limits" rows={summary.limits} />
             {summary.lostCapabilities.length > 0 ? (
               <div className="flex flex-col gap-1.5">
