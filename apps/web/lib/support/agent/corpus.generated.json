@@ -2780,7 +2780,7 @@
           "ordinal": 0,
           "heading": "How usage is measured",
           "headingPath": "Usage limits, credits and top-ups › How usage is measured",
-          "text": "Managed cloud usage is metered. For plans with included allowances, Settings,\nUsage shows consumption, remaining allowance and reset times. Purchased credits\nare shown separately from the plan allowance.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
+          "text": "Managed cloud usage is metered. For plans with included allowances, Settings,\nUsage shows each window as the share used and when it resets. Plan usage is\nnever shown in credits: credits appear only for credits you bought or were given.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
         },
         {
           "id": "usage-and-credits#1",
