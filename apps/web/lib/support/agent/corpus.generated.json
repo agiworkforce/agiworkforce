@@ -2234,7 +2234,7 @@
           "ordinal": 4,
           "heading": "Limits",
           "headingPath": "Schedule a task, or run it on a trigger › Limits",
-          "text": "How many scheduled tasks you can keep depends on your plan, and free and\nBYOK-only accounts have none. A workspace administrator can turn Schedules and\nEvent triggers off for a managed workspace."
+          "text": "Scheduled tasks are included from the {{PLAN.schedules_minimum}} plan up, and how many\nyou can keep depends on your plan; plans below it and BYOK-only accounts have none. A\nworkspace administrator can turn Schedules and Event triggers off for a managed workspace."
         }
       ]
     },

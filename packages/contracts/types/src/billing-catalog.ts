@@ -1128,6 +1128,14 @@ export function agiCodeMinimumPlan(): SelfServeIndividualPlanTier | null {
   return SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(planIncludesAgiCode) ?? null;
 }
 
+/** The first plan on the upgrade ladder that may keep scheduled tasks; null is unlimited, 0 is none. */
+export function scheduledTasksMinimumPlan(): SelfServeIndividualPlanTier | null {
+  return (
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((tier) => getPlanMaxScheduledTasks(tier) !== 0) ??
+    null
+  );
+}
+
 export function getNextUpgradeTier(
   plan: string | null | undefined,
 ): SelfServeIndividualPlanTier | null {
