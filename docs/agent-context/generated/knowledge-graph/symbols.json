@@ -106384,9 +106384,6 @@
     "PLAN_FOCUS_QUESTION": [
       "apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts"
     ],
-    "PLAN_FUNDED": [
-      "apps/web/lib/services/usage-funding.ts"
-    ],
     "PLAN_LABEL": [
       "packages/contracts/types/src/design-system/user-identity.ts"
     ],
@@ -117208,6 +117205,9 @@
     "readPlanChangeState": [
       "apps/web/lib/server/stripe-plan-change.ts"
     ],
+    "readPlanWeeklyBudgetMicrousd": [
+      "apps/web/lib/services/usage-funding.ts"
+    ],
     "readPlatformCapabilities": [
       "scripts/check-domain-ownership.mjs"
     ],
@@ -118052,9 +118052,6 @@
     "readUpstashCredentials": [
       "packages/platform/key-value/src/adapters/upstash.ts",
       "packages/platform/key-value/src/index.ts"
-    ],
-    "readUsageFunding": [
-      "apps/web/lib/services/usage-funding.ts"
     ],
     "readUsageLimitStop": [
       "packages/contracts/types/src/billing-catalog.ts"
@@ -159725,9 +159722,6 @@
     ],
     "UsageFreshness": [
       "apps/web/lib/services/usage-aggregation.ts"
-    ],
-    "UsageFunding": [
-      "apps/web/lib/services/usage-funding.ts"
     ],
     "UsageHistory": [
       "apps/cli/src/usage_summary.rs",
