@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('../runtimeEnvironment');
 
-async function supportWhen(isTauri: boolean) {
+async function supportWhen(isTauri: boolean, released = true) {
   vi.resetModules();
+  vi.doMock('@agiworkforce/types', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+    remoteControlReleased: () => released,
+  }));
   vi.doMock('../runtimeEnvironment', async (importOriginal) => ({
     ...(await importOriginal<ScanModule0>()),
     isTauri,
@@ -20,6 +24,11 @@ describe('whether this host can actually carry Remote Control', () => {
     // Without it every inbound message fails an unknown command, falls past
     // every named reason, and is discarded while the panel reads Connected.
     const { remoteControlSupported } = await supportWhen(false);
+    expect(remoteControlSupported()).toBe(false);
+  });
+
+  it('says no on every shell while Remote Control is coming soon', async () => {
+    const { remoteControlSupported } = await supportWhen(true, false);
     expect(remoteControlSupported()).toBe(false);
   });
 });

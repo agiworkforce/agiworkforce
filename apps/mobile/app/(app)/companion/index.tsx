@@ -180,7 +180,7 @@ export default function CompanionScreen() {
     else router.replace('/(app)' as Parameters<typeof router.replace>[0]);
   }, [router, showSetupAgain]);
 
-  if (!FEATURES.companion) return <FeatureUnavailable feature="Remote" />;
+  if (!FEATURES.companion) return <FeatureUnavailable feature="Remote" reason="coming_soon" />;
 
   if (planLacksRemoteControl) return <FeatureUnavailable feature="Remote" reason="entitlement" />;
 
