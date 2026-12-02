@@ -212,7 +212,7 @@ Verification here means running commands; none were run for this page [unknown].
 4. Generated files: `pnpm sync:models:check`, `pnpm check:protocol-types`, `pnpm check:agent-context-indexes`.
 5. Lanes: `node scripts/check-lane-ownership.mjs --lane <id> --staged`.
 6. Hooks: `pnpm check:hooks` after any change to hooks, commitlint or package scripts.
-7. Docs and structure changes: `pnpm check:llm-operability`, `pnpm check:hooks`, `git diff --check` [requirement] (docs/development/agent-operability.md, Required Checks).
+7. Docs and structure changes: `pnpm check:llm-operability`, `pnpm check:hooks`, `git diff --check` [requirement] (docs/development/agent-workflow.md, Verification Ladder).
 8. Commands by area: read `docs/agent-context/commands.json` instead of guessing a workspace filter.
 
 Tests named in the repo for this subject: `scripts/run-guard-chain.test.mjs`, `scripts/check-guard-inventory.test.mjs`, `scripts/check-boundaries.test.mjs`, `scripts/check-secrets.test.mjs`, `scripts/check-neon-migrations.test.mjs`, `apps/desktop/scripts/check-wiring.node-test.mjs` [code] (referenced from package.json scripts and check-wiring.sh).
@@ -262,6 +262,5 @@ Tests named in the repo for this subject: `scripts/run-guard-chain.test.mjs`, `s
 
 - `AGENTS.md section 5`: Cargo workspace listed as apps/desktop/src-tauri, apps/cli, crates/* The code says: Cargo.toml also has apps/desktop/gpui as a member (Cargo.toml:2-7 versus AGENTS.md:88)
 - `AGENTS.md section 4`: Says the Rust model-literal check is scripts/check-no-hardcoded-models.sh The code says: That file only forwards to the Node guard scripts/check-no-hardcoded-model-ids.mjs, which scans Rust and TypeScript (scripts/check-no-hardcoded-models.sh)
-- `docs/development/agent-operability.md (Hook Rules)`: Says pre-push runs check:llm-operability and whitespace checks The code says: pre-push runs the chain inside a clean detached worktree, then turbo lint and typecheck for affected packages, then git diff --check; it has an on-tree mode (.husky/pre-push; scripts/prepush-clean-worktree.sh)
 - `docs/agent-context/risk-map.json`: lastUpdated 2026-08-13, older than lanes.json (2026-11-08) and commands.json (2026-11-09); may not reflect later changes The code says: Not re-verified path by path (docs/agent-context/risk-map.json lastUpdated)
 - `docs/agent-context/README.md`: Says to run check:llm-operability after editing agent-context rules without noting that some enforced guards run only in CI The code says: check:trust-boundaries, check:rust-egress-boundary, check:hardcoded-arrays and the skills-lock check are outside the chain (package.json:397; ci.yml:130,149,932; repo-operability.yml:163)

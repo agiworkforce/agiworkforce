@@ -15,6 +15,26 @@
     "knowledge-base/80-gaps/",
     "knowledge-base/tools/"
   ],
-  "pendingDeletion": [],
-  "retired": []
+  "pendingDeletion": [
+    "audit/ledger/2026-09-29-source-manifest-exclusions.jsonl",
+    "docs/work/public-readiness-audit-2026-11-22.md",
+    "knowledge-base/90-meta/outdated-documents.md"
+  ],
+  "retired": [
+    {
+      "path": "docs/agent-context/agent-task-templates.md",
+      "replacement": "docs/development/agent-workflow.md (Task Templates)",
+      "batch": "B1"
+    },
+    {
+      "path": "docs/development/agent-operability.md",
+      "replacement": "docs/development/agent-workflow.md",
+      "batch": "B1"
+    },
+    {
+      "path": "docs/development/harness-rollout.md",
+      "replacement": "docs/development/agent-workflow.md (Agent Harness)",
+      "batch": "B1"
+    }
+  ]
 }

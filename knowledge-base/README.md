@@ -50,10 +50,8 @@ It answers, for any feature: what it is, why it exists, how a person uses it, ho
 
 ## Finding things as an LLM
 
-1. Look up the identifier or a keyword in `index.json` (pages) or `20-features/catalog.json` (features with names, aliases and status per app).
-2. Open the page. Every page starts with a metadata header and a summary and can be read alone.
-3. Follow relationships in `graph/edges.jsonl`: `implemented_by` (code), `depends_on`, `available_on` (apps), `uses_provider`, `governed_by_subscription`, `stores_data_in`, `tested_by`, `blocked_by` (gaps), `satisfies` (requirement items), `traced_to` (competitor capability to requirement).
-4. Trust statements according to their label. Only "seen in a real run" means someone watched it work.
+Start at `docs/agent-context/README.md`. Search `index.json`, `20-features/catalog.json` and `graph/edges.jsonl` with `git grep` or `jq`; never open them whole.
+Trust a statement by its label ([evidence-and-status.md](00-start/evidence-and-status.md)): only "seen in a real run" means someone watched it work.
 
 ## Rules of this knowledge base
 

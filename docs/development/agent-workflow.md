@@ -2,8 +2,8 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-28
-Purpose: define how AGI Workforce should be built in a future where humans direct and review work while coding agents perform most exploration, implementation, refactoring, verification, and PR preparation.
+Last updated: 2026-12-02
+Purpose: define how AGI Workforce should be built in a future where humans direct and review work while coding agents perform most exploration, implementation, refactoring, verification, and PR preparation, and how the agent harness and the repository are kept fit for that.
 
 ## Operating Assumption
 
@@ -41,7 +41,17 @@ Every substantial task should be expressible as:
 7. Risk focus from `docs/agent-context/risk-map.json`.
 8. Expected final summary.
 
-Use `docs/agent-context/agent-task-templates.md` when assigning work to Codex, Claude Code, Cursor, opencode, VS Code agents, or future internal agents.
+## Task Templates
+
+Use these when assigning work to Codex, Claude Code, Cursor, opencode, VS Code agents, or future internal agents. Every prompt also carries the goal and the expected output format.
+
+| Task           | The prompt also states                                                                                                                                            | The agent's final output                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Exploration    | Read scope, non-goals, the questions to answer, "Do not edit files."                                                                                              | Paths inspected, findings by importance, unknowns, next tasks, checks run     |
+| Implementation | Lane ID, owned write paths, paths it must not edit, the plan or doc to follow, required checks, "You are not alone in the codebase; do not revert others' edits." | Files changed, behavior changed, checks and results, remaining risks          |
+| Review         | Scope, risk focus, baseline branch or commit, whether to inspect tests, "Do not edit files."                                                                      | Findings first by severity, with `path:line`, reproduction or reasoning, gaps |
+| Verification   | Commands to run, expected environment, known failures, whether it may fix failures                                                                                | Command results, the first failing error, likely files, a fix recommendation  |
+| Worktree       | Branch name, worktree path, lane ID, owned write paths, integration target, checks before handoff                                                                 | Branch and worktree used, files changed, checks, integration notes, risks     |
 
 ## Parallel Operating Documents
 
@@ -64,6 +74,8 @@ Use `docs/agent-context/agent-task-templates.md` when assigning work to Codex, C
 - Ask every implementation agent to state the files it changed.
 - Integrate subagent work through review, not blind merge.
 - Route shared-file edits through `repo-operability`, `release-ci`, or a final integrator task.
+- Every broad claim needs evidence: source, repository path, status, and verification.
+- Never combine behavior changes with mechanical file moves unless the behavior change is required to keep builds passing.
 
 ## Worktree And Session Isolation
 
@@ -101,6 +113,15 @@ The guard chain (`scripts/run-guard-chain.mjs`) runs every guard and lists each 
 
 `git push` runs `.husky/pre-push`, which checks a clean worktree of `HEAD` through `scripts/prepush-clean-worktree.sh`, so stage and commit before relying on a local green run.
 
+Git hooks:
+
+- `commit-msg` enforces Conventional Commits through commitlint.
+- `pre-commit` runs lint-staged plus fast repo structure checks.
+- `pre-push` runs `pnpm check:llm-operability` in a clean detached worktree, then turbo lint and typecheck for affected packages, then `git diff --check`, unless explicitly skipped with `SKIP_PRE_PUSH=1`. `AGI_PREPUSH_ON_TREE=1` runs the same steps on the working tree.
+- `pnpm check:hooks` must pass after any hook, commitlint, package-script, or repo-operability change.
+
+For docs, repo structure, or agent-context changes run `pnpm check:llm-operability`, `pnpm check:hooks` and `git diff --check`; for surface moves, also the surface typecheck and targeted tests.
+
 ## Workspace Task Graph
 
 `turbo.json` is the canonical Node workspace task graph. Packages and apps own
@@ -123,6 +144,37 @@ Human review is mandatory for changes touching:
 - File-system writes, shell execution, sandboxing, browser control, native messaging, MCP, plugins, or generated files.
 - Release workflows, signing, notarization, mobile store metadata, or production deployment.
 
+## Agent Harness
+
+The model matters, but the harness decides day-to-day performance in a large codebase: the repository structure, context files, hooks, skills, plugins, LSP/MCP integrations, and the subagent lane system that let an agent find the right context without loading the whole monorepo into every session.
+
+| Layer                     | What it is                                   | AGI rule                                                                                                                     |
+| ------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `AGENTS.md` / `CLAUDE.md` | Root operating context, loaded every session | Pointers, non-negotiables and critical gotchas only. `pnpm check:agent-docs` allows no new scoped `AGENTS.md` or `CLAUDE.md` |
+| Hooks                     | Deterministic checks on git and tool events  | Enforce formatting, structure, agent context and operability through scripts, not prompts                                    |
+| Skills                    | On-demand reusable expertise                 | Keep specialized workflows as skills or docs invoked by task or path, never in root context                                  |
+| Plugins                   | Bundled skills, hooks and MCP configuration  | Distribute working setups once their contracts are stable                                                                    |
+| LSP                       | Symbol-level navigation                      | Prefer it for large refactors where text search is ambiguous; until then use `rg`, `pnpm kg` and typecheck errors            |
+| MCP                       | External and internal tool connections       | Same privacy boundaries as the product: no silent Local to BYOK/Managed handoff, no unreviewed secret-bearing workflows      |
+| Subagents                 | Separate context windows for bounded tasks   | Explorers map, implementers take disjoint write lanes, and both return findings or patches to the integrator                 |
+
+- Service-layer architecture is part of the harness: agents should not duplicate provider, sandbox, database, generated-file, browser/computer-use, or transport mechanics across actions/routes when a shared service API is the right owner.
+- Local conventions live in the owner README or `docs/standards/`, with a path-scoped pointer in `.claude/rules/`. `docs/agent-context/README.md` routes an agent to them.
+- Generated files, build output, screenshots, and reports are ignored or placed under approved report or audit paths so agents do not waste context.
+- Subagent runtimes need queryable snapshots before they become visual agent-manager surfaces: at least id, model, status, creation time, max-turn budget, and whether a system prompt is active.
+
+The platform lead owns the harness until a developer-experience owner exists: keeping `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.codex/`, `.agents/`, hooks, skills, plugin contracts and MCP policy coherent; reviewing new context files for scope and size; promoting repeated successful workflows into docs, skills or plugins; removing instructions that only compensated for older models; and keeping `pnpm check:llm-operability` aligned with this contract.
+
+## Repository Upkeep
+
+- Current docs carry `Status`, `Owner` and `Last updated`. Historical docs live in git history, working notes in `docs/work/` until promoted, evidence in `audit/`.
+- A document too long to be an entry point is summarized in the tier that owns it, and git holds the long form.
+- Generated reports belong in `audit/`, not the root; `reports/` and `audit/reports/` are retired roots. A report root that returns, and its direct child collections, need `Status`, `Owner`, `Purpose` and `Retention` metadata (`scripts/check-report-retention.mjs`).
+- Dated audit subdirectories and local screenshot corpora are evidence or working notes unless a current doc promotes them.
+- Product names come from `packages/contracts/types/src/product-names.ts`. User-facing CLI examples use `agi`; `agiworkforce` is kept only as a compatibility alias or internal package and path identifier.
+- New docs and evidence use lowercase kebab-case file names, with a `YYYY-MM-DD` suffix only when the date is part of the artifact's identity. Do not add root `TASKS.md`, `FIXME.md`, `PRD.md`, `ROADMAP.md`, or ad hoc report files.
+- Follow `docs/standards/naming-conventions.md` before creating a top-level folder, package, crate, service, release tag, branch, or root control file, and `docs/standards/service-layer.md` before extracting repeated mechanics from actions, routes, command handlers, or UI workflow handlers.
+
 ## Repo A+ Criteria
 
 The repo is A+ for agent-native development when:
@@ -135,6 +187,9 @@ The repo is A+ for agent-native development when:
 - Import boundaries fail fast before drift becomes architecture debt.
 - Repeated operational mechanics are centralized behind explicit service APIs while product policy remains reviewable in orchestration.
 - PR templates route risk and verification without relying on memory.
+- Structural conventions, report retention and the CI baseline (lint, typecheck, test, audit, release operability) are checked by guards.
+- Provisional CODEOWNERS covers every high-risk path until real teams exist, and high-risk areas route to their owners.
+- Parallel-agent lanes are explicit.
 
 ## 15+ Parallel Agents
 

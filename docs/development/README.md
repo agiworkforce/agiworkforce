@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-12-02
 
 How to work in this repository: setup, commands, testing, debugging, migrations,
 CI, and the agent and parallel-agent workflows.
@@ -12,19 +12,8 @@ the process, not the rules.
 
 ## Read first
 
-1. [`../agent-context/`](../agent-context/), machine-readable maps, risk areas,
-   commands, known flaws, and task templates.
-2. [`agent-workflow.md`](./agent-workflow.md), how humans and coding agents
-   split work, use worktrees, and verify changes, including parallel lanes.
-3. [`harness-rollout.md`](./harness-rollout.md), context, hooks, skills,
-   plugins, LSP/MCP, and subagent rollout order.
-4. [`../standards/service-layer.md`](../standards/service-layer.md), action and
-   route orchestration versus reusable service mechanics.
-5. [`../standards/naming-conventions.md`](../standards/naming-conventions.md).
-   locked names for product, CLI, files, folders, packages, branches, commits,
-   docs, and releases.
-6. [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md), contribution workflow and
-   PR expectations.
+Agents start at [`../agent-context/README.md`](../agent-context/README.md), which routes each question;
+the workflow is [`agent-workflow.md`](./agent-workflow.md), the service rule [`service-layer.md`](../standards/service-layer.md).
 
 ## How-to guides
 
@@ -45,8 +34,6 @@ the process, not the rules.
   the error points.
 - [`dead-code-detection.md`](./dead-code-detection.md), `pnpm check:knip`, the
   discovery tool that is not yet a gate.
-- [`agent-operability.md`](./agent-operability.md), the source-of-truth map,
-  documentation and naming rules, and hook rules for agent-friendly repo upkeep.
 - [`add-a-gateway.md`](./add-a-gateway.md), the five steps to add an OpenAI-
   or Anthropic-compatible gateway to the model registry without a dedicated
   provider package.
