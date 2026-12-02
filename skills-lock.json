@@ -634,7 +634,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "3.0.0",
-      "computedHash": "sha256-tree-v1:89ef62ce436c6c27c5977662ab6ab53bd8bef62348d252c795d11be7e5086b46"
+      "computedHash": "sha256-tree-v1:a14de6d1cb5af9399db1f37ab170d0189b7773fa005f4c68293cb83ed4e1fa6b"
     },
     "pricing": {
       "path": ".agents/skills/pricing",
