@@ -3,6 +3,7 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   PURCHASED_CREDIT_EXPIRY_RULES,
+  WEB_PURCHASED_CREDIT_EXPIRY_RULE,
   creditsFromMicrousd,
   formatCredits,
   type PurchasedCreditExpiryRule,
@@ -87,10 +88,35 @@ export async function expireDuePurchasedCredits(
 const REGION_NAMES = new Intl.DisplayNames('en-US', { type: 'region' });
 
 function expiryRuleSentence(rule: PurchasedCreditExpiryRule): string {
-  const region = REGION_NAMES.of(rule.country) ?? rule.country;
   const period = `${rule.months} ${rule.months === 1 ? 'month' : 'months'}`;
-  return `Credits bought in ${region} expire ${period} after purchase, so use them before that date.`;
+  const where =
+    rule.country === null ? 'on the web' : `in ${REGION_NAMES.of(rule.country) ?? rule.country}`;
+  return `Credits bought ${where} expire ${period} after purchase, so use them before that date.`;
 }
+
+const LOCAL_RULE_COUNTRIES = PURCHASED_CREDIT_EXPIRY_RULES.map((rule) => rule.country);
+
+/**
+ * One reminder schedule per local rule, by the lot's country, and one for
+ * every other lot, which only a web pack creates (a store pack never expires),
+ * on the web rule's reminder lead.
+ */
+const REMINDER_SCHEDULES: readonly {
+  rule: PurchasedCreditExpiryRule;
+  match: string;
+  param: unknown;
+}[] = [
+  ...PURCHASED_CREDIT_EXPIRY_RULES.map((rule) => ({
+    rule,
+    match: 'purchase_row.purchase_country = $1',
+    param: rule.country,
+  })),
+  {
+    rule: WEB_PURCHASED_CREDIT_EXPIRY_RULE,
+    match: 'purchase_row.purchase_country <> all($1::text[])',
+    param: LOCAL_RULE_COUNTRIES,
+  },
+];
 
 async function remindAccount(
   db: DatabaseAdapter,
@@ -151,12 +177,12 @@ export async function remindExpiringPurchasedCredits(
     failed: 0,
     remaining: false,
   };
-  for (const rule of PURCHASED_CREDIT_EXPIRY_RULES) {
+  for (const { rule, match, param } of REMINDER_SCHEDULES) {
     const due = await db.query<DuePurchase>(
       `select purchase_row.id, purchase_row.user_id, purchase_row.expires_at,
               purchase_row.created_at
          from public.expiring_credit_purchases purchase_row
-        where purchase_row.purchase_country = $1
+        where ${match}
           and purchase_row.reminded_at is null
           and purchase_row.expired_at is null
           and purchase_row.remaining_microusd > 0
@@ -164,7 +190,7 @@ export async function remindExpiringPurchasedCredits(
           and purchase_row.expires_at <= now() + make_interval(days => $2)
         order by purchase_row.expires_at
         limit $3`,
-      [rule.country, rule.reminderDays, maxPurchases + 1],
+      [param, rule.reminderDays, maxPurchases + 1],
     );
     summary.remaining ||= due.length > maxPurchases;
     const byUser = new Map<string, DuePurchase[]>();
