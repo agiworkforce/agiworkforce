@@ -26,6 +26,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
+  readUsageFunding: vi.fn(async () => ({ allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 })),
+}));
+
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -155,7 +160,7 @@ beforeEach(() => {
 });
 
 describe('POST /api/usage/discrepancy', () => {
-  it('files the report with the usage record attached, the plan as shares and packs in credits', async () => {
+  it('files the report with the usage record attached, the plan as shares and only paid credits in credits', async () => {
     const response = await POST(
       report({ from: FROM, to: TO, message: '  Charged twice for one turn  ' }),
     );
@@ -169,7 +174,14 @@ describe('POST /api/usage/discrepancy', () => {
       },
       staffNotified: true,
     });
-    expect(mocks.history).toHaveBeenCalledWith(DB, USER, { from: FROM, to: TO }, 'day');
+    expect(mocks.history).toHaveBeenCalledWith(
+      DB,
+      USER,
+      { from: FROM, to: TO },
+      'day',
+      { workload: null },
+      { allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 },
+    );
     expect(mocks.summary).toHaveBeenCalledWith(DB, USER);
     expect(mocks.records).not.toHaveBeenCalled();
 
@@ -186,11 +198,11 @@ describe('POST /api/usage/discrepancy', () => {
     for (const line of [
       'Usage record attached by the server when this report was filed.',
       'Window: 2026-08-01 to 2026-08-31 (UTC)',
-      'Settled: 9 requests, 12.50 credits',
+      'Settled: 9 requests, 12.50 credits from bought or given credits',
       'Still settling: 1 requests',
-      '  2026-08-22: 5 requests, 7.50 credits',
-      '  model-a: 9 requests, 12.50 credits',
-      '  chat: 9 requests, 12.50 credits',
+      '  2026-08-22: 5 requests, 7.50 credits from bought or given credits',
+      '  model-a: 9 requests, 12.50 credits from bought or given credits',
+      '  chat: 9 requests, 12.50 credits from bought or given credits',
       `  Plan: ${getBillingPlanPricing('pro').label}`,
       '  5-hour window: 25% used, resets 2026-08-31T17:00:00.000Z',
       '  Week: 24% used',
@@ -226,6 +238,7 @@ describe('POST /api/usage/discrepancy', () => {
         inputTokens: 1_200,
         outputTokens: 300,
         credits: 3.456,
+        funding: 'credits',
       },
     ]);
 
@@ -250,7 +263,9 @@ describe('POST /api/usage/discrepancy', () => {
       '  created 2026-08-22T10:00:00.000Z, settled 2026-08-22T10:00:04.000Z',
     );
     expect(message).toContain('  model model-a, product area work');
-    expect(message).toContain('  1200 input tokens, 300 output tokens, 3.46 credits');
+    expect(message).toContain(
+      '  1200 input tokens, 300 output tokens, 3.46 credits from bought or given credits',
+    );
   });
 
   it('refuses a request ID that is not a settled request on this account', async () => {

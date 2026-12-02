@@ -14,6 +14,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { MAX_TICKET_MESSAGE_CHARS, openTicket } from '@/lib/support/tickets/service';
+import { readUsageFunding } from '@/lib/services/usage-funding';
 import {
   readAccountUsageHistory,
   readAccountUsageRecords,
@@ -71,7 +72,10 @@ function breakdownLines(caption: string, rows: readonly RecordLine[]): string[] 
     caption,
     ...rows
       .slice(0, RECORD_ROW_LIMIT)
-      .map((row) => `  ${row.name}: ${row.requests} requests, ${credits(row.credits)}`),
+      .map(
+        (row) =>
+          `  ${row.name}: ${row.requests} requests, ${credits(row.credits)} from bought or given credits`,
+      ),
   ];
 }
 
@@ -85,7 +89,11 @@ function requestLines(record: AccountUsageRecord | null): string[] {
     `Disputed request ${record.requestId}`,
     `  created ${record.createdAt}, settled ${record.finalizedAt ?? 'unknown'}`,
     `  model ${record.model}, product area ${record.workload ?? record.operation ?? 'unattributed'}`,
-    `  ${record.inputTokens} input tokens, ${record.outputTokens} output tokens, ${credits(record.credits)}`,
+    `  ${record.inputTokens} input tokens, ${record.outputTokens} output tokens, ${
+      record.funding === 'plan'
+        ? 'paid by the plan'
+        : `${credits(record.credits)} from bought or given credits`
+    }`,
   ];
 }
 
@@ -126,7 +134,7 @@ function usageRecord(input: {
   return [
     'Usage record attached by the server when this report was filed.',
     `Window: ${day(history.from)} to ${day(history.to)} (UTC)`,
-    `Settled: ${history.totals.requests} requests, ${credits(history.totals.credits)}`,
+    `Settled: ${history.totals.requests} requests, ${credits(history.totals.credits)} from bought or given credits`,
     `Still settling: ${history.freshness.unsettledRequests} requests`,
     ...requestLines(request),
     ...breakdownLines(
@@ -161,14 +169,21 @@ async function handleCreate(request: NextRequest) {
   const { db } = await getUserScopedDb(request);
   const window = resolveUsageWindow(parsed.data.from, parsed.data.to);
 
+  const funding = await readUsageFunding(db, userId);
   const [history, summary, disputed] = await Promise.all([
-    readAccountUsageHistory(db, userId, window, 'day'),
+    readAccountUsageHistory(db, userId, window, 'day', { workload: null }, funding),
     getManagedUsageSummary(db, userId),
     parsed.data.requestId
-      ? readAccountUsageRecords(db, userId, resolveUsageWindow(EARLIEST_REQUEST_LOOKUP, null), {
-          requestId: parsed.data.requestId,
-          limit: 1,
-        })
+      ? readAccountUsageRecords(
+          db,
+          userId,
+          resolveUsageWindow(EARLIEST_REQUEST_LOOKUP, null),
+          {
+            requestId: parsed.data.requestId,
+            limit: 1,
+          },
+          funding,
+        )
       : Promise.resolve([]),
   ]);
 
