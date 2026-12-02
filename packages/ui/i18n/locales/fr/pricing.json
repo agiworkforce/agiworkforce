@@ -208,7 +208,7 @@
   "usageSameAs": "Même usage que {{baseline}}",
   "usageSameAsPerSeat": "Même usage que {{baseline}} pour chaque siège",
   "usageWindowsExplainer": "Des quotas hebdomadaires et mensuels s’appliquent. {{sessionExemptPlan}} n’a pas de plafond de cinq heures ; les autres offres en libre-service ont aussi un quota de cinq heures. Il n’y a pas de nombre fixe de messages.",
-  "flagshipShare": "À partir de {{baseline}}, les modèles propriétaires peuvent utiliser jusqu'à {{percent}} % des crédits de chaque semaine ; les modèles ouverts peuvent tous les utiliser.",
+  "flagshipShare": "À partir de {{baseline}}, les modèles propriétaires peuvent utiliser jusqu'à {{percent}} % de l'usage de chaque semaine ; les modèles ouverts peuvent l'utiliser en entier.",
   "switchToPlanCta": "Passer à {{plan}}",
   "joinPlanWaitlistCta": "Rejoindre la liste d'attente {{plan}}",
   "onPlanWaitlistNote": "Vous êtes sur la liste d'attente",

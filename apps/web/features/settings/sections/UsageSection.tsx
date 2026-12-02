@@ -291,7 +291,7 @@ function LoadingNotice({ label }: { label: string }) {
 }
 
 const PERIOD_NOT_RENEWED_DETAIL =
-  'Your billing period ended and has not renewed yet, so there are no credits to use. Check Billing.';
+  'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.';
 
 function UsageBar({
   label,

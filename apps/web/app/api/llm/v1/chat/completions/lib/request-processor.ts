@@ -3973,7 +3973,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
       })
     : null;
   const error = new ManagedUsageRequestError(
-    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there are no credits to use. If you just renewed, try again in a few minutes. Check Billing.`,
+    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there is no plan usage available. If you just renewed, try again in a few minutes. Check Billing.`,
     402,
     BILLING_PERIOD_NOT_RENEWED_CODE,
   );

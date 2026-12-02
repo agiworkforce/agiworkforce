@@ -61,9 +61,9 @@ export const EFFORT_DESCRIPTION: Readonly<Record<Effort, string>> = Object.freez
   minimal: 'Very little reasoning; fast replies.',
   low: 'Some reasoning; quick replies.',
   medium: 'Reasoning and speed in balance.',
-  high: 'More reasoning; slower, uses more credits.',
-  xhigh: 'Much more reasoning; slower, more credits.',
-  max: 'The most reasoning; slowest, most credits.',
+  high: 'More reasoning; slower, counts for more usage.',
+  xhigh: 'Much more reasoning; slower, counts for much more usage.',
+  max: 'The most reasoning; slowest, counts for the most usage.',
 });
 
 /** The i18n key under `chat` for a level's description. */
