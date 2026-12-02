@@ -297,3 +297,14 @@ describe('usage warning dismissals', () => {
     expect(parseUsageWarningDismissals('x', now)).toEqual({});
   });
 });
+
+describe('formatPlanShare', () => {
+  it('states a plan share as a part of the week, never in credits', async () => {
+    const { formatPlanShare } = await import('../usage-vocabulary');
+    expect(formatPlanShare(3)).toBe('About 3% of this week');
+    expect(formatPlanShare(3.9)).toBe('About 3% of this week');
+    expect(formatPlanShare(0)).toBe('Under 1% of this week');
+    expect(formatPlanShare(null)).toBe('Uses your plan');
+    expect(formatPlanShare(undefined)).toBe('Uses your plan');
+  });
+});

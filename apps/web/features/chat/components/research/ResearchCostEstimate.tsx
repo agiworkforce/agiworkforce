@@ -1,6 +1,7 @@
 'use client';
 
-import { formatCredits } from '@agiworkforce/types';
+import { formatCredits, nextRequestPaidInCredits } from '@agiworkforce/types';
+import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { estimateResearchCredits, roundedCredits } from '@/lib/billing/credit-estimates';
 import { cn } from '@shared/lib/utils';
 
@@ -31,7 +32,9 @@ export function useResearchCostOutlook({
       : null;
   // A plan's remaining allowance is never sent in credits (owner decision
   // 2026-12-02), so the run is not gated on it here; the server refuses a run
-  // the account cannot cover.
+  // the account cannot cover. Only a run credits will pay for is priced in them.
+  const { usage } = useManagedUsageSummary();
+  if (!nextRequestPaidInCredits(usage)) return { typical: null, ceiling: null };
   return {
     typical: estimate ? roundedCredits(estimate.typical) : null,
     ceiling: estimate ? roundedCredits(estimate.total) : null,
@@ -47,7 +50,7 @@ export function ResearchCostEstimate({ className, ...input }: ResearchCostEstima
         className={cn('text-sm text-[var(--chat-text-secondary)]', className)}
         data-testid="research-cost-estimate"
       >
-        The cost is metered as the research runs.
+        The cost is metered as the research runs and counts toward your usage.
       </p>
     );
   }

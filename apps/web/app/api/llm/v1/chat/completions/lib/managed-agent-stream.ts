@@ -251,10 +251,7 @@ export function buildManagedAgentStream(
           })
         : null;
     const research: PersistedTurnResearch | null = researchReport
-      ? buildPersistedTurnResearch(
-          researchReport,
-          settledCostMicrousd === null ? {} : { settledCostMicrousd },
-        )
+      ? buildPersistedTurnResearch(researchReport)
       : null;
     await persistAssistantTurn({
       processed: input.processed,
