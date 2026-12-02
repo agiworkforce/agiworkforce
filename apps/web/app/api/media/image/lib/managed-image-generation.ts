@@ -17,6 +17,10 @@ import {
   isImageRequestOffered,
 } from '@agiworkforce/types';
 import { parseManagedMediaIdempotencyKey, type ManagedMediaSurface } from '@agiworkforce/utils';
+import {
+  findPlanCountRefusal,
+  type PlanCountRefusalDetail,
+} from '@/lib/billing/plan-feature-count';
 import { aiGeneratedHeaders, type AiGeneratedProvenance } from '@/lib/compliance/ai-act';
 import { logger } from '@/lib/logger';
 import {
@@ -53,6 +57,7 @@ import {
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
 import {
+  countRequestedImagesSince,
   createImageGenerationJob,
   getImageGenerationJobByIdempotencyKey,
   IMAGE_JOB_CLAIM_SECONDS,
@@ -140,6 +145,43 @@ function managedUsageErrorResponse(
       headers,
     },
   );
+}
+
+export const IMAGE_LIMIT_REACHED_CODE = 'image_limit_reached';
+
+/**
+ * The plan's daily and weekly image counts (dailyImages, weeklyImages), read
+ * from the durable job rows before anything is reserved. A count that cannot
+ * be read refuses, so nothing is generated uncounted.
+ */
+async function assertImageCountOpen(input: {
+  db: UserScopedDb['db'];
+  userId: string;
+  plan: string;
+  images: number;
+  idempotencyKey: string;
+}): Promise<void> {
+  let refusal: PlanCountRefusalDetail | null;
+  try {
+    refusal = await findPlanCountRefusal({
+      plan: input.plan,
+      feature: 'image_generation',
+      adding: input.images,
+      countSince: (since) =>
+        countRequestedImagesSince(input.db, input.userId, since, input.idempotencyKey),
+    });
+  } catch (error) {
+    logger.error({ error, userId: input.userId }, 'Image count could not be read');
+    throw new ManagedUsageRequestError(
+      'Image generation is temporarily unavailable. Please try again later.',
+      503,
+      'image_count_unavailable',
+    );
+  }
+  if (!refusal) return;
+  const error = new ManagedUsageRequestError(refusal.message, 429, IMAGE_LIMIT_REACHED_CODE);
+  error.limitContext = { resetsAt: refusal.resetsAt, alternativeModel: null };
+  throw error;
 }
 
 export interface ManagedImageModelAsk {
@@ -829,6 +871,14 @@ export async function generateManagedImage(
         );
       }
     }
+
+    await assertImageCountOpen({
+      db: scoped.db,
+      userId,
+      plan: entitlement.plan,
+      images: n,
+      idempotencyKey,
+    });
 
     // The durable job holds one reservation across every attempt, which is what
     // makes a retry free, so the lease has to outlive the attempt schedule

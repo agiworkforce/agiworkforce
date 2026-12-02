@@ -1,5 +1,6 @@
 import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
+  canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
   getBillingPlanPricing,
   getNextUpgradeTier,
@@ -38,9 +39,18 @@ export interface MediaPaywallRecoveryHandlers {
 type PaywallSlot = NonNullable<MessageMetadata['paywall']>;
 type PaidBillingPlanTier = Exclude<BillingPlanTier, 'local-only' | 'byok' | 'free'>;
 
+/** The first self-serve plan that includes the media kind, read from the catalog. */
+function firstPlanWith(capability: 'image_generation' | 'video_generation'): PaidBillingPlanTier {
+  return (
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((tier) =>
+      canUseBillingPlanCapability(tier, capability),
+    ) ?? 'enterprise'
+  );
+}
+
 const DEFAULT_REQUIRED_TIER: Readonly<Record<MediaPaywallFeature, PaidBillingPlanTier>> = {
-  image: 'pro',
-  video: 'max_15x',
+  image: firstPlanWith('image_generation'),
+  video: firstPlanWith('video_generation'),
 };
 
 function isPaidBillingPlanTier(value: string): value is PaidBillingPlanTier {
