@@ -62,13 +62,12 @@ const TIER_INFO: TierInfo = {
   subscriptionStatus: 'active',
   creditBalanceCents: 1234,
   overageEnabled: true,
-  credits: {
-    monthly: { allowance: 20_000, used: 4_000, remaining: 16_000, reset_at: null },
-    weekly: { allowance: 5_000, used: 1_250, remaining: 3_750, reset_at: null },
-    five_hour: { allowance: 1_000, used: 10, remaining: 990, reset_at: null },
-    flagship_weekly: { allowance: 1_500, used: 1_500, remaining: 0, reset_at: null },
-    purchased: { remaining: 2_468, overage_enabled: true },
-  },
+  usageBuckets: [
+    { bucket: 'session', percentRemaining: 99, resetAt: null },
+    { bucket: 'weekly', percentRemaining: 75, resetAt: null },
+    { bucket: 'weeklyFlagship', percentRemaining: 0, resetAt: null },
+    { bucket: 'period', percentRemaining: 80, resetAt: null },
+  ],
 };
 
 const HISTORY: UsageHistory = {
@@ -133,7 +132,7 @@ describe('account usage in the editor', () => {
     vi.mocked(fetchUsageHistory).mockResolvedValue({ kind: 'ready', history: HISTORY });
   });
 
-  it('states every plan window, the balance and the history in credits', async () => {
+  it('states every plan window as a share used, and only the bought balance in credits', async () => {
     const handlers = registerHandlers(new ExtensionContext());
 
     await handlers.get('agi-workforce.showAccountUsage')?.();
@@ -141,8 +140,11 @@ describe('account usage in the editor', () => {
     const items = lastQuickPickItems();
     const labels = items.map((item) => item.label);
     expect(labels).toContain('Max 20x plan usage');
-    expect(labels).toContain('$(pulse) Current session: Used 10 of 1,000 credits · 990 left');
-    expect(labels).toContain('$(pulse) Proprietary models: Used 1,500 of 1,500 credits · 0 left');
+    expect(labels).toContain('$(pulse) Current session: 1% used');
+    expect(labels).toContain('$(pulse) Proprietary models: 100% used');
+    expect(labels.filter((label) => label.startsWith('$(pulse)'))).not.toContainEqual(
+      expect.stringMatching(/credit/i),
+    );
     expect(labels).toContain(
       `$(credit-card) Credits: ${formatCredits(creditsFromCents(TIER_INFO.creditBalanceCents!))}`,
     );

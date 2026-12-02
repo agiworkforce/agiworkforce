@@ -10,7 +10,7 @@ import {
 import type { CustomInstructionScope, InstructionContextSnapshot } from '../instructions';
 import { MAX_CUSTOM_INSTRUCTION_CHARS } from '../instructions';
 import type { AccountIdentity, TierInfo } from '../../utils/api';
-import type { CreditWindowRow, UsageHistorySummary } from '../../data/usagePresentation';
+import type { UsageHistorySummary, UsageWindowRow } from '../../data/usagePresentation';
 
 export const SETTINGS_SECTIONS = [
   'general',
@@ -200,7 +200,7 @@ export type SettingsWebviewMessage =
 
 export interface SettingsPlanUsage {
   planLabel: string;
-  windows: CreditWindowRow[];
+  windows: UsageWindowRow[];
   credits: {
     label: string;
     balance: string;
