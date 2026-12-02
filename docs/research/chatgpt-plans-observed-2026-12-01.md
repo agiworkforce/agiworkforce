@@ -80,7 +80,13 @@ and ratings, a comparison table and an inline three-question picker form. Below 
 ad: the advertiser's name, an "Ad" badge, an options menu and a scrolling row of sponsored product
 cards, followed by "Ads do not influence the answers you get from ChatGPT. Your chats stay
 private." with a link about ads and personalization. Settings > Data controls has "Ads controls".
-The in-product plan dialog lists "Ad supported" for Free and "No ads" for Plus.
+The in-product plan dialog lists "Ad supported" for Free and "No ads" for Plus. The ad is not kept
+with the chat: reopening the conversation later showed the answer without the ad. Ads controls
+offer History (ads seen or opened), Topics, "Delete ads data" (chats unaffected), a "Personalize ads"
+switch that is on by default ("uses your past chats, activity, and preferences to select ads. Ads
+may still be based on your current chat") and "Change plan to go ad-free". A Pro upsell banner also
+appeared above the composer during a chat: "Bring Astra to your most demanding work", with Upgrade
+to Pro.
 
 **Usage page (Free offer).** Settings > Usage shows the plan ("ChatGPT Free, $0 / month") and one
 "Monthly usage limit" meter (percentage remaining and time to reset). The limit is shared across
@@ -107,6 +113,23 @@ most capable Pro model, Dots, maximum memory with 100 GB of storage, early acces
 and agentic usage is "More" at 100, "Faster" at 200 and "Fastest" at 500, and 500 adds "Ultrafast
 speed".
 
+**Memory (Free offer).** Memory is on, with a generated "Memory summary" of the user in topic
+sections, an "Ask for an update" box and a way to submit corrections. The older "Saved memories"
+list is still reachable but marked "a legacy version of memory, which is no longer used", with
+"Revert to this experience". Neither view shows a capacity meter or a "memory full" state, so the
+pricing page's "limited memory" is not visible as a number.
+
+**Connectors (Free offer).** Plugins run on Free. In a temporary chat, Context7 (public
+documentation) answered after "Worked for 5s". In a normal chat, Gmail answered a yes-or-no search
+after "Worked for 4s". In the temporary chat, Google Drive replied "Google Drive search access is not
+available in this chat"; Drive is listed under Popular rather than Installed, so this is either the
+temporary chat or Drive not being connected, not shown to be a plan limit. Typing "@" in the composer
+suggests plugins and Library files; a chosen plugin becomes a "$" mention.
+
+**ChatGPT Work.** Not in the Free web app. Its product page says "Available to all plans on desktop
+and to Plus, Pro, Business, Enterprise, and Edu on web and mobile", so Free gets Work only in the
+desktop app (not checked here).
+
 **Projects (Free offer).** "Create project" opens with no plan gate: a name, a memory setting and
 Create. Creation itself was not submitted. A project's menu offers Project settings, Pin, Share
 project, Rename, Project home and Delete; the project home has an icon and color, Share, a "New chat
@@ -123,8 +146,11 @@ run (daily) and "Always on" monitors. The "Schedule a task" form (instructions, 
 advanced) opens on Free with no gate; nothing was created. The pricing page says Free has no
 scheduled tasks, so whether these keep running on Free is unverified.
 
-**Dot (leftover).** The Dot page shows the agent "Paused" with a "Resume your dot" control, its
-browser and recent activity. Resume was not pressed. The pricing page lists Dots for Pro only.
+**Dot (leftover).** /dots opens the existing Dot; there is no way to create another on Free. The
+Dot page shows the agent "Paused", with the composer replaced by a Paused bar, a "Resume your dot"
+control, a call button, its browser and recent activity; its menu offers Rename, Resume, Send
+feedback and Delete. Resume was not pressed, so whether Free can resume it is unverified. The
+pricing page lists Dots for Pro only.
 
 **Images (Free offer).** The Images page has Trending, Templates and My images, about forty style
 presets, and its own "Describe a new image" composer with the Think toggle. One test image came back
@@ -136,6 +162,14 @@ and an "Upload a photo" tile.
 shows before sending (a report was not run). Chips are $-mentions: deleting the chip leaves
 "$deep-research" as text. Sketch opens a drawing editor (select, pen, text, shapes, eraser, undo,
 redo, brush size, 13 colors and a custom color) with "Attach sketch". Voice mode was not started.
+
+**Chats (Free offer).** A chat's menu offers Pin, Rename, Share, Lock, Move to project, Archive and
+Delete. Opening Share creates a public link at once ("Anyone with this link can access messages up
+to this point. Memory sources won't be shared with viewers") with Copy link, X, LinkedIn and Reddit.
+Editing a sent message opens it in place with Cancel and Send; sending added the edited message and a
+new answer below the original, with no version arrows. "Branch in new chat" opens "Branch · <title>"
+with a "Continued from" divider, saved only once something is sent. Unsent composer text is kept
+across pages and goes out with the next message.
 
 **Temporary chat (Free offer).** "This chat can reference memory, plugins, and custom instructions,
 but it won't appear in your history", with a Personalized or Unpersonalized switch and "For safety,
@@ -198,6 +232,9 @@ images and upload files."
   the product shows no counts until a limit is hit.
 - Go, Plus and Pro in the product; to be checked the same way after an upgrade.
 - Voice mode, a deep research run and a Thinking answer on Free.
+- Uploading a file while storage is full (the browser file chooser could not be driven).
+- Whether a paused Dot can be resumed on Free, and whether leftover scheduled tasks still run.
+- ChatGPT Work in the Free desktop app.
 - The ChatGPT desktop and mobile apps on Free.
 - A never-paid Free account.
 
