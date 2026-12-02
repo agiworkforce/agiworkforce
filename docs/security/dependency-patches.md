@@ -265,6 +265,16 @@ consumers pass.
 entry; remove that entry, and the comment above it, after 2026-12-05. `8.0.3` to
 `8.0.5` exist; move the override when they have aged.
 
+pnpm applies a patch only while it builds a package, and an incremental install builds only
+the packages reachable from a new or changed direct dependency. node-gyp is reached through
+`electron-builder > app-builder-lib > @electron/rebuild`, none of which changes, so an install that
+only adds the patched directory left it unpatched against tar 8 (header downloads then fail with
+`extract needs input or file`). The root `devDependencies` therefore pin `node-gyp` at the exact
+patched version: a direct dependency is always built. Keep the pin equal to the version in
+`pnpm.patchedDependencies`. A checkout installed before the pin needs one `pnpm install --force`; the
+test `every installed node-gyp copy carries the tar 8 patch` names that repair when it finds an
+unpatched copy.
+
 Remove the node-gyp patch when a node-gyp release depends on `tar@^8`; `13.1.0`
 (the latest on 2026-12-02) still declares `^7.5.7`. Upgrading node-gyp without the
 patch brings the header download back to a failure, which the test catches.
