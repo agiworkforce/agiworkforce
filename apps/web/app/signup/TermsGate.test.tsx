@@ -195,6 +195,37 @@ describe('marketing email on the terms review screen', () => {
     expectNoAgeQuestion();
   });
 
+  it.each([
+    ['offered', { offerMarketingEmail: true }],
+    ['held by the privacy signal', { offerMarketingEmail: true, optedOutBySignal: true }],
+  ])(
+    'names both consent checkboxes by their label text when the marketing choice is %s',
+    (_state, props) => {
+      renderReview(props);
+
+      const names = new Map([
+        [
+          screen.getByRole('checkbox', {
+            name: 'I agree to the Terms of Service and acknowledge the Privacy Policy.',
+          }),
+          'I agree to the Terms of Service and acknowledge the Privacy Policy.',
+        ],
+        [
+          screen.getByRole('checkbox', { name: MARKETING_EMAIL_CONSENT_PURPOSE.label }),
+          MARKETING_EMAIL_CONSENT_PURPOSE.label,
+        ],
+      ]);
+
+      expect(screen.getAllByRole('checkbox')).toHaveLength(names.size);
+      for (const [box, text] of names) {
+        const labelledBy = box.getAttribute('aria-labelledby');
+        expect(labelledBy, text).toBeTruthy();
+        expect(document.getElementById(labelledBy ?? '')?.textContent, text).toBe(text);
+        expect(box).not.toHaveAccessibleName('on');
+      }
+    },
+  );
+
   it('offers one optional unticked box under the terms, which Continue never waits for', async () => {
     const user = userEvent.setup();
     renderReview({ offerMarketingEmail: true });

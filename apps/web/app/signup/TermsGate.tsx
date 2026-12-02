@@ -46,6 +46,7 @@ export function TermsGate({
   const [confirmed, setConfirmed] = useState(false);
   const marketingEmail = useMarketingEmailChoice(optedOutBySignal);
   const checkboxId = useId();
+  const labelId = useId();
   const noteId = useId();
   const marketingEmailGrant =
     offerMarketingEmail && marketingEmail.wanted ? POLICY_LAST_UPDATED.privacy : null;
@@ -69,11 +70,12 @@ export function TermsGate({
           type="checkbox"
           checked={accepted}
           disabled={!hydrated || confirmed}
+          aria-labelledby={labelId}
           aria-describedby={noteId}
           onChange={(event) => onToggle(event.target.checked)}
           className={AUTH_CHECKBOX_CLASS}
         />
-        <span>
+        <span id={labelId}>
           I agree to the{' '}
           <PageLink
             href={CANONICAL_POLICY_ROUTES.terms}
