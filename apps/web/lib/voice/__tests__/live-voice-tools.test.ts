@@ -16,7 +16,8 @@ const {
 } = await import('../live-voice-tools');
 const { appendWebSearchTool } =
   await import('@/app/api/llm/v1/chat/completions/lib/request-processor');
-const { resolveCodeExecutionTools } = await import('@/lib/e2b/execution-tools');
+const { EXECUTE_CODE_TOOL, resolveCodeExecutionTools } = await import('@/lib/e2b/execution-tools');
+const { WEB_SEARCH_TOOL } = await import('@/lib/web-search/web-search-tool');
 
 const BACKEND_MODEL = getModelMetadataById(getRoutingSlotModel('voice_live_backend'))!;
 const POLICY = WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY;
@@ -58,6 +59,28 @@ describe('live voice delegation tools', () => {
       ) ?? []),
       ...resolveCodeExecutionTools(String(capable.provider).toLowerCase()),
     ]);
+  });
+
+  /**
+   * A live session has no chat approval prompt between the model and a hosted
+   * tool, so under Ask every time the provider is never handed one: a tool the
+   * user wants to approve must not run unasked, and the session reports which
+   * were withheld so the client can say so.
+   */
+  it('attaches no hosted tool under Ask every time and reports search and code as withheld', () => {
+    const capable = model({ codeExecution: true });
+    const attached = resolveLiveVoiceDelegationTools(capable, POLICY);
+    expect(
+      attached.tools.length,
+      'the default policy must attach tools to test withholding',
+    ).toBeGreaterThan(0);
+
+    const asked = resolveLiveVoiceDelegationTools(capable, 'ask_every_time');
+
+    expect(asked.tools).toEqual([]);
+    expect(asked.withheld.map((tool) => tool.policyTool)).toEqual(
+      expect.arrayContaining([WEB_SEARCH_TOOL, EXECUTE_CODE_TOOL]),
+    );
   });
 
   it('offers nothing to a model the catalog says cannot call tools', () => {
