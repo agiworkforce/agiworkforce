@@ -65,6 +65,28 @@ fn search_offered() -> bool {
 }
 
 tokio::task_local! {
+    static MEMORY_OFF: ();
+}
+
+/// Runs a managed-cloud request for a session whose memory switch is `memory_enabled`.
+/// A session with memory off must tell the gateway, which otherwise loads account
+/// memory and past chats into the turn on its own.
+pub(crate) async fn memory_scoped<F: std::future::Future>(
+    memory_enabled: bool,
+    future: F,
+) -> F::Output {
+    if memory_enabled {
+        future.await
+    } else {
+        MEMORY_OFF.scope((), future).await
+    }
+}
+
+fn memory_off() -> bool {
+    MEMORY_OFF.try_with(|_| ()).is_ok()
+}
+
+tokio::task_local! {
     static ROUTING_PROFILE: &'static str;
 }
 
@@ -536,6 +558,10 @@ fn managed_cloud_spec_for_base(jwt: &str, raw_base: &str) -> Result<ProviderSpec
                     serde_json::Value::Bool(true),
                 )
             }))
+            .chain(
+                memory_off()
+                    .then(|| ("memory_enabled".to_string(), serde_json::Value::Bool(false))),
+            )
             .chain(routing_profile().map(|profile| {
                 (
                     "routing_profile".to_string(),
@@ -1781,6 +1807,31 @@ mod tests {
             key_of(&second),
             "two requests sharing one key would make the server drop the second turn"
         );
+    }
+
+    #[tokio::test]
+    async fn a_session_with_memory_off_tells_the_gateway_in_the_request_body() {
+        let body_field = |spec: &ProviderSpec| {
+            spec.extra_body
+                .iter()
+                .find(|(key, _)| key == "memory_enabled")
+                .map(|(_, value)| value.clone())
+        };
+        let spec = || {
+            managed_cloud_spec_for_base("test-jwt", "https://agiworkforce.com")
+                .expect("a trusted host resolves")
+        };
+
+        assert_eq!(
+            memory_scoped(false, async { body_field(&spec()) }).await,
+            Some(serde_json::Value::Bool(false))
+        );
+        assert_eq!(
+            memory_scoped(true, async { body_field(&spec()) }).await,
+            None,
+            "a session with memory on leaves the gateway's own default"
+        );
+        assert_eq!(body_field(&spec()), None);
     }
 
     #[test]
