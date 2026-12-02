@@ -407,14 +407,13 @@ export default function IndiaDpdpNoticePage() {
                     request passes through OpenRouter. On the Free plan, a chat on the default model
                     goes to OpenAI. A Free account may also pick a model from Anthropic or Qwen; a
                     chat on that Qwen model goes through OpenRouter to Alibaba Cloud, which
-                    processes it in its US East region. A free model you choose by name from the
-                    free models list is served by Alibaba Cloud Model Studio, on AGI&rsquo;s own key
-                    at its international endpoint in Singapore. The reply shows the model that
-                    answered. Those providers handle that content under their own terms and data-use
-                    policies; our no-training statement is about AGI-owned models and is not a
-                    promise on their behalf. In BYOK the request goes from your client straight to
-                    the provider on your key, governed by your own account with them. In Local, none
-                    of them are contacted.
+                    processes it in its US East region. No model on the free models list is served
+                    while Alibaba Cloud Model Studio&rsquo;s own route is held under review. The
+                    reply shows the model that answered. Those providers handle that content under
+                    their own terms and data-use policies; our no-training statement is about
+                    AGI-owned models and is not a promise on their behalf. In BYOK the request goes
+                    from your client straight to the provider on your key, governed by your own
+                    account with them. In Local, none of them are contacted.
                   </Prose>
                 </Stack>
               </Section>

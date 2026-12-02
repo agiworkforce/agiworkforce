@@ -1114,21 +1114,21 @@ export default function PrivacyPage() {
                   </Prose>
                   <Prose size="sm">
                     <strong>Hosted AI providers we may route requests to (Cloud):</strong>{' '}
-                    Anthropic, OpenAI, Google and xAI directly, and Alibaba Cloud for Qwen models.
-                    DeepSeek, Moonshot and Zhipu models go through OpenRouter, to hosts named on
-                    /subprocessors. Cloud sends nothing to those three developers&rsquo; own
-                    services today, because their operators are in a country on our exclusion list.
-                    MiniMax models receive nothing from Cloud and are reachable only with your own
-                    key. Which one depends on the model you select, with one exception.{' '}
+                    Anthropic, OpenAI, Google and xAI directly. Qwen models go through OpenRouter to
+                    Alibaba Cloud, and DeepSeek, Moonshot and Zhipu models go through OpenRouter, to
+                    hosts named on /subprocessors. Cloud sends nothing to those three
+                    developers&rsquo; own services today, because their operators are in a country
+                    on our exclusion list. MiniMax models receive nothing from Cloud and are
+                    reachable only with your own key. Which one depends on the model you select,
+                    with one exception.{' '}
                     <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A
-                    Free account may also pick a model from Anthropic or Qwen, and a chat on it goes
-                    to Anthropic or Qwen. A chat on that Qwen model goes through OpenRouter to
-                    Alibaba Cloud, which processes it in its US East region. A free model you choose
-                    by name from the free models list is served by Alibaba Cloud Model Studio, on
-                    AGI&rsquo;s own key at its international endpoint in Singapore. There the model
-                    that answers can be a Qwen model or another developer&rsquo;s model that Alibaba
-                    hosts. The reply shows the model that answered. Alibaba&rsquo;s published
-                    privacy notice says it never uses your data for model training; we rely on that
+                    Free account may also pick a model from Anthropic or Qwen. A chat on the
+                    Anthropic model goes to Anthropic, and a chat on the Qwen model goes through
+                    OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud
+                    sends nothing to Alibaba Cloud Model Studio&rsquo;s own service today, so no
+                    model on the free models list is served while that route is held under review.
+                    The reply shows the model that answered. Alibaba&rsquo;s published privacy
+                    notice says it never uses your data for model training; we rely on that
                     statement and cannot verify it.{' '}
                     <strong>
                       OpenRouter carries a Cloud request only on a route that names the hosts

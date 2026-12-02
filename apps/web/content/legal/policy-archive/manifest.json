@@ -23,7 +23,7 @@
       "versions": [
         {
           "date": "2026-11-30",
-          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore. We remove the section on Experiential Labs promotional routes, which no longer exist. Credits you buy on the web expire 12 months after purchase, or 6 months when bought in Japan as before, with a reminder 30 days ahead, or 7 days ahead for credits bought in Japan; credits bought through the App Store or Google Play do not expire.",
+          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the section on Experiential Labs promotional routes, which no longer exist. Credits you buy on the web expire 12 months after purchase, or 6 months when bought in Japan as before, with a reminder 30 days ahead, or 7 days ahead for credits bought in Japan; credits bought through the App Store or Google Play do not expire.",
           "status": "current",
           "published": null
         },
@@ -78,7 +78,7 @@
       "versions": [
         {
           "date": "2026-11-30",
-          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI while Alibaba serves free models you choose by name. We remove the description of Experiential Labs promotional routes, which no longer exist.",
+          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist.",
           "status": "current",
           "published": null
         },
@@ -274,7 +274,7 @@
       "versions": [
         {
           "date": "2026-11-30",
-          "summary": "We correct how OpenRouter, DeepSeek, Moonshot, Zhipu, Cheaper Inference and Experiential Labs receive data. OpenRouter carries a Cloud request only on a route that names its hosts, which we list, and Seedance video generation is the one route that names none. DeepSeek, Moonshot and Zhipu receive nothing on their own services today. Cheaper Inference and Experiential Labs receive nothing from Cloud today. The Free plan default model goes to OpenAI, and Alibaba serves free models you choose by name.",
+          "summary": "We correct how OpenRouter, DeepSeek, Moonshot, Zhipu, Cheaper Inference and Experiential Labs receive data. OpenRouter carries a Cloud request only on a route that names its hosts, which we list, and Seedance video generation is the one route that names none. DeepSeek, Moonshot and Zhipu receive nothing on their own services today. Cheaper Inference and Experiential Labs receive nothing from Cloud today. The Free plan default model goes to OpenAI, and a Qwen model picked on the Free plan goes through OpenRouter to Alibaba Cloud's US East hosts. Alibaba Cloud Model Studio's own service receives nothing from Cloud while its route is held under review, so no model on the free models list is served.",
           "status": "current",
           "published": null
         },
@@ -633,7 +633,7 @@
       "versions": [
         {
           "date": "2026-12-02",
-          "summary": "We correct where a Free plan chat goes. The default model goes to OpenAI; the notice said it could go to Alibaba Cloud Model Studio in Singapore or OpenAI. A Free account may also pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. A free model you choose by name from the free models list is served by Alibaba Cloud Model Studio in Singapore.",
+          "summary": "We correct where a Free plan chat goes. The default model goes to OpenAI; the notice said it could go to Alibaba Cloud Model Studio in Singapore or OpenAI. A Free account may also pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud sends nothing to Alibaba Cloud Model Studio's own service while that route is held under review, so no model on the free models list is served.",
           "status": "current",
           "published": null
         },
@@ -719,7 +719,7 @@
       "versions": [
         {
           "date": "2026-11-30",
-          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore.",
+          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served.",
           "status": "current",
           "published": null
         },

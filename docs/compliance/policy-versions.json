@@ -149,7 +149,7 @@
         {
           "date": "2026-11-30",
           "digest": "e59b1a792b58411e",
-          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore. We remove the section on Experiential Labs promotional routes, which no longer exist. Credits you buy on the web expire 12 months after purchase, or 6 months when bought in Japan as before, with a reminder 30 days ahead, or 7 days ahead for credits bought in Japan; credits bought through the App Store or Google Play do not expire.",
+          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the section on Experiential Labs promotional routes, which no longer exist. Credits you buy on the web expire 12 months after purchase, or 6 months when bought in Japan as before, with a reminder 30 days ahead, or 7 days ahead for credits bought in Japan; credits bought through the App Store or Google Play do not expire.",
           "note": "Substantive, section 05. The default model has run on its OpenAI route since 3ca9aa73f0, which also removed the Experiential Labs free models. Needs owner and human legal review before release."
         },
         {
@@ -162,6 +162,12 @@
           "digest": "4bf47de685c5f93b",
           "summary": "Section 05 now also says that a Free account may pick a model from Anthropic or Qwen, and that a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region.",
           "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive: section 05 named no model a Free account may pick besides the default and the free models list; a Free account can also pick a Qwen model, which goes through OpenRouter to Alibaba Cloud in its US East region. The text follows the registry: routing-policies.json auto.tierAllowedSlots.free admits the Anthropic and Qwen fast slots besides the default; the direct Qwen transport is held as legal_pending (provider-governance.json qwen, known flaw POLICY-QWEN-LEGAL-PENDING-01) and the Together and Novita routes are experimental_only, so the only route that serves the Qwen pick to Cloud is the OpenRouter route pinned to Alibaba's us-east-1 endpoint with processingLocations us (model-routes.json). The free models list still dispatches to Alibaba Cloud Model Studio's international endpoint (apps/web/lib/server/free-quota-turn.ts, packages/ai/providers/qwen/src/base-url.ts), so that sentence stays. No storage location or retention is claimed for the pinned route, whose record has neither. Founder decisions D-2026-12-02-23 and D-2026-12-02-24; no counsel is retained. Whether the change is material under section 18 is left to counsel; MIN_REQUIRED_TERMS_VERSION stays null. Re-date it to the ship day if it ships later."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "53f16707497d5176",
+          "summary": "Section 05 now says a Free account may pick a model from Anthropic or Qwen, with the Qwen model reached through OpenRouter in Alibaba Cloud's US East region. Cloud sends nothing to Alibaba Cloud Model Studio's own service while that route is held under review, so no model on the free models list is served; the page no longer says such a model is served in Singapore.",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive. Section 05. The free models list dialled Alibaba Cloud Model Studio on AGI's key outside route admission, so the transport's legal_pending hold (provider-governance.json qwen, POLICY-QWEN-LEGAL-PENDING-01) did not reach it. decideFreeQuotaOffering in apps/web/lib/free-quota-authorization.ts now refuses an offering whose transport the registry does not qualify (providerTransportQualified in the model registry), as transport_held, so Cloud sends nothing to Model Studio on any path and the Singapore sentences are no longer true. Tested by apps/web/lib/free-quota-transport-hold.test.ts and free-quota-turn.test.ts. Whether the change is material under section 18 is left to counsel; MIN_REQUIRED_TERMS_VERSION stays null. Re-date it to the ship day if it ships later. The public summary on the first entry for this date was revised the same day to match."
         }
       ]
     },
@@ -329,7 +335,7 @@
         {
           "date": "2026-11-30",
           "digest": "c2965c583687c32a",
-          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI while Alibaba serves free models you choose by name. We remove the description of Experiential Labs promotional routes, which no longer exist.",
+          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI; a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served. We remove the description of Experiential Labs promotional routes, which no longer exist.",
           "note": "Substantive. The OpenRouter, direct-provider and Free plan sentences predated 53f37e75af, the jurisdiction exclusion and 3ca9aa73f0. Needs owner and human legal review before release."
         },
         {
@@ -337,6 +343,12 @@
           "digest": "93f5798472241f1e",
           "summary": "We correct which models a Free account may pick and where those chats go: besides the default model, which goes to OpenAI, a Free account may pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. Free models chosen by name from the free models list are still served by Alibaba Cloud Model Studio in Singapore.",
           "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive: the page said a Free account could also pick a model from Anthropic only; it can also pick a Qwen model, which goes through OpenRouter to Alibaba Cloud in its US East region. The text follows the registry: routing-policies.json auto.tierAllowedSlots.free admits the Anthropic and Qwen fast slots besides the default; the direct Qwen transport is held as legal_pending (provider-governance.json qwen, known flaw POLICY-QWEN-LEGAL-PENDING-01) and the Together and Novita routes are experimental_only, so the only route that serves the Qwen pick to Cloud is the OpenRouter route pinned to Alibaba's us-east-1 endpoint with processingLocations us (model-routes.json). The free models list still dispatches to Alibaba Cloud Model Studio's international endpoint (apps/web/lib/server/free-quota-turn.ts, packages/ai/providers/qwen/src/base-url.ts), so that sentence stays. No storage location or retention is claimed for the pinned route, whose record has neither. Founder decisions D-2026-12-02-23 and D-2026-12-02-24; no counsel is retained. Re-date it to the ship day if it ships later."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "6eaf159dac8547f6",
+          "summary": "Besides the default model, which goes to OpenAI, a Free account may pick a model from Anthropic or Qwen: a chat on the Anthropic model goes to Anthropic, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud sends nothing to Alibaba Cloud Model Studio's own service while that route is held under review, so no model on the free models list is served; the page no longer says such a model is served in Singapore.",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive. The free models list dialled Alibaba Cloud Model Studio on AGI's key outside route admission, so the transport's legal_pending hold (provider-governance.json qwen, POLICY-QWEN-LEGAL-PENDING-01) did not reach it. decideFreeQuotaOffering in apps/web/lib/free-quota-authorization.ts now refuses an offering whose transport the registry does not qualify (providerTransportQualified in the model registry), as transport_held, so Cloud sends nothing to Model Studio on any path and the Singapore sentences are no longer true. Tested by apps/web/lib/free-quota-transport-hold.test.ts and free-quota-turn.test.ts. Re-date it to the ship day if it ships later. The public summary on the first entry for this date was revised the same day to match."
         }
       ]
     },
@@ -762,7 +774,7 @@
         {
           "date": "2026-11-30",
           "digest": "5fbf1e5c802d28be",
-          "summary": "We correct how OpenRouter, DeepSeek, Moonshot, Zhipu, Cheaper Inference and Experiential Labs receive data. OpenRouter carries a Cloud request only on a route that names its hosts, which we list, and Seedance video generation is the one route that names none. DeepSeek, Moonshot and Zhipu receive nothing on their own services today. Cheaper Inference and Experiential Labs receive nothing from Cloud today. The Free plan default model goes to OpenAI, and Alibaba serves free models you choose by name.",
+          "summary": "We correct how OpenRouter, DeepSeek, Moonshot, Zhipu, Cheaper Inference and Experiential Labs receive data. OpenRouter carries a Cloud request only on a route that names its hosts, which we list, and Seedance video generation is the one route that names none. DeepSeek, Moonshot and Zhipu receive nothing on their own services today. Cheaper Inference and Experiential Labs receive nothing from Cloud today. The Free plan default model goes to OpenAI, and a Qwen model picked on the Free plan goes through OpenRouter to Alibaba Cloud's US East hosts. Alibaba Cloud Model Studio's own service receives nothing from Cloud while its route is held under review, so no model on the free models list is served.",
           "note": "Substantive. No subprocessor added or removed; the recipient names and provider ids are unchanged. Seedance video through OpenRouter was undisclosed before this version. Whether a subprocessor change notice is owed is pending the owner's legal review. Needs owner and human legal review before release."
         },
         {
@@ -780,6 +792,12 @@
           "date": "2026-11-30",
           "digest": "9386f1fe812b19ce",
           "note": "Recorded 2026-12-01 on the unpublished 2026-11-30 version: the date does not move. The 29 November correction now gives the same reason as the gateway rows, that neither gateway's routes are qualified for Cloud, instead of saying they are marked experimental. No recipient, data flow or effective date changes; covered by the owner's 2026-12-01 approval of that reason."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "67b08f5374d175f3",
+          "summary": "The Qwen row now says a Qwen request goes through OpenRouter to Alibaba Cloud's US East hosts, and that Alibaba Cloud Model Studio's own service receives nothing from Cloud while its route is held under review, so no model on the free models list is served. The provider row says a Qwen model picked on the Free plan goes through OpenRouter to Alibaba Cloud. No recipient is added or removed, and the listed regions are unchanged.",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive. The free models list dialled Alibaba Cloud Model Studio on AGI's key outside route admission, so the transport's legal_pending hold (provider-governance.json qwen, POLICY-QWEN-LEGAL-PENDING-01) did not reach it. decideFreeQuotaOffering in apps/web/lib/free-quota-authorization.ts now refuses an offering whose transport the registry does not qualify (providerTransportQualified in the model registry), as transport_held, so Cloud sends nothing to Model Studio on any path and the Singapore sentences are no longer true. Tested by apps/web/lib/free-quota-transport-hold.test.ts and free-quota-turn.test.ts. The Qwen row keeps its name, provider ids and region, which describes where that service runs. Re-date it to the ship day if it ships later. The public summary on the first entry for this date was revised the same day to match."
         }
       ]
     },
@@ -1369,8 +1387,13 @@
         {
           "date": "2026-12-02",
           "digest": "8a6119b152443e2b",
-          "summary": "We correct where a Free plan chat goes. The default model goes to OpenAI; the notice said it could go to Alibaba Cloud Model Studio in Singapore or OpenAI. A Free account may also pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. A free model you choose by name from the free models list is served by Alibaba Cloud Model Studio in Singapore.",
+          "summary": "We correct where a Free plan chat goes. The default model goes to OpenAI; the notice said it could go to Alibaba Cloud Model Studio in Singapore or OpenAI. A Free account may also pick a model from Anthropic or Qwen, and a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud sends nothing to Alibaba Cloud Model Studio's own service while that route is held under review, so no model on the free models list is served.",
           "note": "Substantive, the model providers paragraph. It replaces the 2026-11-21 version, which production served (publications record of 2026-11-21), so that text is not edited in place. The default model has run on its OpenAI route since 3ca9aa73f0; the Singapore-or-OpenAI sentence predates it. The text follows the registry: routing-policies.json auto.tierAllowedSlots.free admits the Anthropic and Qwen fast slots besides the default; the direct Qwen transport is held as legal_pending (provider-governance.json qwen, known flaw POLICY-QWEN-LEGAL-PENDING-01) and the Together and Novita routes are experimental_only, so the only route that serves the Qwen pick to Cloud is the OpenRouter route pinned to Alibaba's us-east-1 endpoint with processingLocations us (model-routes.json). The free models list still dispatches to Alibaba Cloud Model Studio's international endpoint (apps/web/lib/server/free-quota-turn.ts, packages/ai/providers/qwen/src/base-url.ts), so that sentence stays. No storage location or retention is claimed for the pinned route, whose record has neither. Founder decisions D-2026-12-02-23 and D-2026-12-02-24; no counsel is retained. Dated 2026-12-02, the day it was written; under the owner's standing rule that a release carrying policy text moves the date to the ship day, re-date it if it ships later."
+        },
+        {
+          "date": "2026-12-02",
+          "digest": "6048318f6db962a9",
+          "note": "Same-date correction of the unpublished 2026-12-02 version, made 2026-12-02. Substantive. The free models list dialled Alibaba Cloud Model Studio on AGI's key outside route admission, so the transport's legal_pending hold (provider-governance.json qwen, POLICY-QWEN-LEGAL-PENDING-01) did not reach it. decideFreeQuotaOffering in apps/web/lib/free-quota-authorization.ts now refuses an offering whose transport the registry does not qualify (providerTransportQualified in the model registry), as transport_held, so Cloud sends nothing to Model Studio on any path and the Singapore sentences are no longer true. Tested by apps/web/lib/free-quota-transport-hold.test.ts and free-quota-turn.test.ts. Re-date it to the ship day if it ships later. The public summary on the first entry for this date was revised the same day to match."
         }
       ]
     },
@@ -1473,7 +1496,7 @@
         {
           "date": "2026-11-30",
           "digest": "7dd129aa14a4583e",
-          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a free model you choose by name is served by Alibaba Cloud Model Studio in Singapore.",
+          "summary": "We correct where a Free plan chat goes: the default model goes to OpenAI, and a Free account may also pick a model from Anthropic or Qwen, the Qwen model reached through OpenRouter in Alibaba Cloud's US East region; Alibaba Cloud Model Studio's own service receives nothing while its route is held under review, so no model on the free models list is served.",
           "note": "Substantive, two answers. The default model has run on its OpenAI route since 3ca9aa73f0. Needs owner and human legal review before release."
         },
         {
@@ -1481,6 +1504,12 @@
           "digest": "a0716506055eeb7d",
           "summary": "The answers on training and on where your data is now also say that a Free account may pick a model from Anthropic or Qwen, and that a chat on the Qwen model goes through OpenRouter to Alibaba Cloud, which processes it in its US East region.",
           "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive: the answers named no model a Free account may pick besides the default and the free models list, and the answer on where data is placed every chosen free model in Singapore; a Free account can also pick a Qwen model, which goes through OpenRouter to Alibaba Cloud in its US East region. The text follows the registry: routing-policies.json auto.tierAllowedSlots.free admits the Anthropic and Qwen fast slots besides the default; the direct Qwen transport is held as legal_pending (provider-governance.json qwen, known flaw POLICY-QWEN-LEGAL-PENDING-01) and the Together and Novita routes are experimental_only, so the only route that serves the Qwen pick to Cloud is the OpenRouter route pinned to Alibaba's us-east-1 endpoint with processingLocations us (model-routes.json). The free models list still dispatches to Alibaba Cloud Model Studio's international endpoint (apps/web/lib/server/free-quota-turn.ts, packages/ai/providers/qwen/src/base-url.ts), so that sentence stays. No storage location or retention is claimed for the pinned route, whose record has neither. Founder decisions D-2026-12-02-23 and D-2026-12-02-24; no counsel is retained. Re-date it to the ship day if it ships later."
+        },
+        {
+          "date": "2026-11-30",
+          "digest": "59fa637090bb379d",
+          "summary": "The answers on training and on where your data is say a Free account may pick a model from Anthropic or Qwen, with the Qwen model processed in Alibaba Cloud's US East region. Cloud sends nothing to Alibaba Cloud Model Studio's own service while that route is held under review, so no model on the free models list is served; the page no longer says such a model is served in Singapore.",
+          "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive. The free models list dialled Alibaba Cloud Model Studio on AGI's key outside route admission, so the transport's legal_pending hold (provider-governance.json qwen, POLICY-QWEN-LEGAL-PENDING-01) did not reach it. decideFreeQuotaOffering in apps/web/lib/free-quota-authorization.ts now refuses an offering whose transport the registry does not qualify (providerTransportQualified in the model registry), as transport_held, so Cloud sends nothing to Model Studio on any path and the Singapore sentences are no longer true. Tested by apps/web/lib/free-quota-transport-hold.test.ts and free-quota-turn.test.ts. Re-date it to the ship day if it ships later. The public summary on the first entry for this date was revised the same day to match."
         }
       ]
     },

@@ -441,13 +441,12 @@ export default function TermsPage() {
                     response; for routed models, the request passes through OpenRouter. On the Free
                     plan, a chat on the default model goes to OpenAI. A Free account may also pick a
                     model from Anthropic or Qwen; a chat on that Qwen model goes through OpenRouter
-                    to Alibaba Cloud, which processes it in its US East region. A free model you
-                    choose by name from the free models list is served by Alibaba Cloud Model
-                    Studio, on AGI&rsquo;s own key at its international endpoint in Singapore. The
-                    reply shows the model that answered. Those third parties handle that content
-                    under their applicable terms and data-use policies. Our statement that AGI does
-                    not train AGI-owned models is not a promise about a third party&rsquo;s
-                    handling. The current provider list is published at{' '}
+                    to Alibaba Cloud, which processes it in its US East region. No model on the free
+                    models list is served while Alibaba Cloud Model Studio&rsquo;s own route is held
+                    under review. The reply shows the model that answered. Those third parties
+                    handle that content under their applicable terms and data-use policies. Our
+                    statement that AGI does not train AGI-owned models is not a promise about a
+                    third party&rsquo;s handling. The current provider list is published at{' '}
                     <PageLink href="/subprocessors" className="agi-ds-link">
                       /subprocessors
                     </PageLink>
