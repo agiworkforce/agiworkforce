@@ -332,6 +332,10 @@ describe('POST /api/voice/live/sessions', () => {
     expect(body.sessionId).toBe('live_1');
     expect(body.sdp).toBe('answer');
     expect(body.settlement).toEqual({ ceilingSeconds: LIVE_VOICE_BLOCK_SECONDS });
+    // The live model is open or unlisted, but the session delegates to a proprietary backend model,
+    // so it draws on the proprietary share (5d8777da90).
+    expect(isFlagshipModel(LIVE_MODEL.id)).toBe(false);
+    expect(isFlagshipModel(BACKEND_MODEL.id)).toBe(true);
     const [reserved] = reservedCalls();
     expect(reserved).toMatchObject({
       userId: 'user-1',
@@ -339,7 +343,7 @@ describe('POST /api/voice/live/sessions', () => {
       estimatedCostMicrousd: PAID_BLOCK,
       leaseSeconds: LIVE_VOICE_LEASE_SECONDS,
       planTier: 'pro',
-      isFlagship: isFlagshipModel(LIVE_MODEL.id) || isFlagshipModel(BACKEND_MODEL.id),
+      isFlagship: true,
       quotaFeature: 'voice_live',
       conversationId: CONVERSATION_ID,
     });
