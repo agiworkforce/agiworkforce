@@ -261,6 +261,71 @@ test('a path alias target substitutes the captured text verbatim, at every star'
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test('search needs every term and importers follow a barrel to the files that use its names', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'knowledge-graph-impact-'));
+  const files = {
+    'package.json': JSON.stringify({ name: 'fixture-root' }),
+    'packages/contracts/types/package.json': JSON.stringify({
+      name: '@agiworkforce/types',
+      main: './src/index.ts',
+    }),
+    'packages/contracts/types/src/usage-limits.ts':
+      'export const USAGE_LIMITS = {};\nexport function limitFor() {}\n',
+    'packages/contracts/types/src/greeting.ts': 'export function hello() {}\n',
+    'packages/contracts/types/src/index.ts':
+      "// export * from './greeting-old';\nexport * from './usage-limits';\nexport * from './greeting';\n",
+    'packages/contracts/types/src/revenue.ts':
+      "import { USAGE_LIMITS } from './usage-limits';\nexport const revenue = USAGE_LIMITS;\n",
+    'apps/web/package.json': JSON.stringify({ name: '@agiworkforce/web' }),
+    'apps/web/lib/plan.ts':
+      "import { limitFor } from '@agiworkforce/types';\nexport const plan = limitFor();\n",
+    'apps/web/lib/hello.ts':
+      "import { hello } from '@agiworkforce/types';\nexport const greet = hello();\n",
+    'apps/web/lib/billing-catalog.ts': 'export const BILLING_CATALOG = {};\n',
+  };
+  for (const [rel, content] of Object.entries(files)) {
+    const dest = path.join(root, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content);
+  }
+  const graph = buildKnowledgeGraph(root, {
+    trackedFiles: Object.keys(files),
+    workspaceGlobs: ['apps/*', 'packages/*/*'],
+    cargoMembers: [],
+    dependencyGraph: { typescript: { edges: [] }, rust: { edges: [] } },
+  });
+  for (const [rel, content] of Object.entries(renderKnowledgeGraph(graph))) {
+    const dest = path.join(root, 'docs/agent-context/generated', rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content);
+  }
+
+  const words = queryKnowledgeGraph(root, 'search', 'billing catalog');
+  assert.match(words, /symbol\tBILLING_CATALOG\t/);
+  assert.match(words, /file\tapps\/web\/lib\/billing-catalog\.ts/);
+  assert.equal(words, queryKnowledgeGraph(root, 'search', 'catalog  billing'));
+  assert.match(queryKnowledgeGraph(root, 'search', 'billing invoice'), /^No match/);
+
+  const importers = queryKnowledgeGraph(
+    root,
+    'importers',
+    'packages/contracts/types/src/usage-limits.ts',
+  ).split('\n');
+  assert.deepEqual(importers, [
+    'packages/contracts/types/src/index.ts',
+    'packages/contracts/types/src/revenue.ts',
+    'apps/web/lib/plan.ts\tvia packages/contracts/types/src/index.ts',
+  ]);
+  assert.deepEqual(
+    queryKnowledgeGraph(root, 'importers', 'packages/contracts/types/src/greeting.ts').split('\n'),
+    [
+      'packages/contracts/types/src/index.ts',
+      'apps/web/lib/hello.ts\tvia packages/contracts/types/src/index.ts',
+    ],
+  );
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test('rendering folds opaque paths into one record per directory and keeps the rest', () => {
   const graph = {
     manifest: { schemaVersion: 1 },
