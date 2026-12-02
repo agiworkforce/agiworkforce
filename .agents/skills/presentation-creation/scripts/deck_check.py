@@ -9,11 +9,11 @@ import posixpath
 import re
 import sys
 import zipfile
-import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import deckkit  # noqa: E402
+import safexml  # noqa: E402
 
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
@@ -34,7 +34,7 @@ class Package:
 
     def xml(self, name):
         if name not in self._xml:
-            self._xml[name] = ET.fromstring(self.zip.read(name))
+            self._xml[name] = safexml.fromstring(self.zip.read(name))
         return self._xml[name]
 
     def rels(self, part):
@@ -226,10 +226,10 @@ def background(pkg, theme, parts):
         if node is None:
             node = bg.find(P + "bgRef")
             if node is not None:
-                solid = ET.Element(A + "solidFill")
+                solid = safexml.Element(A + "solidFill")
                 if len(node):
                     solid.append(node[0])
-                holder = ET.Element("x")
+                holder = safexml.Element("x")
                 holder.append(solid)
                 color = theme.resolve(holder)
                 if color:
@@ -264,8 +264,8 @@ def validate_package(path):
         for n in names:
             if n.endswith((".xml", ".rels")):
                 try:
-                    parsed[n] = ET.fromstring(z.read(n))
-                except ET.ParseError as exc:
+                    parsed[n] = safexml.fromstring(z.read(n))
+                except safexml.ParseError as exc:
                     problems.append(("error", "%s is not well-formed XML: %s" % (n, exc)))
         ct = parsed.get("[Content_Types].xml")
         defaults, overrides = set(), set()
@@ -663,7 +663,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         result = analyse(args.deck, args.expect_slides, args.require_notes)
-    except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
+    except (zipfile.BadZipFile, KeyError, safexml.ParseError) as exc:
         result = {"file": os.path.basename(args.deck), "ok": False, "errors": [{"slide": 0, "shape": "", "check": "package", "detail": str(exc)}],
                   "warnings": []}
     print(json.dumps(result, indent=1))
