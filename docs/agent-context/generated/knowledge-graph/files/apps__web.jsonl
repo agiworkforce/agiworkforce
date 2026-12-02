@@ -3338,6 +3338,7 @@
 {"path":"apps/web/db/neon/0459_plan_breaker_admission_only_lock.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/0460_cloud_code_step_checkpoint.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/0461_feedback_updated_at.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
+{"path":"apps/web/db/neon/0462_free_plan_open_to_every_account.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/account-security-recovery-batch-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:crypto","spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/account-security-undo-cleanup-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/active-workspace-content-scope-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
@@ -3759,6 +3760,7 @@
 {"path":"apps/web/db/neon/down/0459_plan_breaker_admission_only_lock.down.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/down/0460_cloud_code_step_checkpoint.down.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/down/0461_feedback_updated_at.down.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
+{"path":"apps/web/db/neon/down/0462_free_plan_open_to_every_account.down.sql","unit":"apps/web","role":"migration","lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/down/README.md","unit":"apps/web","role":"doc","lanes":["database-compliance"],"unparsed":"notCode"}
 {"path":"apps/web/db/neon/dpdp-consent-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}
 {"path":"apps/web/db/neon/durable-video-generation-jobs-migration.test.ts","unit":"apps/web","role":"test","imports":["spec:node:fs/promises","spec:node:path","spec:vitest"],"lanes":["database-compliance"]}

@@ -103,6 +103,7 @@
 {"path":"docs/decisions/2026-11-28-global-usd-catalog.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-11-28-recorded-founder-instructions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-11-30-recorded-founder-instructions.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/decisions/2026-12-01-free-and-plan-limits.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/wire-or-cut.md","unit":"docs","role":"doc","unparsed":"oversize"}
 {"path":"docs/development/add-a-gateway.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
