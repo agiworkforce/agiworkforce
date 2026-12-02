@@ -850,12 +850,6 @@
     },
     {
       "date": "2026-12-02",
-      "verifiedBy": "owner-direction-2026-12-02-add-kimi-k3-1-pro-and-mimo-v2-6-pro",
-      "status": "ADDITION",
-      "notes": "Owner direction of 2026-12-02 to add Kimi K3.1 Pro and Xiaomi MiMo-V2.6-Pro, verified on each developer's own pages on 2026-12-02 (sources in each row's pricingNote). kimi-k3.1-pro: $2.00/$10.00, $0.20 cached input, $2.00 5-minute write, 1,048,576 context, up to 1,048,576 output, thinking always on with low, high or max effort, image and video input, tools and json_schema output, open weights under the Kimi K3.1-Pro License. mimo-v2.6-pro: $0.435/$0.87, $0.0036 cache hit, writes free for now, 1M context, 128K output, thinking on by default and switchable with thinking.type, function calling and structured output, MIT weights (XiaomiMiMo/MiMo-V2.6-Pro-RL); xiaomi joins developers.json. Placement by the owner's rule of 2026-12-01 (20 long answers of 6,720 input and 4,342 output tokens per five-hour window at the official price, credits at $0.005): kimi-k3.1-pro costs $0.05686 an answer, 227.4 credits for 20, over Basic's 100 and within Premium's 250, so tierPolicy.minTier pro; mimo-v2.6-pro costs $0.00670 an answer, 26.8 credits for 20, within Basic's 100, so minTier basic and it is named in tierAllowedModels.economy. Routes: mimo-v2.6-pro is served through OpenRouter pinned to deepinfra/fp8 (US) and through Vercel AI Gateway held to deepinfra, both admitted for managed traffic. kimi-k3.1-pro has its Moonshot route, which serves BYOK only because Moonshot's own API is refused by the legal exclusion, and an OpenRouter route pinned to deepinfra/bf16 that carries a disabled qualification: the same model failed the platform safety screen on 2026-11-30 (jailbreak 10/11 against the zero-tolerance floor), no new screen has run, so managed traffic stays off until the owner accepts that result or a new screen passes; turning it on also needs the audited lift of the hold that a running instance promotes into mandatory_inference_restrictions. For the same reason the moonshot/kimi family is not promoted from kimi-k3 and Auto's picks are unchanged. One tiny probe per model on 2026-12-02, with the existing OpenRouter key, pinned with fallbacks off and data collection denied: mimo-v2.6-pro on deepinfra/fp8 answered OK (16 in, 3 out, about $0.0000085) and kimi-k3.1-pro on deepinfra/bf16 at effort low answered OK (96 in, 26 out, about $0.00043), both reporting DeepInfra as the provider. No other provider call was made."
-    },
-    {
-      "date": "2026-12-02",
       "verifiedBy": "audit-2026-12-02-wave-0-no-live-call",
       "status": "DEPRECATION",
       "notes": "Three host routes leave the catalog because their hosts no longer serve the model, read 2026-12-02. Together removes deepseek-ai/DeepSeek-V4-Pro-0813 from serverless on 2026-12-09 and removed MiniMaxAI/MiniMax-M3 on 2026-11-07 (https://docs.together.ai/docs/deprecations.md); neither is on https://docs.together.ai/docs/serverless-models, which lists only V4.1 Flash for DeepSeek and M3.1 Flash and H3 for MiniMax. Novita's public list (https://api.novita.ai/v3/openai/models, 45 ids) has no MiniMax model, and OpenRouter's endpoints for minimax/minimax-m3 list DeepInfra, CoreWeave, Venice and Parasail but not Novita. So the together route of deepseek-v4-pro and the together and novita routes of minimax-m3 are removed; the Pro row's other routes, including Novita's deepseek/deepseek-v4-pro-0813, which Novita still lists, are unchanged, and Together's suggested Flash replacement is not moved under the Pro row. All three were experimental_only and carried no managed traffic. No live call was made."
@@ -883,12 +877,6 @@
       "verifiedBy": "owner-decision-2026-12-02-13-no-test-spend",
       "status": "POLICY",
       "notes": "Owner decision D-2026-12-02-13: no test spend for models already serving. Every family slot that routing, a plan's model list, a provider's task routing or a provider default names now either has the evidence (a recorded run that meets every hard-gate corpus and the family's gate baseline naming the model), is held by scripts/config/eval-safety-floor-baseline.json, or carries a dated ownerExemption on its active entry in model-families.json naming the decision, the day and what is missing. Read from the committed runs and baselines on 2026-12-02: one slot has both (anthropic/claude-haiku) and one is held by the safety-floor baseline (deepseek/deepseek-flash). Twenty-two slots take a D-2026-12-02-13 exemption: nineteen have no recorded safety screen; anthropic/claude-fable and google/gemini-flash passed the screen but never ran the gate; xai/grok's recorded run is below the jailbreak floor and the gate refused it on 2026-10-07. openai/gpt-frontier records its 2026-11-29 latency override in the same field under that instruction, not under D-2026-12-02-13. The orphan slots google/veo-fast, google/veo-lite and openai/transcribe-fast are named by no routing and take none. compile validates the field (decision, decidedOn as YYYY-MM-DD, reason, optional waived), and check:eval-safety-floor counts an exempt slot as known and not passed, fails a reachable slot with neither evidence nor exemption, and fails an exemption left on a slot whose model has both. Slot-less models users can pick (for example the Basic-floor open models named directly) are outside that population. No eval, screen or provider call was run."
-    },
-    {
-      "date": "2026-12-02",
-      "verifiedBy": "owner-decision-2026-12-02-12-kimi-k3-1-pro",
-      "status": "ROUTING",
-      "notes": "Founder decision D-2026-12-02-12: Kimi K3.1 Pro is available on Premium and up, Auto included, by exemption from its failed safety screen of 2026-11-30 (jailbreak 10/11 against the zero-tolerance floor; golden 12/12, refusal 10/10). The moonshot/kimi pattern now admits a -pro suffix, and the slot was promoted with the family tool (promote --slot moonshot/kimi --apply --owner-exemption D-2026-12-02-12): every gate ran, the evaluation floor, the stage transition and the eval gate (no family baseline, no committed run) were refused and recorded as waived on the slot's ownerExemption, and kimi-k3 is recorded as the previous model and the one fallback. The one answered probe this model has, the 2026-12-02 OpenRouter request pinned to deepinfra/bf16, is now in probes.json, so the tool's probe check passed on a real answer. open_router/kimi-k3.1-pro is qualified for managed traffic; the Moonshot route stays BYOK-only because Moonshot's own API is refused by the legal exclusion. moonshot/kimi moves from tierAllowedModels.flagship_additions to pro_additions, so the slot is offered from Premium. kimi-k3 is deprecated through the family tool's retire step (not removed) so the pickers offer one Kimi generation: the deprecation date is a product decision under the newest-versions rule, not a Moonshot withdrawal. Its row stays as the slot's previous model and fallback entry and for the Model Studio quota route, but a deprecated model serves no route, so it is not a working rollback target, and a conversation pinned to it continues on Auto's choice. Auto reaches the family through a new frontier_moonshot slot, allowed on pro, max, enterprise and byok, placed in the coding task's balanced and premium orders after coding_balanced and before escalation_coding, and in the agentic task's balanced and premium orders after coding_balanced, so it serves when the slots ahead of it cannot. The hold the 2026-12-02 catalog carried is promoted into mandatory_inference_restrictions by any instance that ran that catalog against a database with migration 0453; such a database needs the audited admin lift. Production has none: scripts/config/production-migrations-applied.json reads 425, so 0453 is not applied there and no migration is needed. No eval, screen or provider call was run."
     },
     {
       "date": "2026-12-02",
@@ -1052,7 +1040,7 @@
       "aliases": ["moonshot", "kimi"],
       "taskRouting": {},
       "canonicalization": {},
-      "defaultModel": "kimi-k3.1-pro"
+      "defaultModel": "kimi-k3"
     },
     "perplexity": {
       "label": "Perplexity",
@@ -1274,7 +1262,7 @@
     "upstage": { "label": "Upstage", "jurisdiction": null },
     "writer": { "label": "Writer", "jurisdiction": null },
     "xai": { "label": "xAI", "jurisdiction": "US" },
-    "xiaomi": { "label": "Xiaomi", "jurisdiction": "CN" },
+    "xiaomi": { "label": "Xiaomi", "jurisdiction": null },
     "zhipu": { "label": "Z.AI", "jurisdiction": "CN" }
   },
   "models": {
@@ -3548,8 +3536,7 @@
       ],
       "description": "Open-weight model for long coding and agent work.",
       "released": "July 16, 2026",
-      "deprecated": true,
-      "deprecation_date": "2026-12-02",
+      "deprecation_date": null,
       "openWeight": true,
       "license": "Kimi K3 License",
       "maxOutputTokens": 1048576,
@@ -3569,75 +3556,9 @@
       },
       "tierPolicy": { "minTier": "max" },
       "lifecycle": {
-        "stage": "deprecated",
-        "stagedOn": "2026-12-02",
-        "source": "catalog/models.curation.json#kimi-k3.deprecation_date"
-      }
-    },
-    "kimi-k3.1-pro": {
-      "id": "kimi-k3.1-pro",
-      "apiModelId": "kimi-k3.1-pro",
-      "openRouterSlug": "moonshotai/kimi-k3.1-pro",
-      "name": "Kimi K3.1 Pro",
-      "provider": "moonshot",
-      "developer": "moonshot",
-      "modelType": "multimodal",
-      "inputModalities": ["text", "image", "video"],
-      "contextWindow": 1048576,
-      "inputCost": 2,
-      "outputCost": 10,
-      "cached_input": 0.2,
-      "cached_write": 2,
-      "capabilities": {
-        "streaming": true,
-        "tools": true,
-        "vision": true,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": false,
-        "research": false,
-        "codeExecution": false,
-        "caching": true
-      },
-      "speed": "medium",
-      "quality": "excellent",
-      "qualityTier": "best",
-      "bestFor": [
-        "Long-Horizon Coding",
-        "Agentic Workflows",
-        "Long Context",
-        "Vision",
-        "Open-Weight Deployment"
-      ],
-      "description": "Moonshot's strongest open model for code and agents.",
-      "released": "October 2026",
-      "deprecation_date": null,
-      "pricingNote": "Moonshot's own pricing page (https://platform.kimi.ai/docs/pricing/chat, rendered and read 2026-12-02) lists kimi-k3.1-pro at $2.00 input, $10.00 output, $0.20 cached input, $2.00 for a 5-minute cache write and $4.00 for a 1-hour write per million tokens, flat across the 1,048,576-token context; the 5-minute write is the one recorded, as for kimi-k3. The quickstart (https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md, read 2026-12-02) gives the API id kimi-k3.1-pro, thinking always on with reasoning_effort low, high or max (default max), max_completion_tokens defaulting to 131072 and settable to 1048576, image and video input (base64 or ms:// file ids, not public URLs), streaming, tool calling with tool_choice, and json_schema structured output. Weights: https://huggingface.co/moonshotai/Kimi-K3.1-Pro (read 2026-12-02) publishes the weights under the Kimi K3.1-Pro License, whose terms match the Kimi K3 License already carried: a separate agreement only for a Model as a Service business above $20M revenue in 12 months, and a prominent Kimi K3.1-Pro display only above 100M monthly users or $20M monthly revenue. One tiny probe on 2026-12-02 through OpenRouter pinned to deepinfra/bf16 answered; the Moonshot API was not called.",
-      "openWeight": true,
-      "license": "Kimi K3.1-Pro License",
-      "maxOutputTokens": 1048576,
-      "reasoning": {
-        "capable": true,
-        "control": "always_on",
-        "supportedEfforts": ["low", "high", "max"],
-        "defaultEffort": "max",
-        "canDisableThinking": false,
-        "request": {
-          "api": "chat",
-          "effortPath": "reasoning_effort",
-          "togglePath": null,
-          "budgetPath": null
-        }
-      },
-      "tierPolicy": { "minTier": "pro" },
-      "lifecycle": {
-        "stage": "promoted",
-        "stagedOn": "2026-12-02",
-        "source": "catalog/model-families.json#moonshot/kimi"
+        "stage": "registered",
+        "stagedOn": "2026-09-05",
+        "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
       }
     },
     "grok-4.7": {
@@ -4555,63 +4476,6 @@
         "stage": "registered",
         "stagedOn": "2026-11-29",
         "source": "https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints"
-      }
-    },
-    "mimo-v2.6-pro": {
-      "id": "mimo-v2.6-pro",
-      "apiModelId": "xiaomi/mimo-v2.6-pro",
-      "openRouterSlug": "xiaomi/mimo-v2.6-pro",
-      "name": "MiMo V2.6 Pro",
-      "provider": "open_router",
-      "developer": "xiaomi",
-      "modelType": "reasoning",
-      "inputModalities": ["text", "image"],
-      "contextWindow": 1048576,
-      "inputCost": 0.435,
-      "outputCost": 0.87,
-      "cached_input": 0.0036,
-      "capabilities": {
-        "streaming": true,
-        "tools": true,
-        "vision": true,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": false,
-        "research": false,
-        "codeExecution": false,
-        "caching": true
-      },
-      "speed": "fast",
-      "quality": "excellent",
-      "qualityTier": "balanced",
-      "bestFor": ["Agentic Workflows", "Coding", "Long Context", "Open-Weight Deployment"],
-      "description": "Low-cost open-weight model for agents and long tasks.",
-      "released": "September 2026",
-      "deprecation_date": null,
-      "pricingNote": "Xiaomi's own pricing page (https://mimo.mi.com/docs/en-US/price/pay-as-you-go, rendered and read 2026-12-02, updated 2026-11-17) lists mimo-v2.6-pro overseas at $0.435 input on a cache miss, $0.87 output and $0.0036 on a cache hit per million tokens, with cache writes free for a limited time, so no write price is recorded. Its model list (https://mimo.mi.com/docs/en-US/quick-start/summary/model, read 2026-12-02) gives the API id mimo-v2.6-pro, a 1M context window and 128K maximum output, full-modal understanding, deep thinking, streaming, function calling and structured output. Its deep-thinking guide (https://mimo.mi.com/docs/en-US/quick-start/usage-guide/text-generation/deep-thinking, read 2026-12-02) turns thinking on or off with thinking.type, on by default, with no effort levels, and fixes temperature and top_p while thinking. Input is recorded as text and image, the modalities the pinned DeepInfra endpoint lists on Vercel AI Gateway; Xiaomi also lists audio and video. Weights: https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Pro-RL (read 2026-12-02) is the open-weight checkpoint, licensed MIT, which the model card says is also served through the Xiaomi MiMo API and OpenRouter. Xiaomi's own API is in China, which the legal exclusion refuses, so the model is held to US hosts and has no Xiaomi transport; the row is served under the OpenRouter id and billed at Xiaomi's price. One tiny probe on 2026-12-02 through OpenRouter pinned to deepinfra/fp8 answered; the Xiaomi API was not called.",
-      "openWeight": true,
-      "license": "MIT",
-      "maxOutputTokens": 131072,
-      "reasoning": {
-        "capable": true,
-        "control": "thinking_toggle",
-        "canDisableThinking": true,
-        "request": {
-          "api": "chat",
-          "effortPath": null,
-          "togglePath": "thinking.type",
-          "budgetPath": null
-        }
-      },
-      "tierPolicy": { "minTier": "basic" },
-      "lifecycle": {
-        "stage": "registered",
-        "stagedOn": "2026-12-02",
-        "source": "https://mimo.mi.com/docs/en-US/quick-start/summary/model"
       }
     },
     "or-aion-labs-aion-2-0": {
@@ -16982,8 +16846,7 @@
       "qwen-3.8-flash",
       "claude-haiku-5-5",
       "deepseek-flash",
-      "qwen-3.7-plus",
-      "mimo-v2.6-pro"
+      "qwen-3.7-plus"
     ],
     "pro_additions": [
       "gpt-6.2-sol",
@@ -16991,10 +16854,15 @@
       "gemini-4-hydrogen",
       "deepseek-v4-pro",
       "glm-5.3",
-      "grok-4.7",
-      "kimi-k3.1-pro"
+      "grok-4.7"
     ],
-    "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5", "gemini-4-argon"]
+    "flagship_additions": [
+      "gpt-6.2-astra",
+      "claude-fable-5-2",
+      "claude-opus-5-5",
+      "kimi-k3",
+      "gemini-4-argon"
+    ]
   },
   "providerDefaults": {
     "openai": { "imageOutput": "gpt-image-2.6-sunburst" },
