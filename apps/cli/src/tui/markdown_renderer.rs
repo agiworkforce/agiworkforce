@@ -15,7 +15,8 @@ use syntect::util::LinesWithEndings;
 
 use crate::terminal_text::sanitize_terminal_text;
 use crate::tui::terminal_palette::{
-    best_color, palette_version, syntax_palette, ui_accent, ui_muted, ui_success, SyntaxPalette,
+    best_color_at, palette_version, stdout_color_level, syntax_palette, ui_accent, ui_muted,
+    ui_success, StdoutColorLevel, SyntaxPalette,
 };
 use crate::tui::{display_width, pad_to_cols};
 
@@ -590,6 +591,10 @@ fn open_block(lines: &mut Vec<Line<'static>>, spans: &mut Vec<Span<'static>>, ga
 
 /// Syntax-highlight a code block and return styled lines.
 fn highlight_code(code: &str, lang: &str) -> Vec<Line<'static>> {
+    highlight_code_at(code, lang, stdout_color_level())
+}
+
+fn highlight_code_at(code: &str, lang: &str, color_level: StdoutColorLevel) -> Vec<Line<'static>> {
     let ss = syntax_set();
     let th = theme();
 
@@ -616,7 +621,7 @@ fn highlight_code(code: &str, lang: &str) -> Vec<Line<'static>> {
                     let ratatui_style = if fg == TERMINAL_FOREGROUND {
                         Style::default()
                     } else {
-                        Style::default().fg(best_color((fg.r, fg.g, fg.b)))
+                        Style::default().fg(best_color_at(color_level, (fg.r, fg.g, fg.b)))
                     };
                     spans.push(Span::styled(
                         text.trim_end_matches('\n').to_string(),
@@ -653,6 +658,34 @@ mod tests {
                     .collect::<String>()
             })
             .collect()
+    }
+
+    #[test]
+    fn code_blocks_carry_no_foreground_colour_when_the_terminal_has_none() {
+        use ratatui::style::Color;
+        let source = "fn main() {\n    let s = \"x\"; // note\n}\n";
+        // The first span of each line is the gutter, which is not syntax colour.
+        let foregrounds = |level| -> Vec<Option<Color>> {
+            highlight_code_at(source, "rust", level)
+                .iter()
+                .flat_map(|line| line.spans.iter().skip(1).map(|span| span.style.fg))
+                .collect()
+        };
+
+        let plain = foregrounds(crate::tui::terminal_palette::color_level_of(None));
+        assert!(!plain.is_empty());
+        assert!(
+            plain
+                .iter()
+                .all(|fg| matches!(fg, None | Some(Color::Reset))),
+            "NO_COLOR code block carried a colour: {plain:?}"
+        );
+
+        let coloured = foregrounds(StdoutColorLevel::TrueColor);
+        assert!(
+            coloured.iter().any(|fg| matches!(fg, Some(Color::Rgb(..)))),
+            "a true-colour terminal lost its highlighting: {coloured:?}"
+        );
     }
 
     #[test]
