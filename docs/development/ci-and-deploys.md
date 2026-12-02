@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ## Current state
 
@@ -451,6 +451,11 @@ pnpm exec turbo run lint typecheck --affected --concurrency=2
 git diff --check
 git diff --cached --check
 ```
+
+To run the Linux CI lanes themselves before a push, without loading the laptop,
+use `pnpm remote:verify` ([`remote-jobs.md`](./remote-jobs.md)). It runs them
+in E2B sandboxes from the workflow files of the commit, and GitHub stays the
+record.
 
 `AGI_PREPUSH_ON_TREE=1` restores the previous behavior, running the same three
 commands directly against the working tree. `SKIP_PRE_PUSH=1` remains an

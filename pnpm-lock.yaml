@@ -177,6 +177,9 @@ importers:
       '@typescript-eslint/parser':
         specifier: ^8.72.1
         version: 8.72.1(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      e2b:
+        specifier: 2.63.0
+        version: 2.63.0
       eslint:
         specifier: ^9.39.5
         version: 9.39.5(jiti@2.7.0)
