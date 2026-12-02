@@ -1,6 +1,10 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
+import {
+  ACCOUNT_MINIMUM_AGE,
+  PURCHASED_CREDIT_EXPIRY_RULES,
+  WEB_PURCHASED_CREDIT_EXPIRY_RULE,
+} from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { PolicyContents } from '@shared/components/legal/PolicyContents';
@@ -28,6 +32,10 @@ import {
   contactMailto,
 } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+
+function regionName(country: string): string {
+  return new Intl.DisplayNames('en-US', { type: 'region' }).of(country) ?? country;
+}
 
 export const metadata = buildMetadata({
   title: 'Terms of service',
@@ -584,6 +592,22 @@ export default function TermsPage() {
                     ; an existing annual subscription keeps its price through the end of its current
                     term. Purchases made through an app store are also subject to that store&rsquo;s
                     terms, and refunds for them are handled by the store.
+                  </Prose>
+                  <Prose>
+                    <strong>Purchased credits.</strong> Credits you buy on the web expire{' '}
+                    {WEB_PURCHASED_CREDIT_EXPIRY_RULE.months} months after purchase
+                    {PURCHASED_CREDIT_EXPIRY_RULES.map(
+                      (rule) =>
+                        `, or ${rule.months} months after purchase when bought in ${regionName(rule.country)}`,
+                    ).join('')}
+                    . Credits you buy through the App Store or Google Play do not expire. Before
+                    credits bought on the web expire, you get a reminder{' '}
+                    {WEB_PURCHASED_CREDIT_EXPIRY_RULE.reminderDays} days ahead
+                    {PURCHASED_CREDIT_EXPIRY_RULES.map(
+                      (rule) =>
+                        `, or ${rule.reminderDays} days ahead for credits bought in ${regionName(rule.country)}`,
+                    ).join('')}
+                    . Expired credits can no longer be used.
                   </Prose>
                   <Prose>
                     <strong>If a payment fails.</strong> While a subscription payment is overdue,
