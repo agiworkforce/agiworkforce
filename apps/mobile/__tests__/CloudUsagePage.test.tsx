@@ -184,24 +184,25 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     expect(fill.width).toBe(`${percent}%`);
   });
 
-  it('lets the credits line and the reset text wrap instead of clipping one of them', async () => {
+  it('states plan usage as a percentage with its reset, never in credits (owner decision 2026-12-02)', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
         planTier: 'pro',
         usagePercentage: 25,
-        credits: {
-          monthly: { allowance: 5000, used: 96.5, remaining: 4903.5, reset_at: null },
-          weekly: { allowance: 1200, used: 10, remaining: 1190, reset_at: null },
-          five_hour: null,
-          flagship_weekly: null,
+        prepaidCredits: {
           purchased: { remaining: 0, overage_enabled: false },
+          bonus: null,
+          purchase_expiry: null,
         },
       }),
     );
 
     const { getByText, getAllByTestId, queryByText } = render(<CloudUsageScreen />);
 
-    await waitFor(() => expect(getByText(/4,903\.5 left/)).toBeTruthy());
+    await waitFor(() => expect(getByText('25% used')).toBeTruthy());
+    expect(
+      queryByText(/Included in your plan|credits? (left|this month)|\bof [\d,.]+ credits/i),
+    ).toBeNull();
     expect(getByText(/^Resets /)).toBeTruthy();
     const caption = StyleSheet.flatten(getAllByTestId('usage-meter-caption')[0].props.style);
     expect(caption).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
@@ -212,20 +213,18 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
         planTier: 'pro',
-        credits: {
-          monthly: { allowance: 5000, used: 1000, remaining: 4000, reset_at: null },
-          weekly: { allowance: 1200, used: 10, remaining: 1190, reset_at: null },
-          five_hour: null,
-          flagship_weekly: null,
+        prepaidCredits: {
           purchased: { remaining: 250, overage_enabled: false },
           bonus: { remaining: 40, next_expiry_at: null },
+          purchase_expiry: null,
         },
       }),
     );
 
-    const { getByText } = render(<CloudUsageScreen />);
+    const { getByText, queryByText } = render(<CloudUsageScreen />);
 
-    await waitFor(() => expect(getByText('Included in your plan')).toBeTruthy());
+    await waitFor(() => expect(getByText('Purchased credits')).toBeTruthy());
+    expect(queryByText('Included in your plan')).toBeNull();
     expect(
       getByText('Past a plan limit, bonus credits go first, soonest expiring, then purchased.'),
     ).toBeTruthy();
@@ -238,11 +237,7 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
         planTier: 'pro',
-        credits: {
-          monthly: { allowance: 5000, used: 1000, remaining: 4000, reset_at: null },
-          weekly: { allowance: 1200, used: 10, remaining: 1190, reset_at: null },
-          five_hour: null,
-          flagship_weekly: null,
+        prepaidCredits: {
           purchased: { remaining: 250, overage_enabled: false },
           purchase_expiry: { expiring_credits: 100, next_expiry_at: '2028-01-15T00:00:00.000Z' },
           bonus: { remaining: 40, next_expiry_at: null },

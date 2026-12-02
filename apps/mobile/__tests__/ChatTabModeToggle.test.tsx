@@ -1073,7 +1073,6 @@ describe('Chat tab new chat', () => {
       purchasedRemaining: number | null = 0,
       overageEnabled = false,
     ) {
-      const window = { allowance: 100, used: 100, remaining: 0, reset_at: null };
       return {
         planTier,
         usagePercentage: 40,
@@ -1088,13 +1087,10 @@ describe('Chat tab new chat', () => {
         weeklyResetAt: null,
         flagshipWeeklyUsagePercentage: 0,
         flagshipWeeklyResetAt: null,
-        credits: {
-          monthly: window,
-          weekly: window,
-          five_hour: window,
-          flagship_weekly: null,
+        prepaidCredits: {
           purchased: { remaining: purchasedRemaining, overage_enabled: overageEnabled },
           bonus: null,
+          purchase_expiry: null,
         },
       };
     }

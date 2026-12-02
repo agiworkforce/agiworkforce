@@ -61,7 +61,7 @@ export const useFastModeStore = create<FastModeState>()(
           set({ checking: false });
           return;
         }
-        const credits = usage.status === 'fulfilled' ? usage.value.credits : null;
+        const credits = usage.status === 'fulfilled' ? usage.value.prepaidCredits : null;
         const parsedPolicy =
           policy.status === 'fulfilled' ? parseEffectiveWorkspacePolicy(policy.value) : null;
         set({

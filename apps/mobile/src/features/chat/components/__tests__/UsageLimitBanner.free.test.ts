@@ -16,9 +16,7 @@ function snapshot(planTier: string): UsageSnapshot {
     weeklyResetAt: null,
     flagshipWeeklyUsagePercentage: 0,
     flagshipWeeklyResetAt: null,
-    credits: {
-      five_hour: { allowance: 2, used: 2, remaining: 0 },
-    } as UsageSnapshot['credits'],
+    prepaidCredits: null,
     limitPromotions: null,
   };
 }
@@ -30,7 +28,9 @@ describe('usage warning from a usage snapshot', () => {
     );
   });
 
-  it('keeps stating a paid limit in credits', () => {
-    expect(usageWarningFromSnapshot(snapshot('pro'))?.headline).toMatch(/credits/);
+  it('states a paid limit as a share of the plan, never in credits (owner decision 2026-12-02)', () => {
+    const headline = usageWarningFromSnapshot(snapshot('pro'))?.headline ?? '';
+    expect(headline).toMatch(/^You've used all of /);
+    expect(headline).not.toMatch(/credit/i);
   });
 });
