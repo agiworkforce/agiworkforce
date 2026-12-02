@@ -61,8 +61,8 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
   refills on its own, and credits are a balance the user paid for, which goes down only as it is
   spent. The word "credits" never names plan usage.
 
-## Open
+## Settled later
 
-- Whether Free's Auto falls back to the Anthropic everyday family when the OpenAI route is
-  unavailable.
-- Written approval from Anthropic under its Commercial Terms section D.4 (competing products).
+- On 2026-12-02 both open items were settled: Free's Auto falls back to the Anthropic everyday
+  family when the OpenAI route is unavailable, and the founder closed the Commercial Terms item.
+  Further decisions of that day are in `2026-12-02-founder-decisions.md`.
