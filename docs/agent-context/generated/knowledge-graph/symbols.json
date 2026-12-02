@@ -37632,6 +37632,9 @@
     "CreditCard": [
       "packages/ui/icons/src/glyphs/Account.tsx"
     ],
+    "creditFundedCostSql": [
+      "apps/web/lib/services/usage-funding.ts"
+    ],
     "CreditLedger": [
       "packages/contracts/types/src/product-plan.ts"
     ],
@@ -58264,6 +58267,9 @@
     "formatPlanAmount": [
       "apps/web/features/billing/lib/localized-pricing.ts"
     ],
+    "formatPlanShare": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
+    ],
     "formatPrivacyModeLabel": [
       "packages/contracts/types/src/suite-contracts.ts"
     ],
@@ -58356,9 +58362,6 @@
     "formatSessionAge": [
       "apps/extension-vscode/src/features/surfaces/index.ts",
       "apps/extension-vscode/src/features/surfaces/sessionRows.ts"
-    ],
-    "formatSessionCreditEstimate": [
-      "apps/extension-vscode/src/data/tokenCounter.ts"
     ],
     "formatSessionTimeout": [
       "packages/contracts/cloud-contracts/src/account-security.ts"
@@ -96007,6 +96010,9 @@
     "nextRecurrenceOccurrence": [
       "packages/platform/utils/src/scheduling/recurrence-rule.ts"
     ],
+    "nextRequestPaidInCredits": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
+    ],
     "nextRevealCut": [
       "packages/ui/unified-chat/src/components/markdown/streamReveal.ts"
     ],
@@ -106378,6 +106384,9 @@
     "PLAN_FOCUS_QUESTION": [
       "apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts"
     ],
+    "PLAN_FUNDED": [
+      "apps/web/lib/services/usage-funding.ts"
+    ],
     "PLAN_LABEL": [
       "packages/contracts/types/src/design-system/user-identity.ts"
     ],
@@ -106756,6 +106765,9 @@
     ],
     "PlanSellability": [
       "packages/contracts/types/src/billing-plan-catalog.ts"
+    ],
+    "planSharePercent": [
+      "apps/web/lib/services/usage-funding.ts"
     ],
     "planShortcutReplay": [
       "apps/extension/src/features/background/shortcuts.ts"
@@ -118040,6 +118052,9 @@
     "readUpstashCredentials": [
       "packages/platform/key-value/src/adapters/upstash.ts",
       "packages/platform/key-value/src/index.ts"
+    ],
+    "readUsageFunding": [
+      "apps/web/lib/services/usage-funding.ts"
     ],
     "readUsageLimitStop": [
       "packages/contracts/types/src/billing-catalog.ts"
@@ -139438,7 +139453,7 @@
       "apps/web/lib/billing/financial-record-retention.ts"
     ],
     "SETTLEMENT_RETRY_MS": [
-      "apps/web/features/chat/components/research/useSettledResearchCredits.ts"
+      "apps/web/features/chat/components/research/useSettledResearchCost.ts"
     ],
     "SettlementDrainResult": [
       "apps/web/lib/services/reconciliation-outcome.ts"
@@ -159711,6 +159726,9 @@
     "UsageFreshness": [
       "apps/web/lib/services/usage-aggregation.ts"
     ],
+    "UsageFunding": [
+      "apps/web/lib/services/usage-funding.ts"
+    ],
     "UsageHistory": [
       "apps/cli/src/usage_summary.rs",
       "apps/extension-vscode/src/protocol/apiResponses.ts"
@@ -162076,8 +162094,8 @@
     "useSettingsSyncStateStore": [
       "apps/mobile/stores/settings/settingsSyncStateStore.ts"
     ],
-    "useSettledResearchCredits": [
-      "apps/web/features/chat/components/research/useSettledResearchCredits.ts"
+    "useSettledResearchCost": [
+      "apps/web/features/chat/components/research/useSettledResearchCost.ts"
     ],
     "useSettledTurnCredits": [
       "apps/web/features/chat/lib/use-settled-turn-credits.ts"
@@ -167255,6 +167273,9 @@
     ],
     "withFallbackReadings": [
       "apps/web/app/api/admin/routing-health/fallback-metrics.ts"
+    ],
+    "withFundedResearchCost": [
+      "apps/web/lib/services/research-report-funding.ts"
     ],
     "withGroqCacheUsageNormalization": [
       "packages/ai/providers/groq/src/cache-usage.ts",
