@@ -71,6 +71,14 @@ export function roleGrantsAdministration(role: OrganizationRole): boolean {
   );
 }
 
+/**
+ * Granting or removing administration is a sensitive change, so it asks the
+ * administrator to verify themselves again, as an ownership transfer does.
+ */
+export function roleChangeNeedsStepUp(previous: OrganizationRole, next: OrganizationRole): boolean {
+  return roleGrantsAdministration(previous) || roleGrantsAdministration(next);
+}
+
 export function memberAdministrator(caller: {
   kind: 'member' | 'service_principal';
   actorUserId: string;
@@ -273,6 +281,12 @@ export async function changeMemberRole(
     targetUserId: string;
     role: OrganizationRole;
     request?: Request;
+    /**
+     * Runs once the administrator is known to be allowed to make this change and
+     * before it is written, under the membership lock, with the role the target
+     * holds now. A throw abandons the change.
+     */
+    authorizeChange?: (change: { previousRole: OrganizationRole }) => Promise<void>;
   },
 ): Promise<OrganizationRole> {
   return withSeatAccountingErrors(() =>
@@ -310,6 +324,7 @@ export async function changeMemberRole(
         target,
         input.request,
       );
+      await input.authorizeChange?.({ previousRole: target.role });
 
       await tx.execute(
         `update public.organization_members

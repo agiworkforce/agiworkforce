@@ -16,6 +16,11 @@ export const STEP_UP_ACTIONS = {
     consequence:
       'Ownership of this workspace moves to another member. You cannot take it back yourself.',
   },
+  'organization.member_role_change': {
+    freshnessSeconds: 300,
+    consequence:
+      'This member gains or loses administrative access to this workspace, including its members, billing and settings.',
+  },
   'account.delete': {
     freshnessSeconds: 300,
     consequence: 'Your account and its content are scheduled for deletion.',

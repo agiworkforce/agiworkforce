@@ -432,6 +432,16 @@ const GRANT_ACCOUNT_COLUMNS = 'account_key, account_label, account_scope, is_def
 const PG_QUERY_CANCELED = '57014';
 const PG_LOCK_NOT_AVAILABLE = '55P03';
 
+/**
+ * How long a caller waits for another refresh of the same grant. The holder is
+ * waiting on one provider token request, which gives up at 10 seconds
+ * (`TOKEN_REQUEST_TIMEOUT_MS`), so a healthy holder finishes inside the wait and
+ * a waiter then reuses its new token. Past this the holder is stuck, and the
+ * waiter answers `unreachable`, which the caller may retry, instead of holding a
+ * pooled connection open behind it.
+ */
+const GRANT_LOCK_WAIT_MS = 15_000;
+
 function isLockWaitCut(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const code = (error as Record<string, unknown>)['code'];
@@ -468,6 +478,7 @@ export async function withLockedConnectorOAuthGrant<T>(
   return getNeonDb().transaction(async (tx) => {
     let rows: GrantRow[];
     try {
+      await tx.execute(`set local lock_timeout = ${GRANT_LOCK_WAIT_MS}`);
       rows = await tx.query<GrantRow>(
         `select ${GRANT_COLUMNS}, ${GRANT_ACCOUNT_COLUMNS}
            from public.connector_oauth_grants

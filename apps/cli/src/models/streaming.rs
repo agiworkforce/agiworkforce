@@ -498,7 +498,19 @@ pub(crate) fn managed_cloud_client_headers() -> Vec<(String, String)> {
         .collect()
 }
 
+/// Every managed-cloud chat request is built here: the turn, its continuations, context
+/// summaries, side questions, drafted agents and the advisor all reach the gateway through
+/// `stream_completion`. A session with memory off must say so on each of them, because the
+/// gateway otherwise loads account memory and past chats into the request on its own.
 fn managed_cloud_spec_for_base(jwt: &str, raw_base: &str) -> Result<ProviderSpec> {
+    managed_cloud_spec_with_memory(jwt, raw_base, crate::agent::session_memory_enabled())
+}
+
+fn managed_cloud_spec_with_memory(
+    jwt: &str,
+    raw_base: &str,
+    memory_enabled: bool,
+) -> Result<ProviderSpec> {
     let endpoint = managed_chat_endpoint(raw_base)?;
 
     Ok(ProviderSpec {
@@ -536,6 +548,10 @@ fn managed_cloud_spec_for_base(jwt: &str, raw_base: &str) -> Result<ProviderSpec
                     serde_json::Value::Bool(true),
                 )
             }))
+            .chain(
+                (!memory_enabled)
+                    .then(|| ("memory_enabled".to_string(), serde_json::Value::Bool(false))),
+            )
             .chain(routing_profile().map(|profile| {
                 (
                     "routing_profile".to_string(),
@@ -1781,6 +1797,105 @@ mod tests {
             key_of(&second),
             "two requests sharing one key would make the server drop the second turn"
         );
+    }
+
+    fn memory_field(spec: &ProviderSpec) -> Option<serde_json::Value> {
+        spec.extra_body
+            .iter()
+            .find(|(key, _)| key == "memory_enabled")
+            .map(|(_, value)| value.clone())
+    }
+
+    #[test]
+    fn a_session_with_memory_off_tells_the_gateway_in_the_request_body() {
+        let build = |memory_enabled| {
+            managed_cloud_spec_with_memory("test-jwt", "https://agiworkforce.com", memory_enabled)
+                .expect("a trusted host resolves")
+        };
+
+        assert_eq!(
+            memory_field(&build(false)),
+            Some(serde_json::Value::Bool(false))
+        );
+        assert_eq!(
+            memory_field(&build(true)),
+            None,
+            "a session with memory on leaves the gateway's own default"
+        );
+    }
+
+    #[test]
+    fn the_builder_takes_the_memory_policy_from_the_saved_settings_not_from_a_turn() {
+        let home = tempfile::tempdir().expect("config home");
+        crate::memory_pipeline::save_memory_settings(home.path(), false, 30, 500)
+            .expect("save settings");
+
+        // The builder opens no per-request scope: whatever calls it, a summary, side
+        // question, drafted agent or the advisor, gets the saved policy.
+        let memory_enabled = crate::agent::session_memory_enabled_in(true, Some(home.path()));
+        let spec =
+            managed_cloud_spec_with_memory("test-jwt", "https://agiworkforce.com", memory_enabled)
+                .expect("a trusted host resolves");
+
+        assert_eq!(memory_field(&spec), Some(serde_json::Value::Bool(false)));
+        let fresh = tempfile::tempdir().expect("fresh home");
+        assert!(crate::agent::session_memory_enabled_in(
+            true,
+            Some(fresh.path())
+        ));
+        assert!(!crate::agent::session_memory_enabled_in(
+            false,
+            Some(fresh.path())
+        ));
+    }
+
+    /// The four request types that build their own messages. Each must reach the gateway
+    /// only through `stream_completion`; a type that opened its own request would bypass the
+    /// one builder that carries the memory switch.
+    fn reaches_gateway_only_through_the_shared_builder(source: &str) {
+        assert!(
+            source.contains("stream_completion("),
+            "the request type no longer goes through stream_completion"
+        );
+        for private_route in [
+            "managed_chat_endpoint(",
+            "managed_cloud_spec",
+            "llm/v1/chat/completions",
+        ] {
+            assert!(
+                !source.contains(private_route),
+                "the request type builds its own managed request ({private_route})"
+            );
+        }
+    }
+
+    #[test]
+    fn context_summaries_and_side_questions_use_the_shared_builder() {
+        let chat = include_str!("../agent/chat.rs");
+        let production = chat.split("#[cfg(test)]").next().expect("production code");
+        reaches_gateway_only_through_the_shared_builder(production);
+        assert!(production.contains("impl ContextSummarizer for CliContextSummarizer"));
+        assert!(production.contains("impl SideQuery"));
+    }
+
+    #[test]
+    fn drafted_agents_use_the_shared_builder() {
+        let agents = include_str!("../agents.rs");
+        let production = agents
+            .split("#[cfg(test)]")
+            .next()
+            .expect("production code");
+        reaches_gateway_only_through_the_shared_builder(production);
+    }
+
+    #[test]
+    fn the_advisor_uses_the_shared_builder() {
+        let advisor = include_str!("../platform/runtime/advisor.rs");
+        let production = advisor
+            .split("#[cfg(test)]")
+            .next()
+            .expect("production code");
+        reaches_gateway_only_through_the_shared_builder(production);
     }
 
     #[test]

@@ -103,6 +103,8 @@ vi.mock('@/lib/agents/agent-turn-config', async (importOriginal) => ({
 
 import { requireProviderDefaultModel } from '@agiworkforce/types';
 import { OPEN_ORGANIZATION_CONTEXT_POLICY } from '@agiworkforce/context-engine';
+import { EXECUTE_CODE_TOOL } from '@/lib/e2b/execution-tools';
+import { WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
 import { buildScheduledToolPlan, executeScheduledAgent } from '../scheduled-agent-executor';
 import type { ScheduleTask } from '../schedule-service';
 
@@ -342,6 +344,47 @@ describe('the approval level of an agent-bound scheduled run', () => {
     const { db } = fakeDb({ accountPolicy: 'autonomous' });
     await run(makeTask({ agentId: null }), db);
     expect(mocks.classifyToolLoopInputs.mock.calls[0]?.[2]).toBe('autonomous');
+  });
+});
+
+describe('the tools an unattended run withholds when the account asks every time', () => {
+  const planFor = (accountPolicy: string) =>
+    buildScheduledToolPlan({
+      db: fakeDb({ accountPolicy }).db,
+      userId: OWNER,
+      organizationId: null,
+      planTier: 'pro',
+      provider: 'openai',
+      model: OPENAI_MODEL,
+      webAllowed: true,
+      codeAllowed: true,
+      connectors: null,
+    });
+
+  it('offers search, fetch and code when the account lets them run unasked', async () => {
+    const open = await planFor('autonomous');
+
+    expect(open.withheldTools).toEqual([]);
+    expect(open.webSearch).toBe(true);
+    expect(open.codeExecution).toBe(true);
+    expect(JSON.stringify(open.tools)).toContain('web_search');
+  });
+
+  it('withholds web search and code, leaving only function tools the loop gate still refuses', async () => {
+    const asked = await planFor('ask_every_time');
+
+    expect(asked.toolApprovalPolicy).toBe('ask_every_time');
+    expect(asked.withheldTools).toEqual(
+      expect.arrayContaining([WEB_SEARCH_TOOL, EXECUTE_CODE_TOOL]),
+    );
+    expect(asked.webSearch).toBe(false);
+    expect(asked.codeExecution).toBe(false);
+    // No provider-hosted tool survives: every one runs inside the provider's turn,
+    // where an unattended run cannot pause to ask. url_fetch is offered only as a
+    // function tool, so the tool loop gates each call instead.
+    expect(asked.tools.map((tool) => (tool as { type?: string }).type)).toEqual(['function']);
+    expect(JSON.stringify(asked.tools)).not.toContain(WEB_SEARCH_TOOL);
+    expect(JSON.stringify(asked.tools)).not.toContain(EXECUTE_CODE_TOOL);
   });
 });
 
