@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-28
+Last updated: 2026-12-02
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -170,3 +170,17 @@ result matters, check what the `scope` job classified before trusting the colour
 **A guard passes locally and fails in CI.** Guards read the working tree. An
 untracked or unstaged file can satisfy a guard locally that CI, which only has
 what was committed, will fail. Stage first, then run, then commit.
+
+**A lane passes in `pnpm remote:verify` and fails on GitHub, or the reverse.** First check
+whether the run had the same inputs. A pull request run tests your commit, while GitHub tests
+its merge into main. A secret used in `env` is empty in the sandbox, and the sandbox has
+8 GiB of RAM where GitHub's runner has 16. A lane killed with exit 137 or 134 ran out of
+memory. If the inputs match, the translation is wrong: read the lane's
+`~/.cache/agi-remote/runs/<run-id>/<lane>.log`, find the step that diverged, and fix
+`scripts/remote-ci/lanes.mjs` with a case in `lanes.test.mjs`. `docs/development/remote-jobs.md`
+lists every difference.
+
+**`pnpm remote:verify` sits at "waiting".** The E2B team is shared with the product, so the
+runner waits while the team's running sandboxes reach `AGI_REMOTE_TEAM_LIMIT` minus
+`AGI_REMOTE_RESERVE`. Check for strays with `pnpm remote:cleanup`, which kills only sandboxes
+tagged `agi-remote-ci`. Never lower the reserve to get past a busy product.
