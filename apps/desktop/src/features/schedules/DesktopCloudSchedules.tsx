@@ -17,10 +17,10 @@ import {
 } from 'lucide-react';
 import {
   PLAN_LABEL,
-  SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   TOOL_APPROVAL_ACTION_LABELS,
   getBillingPlanPricing,
   getPlanMaxScheduledTasks,
+  scheduledTasksMinimumPlan,
 } from '@agiworkforce/types';
 import { AgiMark, ApprovalCard, useConfirmAction } from '@agiworkforce/ui';
 import {
@@ -473,9 +473,7 @@ export interface DesktopCloudSchedulesProps {
   loadModels?: DesktopCloudScheduleModelsLoader;
 }
 
-const SCHEDULES_MINIMUM_PLAN = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(
-  (tier) => getPlanMaxScheduledTasks(tier) !== 0,
-);
+const SCHEDULES_MINIMUM_PLAN = scheduledTasksMinimumPlan();
 const SCHEDULES_UPGRADE_TARGET = SCHEDULES_MINIMUM_PLAN
   ? `${PLAN_LABEL[SCHEDULES_MINIMUM_PLAN]} or higher`
   : 'a plan that includes scheduled tasks';

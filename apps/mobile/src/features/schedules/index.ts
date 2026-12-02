@@ -20,6 +20,7 @@ export {
   MOBILE_SCHEDULE_CADENCE_NOTE,
   MOBILE_SUPPORTED_SCHEDULE_RECURRENCES,
   isMobileScheduleRecurrenceSupported,
+  scheduledTasksLockedTitle,
 } from './policy';
 export type { MobileSupportedScheduleRecurrence } from './policy';
 export { SCHEDULE_TEMPLATES, getScheduleTemplate, scheduleDraftFromPrompt } from './templates';

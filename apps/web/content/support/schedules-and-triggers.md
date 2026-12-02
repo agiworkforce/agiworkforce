@@ -51,6 +51,6 @@ asks first, and deleting a trigger is a separate confirmation.
 
 ## Limits
 
-How many scheduled tasks you can keep depends on your plan, and free and
-BYOK-only accounts have none. A workspace administrator can turn Schedules and
-Event triggers off for a managed workspace.
+Scheduled tasks are included from the {{PLAN.schedules_minimum}} plan up, and how many
+you can keep depends on your plan; plans below it and BYOK-only accounts have none. A
+workspace administrator can turn Schedules and Event triggers off for a managed workspace.

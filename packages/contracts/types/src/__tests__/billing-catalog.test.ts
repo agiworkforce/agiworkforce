@@ -41,6 +41,7 @@ import {
   getPlanCodeHarnessDailyCeilingCents,
   planIncludesAgiCode,
   agiCodeMinimumPlan,
+  scheduledTasksMinimumPlan,
   ENTERPRISE_CODE_HARNESS_DAILY_CEILING_CENTS,
   getPlanSandboxTtlMs,
   PLATFORM_SCHEDULE_RUNS_PER_SWEEP,
@@ -403,6 +404,17 @@ describe('billing catalog', () => {
 
       expect(minimum).toBe(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(planIncludesAgiCode));
       expect(minimum).not.toBeNull();
+    });
+
+    it('names the first plan on the upgrade ladder that includes scheduled tasks', () => {
+      const minimum = scheduledTasksMinimumPlan();
+
+      expect(minimum).not.toBeNull();
+      expect(getPlanMaxScheduledTasks(minimum)).not.toBe(0);
+      const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
+      for (const lower of ladder.slice(0, ladder.indexOf(minimum!))) {
+        expect(getPlanMaxScheduledTasks(lower), lower).toBe(0);
+      }
     });
 
     it('fails unknown tiers closed and keeps Enterprise at the per-user sandbox ceiling', () => {

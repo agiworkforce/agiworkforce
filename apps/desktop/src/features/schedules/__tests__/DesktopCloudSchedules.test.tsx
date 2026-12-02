@@ -6,6 +6,7 @@ import {
   getAutoRoutingProfiles,
   getModelsForTierAndSurface,
   getPlanMaxScheduledTasks,
+  scheduledTasksMinimumPlan,
   type SelfServeIndividualPlanTier,
 } from '@agiworkforce/types';
 import type {
@@ -24,9 +25,7 @@ const auth = vi.hoisted(() => ({
 }));
 
 // The plan catalog owns which plans include scheduled tasks; the tests start from the lowest.
-const SCHEDULING_PLAN = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(
-  (tier) => getPlanMaxScheduledTasks(tier) !== 0,
-)!;
+const SCHEDULING_PLAN = scheduledTasksMinimumPlan()!;
 auth.plan = SCHEDULING_PLAN;
 
 vi.mock('../../../stores/auth', () => ({
