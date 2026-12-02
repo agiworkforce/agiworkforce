@@ -269,17 +269,24 @@ export default function DirectorySyncAdminPage({
     setError(null);
     setFreshToken(null);
     try {
-      const csrf = await getCsrfToken();
-      const response = await fetch('/api/admin/directory-sync/tokens', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
-        body: JSON.stringify({
-          connectionId: tokenConnectionId,
-          name: tokenName.trim(),
-          organizationId,
-        }),
-      });
+      // Minting a token asks for a fresh proof naming the workspace that owns the connection.
+      const tokenOrganizationId =
+        connections.find((connection) => connection.id === tokenConnectionId)?.organization_id ??
+        organizationId ??
+        null;
+      const response = await withStepUp(async (headers) => {
+        const csrf = await getCsrfToken();
+        return fetch('/api/admin/directory-sync/tokens', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { ...headers, 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+          body: JSON.stringify({
+            connectionId: tokenConnectionId,
+            name: tokenName.trim(),
+            organizationId,
+          }),
+        });
+      }, tokenOrganizationId);
       if (!response.ok) {
         setError(await responseErrorMessage(response));
         return;
@@ -288,6 +295,9 @@ export default function DirectorySyncAdminPage({
       setFreshToken(body.raw_token ?? null);
       setTokenName('');
       await load();
+    } catch (error) {
+      if (isStepUpCancelled(error)) return;
+      setError('Could not reach the directory sync API.');
     } finally {
       setBusy(false);
     }
