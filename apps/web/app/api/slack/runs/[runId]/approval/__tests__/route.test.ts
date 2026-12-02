@@ -64,7 +64,8 @@ vi.mock('@/lib/logger', () => ({
   shouldUsePrettyLogTransport: vi.fn(),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
   ACTIVE_ORG_HEADER: vi.fn(),
   getCurrentUserRlsDb: vi.fn(),
   getVerifiedBearerUserScopedDb: vi.fn(),
@@ -112,6 +113,8 @@ vi.mock('@/lib/slack/slack-runs', async (importOriginal) => ({
 import { createError } from '@/lib/errors';
 
 import { POST } from '../route';
+
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const RUN = '55555555-5555-4555-8555-555555555555';
@@ -190,6 +193,21 @@ describe('POST /api/slack/runs/[runId]/approval', () => {
     const response = await POST(request(), context());
     expect(response.status).toBe(409);
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('passes the generation the card showed to the claim, so the approval names its actions', async () => {
+    const generation = 'c'.repeat(64);
+    const response = await POST(request({ ...approval, generation }), context());
+    expect(response.status).toBe(200);
+    expect(mocks.claimSlackApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ approval, generation }),
+    );
+  });
+
+  it('rejects a generation that is not a hash', async () => {
+    const response = await POST(request({ ...approval, generation: 'I approve' }), context());
+    expect(response.status).toBe(400);
+    expect(mocks.claimSlackApproval).not.toHaveBeenCalled();
   });
 
   it('claims the approval as the caller, audits it and resumes after the response', async () => {

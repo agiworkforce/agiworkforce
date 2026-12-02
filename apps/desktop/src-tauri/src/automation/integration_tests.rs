@@ -4,9 +4,7 @@
 // Windows test build doesn't fail on each iteration as test bodies evolve.
 #![allow(unused_imports, dead_code, unused_variables)]
 
-#[path = "integration_fixture.rs"]
-mod integration_fixture;
-
+use super::integration_fixture;
 use super::*;
 use crate::automation::input::{KeyboardSimulator, MouseButton, MouseSimulator};
 use crate::automation::screen::{capture_primary_screen, capture_region};
@@ -112,22 +110,23 @@ pub fn find_element_with_retry(
     query: &ElementQuery,
     max_attempts: u32,
 ) -> anyhow::Result<ElementInfo> {
-    for attempt in 1..=max_attempts {
-        let elements = service.find_elements(window_id.map(String::from), query)?;
+    let found = integration_fixture::retry_transient(
+        max_attempts,
+        || {
+            service
+                .find_elements(window_id.map(String::from), query)
+                .map(|elements| elements.into_iter().next())
+        },
+        crate::automation::uia::is_uia_timeout,
+        || thread::sleep(Duration::from_millis(300)),
+    )?;
 
-        if !elements.is_empty() {
-            return Ok(elements[0].clone());
-        }
-
-        if attempt < max_attempts {
-            thread::sleep(Duration::from_millis(300));
-        }
-    }
-
-    Err(anyhow!(
-        "Failed to find element matching query after {} attempts",
-        max_attempts
-    ))
+    found.ok_or_else(|| {
+        anyhow!(
+            "Failed to find element matching query after {} attempts",
+            max_attempts
+        )
+    })
 }
 
 pub fn wait_for_condition<F>(condition: F, timeout_ms: u64) -> anyhow::Result<()>

@@ -3,8 +3,8 @@ id: system-requirements
 title: System requirements and supported browsers
 path: /get-started
 category: getting-started
-tags: system requirements, supported browsers, browser support, minimum requirements, chrome, edge, firefox, safari, javascript, phone browser, mobile browser, tablet, offline, install, operating system, voice, notifications
-updated: 2026-10-08
+tags: system requirements, vs code, chrome extension, supported browsers, browser support, minimum requirements, chrome, edge, firefox, safari, javascript, phone browser, mobile browser, tablet, offline, install, operating system, voice, notifications
+updated: 2026-12-01
 description: The browsers and browser features AGI needs, what we test, phones and tablets, and what works offline.
 scope: public
 ---
@@ -57,7 +57,18 @@ The web app needs a connection to load a page and to send a message. Its
 service worker handles notifications and caches nothing, so there is no offline
 mode.
 
-## Desktop, CLI and extensions
+## Apps that have shipped
+
+Three apps have a release: the web app, the VS Code extension and the Chrome
+extension.
+
+- **Web.** Everything on this page.
+- **VS Code extension.** Needs VS Code 1.100 or later. Install it from the
+  [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).
+- **Chrome extension.** Needs Chrome 132 or later. Add it from the
+  [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa).
+
+## Desktop, CLI and phone apps
 
 The [download page](https://agiworkforce.com/download) shows which clients have
 a release. A client with no release has no installer, so we publish no operating

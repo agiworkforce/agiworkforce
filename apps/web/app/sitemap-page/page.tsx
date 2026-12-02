@@ -5,6 +5,11 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import { Eyebrow, Section, Stack } from '@/features/marketing/components/system';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
 import { BLOG_POSTS } from '@/lib/blog-posts';
+import {
+  BLOG_ARTICLE_CATEGORY_LABELS,
+  blogArticlePath,
+  publishedBlogArticles,
+} from '@/lib/blog/articles';
 
 export const metadata = buildMetadata({
   title: 'Sitemap',
@@ -17,6 +22,14 @@ const SECTIONS: { title: string; links: { href: string; label: string }[] }[] = 
     title: 'Buying guides',
     links: BLOG_POSTS.map((post) => ({ href: post.path, label: post.title })),
   },
+  ...Object.entries(BLOG_ARTICLE_CATEGORY_LABELS)
+    .map(([category, title]) => ({
+      title,
+      links: publishedBlogArticles()
+        .filter((article) => article.category === category)
+        .map((article) => ({ href: blogArticlePath(article), label: article.title })),
+    }))
+    .filter((section) => section.links.length > 0),
   {
     title: 'Product',
     links: [

@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
+import { parse as parseYaml } from 'yaml';
 import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
+import { CI_LANES, RELEASE_READINESS } from './production-deploy-scope.mjs';
 import { tauriCargoFeatureMismatches } from './lib/tauri-cargo-features.mjs';
 
 const root = process.cwd();
@@ -96,6 +98,173 @@ requireIncludes('.github/workflows/repo-operability.yml', 'openssl dgst -sha256 
 requireIncludes('.github/workflows/repo-operability.yml', 'openssl dgst -sha256 -verify');
 requireIncludes('.github/workflows/repo-operability.yml', 'pnpm check:llm-operability');
 
+/**
+ * repo-operability.yml skips its copy of check:llm-operability whenever ci.yml
+ * runs the same chain on the same tree: always on a push to main, and on a pull
+ * request unless every changed file matches ci.yml's paths-ignore. That is only
+ * sound while ci.yml's triggers are exactly what the skip assumes and its
+ * Repository guards job runs the chain unconditionally. A new paths-ignore
+ * entry, a push filter or a condition on the chain would leave commits that no
+ * workflow holds to the chain, so each of those fails here instead.
+ */
+function requireOperabilityChainCoveredByCi() {
+  const ciPath = '.github/workflows/ci.yml';
+  const operabilityPath = '.github/workflows/repo-operability.yml';
+  if (!exists(ciPath) || !exists(operabilityPath)) {
+    errors.push(`${ciPath} and ${operabilityPath} must both exist`);
+    return;
+  }
+  const ci = parseYaml(readText(ciPath));
+  const triggers = ci?.on ?? {};
+  const push = triggers.push ?? {};
+  const pullRequest = triggers.pull_request ?? {};
+  if (JSON.stringify(push.branches) !== JSON.stringify(['main'])) {
+    errors.push(`${ciPath} must run on every push to main`);
+  }
+  for (const filter of ['paths', 'paths-ignore', 'tags', 'tags-ignore', 'branches-ignore']) {
+    if (push[filter] !== undefined) {
+      errors.push(
+        `${ciPath} push must not declare ${filter}: ${operabilityPath} skips the chain on every push`,
+      );
+    }
+  }
+  if (pullRequest.paths !== undefined) {
+    errors.push(`${ciPath} pull_request must not declare paths`);
+  }
+  const ignored = JSON.stringify(pullRequest['paths-ignore'] ?? []);
+  const assumed = JSON.stringify(['docs/**', '*.md', '.github/ISSUE_TEMPLATE/**']);
+  if (ignored !== assumed) {
+    errors.push(
+      `${ciPath} pull_request paths-ignore is ${ignored}; ${operabilityPath} assumes ${assumed}. ` +
+        'Change both in the same commit.',
+    );
+  }
+  const chainSteps = (ci?.jobs?.['repo-guards']?.steps ?? []).filter(
+    (step) => step.run === 'pnpm check:llm-operability',
+  );
+  // `!cancelled()` and nothing else: the chain must still run after an earlier
+  // gate in the job fails, or that commit would get no chain verdict anywhere.
+  if (
+    chainSteps.length !== 1 ||
+    chainSteps[0].if !== '${{ !cancelled() }}' ||
+    ci.jobs['repo-guards'].if
+  ) {
+    errors.push(
+      `${ciPath} repo-guards must run pnpm check:llm-operability with exactly "if: \${{ !cancelled() }}"`,
+    );
+  }
+  const operability = readText(operabilityPath);
+  for (const expected of [
+    "grep -Eqv '^docs/|\\.md$|^\\.github/ISSUE_TEMPLATE/'",
+    'if [ "$GITHUB_EVENT_NAME" = "push" ]; then',
+    "if: steps.chain-scope.outputs.run == 'true'",
+  ]) {
+    if (!operability.includes(expected)) {
+      errors.push(`${operabilityPath} must include ${JSON.stringify(expected)}`);
+    }
+  }
+}
+
+// Every lane the selector declares must be wired to exactly one gated job, and
+// every workflow the release gate reads must start on every push and keep one
+// job that always runs: a run whose jobs were all skipped concludes `skipped`,
+// which the release gate refuses. Path lists live only in the selector.
+function requireCiLanesWired() {
+  for (const workflow of RELEASE_READINESS.workflows) {
+    const relativePath = `.github/workflows/${workflow}`;
+    if (!exists(relativePath)) {
+      errors.push(`Missing required CI file: ${relativePath}`);
+      continue;
+    }
+    const document = parseYaml(readText(relativePath));
+    const push = document?.on?.push ?? {};
+    for (const filter of ['paths', 'paths-ignore']) {
+      if (push[filter] !== undefined) {
+        errors.push(
+          `${relativePath} push must not declare ${filter}; the release gate needs a run`,
+        );
+      }
+    }
+    const jobs = document?.jobs ?? {};
+    if (!Object.values(jobs).some((job) => job && job.if === undefined)) {
+      errors.push(
+        `${relativePath} needs one job without an if, or a fully skipped run blocks release`,
+      );
+    }
+    const lanes = CI_LANES[workflow] ?? [];
+    if (!lanes.length) continue;
+    const scope = jobs.scope;
+    if (!scope || scope.if !== undefined || scope.permissions?.actions !== 'read') {
+      errors.push(`${relativePath} scope must always run and may read Actions history`);
+    }
+    const scopeSteps = (scope?.steps ?? []).filter((step) =>
+      step.run?.includes(`node scripts/production-deploy-scope.mjs --ci-lanes ${workflow} `),
+    );
+    if (scopeSteps.length !== 1 || scopeSteps[0].env?.GITHUB_TOKEN !== '${{ github.token }}') {
+      errors.push(`${relativePath} scope must run the lane selector once with the workflow token`);
+    }
+    if (document?.on?.pull_request?.paths !== undefined) {
+      errors.push(`${relativePath} pull_request must not filter paths; the selector owns them`);
+    }
+    // A missing scope output skips a lane without failing anything, so the
+    // run needs a verdict job that checks every selected lane succeeded.
+    // CodeQL is exempt: on a private repository its scope step is skipped by
+    // design and the Rust output is empty.
+    if (workflow !== 'codeql-analysis.yml') {
+      const laneJobs = [...new Set(lanes.map((lane) => lane.job))];
+      const verdicts = Object.values(jobs).filter((job) =>
+        (job?.steps ?? []).some(
+          (step) =>
+            step.run === `node scripts/production-deploy-scope.mjs --ci-complete ${workflow}` &&
+            step.env?.CI_NEEDS === '${{ toJSON(needs) }}',
+        ),
+      );
+      const needs = (job) => (Array.isArray(job.needs) ? job.needs : [job.needs]);
+      if (
+        verdicts.length !== 1 ||
+        verdicts[0].if !== 'always()' ||
+        !['scope', ...laneJobs].every((name) => needs(verdicts[0]).includes(name))
+      ) {
+        errors.push(
+          `${relativePath} needs one always() job that needs scope and every lane job and runs ` +
+            `--ci-complete ${workflow}`,
+        );
+      }
+    }
+    for (const lane of lanes) {
+      const job = jobs[lane.job];
+      if (!job) {
+        errors.push(`${relativePath} has no job ${lane.job} for lane ${lane.id}`);
+        continue;
+      }
+      if (job.needs !== 'scope') {
+        errors.push(`${relativePath} ${lane.job} must need scope`);
+      }
+      if (lane.job === 'js-verify') {
+        if (
+          job.if !== "needs.scope.outputs.js_test_matrix != '[]'" ||
+          job.strategy?.matrix?.include !== '${{ fromJSON(needs.scope.outputs.js_test_matrix) }}'
+        ) {
+          errors.push(
+            `${relativePath} js-verify must run exactly the matrix the scope job selects`,
+          );
+        }
+        continue;
+      }
+      const output = workflow === 'codeql-analysis.yml' ? 'rust' : `${lane.id}_changed`;
+      if (job.if !== `needs.scope.outputs.${output} == 'true'`) {
+        errors.push(`${relativePath} ${lane.job} must be gated exactly on ${output}`);
+      }
+      const source = scope?.outputs?.[output] ?? '';
+      if (!source.endsWith(`.outputs.${lane.id} }}`)) {
+        errors.push(`${relativePath} scope output ${output} must carry lane ${lane.id}`);
+      }
+    }
+  }
+}
+
+requireOperabilityChainCoveredByCi();
+
 requireIncludes('.github/workflows/ci.yml', 'python3 scripts/check-no-conflict-markers.py');
 requireIncludes('.github/workflows/ci.yml', 'fetch-depth: 0');
 requireIncludes('.github/workflows/ci.yml', 'pnpm audit --audit-level=critical');
@@ -152,7 +321,11 @@ requireGatedByCi('pnpm check:unsafe-retry');
 requireGatedByCi('pnpm check:work-client-state');
 requireGatedByCi('pnpm check:worktask-scope');
 requireIncludes('.github/workflows/ci.yml', 'pnpm exec turbo run typecheck --affected');
-requireIncludes('.github/workflows/ci.yml', 'pnpm test:affected');
+// js-verify runs the root affected script from the lane's base, or the root
+// test script when the scope job says `all`; both carry the concurrency bound.
+requireIncludes('.github/workflows/ci.yml', 'run_tests() { pnpm test:affected "$@"; }');
+requireIncludes('.github/workflows/ci.yml', 'run_tests() { pnpm test "$@"; }');
+requireIncludes('.github/workflows/ci.yml', 'export TURBO_SCM_BASE="$TEST_BASE"');
 requireIncludes('.github/workflows/ci.yml', 'pnpm exec turbo run build --affected');
 requireIncludes('package.json', '"test": "turbo run test --concurrency=2"');
 requireIncludes('package.json', '"test:affected": "turbo run test --affected --concurrency=2"');
@@ -163,21 +336,15 @@ for (const gate of [
 ]) {
   requireIncludes('package.json', gate);
 }
-requireIncludes('.github/workflows/ci.yml', 'pnpm check:protocol-types');
+// Reached through the chain in Repository guards, which runs on every CI run;
+// the native lane used to run a second copy of the same cargo export test.
+requireGatedByCi('pnpm check:protocol-types');
 requireIncludes('.github/workflows/ci.yml', 'image: pgvector/pgvector:pg16');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- apply --target ci');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:migrate -- verify');
 requireIncludes('.github/workflows/ci.yml', 'pnpm db:rls-probe -- --target ci');
 requireIncludes('.github/workflows/ci.yml', 'node scripts/production-deploy-scope.mjs');
-requireIncludes('.github/workflows/ci.yml', 'web_changed: ${{ steps.scope.outputs.web }}');
-requireIncludes(
-  '.github/workflows/ci.yml',
-  'extension_changed: ${{ steps.scope.outputs.extension }}',
-);
-requireIncludes('.github/workflows/ci.yml', 'vscode_changed: ${{ steps.scope.outputs.vscode }}');
-requireIncludes('.github/workflows/ci.yml', 'mobile_changed: ${{ steps.scope.outputs.mobile }}');
-requireIncludes('.github/workflows/ci.yml', "if: needs.scope.outputs.native_changed == 'true'");
-requireIncludes('.github/workflows/ci.yml', "if: needs.scope.outputs.web_changed == 'true'");
+requireCiLanesWired();
 requireIncludes('.github/workflows/codeql-analysis.yml', 'security-events: write');
 requireIncludes(
   '.github/workflows/codeql-analysis.yml',
@@ -186,10 +353,12 @@ requireIncludes(
 requireIncludes('.github/workflows/codeql-analysis.yml', "if: needs.scope.outputs.rust == 'true'");
 requireIncludes(
   '.github/workflows/codeql-analysis.yml',
-  'git diff --name-only "$BASE_SHA" "$GITHUB_SHA"',
+  'node scripts/production-deploy-scope.mjs --ci-lanes codeql-analysis.yml >> "$GITHUB_OUTPUT"',
 );
-requireIncludes('.github/workflows/codeql-analysis.yml', 'echo \'rust=true\' >> "$GITHUB_OUTPUT"');
-requireIncludes('.github/workflows/codeql-analysis.yml', 'Cargo\\.(toml|lock)');
+requireIncludes(
+  '.github/workflows/codeql-analysis.yml',
+  'rust: ${{ steps.rust.outputs.codeql_rust }}',
+);
 requireIncludes('.github/workflows/ci.yml', '--filter=@agiworkforce/web');
 requireIncludes('.github/workflows/ci.yml', '--filter=agi-workforce');
 requireIncludes('.github/workflows/ci.yml', 'pnpm --filter agi-workforce package');
@@ -761,34 +930,22 @@ requireIncludes(
   "window, '__TAURI_ISOLATION_HOOK__'",
 );
 /**
- * Every native lane is main-only, and nothing said so.
- *
- * `rust-desktop-cli`, `clippy-all-features`, `macos-smoke`, `windows-smoke`
- * and `native-gpui` all carry `github.ref == 'refs/heads/main'`, so `cargo test --locked` at any scope,
- * every crate under `crates/*`, and macOS and Windows compilation happen after
- * a merge rather than at review. That is a deliberate, commented cost decision:
- * a full native build is the slowest thing in CI by an order of magnitude, and
- * the production promotion still waits on a green run of the same commit.
- *
- * It is asserted here because it was invisible. The guardrail layer pinned the
- * `native_changed` half and not the `github.ref` half, so the trade-off could
- * be widened or narrowed with nothing failing either way, and a reader of these
- * checks would conclude native code was gated on pull requests. Pinning it
- * makes them move together and makes a change to any of them deliberate.
- *
- * Changing this is a CI spend decision, not a code fix. What it would cost is
- * one native build per pull request that touches Rust; what it buys is catching
- * a native regression at review rather than at merge. Recorded as `AGI-5`.
+ * The native lanes run on pull requests that change a native input (decided
+ * 2026-12-01). They used to carry `github.ref == 'refs/heads/main'`, so a pull
+ * request showed green while main later ran Rust, macOS and Windows for the
+ * first time. The repository is public and its runners cost nothing, so a pull
+ * request now proves what main will run. If the repository goes private the
+ * macOS and Windows minutes are billed, and this is the decision to revisit:
+ * change NATIVE_LANES' conditions here and the policy in
+ * scripts/production-deploy-scope.mjs in the same commit.
  */
-const NATIVE_MAIN_ONLY_JOBS = [
-  'rust-desktop-cli',
-  'clippy-all-features',
-  'macos-smoke',
-  'windows-smoke',
-  'native-gpui',
-];
-const NATIVE_MAIN_ONLY_CONDITION =
-  "if: needs.scope.outputs.native_changed == 'true' && github.ref == 'refs/heads/main'";
+const NATIVE_LANES = {
+  'rust-desktop-cli': 'rust_desktop_cli',
+  'clippy-all-features': 'clippy_all_features',
+  'macos-smoke': 'macos_smoke',
+  'windows-smoke': 'windows_smoke',
+  'native-gpui': 'native_gpui',
+};
 
 function requireNativeLanesAgree() {
   const relativePath = '.github/workflows/ci.yml';
@@ -796,24 +953,40 @@ function requireNativeLanesAgree() {
     errors.push(`Missing required CI file: ${relativePath}`);
     return;
   }
-  const body = readText(relativePath);
-  const conditions = body.split('\n').filter((line) => line.trim() === NATIVE_MAIN_ONLY_CONDITION);
-  if (conditions.length !== NATIVE_MAIN_ONLY_JOBS.length) {
-    errors.push(
-      `${relativePath} must gate exactly ${NATIVE_MAIN_ONLY_JOBS.length} native lanes ` +
-        `(${NATIVE_MAIN_ONLY_JOBS.join(', ')}) on ${JSON.stringify(NATIVE_MAIN_ONLY_CONDITION)}; ` +
-        `found ${conditions.length}. Moving a native lane onto pull requests is a CI spend ` +
-        `decision: change this list in the same commit and say what it costs.`,
-    );
-  }
-  for (const job of NATIVE_MAIN_ONLY_JOBS) {
-    if (!body.includes(`  ${job}:`)) {
+  const jobs = parseYaml(readText(relativePath))?.jobs ?? {};
+  for (const [job, lane] of Object.entries(NATIVE_LANES)) {
+    if (!jobs[job]) {
       errors.push(`${relativePath} no longer defines the native lane ${job}`);
+      continue;
+    }
+    if (jobs[job].if !== `needs.scope.outputs.${lane}_changed == 'true'`) {
+      errors.push(
+        `${relativePath} ${job} must be gated only on its lane (${lane}); a github.ref condition ` +
+          'would take it off pull requests again, which is a CI spend decision',
+      );
     }
   }
 }
 
 requireNativeLanesAgree();
+
+// The public export is the only path from this repository to a public one. These keep its token
+// on the push step behind the protected environment, its checkout without stored credentials, and
+// the deny check on both the assembled tree and the tree it commits.
+requireIncludes('.github/workflows/public-export.yml', 'environment: public-repos');
+requireIncludes('.github/workflows/public-export.yml', 'persist-credentials: false');
+requireIncludes(
+  '.github/workflows/public-export.yml',
+  'node scripts/public-export/publish.mjs prepare --out',
+);
+requireIncludes(
+  '.github/workflows/public-export.yml',
+  'node scripts/public-export/publish.mjs push --from',
+);
+requireIncludes('.github/workflows/public-export.yml', 'title=AGI_PUBLIC_REPOS_TOKEN is missing');
+requireNotIncludes('.github/workflows/public-export.yml', 'pnpm install');
+requireNotIncludes('.github/workflows/public-export.yml', '--force');
+requireIncludes('scripts/public-export/publish.mjs', 'const errors = denyCheck(work, manifest);');
 
 requireNotIncludes('.github/workflows/ci.yml', '--filter web');
 

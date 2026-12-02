@@ -201,7 +201,7 @@ describe('SpreadsheetArtifact with a styled workbook', () => {
 
     expect(
       cell('Tinted theme fill with a double left edge and a wrapped note').className,
-    ).not.toContain('text-white');
+    ).not.toContain('text-[color:var(--plate-on-fill-inverse)]');
   });
 
   it('shows cell text as text, never as markup', () => {

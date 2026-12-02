@@ -214,6 +214,7 @@
         "managed_usage_plan_breakers",
         "managed_usage_plan_daily_accounts",
         "managed_usage_plan_daily_spend",
+        "managed_usage_plan_daily_spend_changes",
         "managed_usage_request_extensions",
         "managed_usage_requests",
         "organization_spend_ceiling_alerts",
@@ -379,6 +380,7 @@
         "cloud_agent_runs",
         "user_agent_access",
         "user_agent_files",
+        "user_agent_threads",
         "user_agent_versions",
         "user_agents"
       ]

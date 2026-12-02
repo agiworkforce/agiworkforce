@@ -25,6 +25,30 @@ interface ReleaseState {
  * published does not make every capability in that release generally available.
  */
 const RELEASE_STATE: Readonly<Record<string, ReleaseState>> = Object.freeze({
+  '2026-11-30': { maturity: 'ga', surfaces: ['web', 'mobile'] },
+  '2026-11-29': { maturity: 'ga', surfaces: ['web'] },
+  '2026-11-28': { maturity: 'ga', surfaces: ['web', 'mobile'] },
+  '2026-11-27': { maturity: 'ga', surfaces: ['web'] },
+  '2026-11-21': { maturity: 'ga', surfaces: ['web'] },
+  '2026-11-13': { maturity: 'beta', surfaces: ['desktop', 'mobile'] },
+  '2026-10-27': { maturity: 'beta', surfaces: ['web', 'desktop', 'cli', 'mobile'] },
+  '2026-10-23': { maturity: 'beta', surfaces: ['web', 'desktop', 'cli'] },
+  '2026-10-22': {
+    maturity: 'alpha',
+    surfaces: ['web', 'desktop', 'cli', 'mobile', 'vscode', 'chrome'],
+  },
+  '2026-10-19': {
+    maturity: 'alpha',
+    surfaces: ['web', 'desktop', 'cli', 'mobile', 'vscode', 'chrome'],
+  },
+  '2026-10-18': { maturity: 'alpha', surfaces: ['web', 'cli', 'mobile', 'vscode', 'chrome'] },
+  '2026-10-11': { maturity: 'ga', surfaces: ['web'] },
+  '2026-10-07': { maturity: 'ga', surfaces: ['web', 'desktop'] },
+  '2026-09-29': { maturity: 'beta', surfaces: ['web', 'cli', 'mobile'] },
+  '2026-09-28': {
+    maturity: 'alpha',
+    surfaces: ['web', 'desktop', 'cli', 'mobile', 'vscode', 'chrome'],
+  },
   '2026-09-27': { maturity: 'ga', surfaces: ['web'] },
   '2026-09-20': { maturity: 'ga', surfaces: ['web'] },
   '2026-09-15': { maturity: 'beta', surfaces: ['desktop'] },

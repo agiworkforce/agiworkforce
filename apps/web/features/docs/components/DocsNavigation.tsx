@@ -14,14 +14,22 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@agiworkforce/ui/
 import { HelpSearch } from '@/features/support/components/HelpSearch';
 import type { DocsNavGroup, DocsNavLink } from '../lib/docs-nav';
 import { DocsSidebar } from './DocsSidebar';
+import { DocsSiteSearch } from './DocsSiteSearch';
+
+export type DocsSearchSource = 'help' | 'docs';
 
 export function DocsNavigation({
   groups,
   searchLinks,
+  label = 'Documentation',
+  search = 'help',
 }: {
   groups: readonly DocsNavGroup[];
   searchLinks: readonly DocsNavLink[];
+  label?: string;
+  search?: DocsSearchSource;
 }) {
+  const noun = label.toLowerCase();
   const [open, setOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const navigationRef = useRef<HTMLElement>(null);
@@ -147,7 +155,7 @@ export function DocsNavigation({
           <SheetTrigger asChild>
             <button ref={phoneTriggerRef} type="button" className="dx-menu">
               <Menu aria-hidden="true" />
-              <span>Browse documentation</span>
+              <span>{`Browse ${noun}`}</span>
             </button>
           </SheetTrigger>
           <SheetContent
@@ -178,14 +186,14 @@ export function DocsNavigation({
               }
             }}
           >
-            <SheetTitle className="dx-nav-drawer-title">Documentation</SheetTitle>
+            <SheetTitle className="dx-nav-drawer-title">{label}</SheetTitle>
             <div className="dx-nav-drawer-body">
-              <DocsSidebar groups={groups} onSearch={openSearch} />
+              <DocsSidebar groups={groups} onSearch={openSearch} label={label} />
             </div>
           </SheetContent>
         </Sheet>
         <div className="dx-side-static">
-          <DocsSidebar groups={groups} onSearch={openSearch} />
+          <DocsSidebar groups={groups} onSearch={openSearch} label={label} />
         </div>
       </aside>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -195,7 +203,7 @@ export function DocsNavigation({
           className="agi-modal-scope dx-search-dialog"
           overlayProps={{ className: 'dx-search-overlay' }}
           disableAnimation
-          closeLabel="Close documentation search"
+          closeLabel={`Close ${noun} search`}
           onOpenAutoFocus={(event) => {
             const input =
               dialogRef.current?.querySelector<HTMLInputElement>('input[type="search"]');
@@ -225,14 +233,14 @@ export function DocsNavigation({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Search documentation</DialogTitle>
+            <DialogTitle>{`Search ${noun}`}</DialogTitle>
             <DialogDescription className="dx-search-description">
               Search article contents. Use Command or Control + K to open search, the arrow keys to
               move through results, and Escape to close.
             </DialogDescription>
           </DialogHeader>
-          <HelpSearch />
-          <nav className="dx-search-browse" aria-label="Browse documentation">
+          {search === 'docs' ? <DocsSiteSearch /> : <HelpSearch />}
+          <nav className="dx-search-browse" aria-label={`Browse ${noun}`}>
             {searchLinks.map((link) => (
               <Link key={link.href} href={link.href}>
                 {link.title}

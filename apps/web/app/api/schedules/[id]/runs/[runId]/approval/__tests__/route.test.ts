@@ -54,13 +54,15 @@ vi.mock('@/lib/logger', () => ({
   shouldUsePrettyLogTransport: vi.fn(),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
   ACTIVE_ORG_HEADER: vi.fn(),
   getCurrentUserRlsDb: vi.fn(),
   getVerifiedBearerUserScopedDb: vi.fn(),
   getUserScopedDb: mocks.getUserScopedDb,
 }));
-vi.mock('@/lib/services/schedule-service', () => ({
+vi.mock('@/lib/services/schedule-service', async (importOriginal) => ({
+  ...(await importOriginal<ScheduleServiceModule>()),
   ScheduleLimitError: class ScheduleLimitError extends Error {},
   UNATTENDED_RUN_DENIED_STATUSES: vi.fn(),
   assertProjectOwnership: vi.fn(),
@@ -89,7 +91,8 @@ vi.mock('@/lib/services/schedule-service', () => ({
   claimScheduleRunApproval: mocks.claimScheduleRunApproval,
   processClaimedScheduleRun: mocks.processClaimedScheduleRun,
 }));
-vi.mock('@/lib/services/scheduled-agent-executor', () => ({
+vi.mock('@/lib/services/scheduled-agent-executor', async (importOriginal) => ({
+  ...(await importOriginal<ScheduledAgentExecutorModule>()),
   MAX_OUTPUT_TOKENS: 4_096,
   ScheduledProjectContextUnavailableError: class ScheduledProjectContextUnavailableError extends Error {},
   approvalToolCalls: vi.fn(),
@@ -101,6 +104,10 @@ vi.mock('@/lib/services/scheduled-agent-executor', () => ({
 }));
 
 import { POST } from '../route';
+
+type RlsDbModule = typeof import('@/lib/server/rls-db');
+type ScheduleServiceModule = typeof import('@/lib/services/schedule-service');
+type ScheduledAgentExecutorModule = typeof import('@/lib/services/scheduled-agent-executor');
 
 const db = { query: vi.fn() };
 const approval = { decision: 'approved', toolCallIds: ['call-1'] };
@@ -160,6 +167,10 @@ describe('POST /api/schedules/[id]/runs/[runId]/approval', () => {
     ['malformed json', '{'],
     ['an unknown decision', { decision: 'maybe', toolCallIds: ['call-1'] }],
     ['no tool calls', { decision: 'approved', toolCallIds: [] }],
+    [
+      'an action hash that is not a hash',
+      { decision: 'approved', toolCallIds: ['call-1'], actionHashes: { 'call-1': 'trust me' } },
+    ],
   ])('rejects %s with 400', async (_label, body) => {
     const response = await post(body);
 
@@ -178,6 +189,20 @@ describe('POST /api/schedules/[id]/runs/[runId]/approval', () => {
 
     expect(response.status).toBe(status);
     expect(mocks.processClaimedScheduleRun).not.toHaveBeenCalled();
+  });
+
+  it('hands the action hashes it was sent to the claim, which binds the decision to them', async () => {
+    const actionHashes = { 'call-1': 'a'.repeat(64) };
+    mocks.claimScheduleRunApproval.mockResolvedValue({ claim: {}, resume: {} });
+    mocks.processClaimedScheduleRun.mockResolvedValue({ id: 'run-1' });
+
+    const response = await post({ ...approval, actionHashes });
+
+    expect(response.status).toBe(200);
+    expect(mocks.claimScheduleRunApproval).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ approval: { ...approval, actionHashes } }),
+    );
   });
 
   it('claims the approval for the caller and resumes the run', async () => {

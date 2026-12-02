@@ -10,7 +10,6 @@ import { MarketingFooter } from '@/features/marketing/components/MarketingFooter
 import { Reveal } from '@/features/marketing/components/Reveal';
 import { isReleased, surfaceCta } from '@/lib/surface-status';
 import { ChromeSidePanelPreview } from './ChromeSidePanelPreview';
-import styles from './chrome-extension.module.css';
 
 const chromeCta = surfaceCta('chrome');
 const extensionName = `${PRODUCT_COPYRIGHT_NAME} ${PRODUCT_NAMES.extension}`;
@@ -139,7 +138,7 @@ export default function ChromeExtensionPage() {
       <Header />
       <main id="main-content" tabIndex={-1} className="agi-shell agi-surface">
         <section className="agi-fl-hero" aria-labelledby="agi-fl-chrome-hero-title">
-          <div className={styles['heroLayout']}>
+          <div className="grid gap-[var(--space-6)] pb-[var(--space-6)]">
             <div className="agi-fl-hero-copy">
               <div>
                 <h1 id="agi-fl-chrome-hero-title" className="agi-fl-h1">

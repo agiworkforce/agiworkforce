@@ -8,7 +8,9 @@ import {
   type LocalTurnChanges,
 } from '../local-code';
 import { ChangedFile } from './CodeDiffFile';
+import { CODE_TURN_COPY } from '../code-turn-copy';
 import styles from '../CloudCodePage.module.css';
+import turnStyles from '../CodeTurn.module.css';
 
 const OPEN_WHEN_AT_MOST = 1;
 
@@ -16,9 +18,12 @@ const OPEN_WHEN_AT_MOST = 1;
 export function LocalTurnChangesView({
   changes,
   workspace,
+  onUndo,
 }: {
   changes: LocalTurnChanges;
   workspace: string;
+  /** Puts the turn's files back, through the session's rewind; absent where it cannot. */
+  onUndo?: (() => void) | undefined;
 }) {
   const bodies = turnDiffByPath(changes.unifiedDiff, changes.paths);
   const paths = changes.paths.length > 0 ? [...new Set(changes.paths)] : [...bodies.keys()];
@@ -27,7 +32,14 @@ export function LocalTurnChangesView({
 
   return (
     <section aria-label={heading} data-testid="local-turn-changes">
-      <p className={styles['statusLine']}>{heading}</p>
+      <div className={turnStyles['chipHeading']}>
+        <p className={styles['statusLine']}>{heading}</p>
+        {onUndo && (
+          <button type="button" className={turnStyles['chipAction']} onClick={onUndo}>
+            {CODE_TURN_COPY.undo}
+          </button>
+        )}
+      </div>
       <div className={styles['fileList']}>
         {paths.map((path) => (
           <ChangedFile

@@ -2327,11 +2327,11 @@
       "lanes": [
         "release-ci"
       ],
-      "files": 53,
+      "files": 55,
       "roles": {
-        "config": 42,
+        "config": 43,
         "doc": 8,
-        "other": 3
+        "other": 4
       }
     },
     {
@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9089,
+      "files": 9373,
       "roles": {
         "asset": 51,
-        "config": 111,
-        "doc": 51,
-        "generated": 2,
-        "migration": 810,
+        "config": 113,
+        "doc": 67,
+        "generated": 3,
+        "migration": 826,
         "other": 36,
-        "source": 3741,
-        "style": 38,
-        "test": 4249
+        "source": 3866,
+        "style": 40,
+        "test": 4371
       }
     },
     {
@@ -2657,6 +2657,28 @@
         "other": 7,
         "source": 6,
         "test": 3
+      }
+    },
+    {
+      "path": "cookbook",
+      "name": "agiworkforce-cookbook",
+      "kind": "directory",
+      "purpose": "Runnable examples for the AGI Workforce OpenAI-compatible gateway.",
+      "owner": null,
+      "trustBoundary": null,
+      "status": null,
+      "entry": [],
+      "agentsDoc": "AGENTS.md",
+      "checks": [],
+      "dependsOn": [],
+      "dependents": [],
+      "lanes": [],
+      "files": 44,
+      "roles": {
+        "config": 2,
+        "doc": 10,
+        "other": 14,
+        "source": 18
       }
     },
     {
@@ -2702,12 +2724,12 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 268,
+      "files": 279,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 199,
-        "generated": 46,
+        "doc": 208,
+        "generated": 48,
         "other": 1
       }
     },
@@ -2755,9 +2777,9 @@
       "lanes": [
         "chat-artifacts"
       ],
-      "files": 7,
+      "files": 8,
       "roles": {
-        "config": 3,
+        "config": 4,
         "other": 1,
         "source": 2,
         "test": 1
@@ -3114,11 +3136,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 8,
+      "files": 10,
       "roles": {
         "config": 3,
-        "source": 2,
-        "test": 3
+        "source": 3,
+        "test": 4
       }
     },
     {
@@ -4041,11 +4063,11 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 232,
+      "files": 241,
       "roles": {
         "config": 13,
-        "source": 128,
-        "test": 91
+        "source": 133,
+        "test": 95
       }
     },
     {
@@ -4302,12 +4324,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1029,
+      "files": 1033,
       "roles": {
         "config": 29,
         "generated": 656,
-        "source": 186,
-        "test": 158
+        "source": 187,
+        "test": 161
       }
     },
     {
@@ -5086,13 +5108,13 @@
       "lanes": [
         "chat-artifacts"
       ],
-      "files": 593,
+      "files": 609,
       "roles": {
         "config": 3,
         "other": 1,
-        "source": 271,
+        "source": 276,
         "style": 3,
-        "test": 315
+        "test": 326
       }
     },
     {
@@ -5117,6 +5139,31 @@
       }
     },
     {
+      "path": "public-repos",
+      "name": "public-repos",
+      "kind": "directory",
+      "purpose": null,
+      "owner": null,
+      "trustBoundary": null,
+      "status": null,
+      "entry": [],
+      "agentsDoc": "AGENTS.md",
+      "checks": [
+        "bash scripts/check-action-pins.sh",
+        "pnpm check:llm-operability"
+      ],
+      "dependsOn": [],
+      "dependents": [],
+      "lanes": [
+        "release-ci"
+      ],
+      "files": 12,
+      "roles": {
+        "config": 7,
+        "doc": 5
+      }
+    },
+    {
       "path": "scripts",
       "name": "scripts",
       "kind": "scripts",
@@ -5130,13 +5177,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 758,
+      "files": 767,
       "roles": {
-        "config": 69,
+        "config": 70,
         "doc": 1,
         "other": 21,
-        "source": 396,
-        "test": 271
+        "source": 402,
+        "test": 273
       }
     },
     {
@@ -5212,10 +5259,10 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 725,
+      "files": 745,
       "roles": {
         "asset": 2,
-        "config": 621,
+        "config": 641,
         "doc": 9,
         "other": 15,
         "source": 53,

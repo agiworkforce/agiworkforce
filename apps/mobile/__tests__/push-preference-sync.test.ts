@@ -1,5 +1,12 @@
 import { AppState } from 'react-native';
-import { MobilePushPreferencesSchema } from '@agiworkforce/cloud-contracts';
+import {
+  MobilePushPreferencesSchema,
+  PUSH_ACCOUNT_BINDING_DOMAIN,
+  PUSH_ACCOUNT_BINDING_FIELD,
+} from '@agiworkforce/cloud-contracts';
+import { sha256 } from '@noble/hashes/sha256';
+import { bytesToHex } from '@noble/hashes/utils';
+import { activateCloudAccount } from '@/src/features/auth/services/cloudAccountSession';
 
 const mockApiPost = jest.fn();
 let capturedNotificationHandler:
@@ -390,21 +397,34 @@ describe('push delivery preference sync', () => {
 
   it('still suppresses a foreground notification whose category is off', async () => {
     expect(capturedNotificationHandler).toBeDefined();
+    activateCloudAccount('account-a');
+    const boundTo = (type: string) => ({
+      request: {
+        content: {
+          data: {
+            type,
+            [PUSH_ACCOUNT_BINDING_FIELD]: bytesToHex(
+              sha256(PUSH_ACCOUNT_BINDING_DOMAIN + 'account-a'),
+            ),
+          },
+        },
+      },
+    });
 
-    const allowed = (await capturedNotificationHandler?.({
-      request: { content: { data: { type: 'agent_approval_needed' } } },
-    })) as { shouldShowBanner: boolean };
+    const allowed = (await capturedNotificationHandler?.(boundTo('agent_approval_needed'))) as {
+      shouldShowBanner: boolean;
+    };
     expect(allowed.shouldShowBanner).toBe(true);
 
-    const suppressedByCategory = (await capturedNotificationHandler?.({
-      request: { content: { data: { type: 'heartbeat_info' } } },
-    })) as { shouldShowBanner: boolean };
+    const suppressedByCategory = (await capturedNotificationHandler?.(
+      boundTo('heartbeat_info'),
+    )) as { shouldShowBanner: boolean };
     expect(suppressedByCategory.shouldShowBanner).toBe(false);
 
     useNotificationPrefsStore.getState().setCategoryEnabled('tasks', false);
-    const suppressedAfterToggle = (await capturedNotificationHandler?.({
-      request: { content: { data: { type: 'agent_approval_needed' } } },
-    })) as { shouldShowBanner: boolean };
+    const suppressedAfterToggle = (await capturedNotificationHandler?.(
+      boundTo('agent_approval_needed'),
+    )) as { shouldShowBanner: boolean };
     expect(suppressedAfterToggle.shouldShowBanner).toBe(false);
   });
 });

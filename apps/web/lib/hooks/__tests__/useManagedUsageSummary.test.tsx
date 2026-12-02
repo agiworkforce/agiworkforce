@@ -68,6 +68,20 @@ describe('useManagedUsageSummary', () => {
     await waitFor(() => expect(result.current.usage?.session_usage_percentage).toBe(95));
   });
 
+  it('skips the request until a consumer enables managed usage', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => summary(20) }) as Response);
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const { result, rerender } = renderHook(({ enabled }) => useManagedUsageSummary(enabled), {
+      initialProps: { enabled: false },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.usage?.session_usage_percentage).toBe(20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('reads once when a hidden tab loads, does not poll it, and re-reads once it is visible and stale', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => summary(20) }) as Response);
     global.fetch = fetchMock as unknown as typeof fetch;

@@ -5,7 +5,12 @@ import {
   billingPlanCapabilityPlanLabels,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
-import { AVAILABLE_NOW_LABEL, SURFACE_STATUS, type SurfaceStatusMap } from '@/lib/surface-status';
+import {
+  AVAILABLE_NOW_LABEL,
+  COMING_SOON_LABEL,
+  SURFACE_STATUS,
+  type SurfaceStatusMap,
+} from '@/lib/surface-status';
 import {
   CURRENT_RELEASE_STATE,
   connectorFeatureNote,
@@ -17,6 +22,16 @@ import {
 import { getBillingPlanDisplay, summarizePlanChange } from './plan-display';
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
+const LAUNCH: ProductReleaseState = {
+  surfaces: Object.fromEntries(
+    Object.keys(SURFACE_STATUS).map((surface) => [
+      surface,
+      surface === 'web' ? AVAILABLE_NOW_LABEL : COMING_SOON_LABEL,
+    ]),
+  ) as SurfaceStatusMap,
+  connectors: 'coming_soon',
+};
+
 const EVERYTHING_RELEASED: ProductReleaseState = {
   surfaces: Object.fromEntries(
     Object.keys(SURFACE_STATUS).map((surface) => [surface, AVAILABLE_NOW_LABEL]),
@@ -27,20 +42,32 @@ const EVERYTHING_RELEASED: ProductReleaseState = {
 describe('plan capability copy follows the release state', () => {
   it('describes the launch: web chat only, skills without connectors, no developer surfaces', () => {
     expect(CURRENT_RELEASE_STATE.connectors).toBe('coming_soon');
-    expect(planCapabilityLabel('managed_chat')).toBe(`${CLOUD} chat on the web`);
-    expect(planCapabilityLabel('skills')).toBe('Skills');
-    expect(planCapabilityReleased('developer_surfaces')).toBe(false);
-    expect(planCapabilityReleased('connectors')).toBe(false);
-    expect(planCapabilityReleased('artifact_connectors')).toBe(false);
-    expect(planCapabilityReleased('remote_control')).toBe(true);
-    expect(planCapabilityReleased('managed_chat')).toBe(true);
-    expect(connectorFeatureNote()).toBe(CONNECTORS_COMING_SOON_MESSAGE);
+    expect(planCapabilityLabel('managed_chat', LAUNCH)).toBe(`${CLOUD} chat on the web`);
+    expect(planCapabilityLabel('skills', LAUNCH)).toBe('Skills');
+    expect(planCapabilityReleased('developer_surfaces', LAUNCH)).toBe(false);
+    expect(planCapabilityReleased('connectors', LAUNCH)).toBe(false);
+    expect(planCapabilityReleased('artifact_connectors', LAUNCH)).toBe(false);
+    expect(planCapabilityReleased('remote_control', LAUNCH)).toBe(true);
+    expect(planCapabilityReleased('managed_chat', LAUNCH)).toBe(true);
+    expect(connectorFeatureNote(LAUNCH)).toBe(CONNECTORS_COMING_SOON_MESSAGE);
+  });
+
+  it('names only the developer surfaces that have shipped', () => {
+    const vscodeOnly: ProductReleaseState = {
+      ...LAUNCH,
+      surfaces: { ...LAUNCH.surfaces, vscode: AVAILABLE_NOW_LABEL },
+    };
+    expect(planCapabilityReleased('developer_surfaces', vscodeOnly)).toBe(true);
+    expect(planCapabilityLabel('developer_surfaces', vscodeOnly)).toBe(`${CLOUD} in VS Code`);
+    expect(planCapabilityLabel('developer_surfaces', EVERYTHING_RELEASED)).toBe(
+      BILLING_PLAN_CAPABILITY_LABELS.developer_surfaces,
+    );
   });
 
   it('names each surface as it ships and returns the catalog labels once everything has', () => {
     const desktop: ProductReleaseState = {
-      ...CURRENT_RELEASE_STATE,
-      surfaces: { ...SURFACE_STATUS, desktop: AVAILABLE_NOW_LABEL },
+      ...LAUNCH,
+      surfaces: { ...LAUNCH.surfaces, desktop: AVAILABLE_NOW_LABEL },
     };
     expect(planCapabilityLabel('managed_chat', desktop)).toBe(
       `${CLOUD} chat on the web and desktop`,

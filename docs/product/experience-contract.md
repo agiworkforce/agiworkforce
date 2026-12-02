@@ -2,7 +2,7 @@
 
 Status: Current target; implementation incomplete
 Owner: Product + frontend platform
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 
 This is the canonical frontend architecture and experience contract for AGI across Web, Desktop, Mobile, CLI, VS Code, and Chrome. It converts the current Claude/ChatGPT product evidence into AGI-owned behavior, component boundaries, screen ownership, and completion rules.
 
@@ -278,6 +278,15 @@ be mounted as a second public Desktop shell.
 - Background/subagent sessions.
 - Remote Control pairing/status.
 - Routines/schedules where the host supports them.
+
+#### Code draft and session workflow
+
+- An idle new-session canvas is empty. Keep the composer at the bottom and the session title in the header. Workspace, environment, repository, worktree, model, effort, and approval choices belong with the composer. Keep a necessary connection or permission action there as well. The same expectation applies with the sidebar open or collapsed.
+- Show which data and runtime the selected route can use. Local workspace approval does not authorize running commands or sending that workspace to Cloud. GitHub authorization, Cloud app installation, and access to an individual repository are distinct states. Ask at the action that needs additional access, and return to the existing draft when the user cancels.
+- Keep a running session readable while people open tools or details. Tool panes open when requested and preserve the composer, transcript position, and draft. File previews, context receipts, outputs, changes and child task status come from the active session's authorized data. A missing reading or tool stays visibly unavailable until the runtime supplies it.
+- Keep model, effort, and permission choices easy to identify when a pane narrows the composer. Label account-wide defaults and per-task choices by their actual scope. Context capacity and plan usage are separate readings.
+
+The [November 30 Code workflow reference](../research/claude-code-workflow-references-2026-11-30.md) documents the 28 Desktop and Web examples, including disconnected GitHub, provider consent, callback progress, and connected repository selection.
 
 ### 6.5 Chrome screens
 

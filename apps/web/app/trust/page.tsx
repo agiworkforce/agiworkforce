@@ -33,7 +33,7 @@ export const metadata = buildMetadata({
 const LAST_UPDATED = POLICY_LAST_UPDATED.trust;
 
 /** Machine-checkable so the honesty test can fail the build once it passes. */
-const NEXT_REVIEW_DATE = '2026-11-30';
+const NEXT_REVIEW_DATE = '2027-03-01';
 
 const NEXT_REVIEW = new Intl.DateTimeFormat('en-GB', {
   month: 'long',

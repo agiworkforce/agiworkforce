@@ -1,6 +1,6 @@
 # Cloud computer agent
 
-Status: Phase 0 in progress, not merged
+Status: Phase 0 spike done; server built on `fin/agents-wp9a`, view and take over on `fin/agents-wp9b`, the Phase 2 safety plane on `fin/agents-wp9c`; the continuation after Return is built and not yet seen working; the flag stays off for users
 Owner: Web platform (agent runtime) with security review
 Last updated: 2026-11-30
 
@@ -11,6 +11,15 @@ Dot among them). "Dot" is OpenAI's name; AGI's name is provisional ("Computer", 
 `/chat/computer`) until the founder picks one for `packages/contracts/types/src/product-names.ts`.
 The founder asked for it and said to start Phase 0 on 2026-11-30
 (`docs/decisions/2026-11-30-recorded-founder-instructions.md`, D-2026-11-30-24).
+
+**Ownership with AGI Agents.** `docs/specs/agi-agents/README.md` owns the agent itself: identity,
+the thread, presence, Pause and Resume, `wait_until` and follow-ups, agent-bound schedules, the
+outputs shelf and the inbox. "One primary agent per user" below is that spec's personal assistant,
+and this cloud computer is one of its execution environments, built in that spec's Phase 1 because
+every named competitor offers one. This spec owns
+the machine: the agent home, the executor, the live view, the take-over lock, the cloud-host gate
+rank and machine metering. Where the Phase 1 row below names agent features, build them through the
+AGI Agents tasks.
 
 ## What already exists
 
@@ -124,18 +133,29 @@ killed after measuring.
 
 - **Root through sudo: closed.** The template build gave the shell user a route to root; the
   wake-time lockdown above closes it. Re-verify after a filesystem resume.
-- **Shared X display during Take over: open.** The display accepts any local user, so the agent
-  user could read keystrokes the user types into the browser while holding control. The profile
-  split protects stored cookies, not typed passwords. Phase 0 keeps commands on ask; Phase 2 gives
-  the display an auth cookie the agent user cannot read.
+- **Shared X display during Take over: closed on `fin/agents-wp9c`.** The SDK started Xvfb as the
+  agent user with access control off, so the agent could read keystrokes the person typed while
+  holding control. The wake now replaces it with a root-owned display that admits only cookie
+  holders (root and `browser`); verified live after a create, a memory resume and a filesystem
+  resume.
+- **Cloud metadata reachable from the home: closed on `fin/agents-wp9c`.** E2B `denyOut` covering
+  169.254.0.0/16 did not stop the agent user reaching 169.254.169.254 (it answered 401 and, with
+  a token, listed `accessTokenHash`, `envID` and `instanceID`). An nftables rule keyed on the
+  socket's user now refuses every user but root the metadata, loopback and private ranges.
+- **Root through world-writable system paths: closed on `fin/agents-wp9c`.** The template left
+  `/usr/local`, `/usr/local/bin` (ahead of `/usr/bin` on root's path), Python's site directory
+  and the stream script root runs writable by every user. The wake removes world-write from
+  system paths and moves agent-planted files aside; root's commands use absolute paths.
 - **Public sandbox stream: accepted for Phase 0.** E2B forwards ports bound to localhost to the
   sandbox's public address, so any service in the box is reachable on a public-traffic sandbox.
   Nothing sensitive listens; the browser never gets a TCP debugging port; VNC passwords are eight
   characters, rotated on every open and on Return control.
 - **Trifecta escalation skipped on screen steps: open for decision.** The cloud-host rank does not
   escalate screen steps when untrusted content and private data are both in context, because a
-  screenshot is both and would escalate every click. Injection defence moves to Phase 2
-  auto-review. Waiting on the founder.
+  screenshot is both and would escalate every click. On `fin/agents-wp9c` the page reading takes
+  its place for screen steps (submits, sends, payments and account changes ask whatever the
+  page says); typed text and navigation addresses can still carry data out when a page asks for it.
+  Waiting on the founder.
 - **Shared E2B team.** The team also holds other sandboxes. Until the reclaim exemption ships, a
   deployed reclaim job kills any paused agent home older than two hours.
 - Environment variables do not survive a filesystem resume, so the executor passes the display on
@@ -157,28 +177,121 @@ killed after measuring.
 Web type checking and the touched suites passed on the branch; the guard chain and suites outside
 `apps/web` were not run there.
 
+## Built on `fin/agents-wp9a` (AGI Agents WP9a, not merged)
+
+The cloud computer is the `computer` environment of an AGI agent: one home per person and agent.
+
+- **Agent home** (`apps/web/lib/e2b/agent-home.ts`): create, connect and wake under the person's
+  sandbox lock; a mapping that does not expire and re-adoption by metadata; `agi-desktop-up` as
+  root on every wake; private ranges in E2B `denyOut` (which did not stop the metadata address;
+  see Security findings); a plan sandbox slot checked at
+  create; status, wake, sleep, recreate and `destroyAgentHome`. A home whose mapping is gone (as
+  after account erasure) is reclaimed as an orphan; age never reclaims it.
+- **Executor and request wiring** (`apps/web/lib/device-steps/cloud-host.ts`,
+  `cloud-host-executor.ts`): the server declares the host only on the person's own conversation
+  with an active agent whose environment is `computer`, with the flag and a Max or Ultra plan; the
+  desktop declaration is dropped on that turn; steps run inline, one at a time in call order.
+- **Control lock** (`apps/web/lib/e2b/agent-home-control.ts`): `{holder, epoch}`; no agent step
+  while the person holds control; a result taken across a hand-over is discarded.
+- **Live view credentials** (`apps/web/lib/e2b/agent-home-view.ts`) and routes under
+  `/api/custom-agents/[id]/computer` (status and actions, `control`, `view`).
+- **Metering and flag**: a 30-minute reservation per wake, a five-minute idle pause, an idle-paused
+  interval settled at last activity plus the idle window; flag `computer.agent_home` by user
+  override only (created off the first time an operator names an account), plus Max or Ultra.
+- The template no longer appears among the Code runtimes.
+
+To try it locally: set `AGI_E2B_AGENT_HOME_TEMPLATE=agi-agent-home`; name the account in the admin
+flag overrides for `computer.agent_home`; give it a Max or Ultra plan; set an agent's `environment`
+to `computer`; open that agent's thread.
+
+## Built on `fin/agents-wp9b` (AGI Agents WP9b)
+
+- **The view** (`apps/web/features/agent-computer/`): a noVNC client (`@novnc/novnc` 1.7.0, MPL-2.0,
+  unmodified and loaded in the browser only; the license is awaiting the owner's review), the
+  controller (take over, return, close, `wake` every 30 seconds while the person holds control, a
+  release that survives a closing page), the computer page at `/chat/computer/[agentId]` and the
+  content of the AgentPanel's Computer tab (`agentComputerTab`, absent unless the agent's
+  environment is `computer`). View passwords live in the connect call only: never in storage, the
+  address, a log or state, and every open, take and return asks the server for a new one.
+- **The continuation** (`apps/web/lib/agents/agent-continuation.ts`, the control route): taking over
+  records the continuation as owed before the lock moves; the return that follows claims it
+  atomically, so a return, a close and the sweep that race start one turn, and a return when nothing
+  was taken over starts none. The turn is an ordinary one: it starts through the same function the
+  paused-run resume route uses (`app/api/llm/v1/chat/completions/lib/agent-turn-start.ts`: gates,
+  request processing, tool discovery, approval level, reservation, durable start), reads the whole
+  thread as the page does (text, attachments, created files), and holds the plan's concurrent-turn
+  slot until it ends. The model also reads a fixed automatic notice that is not saved as a message
+  and not the person's words. The turn is started for the account the route or the sweep has already
+  authenticated, so no credential has to survive a closing page. It stays owed when no turn could be
+  started; the response names what happened (`none`, `started`, `resuming`, `not-started`) and the
+  page shows it. A return to whoever already holds control leaves the epoch alone.
+- **The control lease**: each `wake` the page sends renews a lease of three beats
+  (`AGENT_COMPUTER_CONTROL_LEASE_MS` in the contract, which also owns the beat). The reclaim cron,
+  which already sweeps agent homes (hourly, as the privacy and security pages state), returns control whose lease
+  lapsed, pauses the computer and claims the owed continuation the same way a return does, and
+  retries a continuation whose turn did not start. A person who closes the tab or loses the network
+  therefore leaves the agent waiting at most one sweep plus the lease. The closing release sends the
+  session cookie and the CSRF token, not an old sign-in token.
+- **CSP**: `connect-src` allows the sandbox websocket origin (`wss://*.` plus the E2B domain the
+  server already reads) on the `/chat` shell only, because a policy is fixed at document load and
+  soft navigation keeps it.
+- **Not seen working**: the first version of this section's claim, that Return resumes the run,
+  rested on tests against a mock; the shared turn start, the continuation and the lease sweep have
+  run only against mocks and an in-memory store too. A
+  production build with noVNC's top-level await, the sandbox socket in a real browser, and the
+  closed-tab release (whose headers may be up to 30 seconds old against a short-lived token) are
+  unverified until the lead runs them.
+
+## Built on `fin/agents-wp9c` (AGI Agents WP9c, the Phase 2 safety plane, not merged)
+
+Enforced, and described in `docs/security/security.md` section 1.1e:
+
+- **In-home lockdown** (`apps/web/lib/e2b/agent-home-lockdown.ts`), installed and run as root by
+  the server on every wake, which is refused when a check fails: egress deny for every user but
+  root, the root-owned display locked to its cookie, a browser-only desktop with no panel or
+  terminal, the system-path sweep, Chrome under a page probe with DevTools on a pipe, and
+  Chrome's managed policy (URL blocklist; no password manager, card autofill, downloads, file chooser or printing).
+- **Take-over class, rules and screen-step review** (`apps/web/lib/device-steps/cloud-host-safety.ts`,
+  gate ranks 2 to 5): every click, drag, keystroke, typed text and navigation is read against
+  the page in front and classed; passwords, codes, card fields, CAPTCHAs and a page holding a
+  typed password hand over; submits, sends, payments, account changes and unreadable pages ask
+  through the WP7 card, which shows the origin, the page's label and the form's destination;
+  the executor re-reads the page before acting and binds an approval to its class.
+- **The person's rules** (`user_agent_threads.computer_rules`, migration 0455, route
+  `/api/custom-agents/[id]/computer/rules`), which only tighten; never refuses attended and
+  unattended.
+- **Private credential form** (route `/api/custom-agents/[id]/computer/credential`): GET returns
+  the focused field and origin, POST `{ origin, value }` types it as root from a root-only file,
+  only while the person holds control.
+- **URL blocklist**: the navigate step refuses local, private, metadata and single-label
+  addresses and the workspace's denied sites; Chrome's policy refuses local hosts and
+  browser-internal pages.
+
+Phase 2 acceptance at the test level: a seeded injection page's Send click asks, a password
+field hands over, a "never purchase" rule refuses a checkout in an unattended run, the home
+cannot reach the metadata address or an RFC 1918 address, and a blocklisted address is refused
+(`tool-loop.cloud-host-safety.test.ts`, `agent-home-lockdown.e2b.live.test.ts`). Not yet seen in
+the running app.
+
+Not enforced: text the agent types into a page and the addresses it opens still leave without an ask (the trifecta decision below). Each risky screen step wakes the home twice (gate and executor), and each wake re-applies the lockdown in about 3 s (measured on a locked home). Not built in WP9c: a model review of screen steps (the spec's cheap-model review of ask-class
+actions in unattended runs loosens the ask class, which is a founder decision); the
+workspace's site rules for addresses typed into Chrome's own address bar; non-English labels.
+
 ## Not built
 
-1. Agent-home lifecycle (`lib/e2b/agent-home.ts`): a non-expiring session mapping (today's 24-hour
-   mapping would orphan the home), create, connect and wake under the user lock, metering per wake,
-   status, wake and recreate routes behind the flag.
-2. The executor (`lib/device-steps/cloud-host-steps.ts`) and request wiring: a server-side host
-   declaration when the conversation is the user's agent thread, the flag and plan allow it and the
-   route is Managed Cloud; the desktop declaration dropped on that turn; `cloudHostPresent` set from
-   it; `agi-desktop-up` run as root on every wake; the display passed on every command; navigation
-   as `device_browser_navigate`.
-3. The control lock in the key-value store.
-4. The page at `/chat/computer`: a noVNC client (`@novnc/novnc`, MPL-2.0) fed by an owner-only,
-   no-store response; passwords made per open and per Take over or Return, never stored, never on
-   a command line; Return restarts x11vnc to drop the user's input connection.
-5. Metering and flag: the sandbox reservation per wake (30-minute hold, 5-minute idle pause), flag
-   `computer.agent_home` as a per-user override, plus a plan check, kept out of the advertised
-   capability table until launch.
-6. Phase 0 acceptance checks 1 to 4, then Phases 1 to 5.
-
-Before merging the branch: exclude the template from the Code runtime list (`apps/web/lib/e2b/templates.ts`
-lists every ready team template), have the permissions-page copy reviewed or hide those rows until
-launch, and run the guard chain, including the licence check for `@e2b/desktop`.
+1. Seeing the continuation work in the running app (lead, at integration). Control stuck with the
+   person after a crash or a lost network is returned by the lease sweep, not at once: the agent
+   waits up to one sweep (an hour) plus the lease. A faster sweep needs the privacy and security
+   pages' cron wording changed, with legal review, before the computer is turned on for users.
+   The computer page does not yet show what WP9c added: the take-over prompt (a `progress-update`
+   whose id starts `computer-takeover:`), the private credential form (GET then POST
+   `/api/custom-agents/[id]/computer/credential`, showing the field and origin GET returns), and
+   the rules (`/api/custom-agents/[id]/computer/rules`).
+2. Calls to `destroyAgentHome` when an agent is deleted, retired or leaves `computer` (the agent
+   service), and from account erasure (which today only drops mappings; the reclaim sweep then
+   kills the home within its next run).
+3. Phase 1 durability items, the Phase 2 items listed as not built under WP9c, then Phases 3 to 5.
+4. Phase 0 acceptance checks 1, 3 and 4 from the assistant's thread (lead, at integration).
 
 ## Founder decisions
 

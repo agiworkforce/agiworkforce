@@ -19,13 +19,19 @@ import {
   MAX_CLOUD_AGENT_CONVERSATION_PREVIEW_LENGTH,
   MAX_CLOUD_AGENT_PENDING_APPROVAL_ARGS_PREVIEW_LENGTH,
   MAX_CLOUD_AGENT_PENDING_STEERS,
+  agentPresenceFor,
+  ATTENDED_REPLY_WORK_MODE,
+  agentRunLabelFor,
   readPersistedInteractiveCards,
+  type AgentPresence,
+  type AgentStatus,
   type CloudAgentOriginSurface,
   type CloudAgentRun,
   type CloudAgentRunSteer,
   type CloudAgentRunUsage,
   type CloudAgentWorkMode,
   type CallerToolResumeRequest,
+  type ManagedCloudScheduleRun,
 } from '@agiworkforce/cloud-contracts';
 import {
   INTERACTIVE_CARDS_METADATA_KEY,
@@ -38,11 +44,16 @@ import {
 } from '@agiworkforce/types';
 import { MAX_DEVICE_STEP_RESULT_LENGTH } from '@agiworkforce/local-runtime-contract';
 import {
+  CLOUD_COMPUTER_ACTION_CLASSES,
   MAX_DEVICE_STEP_IMAGE_BASE64_LENGTH,
   MAX_DEVICE_STEPS_PER_PAUSE,
 } from '@agiworkforce/cloud-contracts';
 import type { AgentEventEnvelope, AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
+import {
+  toolApprovalActionHash,
+  type ToolApprovalPausePoint,
+} from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { logger } from '@/lib/logger';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
 import { recordFailure } from '@/lib/observability/metrics';
@@ -101,6 +112,8 @@ interface CloudAgentRunRow extends Record<string, unknown> {
   user_id: string;
   request_id: string;
   conversation_id: string | null;
+  /** Absent on a read that does not select the column; null for a run no agent owns. */
+  agent_id?: string | null;
   /** Joined by {@link listCloudAgentRuns} only; absent on every other read. */
   conversation_title?: string | null;
   /** Joined by {@link listCloudAgentRuns} only; absent on every other read. */
@@ -118,6 +131,9 @@ interface CloudAgentRunRow extends Record<string, unknown> {
   updated_at: string | Date;
   pending_approval_requested_at?: string | Date | null;
   pending_approval_tool_calls?: unknown;
+  pending_approval_session_id?: string | null;
+  pending_approval_turn_id?: string | null;
+  pending_approval_completed_steps?: number | string | null;
   pending_input_requested_at?: string | Date | null;
   pending_input_tool_calls?: unknown;
   pending_input_requests?: unknown;
@@ -248,6 +264,16 @@ const CheckpointThinkingBlockSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
+const CheckpointBlockOrderEntrySchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('thinking'), index: z.number().int().nonnegative() }),
+  z.object({
+    type: z.literal('text'),
+    start: z.number().int().nonnegative(),
+    end: z.number().int().nonnegative(),
+  }),
+  z.object({ type: z.literal('tool_use'), id: z.string().min(1).max(256) }),
+]);
+
 const CheckpointMessageSchema = z
   .object({
     role: z.enum(['system', 'user', 'assistant', 'tool']),
@@ -255,6 +281,7 @@ const CheckpointMessageSchema = z
     tool_calls: z.array(z.unknown()).optional(),
     tool_call_id: z.string().optional(),
     __canonicalThinking: z.array(CheckpointThinkingBlockSchema).optional(),
+    __canonicalBlockOrder: z.array(CheckpointBlockOrderEntrySchema).optional(),
     __retainedToolResultReference: z.string().uuid().optional(),
   })
   .passthrough();
@@ -270,6 +297,8 @@ const PendingToolCallSchema = z.object({
     .string()
     .regex(/^\d{1,19}$/)
     .optional(),
+  /** What the cloud computer's page read as when this step asked (`cloud-host-safety.ts`). */
+  cloudComputerAction: z.enum(CLOUD_COMPUTER_ACTION_CLASSES).optional(),
 });
 
 const CheckpointStateSchema = z.enum(['pending', 'resuming', 'resolved', 'failed']);
@@ -483,9 +512,28 @@ const CONVERSATION_PREVIEW_LATERAL = `
      limit 1
   ) first_prompt on true`;
 
+// The runs of one agent share its conversation, so the first prompt names none of them. Its own prompt is the person's
+// latest message at or before the moment the run was admitted; the message is
+// saved before the turn is sent.
+const RUN_PROMPT_LATERAL = `
+  left join lateral (
+    select left(
+             btrim(regexp_replace(message.content, '\\s+', ' ', 'g')),
+             ${MAX_CLOUD_AGENT_CONVERSATION_PREVIEW_LENGTH}
+           ) as preview
+      from public.web_messages message
+     where message.conversation_id = runs.conversation_id
+       and message.deleted_at is null
+       and message.role = 'user'
+       and message.created_at <= runs.created_at + interval '1 second'
+     order by message.created_at desc, message.id desc
+     limit 1
+  ) run_prompt on true`;
+
 const PENDING_APPROVAL_LATERAL = `
   left join lateral (
-    select checkpoint.created_at, checkpoint.pending_tool_calls
+    select checkpoint.created_at, checkpoint.pending_tool_calls,
+           checkpoint.session_id, checkpoint.turn_id, checkpoint.completed_steps
       from public.cloud_agent_approval_checkpoints checkpoint
      where checkpoint.run_id = runs.id
        and checkpoint.user_id = runs.user_id
@@ -498,7 +546,10 @@ const PENDING_APPROVAL_LATERAL = `
 
 const PENDING_APPROVAL_COLUMNS = `
   pending.created_at as pending_approval_requested_at,
-  pending.pending_tool_calls as pending_approval_tool_calls`;
+  pending.pending_tool_calls as pending_approval_tool_calls,
+  pending.session_id as pending_approval_session_id,
+  pending.turn_id as pending_approval_turn_id,
+  pending.completed_steps as pending_approval_completed_steps`;
 
 const PENDING_INPUT_LATERAL = `
   left join lateral (
@@ -549,6 +600,7 @@ function mapPendingApproval(row: CloudAgentRunRow): CloudAgentRun['pendingApprov
     .max(32)
     .safeParse(row.pending_approval_tool_calls);
   if (!parsed.success) return undefined;
+  const pause = pausePointOf(row);
   return {
     requestedAt,
     toolCalls: parsed.data.map((call) => ({
@@ -558,8 +610,25 @@ function mapPendingApproval(row: CloudAgentRunRow): CloudAgentRun['pendingApprov
         0,
         MAX_CLOUD_AGENT_PENDING_APPROVAL_ARGS_PREVIEW_LENGTH,
       ),
+      // The hash names this exact call; an approval of an agent-bound run sends it back.
+      ...(pause ? { actionHash: toolApprovalActionHash(pause, call) } : {}),
     })),
   };
+}
+
+function pausePointOf(row: CloudAgentRunRow): ToolApprovalPausePoint | undefined {
+  const parsed = z
+    .object({
+      sessionId: z.string().min(1),
+      turnId: z.string().min(1),
+      completedSteps: z.coerce.number().int().nonnegative(),
+    })
+    .safeParse({
+      sessionId: row.pending_approval_session_id,
+      turnId: row.pending_approval_turn_id,
+      completedSteps: row.pending_approval_completed_steps,
+    });
+  return parsed.success ? parsed.data : undefined;
 }
 
 function mapPendingInput(row: CloudAgentRunRow): CloudAgentRun['pendingInput'] {
@@ -694,6 +763,7 @@ function mapRun(row: CloudAgentRunRow): CloudAgentRun {
     userId: row.user_id,
     requestId: row.request_id,
     conversationId: row.conversation_id,
+    ...(row.agent_id !== undefined ? { agentId: row.agent_id } : {}),
     ...(row.conversation_title ? { conversationTitle: row.conversation_title } : {}),
     ...(row.conversation_preview ? { conversationPreview: row.conversation_preview } : {}),
     originSurface: row.origin_surface,
@@ -771,13 +841,24 @@ export async function createCloudAgentRun(
     workMode: CloudAgentWorkMode;
     provider: string;
     model: string;
+    /**
+     * The agent whose thread the run starts in. Set here and never again: no
+     * statement rewrites it, and a replay of the same request keeps the first
+     * binding. Stored only when the person can see that agent.
+     */
+    agentId?: string | null;
   },
 ): Promise<CloudAgentRun> {
+  const agentId = z.string().uuid().nullish().parse(input.agentId) ?? null;
   const rows = await db.query<CloudAgentRunRow>(
     `with inserted as (
        insert into public.cloud_agent_runs (
-         user_id, request_id, conversation_id, origin_surface, work_mode, state, provider, model
-       ) values ($1, $2, $3, $4, $5, 'running', $6, $7)
+         user_id, request_id, conversation_id, origin_surface, work_mode, state, provider, model,
+         agent_id
+       ) values (
+         $1, $2, $3, $4, $5, 'running', $6, $7,
+         (select id from public.user_agents where id = $8::uuid)
+       )
        on conflict (user_id, request_id) do nothing
        returning *
      )
@@ -794,6 +875,7 @@ export async function createCloudAgentRun(
       input.workMode,
       input.provider,
       input.model,
+      agentId,
     ],
   );
   return requireRun(rows);
@@ -1289,6 +1371,11 @@ export async function getCloudAgentRun(
 const RUN_TEXT_MATCH_PREDICATE = `and (conversations.title ilike $10 escape '\\'
           or first_prompt.content ilike $10 escape '\\')`;
 
+/** Numbered after the text parameter when there is one, so the two stay independent. */
+function runAgentPredicate(parameter: number): string {
+  return `and runs.agent_id = $${parameter}::uuid`;
+}
+
 function likeContainsPattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 }
@@ -1311,6 +1398,8 @@ export async function listCloudAgentRuns(
     projectId?: string;
     /** Keep runs whose conversation title or first prompt contains this text, ignoring case. */
     text?: string;
+    /** Restrict to runs bound to this agent. The caller's own runs only, like every other read. */
+    agentId?: string;
   },
 ): Promise<CloudAgentRunList> {
   const requestedStates = z
@@ -1328,6 +1417,8 @@ export async function listCloudAgentRuns(
   const projectId = input.projectId ? z.string().uuid().parse(input.projectId) : null;
   const text =
     input.text === undefined ? null : ManagedCloudAgentRunSearchTextSchema.parse(input.text);
+  const agentId = input.agentId === undefined ? null : z.string().uuid().parse(input.agentId);
+  const agentParameter = text === null ? 10 : 11;
   // A task listing shows one row per conversation. Work writes a run for the
   // planning turn and another when the plan is started, and each follow-up
   // turn adds one more, so a finished run is left out once a later run in
@@ -1340,13 +1431,14 @@ export async function listCloudAgentRuns(
   // conversation, and the row is dropped when the conversation is.
   const rows = await db.query<CloudAgentRunRow>(
     `select runs.*, conversations.title as conversation_title,
-            first_prompt.preview as conversation_preview,
+            ${agentId === null ? 'first_prompt.preview' : 'coalesce(run_prompt.preview, first_prompt.preview)'} as conversation_preview,
             ${PENDING_APPROVAL_COLUMNS}, ${PENDING_INPUT_COLUMNS}, ${PENDING_DEVICE_COLUMNS}
        from public.cloud_agent_runs runs
        left join public.web_conversations conversations
          on conversations.id = runs.conversation_id
         and conversations.deleted_at is null
        ${CONVERSATION_PREVIEW_LATERAL}
+       ${agentId === null ? '' : RUN_PROMPT_LATERAL}
        ${PENDING_APPROVAL_LATERAL}
        ${PENDING_INPUT_LATERAL}
        ${PENDING_DEVICE_LATERAL}
@@ -1370,6 +1462,7 @@ export async function listCloudAgentRuns(
           )
         )
         ${text === null ? '' : RUN_TEXT_MATCH_PREDICATE}
+        ${agentId === null ? '' : runAgentPredicate(agentParameter)}
         and coalesce(conversations.is_temporary, false) = false
         and not exists (
           select 1 from public.web_conversations withdrawn_conversation
@@ -1390,6 +1483,7 @@ export async function listCloudAgentRuns(
       projectId,
       TERMINAL_STATE_VALUES,
       ...(text === null ? [] : [likeContainsPattern(text)]),
+      ...(agentId === null ? [] : [agentId]),
     ],
   );
   const pageRows = rows.slice(0, limit);
@@ -1404,6 +1498,117 @@ export async function listCloudAgentRuns(
           }
         : null,
   };
+}
+
+/**
+ * One agent's runs, newest first. Every work mode counts: an agent's thread runs
+ * as chat, and the task list's one-row-per-conversation collapse is for Work.
+ */
+export function listCloudAgentRunsForAgent(
+  db: DatabaseAdapter,
+  input: {
+    userId: string;
+    agentId: string;
+    states?: AgentTaskState[];
+    before?: CloudAgentRunCursor;
+    limit?: number;
+  },
+): Promise<CloudAgentRunList> {
+  const { states, ...rest } = input;
+  return listCloudAgentRuns(db, { ...rest, states: states ?? [...AgentTaskStateSchema.options] });
+}
+
+export interface AgentPresenceSubject {
+  id: string;
+  status: AgentStatus;
+}
+
+// What a schedule run's status means as a run state. Total, so a status added
+// to the schedule contract fails to compile here until it is given one.
+const SCHEDULE_RUN_STATE: Readonly<Record<ManagedCloudScheduleRun['status'], AgentTaskState>> = {
+  running: 'running',
+  awaiting_approval: 'awaiting_approval',
+  success: 'completed',
+  failed: 'failed',
+  timeout: 'timed_out',
+  cancelled: 'cancelled',
+};
+
+const PRESENCE_RUN_LABELS: ReadonlySet<string> = new Set([
+  'working',
+  'needs_input',
+  'ready_for_review',
+]);
+
+// Only a run that is still doing, waiting or waiting to be reviewed can change
+// an agent's presence; the stored states that read as one of those are the
+// whole of the first query's filter.
+const PRESENCE_RUN_STATES: string[] = AgentTaskStateSchema.options.filter((state) =>
+  PRESENCE_RUN_LABELS.has(agentRunLabelFor(state)),
+);
+
+/**
+ * What each agent is doing, derived from the person's own runs of it and its
+ * schedule runs in the workspace they are in, never stored. A reply the person
+ * is watching in the agent's thread is work in progress while it streams but
+ * never a deliverable to review, so its finished run holds nothing. A schedule run holds the agent only while its
+ * worker lease or approval request is live, so one a crashed worker left behind
+ * does not keep the agent Working. Two reads for any number of agents.
+ */
+export async function readAgentPresences(
+  db: DatabaseAdapter,
+  userId: string,
+  organizationId: string | null,
+  agents: readonly AgentPresenceSubject[],
+): Promise<Map<string, AgentPresence>> {
+  const presences = new Map<string, AgentPresence>();
+  if (agents.length === 0) return presences;
+  const agentIds = agents.map((agent) => agent.id);
+  const [cloudRuns, scheduleRuns] = await Promise.all([
+    db.query<{ agent_id: string; state: string }>(
+      `select agent_id::text as agent_id, state
+         from public.cloud_agent_runs
+        where user_id = $1
+          and agent_id = any($2::uuid[])
+          and state = any($3::text[])
+          and organization_id is not distinct from $4::uuid
+          and (state <> 'ready_for_review' or work_mode <> $5)`,
+      [userId, agentIds, PRESENCE_RUN_STATES, organizationId, ATTENDED_REPLY_WORK_MODE],
+    ),
+    db.query<{ agent_id: string; status: ManagedCloudScheduleRun['status'] }>(
+      `select tasks.agent_id::text as agent_id, runs.status
+         from public.scheduled_task_runs runs
+         join public.scheduled_tasks tasks on tasks.id = runs.task_id
+        where tasks.user_id = $1
+          and tasks.agent_id = any($2::uuid[])
+          and tasks.organization_id is not distinct from $3::uuid
+          and (
+            (runs.status = 'running' and runs.lease_expires_at > now())
+            or (runs.status = 'awaiting_approval' and runs.approval_expires_at > now())
+          )`,
+      [userId, agentIds, organizationId],
+    ),
+  ]);
+  const statesByAgent = new Map<string, AgentTaskState[]>();
+  const hold = (agentId: string, state: AgentTaskState) =>
+    statesByAgent.set(agentId, [...(statesByAgent.get(agentId) ?? []), state]);
+  for (const run of cloudRuns) hold(run.agent_id, AgentTaskStateSchema.parse(run.state));
+  for (const run of scheduleRuns) hold(run.agent_id, SCHEDULE_RUN_STATE[run.status]);
+  for (const agent of agents) {
+    presences.set(agent.id, agentPresenceFor(statesByAgent.get(agent.id) ?? [], agent.status));
+  }
+  return presences;
+}
+
+/** One agent's presence, for a read that has only that agent. */
+export async function readAgentPresence(
+  db: DatabaseAdapter,
+  userId: string,
+  organizationId: string | null,
+  agent: AgentPresenceSubject,
+): Promise<AgentPresence> {
+  const presences = await readAgentPresences(db, userId, organizationId, [agent]);
+  return presences.get(agent.id) ?? 'idle';
 }
 
 export interface CloudAgentRunAssistantText {
@@ -2040,10 +2245,13 @@ export async function claimCloudAgentApprovalCheckpoint(
       claimedRows,
       new CloudAgentApprovalCheckpointConflictError(),
     );
+    // A run being stopped (its agent deleted, or Stop pressed) is not resumed by
+    // an approval still parked on it; the transaction rolls the claim back.
     const resumedRuns = await tx.query<CloudAgentRunRow>(
       `update public.cloud_agent_runs
           set state = 'running', completed_at = null, updated_at = now()
         where id = $1 and user_id = $2 and ${RUN_HAS_NOT_ENDED}
+          and cancellation_requested_at is null
         returning *`,
       [input.runId, input.userId, TERMINAL_STATE_VALUES],
     );
@@ -2360,6 +2568,7 @@ export async function claimCloudAgentInputCheckpoint(
       `update public.cloud_agent_runs
           set state = 'running', completed_at = null, updated_at = now()
         where id = $1 and user_id = $2 and ${RUN_HAS_NOT_ENDED}
+          and cancellation_requested_at is null
         returning *`,
       [input.runId, input.userId, TERMINAL_STATE_VALUES],
     );
@@ -2735,6 +2944,7 @@ async function claimDeviceCheckpoint(
       `update public.cloud_agent_runs
           set state = 'running', completed_at = null, updated_at = now()
         where id = $1 and user_id = $2 and ${RUN_HAS_NOT_ENDED}
+          and cancellation_requested_at is null
         returning *`,
       [input.runId, input.userId, TERMINAL_STATE_VALUES],
     );

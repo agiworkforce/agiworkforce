@@ -8,7 +8,7 @@ import { DocsShell } from '@/features/docs/components/DocsShell';
 import { UpdatedLabel } from '@/features/docs/components/UpdatedLabel';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import {
-  DOCS_HOME_PATH,
+  HELP_HOME_PATH,
   docsGroupFor,
   docsNavGroups,
   docsNeighbours,
@@ -125,7 +125,7 @@ export default async function HelpArticlePage({ params, searchParams }: ArticleP
       <article className="break-words">
         <Breadcrumb
           items={[
-            { label: 'Documentation', href: DOCS_HOME_PATH },
+            { label: 'Help', href: HELP_HOME_PATH },
             ...(group ? [{ label: group.label }] : []),
             { label: article.title },
           ]}

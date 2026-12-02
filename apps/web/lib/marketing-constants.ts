@@ -36,8 +36,7 @@ export const POSITIONING = {
   wedge: 'Try chat on the web. Run Local and BYOK from the CLI. Cloud, open by default.',
   routeBoundary: [
     'Website users can use Cloud. On the Free plan, AGI chooses the default model and you may pick another model the plan includes, within a usage allowance. Paid plans start from the pricing page, which offers the upgrade waitlist or takes an access code if upgrades are not open to your account yet.',
-    'The CLI supports Local and BYOK.',
-    CLI_AVAILABILITY_NOTE,
+    `The CLI supports Local and BYOK. ${CLI_AVAILABILITY_NOTE}`.trimEnd(),
     `VS Code BYOK is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
     'Cloud is open by default, not invite-only.',
   ]

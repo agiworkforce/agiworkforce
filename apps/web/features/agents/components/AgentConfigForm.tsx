@@ -30,11 +30,14 @@ import {
   agentEffortForModel,
   agentEffortLevels,
   normalizeWebDomain,
+  AgentApprovalPolicySchema,
   type AgentConfig,
+  type AgentEnvironment,
 } from '@agiworkforce/cloud-contracts';
 import {
   CONNECTORS_COMING_SOON_MESSAGE,
   EFFORT_LABEL,
+  TOOL_APPROVAL_POLICY_OPTIONS,
   connectorsReleased,
 } from '@agiworkforce/types';
 
@@ -59,7 +62,8 @@ const CHAT_EFFORT_VALUE = '';
 const FIELD_GAP = 'flex flex-col gap-1.5';
 const SECTION = 'flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5';
 const HEADING = 'text-sm font-medium text-foreground';
-const HELP = 'text-xs text-muted-foreground';
+const HELP = 'text-sm text-muted-foreground';
+const SAME_AS_ACCOUNT_VALUE = '';
 
 function SelectionField({
   legend,
@@ -330,6 +334,23 @@ function CapabilitySwitch({
   );
 }
 
+const AGENT_ENVIRONMENT_OPTIONS: readonly {
+  value: AgentEnvironment;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: 'cloud',
+    label: 'Cloud',
+    description: 'Searches the web, runs code and uses your connectors.',
+  },
+  {
+    value: 'computer',
+    label: 'Cloud computer',
+    description: 'Also gets its own computer with a browser you can watch and take over.',
+  },
+];
+
 export function AgentConfigForm({
   draft,
   disabled,
@@ -337,6 +358,9 @@ export function AgentConfigForm({
   connectors,
   skills,
   onChange,
+  environment,
+  showEnvironment,
+  onEnvironmentChange,
 }: {
   draft: AgentConfig;
   disabled: boolean;
@@ -344,6 +368,11 @@ export function AgentConfigForm({
   connectors: AgentChoiceList;
   skills: AgentChoiceList;
   onChange: (patch: Partial<AgentConfig>) => void;
+  environment: AgentEnvironment;
+  /** False for a new agent on an account without the cloud computer: it works in the Cloud. */
+  showEnvironment: boolean;
+  /** Absent once the agent exists: where an agent works is chosen when it is created. */
+  onEnvironmentChange?: (environment: AgentEnvironment) => void;
 }) {
   const id = useId();
   const starters = useMemo(
@@ -629,6 +658,77 @@ export function AgentConfigForm({
             The agent stops once it uses this many credits in a calendar month (UTC).
           </p>
         </div>
+      </section>
+
+      <section aria-labelledby={`${id}-permissions`} className={SECTION}>
+        <h2 id={`${id}-permissions`} className={HEADING}>
+          Permissions
+        </h2>
+        <div className={FIELD_GAP}>
+          <Label htmlFor={`${id}-approval-select`}>When it acts</Label>
+          <select
+            id={`${id}-approval-select`}
+            value={draft.approvalPolicy ?? SAME_AS_ACCOUNT_VALUE}
+            disabled={disabled}
+            aria-describedby={`${id}-approval-help`}
+            onChange={(event) => {
+              const parsed = AgentApprovalPolicySchema.safeParse(event.target.value);
+              onChange({ approvalPolicy: parsed.success ? parsed.data : null });
+            }}
+            className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground pointer-coarse:min-h-11"
+          >
+            <option value={SAME_AS_ACCOUNT_VALUE}>Same as my account</option>
+            {TOOL_APPROVAL_POLICY_OPTIONS.map((option) => (
+              <option key={option.policy} value={option.policy}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <p id={`${id}-approval-help`} className={HELP}>
+            {TOOL_APPROVAL_POLICY_OPTIONS.find((option) => option.policy === draft.approvalPolicy)
+              ?.hint ??
+              'Follows your account. Routines and other work you are not watching ask before changes.'}
+          </p>
+        </div>
+        {showEnvironment ? (
+          <fieldset className={FIELD_GAP}>
+            <legend className="mb-1.5 text-sm font-medium text-foreground">Where it works</legend>
+            {AGENT_ENVIRONMENT_OPTIONS.map((option) => {
+              const selected = environment === option.value;
+              const locked = !onEnvironmentChange;
+              if (locked && !selected) return null;
+              return (
+                <label
+                  key={option.value}
+                  className={cn(
+                    'flex items-start gap-3 rounded-lg border border-border p-3',
+                    selected && !locked && 'border-foreground',
+                    locked ? 'cursor-default' : 'cursor-pointer',
+                  )}
+                >
+                  {locked ? null : (
+                    <input
+                      type="radio"
+                      name={`${id}-environment`}
+                      value={option.value}
+                      checked={selected}
+                      disabled={disabled}
+                      onChange={() => onEnvironmentChange(option.value)}
+                      className="mt-1 h-4 w-4 accent-[var(--chat-accent-primary)]"
+                    />
+                  )}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-sm font-medium text-foreground">{option.label}</span>
+                    <span className={HELP}>{option.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+            {onEnvironmentChange ? null : (
+              <p className={HELP}>Chosen when the agent was created.</p>
+            )}
+          </fieldset>
+        ) : null}
       </section>
 
       <section aria-labelledby={`${id}-access`} className={SECTION}>

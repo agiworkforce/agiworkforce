@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 62,
+    "policyVersion": 63,
     "records": [
       {
         "version": 1,
@@ -571,6 +571,14 @@
         "channel": "internal",
         "effectiveOn": "2026-11-30",
         "reason": "chat.system@28 with two sentences changed from its gate: the citation rule keeps only that a sentence carries the number of a source that states it, without the clause on what the model knows itself, which made the Google flash-lite model send a requested JSON object with its explanation unfenced in 8 of 20 samples against none under chat.system@26; and the planning sentence counts page reads with searches against the turn's limit, which each search result counts down, and answers once the question is answered, after research turns under chat.system@28 spent the whole search and page-read allowance in 4 of 6 turns. Every other section renders as chat.system@28. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 63,
+        "artifact": "prompt",
+        "id": "chat.system@30",
+        "channel": "internal",
+        "effectiveOn": "2026-11-30",
+        "reason": "chat.system@26 with only the search section rewritten as concrete lists a small model can follow, from the 2026-11-30 side-by-side with claude.ai on Sonnet 5.5 and Haiku 5.5: search before answering for news, scores and results, office holders and executives, prices and rates, versions and releases, schedules, laws and rules, anything asked as latest, current, now or today, and anything the user asks to look up or source; no search for definitions, how things work, history, math, code and error messages, writing, plans and ideas; a weather, stock, currency or time card instead of a search when one is listed; one reliable source for a single fact, the official or primary one, with the date checked; and one sentence for what the sources did not confirm instead of filling it from memory. Every other section renders as chat.system@26. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal on the Haiku, Sonnet and economy slots"
       }
     ]
   },

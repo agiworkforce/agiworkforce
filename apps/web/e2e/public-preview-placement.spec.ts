@@ -45,7 +45,6 @@ const SETTLE_TIMEOUT_MS = 5000;
 const WEB = `Authored example of the ${PRODUCT_NAMES.chat} interface`;
 const DESKTOP = `Authored example of the ${PRODUCT_NAMES.desktop} app window`;
 const CHROME = 'Authored example of the AGI side panel in Chrome';
-const SIDE_PANEL = 'Authored example of the AGI Chrome side panel';
 const EDITOR = `Authored example of ${PRODUCT_NAMES.code} for VS Code`;
 const TERMINAL = `Authored example of the ${PRODUCT_NAMES.cli} in a terminal`;
 const PHONE = `Authored example of the ${PRODUCT_NAMES.mobile} chat screen`;
@@ -133,7 +132,8 @@ const PLACEMENTS: Record<string, readonly Caller[]> = {
     hero('agi-fl-cli-hero-title', TERMINAL, 'terminal'),
     section('agi-fl-dev-title-sandbox', TERMINAL, 'terminal'),
   ],
-  '/chrome-extension': [hero('agi-fl-chrome-hero-title', SIDE_PANEL, 'panel')],
+  // The hero shows a captured screenshot of the native Chrome side panel, not an authored preview.
+  '/chrome-extension': [],
   '/vscode-extension': [
     hero('agi-vscode-hero-title', EDITOR, 'editor'),
     section(`agi-fl-dev-title-${PRODUCT_NAMES.code.toLowerCase()}`, TERMINAL, 'terminal'),
@@ -333,5 +333,32 @@ for (const profile of PROFILES) {
         ).toBeLessThanOrEqual(0);
       });
     }
+
+    test('/chrome-extension shows the captured native side panel inside its hero', async ({
+      page,
+    }) => {
+      await page.addInitScript((theme) => localStorage.setItem('theme', theme), profile.theme);
+      expect((await page.goto('/chrome-extension'))?.status()).toBe(200);
+      const hero = page.getByRole('main').locator('[aria-labelledby="agi-fl-chrome-hero-title"]');
+      const capture = hero.getByRole('figure');
+      await expect(capture).toHaveCount(1);
+      await expect(capture.locator('figcaption')).toContainText('Chrome window');
+      const image = capture.getByRole('img');
+      await expect(image).toHaveAttribute('alt', /native side panel/);
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+        .toBeGreaterThan(0);
+      const box = await capture.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          viewport: document.documentElement.clientWidth,
+        };
+      });
+      expect(box.left).toBeGreaterThanOrEqual(-EDGE_TOLERANCE_PX);
+      expect(box.right).toBeLessThanOrEqual(box.viewport + EDGE_TOLERANCE_PX);
+    });
   });
 }

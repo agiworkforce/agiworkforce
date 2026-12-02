@@ -1099,25 +1099,34 @@ mod tests {
 
     #[test]
     fn an_own_config_root_keeps_host_git_settings_inside_it() {
+        // Only an absolute path is accepted, and "/tmp" has no drive on Windows, so the
+        // fixtures sit under the platform's own absolute temporary folder.
+        let base = std::env::temp_dir();
+        let root = base.join("agi-root");
+        let home = base.join("someone");
         assert_eq!(
             fallback_git_config_dir(
-                Some(OsString::from("/tmp/agi-root")),
-                Some(OsString::from("/Users/someone")),
+                Some(root.clone().into_os_string()),
+                Some(home.clone().into_os_string()),
                 None,
             ),
-            Some(PathBuf::from("/tmp/agi-root/git")),
+            Some(root.join("git")),
         );
         assert_eq!(
-            fallback_git_config_dir(None, Some(OsString::from("/Users/someone")), None),
-            Some(PathBuf::from("/Users/someone/.agiworkforce/git")),
+            fallback_git_config_dir(None, Some(home.clone().into_os_string()), None),
+            Some(home.join(".agiworkforce").join("git")),
         );
         assert_eq!(
             fallback_git_config_dir(
                 Some(OsString::from("relative")),
-                Some(OsString::from("/Users/someone")),
+                Some(home.clone().into_os_string()),
                 None,
             ),
-            Some(PathBuf::from("/Users/someone/.agiworkforce/git")),
+            Some(home.join(".agiworkforce").join("git")),
+        );
+        assert_eq!(
+            fallback_git_config_dir(None, None, Some(home.clone().into_os_string())),
+            Some(home.join(".agiworkforce").join("git")),
         );
     }
     use super::*;

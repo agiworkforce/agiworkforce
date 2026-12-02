@@ -32,6 +32,7 @@ interface TaskChatRow {
   answer_conversation_id: string | null;
   paused_reason: string | null;
   model: string | null;
+  agent_id: string | null;
 }
 
 const SCHEDULED_RUN_METADATA_KEY = 'scheduledRun';
@@ -84,10 +85,10 @@ async function startTaskConversation(
   task: TaskChatRow,
 ): Promise<string> {
   const [row] = await tx.query<{ id: string }>(
-    `insert into web_conversations (user_id, organization_id, title, model, activated_at)
-     values ($1, $2::uuid, $3, $4, now())
+    `insert into web_conversations (user_id, organization_id, title, model, agent_id, activated_at)
+     values ($1, $2::uuid, $3, $4, $5::uuid, now())
      returning id`,
-    [target.userId, target.organizationId, task.name, task.model],
+    [target.userId, target.organizationId, task.name, task.model, task.agent_id],
   );
   if (!row) throw new Error('The scheduled task chat insert returned no row');
   await tx.execute(
@@ -119,6 +120,7 @@ async function appendRunTurn(
     answer: string;
     model: string | null;
     taskModel: string | null;
+    taskAgentId: string | null;
     metadata: string;
   },
 ): Promise<void> {
@@ -144,9 +146,10 @@ async function appendRunTurn(
   await tx.execute(
     `update web_conversations
         set updated_at = now(),
-            model = coalesce(model, $4)
+            model = coalesce(model, $4),
+            agent_id = $5::uuid
       where id = $1 and user_id = $2 and organization_id is not distinct from $3`,
-    [scope.conversationId, scope.userId, scope.organizationId, turn.taskModel],
+    [scope.conversationId, scope.userId, scope.organizationId, turn.taskModel, turn.taskAgentId],
   );
 }
 
@@ -171,7 +174,7 @@ export async function writeScheduleRunIntoChat(
       if (!answer) return null;
 
       const [task] = await tx.query<TaskChatRow>(
-        `select name, prompt, model, answer_conversation_id, paused_reason
+        `select name, prompt, model, answer_conversation_id, paused_reason, agent_id
            from scheduled_tasks
           where id = $1 and user_id = $2 and organization_id is not distinct from $3::uuid
           for update`,
@@ -195,6 +198,7 @@ export async function writeScheduleRunIntoChat(
         answer,
         model,
         taskModel: task.model,
+        taskAgentId: task.agent_id,
         metadata: JSON.stringify({
           [SCHEDULED_RUN_METADATA_KEY]: { taskId: target.taskId, runId: target.runId },
         }),

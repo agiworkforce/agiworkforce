@@ -4,7 +4,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { baseInitOptions } from '@agiworkforce/i18n';
-import { billingPlanCapabilityPlanLabels, PRODUCT_NAMES } from '@agiworkforce/types';
+import {
+  billingPlanCapabilityPlanLabels,
+  interactionMode,
+  PRODUCT_NAMES,
+} from '@agiworkforce/types';
 
 import { ComposerPlusMenu, type ComposerPlusMenuProps } from './ComposerPlusMenu';
 import { invalidatePalettePlugins } from '@features/chat/services/palette-plugin-catalog';
@@ -198,7 +202,7 @@ describe('ComposerPlusMenu, chat mode', () => {
 
     const study = screen.getByRole('link', { name: 'Study' });
     expect(study).toHaveAttribute('href', '/chat/study');
-    const research = screen.getByRole('button', { name: 'Deep Research' });
+    const research = screen.getByRole('button', { name: interactionMode('research').label });
     expect(research.compareDocumentPosition(study) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(study);
     expect(props.closeMenu).toHaveBeenCalled();
@@ -415,7 +419,9 @@ describe(`ComposerPlusMenu, ${PRODUCT_NAMES.work} palette`, () => {
     const menu = palette();
     expect(within(menu).getByRole('menuitem', { name: /Add photos & files/ })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Create image' })).toBeInTheDocument();
-    expect(within(menu).getByRole('menuitem', { name: 'Deep Research' })).toBeInTheDocument();
+    expect(
+      within(menu).getByRole('menuitem', { name: interactionMode('research').label }),
+    ).toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: 'Connectors' })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: 'Plugins' })).not.toBeInTheDocument();
     expect(within(menu).queryByText('Web search')).not.toBeInTheDocument();

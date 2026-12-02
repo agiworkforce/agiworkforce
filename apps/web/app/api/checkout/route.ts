@@ -5,7 +5,6 @@ import Stripe from 'stripe';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveCheckoutReturnOrigin } from '@/lib/server/checkout-return-origin';
 import type { ProfileRow, SubscriptionRow } from '@/lib/server/neon-types';
-import { getOptionalEnv } from '@shared/utils/env';
 import { withErrorHandler } from '@/lib/error-handler';
 import { IDEMPOTENCY_KEY_HEADER } from '@/lib/api-gateway-policy';
 import { BILLING_API_ROUTE_DEADLINE_MS } from '@/lib/deadline-policy';
@@ -47,6 +46,7 @@ import {
   holdsLivePaidSubscription,
   waitlistAccessRequiredResponse,
 } from '@/lib/server/billing-waitlist-access';
+import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { absoluteUrl } from '@/lib/seo/site';
 import { referralTrialDays } from '@/lib/services/referral-service';
@@ -54,12 +54,6 @@ import { assertPlanChangeAllowed } from '@/lib/services/billing-plan-change-gate
 import { TRIAL_REMINDER_DAYS, formatChargeAmount } from '@/lib/services/trial-reminder-service';
 
 const CHECKOUT_SCOPE = { resolveOrganization: false } as const;
-
-const CHECKOUT_ENABLED_RAW = process.env['STRIPE_CHECKOUT_ENABLED']?.trim().toLowerCase();
-const CHECKOUT_ENABLED =
-  CHECKOUT_ENABLED_RAW !== '0' &&
-  CHECKOUT_ENABLED_RAW !== 'false' &&
-  CHECKOUT_ENABLED_RAW !== 'off';
 
 const TRIAL_CHECKOUT_TTL_SECONDS = 3600;
 const DAY_MS = 86_400_000;
@@ -176,7 +170,7 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
     return csrfError as NextResponse;
   }
 
-  if (!CHECKOUT_ENABLED || !getOptionalEnv('STRIPE_SECRET_KEY')) {
+  if (!(await checkoutChargesEnabled())) {
     throw createError.validation(
       'Paid-plan checkout is not available yet. Local and BYOK are free.',
     );

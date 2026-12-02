@@ -23,7 +23,8 @@ vi.mock('@/lib/e2b/runtime', () => ({
   getE2BExecutor: vi.fn(),
   killE2BSession: vi.fn(),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<SessionStoreModule>()),
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
   managedCloudCodeSessionScope: vi.fn(() => ({ scope: 'test' })),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
@@ -109,6 +110,8 @@ import {
   CLOUD_CODE_SESSION_ROUTE_FUNCTION_LIMIT_MS,
 } from '@/lib/services/cloud-code-turn-budget';
 import { executePersistedAgentTurn } from '@/lib/services/cloud-code-agent-service';
+
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
 
 const FLAT_RESERVATION_CENTS = 25;
 
@@ -249,6 +252,106 @@ describe('Cloud Code turn lifecycle', () => {
         isError: false,
       },
     ]);
+  });
+});
+
+describe('Cloud Code keeps how a file stood before the turn wrote it', () => {
+  async function runWrites(
+    files: Record<string, string>,
+    writes: { path: string; content: string }[],
+  ) {
+    const executor = {
+      dispose: vi.fn(),
+      pause: vi.fn(),
+      readFileBytes: vi.fn(async (path: string) =>
+        path in files ? new TextEncoder().encode(files[path]) : null,
+      ),
+      runCommand: vi.fn(async () => ({
+        ok: true,
+        output: 'agi-file-absent\n',
+        stdout: 'agi-file-absent\n',
+        stderr: '',
+        exitCode: 0,
+      })),
+    };
+    vi.mocked(getE2BExecutor).mockResolvedValue(executor as never);
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(async (input) => {
+      let index = 0;
+      for (const toolArgs of writes) {
+        index += 1;
+        await input.onEvent?.({
+          type: 'tool-start',
+          stepIndex: index,
+          toolName: 'write_file',
+          toolArgs,
+        });
+        // The write lands between the two events, so a read after it would see the new text.
+        files[`/workspace/${toolArgs.path}`] = toolArgs.content;
+        await input.onEvent?.({
+          type: 'tool-end',
+          stepIndex: index,
+          toolName: 'write_file',
+          toolArgs,
+          output: `Wrote ${toolArgs.path}`,
+          isError: false,
+        });
+      }
+      return {
+        stopReason: 'done',
+        stepsUsed: index,
+        usage: NO_USAGE,
+        finalMessage: 'ok',
+        messages: [],
+      };
+    });
+    const db = dbStub();
+    const outcome = await runCloudCodeTurn({
+      db: db as never,
+      owner: { userId: 'user-1', organizationId: null },
+      sessionId: 'session-1',
+      goal: 'Write the files',
+      model: STANDARD_MODEL,
+      planTier: 'pro',
+      idempotencyKey: '11111111-1111-4111-8111-111111111111',
+      signal: new AbortController().signal,
+    });
+    const calls = db.query.mock.calls as unknown as [string, unknown[]][];
+    const inserts = calls.filter(([sql]) => /insert into cloud_code_agent_steps/.test(sql));
+    return { outcome, inserts };
+  }
+
+  it('stores that a new file did not exist, and marks its change undoable', async () => {
+    const { outcome, inserts } = await runWrites({}, [{ path: 'hello.py', content: 'print(1)\n' }]);
+
+    expect(JSON.parse(String(inserts[0]?.[1][6]))).toEqual({ path: 'hello.py', existed: false });
+    expect(outcome.steps[0]?.change).toMatchObject({ path: 'hello.py', undoable: true });
+  });
+
+  it('stores the text an overwrite replaced, and only for the first write to a file', async () => {
+    const { outcome, inserts } = await runWrites({ '/workspace/a.ts': 'old\n' }, [
+      { path: 'a.ts', content: 'first\n' },
+      { path: './a.ts', content: 'second\n' },
+    ]);
+
+    expect(JSON.parse(String(inserts[0]?.[1][6]))).toEqual({
+      path: 'a.ts',
+      existed: true,
+      content: 'old\n',
+    });
+    expect(inserts[1]?.[1][6]).toBeNull();
+    expect(outcome.steps.map((step) => step.change?.undoable)).toEqual([true, true]);
+  });
+
+  it('marks no undo for a file it could not keep', async () => {
+    const { outcome, inserts } = await runWrites({ '/workspace/big.txt': 'x'.repeat(200_000) }, [
+      { path: 'big.txt', content: 'y' },
+    ]);
+
+    expect(JSON.parse(String(inserts[0]?.[1][6]))).toEqual({
+      path: 'big.txt',
+      skipped: 'oversized',
+    });
+    expect(outcome.steps[0]?.change?.undoable).toBeUndefined();
   });
 });
 

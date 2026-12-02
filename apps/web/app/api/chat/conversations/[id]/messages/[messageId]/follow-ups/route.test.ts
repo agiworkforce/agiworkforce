@@ -107,6 +107,32 @@ describe('follow-ups route', () => {
     expect(mocks.generate.mock.calls[0]?.[0]).toMatchObject({ sourceTitles: [] });
   });
 
+  it('writes from the question asked and the answer shown, without the step lines', async () => {
+    const note = "I'll check the repair guide.";
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('web_conversations')) return [{ id: CONVERSATION_ID }];
+      if (sql.includes("role = 'user'"))
+        return [{ content: 'Is the laptop repairable?', role: 'user' }];
+      if (sql.includes('web_messages')) {
+        return [
+          {
+            content: `${note}The chassis changed in 2026.`,
+            role: 'assistant',
+            metadata: { toolTextOffsets: [note.length] },
+          },
+        ];
+      }
+      return [];
+    });
+
+    await POST(request(), context());
+
+    expect(mocks.generate.mock.calls[0]?.[0]).toMatchObject({
+      answer: 'The chassis changed in 2026.',
+      question: 'Is the laptop repairable?',
+    });
+  });
+
   it('serves a cached set without a second generation', async () => {
     respondWith({ ...SEARCHED_METADATA, followUpSuggestions: ['Cached question?'] });
 

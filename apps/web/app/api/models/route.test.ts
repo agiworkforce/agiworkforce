@@ -86,7 +86,12 @@ describe('GET /api/models lifecycle', () => {
       );
       expect(['active', 'beta', 'deprecated']).toContain(entry.lifecycle.status);
     }
-    expect(body.models.some((entry) => entry.lifecycle.deprecated)).toBe(true);
+    // The catalog keeps only current versions, so it may hold no deprecated row;
+    // when it does, the route lists one.
+    const catalogDeprecates = [...catalog.values()].some(
+      (model) => model.deprecated === true || model.status === 'deprecated',
+    );
+    expect(body.models.some((entry) => entry.lifecycle.deprecated)).toBe(catalogDeprecates);
     expect(body.models.some((entry) => entry.lifecycle.availability !== 'live')).toBe(true);
   });
 });

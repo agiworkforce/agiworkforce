@@ -11,6 +11,7 @@ import { SENSITIVE_MEMORY_SUBJECTS } from '@agiworkforce/context';
 import {
   MemoryIneligibleError,
   activeMemoryPredicate,
+  conversationAgentMemory,
   loadManagedMemoryContext,
   loadManagedMemoryPolicy,
   loadProjectMemoryScope,
@@ -20,7 +21,11 @@ import {
   type ManagedMemoryContextDb,
   type MemoryScope,
 } from '@/lib/services/managed-memory-context-service';
-import { MEMORY_COMMAND_SOURCE, createMemoryCommandPorts } from '@/lib/services/memory-commands';
+import {
+  AGENT_MEMORY_OFF_MESSAGE,
+  MEMORY_COMMAND_SOURCE,
+  createMemoryCommandPorts,
+} from '@/lib/services/memory-commands';
 
 export const SAVE_MEMORY_TOOL_NAME = 'save_memory';
 export const SEARCH_MEMORY_TOOL_NAME = 'search_memory';
@@ -115,6 +120,12 @@ export interface MemoryToolContext {
   source: string;
   temporaryChat: boolean;
   projectId?: string | null;
+  /**
+   * The conversation the tool runs in. When an agent owns it, the tools save,
+   * search and forget that agent's memory; without it they act on account
+   * memory.
+   */
+  conversationId?: string | null;
   signal?: AbortSignal;
 }
 
@@ -152,6 +163,7 @@ async function saveMemory(
     userId: context.userId,
     organizationId: context.organizationId,
     projectId: context.projectId ?? null,
+    conversationId: context.conversationId ?? null,
     source: context.source,
     signal: context.signal,
   });
@@ -185,12 +197,27 @@ async function searchMemory(
       isError: false,
     };
   }
+  const agent = context.conversationId
+    ? await conversationAgentMemory(context.db, {
+        userId: context.userId,
+        conversationId: context.conversationId,
+        projectId: context.projectId ?? null,
+      })
+    : null;
+  if (agent && !agent.enabled) {
+    return {
+      content: JSON.stringify({ memories: [], reason: AGENT_MEMORY_OFF_MESSAGE }),
+      isError: false,
+    };
+  }
   return searchMemoryIn(
     context,
-    loadProjectMemoryScope(context.db, {
-      userId: context.userId,
-      projectId: context.projectId ?? null,
-    }),
+    agent?.enabled
+      ? agent.scope
+      : loadProjectMemoryScope(context.db, {
+          userId: context.userId,
+          projectId: context.projectId ?? null,
+        }),
     parsed.data.query,
   );
 }
@@ -240,6 +267,7 @@ async function forgetMemory(
     userId: context.userId,
     organizationId: context.organizationId,
     projectId: context.projectId ?? null,
+    conversationId: context.conversationId ?? null,
     source: context.source,
     signal: context.signal,
   });
@@ -360,6 +388,7 @@ async function forgetProjectMemory(
         and ${activeMemoryPredicate()}
         and ${workspaceMemoryPredicate(3)}
         and project_id = $4::uuid
+        and agent_id is null
         and content ilike $2 escape '\\'
         and id::text <> all($5::text[])
       order by pinned desc, updated_at desc

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Product
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 
 The journeys we show to influencers, reviewers, investors and buyers (D-2026-11-28-33, CAP-095).
 Each is built only from capabilities a person has already seen working on the web app
@@ -120,9 +120,9 @@ BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28
   sandbox mid-turn.
 - J3: fixed in the product: a mind map drawn while the answer streamed could stay blank until a
   reload; seen drawing live in takes 2 and 3, while the last take's model wrote its mind map as a
-  plain text tree. Still open: the reply after the quiz says the quiz was never made and offers to
-  rebuild it (WEB-HISTORY-DROPS-TOOL-CALLS-01), the chart drops one long axis label, and a wide
-  mind map clips at the right edge. The quiz is an inline card, not an app in the artifact panel.
+  plain text tree. The reply after the quiz said the quiz was never made, because earlier tool
+  calls never reached the model; they now do, not yet retaken. Still open: the chart drops one long
+  axis label, and a wide mind map clips at the right edge. The quiz is an inline card, not an app in the artifact panel.
 - J4: the project answer used both the instruction and the PDF, but needed three approval clicks
   for one gardening question: two web searches and an image search each asked first with the
   project PDF in context (the injection gate). Persistent memory starts off for a new account, so step 3 begins in Settings; ChatGPT

@@ -26,9 +26,9 @@ function readSummary(): Promise<ServiceHealthSummary> {
 function Metric({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
-      {sub ? <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p> : null}
+      {sub ? <p className="mt-0.5 text-sm text-muted-foreground">{sub}</p> : null}
     </div>
   );
 }
@@ -49,7 +49,7 @@ function Section({
       <h3 id={id} className="text-h5">
         {title}
       </h3>
-      <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -78,7 +78,7 @@ export default function ServiceHealthPanel() {
         <h2 id="service-health-title" className="text-h5">
           Service health
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           File processing, queues, remote devices, browser commands and tool calls, read from the
           records each path already writes. Rates cover the window shown; queue depth is live.
         </p>
@@ -95,7 +95,7 @@ export default function ServiceHealthPanel() {
         </div>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {formatDateTime(summary.windowStart)} to {formatDateTime(summary.windowEnd)}
           </p>
 
@@ -179,10 +179,10 @@ export default function ServiceHealthPanel() {
                   <tbody>
                     {summary.queues.map((row) => (
                       <tr key={row.queue} className="border-t border-border">
-                        <td className="p-3 font-mono text-xs">{row.queue}</td>
+                        <td className="p-3 font-mono text-sm">{row.queue}</td>
                         <td className="p-3 tabular-nums">{formatCount(row.depth)}</td>
                         <td className="p-3 tabular-nums">{formatCount(row.inFlight)}</td>
-                        <td className="p-3 text-xs text-muted-foreground">
+                        <td className="p-3 text-sm text-muted-foreground">
                           {row.oldestWaitingAt ? formatDateTime(row.oldestWaitingAt) : NONE}
                         </td>
                       </tr>
@@ -221,7 +221,7 @@ export default function ServiceHealthPanel() {
                   <tbody>
                     {summary.tools.map((row) => (
                       <tr key={row.category} className="border-t border-border">
-                        <td className="p-3 font-mono text-xs">{row.category}</td>
+                        <td className="p-3 font-mono text-sm">{row.category}</td>
                         <td className="p-3 tabular-nums">{formatCount(row.calls)}</td>
                         <td className="p-3 tabular-nums">{formatCount(row.failures)}</td>
                         <td className="p-3 tabular-nums">{formatRate(row.failureRate)}</td>

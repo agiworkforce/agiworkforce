@@ -170,10 +170,16 @@ function numbersTheModelSaw(texts: readonly string[]): Map<number, string> {
     for (const match of text.matchAll(/^(\d+)\. .*\n\s+(https?:\/\/\S+)/gm)) {
       seen.set(Number(match[1]), match[2]!);
     }
-    const fetched = /^Source \[(\d+)\]\nFetched (https?:\/\/\S+)/m.exec(
-      text.replace(/<[^>]+>\n?/g, '').replace(/^<!--.*-->\n?/gm, ''),
-    );
-    if (fetched) seen.set(Number(fetched[1]), fetched[2]!);
+    // A fetched page arrives as `Source [n]`, the fence's own tag and comment lines, then `Fetched <url>`.
+    const lines = text.split('\n');
+    lines.forEach((line, index) => {
+      const source = /^Source \[(\d+)\]$/.exec(line);
+      if (!source) return;
+      let next = index + 1;
+      while (lines[next]?.startsWith('<')) next += 1;
+      const fetched = /^Fetched (https?:\/\/\S+)/.exec(lines[next] ?? '');
+      if (fetched) seen.set(Number(source[1]), fetched[1]!);
+    });
   }
   return seen;
 }

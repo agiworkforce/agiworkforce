@@ -43,7 +43,8 @@ const MAX_CHECKED_ARTIFACT_CHARS = 1_000_000;
 const MAX_MESSAGE_CHARS = 200;
 const CHECK_FILENAME = 'artifact.html';
 
-const COMMENT_OR_SCRIPT = /<!--[\s\S]*?-->|<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+const WORD_CHARACTER = /\w/;
+const SCRIPT_END_TAG = /<\/script(?=[\s/>])/gi;
 const TYPE_ATTRIBUTE = /\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
 const SRC_ATTRIBUTE = /\bsrc\s*=/i;
 const STACK_LINE = new RegExp(`^${CHECK_FILENAME.replace('.', '\\.')}:(\\d+)`);
@@ -55,20 +56,82 @@ function isClassicInlineScript(attributes: string): boolean {
   return CLASSIC_SCRIPT_TYPES.has(type);
 }
 
-function lineOfOffset(text: string, offset: number): number {
-  return text.slice(0, offset).split('\n').length - 1;
+function isWordCharacter(character: string | undefined): boolean {
+  return character !== undefined && WORD_CHARACTER.test(character);
+}
+
+/** `indexOf` that remembers its answer, so a scan that only moves forward reads the page once. */
+function forwardSearch(text: string, needle: string): (from: number) => number {
+  let found = -2;
+  return (from) => {
+    if (found === -1) return -1;
+    if (found < from) found = text.indexOf(needle, from);
+    return found;
+  };
+}
+
+interface InlineScript {
+  readonly attributes: string;
+  readonly source: string;
+  /** Offset of the first character of `source` in the page. */
+  readonly sourceStart: number;
+}
+
+/**
+ * The inline scripts of `html` in page order, found the way the browser's tokenizer
+ * delimits them: a comment ends at `-->` or `--!>` (or is empty as `<!-->` / `<!--->`),
+ * and an end tag may carry whitespace or attributes (`</script >`, `</script x>`). Every
+ * search moves forward and is remembered, so unterminated markup cannot make it quadratic.
+ */
+function* inlineScripts(html: string): Generator<InlineScript> {
+  const nextGreaterThan = forwardSearch(html, '>');
+  const nextCommentEnd = forwardSearch(html, '-->');
+  const nextBangCommentEnd = forwardSearch(html, '--!>');
+  let at = html.indexOf('<');
+  while (at !== -1) {
+    let resume = at + 1;
+    if (html.startsWith('<!--', at)) {
+      const body = at + 4;
+      if (html.startsWith('>', body)) resume = body + 1;
+      else if (html.startsWith('->', body)) resume = body + 2;
+      else {
+        const plain = nextCommentEnd(body);
+        const bang = nextBangCommentEnd(body);
+        if (plain !== -1 && (bang === -1 || plain < bang)) resume = plain + 3;
+        else if (bang !== -1) resume = bang + 4;
+      }
+    } else if (
+      html.slice(at + 1, at + 7).toLowerCase() === 'script' &&
+      !isWordCharacter(html[at + 7])
+    ) {
+      const openEnd = nextGreaterThan(at + 7);
+      if (openEnd === -1) return;
+      SCRIPT_END_TAG.lastIndex = openEnd + 1;
+      const closeStart = SCRIPT_END_TAG.exec(html)?.index;
+      if (closeStart === undefined) return;
+      const closeEnd = nextGreaterThan(closeStart + 8);
+      if (closeEnd === -1) return;
+      yield {
+        attributes: html.slice(at + 7, openEnd),
+        source: html.slice(openEnd + 1, closeStart),
+        sourceStart: openEnd + 1,
+      };
+      resume = closeEnd + 1;
+    }
+    at = html.indexOf('<', resume);
+  }
 }
 
 /** The first inline script in `html` that does not parse, or null when all do. */
 export function firstScriptSyntaxError(html: string): { line: number; message: string } | null {
   if (html.length > MAX_CHECKED_ARTIFACT_CHARS) return null;
-  for (const match of html.matchAll(COMMENT_OR_SCRIPT)) {
-    const attributes = match[1];
-    const source = match[2];
-    if (attributes === undefined || source === undefined) continue;
+  let lineOffset = 0;
+  let countedTo = 0;
+  for (const { attributes, source, sourceStart } of inlineScripts(html)) {
     if (!isClassicInlineScript(attributes) || !source.trim()) continue;
-    const sourceStart = (match.index ?? 0) + match[0].indexOf('>') + 1;
-    const lineOffset = lineOfOffset(html, sourceStart);
+    for (; countedTo < sourceStart; countedTo += 1) {
+      if (html.charCodeAt(countedTo) === 10) lineOffset += 1;
+    }
     try {
       new Script(source, { filename: CHECK_FILENAME, lineOffset });
     } catch (error) {

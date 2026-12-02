@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WORKSPACE_POLICY_RESUME_MIN_GAP_MS } from '@agiworkforce/client-runtime';
 import {
   DEFAULT_WORKSPACE_CONTROLS,
   EFFECTIVE_WORKSPACE_POLICY_SCHEMA_VERSION,
@@ -41,6 +42,7 @@ function policy(revision: number, featureAccess: Record<string, boolean>) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   localStorage.clear();
   mocks.cloudFetch.mockReset();
 });
@@ -55,14 +57,16 @@ describe('desktop workspace policy', () => {
   });
 
   it('applies a policy change on focus without restarting the app', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     mocks.cloudFetch
       .mockResolvedValueOnce(policy(1, {}))
       .mockResolvedValueOnce(policy(2, { schedules: false }));
 
     const { result } = renderHook(() => useDisabledWorkspaceFeatures());
     await waitFor(() => expect(mocks.cloudFetch).toHaveBeenCalledTimes(1));
-    expect(result.current).toEqual(['fast_mode']);
+    await waitFor(() => expect(result.current).toEqual(['fast_mode']));
 
+    vi.setSystemTime(Date.now() + WORKSPACE_POLICY_RESUME_MIN_GAP_MS);
     await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });

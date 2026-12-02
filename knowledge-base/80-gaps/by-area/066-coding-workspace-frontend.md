@@ -623,7 +623,7 @@ revision: "f51d16e747"
 
 ## GAP-F066-07-04
 
-**Cloud default is 'Skip approvals' when nothing is stored, which differs from the contract default of ask-every-time.**
+**Cloud default is 'Run actions without asking' when nothing is stored, which differs from the contract default of ask-every-time.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F066-07](../../20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md)

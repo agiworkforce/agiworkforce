@@ -31,7 +31,7 @@ export const ARTIFACT_RUNTIME_SHARE_OF_FIVE_HOUR_BUDGET = 0.25;
 const TEAM_PREMIUM_SEAT_USAGE: ManagedUsageLimit = Object.freeze({
   monthlyCredits: 10_000,
   weeklyCredits: 2_500,
-  fiveHourCredits: 250,
+  fiveHourCredits: 1_250,
   dailyCredits: 0,
   unlimited: false,
 });
@@ -49,28 +49,28 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
     free: {
       monthlyCredits: 2_000,
       weeklyCredits: 1_500,
-      fiveHourCredits: 200,
+      fiveHourCredits: 750,
       dailyCredits: 0,
       unlimited: false,
     },
     basic: {
       monthlyCredits: 400,
       weeklyCredits: 100,
-      fiveHourCredits: 10,
+      fiveHourCredits: 50,
       dailyCredits: 0,
       unlimited: false,
     },
     pro: {
       monthlyCredits: 2_000,
       weeklyCredits: 500,
-      fiveHourCredits: 50,
+      fiveHourCredits: 250,
       dailyCredits: 0,
       unlimited: false,
     },
     max: {
       monthlyCredits: 10_000,
       weeklyCredits: 2_500,
-      fiveHourCredits: 250,
+      fiveHourCredits: 1_250,
       dailyCredits: 0,
       unlimited: false,
     },
@@ -84,7 +84,7 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
     team: {
       monthlyCredits: 2_000,
       weeklyCredits: 500,
-      fiveHourCredits: 50,
+      fiveHourCredits: 250,
       dailyCredits: 0,
       unlimited: false,
     },

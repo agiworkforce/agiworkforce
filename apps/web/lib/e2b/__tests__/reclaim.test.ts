@@ -1,14 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { crons } from '../../../../../vercel.json';
 
+type LoggerModule = typeof import('@/lib/logger');
+type GateModule = typeof import('../gate');
+type ComputeMeteringModule = typeof import('../compute-metering');
+type TemplatesModule = typeof import('../templates');
+type SessionStoreModule = typeof import('../session-store');
+
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock('../gate', () => ({ e2bExecutionEnabled: vi.fn(() => true) }));
+vi.mock('../gate', async (importOriginal) => ({
+  ...(await importOriginal<GateModule>()),
+  e2bExecutionEnabled: vi.fn(() => true),
+}));
 
 const meterSandboxComputeInterval = vi.fn(async (_interval: unknown) => 5);
-vi.mock('../compute-metering', () => ({
+vi.mock('../compute-metering', async (importOriginal) => ({
+  ...(await importOriginal<ComputeMeteringModule>()),
   meterSandboxComputeInterval: (interval: unknown) => meterSandboxComputeInterval(interval),
 }));
 
@@ -20,7 +31,8 @@ const templateComputeShape = vi.fn(
     memoryGib: null,
   }),
 );
-vi.mock('../templates', () => ({
+vi.mock('../templates', async (importOriginal) => ({
+  ...(await importOriginal<TemplatesModule>()),
   templateComputeShape: (templateId: unknown) => templateComputeShape(templateId),
 }));
 
@@ -36,7 +48,9 @@ const getE2BSession = vi.fn(
     sessions.get(scope.resource?.id ?? scope.userId) ?? null,
 );
 const deleteE2BSession = vi.fn(async (_scope?: unknown) => {});
-vi.mock('../session-store', () => ({
+vi.mock('../session-store', async (importOriginal) => ({
+  ...(await importOriginal<SessionStoreModule>()),
+  AGENT_HOME_METADATA_KEY: 'agentHome',
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
   getE2BSession: (scope: unknown) =>
     getE2BSession(scope as { userId: string; resource?: { id: string } }),
@@ -108,6 +122,64 @@ describe('reclaimAbandonedE2BSandboxes', () => {
       }),
     );
     expect(deleteE2BSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('retains the paused agent home long past both age caps', async () => {
+    sessions.set('agent-1', { sandboxId: 'sbx-home' });
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-home',
+        startedAt: new Date(0),
+        state: 'paused',
+        metadata: { userId: 'user-home', agentHome: 'agent-1' },
+      },
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const { SANDBOX_MAX_AGE_MS } = await import('../reclaim-schedule');
+    const report = await reclaimAbandonedE2BSandboxes({
+      now: new Date(SANDBOX_MAX_AGE_MS * 30),
+    });
+
+    expect(kill).not.toHaveBeenCalled();
+    expect(report.retained).toBe(1);
+    expect(deleteE2BSession).not.toHaveBeenCalled();
+  });
+
+  it('kills an agent home whose mapping is gone, as after account erasure', async () => {
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-erased',
+        startedAt: new Date(0),
+        state: 'paused',
+        metadata: { userId: 'user-erased', agentHome: 'agent-9' },
+      },
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const report = await reclaimAbandonedE2BSandboxes({ now: new Date(1_000) });
+
+    expect(kill).toHaveBeenCalledWith('sbx-erased');
+    expect(report.reclaimed).toBe(1);
+  });
+
+  it('kills an agent home that the mapping no longer points at', async () => {
+    sessions.set('agent-1', { sandboxId: 'sbx-current' });
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-replaced',
+        startedAt: new Date(0),
+        state: 'paused',
+        metadata: { userId: 'user-home', agentHome: 'agent-1' },
+      },
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const report = await reclaimAbandonedE2BSandboxes({ now: new Date(1_000) });
+
+    expect(kill).toHaveBeenCalledWith('sbx-replaced');
+    expect(report.reclaimed).toBe(1);
+    expect(deleteE2BSession).not.toHaveBeenCalled();
   });
 
   it('retains a sandbox that is neither expired nor orphaned', async () => {

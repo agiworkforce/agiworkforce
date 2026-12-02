@@ -320,6 +320,19 @@ impl PricingWindowEntry {
 }
 
 impl ModelEntry {
+    /// Whether a request may be sent to this model: not deprecated, and not
+    /// listed as `unavailable` or `coming_soon`. The catalog keeps a disabled
+    /// integration as a row with one of those availabilities instead of
+    /// removing it, so the deprecated flag alone does not say it is servable.
+    /// Same rule as the CLI's `is_servable_availability`.
+    pub fn is_servable(&self) -> bool {
+        self.deprecated != Some(true)
+            && !matches!(
+                self.availability.as_deref(),
+                Some("unavailable" | "coming_soon")
+            )
+    }
+
     /// Greatest catalog token-pricing threshold strictly below this request.
     pub fn input_token_pricing_tier(&self, input_tokens: u64) -> Option<&LongContextPricing> {
         let tiers = if self.input_token_pricing_tiers.is_empty() {
@@ -456,13 +469,25 @@ pub fn config() -> &'static ModelsConfig {
     &CONFIG
 }
 
-/// Default model for a provider (by provider string ID).
+/// Whether a model a provider entry names may be sent a request. An ID the
+/// catalog does not list (a local runtime's model) is not the catalog's to
+/// refuse, so only a listed, unservable entry is rejected.
+fn names_servable_model(model_id: &str) -> bool {
+    !model_id.is_empty()
+        && CONFIG
+            .models
+            .get(model_id)
+            .is_none_or(ModelEntry::is_servable)
+}
+
+/// Default model for a provider (by provider string ID). A default the catalog
+/// marks unservable counts as no default.
 pub fn get_default_model(provider: &Provider) -> &'static str {
     CONFIG
         .providers
         .get(provider.as_string())
         .and_then(|p| p.default_model.as_deref())
-        .filter(|model_id| !model_id.is_empty())
+        .filter(|model_id| names_servable_model(model_id))
         .unwrap_or_else(|| match provider {
             // Local runtimes have no fixed default model. Returning an empty
             // value forces callers to use provider discovery instead of
@@ -500,7 +525,12 @@ fn catalog_fallback_model() -> &'static str {
         .iter()
         .filter_map(|provider_id| CONFIG.providers.get(provider_id))
         .filter_map(|p| p.default_model.as_deref())
-        .find(|model_id| !model_id.is_empty() && CONFIG.models.contains_key(*model_id))
+        .find(|model_id| {
+            CONFIG
+                .models
+                .get(*model_id)
+                .is_some_and(ModelEntry::is_servable)
+        })
         .unwrap_or("")
 }
 
@@ -526,7 +556,7 @@ pub fn get_model_by_type_and_tier(
             entry.provider == provider_str
                 && entry.model_type == model_type
                 && entry.quality_tier == quality_tier
-                && entry.deprecated != Some(true)
+                && entry.is_servable()
         })
         .min_by(|a, b| {
             a.input_cost
@@ -537,7 +567,8 @@ pub fn get_model_by_type_and_tier(
 }
 
 /// Model for a specific task type (snake_case task name).
-/// Falls back to the provider's default model.
+/// Falls back to the provider's default model, also when the routed model is
+/// unservable.
 pub fn get_task_model(provider: &Provider, task: &str) -> &'static str {
     let provider_str = provider.as_string();
     CONFIG
@@ -545,7 +576,7 @@ pub fn get_task_model(provider: &Provider, task: &str) -> &'static str {
         .get(provider_str)
         .and_then(|p| p.task_routing.as_ref())
         .and_then(|tr| tr.get_model(task))
-        .filter(|model_id| !model_id.is_empty())
+        .filter(|model_id| names_servable_model(model_id))
         .unwrap_or_else(|| get_default_model(provider))
 }
 
@@ -879,9 +910,7 @@ mod tests {
         CONFIG
             .models
             .values()
-            .find(|entry| {
-                entry.provider == provider && entry.deprecated != Some(true) && predicate(entry)
-            })
+            .find(|entry| entry.provider == provider && entry.is_servable() && predicate(entry))
             .expect("catalog must contain an active model matching the test predicate")
     }
 
@@ -917,6 +946,8 @@ mod tests {
         model.cached_write_1h = Some(6.0);
         model.input_token_pricing_tiers.clear();
         model.long_context = None;
+        model.promo_expires_at = None;
+        model.post_promo_prices = None;
         model.pricing_schedule = vec![
             PricingWindowEntry {
                 effective_from: None,
@@ -975,7 +1006,11 @@ mod tests {
         let model = CONFIG
             .models
             .values()
-            .find(|entry| entry.context_window.is_some() && entry.pricing_schedule.is_empty())
+            .find(|entry| {
+                entry.context_window.is_some()
+                    && entry.pricing_schedule.is_empty()
+                    && entry.promo_expires_at.is_none()
+            })
             .expect("catalog must include a scheduleless prompt-consuming model");
         let early = model.effective_pricing(day(2020, 1, 1));
         let late = model.effective_pricing(day(2099, 12, 31));
@@ -1206,8 +1241,9 @@ mod tests {
             "resolved stt model must be an stt entry"
         );
 
-        // Perplexity retired its search chat models on 2026-09-27, so the lookup must
-        // answer nothing rather than a deprecated model.
+        // The catalog keeps Perplexity's search models as a disabled integration
+        // (availability unavailable), so the lookup must answer nothing rather than
+        // a model the app cannot serve.
         for tier in ["fast", "balanced", "best"] {
             assert!(
                 get_model_by_type_and_tier(&Provider::Perplexity, "search", tier).is_none(),
@@ -1219,6 +1255,45 @@ mod tests {
             get_model_by_type_and_tier(&Provider::Anthropic, "stt", "balanced").is_none(),
             "anthropic ships no stt model, the lookup must not invent one"
         );
+    }
+
+    #[test]
+    fn an_unservable_catalog_row_is_never_a_default_or_a_task_model() {
+        let unservable = CONFIG
+            .models
+            .values()
+            .find(|entry| !entry.is_servable())
+            .expect("the catalog keeps at least one disabled row");
+        assert!(!names_servable_model(&unservable.id));
+        assert!(names_servable_model("not-in-the-catalog"));
+        assert!(!names_servable_model(""));
+
+        for provider_id in CONFIG.providers.keys() {
+            let Some(provider) = Provider::from_string(provider_id) else {
+                continue;
+            };
+            let mut picked = vec![get_default_model(&provider)];
+            for task in [
+                "fast_completion",
+                "code_generation",
+                "complex_reasoning",
+                "chat",
+                "vision",
+                "long_context",
+                "computer_use",
+            ] {
+                picked.push(get_task_model(&provider, task));
+            }
+            for model_id in picked {
+                assert!(
+                    CONFIG
+                        .models
+                        .get(model_id)
+                        .is_none_or(ModelEntry::is_servable),
+                    "{provider_id} picked the unservable {model_id}"
+                );
+            }
+        }
     }
 
     #[test]

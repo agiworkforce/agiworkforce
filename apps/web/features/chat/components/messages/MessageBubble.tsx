@@ -154,6 +154,7 @@ import {
   hasCanonicalToolActivity,
   hasOpenApprovalDecision,
   hasStreamError,
+  getStreamErrorMessage,
   ProjectFileCitations,
   resolveModelEscalation,
   richBlocksAsPlainText,
@@ -224,6 +225,8 @@ import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { AGI_WORK_FEEDBACK_LABEL, DELIVERABLES_LABEL } from '../../lib/agi-work';
 import { DeliverableCard } from './DeliverableCard';
+import { AgentThreadCard } from '@agiworkforce/unified-chat';
+import { readAgentThreadCard } from '@agiworkforce/cloud-contracts';
 import {
   useToolApprovalResolver,
   useToolInputResolver,
@@ -277,6 +280,12 @@ import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/Agi
 import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
 import { splitToolStepNotes } from '../../utils/tool-step-notes';
+import {
+  isFailedSend,
+  splitAssistantErrorContent,
+  turnFailureRowReason,
+  turnRowOwnsFailure,
+} from '../../lib/turn-error-notice';
 import { hasNewsIntent, selectNewsStories } from '../../utils/news-stories';
 import { NewsStoriesCard } from './cards/NewsStoriesCard';
 import { ConnectorSuggestionCard } from './cards/ConnectorSuggestionCard';
@@ -587,6 +596,7 @@ interface Message {
     sharedAttachments?: StoreMessageMetadata['sharedAttachments'];
     finishReason?: StoreMessageMetadata['finishReason'];
     streamError?: StoreMessageMetadata['streamError'];
+    errorCode?: StoreMessageMetadata['errorCode'];
     /** The run a Task feedback report is filed against. */
     cloudAgentRun?: StoreMessageMetadata['cloudAgentRun'];
     cloudApproval?: StoreMessageMetadata['cloudApproval'];
@@ -717,6 +727,7 @@ interface Message {
     interactiveCards?: InteractiveCard[];
     interactiveCardTextOffsets?: Record<string, number>;
     toolTextOffsets?: number[];
+    providerToolTextOffsets?: number[];
     /** Deep Research run state (activity header + persistence). */
     research?: MessageResearchState;
     /** Work plan steps with their status, and the goal and approval state they belong to. */
@@ -1106,6 +1117,7 @@ const MessageBubbleComponent = function MessageBubble({
           toolLabel={described?.toolLabel}
           parameters={tool.parameters}
           review={tool.approvalReview}
+          request={tool.approvalRequest}
           decided={tool.approved !== undefined || tool.status !== 'awaiting_approval'}
           onDecide={handleToolDecision}
         />
@@ -2201,14 +2213,28 @@ const MessageBubbleComponent = function MessageBubble({
   );
 
   const media = mediaTurn(message);
-  const proseContent = mediaTurnProse(message);
+  const turnFailed = !isUser && isFailedSend(message);
+  // A failed turn states its reason on its own row whether or not it is the
+  // latest; only the latest also offers Retry, which the list passes in.
+  const failureReason =
+    turnFailureReason ??
+    (isUser || message.isStreaming
+      ? undefined
+      : hasStreamError({ metadata: message.metadata })
+        ? (getStreamErrorMessage(message) ?? undefined)
+        : turnRowOwnsFailure(message)
+          ? turnFailureRowReason(message)
+          : undefined);
+  const storedProse = mediaTurnProse(message);
+  const proseContent = turnFailed ? splitAssistantErrorContent(storedProse).answer : storedProse;
   const toolTextOffsets = message.metadata?.toolTextOffsets;
+  const providerToolTextOffsets = message.metadata?.providerToolTextOffsets;
   const toolStepSplit = useMemo(
     () =>
       isUser
         ? { notes: [] as readonly string[], answer: proseContent }
-        : splitToolStepNotes(proseContent, toolTextOffsets),
-    [isUser, proseContent, toolTextOffsets],
+        : splitToolStepNotes(proseContent, toolTextOffsets, providerToolTextOffsets),
+    [isUser, proseContent, toolTextOffsets, providerToolTextOffsets],
   );
   const videoFrame =
     media?.category === 'video' && hasKnownMediaFrame(media.aspectRatio)
@@ -2463,6 +2489,7 @@ const MessageBubbleComponent = function MessageBubble({
     if (hasOpenApprovalDecision(message.metadata?.agentActivity)) return false;
     if (asksForInput) return false;
     if (hasStreamError({ metadata: message.metadata })) return false;
+    if (turnFailed) return false;
     // The persisted "no text" placeholder is a zero-width space, not "". Written
     // as escapes: the literal characters are invisible in review and in a diff,
     // so a stray edit could silently delete one and quietly break the check.
@@ -2496,6 +2523,7 @@ const MessageBubbleComponent = function MessageBubble({
     asksForInput,
     message.isStreaming,
     message.metadata,
+    turnFailed,
     cleanedContent,
     displayAttachments.length,
     deliverables.length,
@@ -2542,6 +2570,7 @@ const MessageBubbleComponent = function MessageBubble({
   const voiceModeActive = useVoiceModeActive();
   const setVoiceActivityMessageId = useVoiceSessionStore((state) => state.setActivityMessageId);
   const canonicalActivity = !isUser ? message.metadata?.agentActivity : undefined;
+  const agentThreadCard = isUser ? null : readAgentThreadCard(message.metadata);
   const previewedFile = useMemo(() => {
     if (message.isStreaming) return null;
     const entries = canonicalActivity?.entries ?? [];
@@ -2675,7 +2704,7 @@ const MessageBubbleComponent = function MessageBubble({
    */
   const hasReadableTurn =
     isUser ||
-    hasVisibleContent(message.content) ||
+    hasVisibleContent(turnFailed ? proseContent : message.content) ||
     Boolean(message.attachments?.length) ||
     Boolean(message.metadata?.imageUrl) ||
     Boolean(message.metadata?.videoUrl) ||
@@ -2779,6 +2808,10 @@ const MessageBubbleComponent = function MessageBubble({
         producedNoVisibleOutput,
         rendersResearchPlan: rendersResearchPlan(message.metadata?.research),
         hasStreamError: hasStreamError({ metadata: message.metadata }),
+        // A send that failed, live or after a reload (isFailedSend). A failed
+        // run alone is not one: a turn whose fetch failed still answered, and
+        // its empty search is worth the notice.
+        turnFailed,
         declinedSearch: turnDeclinedSearch(canonicalActivity),
         webSearchUnavailable: hasUnavailableWebSearch(canonicalActivity),
         toolAwaitingApproval:
@@ -2797,6 +2830,7 @@ const MessageBubbleComponent = function MessageBubble({
       attemptedSearch,
       ranAnyTool,
       producedNoVisibleOutput,
+      turnFailed,
       searchSources,
     ],
   );
@@ -3009,7 +3043,7 @@ const MessageBubbleComponent = function MessageBubble({
                 onReject={resolveToolApproval ? handleRejectTool : undefined}
                 isApprovalExpired={() => approvalTurnExpired}
                 onResend={resolveToolApproval && onRegenerate ? handleResendTool : undefined}
-                {...(turnFailureReason ? { failureReason: turnFailureReason } : {})}
+                {...(failureReason ? { failureReason } : {})}
                 {...(turnFailureActions ? { failureActions: turnFailureActions } : {})}
                 screenshotFor={screenshotForToolCall}
                 onOpenStepImage={handleOpenStepImage}
@@ -3024,14 +3058,14 @@ const MessageBubbleComponent = function MessageBubble({
           {/* A turn that failed before it produced any activity has no run
               spine to hang the reason on, so it gets the same single row on
               its own rather than losing the reason entirely. */}
-          {!isUser && !canonicalActivity && turnFailureReason && (
+          {!isUser && !canonicalActivity && failureReason && (
             <div
               role="alert"
               className="mb-3 flex w-full min-w-0 items-center gap-2 py-1.5 text-sm text-muted-foreground"
             >
               <CircleAlert className="h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">
-                {`${TURN_FAILED_LEAD}: ${turnFailureReason}`}
+                {`${TURN_FAILED_LEAD}: ${failureReason}`}
               </span>
               {turnFailureActions && (
                 <div className="flex shrink-0 items-center">{turnFailureActions}</div>
@@ -3060,7 +3094,6 @@ const MessageBubbleComponent = function MessageBubble({
                           startedAt={seg.startedAt}
                           completedAt={seg.completedAt ?? undefined}
                           durationSeconds={seg.durationSeconds}
-                          defaultExpanded={seg.isStreaming}
                         />
                       </div>,
                     );
@@ -3115,7 +3148,6 @@ const MessageBubbleComponent = function MessageBubble({
                       startedAt={message.metadata.thinkingStartedAt}
                       completedAt={message.metadata.thinkingCompletedAt}
                       durationSeconds={message.metadata.thinkingDurationSeconds}
-                      defaultExpanded={message.metadata.isThinkingStreaming ?? false}
                     />
                   </div>
                 );
@@ -3218,6 +3250,8 @@ const MessageBubbleComponent = function MessageBubble({
                   icon={CircleAlert}
                   message="The model finished without returning a response. Use Regenerate below to run it again."
                 />
+              ) : agentThreadCard ? (
+                <AgentThreadCard card={agentThreadCard} className="not-prose" />
               ) : (
                 (() => {
                   const markdown = proseIsStreaming ? (
@@ -3889,15 +3923,6 @@ const MessageBubbleComponent = function MessageBubble({
             </p>
           )}
 
-          {!isUser && !message.isStreaming && appliedEffortReceipt && (
-            <p
-              data-testid="applied-effort-receipt"
-              className="mt-1.5 text-caption leading-4 text-[var(--chat-text-muted)]"
-            >
-              {appliedEffortReceipt}
-            </p>
-          )}
-
           {!isUser && !message.isStreaming && !fallbackNoticeDismissed && fallbackNotice && (
             <div
               role="status"
@@ -4363,6 +4388,11 @@ const MessageBubbleComponent = function MessageBubble({
                           </span>
                           {answeredByLabel && (
                             <span className="block truncate">{answeredByLabel}</span>
+                          )}
+                          {!isUser && !message.isStreaming && appliedEffortReceipt && (
+                            <span data-testid="applied-effort-receipt" className="block">
+                              {appliedEffortReceipt}
+                            </span>
                           )}
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />

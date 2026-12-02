@@ -44,5 +44,22 @@ describe('recipe scaling', () => {
     expect(recipeBaseServings('', 'Cookies\n\nMakes 12 cookies with crisp edges.')).toBe(12);
     expect(recipeBaseServings('', '**Yield:** about 24')).toBe(24);
     expect(recipeBaseServings('', 'Serves: 4')).toBe(4);
+    expect(recipeBaseServings('', 'Makes roughly 8')).toBe(8);
+    expect(recipeBaseServings('', 'Yields   *about*  6 loaves')).toBeNull();
+    expect(recipeBaseServings('', 'Serves: approximately12')).toBe(12);
+  });
+
+  it('reads base servings from long unfinished text without slowing down', () => {
+    const inputs = [
+      `makes${' '.repeat(200_000)}x`,
+      `makes ${' :'.repeat(100_000)}x`,
+      `${'makes '.repeat(40_000)}x`,
+      `makes about${' '.repeat(200_000)}x`,
+    ];
+    for (const text of inputs) {
+      const started = performance.now();
+      expect(recipeBaseServings('', text)).toBeNull();
+      expect(performance.now() - started).toBeLessThan(1000);
+    }
   });
 });

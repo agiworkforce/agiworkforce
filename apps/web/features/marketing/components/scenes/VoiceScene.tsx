@@ -24,6 +24,13 @@ const WAVEFORM_LEVELS = Array.from({ length: WAVEFORM_BAR_COUNT }, (_, index) =>
   Math.abs(Math.sin(index * 0.61) * Math.cos(index * 0.17)),
 );
 
+// A new conversation opens with captions on, as the voice surface does; these
+// two lines are an authored exchange, not a recording.
+const SESSION_CAPTIONS = [
+  { speaker: 'You', text: 'What should I pack for three days in Lisbon?' },
+  { speaker: 'Assistant', text: 'Light layers, comfortable shoes and a jacket for the evenings.' },
+] as const;
+
 const SCENE_LABEL: Record<VoiceSceneView, string> = {
   session: 'Authored example of a voice session in Chat',
   dictation: 'Authored example of dictation recording in the Chat composer',
@@ -41,6 +48,14 @@ function VoiceSession() {
         <span className="agi-voice-orb">
           <i />
         </span>
+        <div className="agi-voice-captions">
+          {SESSION_CAPTIONS.map((line) => (
+            <p key={line.speaker} data-speaker={line.speaker === 'You' ? 'you' : 'assistant'}>
+              <span className="agi-voice-caption-speaker">{line.speaker}</span>
+              {line.text}
+            </p>
+          ))}
+        </div>
         <div className="agi-voice-bar">
           <span className="agi-voice-round">
             <Plus className="agi-app-icon" />

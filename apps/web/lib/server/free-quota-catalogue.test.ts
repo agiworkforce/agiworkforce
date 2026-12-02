@@ -34,7 +34,37 @@ import { FreeQuotaInventorySchema, eligibleFreeEligibility, loadFreePools } from
 type ScanModule0 = typeof import('@/lib/free-quota-authorization');
 type ScanModule1 = typeof import('@/lib/server/media-storage');
 
-const mocks = vi.hoisted(() => ({ local: vi.fn(), storageConfigured: vi.fn(() => false) }));
+const mocks = vi.hoisted(() => ({
+  local: vi.fn(),
+  storageConfigured: vi.fn(() => false),
+  /** One quota offering a paid route also serves, so the sharing rule is tested on any catalog. */
+  sharedOffering: null as { provider: string; providerModelId: string } | null,
+}));
+type TypesModule = typeof import('@agiworkforce/types');
+
+vi.mock('@agiworkforce/types', async (importOriginal) => {
+  const actual = await importOriginal<TypesModule>();
+  const host = actual.listCanonicalModels()[0]?.id;
+  return {
+    ...actual,
+    listManagedRoutesForModel: (modelId: string) => {
+      const routes = actual.listManagedRoutesForModel(modelId);
+      const shared = mocks.sharedOffering;
+      if (!shared || modelId !== host) return routes;
+      return [
+        ...routes,
+        {
+          routeId: `${shared.provider}/${shared.providerModelId}`,
+          provider: shared.provider,
+          providerModelId: shared.providerModelId,
+          isDefault: false,
+          commercialStatus: 'agi_direct',
+          dataRetention: 'none',
+        },
+      ];
+    },
+  };
+});
 
 vi.mock('@/lib/free-quota-authorization', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
@@ -112,6 +142,19 @@ function servableInProduction(entry: (typeof inventory.entries)[number]): boolea
     (entry.expiresOn === null || entry.expiresOn > today) &&
     getProviderOfferings()[entry.offeringKey]!.quotaProbeProtocol === 'chat'
   );
+}
+
+{
+  const entry = inventory.entries.find(
+    (candidate) =>
+      servableInProduction(candidate) &&
+      getProviderOfferings()[candidate.offeringKey]!.providerModelId !== null,
+  )!;
+  const offering = getProviderOfferings()[entry.offeringKey]!;
+  mocks.sharedOffering = {
+    provider: offering.provider,
+    providerModelId: offering.providerModelId!,
+  };
 }
 
 function readyKeys(result: Awaited<ReturnType<typeof statuses>>): string[] {

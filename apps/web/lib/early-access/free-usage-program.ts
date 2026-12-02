@@ -26,15 +26,10 @@ export type OutsideCohortMode = (typeof OUTSIDE_COHORT_MODES)[number];
 
 /**
  * What an account outside the early-access cohort gets while
- * `free_usage_controls.outside_cohort_mode` is null.
- *
- * TODO(owner decision, 2026-11-28 item 7): choose between 'waitlist_only' (no
- * managed usage outside the cohort) and 'provisional_free' (a small allowance
- * set in free_usage_controls.provisional_*). Until then accounts outside the
- * cohort get no managed usage; accounts that existed when 0439 applied are in
- * the cohort, so they keep today's allowance.
+ * `free_usage_controls.outside_cohort_mode` is null: the Free plan's own
+ * allowance (owner decision 2026-12-01, migration 0462), limited per account.
  */
-export const OUTSIDE_COHORT_DEFAULT_MODE: OutsideCohortMode = 'waitlist_only';
+export const OUTSIDE_COHORT_DEFAULT_MODE: OutsideCohortMode = 'provisional_free';
 
 /** How a Free request is paid for before the program decides who funds it. */
 export type FreeRouteClass = 'metered' | 'provider_pool' | 'founder_promotion';

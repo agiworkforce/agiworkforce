@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 
 import { NextRequest, NextResponse, after } from 'next/server';
 import {
+  TOOL_APPROVAL_TASK_DECISION,
   ToolApprovalResumeRequestSchema,
   isApprovingToolDecision,
 } from '@agiworkforce/cloud-contracts';
@@ -41,8 +42,8 @@ import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability'
 import { loadUserConnectorToolDefs } from '@/lib/user-connector-tools';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import {
-  ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
 } from '@/lib/services/managed-usage-request-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
@@ -55,6 +56,7 @@ import {
   CloudAgentApprovalDecisionError,
   type ClaimedCloudAgentApprovalCheckpoint,
 } from '@/lib/services/cloud-agent-run-service';
+import { cloudComputerActionsFor } from '@/lib/device-steps/cloud-computer-approval';
 import { runCloudAgentTurn } from '@/lib/workflows/start-cloud-agent-workflow';
 import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
 import { SSE_RESPONSE_HEADERS, withSseHeartbeat } from '../lib/sse-heartbeat';
@@ -71,7 +73,23 @@ import {
   managedConversationGrantScope,
   planScopedToolApprovals,
 } from '../lib/connector-tool-session-grants';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from '../lib/tool-approval-policy';
+import {
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  turnToolApprovalPolicy,
+} from '../lib/tool-approval-policy';
+import {
+  checkToolApprovalActions,
+  runTaskGrantEligible,
+  type ToolApprovalActionCheck,
+} from '../lib/tool-approval-action';
+import { toolRiskTier } from '../lib/tool-metadata';
+import {
+  RunTaskGrantRefusedError,
+  loadRunTaskToolGrants,
+  saveRunTaskToolGrants,
+  withRunTaskToolGrants,
+} from '@/lib/services/cloud-agent-run-task-grants';
 import { applySecretHandlingToTexts } from '../lib/secret-handling-gate';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
@@ -135,6 +153,16 @@ async function releaseClaim(
       'Cloud agent approval lease could not be released',
     );
   });
+}
+
+function actionCheckError(check: Exclude<ToolApprovalActionCheck, { ok: true }>): NextResponse {
+  return check.code === 'tool_approval_action_required'
+    ? jsonError('Approve this action again from its card.', 400, check.code)
+    : jsonError(
+        'This approval is for a different action than the one waiting. Reload it and decide again.',
+        409,
+        check.code,
+      );
 }
 
 function checkpointError(error: unknown): NextResponse | null {
@@ -232,6 +260,19 @@ async function handleToolApproval(
     throw error;
   }
 
+  // A hash present on any decision must match the call that is waiting, so a
+  // card shown for another call or an earlier pause never approves this one.
+  const actionCheck = checkToolApprovalActions(
+    claim.checkpoint,
+    claim.checkpoint.pendingToolCalls,
+    resumeFields.tool_approvals,
+    { requireHash: false },
+  );
+  if (!actionCheck.ok) {
+    await releaseClaim(db, userId, claim);
+    return actionCheckError(actionCheck);
+  }
+
   const staticScopePlan = planScopedToolApprovals(
     resumeFields.tool_approvals.filter((approval) => approval.decision === 'approved-always'),
     claim.checkpoint.pendingToolCalls,
@@ -278,6 +319,27 @@ async function handleToolApproval(
     return processResult.response;
   }
   const processed: ProcessedRequest = processResult;
+
+  // Every client of an agent-bound run must name the action it approves.
+  const agentActionCheck = checkToolApprovalActions(
+    claim.checkpoint,
+    claim.checkpoint.pendingToolCalls,
+    resumeFields.tool_approvals,
+    { requireHash: Boolean(processed.agentTurn) },
+  );
+  if (!agentActionCheck.ok) {
+    if (processed.managedUsage) {
+      await finalizeManagedUsageRequest({
+        ...processed.managedUsage,
+        outcome: 'failed',
+        actualCostCents: 0,
+        usage: { reason: 'tool_approval_action_refused' },
+      }).catch(() => undefined);
+    }
+    await settleRefusedFreeTrial(processed, 'tool_approval_action_refused');
+    await releaseClaim(db, userId, claim);
+    return actionCheckError(agentActionCheck);
+  }
 
   restoreCheckpointedTurn(processed, claim.checkpoint);
 
@@ -481,6 +543,66 @@ async function handleToolApproval(
     }
   }
 
+  // The person is answering in the run they started, so the turn is attended.
+  const toolApprovalPolicy = turnToolApprovalPolicy(
+    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
+    processed.agentTurn,
+    'attended',
+  );
+
+  // Allow for this task: the run remembers the tool until it ends. It is taken
+  // only where the agent-capped level could let it run at all, and only for a
+  // tool the person made no saved choice for.
+  const taskToolNames: string[] = [];
+  let taskToolGrants: ReadonlySet<string> = new Set();
+  for (const approval of resumeFields.tool_approvals) {
+    if (approval.decision !== TOOL_APPROVAL_TASK_DECISION) continue;
+    const call = claim.checkpoint.pendingToolCalls.find(
+      (pending) => pending.id === approval.tool_call_id,
+    );
+    const annotations = mcpTools.find(
+      (tool) => tool.qualifiedName === call?.qualifiedName,
+    )?.annotations;
+    if (
+      !call ||
+      !runTaskGrantEligible(
+        call.qualifiedName,
+        toolRiskTier(call.qualifiedName, annotations),
+        toolApprovalPolicy,
+      ) ||
+      connectorPermissions.isDenied(call.qualifiedName) ||
+      connectorPermissions.levelFor(call.qualifiedName) !== undefined
+    ) {
+      return rejectScopedDecision(
+        'This tool must be approved once under the current approval level.',
+        400,
+      );
+    }
+    taskToolNames.push(call.qualifiedName);
+  }
+  try {
+    if (taskToolNames.length > 0) {
+      await saveRunTaskToolGrants(db, {
+        userId,
+        runId: claim.checkpoint.runId,
+        toolNames: taskToolNames,
+      });
+    }
+    taskToolGrants = await loadRunTaskToolGrants(db, { userId, runId: claim.checkpoint.runId });
+    connectorPermissions = withRunTaskToolGrants(
+      connectorPermissions,
+      taskToolGrants,
+      toolApprovalPolicy,
+    );
+  } catch (error) {
+    if (error instanceof RunTaskGrantRefusedError) return rejectScopedDecision(error.message, 409);
+    logger.warn({ error, userId, runId: claim.checkpoint.runId }, 'Task grant could not be saved');
+    return rejectScopedDecision(
+      'This task permission could not be saved. Approve this call once instead.',
+      503,
+    );
+  }
+
   if (processed.managedUsage) {
     try {
       await markManagedUsageProviderStarted(processed.managedUsage);
@@ -492,14 +614,7 @@ async function handleToolApproval(
         usage: { reason: 'provider_start_failed' },
       }).catch(() => undefined);
       await releaseClaim(db, userId, claim);
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managedError = managedUsageFailure(error, { phase: 'provider_start_mark', userId });
       return NextResponse.json(
         {
           error: {
@@ -535,9 +650,6 @@ async function handleToolApproval(
     );
   }
 
-  const toolApprovalPolicy =
-    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId));
-
   // The checkpoint froze the client's pre-substitution tool list, so a native
   // search the first leg withdrew returns unless it is withdrawn again here.
   processed.llmRequest.tools = substituteGatedWebSearchTool(processed.llmRequest.tools, {
@@ -567,6 +679,7 @@ async function handleToolApproval(
       approvalMode: 'manual',
       toolApprovalPolicy,
       connectorPermissions,
+      ...(taskToolGrants.size > 0 ? { taskToolGrants: [...taskToolGrants] } : {}),
       onDurableUnavailable: 'inline',
       signal: resumeFields.detached ? new AbortController().signal : request.signal,
       completionReason: 'tool_loop_resume_completed',
@@ -580,6 +693,7 @@ async function handleToolApproval(
         invocationContinuation: false,
         resume: {
           approvals: enforcedApprovals,
+          ...cloudComputerActionsFor(claim.checkpoint.pendingToolCalls, enforcedApprovals),
           ...(resumeFields.guidance ? { guidance: resumeFields.guidance } : {}),
         },
       },

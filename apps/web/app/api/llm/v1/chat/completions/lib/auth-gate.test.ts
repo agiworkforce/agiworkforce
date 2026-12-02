@@ -26,7 +26,8 @@ vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: mocks.withRateLimit,
 }));
 
-vi.mock('@/lib/api-auth', () => ({
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<ApiAuthModule>()),
   isAccountUnavailableError: vi.fn(() => false),
   getClerkAuthUser: mocks.getClerkAuthUser,
 }));
@@ -63,6 +64,8 @@ vi.mock('@/lib/services/credit-service', () => ({
 
 import { requireCsrfToken } from '@/lib/csrf';
 import { BILLING_NOTICE_HEADER, runAuthGate } from './auth-gate';
+
+type ApiAuthModule = typeof import('@/lib/api-auth');
 
 function makeRequest() {
   return new NextRequest('http://localhost/api/llm/v1/chat/completions', {

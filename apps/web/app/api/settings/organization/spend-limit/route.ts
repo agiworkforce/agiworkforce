@@ -2,7 +2,7 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { centsFromCredits, creditsFromCents } from '@agiworkforce/types';
+import { creditsFromMicrousd, microusdFromCredits } from '@agiworkforce/types';
 
 import { withErrorHandler } from '@/lib/error-handler';
 import { SETTINGS_API_ROUTE_DEADLINE_MS } from '@/lib/deadline-policy';
@@ -104,7 +104,7 @@ async function handlePut(request: NextRequest): Promise<NextResponse | Response>
     getNeonDb(),
     membership.organizationId,
     {
-      monthlyCapCents: Math.ceil(centsFromCredits(body.monthlyCapCredits)),
+      monthlyCapMicrousd: microusdFromCredits(body.monthlyCapCredits),
       enforcement: body.enforcement,
       alertThresholdPct: body.alertThresholdPct,
     },
@@ -125,7 +125,7 @@ async function handlePut(request: NextRequest): Promise<NextResponse | Response>
       resourceId: membership.organizationId,
       role: membership.role,
       status: limit.enforcement,
-      count: creditsFromCents(limit.monthlyCapCents),
+      count: creditsFromMicrousd(limit.monthlyCapMicrousd),
     },
   });
 

@@ -248,6 +248,7 @@ const OPERATIONAL_RECORD = [
   'token_credits',
   'usage_limit_promotion_grants',
   'user_agent_access',
+  'user_agent_threads',
   'user_connectors',
   'user_custom_connectors',
   'connector_account_states',

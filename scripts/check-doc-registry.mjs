@@ -56,6 +56,8 @@ const NON_DOC_MARKDOWN = [
   'apps/web/content/',
   'audit/',
   'knowledge-base/',
+  // Shipped content of the public repositories, read there and never as this repository's docs.
+  'public-repos/',
 ];
 
 const NON_DOC_FILES = new Map([

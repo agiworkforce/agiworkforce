@@ -28,7 +28,7 @@ export default async function SupportHandoffOperatorPage() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-8">
       <div>
-        <Link href="/operator" className="text-xs text-muted-foreground hover:underline">
+        <Link href="/admin#support" className="text-xs text-muted-foreground hover:underline">
           Operator dashboard
         </Link>
         <h1 className="mt-2 text-h2">Live support handoff</h1>

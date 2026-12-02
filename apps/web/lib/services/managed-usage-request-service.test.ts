@@ -54,6 +54,7 @@ import {
   finalizeManagedUsageRequest,
   recordAbsorbedManagedUsage,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageProviderStep,
@@ -523,6 +524,160 @@ describe('managed usage request service', () => {
       expect.objectContaining({ error: failure, code: '42501', statement: expect.any(String) }),
       expect.stringContaining('usage query failed'),
     );
+  });
+
+  const reserveInput = (db: DatabaseAdapter) => ({
+    db,
+    userId: 'user_1',
+    idempotencyKey: 'agi.chat.web.send.turn_12345',
+    requestHash: 'a'.repeat(64),
+    provider: 'anthropic',
+    model: 'fixture-model',
+    estimatedCostCents: 7,
+    leaseToken: 'lease-1',
+    planTier: 'pro',
+    isFlagship: true,
+  });
+  const acquired = {
+    reservation_decision: 'acquired',
+    request_status: 'reserved',
+    lease_token: 'lease-1',
+    estimated_cost_microusd: 70000,
+    settlement_status: 'succeeded',
+    error_code: null,
+  };
+  const reserveCalls = (db: DatabaseAdapter) =>
+    vi
+      .mocked(db.query)
+      .mock.calls.filter(([sql]) =>
+        String(sql).includes('reserve_managed_usage_request_with_limits_microusd'),
+      );
+
+  it('runs a reservation that lost a deadlock once more, since the database rolled it back', async () => {
+    const deadlock = Object.assign(new Error('deadlock detected'), { code: '40P01' });
+    const db = fakeDb([]);
+    let attempts = 0;
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (!sql.includes('reserve_managed_usage_request_with_limits_microusd')) return [];
+      attempts += 1;
+      if (attempts === 1) throw deadlock;
+      return [acquired];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).resolves.toMatchObject({
+      leaseToken: 'lease-1',
+    });
+    expect(reserveCalls(db)).toHaveLength(2);
+  });
+
+  it('refuses after one retry when the reservation keeps losing serialization conflicts', async () => {
+    const conflict = Object.assign(new Error('could not serialize access'), { code: '40001' });
+    const db = fakeDb([]);
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (sql.includes('reserve_managed_usage_request_with_limits_microusd')) throw conflict;
+      return [];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).rejects.toMatchObject({
+      status: 503,
+      code: 'billing_unavailable',
+    });
+    expect(reserveCalls(db)).toHaveLength(2);
+    expect(loggerError).toHaveBeenCalledWith(
+      expect.objectContaining({ code: '40001', attempt: 2 }),
+      expect.stringContaining('usage query failed'),
+    );
+  });
+
+  it('does not retry other database failures', async () => {
+    const failure = Object.assign(new Error('permission denied'), { code: '42501' });
+    const db = fakeDb([]);
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (sql.includes('reserve_managed_usage_request_with_limits_microusd')) throw failure;
+      return [];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).rejects.toMatchObject({
+      code: 'billing_unavailable',
+    });
+    expect(reserveCalls(db)).toHaveLength(1);
+  });
+
+  it('logs and refuses, without retrying, a hold the settlement could not book', async () => {
+    loggerError.mockClear();
+    const db = fakeDb([]);
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (!sql.includes('reserve_managed_usage_request_with_limits_microusd')) return [];
+      return [
+        {
+          reservation_decision: 'unavailable',
+          request_status: 'reserving',
+          lease_token: null,
+          estimated_cost_microusd: 70000,
+          settlement_status: 'pending',
+          error_code: '40P01',
+        },
+      ];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).rejects.toMatchObject({
+      status: 503,
+      code: 'billing_unavailable',
+    });
+    expect(reserveCalls(db)).toHaveLength(1);
+    expect(loggerError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operation: 'reservation',
+        decision: 'unavailable',
+        errorCode: '40P01',
+        requestStatus: 'reserving',
+        settlementStatus: 'pending',
+      }),
+      expect.stringContaining('hold was not booked'),
+    );
+  });
+
+  it('still answers a weekly limit as the weekly limit, not as billing unavailable', async () => {
+    const db = fakeDb([]);
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (!sql.includes('reserve_managed_usage_request_with_limits_microusd')) return [];
+      return [
+        {
+          reservation_decision: 'weekly_limit',
+          request_status: 'declined',
+          lease_token: null,
+          estimated_cost_microusd: 70000,
+          settlement_status: null,
+          error_code: 'ROLLING_WEEKLY_LIMIT_REACHED',
+        },
+      ];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).rejects.toMatchObject({
+      status: 429,
+      code: 'rolling_weekly_limit_reached',
+    });
+  });
+
+  it('logs the class and code of an unexpected failure before answering billing unavailable', () => {
+    loggerError.mockClear();
+    const failure = Object.assign(new TypeError('boom'), { code: 'ECONNRESET' });
+
+    const answer = managedUsageFailure(failure, { phase: 'provider_start_mark', userId: 'user_1' });
+
+    expect(answer).toBeInstanceOf(ManagedUsageRequestError);
+    expect(answer).toMatchObject({ status: 503, code: 'billing_unavailable' });
+    expect(loggerError).toHaveBeenCalledWith(
+      {
+        phase: 'provider_start_mark',
+        userId: 'user_1',
+        errorClass: 'TypeError',
+        code: 'ECONNRESET',
+      },
+      expect.stringContaining('unexpected billing failure'),
+    );
+    const known = new ManagedUsageRequestError('limit', 429, 'rolling_weekly_limit_reached');
+    expect(managedUsageFailure(known, { phase: 'usage_reservation' })).toBe(known);
   });
 
   it('marks provider start and finalizes actual usage with the same identity', async () => {

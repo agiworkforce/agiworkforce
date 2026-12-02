@@ -382,3 +382,27 @@ describe('collapseRepeatedSoleSource', () => {
     expect(collapseRepeatedSoleSource(answer, keyOf)).toBe(answer);
   });
 });
+
+describe('collapseRepeatedSoleSource on hostile answers', () => {
+  const keyOf = (href: string) => (href.startsWith('https://') ? 'wikipedia' : null);
+  const link = '[w](https://en.wikipedia.org/wiki/P)';
+
+  it('still finds wrapped and bare links among unclosed brackets', () => {
+    const noise = `${'['.repeat(500)}](${'[a]('.repeat(200)}`;
+    const answer = `${noise}\nA ( ${link} ) B (${link}) C ${link}\n${noise}`;
+    expect(collapseRepeatedSoleSource(answer, keyOf)).toBe(`${noise}\nA B C ${link}\n${noise}`);
+  });
+
+  it.each([
+    ['brackets that never close', '['.repeat(300_000)],
+    ['labels that never close before a line break', '[a\n'.repeat(100_000)],
+    ['links with no address', '[a]('.repeat(100_000)],
+    ['links whose address never ends', '[a](b'.repeat(100_000)],
+    ['openers made of spaces', `${' ('.repeat(100_000)}[a](b`],
+    ['trailing spaces after links', `${'[a](https://x.example/p)'}${' '.repeat(200_000)}x`],
+  ])('reads %s in linear time', (_name, answer) => {
+    const started = performance.now();
+    collapseRepeatedSoleSource(answer, keyOf);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+});

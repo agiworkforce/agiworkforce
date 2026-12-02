@@ -121,7 +121,7 @@ export default function SecurityOperationsPanel() {
     <section className="space-y-4" aria-labelledby="security-operations-title">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="font-mono text-xs uppercase text-info-text">Live administration</p>
+          <p className="font-mono text-sm uppercase text-info-text">Live administration</p>
           <h2 id="security-operations-title" className="mt-1 text-h2 text-foreground">
             Security operations
           </h2>
@@ -162,7 +162,7 @@ export default function SecurityOperationsPanel() {
           ['Unique IPs · 24h', dashboard?.metrics.unique_ips_24h],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-md border border-border bg-card p-4">
-            <p className="text-xs uppercase text-muted-foreground">{label}</p>
+            <p className="text-sm uppercase text-muted-foreground">{label}</p>
             <p className="mt-2 font-mono text-2xl text-foreground">
               {loading ? '…' : (value ?? 0)}
             </p>
@@ -177,11 +177,11 @@ export default function SecurityOperationsPanel() {
               <ShieldAlert className="h-4 w-4 text-info-text" aria-hidden="true" />
               <h3 className="text-h5 text-foreground">Recent security events</h3>
             </div>
-            <span className="text-xs text-muted-foreground">Latest 25</span>
+            <span className="text-sm text-muted-foreground">Latest 25</span>
           </div>
           <div className="max-h-[430px] overflow-auto">
             <table className="w-full min-w-[720px] border-collapse text-start text-sm">
-              <thead className="sticky top-0 bg-background text-xs uppercase text-muted-foreground">
+              <thead className="sticky top-0 bg-background text-sm uppercase text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">When</th>
                   <th className="px-4 py-3 font-medium">Severity</th>
@@ -198,16 +198,16 @@ export default function SecurityOperationsPanel() {
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`rounded-md border px-2 py-1 text-xs ${severityClass(securityEvent.severity)}`}
+                        className={`rounded-md border px-2 py-1 text-sm ${severityClass(securityEvent.severity)}`}
                       >
                         {securityEvent.severity}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-foreground">{securityEvent.event_type}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                    <td className="px-4 py-3 font-mono text-sm text-muted-foreground">
                       {securityEvent.user_id ?? 'anonymous'}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                    <td className="px-4 py-3 font-mono text-sm text-muted-foreground">
                       {securityEvent.endpoint ?? 'Not recorded'}
                     </td>
                   </tr>
@@ -234,7 +234,7 @@ export default function SecurityOperationsPanel() {
                   className="rounded-md border border-danger-fill/40 bg-danger-fill/10 p-3"
                 >
                   <p className="text-sm text-danger-text">{alert.alert_name}</p>
-                  <p className="mt-1 text-xs text-danger-text">
+                  <p className="mt-1 text-sm text-danger-text">
                     {alert.current_count} / {alert.threshold} in {alert.window_minutes} minutes
                   </p>
                 </div>
@@ -272,12 +272,12 @@ export default function SecurityOperationsPanel() {
           <UserRoundCog className="h-4 w-4 text-info-text" aria-hidden="true" />
           <h3 className="text-h5 text-foreground">Account control</h3>
         </div>
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+        <p className="mt-2 text-sm leading-5 text-muted-foreground">
           Every action is authenticated, CSRF-protected, and written to the security audit log. Your
           own account cannot be modified here.
         </p>
         <div className="mt-4 grid gap-3 lg:grid-cols-[190px_minmax(220px,1fr)_minmax(280px,2fr)_auto]">
-          <label className="space-y-1 text-xs text-muted-foreground">
+          <label className="space-y-1 text-sm text-muted-foreground">
             Action
             <select
               value={action}
@@ -291,7 +291,7 @@ export default function SecurityOperationsPanel() {
               ))}
             </select>
           </label>
-          <label className="space-y-1 text-xs text-muted-foreground">
+          <label className="space-y-1 text-sm text-muted-foreground">
             Target user ID
             <input
               value={targetUserId}
@@ -303,7 +303,7 @@ export default function SecurityOperationsPanel() {
               placeholder="user_…"
             />
           </label>
-          <label className="space-y-1 text-xs text-muted-foreground">
+          <label className="space-y-1 text-sm text-muted-foreground">
             Audit reason
             <input
               value={reason}

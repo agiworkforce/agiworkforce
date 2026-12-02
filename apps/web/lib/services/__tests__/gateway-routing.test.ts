@@ -12,6 +12,7 @@ const MANAGED_TRUST_MODE = 'managed_cloud';
 const TASK_TYPE = 'general';
 const SUBSCRIPTION_TIER = 'max';
 const ADMITTED_COMMERCIAL_STATUS = 'agi_direct';
+const QUALIFIED_STATUS = 'qualified';
 
 interface RouteRecord {
   modelKey: string;
@@ -19,6 +20,7 @@ interface RouteRecord {
   harnessId: string;
   isDefault: boolean;
   commercialStatus: string;
+  qualification?: { status: string; reasons: string[] };
   pricing: { inputPerMillion?: number; outputPerMillion?: number };
 }
 
@@ -50,6 +52,8 @@ function registryWithAdmittedGatewayRoute(): {
     const nativeOutput = native[1].pricing.outputPerMillion ?? 0;
     if (gatewayOutput >= nativeOutput) continue;
     route.commercialStatus = ADMITTED_COMMERCIAL_STATUS;
+    // Admitting a gateway takes both its commercial terms and its qualification.
+    route.qualification = { status: QUALIFIED_STATUS, reasons: [] };
     return {
       registry,
       modelKey: route.modelKey,

@@ -17,7 +17,7 @@ import { PLATFORM_POLICY_REFUSAL, moderateManagedPrompt } from '@/lib/moderation
 import { classifyModerationText } from '@/lib/moderation/text-classifier';
 import { REDUCED_SENSITIVE_CONTENT_WEB_REFUSAL } from '@/lib/services/managed-content-safety-service';
 import { resolveSubscriptionAccess } from '@/lib/services/subscription-access-policy';
-import { RELEASED_SURFACES } from '@/lib/surface-status';
+import { RELEASED_SURFACES, surfaceCta } from '@/lib/surface-status';
 import { SUPPORTED_BROWSERS, UNSUPPORTED_BROWSER_NOTICE } from '@/lib/browser-support';
 import { SELECTABLE_LANGUAGES } from '@agiworkforce/i18n/languages';
 import {
@@ -341,8 +341,24 @@ describe('the two help articles', () => {
     expect(worker).not.toMatch(/addEventListener\('fetch'|caches\./u);
   });
 
-  it('publishes requirements for the web app alone because it is the only release', () => {
-    expect([...RELEASED_SURFACES]).toEqual(['web']);
+  it('publishes requirements for every app that has shipped, read from its manifest', () => {
+    const text = readFileSync(article('system-requirements'), 'utf8');
+    const released = [...RELEASED_SURFACES];
+    expect(released).toEqual(['web', 'vscode', 'chrome']);
+
+    const vscode = JSON.parse(read('../extension-vscode/package.json')) as {
+      engines: { vscode: string };
+    };
+    const minimumVsCode = /^\^(\d+\.\d+)\.\d+$/u.exec(vscode.engines.vscode)?.[1];
+    expect(minimumVsCode).toBeDefined();
+    expect(text).toContain(`Needs VS Code ${minimumVsCode} or later.`);
+    expect(text).toContain(`(${surfaceCta('vscode').href})`);
+
+    const chrome = JSON.parse(read('../extension/manifest.json')) as {
+      minimum_chrome_version: string;
+    };
+    expect(text).toContain(`Needs Chrome ${chrome.minimum_chrome_version} or later.`);
+    expect(text).toContain(`(${surfaceCta('chrome').href})`);
   });
 
   it('prints crisis numbers and keeps crisis copy off the web chat page', () => {
@@ -973,13 +989,18 @@ describe('where the pages say OpenRouter carries a Cloud request', () => {
   );
 });
 
-describe('the two gateways whose routes are experimental', () => {
+describe('the two gateways whose routes are not qualified for Cloud', () => {
   const registry = JSON.parse(
     readFileSync(
       path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
       'utf8',
     ),
-  ) as { routes: Record<string, { provider: string; commercialStatus: string }> };
+  ) as {
+    routes: Record<
+      string,
+      { provider: string; commercialStatus: string; qualification?: { status: string } }
+    >;
+  };
   const GATEWAYS = [
     'cheaperinference',
     'cheaperinference_anthropic',
@@ -987,18 +1008,27 @@ describe('the two gateways whose routes are experimental', () => {
     'experientiallabs_anthropic',
   ];
 
-  it('marks every route of both gateways experimental, which Cloud refuses', () => {
-    const routes = Object.values(registry.routes).filter((route) =>
+  it('holds every route of both gateways unqualified, which Cloud refuses', () => {
+    const routes = Object.entries(registry.routes).filter(([, route]) =>
       GATEWAYS.includes(route.provider),
     );
     expect(routes.length).toBeGreaterThan(0);
-    for (const route of routes) expect(route.commercialStatus).toBe('experimental_only');
-    expect(read('lib/services/aggregator-routing.ts')).toContain(
-      'if (trustMode === MANAGED_CLOUD_TRUST_MODE) return false;',
+    for (const [routeId, route] of routes) {
+      expect(route.qualification, routeId).toBeDefined();
+      expect(route.qualification?.status, routeId).not.toBe('qualified');
+    }
+    const auto = readFileSync(
+      path.join(WEB_ROOT, '..', '..', 'packages/ai/routing/src/auto.ts'),
+      'utf8',
     );
-    expect(
-      readFileSync(path.join(WEB_ROOT, '..', '..', 'packages/ai/routing/src/auto.ts'), 'utf8'),
-    ).toContain('is ${route.commercialStatus} and cannot serve managed traffic');
+    expect(auto).toContain('if (request.trustMode === MANAGED_TRUST_MODE) {');
+    expect(auto).toContain(
+      'if (qualification && qualification.status !== QUALIFIED_ROUTE_STATUS) {',
+    );
+    expect(auto).toContain('is ${qualification.status} for managed traffic');
+    expect(read('lib/services/aggregator-routing.ts')).toContain(
+      "return { ok: false, reason: 'not_qualified' };",
+    );
   });
 
   it('says each receives nothing from Cloud, and that the support assistant uses an OpenAI model', () => {
@@ -1011,7 +1041,9 @@ describe('the two gateways whose routes are experimental', () => {
       "name: 'Experiential Labs",
     ]) {
       const row = page.slice(page.indexOf(name), page.indexOf('region:', page.indexOf(name)));
+      expect(row, name).toContain('Its routes are not qualified for Cloud:');
       expect(row, name).toContain('so it receives nothing from Cloud today.');
+      expect(row, name).not.toMatch(/marked experimental/u);
     }
     expect(page).toContain('for the support assistant AGI chooses an OpenAI model.');
     expect(page).not.toMatch(/that route runs through this gateway/iu);

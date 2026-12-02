@@ -55,6 +55,7 @@ import { LLMCostCalculator, UnpricedModelError } from '@/lib/services/llm-cost-c
 import {
   fingerprintManagedUsageRequest,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
   ManagedUsageRequestError,
   reserveManagedUsageRequest,
@@ -544,14 +545,10 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
         attribution: { workload: 'code', sessionId: input.sessionId },
       });
     } catch (err) {
-      const managed =
-        err instanceof ManagedUsageRequestError
-          ? err
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managed = managedUsageFailure(err, {
+        phase: 'usage_reservation',
+        userId: input.userId,
+      });
       return managed;
     }
   })();

@@ -146,6 +146,7 @@ export * from './source-favicon';
 
 export * from './cloud-code';
 export * from './cloud-code-agent-model';
+export * from './cloud-code-steps';
 export * from './project-instructions';
 
 export * from './scheduler';

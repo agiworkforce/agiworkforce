@@ -20,12 +20,28 @@ vi.mock('../components/UpgradeAccessPanel', () => ({ default: () => <div /> }));
 vi.mock('../components/WaitlistPanel', () => ({
   default: () => <div data-testid="waitlist-panel" />,
 }));
-vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: () => ({}) }));
+vi.mock('../components/SecurityOperationsPanel', () => ({ default: () => <div /> }));
+vi.mock('../components/ModelRolloutPanel', () => ({ default: () => <div /> }));
+vi.mock('../components/ContentReportQueuePanel', () => ({ default: () => <div /> }));
+vi.mock('../components/CopyrightNoticeQueuePanel', () => ({ default: () => <div /> }));
+vi.mock('../components/SupportTicketQueuePanel', () => ({ default: () => <div /> }));
+vi.mock('../components/AccountLookupPanel', () => ({
+  default: () => <div data-testid="account-lookup-panel" />,
+}));
+vi.mock('../components/FeedbackInboxPanel', () => ({
+  default: () => <div data-testid="feedback-inbox-panel" />,
+}));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  addCsrfHeaders: () => ({}),
+}));
 
 import { OperatorDashboardPage } from './OperatorDashboardPage';
 
+type CsrfModule = typeof import('@/lib/client/csrf');
+
 function setHash(hash: string) {
-  window.history.replaceState(null, '', `/operator${hash}`);
+  window.history.replaceState(null, '', `/admin${hash}`);
 }
 
 beforeEach(() => {
@@ -46,7 +62,7 @@ afterEach(() => {
  * links landed on the overview tab and the reviewer had to find the control
  * themselves, which is what made the report queue's pointer read as broken.
  */
-describe('operator dashboard tab addressing', () => {
+describe('founder console section addressing', () => {
   it('opens the content takedown tab when the link names it', async () => {
     setHash('#content');
     render(<OperatorDashboardPage />);
@@ -83,23 +99,39 @@ describe('operator dashboard tab addressing', () => {
     expect(await screen.findByTestId('privacy-requests-panel')).toBeTruthy();
   });
 
-  it('falls back to the overview for an unknown hash instead of a blank view', async () => {
+  it('falls back to today for an unknown hash instead of a blank view', async () => {
     setHash('#not-a-tab');
     render(<OperatorDashboardPage />);
 
     await waitFor(() =>
-      expect(screen.getByRole('tab', { name: 'overview' }).getAttribute('aria-selected')).toBe(
-        'true',
-      ),
+      expect(screen.getByRole('tab', { name: 'Today' }).getAttribute('aria-selected')).toBe('true'),
     );
+  });
+
+  it('opens the feedback inbox and the account actions by their own names', async () => {
+    setHash('#feedback');
+    const { unmount } = render(<OperatorDashboardPage />);
+    expect(await screen.findByTestId('feedback-inbox-panel')).toBeTruthy();
+    unmount();
+
+    setHash('#accounts');
+    render(<OperatorDashboardPage />);
+    expect(await screen.findByTestId('account-lookup-panel')).toBeTruthy();
+  });
+
+  it('sends the old users tab to the account actions', async () => {
+    setHash('#users');
+    render(<OperatorDashboardPage />);
+
+    expect(await screen.findByTestId('account-lookup-panel')).toBeTruthy();
   });
 
   it('records the tab in the url so the view can be linked and reloaded', async () => {
     render(<OperatorDashboardPage />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'privacy' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Safety and trust' }));
 
-    await waitFor(() => expect(window.location.hash).toBe('#privacy'));
+    await waitFor(() => expect(window.location.hash).toBe('#safety'));
     expect(screen.getByTestId('privacy-requests-panel')).toBeTruthy();
   });
 

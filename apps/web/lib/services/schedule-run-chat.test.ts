@@ -25,6 +25,7 @@ interface FakeState {
     answer_conversation_id: string | null;
     paused_reason: string | null;
     model: string | null;
+    agent_id: string | null;
   } | null;
   reusable: { id: string; active_leaf_message_id: string | null } | null;
   unbranched?: boolean;
@@ -108,6 +109,7 @@ const freshTask = {
   answer_conversation_id: null,
   paused_reason: null,
   model: 'model-from-task',
+  agent_id: null,
 };
 
 describe('writeScheduleRunIntoChat', () => {
@@ -131,6 +133,7 @@ describe('writeScheduleRunIntoChat', () => {
       TARGET.organizationId,
       'Morning brief',
       'model-from-task',
+      null,
     ]);
     const [bound] = fake.writes('update scheduled_tasks');
     expect(bound?.sql).toContain('set answer_conversation_id = $1');
@@ -158,6 +161,36 @@ describe('writeScheduleRunIntoChat', () => {
     expect(leaf?.params[0]).toBe('msg-2');
     const [linked] = fake.writes('update scheduled_task_runs');
     expect(linked?.params).toEqual(['conv-new', 'run-1', 'task-1']);
+  });
+
+  it("carries the agent on the chat of an agent-bound run, so the run's files list under its Outputs", async () => {
+    const AGENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const fake = fakeDb({
+      run: { status: 'success', answer_conversation_id: null, result: { text: 'Answer.' } },
+      task: { ...freshTask, agent_id: AGENT },
+      reusable: null,
+    });
+
+    await writeScheduleRunIntoChat(fake.db, TARGET);
+
+    const [created] = fake.writes('insert into web_conversations');
+    expect(created?.sql).toContain('agent_id');
+    expect(created?.params[4]).toBe(AGENT);
+  });
+
+  it('puts an existing task chat under the agent the task is now bound to', async () => {
+    const AGENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const fake = fakeDb({
+      run: { status: 'success', answer_conversation_id: null, result: { text: 'Answer.' } },
+      task: { ...freshTask, answer_conversation_id: 'conv-task', agent_id: AGENT },
+      reusable: { id: 'conv-task', active_leaf_message_id: 'msg-earlier' },
+    });
+
+    await writeScheduleRunIntoChat(fake.db, TARGET);
+
+    const [touched] = fake.writes('set updated_at = now(),');
+    expect(touched?.sql).toContain('agent_id = $5');
+    expect(touched?.params[4]).toBe(AGENT);
   });
 
   it('keeps the task chat out of the project, so a run never reads its own answers back as project context', async () => {
@@ -313,6 +346,11 @@ describe('writeScheduleRunIntoChat', () => {
 
     const touched = fake.calls.map((call) => call.sql).join('\n');
     expect(touched).not.toMatch(/managed_usage|free_daily|credit|reservation/i);
-    expect(touched).not.toContain('agent_id');
+    // The agent a task is bound to goes on its chat, and on nothing that bills or counts.
+    const writing = fake.calls.filter(
+      (call) => call.sql.includes('agent_id') && !/^\s*select/i.test(call.sql),
+    );
+    expect(writing.length).toBeGreaterThan(0);
+    for (const call of writing) expect(call.sql).toMatch(/web_conversations/);
   });
 });

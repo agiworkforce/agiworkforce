@@ -23,6 +23,7 @@ import {
 } from '@/lib/server/plan-spend-breaker';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
+import { secureRandomFloat } from '@/lib/secure-random';
 import {
   recordSettledProviderCost,
   supersedeRecoveryCostEstimates,
@@ -289,25 +290,104 @@ function databaseErrorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+/**
+ * A deadlock (40P01) or serialization failure (40001) rolls the whole ledger
+ * statement back, so running it once more is a fresh attempt, not a second
+ * booking. Inside a caller's transaction the retry fails on the aborted
+ * transaction instead, and the request is still refused.
+ */
+const LOCK_CONFLICT_CODES: ReadonlySet<string> = new Set(['40P01', '40001']);
+const LOCK_CONFLICT_RETRY_JITTER_MS = { min: 20, max: 120 } as const;
+
 async function queryOne(
   db: DatabaseAdapter,
   sql: string,
   params: unknown[],
+  options: { retryLockConflict?: boolean } = {},
 ): Promise<Record<string, unknown>> {
   const statement = sql.slice(0, QUERY_LOG_PREVIEW_CHARS);
-  try {
-    const rows = await db.query<Record<string, unknown>>(sql, params);
-    const row = rows[0];
-    if (row) return row;
-    logger.error({ statement }, '[managed-usage] usage query returned no row; billing unavailable');
-  } catch (error) {
-    if (error instanceof ManagedUsageRequestError) throw error;
-    logger.error(
-      { error, code: databaseErrorCode(error), statement },
-      '[managed-usage] usage query failed; billing unavailable',
-    );
+  const attempts = options.retryLockConflict ? 2 : 1;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const rows = await db.query<Record<string, unknown>>(sql, params);
+      const row = rows[0];
+      if (row) return row;
+      logger.error(
+        { statement },
+        '[managed-usage] usage query returned no row; billing unavailable',
+      );
+      break;
+    } catch (error) {
+      if (error instanceof ManagedUsageRequestError) throw error;
+      const code = databaseErrorCode(error);
+      if (attempt < attempts && code !== undefined && LOCK_CONFLICT_CODES.has(code)) {
+        logger.warn(
+          { code, statement, attempt },
+          '[managed-usage] usage query lost a lock conflict; retrying once',
+        );
+        const { min, max } = LOCK_CONFLICT_RETRY_JITTER_MS;
+        await new Promise((resolve) =>
+          setTimeout(resolve, min + secureRandomFloat() * (max - min)),
+        );
+        continue;
+      }
+      logger.error(
+        { error, code, statement, attempt },
+        '[managed-usage] usage query failed; billing unavailable',
+      );
+      break;
+    }
   }
   throw new ManagedUsageRequestError(
+    'Managed usage billing is temporarily unavailable.',
+    503,
+    'billing_unavailable',
+  );
+}
+
+/**
+ * A ledger answer that is neither a hold nor a limit. A settlement that caught
+ * a deadlock or timeout answers 'unavailable' with the SQLSTATE as its error
+ * code, and nothing reaches the database log, so this line is the only record.
+ */
+function logUnbookedHold(
+  operation: 'reservation' | 'provider_step',
+  userId: string,
+  row: Record<string, unknown>,
+): void {
+  const text = (key: string) => (typeof row[key] === 'string' ? row[key] : null);
+  logger.error(
+    {
+      operation,
+      userId,
+      decision: text('reservation_decision') ?? text('extension_decision'),
+      errorCode: text('error_code'),
+      requestStatus: text('request_status'),
+      settlementStatus: text('settlement_status'),
+    },
+    '[managed-usage] hold was not booked; billing unavailable',
+  );
+}
+
+/**
+ * The error a caller returns when managed billing fails in a way it did not
+ * expect. The cause is logged first, by class and database code only, because
+ * the 503 the user sees names none of it.
+ */
+export function managedUsageFailure(
+  error: unknown,
+  context: { phase: string; userId?: string },
+): ManagedUsageRequestError {
+  if (error instanceof ManagedUsageRequestError) return error;
+  logger.error(
+    {
+      ...context,
+      errorClass: error instanceof Error ? error.name : typeof error,
+      code: databaseErrorCode(error),
+    },
+    '[managed-usage] unexpected billing failure; billing unavailable',
+  );
+  return new ManagedUsageRequestError(
     'Managed usage billing is temporarily unavailable.',
     503,
     'billing_unavailable',
@@ -826,7 +906,7 @@ export async function reserveManagedUsageRequest(
     withPlanBreakerAllowance(sql, params, breakerDailyMax);
   const queryBound = (sql: string, params: unknown[]) => {
     const wrapped = bound(sql, params);
-    return queryOne(input.db, wrapped.sql, wrapped.params);
+    return queryOne(input.db, wrapped.sql, wrapped.params, { retryLockConflict: true });
   };
   const row =
     artifactSubjectKey && artifactLimits
@@ -873,6 +953,7 @@ export async function reserveManagedUsageRequest(
               input.leaseSeconds ?? 900,
               input.isFlagship,
             ],
+            { retryLockConflict: true },
           )
         : await queryBound(
             `select * from public.reserve_managed_usage_request_with_limits_microusd(
@@ -901,12 +982,16 @@ export async function reserveManagedUsageRequest(
   const decision =
     typeof row['reservation_decision'] === 'string' ? row['reservation_decision'] : '';
   if (decision !== 'acquired') {
-    throw await planLimitRefusal(decision, {
+    const refusal = await planLimitRefusal(decision, {
       db: input.db,
       userId: input.userId,
       planTier: input.planTier,
       model: input.model,
     });
+    // The request row an unbooked hold leaves stays under this key, so it is
+    // not retried here (BILLING-UNBOOKED-RESERVATION-LEFT-RESERVING-01).
+    if (refusal.code === 'billing_unavailable') logUnbookedHold('reservation', input.userId, row);
+    throw refusal;
   }
   await attributeToScheduleRun(input.db, input.userId, idempotencyKey);
   await attributeToApiKey(input.db, input.userId, idempotencyKey, input.apiKeyId);
@@ -1056,7 +1141,7 @@ export async function reserveManagedUsageProviderStep(
       params,
       legitimateDailySpendMicrousd(allowance, caps),
     );
-    return queryOne(reservation.db, wrapped.sql, wrapped.params);
+    return queryOne(reservation.db, wrapped.sql, wrapped.params, { retryLockConflict: true });
   };
   const row = reservation.artifactSubjectKey
     ? await stepBound(
@@ -1082,12 +1167,16 @@ export async function reserveManagedUsageProviderStep(
 
   const decision = providerStepDecision(row);
   if (decision !== 'covered' && decision !== 'extended' && decision !== 'already_extended') {
-    throw await planLimitRefusal(decision, {
+    const refusal = await planLimitRefusal(decision, {
       db: reservation.db,
       userId: reservation.userId,
       planTier: input.planTier,
       model: reservation.model,
     });
+    if (refusal.code === 'billing_unavailable') {
+      logUnbookedHold('provider_step', reservation.userId, row);
+    }
+    throw refusal;
   }
   const reservedMicrousd = ledgerAmount(row['estimated_cost_microusd']);
   if (row['request_status'] !== 'provider_started' || reservedMicrousd === null) {
@@ -1490,6 +1579,7 @@ export async function finalizeManagedUsageRequest(
       actualCostMicrousd,
       JSON.stringify(usage),
     ],
+    { retryLockConflict: true },
   );
 
   const requestStatus = row['request_status'];

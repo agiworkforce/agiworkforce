@@ -6,7 +6,8 @@ import { describeSweepCadence, SWEEP_INTERVAL_MS } from '@/lib/schedules/schedul
 import { IN_FLIGHT_TURN_SETTLED_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
 import { SchedulesPage as ProductionSchedulesPage } from './SchedulesPage';
 
-vi.mock('@/features/connectors/hooks/use-connectors', () => ({
+vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<UseConnectorsModule>()),
   useConnectors: () => ({
     connectedIds: new Set<string>(),
     customNames: {},
@@ -19,6 +20,8 @@ vi.mock('@/features/connectors/hooks/use-connectors', () => ({
 import { ScheduleApiError, type ScheduleApi } from '../services/schedule-api';
 import type { ScheduleRun, ScheduleTask } from '../types';
 import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
+
+type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
 
 const CLOUD = PRIVACY_MODE_DISPLAY.managed.label;
 
@@ -1246,7 +1249,7 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
         'Inbox triage',
         'Content ideas',
         'Daily briefing',
-        'Monitor a topic',
+        'Monitor a page',
       ]);
 
       await user.click(screen.getByRole('button', { name: 'More ways to create a task' }));

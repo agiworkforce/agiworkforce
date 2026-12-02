@@ -13,7 +13,7 @@ const ENDPOINT = '/api/admin/background-jobs';
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
 const ACTION_CLASS =
-  'rounded-full border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:border-foreground/40 disabled:opacity-50';
+  'rounded-full border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:border-foreground/40 disabled:opacity-50';
 
 interface QueueStats {
   queue: string;
@@ -91,7 +91,7 @@ export default function BackgroundJobsPanel() {
         <h2 id="background-jobs-title" className="text-h5">
           Background jobs
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Notifications, email, SIEM deliveries, scheduled erasures, upload cleanup and event
           triggers. A job that exhausts its attempts stops here with the reason it gave up, and
           nothing retries it until someone does.
@@ -115,7 +115,7 @@ export default function BackgroundJobsPanel() {
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             {unhealthy.map((alert) => (
               <li key={alert.queue}>
-                <span className="font-mono text-xs">{alert.queue}</span>
+                <span className="font-mono text-sm">{alert.queue}</span>
                 {` (${alert.severity}): ${alert.reasons.join('; ')}`}
               </li>
             ))}
@@ -145,7 +145,7 @@ export default function BackgroundJobsPanel() {
             <tbody>
               {queues.map((queue) => (
                 <tr key={queue.queue} className="border-t border-border">
-                  <td className="p-3 font-mono text-xs">{queue.queue}</td>
+                  <td className="p-3 font-mono text-sm">{queue.queue}</td>
                   <td className="p-3 tabular-nums">{formatCount(queue.queued)}</td>
                   <td className="p-3 tabular-nums">{formatCount(queue.running)}</td>
                   <td className="p-3 tabular-nums text-muted-foreground">
@@ -157,7 +157,7 @@ export default function BackgroundJobsPanel() {
                   >
                     {formatCount(queue.stuck)}
                   </td>
-                  <td className="p-3 text-xs text-muted-foreground">
+                  <td className="p-3 text-sm text-muted-foreground">
                     {queue.oldestQueuedAt
                       ? formatDateTime(queue.oldestQueuedAt)
                       : 'nothing waiting'}
@@ -172,7 +172,7 @@ export default function BackgroundJobsPanel() {
       <div className={CARD_CLASS}>
         <h3 className="text-h5">Dead letters</h3>
         {dead.length === 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             Nothing has given up. A job appears here after it exhausts its attempts or fails in a
             way that cannot succeed on a retry.
           </p>
@@ -192,17 +192,17 @@ export default function BackgroundJobsPanel() {
               <tbody>
                 {dead.map((job) => (
                   <tr key={job.id} className="border-t border-border">
-                    <td className="p-3 font-mono text-xs">{job.kind}</td>
-                    <td className="p-3 font-mono text-xs">
+                    <td className="p-3 font-mono text-sm">{job.kind}</td>
+                    <td className="p-3 font-mono text-sm">
                       {job.organizationId ?? job.userId ?? 'platform'}
                     </td>
                     <td className="p-3 tabular-nums">
                       {formatCount(job.attempts)}/{formatCount(job.maxAttempts)}
                     </td>
-                    <td className="p-3 text-xs text-muted-foreground">
+                    <td className="p-3 text-sm text-muted-foreground">
                       {job.deadLetteredAt ? formatDateTime(job.deadLetteredAt) : 'unknown'}
                     </td>
-                    <td className="max-w-sm p-3 text-xs text-muted-foreground">
+                    <td className="max-w-sm p-3 text-sm text-muted-foreground">
                       {job.deadReason ?? job.lastError ?? 'no reason recorded'}
                     </td>
                     <td className="p-3">

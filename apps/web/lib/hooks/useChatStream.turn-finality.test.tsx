@@ -190,4 +190,42 @@ describe('turn finality across a multi-step tool turn', () => {
     expect(assistantMessage()?.metadata?.finishReason).toBe('stop');
     expect(conversationStreaming()).toBe(false);
   });
+
+  it('records where the text stood when a provider-run tool started', async () => {
+    const server = serveHeldOpenStream();
+    const { result } = renderHook(() => useChatStream());
+
+    let turn!: Promise<unknown>;
+    act(() => {
+      turn = result.current.sendMessage('Find the price', { conversationId: CONVERSATION.id });
+    });
+    await vi.waitFor(() => expect(assistantMessage()?.isStreaming).toBe(true));
+
+    const note = "I'll open the store page to read the price.";
+    server.push(frame({ delta: { content: note } }));
+    server.push(
+      frame({
+        delta: {
+          x_tool_status: {
+            type: 'server_tool_use',
+            name: 'web_fetch',
+            status: 'fetching',
+            tool_use_id: 'srvtoolu_1',
+          },
+        },
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(assistantMessage()?.metadata?.providerToolTextOffsets).toEqual([note.length]),
+    );
+
+    server.push(frame({ delta: { content: '\n\nIt costs $1,999.' }, finish_reason: 'stop' }));
+    server.push('data: [DONE]\n\n');
+    server.close();
+    await act(async () => {
+      await turn;
+    });
+
+    expect(assistantMessage()?.metadata?.providerToolTextOffsets).toEqual([note.length]);
+  });
 });

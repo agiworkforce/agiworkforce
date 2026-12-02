@@ -1,0 +1,19 @@
+{
+  "name": "agiworkforce-cookbook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runnable examples for the AGI Workforce OpenAI-compatible gateway.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "dependencies": {
+    "openai": "^7.66.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

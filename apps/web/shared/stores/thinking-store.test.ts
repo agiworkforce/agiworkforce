@@ -108,3 +108,27 @@ describe('reasoning preference scopes', () => {
     expect(useThinkingStore.getState().byConversation['chat-a']?.effort).toBe('high');
   });
 });
+
+describe('an effort nobody picked', () => {
+  it('starts at no pick, so each model starts on its own chat default', () => {
+    expect(useThinkingStore.getInitialState().effort).toBeNull();
+  });
+
+  it('turns the old shipped default into no pick and keeps a real pick', async () => {
+    for (const [stored, expected] of [
+      ['medium', null],
+      ['xhigh', 'xhigh'],
+      ['low', 'low'],
+    ] as const) {
+      localStorage.setItem(
+        'agi-thinking-store',
+        JSON.stringify({
+          version: 0,
+          state: { enabled: true, effort: stored, fast: false, byConversation: {} },
+        }),
+      );
+      await useThinkingStore.persist.rehydrate();
+      expect(useThinkingStore.getState().effort, stored).toBe(expected);
+    }
+  });
+});

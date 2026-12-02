@@ -2,8 +2,10 @@ import { MetadataRoute } from 'next';
 
 import { SITE_URL } from '@/lib/seo/site';
 import { BLOG_POSTS } from '@/lib/blog-posts';
+import { blogArticlePath, publishedBlogArticles } from '@/lib/blog/articles';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { INSPIRATION, inspirationPath } from './gallery/inspiration';
+import { docsPages } from '@/features/docs/site/docs-site';
 import { documentationIndex } from './docs/doc-index';
 import { supportCollectionIndex } from './help/collections';
 
@@ -145,7 +147,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     })),
   );
-  const posts = BLOG_POSTS.map((post) => ({
+  const docs = docsPages().map((page) => ({
+    url: `${SITE_URL}${page.path}`,
+    lastModified: page.updated,
+    changeFrequency: 'monthly' as const,
+    priority: 0.7,
+  }));
+  const posts = [
+    ...BLOG_POSTS,
+    ...publishedBlogArticles().map((article) => ({ ...article, path: blogArticlePath(article) })),
+  ].map((post) => ({
     url: `${SITE_URL}${post.path}`,
     lastModified: post.updated,
     changeFrequency: 'monthly' as const,
@@ -156,5 +167,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: 'monthly' as const,
     priority: 0.5,
   }));
-  return [...pages, ...guides, ...posts, ...collections];
+  return [...pages, ...docs, ...guides, ...posts, ...collections];
 }

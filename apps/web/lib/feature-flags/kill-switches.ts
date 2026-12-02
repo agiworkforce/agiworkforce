@@ -206,6 +206,12 @@ function subjectOf(key: string, scope: KillSwitchScope): string {
   return key;
 }
 
+/** What a kill switch key covers, read back from the key itself. */
+export function describeKillSwitchKey(key: string): { scope: KillSwitchScope; subject: string } {
+  const scope = scopeOf(key);
+  return { scope, subject: subjectOf(key, scope) };
+}
+
 function closingVersionRules(definition: FlagDefinition): ActiveKillSwitch['versionRules'] {
   return definition.rules
     .filter((rule) => rule.variant === FLAG_OFF_VARIANT && rule.conditions.clientVersion)

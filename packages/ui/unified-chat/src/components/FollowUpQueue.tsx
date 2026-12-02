@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowUp, Pencil, X } from 'lucide-react';
 import { useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '../lib/utils';
-import { useFollowUpStore, type FollowUp } from '../queue/followUps';
+import { useFollowUpStore, type AgentRedirect, type FollowUp } from '../queue/followUps';
 
 export interface FollowUpQueueProps {
   conversationId: string | null;
@@ -10,6 +10,7 @@ export interface FollowUpQueueProps {
   onEdit: (id: string, content: string) => void;
   onRemove: (id: string) => void;
   onSendNow: (id: string) => void;
+  redirect?: AgentRedirect;
   className?: string;
 }
 
@@ -27,6 +28,7 @@ export function FollowUpQueue({
   onEdit,
   onRemove,
   onSendNow,
+  redirect,
   className,
 }: FollowUpQueueProps) {
   const { t } = useUiTranslation('chat');
@@ -34,14 +36,29 @@ export function FollowUpQueue({
     conversationId ? (state.byConversation[conversationId] ?? EMPTY) : EMPTY,
   );
   const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
+  const redirecting = redirect?.active === true;
+  const accepted = redirect?.pendingSteers ?? [];
 
-  if (followUps.length === 0) return null;
+  if (followUps.length === 0 && accepted.length === 0) return null;
 
   return (
     <section
       aria-label={t('followUps.label', 'Follow-up messages')}
       className={cn('mb-2 space-y-1', className)}
     >
+      {accepted.map((steer) => (
+        <div
+          key={steer.id}
+          className="flex items-center gap-2 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-3 py-1.5"
+        >
+          <span className="shrink-0 text-xs font-medium text-[var(--chat-text-secondary)]">
+            {t('followUps.steering', 'Steering')}
+          </span>
+          <p className="min-w-0 flex-1 truncate text-sm text-[var(--chat-text-primary)]">
+            {steer.text}
+          </p>
+        </div>
+      ))}
       {followUps.map((followUp) => {
         const isEditing = editing?.id === followUp.id;
         const steering = followUp.state === 'steering';
@@ -103,7 +120,7 @@ export function FollowUpQueue({
                 <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             )}
-            {!steering && !isStreaming && (
+            {!steering && (redirecting || !isStreaming) && (
               <button
                 type="button"
                 className={ICON_BUTTON}

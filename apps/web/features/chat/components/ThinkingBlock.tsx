@@ -17,7 +17,7 @@ const StreamingMarkdownContent = dynamic(
 );
 
 const REASONING_BODY_CLASS =
-  'text-[13px] leading-relaxed text-muted-foreground [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground';
+  'text-sm leading-relaxed text-muted-foreground [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground';
 
 interface ThinkingBlockProps {
   content: string;
@@ -36,8 +36,7 @@ export function ThinkingBlock({
   durationSeconds,
   defaultExpanded,
 }: ThinkingBlockProps) {
-  const initialExpanded = defaultExpanded !== undefined ? defaultExpanded : isStreaming;
-  const [expanded, setExpanded] = useState(initialExpanded);
+  const [expanded, setExpanded] = useState(defaultExpanded ?? false);
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 

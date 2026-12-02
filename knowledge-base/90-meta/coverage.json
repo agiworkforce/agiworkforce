@@ -1,6 +1,6 @@
 {
- "built_on": "2026-11-24",
- "built_at_commit": "16f70b9dab",
+ "built_on": "2026-11-30",
+ "built_at_commit": "3aa16776d6",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "areas": [
@@ -273,9 +273,9 @@
    "feature_pages_written": 11,
    "test_items": 61,
    "test_items_with_confirmed_path": 51,
-   "cells_built_in_code": 61,
+   "cells_built_in_code": 71,
    "cells_seen_working": 0,
-   "open_gaps": 103
+   "open_gaps": 105
   },
   {
    "area": "23",
@@ -1047,13 +1047,13 @@
   {
    "area": "85",
    "title": "Personalization and data settings",
-   "requirement_items": 26,
+   "requirement_items": 28,
    "features": 12,
    "area_page": true,
    "feature_pages_written": 12,
    "test_items": 73,
    "test_items_with_confirmed_path": 66,
-   "cells_built_in_code": 73,
+   "cells_built_in_code": 76,
    "cells_seen_working": 1,
    "open_gaps": 107
   },

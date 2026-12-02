@@ -9,7 +9,8 @@
     "chrome-web-store",
     "vscode-marketplace",
     "open-vsx",
-    "cli-release"
+    "cli-release",
+    "public-repos"
   ],
   "releaseEnvironments": {
     "cli-release": {
@@ -23,10 +24,14 @@
     },
     "chrome-web-store": {
       "tags": ["v-ext-*"]
+    },
+    "public-repos": {
+      "tags": ["v-cli-*", "v-desktop-*", "v-cloud-desktop-*", "v-mobile-*", "v-ext-*", "v-vscode-*"]
     }
   },
   "signingSecrets": {
-    "AGI_CLI_RELEASE_SIGNING_KEY": "cli-release"
+    "AGI_CLI_RELEASE_SIGNING_KEY": "cli-release",
+    "AGI_PUBLIC_REPOS_TOKEN": "public-repos"
   },
   "allowedWriteScopes": [
     {

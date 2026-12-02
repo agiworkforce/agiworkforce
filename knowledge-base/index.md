@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Index of every page
 
-2062 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
+2079 pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.
 
 ## 'index' (1)
 
@@ -361,18 +361,40 @@ revision: "f51d16e747"
 - [Engineering](60-engineering/README.md) `INDEX-60-engineering`
 - [Index of every page](index.md) `INDEX`
 
-## meta (3)
+## meta (4)
 
 - [Where the capability ledger and the feature pages disagree](90-meta/ledger-corrections.md) `META-ledger-corrections`
 - [Project documents found out of date](90-meta/outdated-documents.md) `META-outdated-documents`
+- [Knowledge-base pages found wrong while testing](90-meta/pages-found-wrong.md) `META-pages-found-wrong`
 - [Review of the knowledge base](90-meta/review.md) `META-review`
 
 ## overview (1)
 
 - [System architecture](00-start/system-architecture.md) `OVERVIEW-system-architecture`
 
-## qa-method (3)
+## page (12)
 
+- [Design revision 3, composer, model selector, permissions and session panel](70-qa/design-revision-3.md) `DOC-70-qa-design-revision-3-md`
+- [Revision 3 review of the 25 November architecture assessment](70-qa/fable-r3-review.md) `DOC-70-qa-fable-r3-review-md`
+- [Chat capability matrix: AGI Workforce against ChatGPT and Claude](70-qa/frontend-audit/CAPABILITY_MATRIX.md) `DOC-70-qa-frontend-audit-capability-matrix-md`
+- [ChatGPT self-report, 2026-11-26](70-qa/frontend-audit/CHATGPT_SELF_REPORT_2026-11-26.md) `DOC-70-qa-frontend-audit-chatgpt-self-report-2026-11-26-md`
+- [Chat system prompt plan](70-qa/frontend-audit/CHAT_SYSTEM_PROMPT_PLAN.md) `DOC-70-qa-frontend-audit-chat-system-prompt-plan-md`
+- [Claude chat capabilities (self-reported)](70-qa/frontend-audit/CLAUDE_CAPABILITIES.md) `DOC-70-qa-frontend-audit-claude-capabilities-md`
+- [Claude Code prompts for what is still open on Web](70-qa/frontend-audit/CLAUDE_CODE_PROMPTS.md) `DOC-70-qa-frontend-audit-claude-code-prompts-md`
+- [Frontend audit and fixes](70-qa/frontend-audit/FRONTEND_AUDIT_AND_FIXES.md) `DOC-70-qa-frontend-audit-frontend-audit-and-fixes-md`
+- [Frontend reference requests](70-qa/frontend-audit/FRONTEND_REFERENCE_REQUESTS.md) `DOC-70-qa-frontend-audit-frontend-reference-requests-md`
+- [Office file skills: reference and design for AGI Workforce](70-qa/frontend-audit/OFFICE_SKILLS_REFERENCE.md) `DOC-70-qa-frontend-audit-office-skills-reference-md`
+- [Chat parity bar: Claude and ChatGPT](70-qa/frontend-audit/PARITY_BAR.md) `DOC-70-qa-frontend-audit-parity-bar-md`
+- [Provider plan: what ChatGPT, Claude and Perplexity use](70-qa/frontend-audit/PROVIDER_PLAN.md) `DOC-70-qa-frontend-audit-provider-plan-md`
+
+## plan (2)
+
+- [Fable architecture assessment, 25 November 2026](70-qa/fable-architecture-2026-11-25.md) `DOC-70-qa-fable-architecture-2026-11-25`
+- [AGI Workforce product improvement plan](70-qa/product-improvement-plan.md) `DOC-70-qa-product-improvement-plan`
+
+## qa-method (4)
+
+- [Reference screenshots needed from ChatGPT and Claude](70-qa/screenshots-needed.md) `DOC-70-qa-screenshots-needed`
 - [Controlling the apps on macOS](70-qa/start-here/controlling-apps-on-macos.md) `DOC-70-qa-start-here-controlling-apps-on-macos`
 - [How to test like a human](70-qa/start-here/how-to-test-like-a-human.md) `DOC-70-qa-start-here-how-to-test-like-a-human`
 - [The owner's rules](70-qa/start-here/rules.md) `DOC-70-qa-start-here-rules`
@@ -492,7 +514,7 @@ revision: "f51d16e747"
 - [Established product requirements and decisions](10-requirements/established-requirements.md) `REF-product-requirements-sources`
 - [Open product choices](10-requirements/open-product-choices.md) `REQ-open-product-choices`
 
-## results (9)
+## results (10)
 
 - [Results](70-qa/results/README.md) `DOC-70-qa-results-readme`
 - [Six-app baseline run protocol](70-qa/results/basics/README.md) `DOC-70-qa-results-basics-readme`
@@ -503,6 +525,7 @@ revision: "f51d16e747"
 - [Mobile baseline](70-qa/results/basics/scripts/mobile.md) `DOC-70-qa-results-basics-scripts-mobile`
 - [Vscode baseline](70-qa/results/basics/scripts/vscode.md) `DOC-70-qa-results-basics-scripts-vscode`
 - [Web baseline](70-qa/results/basics/scripts/web.md) `DOC-70-qa-results-basics-scripts-web`
+- [Web coverage record](70-qa/results/web/coverage.md) `DOC-70-qa-results-web-coverage`
 
 ## root-cause (15)
 

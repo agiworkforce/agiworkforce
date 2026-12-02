@@ -246,7 +246,7 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     expect(screen.queryByRole('button', { name: ACTION_LABEL })).toBeNull();
   });
 
-  it('joins the block to the composer card as its top section with one border owner', () => {
+  it('shows the block as its own card above the composer, not inside it', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}
@@ -257,26 +257,27 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
 
     const card = document.getElementById('chat-composer') as HTMLElement;
     const block = screen.getByTestId('composer-usage-block');
-    expect(block.parentElement).toBe(card);
-    expect(card.firstElementChild).toBe(block);
-    expect(block.className).toContain('rounded-t-[inherit]');
-    expect(block.className).toContain('border-b');
-    expect(block.className).not.toMatch(/(^|\s)(border|rounded-xl|mb-2)(\s|$)/);
+    expect(card.contains(block)).toBe(false);
+    expect(block.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: ACTION_LABEL })).toBeTruthy();
   });
 
-  it('joins the exhausted free trial notice to the card the same way', () => {
+  it('shows the exhausted free trial notice the same way, with Upgrade', () => {
+    const onUpgradeRequest = vi.fn();
     render(
       <ChatComposerNew
         onSend={vi.fn()}
         conversationId={CONVERSATION_ID}
         freeTrial={{ enabled: true, limitReached: true }}
+        onUpgradeRequest={onUpgradeRequest}
       />,
     );
     const card = document.getElementById('chat-composer') as HTMLElement;
-    const notice = screen.getByText('Free usage limit reached. Upgrade to continue.')
-      .parentElement as HTMLElement;
-    expect(card.firstElementChild).toBe(notice);
-    expect(notice.className).toContain('rounded-t-[inherit]');
+    const notice = screen.getByRole('alert');
+    expect(notice.textContent).toContain('Free usage limit reached. Upgrade to continue.');
+    expect(card.contains(notice)).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+    expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
   });
 
   it('renders a host notice as the first section inside the card and removes only it on dismissal', () => {

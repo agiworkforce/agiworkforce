@@ -1626,7 +1626,7 @@
       "id": "approval-precedence-and-tool-table",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "rows",
-      "rows": 94,
+      "rows": 98,
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
@@ -1989,7 +1989,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · a ciphertext belongs to one tenant and one key version"
+          "name": "envelope \u00b7 a ciphertext belongs to one tenant and one key version"
         },
         {
           "kind": "test",
@@ -2066,7 +2066,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope · a ciphertext belongs to one tenant and one key version"
+          "name": "envelope \u00b7 a ciphertext belongs to one tenant and one key version"
         }
       ]
     },
@@ -2436,7 +2436,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
-          "name": "sends through the gated executor and records the person’s approval and the send"
+          "name": "sends through the gated executor and records the person\u2019s approval and the send"
         },
         {
           "kind": "test",
@@ -2464,6 +2464,726 @@
           "kind": "test",
           "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
           "name": "refuses to send without a store that rules out a second send"
+        }
+      ]
+    },
+    {
+      "id": "agent-level-is-strictest-of-agent-and-account",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**Level.** `withAgentToolApprovalLevel` in `tool-approval-policy.ts` runs a turn bound to an agent (`processed.agentTurn`) at the strictest of the agent's `approvalPolicy` and the account policy, which `loadToolApprovalPolicy` has already resolved against every governing workspace.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#withAgentToolApprovalLevel"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "asks for a tool the account would run when the agent is at Ask every time"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "keeps an explicit Act within limits under the workspace ceiling"
+        }
+      ]
+    },
+    {
+      "id": "shared-agent-only-tightens-member-level",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "The agent can only tighten it, so a shared agent never makes a member's turn more permissive than that member's own account.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#strictestToolApprovalPolicy"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "asks a member at Ask every time before every tool of a shared agent at Act within limits"
+        }
+      ]
+    },
+    {
+      "id": "unset-agent-level-asks-before-changes-unattended",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "An unset agent level is the account level in an attended turn; in an unattended turn it is `auto_approve_read_only` (spec Q4), and only an explicit `autonomous` agent level lets unattended work act on changes, still capped by the account.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#UNATTENDED_UNSET_AGENT_TOOL_APPROVAL_POLICY"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "asks before a change in an unattended run when the agent level is unset"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "does not ask in an attended turn when the agent level is unset"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "lets unattended work act on changes only at an explicit Act within limits"
+        }
+      ]
+    },
+    {
+      "id": "approval-for-another-action-is-refused",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "A decision whose hash does not match is refused with 409 `tool_approval_action_mismatch` and the checkpoint is put back, so a card shown for another call or an earlier pause approves nothing.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts#checkToolApprovalActions",
+        "apps/web/app/api/llm/v1/chat/completions/approve/route.ts#checkToolApprovalActions"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses an approval for a different action and puts the checkpoint back"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses an approval shown for an earlier pause of the same call"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses an agent-bound approval that does not name the action"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "accepts a Deny without a hash on an agent-bound run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "sends a hash the paused checkpoint reproduces, with the reason, expiry and agent"
+        }
+      ]
+    },
+    {
+      "id": "web-client-returns-the-action-hash",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "Other runs still accept a decision without a hash, because the mobile, Chrome, VS Code, CLI and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
+      "implementation": ["apps/web/lib/hooks/useChatStream.ts#action_hash"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "still accepts a decision without a hash on a run with no agent"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/hooks/useChatStream.approval.test.tsx",
+          "name": "returns the action hash it was shown and keeps the agent, reason and expiry"
+        }
+      ]
+    },
+    {
+      "id": "approval-claim-is-owner-scoped",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**Owner only.** `claimCloudAgentApprovalCheckpoint` matches the run, its latest pending checkpoint and the signed-in user, so a decision from another account finds nothing (404) and an answered checkpoint cannot be claimed again (409).",
+      "implementation": [
+        "apps/web/lib/services/cloud-agent-run-service.ts#claimCloudAgentApprovalCheckpoint"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "claims as the signed-in person, so another user's approval finds no checkpoint"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses a replayed approval once the checkpoint was answered"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/cloud-agent-run-service.test.ts",
+          "name": "claims the latest pending checkpoint only when every decision matches a pending call"
+        }
+      ]
+    },
+    {
+      "id": "decisions-arrive-only-through-approval-routes",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**Text never approves.** A decision reaches the tool loop only from an approval route: `/approve`, the schedule approval route, or a Slack approval button (`slack-assistant.ts`).",
+      "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#resume"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "approves nothing on \"I approve\" in a schedule prompt or a tool result"
+        }
+      ]
+    },
+    {
+      "id": "text-in-content-is-never-a-decision",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "Text in a prompt, a saved schedule, a tool result or a page is model input, and the gate never reads it as a decision (`tool-loop.exact-action-approval.test.ts`).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "approves nothing on \"I approve\" in a schedule prompt or a tool result"
+        }
+      ]
+    },
+    {
+      "id": "slack-approval-generation-is-action-hashes",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "A Slack approval carries a generation built from the action hash of every waiting call (`slackApprovalGeneration` in `slack-runs.ts`), on the Slack button and in Settings, and an approval without a matching one is refused.",
+      "implementation": ["apps/web/lib/slack/slack-runs.ts#slackApprovalGeneration"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/slack/slack-runs.approval-generation.test.ts",
+          "name": "refuses an approval for a different action with the same call id"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/slack/slack-runs.approval-generation.test.ts",
+          "name": "refuses an approval that does not name the actions it answers"
+        }
+      ]
+    },
+    {
+      "id": "approval-claim-refuses-a-stopping-run",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "It and the input, device, caller and Resume-after-Pause claims all refuse a run whose cancellation was requested, such as one whose agent was deleted.",
+      "implementation": [
+        "apps/web/lib/services/cloud-agent-run-service.ts#claimCloudAgentApprovalCheckpoint"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses to approve a run whose cancellation was requested"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses an input answer"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses a device step result"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses a Resume after Pause"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses caller tool results"
+        }
+      ]
+    },
+    {
+      "id": "task-scope-offered-only-within-the-agent-level",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**Allow for this task.** An attended approval request offers it when the agent-capped level asked for the call (`runTaskGrantEligible` in `tool-approval-action.ts`): never at `ask_every_time`, never for a critical tool, a step on the person's own computer or a browser command, and never in an unattended run.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts#runTaskGrantEligible",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#runTaskGrantEligible"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "offers Allow for this task at %s for %s: %s"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "never offers Allow for this task in an unattended run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-run-task-grants.test.ts",
+          "name": "never widens past Ask every time"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-run-task-grants.test.ts",
+          "name": "never covers a critical tool"
+        }
+      ]
+    },
+    {
+      "id": "task-scope-rechecked-and-saved-on-the-run",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "`/approve` rechecks that, refuses it for a tool with a saved choice, and saves the tool on the run (`cloud_agent_runs.task_tool_grants`, `cloud-agent-run-task-grants.ts`).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/approve/route.ts#saveRunTaskToolGrants",
+        "apps/web/lib/services/cloud-agent-run-task-grants.ts#saveRunTaskToolGrants"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "remembers Allow for this task on the run and lets the resumed leg run that tool"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses Allow for this task when the agent-capped level is Ask every time"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses Allow for this task for a tool that spends money"
+        }
+      ]
+    },
+    {
+      "id": "task-scope-keeps-critical-and-escalation",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "Later calls of that tool in the same run then pass at the saved-allow rank, so a critical tool still asks every call and an injection escalation still asks.",
+      "implementation": [
+        "apps/web/lib/services/cloud-agent-run-task-grants.ts#withRunTaskToolGrants"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-run-task-grants.test.ts",
+          "name": "lets a later call of the granted tool in the run go ahead"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-run-task-grants.test.ts",
+          "name": "leaves a saved Block, a saved Ask and an injection escalation in force"
+        }
+      ]
+    },
+    {
+      "id": "task-scope-ends-with-the-run",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "The grant is read only while the run has not ended and no cancellation was requested, so it ends with the run.",
+      "implementation": [
+        "apps/web/lib/services/cloud-agent-run-task-grants.ts#loadRunTaskToolGrants"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/db/neon/agent-run-task-grants-migration.live.test.ts",
+          "name": "holds no grant once the run has ended or its cancellation was requested"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses Allow for this task once the run has ended"
+        }
+      ]
+    },
+    {
+      "id": "approval-card-shows-the-exact-action",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**The card.** `ToolApprovalCard` and the approvals inbox both render `ToolApprovalActionDetails`: every recipient or destination field (`to`, `cc`, `bcc`, attendees, channel, URL and the like) one per row in full, the full subject and body of a send, any amount with its currency, and every other parameter untruncated, with the agent and why the call asks (from the gate reason and risk tier).",
+      "implementation": [
+        "apps/web/features/chat/components/approvals/ToolApprovalActionDetails.tsx#toolApprovalActionView",
+        "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts#toolApprovalActionView"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "lists every recipient of a send to three addresses and the full body"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "shows any amount in full with its currency"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "names the agent, the reason it asks and when the request expires"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "turns an expired request into a notice and offers no decision"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx",
+          "name": "shows every recipient and the whole message, the way the card does"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-ranks-decide-every-device-step",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Ranks 2 to 5 decide every device step on a turn that drives the user's cloud computer (the agent home, `lib/device-steps/cloud-host-steps.ts`), so none of them reaches rank 6, which trusts a paired device's own grant.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts",
+        "apps/web/lib/device-steps/cloud-host-steps.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "fails closed: no device step reaches the rank that trusts a paired device"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks for a click, keystroke or navigation that reaches the gate without a reading of the page"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a command or a file write, even under autonomous"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a step the model marked for review"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks for a device step the cloud computer does not list"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "runs screen, navigation and read steps without asking"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-steps-skip-trifecta",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "The trifecta does not escalate cloud-computer steps: a screenshot is both untrusted and private, so it would escalate every click after the first capture.",
+      "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "gives each call the verdict its rank publishes"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "does not escalate a screen step to the trifecta after untrusted and private content"
+        }
+      ]
+    },
+    {
+      "id": "agent-home-lockdown-refuses-wake",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "**In the home.** On every wake the server installs and runs the lockdown in `lib/e2b/agent-home-lockdown.ts` as root and refuses the wake when any of its checks fails.",
+      "implementation": [
+        "apps/web/lib/e2b/agent-home-lockdown.ts",
+        "apps/web/lib/e2b/agent-home.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home.test.ts",
+          "name": "gives back the reservation and kills a new home whose lockdown did not pass"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.test.ts",
+          "name": "fails a check the script never reported, so a truncated run is not a pass"
+        }
+      ]
+    },
+    {
+      "id": "agent-home-egress-deny",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "An nftables rule refuses every user but root the loopback, private, link-local, carrier-grade and multicast ranges, the cloud metadata address 169.254.169.254 among them.",
+      "implementation": ["apps/web/lib/e2b/agent-home-lockdown.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.e2b.live.test.ts",
+          "name": "denies the agent and the browser the metadata address, loopback and a private address, and lets root reach them"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.test.ts",
+          "name": "denies the metadata address, loopback, private and link-local ranges, and lets the open web through"
+        }
+      ]
+    },
+    {
+      "id": "agent-home-display-locked",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "The X server runs as root and admits only holders of its cookie, root and the `browser` user, so the `agent` shell cannot read the screen or the keys the person types during a take-over.",
+      "implementation": [
+        "apps/web/lib/e2b/agent-home-lockdown.ts",
+        "apps/web/lib/device-steps/cloud-host-executor.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.e2b.live.test.ts",
+          "name": "keeps the agent off the display while root and the browser user reach it"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/device-steps/__tests__/cloud-host-executor.test.ts",
+          "name": "clicks and types as root on the locked display, never as the agent user, with the text quoted"
+        }
+      ]
+    },
+    {
+      "id": "agent-home-system-paths-swept",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "System paths lose world-write on every wake and files the agent or browser user planted in them are moved aside; before this, `/usr/local/bin` sat writable ahead of `/usr/bin` on root's path.",
+      "implementation": ["apps/web/lib/e2b/agent-home-lockdown.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.e2b.live.test.ts",
+          "name": "locks a new home: every check the bring-up reports passes"
+        }
+      ]
+    },
+    {
+      "id": "agent-home-browser-probe-pipe",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "Chrome runs as `browser` under a page probe that holds the DevTools protocol on a pipe and never on a TCP port.",
+      "implementation": ["apps/web/lib/e2b/agent-home-lockdown.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.e2b.live.test.ts",
+          "name": "refuses the DevTools window while the probe still reads the page"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.test.ts",
+          "name": "blocks local hosts, browser internals and the DevTools window in Chrome policy"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-takeover-class",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "A password, one-time code or card field, a CAPTCHA, or a page still holding a password the person typed hands the computer to the person, and the step never runs.",
+      "implementation": [
+        "apps/web/lib/device-steps/cloud-host-safety.ts",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.cloud-host-safety.test.ts",
+          "name": "hands the computer to the person at a password field and never types into it"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/device-steps/__tests__/cloud-host-safety.test.ts",
+          "name": "hands every input to the person while a typed password waits in the page"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-ask-every-time",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "At Ask every time, ordinary clicks and typing ask too.",
+      "implementation": ["packages/contracts/cloud-contracts/src/cloud-computer-safety.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.cloud-host-safety.test.ts",
+          "name": "asks before an ordinary click when the turn runs at Ask every time"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-recheck-before-acting",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "The executor reads the page again just before it acts, and an approved step runs only while the page still reads as the class it was approved as.",
+      "implementation": [
+        "apps/web/lib/device-steps/cloud-host-executor.ts",
+        "apps/web/app/api/llm/v1/chat/completions/approve/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/device-steps/__tests__/cloud-host-executor.test.ts",
+          "name": "refuses a click whose page now reads as a purchase, unless that is what was approved"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "binds an approved cloud computer step to the class its page read as when it asked"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-rules-closed-list",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "**Rules.** The person's rules for an agent's computer (`user_agent_threads.computer_rules`, migration 0455) set ordinary input, form submission, sending, purchasing or account changes to ask, take over or never.",
+      "implementation": [
+        "packages/contracts/cloud-contracts/src/cloud-computer-safety.ts",
+        "apps/web/db/neon/0455_agent_computer_rules.sql"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/custom-agents/[id]/computer/rules/route.test.ts",
+          "name": "refuses a rule outside the closed list, so it never loosens or invents a class"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/db/neon/agent-computer-rules-migration.test.ts",
+          "name": "admits exactly the rule classes"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-rules-only-tighten",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "A rule only tightens the default, and only the person's own `PUT /api/custom-agents/[id]/computer/rules` writes one.",
+      "implementation": [
+        "packages/contracts/cloud-contracts/src/cloud-computer-safety.ts",
+        "apps/web/app/api/custom-agents/[id]/computer/rules/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/device-steps/__tests__/cloud-host-safety.test.ts",
+          "name": "only tightens under a rule and asks for ordinary input at Ask every time"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/custom-agents/[id]/computer/rules/route.test.ts",
+          "name": "saves the person's own rules on their thread with the agent"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-never-rule-unattended",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "A rule of never refuses the step in attended and unattended runs alike.",
+      "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "refuses a step the person's rule forbids, attended or not"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.cloud-host-safety.test.ts",
+          "name": "refuses a checkout under a \"never purchase\" rule in an unattended run, without pausing"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-unreadable-rules-no-computer",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "A turn whose rules cannot be read runs without the computer.",
+      "implementation": ["apps/web/lib/device-steps/cloud-host.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/device-steps/__tests__/cloud-host.test.ts",
+          "name": "is not declared when the person's rules for the computer cannot be read"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-credential-form-gates",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "**Credentials.** The private credential form (`/api/custom-agents/[id]/computer/credential`) types only while the person holds control, and only into a focused password, code or sign-in name field on the origin the person was shown.",
+      "implementation": [
+        "apps/web/app/api/custom-agents/[id]/computer/credential/route.ts",
+        "apps/web/lib/e2b/agent-home-credential.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/custom-agents/[id]/computer/credential/route.test.ts",
+          "name": "refuses while the agent holds the computer"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/custom-agents/[id]/computer/credential/route.test.ts",
+          "name": "refuses a field that is not a password or code field, and a page that changed origin"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-credential-never-in-command",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "The value travels in the request body to a root-only file in the home, is typed by root and deleted, and is never put in a command line, a log, the database or the conversation.",
+      "implementation": ["apps/web/lib/e2b/agent-home-credential.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/custom-agents/[id]/computer/credential/route.test.ts",
+          "name": "types the value into the focused password field from a root-only file, never a command line"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.e2b.live.test.ts",
+          "name": "types a credential from the private form into the focused field, where the agent cannot read it"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-page-reading-replaces-trifecta",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "For screen steps the page reading asks before submissions, sends, payments and account changes instead; it does not stop text typed into a page, or an address the agent opens, from carrying data out (section 1.1e).",
+      "implementation": ["apps/web/lib/device-steps/cloud-host-safety.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.cloud-host-safety.test.ts",
+          "name": "asks before the Send click a seeded injection page asked for, and does not click"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.e2b.live.test.ts",
+          "name": "reads the seeded injection page and checkout as a send and a purchase from their live pages"
         }
       ]
     }
@@ -2903,6 +3623,14 @@
       "kind": "prose",
       "sentence": "This is not a passing verdict: the switch stays off until the independent review signs off.",
       "implementation": ["apps/web/lib/server/artifact-ai-switch.ts"],
+      "why": "blocked-by-human"
+    },
+    {
+      "id": "cloud-computer-model-review-not-built",
+      "section": "1.1e Cloud computer safety plane",
+      "kind": "prose",
+      "sentence": "A model review of screen steps is not built.",
+      "implementation": ["docs/specs/cloud-computer-agent/README.md"],
       "why": "blocked-by-human"
     }
   ]

@@ -1,0 +1,30 @@
+name: Documentation problem
+description: Something in the docs or help center is wrong, missing or unclear.
+labels: ['documentation']
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The address of the page.
+      placeholder: 'For example https://agiworkforce.com/docs'
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong
+      options:
+        - It is wrong or out of date
+        - Something is missing
+        - It is hard to understand
+        - A link or example does not work
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Quote the part that is wrong and say what it should say, if you know.
+    validations:
+      required: true

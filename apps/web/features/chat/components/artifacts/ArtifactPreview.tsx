@@ -3800,7 +3800,7 @@ export function ArtifactPreview({
               ) : sandboxPayload === null ? (
                 <PreviewFrameLoading />
               ) : (
-                <div className="flex h-full w-full flex-col">
+                <div className="flex h-full w-full flex-col bg-[var(--plate-fill)]">
                   {runtimeError ? (
                     <ArtifactRuntimeErrorNotice
                       error={runtimeError}

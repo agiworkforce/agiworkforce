@@ -52,3 +52,27 @@ describe('detectWorkTask', () => {
     expect(detectWorkTask(message)).toBe(reason);
   });
 });
+
+describe('detectWorkTask on very long messages', () => {
+  const task =
+    'Research the market, compare the vendors and write the report in a spreadsheet, then prepare a deck.';
+
+  it('still splits a long task into its steps', () => {
+    expect(detectWorkTask(`${task}${' '.repeat(100_000)}`)).toBe('multi_step_deliverable');
+    expect(detectWorkTask(`${task}  and  then  ${' '.repeat(50_000)}ship it`)).toBe(
+      'multi_step_deliverable',
+    );
+  });
+
+  it.each([
+    ['spaces with no conjunction after them', `report ${'a'.repeat(5)}${' '.repeat(200_000)}x`],
+    ['spaces before and after "and"', `report${' '.repeat(100_000)}and${' '.repeat(100_000)}x`],
+    ['spaces before "then" glued to a word', `report${' '.repeat(100_000)}thenx`],
+    ['spaces and newlines', `report${' \n'.repeat(100_000)}x`],
+    ['many commas', `report${', '.repeat(100_000)}x`],
+  ])('reads %s in linear time', (_name, message) => {
+    const started = performance.now();
+    detectWorkTask(`${task} ${message}`);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+});
