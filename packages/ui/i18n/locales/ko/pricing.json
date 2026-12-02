@@ -208,7 +208,7 @@
   "usageSameAs": "{{baseline}}와 같은 사용량",
   "usageSameAsPerSeat": "좌석마다 {{baseline}}와 같은 사용량",
   "usageWindowsExplainer": "주간 및 월간 사용량이 적용됩니다. {{sessionExemptPlan}}에는 5시간 세션 제한이 없으며 다른 셀프서비스 요금제에는 5시간 사용량도 적용됩니다. 고정된 메시지 수는 없습니다.",
-  "flagshipShare": "{{baseline}} 이상 요금제에서는 가장 성능이 뛰어난 모델이 매주 크레딧의 최대 {{percent}}%를 사용할 수 있습니다.",
+  "flagshipShare": "{{baseline}} 이상 요금제에서는 독점 모델이 매주 크레딧의 최대 {{percent}}%를, 오픈 모델은 전부를 사용할 수 있습니다.",
   "switchToPlanCta": "{{plan}}(으)로 전환",
   "joinPlanWaitlistCta": "{{plan}} 대기자 명단에 등록",
   "onPlanWaitlistNote": "대기자 명단에 등록되었습니다",

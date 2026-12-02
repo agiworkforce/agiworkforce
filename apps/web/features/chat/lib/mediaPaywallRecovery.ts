@@ -104,7 +104,7 @@ function noUpgradeQuotaReason(code: string | undefined, currentTier: BillingPlan
     case 'rolling_weekly_limit_reached':
       return 'Your weekly capacity is used up. Wait for earlier usage to leave the window, or review the reset time in Usage.';
     case 'flagship_weekly_limit_reached':
-      return 'Your weekly capacity for the most capable models is used up. Choose a standard model, wait for the reset, or review Usage.';
+      return "This week's share for proprietary models is used up. Open models still work, or wait for the reset in Usage.";
     case 'rate_limit_exceeded':
       return 'Too many requests were sent in a short time. Wait a moment and try again.';
     default:

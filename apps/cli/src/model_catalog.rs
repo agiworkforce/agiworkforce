@@ -336,6 +336,8 @@ struct SharedModelMetadata {
     )]
     cache_write: Option<f64>,
     capabilities: SharedModelCapabilities,
+    #[serde(default, rename = "openWeight")]
+    open_weight: Option<bool>,
     #[serde(default)]
     released: Option<String>,
     #[serde(default)]
@@ -968,11 +970,23 @@ pub fn managed_catalog_models() -> Vec<String> {
     models
 }
 
-pub fn standard_model_for_tier(tier: &crate::tier_cache::UserTier) -> Option<String> {
-    ["pro_additions", "economy"]
+/// The open-weight model a plan-limit refusal offers once the proprietary share
+/// is spent (owner rule of 2026-12-01): open models keep the plan's whole
+/// allowance. Mirrors `resolvePlanLimitAlternativeModel` with kind
+/// `open_weight` in apps/web/lib/server/plan-limit-alternative.ts.
+pub fn open_model_for_tier(tier: &crate::tier_cache::UserTier) -> Option<String> {
+    ["flagship_additions", "pro_additions", "economy"]
         .into_iter()
         .flat_map(tier_allowed_models)
-        .find(|model_id| can_access_model_for_tier(model_id, tier))
+        .find(|model_id| is_open_weight(model_id) && can_access_model_for_tier(model_id, tier))
+}
+
+/// True when the shared catalog marks the model's weights as published.
+pub fn is_open_weight(model_id: &str) -> bool {
+    shared_catalog()
+        .and_then(|catalog| catalog.models.get(model_id))
+        .and_then(|model| model.open_weight)
+        .unwrap_or(false)
 }
 
 /// True when `tier` can actually route the managed-cloud model `model_id`.

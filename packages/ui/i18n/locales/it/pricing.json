@@ -208,7 +208,7 @@
   "usageSameAs": "Stesso utilizzo di {{baseline}}",
   "usageSameAsPerSeat": "Stesso utilizzo di {{baseline}} per ogni postazione",
   "usageWindowsExplainer": "Si applicano limiti di utilizzo settimanali e mensili. {{sessionExemptPlan}} non ha un limite di cinque ore; gli altri piani self-service hanno anche un limite di cinque ore. Non c’è un numero fisso di messaggi.",
-  "flagshipShare": "Da {{baseline}} in su, i modelli più capaci possono usare fino al {{percent}}% dei crediti di ogni settimana.",
+  "flagshipShare": "Da {{baseline}} in su, i modelli proprietari possono usare fino al {{percent}}% dei crediti di ogni settimana; i modelli aperti possono usarli tutti.",
   "switchToPlanCta": "Passa a {{plan}}",
   "joinPlanWaitlistCta": "Entra nella lista d'attesa di {{plan}}",
   "onPlanWaitlistNote": "Sei nella lista d'attesa",

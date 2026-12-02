@@ -17,7 +17,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
       monthly: 800,
       weekly: 200,
       fiveHour: 100,
-      flagshipWeekly: null,
+      flagshipWeekly: 100,
       unlimited: false,
     });
   });
@@ -27,7 +27,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
       monthly: 2_000,
       weekly: 500,
       fiveHour: 250,
-      flagshipWeekly: 150,
+      flagshipWeekly: 250,
       unlimited: false,
     });
   });
@@ -37,7 +37,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
       monthly: 10_000,
       weekly: 2_500,
       fiveHour: 1_250,
-      flagshipWeekly: 750,
+      flagshipWeekly: 1_250,
       unlimited: false,
     });
   });
@@ -47,7 +47,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
       monthly: 20_000,
       weekly: 5_000,
       fiveHour: Infinity,
-      flagshipWeekly: 1_500,
+      flagshipWeekly: 2_500,
       unlimited: false,
     });
   });
@@ -57,7 +57,7 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
       monthly: 2_000,
       weekly: 500,
       fiveHour: 250,
-      flagshipWeekly: 150,
+      flagshipWeekly: 250,
       unlimited: false,
     });
   });

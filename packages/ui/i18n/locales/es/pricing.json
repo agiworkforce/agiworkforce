@@ -208,7 +208,7 @@
   "usageSameAs": "El mismo uso que {{baseline}}",
   "usageSameAsPerSeat": "El mismo uso que {{baseline}} en cada licencia",
   "usageWindowsExplainer": "Se aplican cupos de uso semanales y mensuales. {{sessionExemptPlan}} no tiene un límite de cinco horas; los demás planes de autoservicio también tienen un cupo de cinco horas. No hay un número fijo de mensajes.",
-  "flagshipShare": "En {{baseline}} y los planes superiores, los modelos más capaces pueden usar hasta el {{percent}} % de los créditos de cada semana.",
+  "flagshipShare": "En {{baseline}} y los planes superiores, los modelos propietarios pueden usar hasta el {{percent}} % de los créditos de cada semana; los modelos abiertos pueden usarlos todos.",
   "switchToPlanCta": "Cambiar a {{plan}}",
   "joinPlanWaitlistCta": "Únete a la lista de espera de {{plan}}",
   "onPlanWaitlistNote": "Estás en la lista de espera",

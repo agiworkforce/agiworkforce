@@ -29,6 +29,8 @@ export interface ManagedUsageBucketCopy {
    * amount rather than a share: "your 25 credits for this 5-hour window".
    */
   creditWindowPhrase: string;
+  /** One short line shown under the usage line, when the bucket needs one. */
+  note?: string;
 }
 
 export const MANAGED_USAGE_BUCKET_COPY: Readonly<
@@ -46,11 +48,14 @@ export const MANAGED_USAGE_BUCKET_COPY: Readonly<
     limitPhrase: 'your weekly limit',
     creditWindowPhrase: 'for this week',
   },
+  // Owner rule of 2026-12-01: proprietary models use at most half of each
+  // week; open models and the everyday models Auto uses keep all of it.
   weeklyFlagship: {
-    label: 'Most capable models',
-    description: 'A share of the weekly allowance reserved for the largest models.',
-    limitPhrase: 'your weekly limit for the most capable models',
-    creditWindowPhrase: 'for the most capable models this week',
+    label: 'Proprietary models',
+    description: 'Up to half of each week. Open models can use all of it.',
+    limitPhrase: "this week's share for proprietary models",
+    creditWindowPhrase: 'for proprietary models this week',
+    note: "The everyday models Auto uses don't count.",
   },
   period: {
     label: 'This billing period',

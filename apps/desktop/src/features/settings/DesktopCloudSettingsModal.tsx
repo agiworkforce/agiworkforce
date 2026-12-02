@@ -108,6 +108,7 @@ import {
   formatCreditWindowUsage,
   formatCredits,
   getBillingPlanProductLimits,
+  managedUsageBucketLabel,
   type BillingPlanLimit,
   type ManagedUsageCreditWindow,
   type ManagedUsagePurchasedCredits,
@@ -532,7 +533,7 @@ function DesktopUsageSection() {
             credits={usage.credits?.weekly}
           />
           <UsageMeter
-            label="Flagship model weekly usage"
+            label={managedUsageBucketLabel('weeklyFlagship')}
             value={usage.flagship_weekly_usage_percentage}
             resetAt={usage.flagship_weekly_reset_at}
             credits={usage.credits?.flagship_weekly}

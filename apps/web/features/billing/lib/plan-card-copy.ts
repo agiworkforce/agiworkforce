@@ -368,7 +368,7 @@ export function pricingUsageExplainer(t: PricingT): string {
   return `${t('usageWindowsExplainer', { sessionExemptPlan: BILLING_PLAN_PRICING.max_15x.label })} ${t(
     'flagshipShare',
     {
-      baseline: BILLING_PLAN_PRICING.pro.label,
+      baseline: BILLING_PLAN_PRICING.basic.label,
       percent: Math.round(FLAGSHIP_OF_WEEKLY_BUDGET_RATIO * 100),
     },
   )}`;

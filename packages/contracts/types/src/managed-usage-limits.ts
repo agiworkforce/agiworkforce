@@ -1,5 +1,6 @@
 import {
   BILLING_PLAN_PRICING,
+  isBasicPlanTier,
   isMax15xPlanTier,
   isMaxPlanTier,
   isPerSeatBillingPlan,
@@ -33,7 +34,12 @@ const NO_MANAGED_USAGE: ManagedUsageLimit = {
   unlimited: false,
 };
 
-export const FLAGSHIP_OF_WEEKLY_BUDGET_RATIO = 0.3;
+/**
+ * The share of each paid plan's week that proprietary models may use (see
+ * `isFlagshipModel`); past it they run only on usage credits. Owner rule of
+ * 2026-12-01: half, on every paid plan from Basic up.
+ */
+export const FLAGSHIP_OF_WEEKLY_BUDGET_RATIO = 0.5;
 
 export const ARTIFACT_RUNTIME_SHARE_OF_FIVE_HOUR_BUDGET = 0.25;
 
@@ -271,8 +277,10 @@ export interface PlanCreditAllowance {
   unlimited: boolean;
 }
 
+/** Every paid plan carries the proprietary share; Free, Local and BYOK do not. */
 function hasFlagshipWeeklyAllowance(tier: BillingPlanTier): boolean {
   return (
+    isBasicPlanTier(tier) ||
     isProPlanTier(tier) ||
     isMaxPlanTier(tier) ||
     isMax15xPlanTier(tier) ||

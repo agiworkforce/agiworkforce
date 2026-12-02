@@ -208,7 +208,7 @@
   "usageSameAs": "نفس استخدام {{baseline}}",
   "usageSameAsPerSeat": "نفس استخدام {{baseline}} لكل مقعد",
   "usageWindowsExplainer": "تسري حصص استخدام أسبوعية وشهرية. لا توجد حصة لمدة خمس ساعات في {{sessionExemptPlan}}، بينما تخضع خطط الخدمة الذاتية الأخرى أيضًا لحصة مدتها خمس ساعات. لا يوجد عدد ثابت للرسائل.",
-  "flagshipShare": "في {{baseline}} والخطط الأعلى، يمكن لأقوى النماذج استخدام ما يصل إلى {{percent}}% من أرصدة كل أسبوع.",
+  "flagshipShare": "في {{baseline}} والخطط الأعلى، يمكن للنماذج المملوكة استخدام ما يصل إلى {{percent}}% من أرصدة كل أسبوع، ويمكن للنماذج المفتوحة استخدامها كلها.",
   "switchToPlanCta": "التبديل إلى {{plan}}",
   "joinPlanWaitlistCta": "انضم إلى قائمة انتظار {{plan}}",
   "onPlanWaitlistNote": "أنت في قائمة الانتظار",

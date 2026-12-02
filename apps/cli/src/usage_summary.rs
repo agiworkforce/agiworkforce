@@ -257,7 +257,7 @@ pub fn usage_limit_context_from(
 ) -> UsageLimitContext {
     let alternative_model = if code == FLAGSHIP_LIMIT_CODE {
         tier_cache::parse_tier(usage.entitled_plan_tier())
-            .and_then(|tier| crate::model_catalog::standard_model_for_tier(&tier))
+            .and_then(|tier| crate::model_catalog::open_model_for_tier(&tier))
     } else {
         None
     };
@@ -595,7 +595,7 @@ pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<Str
             lines.push(credit_line("Weekly", &credits.weekly, now));
             lines.push(credit_line("Monthly", &credits.monthly, now));
             if let Some(flagship) = credits.flagship_weekly.as_ref() {
-                lines.push(credit_line("Flagship weekly", flagship, now));
+                lines.push(credit_line("Proprietary models", flagship, now));
             }
             lines.push(purchased_line(&credits.purchased));
             lines.push(format!("  Add credits: {}", web_link(BILLING_PATH)));
@@ -621,7 +621,7 @@ pub fn render_account_usage(usage: &AccountUsage, now: DateTime<Utc>) -> Vec<Str
             ));
             if usage.flagship_weekly_usage_percentage > 0.0 {
                 lines.push(percent_line(
-                    "Flagship weekly",
+                    "Proprietary models",
                     usage.flagship_weekly_usage_percentage,
                     usage.flagship_weekly_reset_at.as_deref(),
                     now,
@@ -1049,7 +1049,7 @@ mod tests {
             "{rendered}"
         );
         assert!(
-            rendered.contains("Flagship weekly: 15 of 500 credits used"),
+            rendered.contains("Proprietary models: 15 of 500 credits used"),
             "{rendered}"
         );
         assert!(
@@ -1279,24 +1279,24 @@ mod tests {
     }
 
     #[test]
-    fn only_the_flagship_limit_names_a_standard_model_the_plan_includes() {
+    fn only_the_proprietary_share_limit_names_an_open_model_the_plan_includes() {
         let usage = parse_account_usage(contract_fixture()).expect("contract fixture must parse");
         let flagship =
             usage_limit_context_from(&usage, "flagship_weekly_limit_reached", fixture_now());
         let model = flagship
             .alternative_model
-            .expect("a Max 20x plan includes a standard model");
+            .expect("a Max 20x plan includes an open model");
         assert_eq!(
             Some(model.as_str()),
-            crate::model_catalog::standard_model_for_tier(&UserTier::Max15x).as_deref()
+            crate::model_catalog::open_model_for_tier(&UserTier::Max15x).as_deref()
         );
         assert!(crate::model_catalog::can_access_model_for_tier(
             &model,
             &UserTier::Max15x
         ));
         assert!(
-            !crate::model_catalog::tier_allowed_models("flagship_additions").contains(&model),
-            "{model} is itself a flagship model"
+            crate::model_catalog::is_open_weight(&model),
+            "{model} is not an open model"
         );
 
         for code in [

@@ -208,7 +208,7 @@
   "usageSameAs": "Mesmo uso que o {{baseline}}",
   "usageSameAsPerSeat": "Mesmo uso que o {{baseline}} em cada assento",
   "usageWindowsExplainer": "Aplicam-se limites de uso semanais e mensais. {{sessionExemptPlan}} não tem limite de cinco horas; os outros planos de autoatendimento também têm um limite de cinco horas. Não há uma quantidade fixa de mensagens.",
-  "flagshipShare": "No {{baseline}} e nos planos acima, os modelos mais capazes podem usar até {{percent}}% dos créditos de cada semana.",
+  "flagshipShare": "No {{baseline}} e nos planos acima, os modelos proprietários podem usar até {{percent}}% dos créditos de cada semana; os modelos abertos podem usar todos.",
   "switchToPlanCta": "Mudar para o {{plan}}",
   "joinPlanWaitlistCta": "Entrar na lista de espera do {{plan}}",
   "onPlanWaitlistNote": "Você está na lista de espera",
