@@ -1538,7 +1538,7 @@
    "type": "feature",
    "title": "Models, usage, billing and settings",
    "path": "20-features/004-signed-in-application-destinations/F004-13-models-usage-billing-and-settings.md",
-   "words": 4138,
+   "words": 4144,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2168,7 +2168,7 @@
    "type": "feature",
    "title": "Usage meter and credit balance",
    "path": "20-features/009-compound-interface-components/F009-10-usage-meter-and-credit-balance.md",
-   "words": 3121,
+   "words": 3129,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10118,7 +10118,7 @@
    "type": "feature",
    "title": "Plan allowance shown to the user",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-04-plan-allowance-shown-to-the-user.md",
-   "words": 2114,
+   "words": 2122,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10318,7 +10318,7 @@
    "type": "feature",
    "title": "Usage allowance and the multiplier baseline (5x, 15x)",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md",
-   "words": 3460,
+   "words": 3464,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10388,7 +10388,7 @@
    "type": "feature",
    "title": "Plan and billing period",
    "path": "20-features/082-usage-dashboard-and-limit-ui/F082-01-plan-and-billing-period.md",
-   "words": 3739,
+   "words": 3743,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12428,7 +12428,7 @@
    "type": "feature",
    "title": "Limits, rate and spend controls",
    "path": "20-features/100-commercial-and-administrative-components/F100-02-limits-rate-and-spend-controls.md",
-   "words": 3838,
+   "words": 3840,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14048,7 +14048,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 7595,
+   "words": 7647,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -16578,7 +16578,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 9. Compound interface components",
    "path": "70-qa/test-plans/desktop/009-compound-interface-components.md",
-   "words": 4673,
+   "words": 4675,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17188,7 +17188,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/desktop/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 4021,
+   "words": 4023,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18698,7 +18698,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/vscode/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 1383,
+   "words": 1385,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19438,7 +19438,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 78. UI gating and adaptation components",
    "path": "70-qa/test-plans/web/078-ui-gating-and-adaptation-components.md",
-   "words": 3268,
+   "words": 3270,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19468,7 +19468,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 82. Usage dashboard and limit UI",
    "path": "70-qa/test-plans/web/082-usage-dashboard-and-limit-ui.md",
-   "words": 3976,
+   "words": 3978,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
