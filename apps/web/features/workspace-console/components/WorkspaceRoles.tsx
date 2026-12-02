@@ -220,6 +220,7 @@ function RoleEditor({
         </button>
         <ErrorLine error={create.error ?? update.error} />
       </div>
+      {update.stepUpDialog}
     </div>
   );
 }
@@ -326,6 +327,7 @@ function RoleList({ data }: { data: WorkspaceRolesResult }) {
           <ErrorLine error={remove.error} />
         </div>
       ) : null}
+      {remove.stepUpDialog}
     </section>
   );
 }
@@ -669,6 +671,26 @@ function GroupRow({
   const managersDirty = managersDraft.dirty;
   const draftStale = rolesDraft.stale || managersDraft.stale;
 
+  // One after another, so a change that asks for a fresh proof shows one dialog at a time.
+  // Each mutation exposes its own error, so a failure here does not stop the next one.
+  async function saveGroup() {
+    const saves: Array<() => Promise<unknown>> = [];
+    if (rolesDirty) saves.push(() => setRoles.mutateAsync({ groupId: group.id, roleIds }));
+    if (managersDirty) {
+      saves.push(() => setManagers.mutateAsync({ groupId: group.id, userIds: managerIds }));
+    }
+    if (memberIds !== null) {
+      saves.push(() => setMembers.mutateAsync({ groupId: group.id, userIds: memberIds }));
+    }
+    for (const save of saves) {
+      try {
+        await save();
+      } catch {
+        // Shown by the mutation's own error line.
+      }
+    }
+  }
+
   return (
     <li
       className="flex flex-col gap-2 border-b px-5 py-3"
@@ -754,13 +776,7 @@ function GroupRow({
               disabled={
                 setRoles.isPending || setManagers.isPending || setMembers.isPending || draftStale
               }
-              onClick={() => {
-                if (rolesDirty) setRoles.mutate({ groupId: group.id, roleIds });
-                if (managersDirty) setManagers.mutate({ groupId: group.id, userIds: managerIds });
-                if (memberIds !== null) {
-                  setMembers.mutate({ groupId: group.id, userIds: memberIds });
-                }
-              }}
+              onClick={() => void saveGroup()}
             >
               Save group
             </button>
@@ -768,6 +784,8 @@ function GroupRow({
           </div>
         </div>
       ) : null}
+      {setRoles.stepUpDialog}
+      {setMembers.stepUpDialog}
     </li>
   );
 }
