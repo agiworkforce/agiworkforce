@@ -218,6 +218,7 @@ const imageJobs = vi.hoisted(() => {
 });
 vi.mock('@/lib/server/image-generation-jobs', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
+  countRequestedImagesSince: async () => 0,
   createImageGenerationJob: imageJobs.create,
   claimImageGenerationJobAttempt: imageJobs.claim,
   completeImageGenerationJob: imageJobs.complete,
