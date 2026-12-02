@@ -17,6 +17,7 @@ import {
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SOURCE = 'apps/web/lib/hooks/useChatStream.ts';
+const PYTHON_SOURCE = 'knowledge-base/tools/04_build_indexes.py';
 const RULE = 'fixture.taint.sinks';
 const VERSION = 'fixture-engine';
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -31,15 +32,15 @@ const rule = () => ({
   ],
 });
 
-async function fixture(change = () => {}, behavior = 'complete') {
+async function fixture(change = () => {}, behavior = 'complete', source = SOURCE) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'coverage-test-'));
   try {
     const cwd = path.join(directory, 'checkout');
-    fs.mkdirSync(path.dirname(path.join(cwd, SOURCE)), { recursive: true });
-    fs.copyFileSync(path.join(ROOT, SOURCE), path.join(cwd, SOURCE));
+    fs.mkdirSync(path.dirname(path.join(cwd, source)), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, source), path.join(cwd, source));
     for (const argv of [
       ['init', '-q'],
-      ['add', SOURCE],
+      ['add', source],
       [
         '-c',
         'user.name=coverage fixture',
@@ -59,13 +60,13 @@ async function fixture(change = () => {}, behavior = 'complete') {
       results: [],
       errors: [],
       skipped_rules: [],
-      paths: { scanned: [SOURCE] },
+      paths: { scanned: [source] },
       time: {
         fixpoint_timeouts: [
           {
             error_type: 'Fixpoint timeout',
             message: `[rules: 1, first: ${RULE}]`,
-            location: { path: SOURCE, start: { line: 1 } },
+            location: { path: source, start: { line: 1 } },
           },
         ],
       },
@@ -78,9 +79,9 @@ async function fixture(change = () => {}, behavior = 'complete') {
       tree: execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd, encoding: 'utf8' }).trim(),
       sources: [
         {
-          path: SOURCE,
-          sha256: hash(fs.readFileSync(path.join(cwd, SOURCE))),
-          bytes: fs.statSync(path.join(cwd, SOURCE)).size,
+          path: source,
+          sha256: hash(fs.readFileSync(path.join(cwd, source))),
+          bytes: fs.statSync(path.join(cwd, source)).size,
           symlink: false,
         },
       ],
@@ -116,7 +117,7 @@ async function fixture(change = () => {}, behavior = 'complete') {
         const output = argv[argv.indexOf('--output') + 1];
         const targets = argv.slice(argv.indexOf('--output') + 2);
         assert.equal(targets.length, 1);
-        assert.equal(fs.realpathSync(targets[0]), fs.realpathSync(path.join(cwd, SOURCE)));
+        assert.equal(fs.realpathSync(targets[0]), fs.realpathSync(path.join(cwd, source)));
         assert.ok(argv.includes('--timeout=30'));
         assert.ok(argv.includes('--jobs=1'));
         const replay = {
@@ -173,13 +174,13 @@ async function fixture(change = () => {}, behavior = 'complete') {
         if (behavior === 'replay-extra-target') replay.paths.scanned.push('another.ts');
         if (behavior === 'replay-parse-error') replay.errors.push({ type: 'Syntax error' });
         if (behavior === 'replay-skipped-rule') replay.skipped_rules.push({ rule_id: replayed.id });
-        if (behavior === 'replay-source-drift') fs.appendFileSync(path.join(cwd, SOURCE), '\n');
+        if (behavior === 'replay-source-drift') fs.appendFileSync(path.join(cwd, source), '\n');
         fs.writeFileSync(output, JSON.stringify(replay));
         return { code: behavior === 'replay-nonzero-exit' ? 2 : 0, stdout: '' };
       }
       assert.ok(argv.includes('--disable-nosem'));
       assert.ok(argv.includes('--time'));
-      if (behavior === 'source-drift') fs.appendFileSync(path.join(cwd, SOURCE), '\n');
+      if (behavior === 'source-drift') fs.appendFileSync(path.join(cwd, source), '\n');
       const output = argv[argv.indexOf('--output') + 1];
       const targets = argv.slice(argv.indexOf('--output') + 2);
       const controls = targets.at(-1);
@@ -297,6 +298,62 @@ test('a direct warning replays the complete original rule with options and label
     convergedReplayPairs: 1,
   });
 });
+
+const pythonSingleton = ({ bundle }) => {
+  bundle.rules[0].languages = ['python'];
+};
+const languages =
+  (...values) =>
+  ({ bundle }) => {
+    bundle.rules[0].languages = values;
+  };
+
+test('a Python singleton that converges with no finding on native replay qualifies', async () => {
+  assert.deepEqual(await fixture(pythonSingleton, 'replay-complete', PYTHON_SOURCE), {
+    nativeWarnings: 1,
+    structurallyQualifiedPairs: 0,
+    convergedReplayPairs: 1,
+  });
+});
+
+test('a Python singleton that times out again on replay is refused, with no structural fallback', async () => {
+  for (const behavior of ['replay-warning', 'complete'])
+    await assert.rejects(
+      fixture(pythonSingleton, behavior, PYTHON_SOURCE),
+      new RegExp(
+        `Replay-only singleton taint analysis did not converge\\. Rule "${RULE}", source "${PYTHON_SOURCE}"\\.$`,
+      ),
+    );
+});
+
+test('a Python singleton whose replay finds something is refused', async () => {
+  await assert.rejects(
+    fixture(pythonSingleton, 'replay-finding', PYTHON_SOURCE),
+    /Singleton taint analysis is incomplete or has a finding\./,
+  );
+});
+
+for (const [name, change, source] of [
+  ['an unknown language', languages('ruby'), PYTHON_SOURCE],
+  ['a Python and JavaScript mix', languages('python', 'js'), PYTHON_SOURCE],
+  ['a generic taint rule', languages('generic'), PYTHON_SOURCE],
+  ['a Python rule on a TypeScript source', pythonSingleton, SOURCE],
+  [
+    'a Python search rule',
+    (state) => {
+      pythonSingleton(state);
+      state.bundle.rules[0].mode = 'search';
+    },
+    PYTHON_SOURCE,
+  ],
+]) {
+  test(`a singleton diagnostic with ${name} is refused before any replay`, async () => {
+    await assert.rejects(
+      fixture(change, 'replay-complete', source),
+      /Singleton diagnostic rule or engine is unsupported\.$/,
+    );
+  });
+}
 
 const structurallyQualified = {
   nativeWarnings: 1,
@@ -508,6 +565,9 @@ for (const behavior of [
   });
   test(`${behavior} refuses direct singleton coverage`, async () => {
     await assert.rejects(fixture(complexSingleton, behavior));
+  });
+  test(`${behavior} refuses Python singleton replay`, async () => {
+    await assert.rejects(fixture(pythonSingleton, behavior, PYTHON_SOURCE));
   });
 }
 
