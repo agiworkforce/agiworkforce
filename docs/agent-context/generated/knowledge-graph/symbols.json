@@ -119383,6 +119383,9 @@
     "recordResearchRunSettledCost": [
       "apps/web/lib/services/research-report-settlement.ts"
     ],
+    "recordResilienceObservation": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/route-breaker.ts"
+    ],
     "recordResponseRatingRemote": [
       "apps/mobile/src/features/chat/services/cloudMessageMutations.ts"
     ],
