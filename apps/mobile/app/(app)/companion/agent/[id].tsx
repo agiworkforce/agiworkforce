@@ -126,7 +126,7 @@ export default function AgentDetailScreen() {
     requestAgentRefresh();
   }, []);
 
-  if (!FEATURES.companion) return <FeatureUnavailable feature="Remote" />;
+  if (!FEATURES.companion) return <FeatureUnavailable feature="Remote" reason="coming_soon" />;
 
   if (!agent) {
     return (

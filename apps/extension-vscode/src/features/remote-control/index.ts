@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import QRCode from 'qrcode';
 import { agiVsCodeCssVars, cssVarsToString } from '@agiworkforce/design-tokens';
 import type { RemoteControlState } from '@agiworkforce/local-runtime-contract';
+import { REMOTE_CONTROL_COMING_SOON_MESSAGE, remoteControlReleased } from '@agiworkforce/types';
 import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 import { t, tPlural } from '../../l10n';
 import { escapeHtml, getNonce } from '../sidebar-webview/webviewContent';
@@ -179,6 +180,10 @@ export function registerRemoteControl(
   }
 
   async function startOrShow(): Promise<void> {
+    if (!remoteControlReleased()) {
+      await vscode.window.showInformationMessage(REMOTE_CONTROL_COMING_SOON_MESSAGE);
+      return;
+    }
     if (remote.active()) {
       showPanel();
       return;
