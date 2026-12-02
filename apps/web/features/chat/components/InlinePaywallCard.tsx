@@ -82,7 +82,7 @@ export interface InlinePaywallCardProps {
   reason?: string;
   /** False for a refusal upgrading cannot fix, such as a plain rate limit. */
   showUpgradeCta?: boolean;
-  /** The ceiling also clears by picking a non-flagship model. */
+  /** The proprietary share also clears by picking an open model. */
   suggestStandardModel?: boolean;
   /**
    * Already-formatted "when this clears" copy, passed only when the server sent
@@ -472,7 +472,7 @@ const InlinePaywallCardComponent = function InlinePaywallCard({
           </div>
         ) : suggestStandardModel ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            Switching to a standard (non-flagship) model clears this now.
+            Switching to an open model clears this now.
           </p>
         ) : null}
         {resetLabel !== EMPTY_REASON ? (

@@ -40,8 +40,11 @@ The 5-hour and weekly figures are rolling sums over the trailing 5 and 168 hours
 | Enterprise   | contract | contract | contract          |
 
 Where a plan has a 5-hour window it is 10% of the week, except Free (about 13%).
-Ultra has no 5-hour window. Premium, Max, Ultra and both team plans may use
-flagship models for at most 30% of the weekly allowance.
+Ultra has no 5-hour window. On every paid plan, proprietary models (closed
+weights, other than the everyday models Auto uses) may use at most 50% of the
+weekly allowance; past that they run only on usage credits that are turned on,
+and Auto turns to open models. Open-weight models keep the whole allowance.
+`isFlagshipModel` in `packages/contracts/types/src/model-catalog.ts` names the set.
 
 ## Consumption order
 

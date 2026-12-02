@@ -165,15 +165,15 @@ describe('GET /api/usage', () => {
       new Date(Date.parse('2026-07-05T03:00:00.000Z') + 5 * 60 * 60 * 1000).toISOString(),
     );
     expect(json.weekly_usage_percentage).toBe(20);
-    expect(json.flagship_weekly_usage_percentage).toBeCloseTo(13.33, 2);
+    expect(json.flagship_weekly_usage_percentage).toBe(8);
     expect(json.credits).toMatchObject({
       monthly: { allowance: 2_000, used: 200, remaining: 1_800, reset_at: json.usage_reset_at },
       weekly: { allowance: 500, used: 100, remaining: 400, reset_at: json.weekly_reset_at },
       five_hour: { allowance: 250, used: 20, remaining: 230, reset_at: json.session_reset_at },
       flagship_weekly: {
-        allowance: 150,
+        allowance: 250,
         used: 20,
-        remaining: 130,
+        remaining: 230,
         reset_at: json.flagship_weekly_reset_at,
       },
     });
@@ -320,8 +320,8 @@ describe('GET /api/usage', () => {
         oldestAt: '2026-07-15T00:00:00.000Z',
       })
       .mockResolvedValueOnce({
-        usedMicrousd: 1500000,
-        usedCents: 150,
+        usedMicrousd: 2500000,
+        usedCents: 250,
         oldestAt: '2026-07-15T00:00:00.000Z',
       });
 

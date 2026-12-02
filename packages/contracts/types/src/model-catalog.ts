@@ -483,6 +483,11 @@ export interface ModelTierPolicy {
   retainOnNextGenGA?: boolean;
   retireFromSelectableOn?: string;
   keepForBudgetTier?: boolean;
+  /**
+   * An everyday model Auto uses on every plan: it keeps the plan's whole
+   * allowance although its weights are closed (see `isFlagshipModel`).
+   */
+  everyday?: boolean;
 }
 
 export interface ModelPricingWindow {
@@ -2405,13 +2410,18 @@ export function getMinimumRequiredTier(modelId: string): 'free' | 'basic' | 'pro
 }
 
 /**
- * The one definition of a flagship model: a model whose plan floor is Max.
+ * The one definition of a model that draws on the proprietary share: a model
+ * some plan can reach whose weights are not published, other than the everyday
+ * models Auto uses on every plan (`tierPolicy.everyday`). Owner rule of
+ * 2026-12-01: such a model may use at most `FLAGSHIP_OF_WEEKLY_BUDGET_RATIO` of
+ * each paid plan's week, and past that it runs only on usage credits; an
+ * open-weight model keeps the whole allowance. The name and the stored
+ * `is_flagship` ledger flag predate the rule and are kept so no data moves.
  *
- * Read through `tierAllowedModels.flagship_additions` for the families the
- * catalog names and through the price-derived floor for a chat model it names
- * nowhere. Every surface that meters the flagship weekly share asks this and
- * nothing else, so a model cannot be gated as a Max model in the picker and
- * metered as an ordinary one on the turn.
+ * Every surface that meters the share asks this and nothing else, so a model
+ * cannot be shown as open in the picker and metered as proprietary on the turn.
+ * A model with no plan floor (an image, video or voice model the plans do not
+ * name) is not counted, as before.
  *
  * Deliberately not a routing-slot test: a model sits in several slots and a
  * slot lookup returns only the first, which silently missed the very models
@@ -2419,7 +2429,10 @@ export function getMinimumRequiredTier(modelId: string): 'free' | 'basic' | 'pro
  */
 export function isFlagshipModel(modelId: string | null | undefined): boolean {
   if (!modelId) return false;
-  return getMinimumRequiredTier(modelId) === 'max';
+  if (getMinimumRequiredTier(modelId) === null) return false;
+  const metadata = getModelMetadataById(modelId);
+  if (!metadata) return false;
+  return metadata.openWeight !== true && metadata.tierPolicy?.everyday !== true;
 }
 
 export function canAccessModelForSubscriptionTier(

@@ -823,6 +823,24 @@
       "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
       "status": "POLICY",
       "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. moonshot/kimi moves from tierAllowedModels.pro_additions to flagship_additions and kimi-k3 takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-rule-2026-12-01-proprietary-share",
+      "status": "POLICY",
+      "notes": "Owner rule of 2026-12-01: on every paid plan, models whose weights are not published (proprietary models) may use at most half of each week's allowance; past that they run only on usage credits the account has turned on, and open-weight models keep the whole allowance. gpt-6-luna and claude-haiku-5-5 take tierPolicy.everyday true: they are the everyday models Auto uses on every plan, so they keep the whole allowance although their weights are closed. isFlagshipModel in packages/contracts/types/src/model-catalog.ts now reads this: a model a plan can reach that is neither openWeight true nor everyday. Proprietary today: gpt-6.2-sol, gpt-6.2-astra, claude-sonnet-5-5, claude-opus-5-5, claude-fable-5-2, gemini-3.5-flash-lite, gemini-4-hydrogen, gemini-4-argon, grok-4.7 and qwen-3.7-plus. Open: deepseek-flash, deepseek-v4-pro, glm-5.3, glm-5.3-flash, kimi-k3 and qwen-3.8-flash. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "developer-weights-pages-2026-12-01",
+      "status": "POLICY",
+      "notes": "Weights checked on each developer's own page, read 2026-12-01. deepseek-flash (the family's unversioned id for DeepSeek V4.1 Flash): https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash says the repository and the model weights are licensed under the MIT License. deepseek-v4-pro: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro, same MIT statement. glm-5.3: https://huggingface.co/zai-org/GLM-5.3 lists License: glm-5.3 with the weights. glm-5.3-flash: https://huggingface.co/zai-org/GLM-5.3-Flash lists License: mit. kimi-k3: https://huggingface.co/moonshotai/Kimi-K3 says the code and the model weights are released under the Kimi K3 License. qwen-3.8-flash takes openWeight true on Alibaba's own announcement (https://www.alibabacloud.com/blog/603503, dated 2026-08-27), which calls Qwen3.8-Flash an open-weight model whose weights are on Hugging Face and ModelScope; both links go to the Qwen3.8-Flash-Next repository (https://huggingface.co/Qwen/Qwen3.8-Flash-Next, and https://raw.githubusercontent.com/QwenLM/Qwen3.8-Flash-Next/main/README.md), and no page found ties that repository to the API model name qwen3.8-flash, so no license is recorded. qwen-3.7-plus takes openWeight false: Model Studio serves it as a hosted Plus model and no published weights were found. The OpenAI, Anthropic, Google and xAI rows already carried openWeight false. No live provider call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-direction-2026-12-01-placement-by-plan",
+      "status": "POLICY",
+      "notes": "Owner direction of 2026-12-01 on model placement by plan: a model sits on the lowest plan where one five-hour window covers at least 20 long answers with thinking included, about two hours of steady use. google/gemini-pro moves from tierAllowedModels.pro_additions to flagship_additions and gemini-4-argon takes tierPolicy.minTier max, so a five-hour window lasts about two hours on its plan; on Premium it would not now that its introductory price has ended (post_promo_prices from 2026-12-01). long_context_balanced leaves every tier's tierAllowedSlots, because Auto never places a Max-floor model on its own (packages/ai/routing/src/__tests__/everyday-routing.test.ts), and the long_context task's balanced and premium profiles name multimodal_balanced after it, so Auto on Premium and higher answers long-context turns with the gemini-flash family model, which those plans have and which reads the same 1,048,576-token context, falling back to workhorse_general. Argon stays reachable by an explicit pick on Max and higher. Falling straight to workhorse_general was rejected: it would leave Premium long-context turns on one developer, so a workspace that blocks that developer would get no route at all. No live provider call was made."
     }
   ],
   "providers": {
@@ -1557,7 +1575,7 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
-      "tierPolicy": { "minTier": "free" },
+      "tierPolicy": { "minTier": "free", "everyday": true },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-10-07",
@@ -1879,7 +1897,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "free" },
+      "tierPolicy": { "minTier": "free", "everyday": true },
       "promptCacheMinimumTokens": 512,
       "zeroRetentionPromptCache": true,
       "lifecycle": {
@@ -1996,7 +2014,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "pro" },
+      "tierPolicy": { "minTier": "max" },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-10-18",
@@ -2371,6 +2389,7 @@
       "released": "August 2026",
       "deprecation_date": null,
       "pricingNote": "Singapore/International list price per 1M tokens, matching the dashscope-intl.aliyuncs.com endpoint the Qwen adapter defaults to: a single band of $0.15 input/$0.47 output for any request up to the full 1M window, with no input-length tiers. Cache rates are deliberately absent: Alibaba states that for this model the cached-token price is neither 20% of the input price nor 10% for an explicit hit, and publishes the exact figures only in the Model Studio console. Beijing and Global deployment scopes price the same model at $0.113/$0.382 with a 50% batch discount. Verified against alibabacloud.com/help/en/model-studio/qwen3-8-flash and the Model Studio pricing page, retrieved 2026-09-04.",
+      "openWeight": true,
       "imageInput": { "maxInputTokensPerImage": 16386 },
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072,
@@ -3417,6 +3436,7 @@
         }
       ],
       "pricingNote": "Singapore/International list price per 1M tokens, matching the dashscope-intl.aliyuncs.com endpoint the Qwen adapter has defaulted to since 2026-08-30: $0.40 input/$1.60 output through 256K input and $1.20/$4.80 above 256K through 1M. Output is the same for thinking and non-thinking mode. The recorded cache-read price is the automatic implicit-cache rate of 20% of input; explicit five-minute cache hits cost 10% and writes cost 125%. Limited-time discounts are intentionally excluded. Verified against alibabacloud.com/help/en/model-studio/model-pricing, retrieved 2026-09-04.",
+      "openWeight": false,
       "maxOutputTokens": 64000,
       "reasoning": {
         "capable": true,
@@ -17387,13 +17407,18 @@
     "pro_additions": [
       "gpt-6.2-sol",
       "claude-sonnet-5-5",
-      "gemini-4-argon",
       "gemini-4-hydrogen",
       "deepseek-v4-pro",
       "glm-5.3",
       "grok-4.7"
     ],
-    "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5", "kimi-k3"]
+    "flagship_additions": [
+      "gpt-6.2-astra",
+      "claude-fable-5-2",
+      "claude-opus-5-5",
+      "kimi-k3",
+      "gemini-4-argon"
+    ]
   },
   "providerDefaults": {
     "openai": { "imageOutput": "gpt-image-2.6-sunburst" },

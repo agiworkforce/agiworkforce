@@ -76,7 +76,9 @@ const BASELINE_ROUTES = {
   codingBalanced: `${getRoutingSlotModel('coding_balanced')}@balanced`,
   codingPremium: `${getRoutingSlotModel('coding_balanced')}@premium`,
   multimodalBalanced: `${getRoutingSlotModel('multimodal_balanced')}@balanced`,
-  longContextBalanced: `${getRoutingSlotModel('long_context_balanced')}@balanced`,
+  // Owner, 2026-12-01: the long-context slot's model moved to Max, and Auto
+  // never places a Max model, so long context resolves to the next slot.
+  longContextBalanced: `${getRoutingSlotModel('multimodal_balanced')}@balanced`,
   reasoningEconomy: `${getRoutingSlotModel('reasoning_economy')}@economy`,
   // Every slot the free tier is granted carries the same model,
   // so every free row that resolves at all resolves here.

@@ -469,6 +469,7 @@ import {
   fingerprintManagedUsageRequest,
   managedUsageFailure,
   parseManagedUsageIdempotencyKey,
+  isProprietaryShareSpent,
   reserveManagedUsageRequest,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
@@ -4366,6 +4367,29 @@ interface HeldReservation {
 }
 
 /**
+ * Every model the proprietary share does not bind: open-weight models, the
+ * everyday models Auto uses, and models no plan names (media, voice).
+ */
+const SHARE_EXEMPT_MODEL_KEYS: ReadonlySet<string> = new Set(
+  Object.keys(modelRegistry.models).filter((modelKey) => !isFlagshipModel(modelKey)),
+);
+
+/**
+ * Owner rule of 2026-12-01: once the proprietary share is spent, Auto places
+ * the turn only on a model the share does not bind, so an Auto turn never runs
+ * on usage credits for a model nobody picked. A model named explicitly is not
+ * narrowed here: past the share it runs on usage credits or is refused.
+ */
+export function withProprietaryShareSpent(
+  shareSpent: boolean,
+  request: AutoRoutingRequest,
+): AutoRoutingRequest {
+  return shareSpent && isAutoModeModelId(request.selection ?? 'auto')
+    ? { ...request, admittedModelKeys: SHARE_EXEMPT_MODEL_KEYS }
+    : request;
+}
+
+/**
  * A turn that throws before it hands its reservation to a stream or a
  * response has no other owner, so the hold is released here rather than
  * blocking the balance until its lease expires.
@@ -5734,6 +5758,7 @@ async function processAdmittedRequest(
     rolloutInputs,
     workspaceRegion,
     killSwitches,
+    proprietaryShareSpent,
   ] = await timePhase(CHAT_TURN_PHASE.routeSelection, () =>
     Promise.all([
       resolveRouteHealthRuntimeState(routeSelection, routeResolutionNowMs),
@@ -5786,6 +5811,19 @@ async function processAdmittedRequest(
           routeResolutionNowMs,
         ),
       ),
+      // Read only for a paid Auto turn: once the proprietary share is spent,
+      // Auto may place the turn only on an open or everyday model.
+      isAutoModeModelId(routeSelection) &&
+      !freeTrialEnabled &&
+      !isFreePlanTier(subscription.plan_tier)
+        ? scopedDbPromise.then((scoped) =>
+            isProprietaryShareSpent({
+              db: scoped.db,
+              userId,
+              planTier: subscription.plan_tier,
+            }),
+          )
+        : Promise.resolve(false),
     ]),
   );
   if (!workspaceModelPolicyRead.readable) {
@@ -5867,32 +5905,35 @@ async function processAdmittedRequest(
 
   const { decision: baseRouteDecision, routingRequest: baseRoutingRequest } =
     await resolveWithObservedCapabilities(
-      buildWebCloudAutoRoutingRequest(
-        routeSelection,
-        subscription.plan_tier,
-        resolvedTaskType,
-        routeUsage,
-        chatRequest.routing_profile === 'speed' ? speedFirstSlots() : undefined,
-        {
-          ...baseRouteHealthState,
-          ...(routeAffinity ? { preferredRouteId: routeAffinity.routeId } : {}),
-          ...(routeAffinity?.modelKey && !routingProfileAlias
-            ? { currentModelKey: routeAffinity.modelKey }
-            : {}),
-          ...(routeAffinity?.taskType && !routingProfileAlias
-            ? { previousTaskType: routeAffinity.taskType }
-            : {}),
-        },
-        availableProviderIds,
-        zeroDataRetentionOnly,
-        zeroDataRetentionProviders,
-        workspaceModelPolicy,
-        userRoutingPreferences,
-        rolloutInputs,
-        residencyRegion,
-        ownership.selectedRouteId,
-        trainingOptOut,
-        switchedOff,
+      withProprietaryShareSpent(
+        proprietaryShareSpent,
+        buildWebCloudAutoRoutingRequest(
+          routeSelection,
+          subscription.plan_tier,
+          resolvedTaskType,
+          routeUsage,
+          chatRequest.routing_profile === 'speed' ? speedFirstSlots() : undefined,
+          {
+            ...baseRouteHealthState,
+            ...(routeAffinity ? { preferredRouteId: routeAffinity.routeId } : {}),
+            ...(routeAffinity?.modelKey && !routingProfileAlias
+              ? { currentModelKey: routeAffinity.modelKey }
+              : {}),
+            ...(routeAffinity?.taskType && !routingProfileAlias
+              ? { previousTaskType: routeAffinity.taskType }
+              : {}),
+          },
+          availableProviderIds,
+          zeroDataRetentionOnly,
+          zeroDataRetentionProviders,
+          workspaceModelPolicy,
+          userRoutingPreferences,
+          rolloutInputs,
+          residencyRegion,
+          ownership.selectedRouteId,
+          trainingOptOut,
+          switchedOff,
+        ),
       ),
       routeResolutionNowMs,
     );
@@ -7410,6 +7451,28 @@ async function processAdmittedRequest(
         }),
       );
       held.reservation = managedUsage;
+      // The share was read before routing; a turn that spent its last part
+      // since then can leave an Auto turn on a proprietary model past it. Auto
+      // never runs on usage credits for a model nobody picked, so the hold is
+      // released and the person is told that a resend goes to an open model.
+      if (
+        isAutoModeModelId(requestedModel) &&
+        isFlagshipRequest &&
+        managedUsage.fundedByUsageCredits &&
+        (await isProprietaryShareSpent({
+          db: scoped.db,
+          userId,
+          planTier: subscription.plan_tier,
+        }))
+      ) {
+        held.reservation = null;
+        await releaseUnownedReservation(managedUsage, userId);
+        throw new ManagedUsageRequestError(
+          "This week's share for proprietary models ran out as Auto started. Send it again and Auto will answer with an open model.",
+          429,
+          'flagship_weekly_limit_reached',
+        );
+      }
       estimatedCostMicrousd = estimateMicrousdOf(managedUsage);
     } catch (error) {
       await researchRun?.release();

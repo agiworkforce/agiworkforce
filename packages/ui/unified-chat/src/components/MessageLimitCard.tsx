@@ -100,7 +100,7 @@ export function MessageLimitCard({ block, onRetry, onUpgrade, className }: Messa
           ) : null}
           {block.suggestStandardModel ? (
             <p className="mt-1 text-xs text-[var(--chat-text-secondary)]">
-              Switching to a standard (non-flagship) model clears this now.
+              Switching to an open model clears this now.
             </p>
           ) : null}
           {resetLabel ? (

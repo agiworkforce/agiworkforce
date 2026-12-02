@@ -142,7 +142,7 @@ describe('account usage in the editor', () => {
     const labels = items.map((item) => item.label);
     expect(labels).toContain('Max 20x plan usage');
     expect(labels).toContain('$(pulse) Current session: Used 10 of 1,000 credits · 990 left');
-    expect(labels).toContain('$(pulse) Most capable models: Used 1,500 of 1,500 credits · 0 left');
+    expect(labels).toContain('$(pulse) Proprietary models: Used 1,500 of 1,500 credits · 0 left');
     expect(labels).toContain(
       `$(credit-card) Credits: ${formatCredits(creditsFromCents(TIER_INFO.creditBalanceCents!))}`,
     );

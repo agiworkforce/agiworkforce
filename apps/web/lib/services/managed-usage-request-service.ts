@@ -5,6 +5,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
   classifyManagedQuotaErrorCode,
+  formatUsageResetIn,
   getNextUpgradeTier,
   isContractPricedPlan,
   isSelfServePaidPlanTier,
@@ -488,7 +489,7 @@ function reservationError(decision: string): ManagedUsageRequestError {
       );
     case 'flagship_weekly_limit':
       return new ManagedUsageRequestError(
-        'Your rolling flagship weekly usage limit is reached. Choose a standard model, wait for earlier usage to leave the window, or upgrade for a higher limit.',
+        "You've used this week's share for proprietary models. Open models still work.",
         429,
         'flagship_weekly_limit_reached',
       );
@@ -555,7 +556,7 @@ const PLAN_LIMIT_WINDOWS: ReadonlyMap<string, PlanLimitWindow> = new Map<string,
       kind: 'rolling',
       hours: ROLLING_WEEKLY_WINDOW_HOURS,
       flagshipOnly: true,
-      alternative: 'standard',
+      alternative: 'open_weight',
     },
   ],
   ['declined', { kind: 'billing_period', alternative: 'free_pool' }],
@@ -577,7 +578,6 @@ const ROLLING_LIMIT_NAMES: ReadonlyMap<string, string> = new Map([
   ['declined', 'Your monthly usage limit'],
   ['session_limit', 'Your 5-hour usage limit'],
   ['weekly_limit', 'Your weekly usage limit'],
-  ['flagship_weekly_limit', 'Your weekly limit for the most capable models'],
 ]);
 
 /**
@@ -691,7 +691,74 @@ async function planLimitRefusal(
       'Plan limit refusal context could not be read; the refusal is sent without it',
     );
   }
-  return error;
+  return decision === 'flagship_weekly_limit'
+    ? await proprietaryShareRefusal(error, input.db, input.userId)
+    : error;
+}
+
+/**
+ * The proprietary share's refusal, in one line: when it resets, that open
+ * models still work, and what usage credits can still do. An explicit pick
+ * past the share runs on usage credits that are turned on and cover it, so a
+ * refusal here means they are off or short.
+ */
+async function proprietaryShareRefusal(
+  error: ManagedUsageRequestError,
+  db: DatabaseAdapter,
+  userId: string,
+): Promise<ManagedUsageRequestError> {
+  let credits: Awaited<ReturnType<typeof getSpendableCredits>> | null = null;
+  try {
+    credits = await getSpendableCredits(db, userId);
+  } catch (creditsError) {
+    logger.warn(
+      { error: creditsError, userId },
+      'Usage credits could not be read for the proprietary share refusal',
+    );
+  }
+  const reset = formatUsageResetIn(error.limitContext?.resetsAt ?? null);
+  const when = reset ? `; it ${reset.charAt(0).toLowerCase()}${reset.slice(1)}` : '';
+  let head = "You've used this week's share for proprietary models";
+  let tail = 'Open models still work.';
+  if (credits?.overageEnabled) {
+    head += " and your usage credits don't cover this message";
+    tail = credits.selfServe
+      ? 'Open models still work, or buy more credits.'
+      : 'Open models still work, or ask whoever manages your plan to add credits.';
+  } else if ((credits?.availableMicrousd ?? 0) > 0) {
+    tail = credits?.selfServe
+      ? 'Open models still work, or turn on usage credits in Settings > Billing.'
+      : 'Open models still work, or ask whoever manages your plan to turn on your usage credits.';
+  }
+  const refined = new ManagedUsageRequestError(`${head}${when}. ${tail}`, error.status, error.code);
+  refined.limitContext = error.limitContext;
+  return refined;
+}
+
+/**
+ * True when the account's proprietary share for this week is spent, read the
+ * way the reservation reads it: the plan's share against what the rolling week
+ * has charged to proprietary models on the plan. Auto then considers only open
+ * and everyday models, so it never draws usage credits for a model nobody
+ * picked. Promotional uplifts are not read here: claiming one is a side effect
+ * of a reservation, so a promotion can at most send Auto to an open model a
+ * little early. Fails open to false: the reservation still enforces the share.
+ */
+export async function isProprietaryShareSpent(input: {
+  db: DatabaseAdapter;
+  userId: string;
+  planTier: string;
+}): Promise<boolean> {
+  try {
+    const allowance = await resolveReservationAllowance(input.db, input.userId, input.planTier);
+    const cap = getPlanFlagshipWeeklyUsageCapMicrousd(allowance);
+    if (cap === null) return false;
+    const used = await getRollingUsage(input.db, input.userId, ROLLING_WEEKLY_WINDOW_HOURS, true);
+    return used.usedMicrousd >= cap;
+  } catch (error) {
+    logger.warn({ error, userId: input.userId }, 'The proprietary share could not be read');
+    return false;
+  }
 }
 
 /**

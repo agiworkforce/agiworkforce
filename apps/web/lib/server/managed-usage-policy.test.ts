@@ -76,13 +76,13 @@ describe('managed usage policy', () => {
 
     expect(getPlanSessionUsageCapCents('pro')).toBe(125);
     expect(getPlanWeeklyUsageCapCents('pro')).toBe(250);
-    expect(getPlanFlagshipWeeklyUsageCapCents('pro')).toBe(75);
+    expect(getPlanFlagshipWeeklyUsageCapCents('pro')).toBe(125);
   });
 
   it('keeps the rolling five-hour and flagship sub-limits tied to the weekly window', () => {
     expect(getPlanWeeklyUsageBudgetCents('pro')).toBe(250);
     expect(getPlanSessionUsageBudgetCents('pro')).toBe(125);
-    expect(getPlanFlagshipWeeklyUsageBudgetCents('pro')).toBe(75);
+    expect(getPlanFlagshipWeeklyUsageBudgetCents('pro')).toBe(125);
   });
 
   it('removes Ultra’s session cap while retaining weekly and monthly enforcement', () => {

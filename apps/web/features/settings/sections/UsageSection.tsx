@@ -26,6 +26,7 @@ import {
   isBillingPlanTier,
   isContractPricedPlan,
   isFreeBillingPlanTier,
+  MANAGED_USAGE_BUCKET_COPY,
   managedUsageBucketLabel,
   normalizeUsagePercentage,
   parseAccountUsageHistoryResponse,
@@ -299,12 +300,14 @@ function UsageBar({
   label,
   percent,
   detail,
+  note,
   unknown = false,
   unknownDetail = 'Could not read your usage. Retry to load it.',
 }: {
   label: string;
   percent: number;
   detail: string;
+  note?: string | undefined;
   unknown?: boolean;
   unknownDetail?: string;
 }) {
@@ -332,6 +335,7 @@ function UsageBar({
         style={{ background: 'var(--chat-border-strong)' }}
       />
       <span style={DETAIL}>{unknown ? unknownDetail : detail}</span>
+      {note ? <span style={DETAIL}>{note}</span> : null}
     </div>
   );
 }
@@ -1395,6 +1399,7 @@ export function UsageSection() {
                 <UsageBar
                   unknown={usageUnknown}
                   label={managedUsageBucketLabel('weeklyFlagship')}
+                  note={MANAGED_USAGE_BUCKET_COPY.weeklyFlagship.note}
                   percent={flagshipWeeklyUsedPercent}
                   detail={usageDetail(
                     100 - flagshipWeeklyUsedPercent,

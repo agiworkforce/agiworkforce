@@ -140,7 +140,7 @@ describe('managed usage summary, stated in credits', () => {
     });
     expect(summary.credits?.weekly).toMatchObject({ allowance: 500, used: 60, remaining: 440 });
     expect(summary.credits?.five_hour).toMatchObject({ allowance: 250, used: 15, remaining: 235 });
-    expect(summary.credits?.flagship_weekly).toMatchObject({ allowance: 150, used: 20 });
+    expect(summary.credits?.flagship_weekly).toMatchObject({ allowance: 250, used: 20 });
     expect(summary.credits?.purchased).toEqual({
       remaining: 1_000,
       overage_enabled: true,

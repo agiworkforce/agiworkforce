@@ -208,7 +208,7 @@
   "usageSameAs": "Same usage as {{baseline}}",
   "usageSameAsPerSeat": "Same usage as {{baseline}} for every seat",
   "usageWindowsExplainer": "Weekly and monthly usage allowances apply. {{sessionExemptPlan}} has no five-hour session cap; other self-serve plans also have a five-hour allowance. There is no fixed message count.",
-  "flagshipShare": "On {{baseline}} and higher plans, the most capable models can use up to {{percent}}% of each week's credits.",
+  "flagshipShare": "On {{baseline}} and higher plans, proprietary models can use up to {{percent}}% of each week's credits; open models can use all of them.",
   "switchToPlanCta": "Switch to {{plan}}",
   "joinPlanWaitlistCta": "Join the {{plan}} waitlist",
   "onPlanWaitlistNote": "You’re on the waitlist",

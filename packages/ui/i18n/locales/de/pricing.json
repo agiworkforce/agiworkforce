@@ -208,7 +208,7 @@
   "usageSameAs": "Gleiche Nutzung wie {{baseline}}",
   "usageSameAsPerSeat": "Gleiche Nutzung wie {{baseline}} für jeden Platz",
   "usageWindowsExplainer": "Es gelten wöchentliche und monatliche Nutzungskontingente. {{sessionExemptPlan}} hat kein Fünf-Stunden-Limit; für andere Selbstbedienungspläne gilt zusätzlich ein Fünf-Stunden-Kontingent. Es gibt keine feste Nachrichtenanzahl.",
-  "flagshipShare": "Ab {{baseline}} können die leistungsfähigsten Modelle bis zu {{percent}} % der Credits jeder Woche nutzen.",
+  "flagshipShare": "Ab {{baseline}} können proprietäre Modelle bis zu {{percent}} % der Credits jeder Woche nutzen, offene Modelle alle.",
   "switchToPlanCta": "Zu {{plan}} wechseln",
   "joinPlanWaitlistCta": "Warteliste für {{plan}} beitreten",
   "onPlanWaitlistNote": "Sie stehen auf der Warteliste",
