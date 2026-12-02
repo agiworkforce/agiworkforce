@@ -2167,8 +2167,8 @@ mod tests {
                 .expect("a valid instant")
         };
         let mut served = 0;
-        // Gemini 4 Argon's introductory price ended on 2026-12-01 and the catalog now lists its
-        // post-rise price as the base, so 2027-01-01 is the one published date left.
+        // The introductory price that ended on 2026-12-01 is gone from the catalog, which now
+        // lists that model's post-rise price as its base, so 2027-01-01 is the one date left.
         for (expiry, last_second_before, first_second_after) in [(
             "2027-01-01T00:00:00Z",
             at(2026, 12, 31, 23, 59, 59),
