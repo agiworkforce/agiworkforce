@@ -2,11 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
-  readUsageFunding: vi.fn(async () => ({ allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 })),
-}));
-
 const mocks = vi.hoisted(() => ({
   getUserScopedDb: vi.fn(),
   withRateLimit: vi.fn(),
@@ -85,9 +80,6 @@ describe('/api/developers/usage', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(await response.json()).toEqual({ total: { credits: 12 }, projects: [] });
-    expect(mocks.readDeveloperUsage).toHaveBeenCalledWith(db, 'user-1', month, {
-      allCredits: false,
-      weeklyBudgetMicrousd: 1_000_000_000,
-    });
+    expect(mocks.readDeveloperUsage).toHaveBeenCalledWith(db, 'user-1', month);
   });
 });

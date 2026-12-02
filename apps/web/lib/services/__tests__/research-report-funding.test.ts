@@ -7,12 +7,12 @@ const mocks = vi.hoisted(() => ({ funding: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
-  readUsageFunding: (...args: unknown[]) => mocks.funding(...args),
+  readPlanWeeklyBudgetMicrousd: (...args: unknown[]) => mocks.funding(...args),
 }));
 
 import { withFundedResearchCost } from '../research-report-funding';
 
-const PLAN = { allCredits: false, weeklyBudgetMicrousd: 1_000_000 };
+const WEEK = 1_000_000;
 
 function report(requestId: string, settledCostMicrousd?: number): PersistedResearchReport {
   return {
@@ -31,7 +31,7 @@ function db(paidByCredits: string[] | Error) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.funding.mockResolvedValue(PLAN);
+  mocks.funding.mockResolvedValue(WEEK);
 });
 
 describe('withFundedResearchCost', () => {
@@ -56,15 +56,15 @@ describe('withFundedResearchCost', () => {
     expect(plan?.planSharePercent).toBe(8);
   });
 
-  it('keeps every cost for an account with no plan window, and reads nothing for an unpriced run', async () => {
-    mocks.funding.mockResolvedValue({ allCredits: true, weeklyBudgetMicrousd: null });
+  it('reads nothing for a report with no cost, and states no share without a plan window', async () => {
     const h = db([]);
-    const [kept] = await withFundedResearchCost(h.adapter, 'u1', [report('r', 80_000)]);
-    expect(kept?.settledCostMicrousd).toBe(80_000);
-    expect(h.query).not.toHaveBeenCalled();
-
-    mocks.funding.mockClear();
     await withFundedResearchCost(h.adapter, 'u1', [report('unpriced')]);
     expect(mocks.funding).not.toHaveBeenCalled();
+    expect(h.query).not.toHaveBeenCalled();
+
+    mocks.funding.mockResolvedValue(null);
+    const [plan] = await withFundedResearchCost(h.adapter, 'u1', [report('r', 80_000)]);
+    expect(plan?.settledCostMicrousd).toBeUndefined();
+    expect(plan?.planSharePercent).toBeUndefined();
   });
 });

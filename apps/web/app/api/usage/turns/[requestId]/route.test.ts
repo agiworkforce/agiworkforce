@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({ userScopedDb: vi.fn(), query: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/services/usage-funding')>()),
-  readUsageFunding: vi.fn(async () => ({ allCredits: false, weeklyBudgetMicrousd: 1_000_000_000 })),
+  readPlanWeeklyBudgetMicrousd: vi.fn(async () => 1_000_000_000),
 }));
 
 vi.mock('@/lib/logger', async (importOriginal) => ({

@@ -13,10 +13,9 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
 }));
 
 import {
-  PLAN_FUNDED,
   creditFundedCostSql,
   planSharePercent,
-  readUsageFunding,
+  readPlanWeeklyBudgetMicrousd,
 } from '../usage-funding';
 
 const DB = {} as DatabaseAdapter;
@@ -30,54 +29,41 @@ function bundle(planTier: string | null) {
 
 beforeEach(() => vi.clearAllMocks());
 
-describe('readUsageFunding', () => {
+describe('readPlanWeeklyBudgetMicrousd', () => {
   it('gives a paid plan a weekly window to state shares against', async () => {
     mocks.bundle.mockResolvedValue(bundle('pro'));
-    const funding = await readUsageFunding(DB, 'user_1');
-    expect(funding.allCredits).toBe(false);
-    expect(funding.weeklyBudgetMicrousd).toBeGreaterThan(0);
+    expect(await readPlanWeeklyBudgetMicrousd(DB, 'user_1')).toBeGreaterThan(0);
   });
 
-  it('treats everything a Free account spends as credits, since it has no plan window', async () => {
+  it('gives an account with no plan window nothing to state a share against', async () => {
     mocks.bundle.mockResolvedValue(bundle(null));
-    await expect(readUsageFunding(DB, 'user_1')).resolves.toEqual({
-      allCredits: true,
-      weeklyBudgetMicrousd: null,
-    });
+    await expect(readPlanWeeklyBudgetMicrousd(DB, 'user_1')).resolves.toBeNull();
   });
 
-  it('fails closed to plan-funded when the plan cannot be read', async () => {
+  it('states no share when the plan cannot be read', async () => {
     mocks.bundle.mockRejectedValue(new Error('down'));
-    await expect(readUsageFunding(DB, 'user_1')).resolves.toBe(PLAN_FUNDED);
+    await expect(readPlanWeeklyBudgetMicrousd(DB, 'user_1')).resolves.toBeNull();
   });
 });
 
 describe('creditFundedCostSql', () => {
-  it('counts a cost only where the ledger marks it as paid from credits', () => {
-    expect(creditFundedCostSql(PLAN_FUNDED)).toBe(
+  it('counts a cost only where the ledger marks it as paid from credits, whatever plan is held now', () => {
+    expect(creditFundedCostSql()).toBe(
       'case when is_overage then coalesce(actual_cost_microusd, 0) else 0 end',
     );
-    expect(creditFundedCostSql(PLAN_FUNDED, 'r')).toContain('r.is_overage');
-  });
-
-  it('counts every cost for an account with no plan window', () => {
-    expect(creditFundedCostSql({ allCredits: true, weeklyBudgetMicrousd: null })).toBe(
-      'coalesce(actual_cost_microusd, 0)',
-    );
+    expect(creditFundedCostSql('r')).toContain('r.is_overage');
   });
 });
 
 describe('planSharePercent', () => {
-  const funding = { allCredits: false, weeklyBudgetMicrousd: 1_000_000 };
-
   it('rounds down to a whole percentage, with 0 meaning under 1%', () => {
-    expect(planSharePercent(30_000, funding)).toBe(3);
-    expect(planSharePercent(39_999, funding)).toBe(3);
-    expect(planSharePercent(5_000, funding)).toBe(0);
+    expect(planSharePercent(30_000, 1_000_000)).toBe(3);
+    expect(planSharePercent(39_999, 1_000_000)).toBe(3);
+    expect(planSharePercent(5_000, 1_000_000)).toBe(0);
   });
 
   it('states no share without a weekly window', () => {
-    expect(planSharePercent(30_000, PLAN_FUNDED)).toBeNull();
-    expect(planSharePercent(30_000, { allCredits: true, weeklyBudgetMicrousd: null })).toBeNull();
+    expect(planSharePercent(30_000, null)).toBeNull();
+    expect(planSharePercent(30_000, 0)).toBeNull();
   });
 });

@@ -736,7 +736,7 @@ describe('cloud agent run service', () => {
       });
     });
 
-    it('states no cost in credits for a settlement the plan paid, or one that predates the funding mark', async () => {
+    it('states no cost in credits for a settlement the plan paid, and reads one that predates the funding mark as plan-paid', async () => {
       const entry = (costCents: number, funding?: 'plan' | 'credits') => ({
         providerCalls: 1,
         inputTokens: 500,
@@ -759,7 +759,7 @@ describe('cloud agent run service', () => {
 
       const old = await getCloudAgentRun(db, { userId: 'user-1', runId: RUN_ROW.id });
       expect(old?.run.usage?.costCents).toBeNull();
-      expect(old?.run.usage?.funding).toBeUndefined();
+      expect(old?.run.usage?.funding).toBe('plan');
     });
 
     it('reports no charge when every settlement was metered against a free trial', async () => {

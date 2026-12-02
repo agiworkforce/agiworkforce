@@ -10,7 +10,6 @@ type ScanModule5 = typeof import('@/lib/services/tier-unit-quota-service');
 type ScanModule6 = typeof import('@/lib/server/file-storage');
 type ScanModule7 = typeof import('@/lib/services/account-usage-history-service');
 type ScanModule8 = typeof import('@/lib/voice/free-voice-allowance');
-type ScanModule9 = typeof import('@/lib/services/usage-funding');
 
 const mocks = vi.hoisted(() => ({
   userScopedDb: vi.fn(),
@@ -20,7 +19,6 @@ const mocks = vi.hoisted(() => ({
   slots: vi.fn(),
   storage: vi.fn(),
   allowanceSeconds: vi.fn(),
-  funding: vi.fn(),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 
@@ -60,11 +58,6 @@ vi.mock('@/lib/services/account-usage-history-service', async (importOriginal) =
   readMonthlyImageUsage: (...args: unknown[]) => mocks.images(...args),
 }));
 
-vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
-  ...(await importOriginal<ScanModule9>()),
-  readUsageFunding: (...args: unknown[]) => mocks.funding(...args),
-}));
-
 vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
   ...(await importOriginal<ScanModule8>()),
   readFreeVoiceConsumedSeconds: (...args: unknown[]) => mocks.allowanceSeconds(...args),
@@ -77,7 +70,6 @@ import { GET } from './route';
 
 const USER = 'user_2abcDEF';
 const DB = { query: vi.fn() };
-const FUNDING = { allCredits: false, weeklyBudgetMicrousd: 1_000_000 };
 const PERIOD = {
   periodStart: '2026-09-01T00:00:00.000Z',
   resetAt: '2026-10-01T00:00:00.000Z',
@@ -96,7 +88,6 @@ function limits(): Promise<Response> {
 beforeEach(() => {
   mocks.userScopedDb.mockResolvedValue({ db: DB, userId: USER, organizationId: null });
   mocks.plan.mockResolvedValue('pro');
-  mocks.funding.mockResolvedValue(FUNDING);
   mocks.units.mockResolvedValue(PERIOD);
   mocks.images.mockResolvedValue(IMAGES);
   mocks.slots.mockResolvedValue({ limit: 3, active: 1 });
@@ -141,7 +132,7 @@ describe('GET /api/usage/limits', () => {
     });
     expect(mocks.plan).toHaveBeenCalledWith(DB, USER);
     expect(mocks.units).toHaveBeenCalledWith(DB, USER, 'pro');
-    expect(mocks.images).toHaveBeenCalledWith(DB, USER, FUNDING);
+    expect(mocks.images).toHaveBeenCalledWith(DB, USER);
     expect(mocks.slots).toHaveBeenCalledWith({ userId: USER, planTier: 'pro' });
     expect(mocks.storage).toHaveBeenCalledWith({ db: DB, userId: USER, organizationId: null });
     expect(mocks.userScopedDb).toHaveBeenCalledWith(expect.anything(), {

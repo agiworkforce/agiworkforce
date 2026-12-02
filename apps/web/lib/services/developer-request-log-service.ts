@@ -8,7 +8,6 @@ import {
   type DeveloperRequestLogStep,
 } from '@agiworkforce/cloud-contracts';
 import { creditsFromMicrousd } from '@agiworkforce/types';
-import { PLAN_FUNDED, type UsageFunding } from '@/lib/services/usage-funding';
 import {
   MICROSECOND_SORT_KEY_FORMAT,
   buildPage,
@@ -50,10 +49,7 @@ function codeExecutionRuns(usage: Record<string, unknown>): number | null {
   return count(evidence as Record<string, unknown>, 'requests');
 }
 
-export function toDeveloperRequestLog(
-  row: RequestLogRow,
-  funding: UsageFunding = PLAN_FUNDED,
-): DeveloperRequestLog {
+export function toDeveloperRequestLog(row: RequestLogRow): DeveloperRequestLog {
   const usage = row.usage ?? {};
   const steps: DeveloperRequestLogStep[] = (
     [
@@ -79,7 +75,7 @@ export function toDeveloperRequestLog(
     errorCode: row.final_error_code,
     // Only credits that bought or given credits paid; a plan's cost is never stated in credits.
     credits:
-      row.actual_cost_microusd === null || !(funding.allCredits || row.is_overage === true)
+      row.actual_cost_microusd === null || row.is_overage !== true
         ? null
         : creditsFromMicrousd(Number(row.actual_cost_microusd)),
     inputTokens: count(usage, 'inputTokens'),
@@ -97,7 +93,6 @@ export async function listDeveloperRequestLogs(
   db: DatabaseAdapter,
   userId: string,
   before: string | null,
-  funding: UsageFunding = PLAN_FUNDED,
 ): Promise<DeveloperRequestLogPage> {
   const cursor = decodeKeysetCursor(before);
   const params: unknown[] = [userId];
@@ -140,7 +135,7 @@ export async function listDeveloperRequestLogs(
     id: row.id,
   }));
   return {
-    logs: page.items.map((row) => toDeveloperRequestLog(row, funding)),
+    logs: page.items.map(toDeveloperRequestLog),
     nextBefore: page.nextCursor,
   };
 }
