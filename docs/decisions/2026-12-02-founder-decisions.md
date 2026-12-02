@@ -51,8 +51,8 @@ numbers are owned by code: `packages/contracts/types/src/managed-usage-limits.ts
 ## Models
 
 - **D-2026-12-02-11 Open-weight models first, on US-operated hosts that state US processing.**
-  The newest Moonshot and Xiaomi models are added (catalog notes of 2026-12-02). A direct
-  DeepInfra account may serve open-weight routes alongside OpenRouter.
+  The newest Moonshot and Xiaomi models are added (catalog notes of 2026-12-02). Direct
+  DeepInfra and Together accounts serve open-weight routes alongside OpenRouter.
 - **D-2026-12-02-12 Moonshot's newest model is available on Premium and up, including Auto**, by
   founder exemption from its 2026-11-30 safety screen.
 - **D-2026-12-02-13 No test spend for models already serving.** Models that serve without a safety
