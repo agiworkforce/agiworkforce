@@ -118,6 +118,7 @@
 {"path":"docs/development/local-test-accounts.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/plugins-directory.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/README.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
+{"path":"docs/development/remote-jobs.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/development/troubleshooting.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/generated/provider-capability-matrix.md","unit":"docs","role":"generated","unparsed":"notCode"}
 {"path":"docs/generated/README.md","unit":"docs","role":"generated","unparsed":"notCode"}

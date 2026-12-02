@@ -13319,6 +13319,9 @@
     "BaseChatMessage": [
       "apps/web/shared/types/common.ts"
     ],
+    "baseContext": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
     "BaseContextItem": [
       "packages/contracts/types/src/context.ts"
     ],
@@ -17190,6 +17193,9 @@
     ],
     "CacheRecord": [
       "apps/desktop/src-tauri/src/core/llm/cache_manager.rs"
+    ],
+    "cacheRoot": [
+      "scripts/remote-ci/config.mjs"
     ],
     "CacheScope": [
       "crates/agiworkforce-mcp/src/server.rs"
@@ -34069,6 +34075,9 @@
     "ContextSourceToggle": [
       "packages/contracts/context/src/context-source.ts"
     ],
+    "contextsRead": [
+      "scripts/remote-ci/expressions.mjs"
+    ],
     "ContextSuggestion": [
       "packages/contracts/types/src/context.ts"
     ],
@@ -35566,6 +35575,9 @@
     ],
     "countRequestedImagesSince": [
       "apps/web/lib/server/image-generation-jobs.ts"
+    ],
+    "countRunning": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "countSavedOcrPages": [
       "apps/web/lib/server/chat-file-preparation/index.ts",
@@ -50991,6 +51003,9 @@
     "envKeyProvider": [
       "apps/web/lib/crypto/envelope.ts"
     ],
+    "envNumber": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "envPositiveInteger": [
       "services/signaling-server/src/env.ts"
     ],
@@ -51574,7 +51589,8 @@
       "apps/desktop/src-tauri/src/sys/security/exec_gate.rs",
       "knowledge-base/70-qa/tools/stale-verifications.mjs",
       "scripts/check-document-classes.mjs",
-      "scripts/check-file-reference-canonical.mjs"
+      "scripts/check-file-reference-canonical.mjs",
+      "scripts/remote-ci/expressions.mjs"
     ],
     "evaluate_action": [
       "apps/desktop/src-tauri/src/automation/computer_use/safety.rs"
@@ -51637,6 +51653,9 @@
     ],
     "evaluateCodeHarnessDailyCeiling": [
       "apps/web/lib/e2b/provider-proxy-budget.ts"
+    ],
+    "evaluateCondition": [
+      "scripts/remote-ci/expressions.mjs"
     ],
     "evaluateConnectorAccess": [
       "packages/client/client-runtime/src/connectors/index.ts",
@@ -51846,6 +51865,9 @@
     ],
     "event_name": [
       "apps/desktop/src-tauri/src/core/mcp/events.rs"
+    ],
+    "EVENT_PATH": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "EVENT_STARTS_AT_ENV": [
       "apps/web/lib/server/event-access.ts"
@@ -52076,7 +52098,8 @@
       "scripts/run-guard-chain.mjs"
     ],
     "exec": [
-      "apps/cli/src/features/mod.rs"
+      "apps/cli/src/features/mod.rs",
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "exec_gate": [
       "apps/desktop/src-tauri/src/sys/security/mod.rs"
@@ -53049,6 +53072,9 @@
     "expandDeferredToolSchemas": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts"
     ],
+    "expandMatrix": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
     "expandOrganizationPermissions": [
       "packages/contracts/types/src/enterprise/permissions.ts"
     ],
@@ -53448,6 +53474,9 @@
     ],
     "expressionRoots": [
       "scripts/check-security-egress-inventory.mjs"
+    ],
+    "expressionsIn": [
+      "scripts/remote-ci/expressions.mjs"
     ],
     "extend": [
       "crates/agiworkforce-agent-core/src/runaway.rs",
@@ -55205,6 +55234,9 @@
     "file_changes": [
       "apps/cli/src/platform/runtime/session_activity.rs",
       "apps/desktop/gpui/src/lib.rs"
+    ],
+    "FILE_COMMANDS_DIR": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "file_delete": [
       "apps/desktop/src-tauri/src/sys/commands/file_ops.rs"
@@ -63961,6 +63993,7 @@
       "crates/agiworkforce-worktree/src/git.rs",
       "knowledge-base/70-qa/tools/build_plans.py",
       "knowledge-base/tools/kb_lib.py",
+      "scripts/remote-ci/config.mjs",
       "scripts/run-semgrep.py"
     ],
     "Git": [
@@ -64273,6 +64306,9 @@
     ],
     "githubConnectReturnPath": [
       "apps/web/lib/github-connect-return.ts"
+    ],
+    "githubContext": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "githubDark": [
       "apps/desktop/src/themes/presets/github-dark.ts"
@@ -67254,6 +67290,9 @@
     "HmacSessionState": [
       "apps/mobile/lib/dispatchHmac.ts",
       "packages/contracts/types/src/dispatch.ts"
+    ],
+    "HOBBY_SANDBOX_MAX_MS": [
+      "scripts/remote-ci/config.mjs"
     ],
     "hold": [
       "apps/cli/src/output.rs"
@@ -71475,7 +71514,8 @@
       "crates/agiworkforce-protocol/src/protocol.rs"
     ],
     "interpolate": [
-      "packages/ui/ui/src/lib/translate.ts"
+      "packages/ui/ui/src/lib/translate.ts",
+      "scripts/remote-ci/expressions.mjs"
     ],
     "interpolateFacts": [
       "apps/web/lib/support/agent/corpus/index.ts"
@@ -79482,6 +79522,9 @@
     "listOwedContinuations": [
       "apps/web/lib/e2b/agent-home-control.ts"
     ],
+    "listOwn": [
+      "scripts/remote-ci/sandbox.mjs"
+    ],
     "listOwnedEntryFiles": [
       "apps/web/lib/services/plugin-owned-source-service.ts"
     ],
@@ -86538,6 +86581,9 @@
     "MAP_VIEWER_UNAVAILABLE_MESSAGE": [
       "apps/mobile/src/features/chat/components/cards/MapViewer.tsx"
     ],
+    "mapAction": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
     "mapActionType": [
       "apps/desktop/src/hooks/agenticEventUtils.ts"
     ],
@@ -90182,6 +90228,9 @@
     ],
     "measureAnomalySeries": [
       "apps/web/lib/server/slo/anomaly.ts"
+    ],
+    "MEASURED_LIMITS": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "MeasuredRunLike": [
       "tools/evals/scripts/promotion-gate.d.mts"
@@ -94541,6 +94590,9 @@
     ],
     "MonthlyMeteredUnit": [
       "packages/contracts/types/src/account-usage-client.ts"
+    ],
+    "monthUsage": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "MOONSHOT_MODEL_CATALOG": [
       "packages/ai/providers/moonshot/src/catalog.ts",
@@ -101057,6 +101109,9 @@
     "originApprovedForBrowserControl": [
       "apps/extension/src/features/computer-use/browserControlConsent.ts"
     ],
+    "originHttpsUrl": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "originOf": [
       "apps/web/lib/connectors/directory/hosts.ts"
     ],
@@ -103897,6 +103952,9 @@
     "parseWindowMilliseconds": [
       "packages/platform/key-value/src/index.ts",
       "packages/platform/key-value/src/window.ts"
+    ],
+    "parseWorkflow": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "parseWorkingTreeStatus": [
       "packages/contracts/local-runtime/src/developer-sessions.ts",
@@ -114427,6 +114485,9 @@
     "PURIFY_CONFIG": [
       "apps/extension-vscode/src/webview/render.ts"
     ],
+    "PURPOSE": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "purpose_key": [
       "apps/desktop/src-tauri/src/sys/security/master_password.rs"
     ],
@@ -115950,6 +116011,9 @@
     "readApiError": [
       "apps/web/features/settings/sections/AccountSection.tsx"
     ],
+    "readApiKey": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "readAppBuild": [
       "apps/mobile/src/features/feedback/clientContext.ts"
     ],
@@ -116562,6 +116626,9 @@
     ],
     "readFileProcessingHealth": [
       "apps/web/features/admin/services/service-health-metrics.ts"
+    ],
+    "readFiles": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "readFileStorageMeter": [
       "apps/web/lib/server/file-storage.ts"
@@ -123262,6 +123329,9 @@
     "repo": [
       "apps/cli/src/lib.rs"
     ],
+    "REPO_DIR": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "repo_relative": [
       "apps/cli/src/path_security.rs"
     ],
@@ -123382,7 +123452,8 @@
     ],
     "repoRoot": [
       "scripts/generate-agent-context-indexes.mjs",
-      "scripts/generate-doc-matrices.mjs"
+      "scripts/generate-doc-matrices.mjs",
+      "scripts/remote-ci/config.mjs"
     ],
     "report": [
       ".agents/skills/document-creation/scripts/docxdocs.py",
@@ -123627,6 +123698,9 @@
     ],
     "repositorySkillFileAccess": [
       "apps/web/features/plugins/server/directory/skill-companions.ts"
+    ],
+    "repositorySlug": [
+      "scripts/remote-ci/config.mjs"
     ],
     "RepositorySnapshot": [
       "crates/agiworkforce-protocol/src/code_domain.rs"
@@ -130905,6 +130979,9 @@
     "runDesktopBrowserCommand": [
       "apps/extension/src/features/native-bridge/desktopCommands.ts"
     ],
+    "runDetached": [
+      "scripts/remote-ci/sandbox.mjs"
+    ],
     "runDevAccounts": [
       "apps/web/scripts/dev-accounts/cli.ts"
     ],
@@ -131020,6 +131097,12 @@
     ],
     "runner_context": [
       "scripts/collect-linux-sandbox-metadata.py"
+    ],
+    "RUNNER_TEMP": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
+    "runnerLimits": [
+      "scripts/remote-ci/config.mjs"
     ],
     "running": [
       "crates/agiworkforce-protocol/src/cloud_uploads.rs",
@@ -132151,6 +132234,9 @@
     "SANDBOX_COMPUTE_RATE_ENV": [
       "packages/contracts/types/src/rate-card.ts"
     ],
+    "SANDBOX_CPUS": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "sandbox_disabled": [
       "apps/cli/src/sandbox.rs"
     ],
@@ -132172,6 +132258,9 @@
     "SANDBOX_FILTER_ENV": [
       "apps/cli/src/sandbox.rs"
     ],
+    "SANDBOX_HOME": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "SANDBOX_HOOKS_ENV": [
       "apps/cli/src/sandbox.rs",
       "apps/desktop/src-tauri/src/core/mcp/sandbox.rs"
@@ -132183,11 +132272,17 @@
       "crates/agiworkforce-sandbox-policy/src/host_path.rs",
       "crates/agiworkforce-sandbox-policy/src/lib.rs"
     ],
+    "SANDBOX_MARGIN_MS": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "SANDBOX_MAX_AGE_MS": [
       "apps/web/lib/e2b/reclaim-schedule.ts"
     ],
     "SANDBOX_MCP_ENV": [
       "apps/cli/src/sandbox.rs"
+    ],
+    "SANDBOX_MEMORY_MB": [
+      "scripts/remote-ci/config.mjs"
     ],
     "SANDBOX_MINIMUM_FUNDED_RUN_MS": [
       "packages/contracts/types/src/billing-catalog.ts"
@@ -132345,6 +132440,9 @@
       "apps/cli/src/sandbox.rs",
       "crates/agiworkforce-protocol/src/protocol.rs",
       "crates/agiworkforce-sandbox-policy/src/lib.rs"
+    ],
+    "SandboxPool": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "sandboxProtectedPaths": [
       "apps/desktop/electron/runtime/shellSandbox.ts"
@@ -140489,7 +140587,8 @@
     ],
     "shellQuote": [
       "apps/web/features/security-scan/server/workspace.ts",
-      "apps/web/lib/device-steps/cloud-host-executor.ts"
+      "apps/web/lib/device-steps/cloud-host-executor.ts",
+      "scripts/remote-ci/lanes.mjs"
     ],
     "shellQuoteForCurrentPlatform": [
       "apps/extension-vscode/src/platform/workspaceFolders.ts"
@@ -143656,7 +143755,8 @@
     ],
     "slug": [
       "apps/cli/src/tui/widgets/theme_picker.rs",
-      "knowledge-base/70-qa/tools/build_plans.py"
+      "knowledge-base/70-qa/tools/build_plans.py",
+      "scripts/remote-ci/lanes.mjs"
     ],
     "slugify": [
       "apps/web/features/plugins/server/directory/entries.ts",
@@ -147212,6 +147312,9 @@
     ],
     "stringArrayConst": [
       "scripts/lib/search-index-coverage.mjs"
+    ],
+    "stringify": [
+      "scripts/remote-ci/expressions.mjs"
     ],
     "stringUnionMembers": [
       "scripts/check-protocol-types.mjs"
@@ -150874,14 +150977,32 @@
     "temperature_aware_expiry": [
       "apps/desktop/src-tauri/src/core/llm/cache_manager.rs"
     ],
+    "TEMPLATE_APT_PACKAGES": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "TEMPLATE_BOUND_SURFACES": [
       "packages/contracts/types/src/surface-binding.ts"
+    ],
+    "TEMPLATE_BROWSERS": [
+      "scripts/remote-ci/config.mjs"
     ],
     "TEMPLATE_FIXTURE_HEADER_ROW": [
       "packages/ui/unified-chat/src/lib/workbook-styled-fixture.ts"
     ],
     "TEMPLATE_FIXTURE_TITLE": [
       "packages/ui/unified-chat/src/lib/workbook-styled-fixture.ts"
+    ],
+    "TEMPLATE_NAME": [
+      "scripts/remote-ci/config.mjs"
+    ],
+    "TEMPLATE_POSTGRES_MAJOR": [
+      "scripts/remote-ci/config.mjs"
+    ],
+    "TEMPLATE_PYTHON": [
+      "scripts/remote-ci/config.mjs"
+    ],
+    "TEMPLATE_STATE_FILE": [
+      "scripts/remote-ci/config.mjs"
     ],
     "TemplateBoundSurface": [
       "packages/contracts/types/src/surface-binding.ts"
@@ -150897,6 +151018,9 @@
     ],
     "TemplatePreview": [
       "apps/web/app/gallery/[templateId]/TemplatePreview.tsx"
+    ],
+    "templateRecipe": [
+      "scripts/remote-ci/template.mjs"
     ],
     "templatesOfKind": [
       "apps/web/features/chat/components/artifacts/templates/artifact-templates.ts"
@@ -154427,6 +154551,9 @@
     "toolCategoryFor": [
       "apps/web/lib/e2b/harnesses/tool-activity.ts"
     ],
+    "toolchainPins": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "toolchainRoots": [
       "apps/desktop/electron/runtime/shellSandbox.ts"
     ],
@@ -156532,6 +156659,9 @@
     "TrustTriptych": [
       "apps/web/features/marketing/components/SurfaceSections.tsx"
     ],
+    "truthy": [
+      "scripts/remote-ci/expressions.mjs"
+    ],
     "try_build": [
       "apps/desktop/src-tauri/src/core/skills/skill.rs"
     ],
@@ -158354,6 +158484,9 @@
       "apps/cli/src/repo/layout.rs",
       "apps/cli/src/repo/mod.rs"
     ],
+    "UnsupportedExpression": [
+      "scripts/remote-ci/expressions.mjs"
+    ],
     "UnsupportedFileInputError": [
       "packages/contracts/types/src/file-input.ts",
       "packages/contracts/types/src/index.ts"
@@ -159856,6 +159989,9 @@
     ],
     "UsageFetchError": [
       "apps/cli/src/usage_summary.rs"
+    ],
+    "usageFile": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "UsageFreshness": [
       "apps/web/lib/services/usage-aggregation.ts"
@@ -168072,8 +168208,14 @@
     "WorkflowNodeData": [
       "packages/contracts/types/src/tauri.ts"
     ],
+    "WORKFLOWS": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
     "WorkflowStatus": [
       "packages/contracts/types/src/workflow.ts"
+    ],
+    "workflowStem": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "workflowSteps": [
       "scripts/check-supply-chain.mjs"
