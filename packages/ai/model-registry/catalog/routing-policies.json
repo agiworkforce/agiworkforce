@@ -657,7 +657,10 @@
         "reasoning_economy",
         "coding_fast",
         "vision_fast",
-        "fast_anthropic"
+        "fast_anthropic",
+        "advanced_qwen",
+        "advanced_google",
+        "advanced_zhipu"
       ],
       "pro": [
         "workhorse_general",
@@ -1187,6 +1190,15 @@
       },
       "video_generation_pro_plus": {
         "modelKey": "family:google/veo"
+      },
+      "advanced_qwen": {
+        "modelKey": "family:qwen/qwen-plus"
+      },
+      "advanced_google": {
+        "modelKey": "family:google/gemini-flash"
+      },
+      "advanced_zhipu": {
+        "modelKey": "family:zhipu/glm"
       }
     }
   }

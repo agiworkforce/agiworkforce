@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-30",
+  "lastUpdated": "2026-12-01",
   "verificationLog": [
     {
       "date": "2026-11-29",
@@ -775,6 +775,12 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "Route location data, read 2026-11-30 unless dated: only what a provider documents is recorded, and everything else stays unknown, which a location restriction refuses. Storage: Anthropic stores in the United States, because workspace geo (where data is stored at rest) has only us available and cannot change (https://platform.claude.com/docs/en/manage-claude/data-residency); Groq retains all customer data in Google Cloud buckets in the United States (https://console.groq.com/docs/your-data); DeepInfra names the United States as the one place it stores and processes data (https://deepinfra.com/privacy), which also fixes its processing location, so its OpenRouter pin carries region us. Gateway routes pinned to one operator inherit that operator's storage. Recorded as unknown, with the reason: OpenAI (a region is chosen only in an opt-in residency project, https://developers.openai.com/api/docs/guides/data-residency), Google's Gemini API (terms say any country), xAI's global endpoint (processing not guaranteed, https://docs.x.ai/docs/key-information/regions; the US guarantee belongs to us.api.x.ai, not used), Cloudflare Workers AI (no region statement), Together, Novita, Perplexity, Runway, MiniMax, Moonshot and Z.ai (provider terms read 2026-11-29 state none or only a general country), OpenRouter and Vercel (in-region routing is a paid plan or an inferenceRegion the adapter does not send), and the Baseten, Alibaba and Wafer endpoints behind pinned routes (no documentation). Managed qualified routes admitted: processing us 5 before, 11 after; processing eu 0 before and after; storage us 0 before, 16 after; storage eu 0 before and after. No live call was made."
+    },
+    {
+      "date": "2026-12-01",
+      "verifiedBy": "owner-decision-2026-12-01-plan-model-classes",
+      "status": "POLICY",
+      "notes": "Owner decision of 2026-12-01 on which models each plan may use, by the cost of one long answer: class A everyday (openai/gpt-fast, anthropic/claude-haiku), class B open everyday (qwen/qwen-flash, deepseek/deepseek-flash, google/gemini-flash-lite), class C advanced (deepseek/deepseek-pro, qwen/qwen-plus, zhipu/glm, google/gemini-flash, xai/grok), class D frontier (anthropic/claude-sonnet, openai/gpt-balanced, google/gemini-pro, moonshot/kimi) and class E top (anthropic/claude-opus, anthropic/claude-fable, openai/gpt-frontier); Free is A and B, Basic A to C, Premium (pro, and team through it) A to D, Max and Max 15x A to E, enterprise and byok unchanged. This change carries the paid half. tierAllowedModels.economy (floor Basic) now names A, B and C: deepseek/deepseek-flash, deepseek/deepseek-pro, qwen/qwen-plus and zhipu/glm move down from pro_additions and xai/grok from flagship_additions, and deepseek-flash, deepseek-v4-pro, qwen-3.7-plus, glm-5.3 and grok-4.7 take tierPolicy.minTier basic. pro_additions keeps D only and flagship_additions E only, so grok-4.7 is no longer a flagship model (isFlagshipModel reads the Max floor). An explicit pick on Basic is also admitted per routing slot (tierAdmissionRejection in packages/ai/routing/src/auto.ts): qwen-3.7-plus sat only in reasoning_balanced, glm-5.3 only in escalation_coding and gemini-4-hydrogen only in multimodal_balanced and search_premium, none of them in auto.tierAllowedSlots.basic, so Basic was refused all three, Hydrogen included although it was already Basic-floor. Three slots, advanced_qwen, advanced_google and advanced_zhipu, are appended after every existing slot (so getSlotForModel is unchanged) and to tierAllowedSlots.basic only, the one tier that lacked them; like fast_anthropic they are in no task's preferredSlots, slotBackups or jurisdictionFallbackSlots. Reusing reasoning_balanced or escalation_coding was rejected because both are in preferredSlots and would put those models into Basic Auto's failover walk. deepseek-v4-pro, grok-4.7, kimi-k3 and claude-fable-5-2 sit in no tier-gated slot and needed none. The Free half (class B for Free picks) is not made here: every slot in tierAllowedSlots.free is also offered to Auto as a slot preference by utility calls (UTILITY_SLOTS in apps/web/lib/server/managed-cloud-routing/admission.ts) and by the speed profile (speedFirstSlots in packages/ai/routing/src/speed-first-slots.ts), which is how Free Auto reaches claude-haiku-5-5 today, so a Free pick-only slot for a class B model would let system-initiated Free routing reach it. qwen-3.8-flash, deepseek-flash and gemini-3.5-flash-lite therefore stay at minTier basic until those two callers exclude explicit-pick slots. GLM-5.3 Flash and MiniMax M3.1 Flash have no family and stay on the price-derived floor; GPT-6.1 Terra has no family and is not admitted for managed traffic, so it is not named. No live provider call was made."
     }
   ],
   "providers": {
@@ -2218,7 +2224,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "pro" },
+      "tierPolicy": { "minTier": "basic" },
       "providerCompatibility": { "forcedToolChoice": false },
       "lifecycle": {
         "stage": "evaluated",
@@ -2280,7 +2286,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "pro" },
+      "tierPolicy": { "minTier": "basic" },
       "providerCompatibility": { "forcedToolChoice": false },
       "lifecycle": {
         "stage": "promoted",
@@ -3243,7 +3249,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "pro" },
+      "tierPolicy": { "minTier": "basic" },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-09-05",
@@ -3380,7 +3386,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "pro" },
+      "tierPolicy": { "minTier": "basic" },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-09-05",
@@ -3514,7 +3520,7 @@
           "budgetPath": null
         }
       },
-      "tierPolicy": { "minTier": "max" },
+      "tierPolicy": { "minTier": "basic" },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-10-07",
@@ -17332,19 +17338,15 @@
       "gemini-3.5-flash-lite",
       "gemini-4-hydrogen",
       "qwen-3.8-flash",
-      "claude-haiku-5-5"
-    ],
-    "pro_additions": [
-      "gpt-6.2-sol",
-      "claude-sonnet-5-5",
-      "gemini-4-argon",
+      "claude-haiku-5-5",
       "deepseek-flash",
       "deepseek-v4-pro",
       "qwen-3.7-plus",
       "glm-5.3",
-      "kimi-k3"
+      "grok-4.7"
     ],
-    "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5", "grok-4.7"]
+    "pro_additions": ["gpt-6.2-sol", "claude-sonnet-5-5", "gemini-4-argon", "kimi-k3"],
+    "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5"]
   },
   "providerDefaults": {
     "openai": { "imageOutput": "gpt-image-2.6-sunburst" },
