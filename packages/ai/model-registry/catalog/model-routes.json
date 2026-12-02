@@ -235,20 +235,6 @@
           "pricingNote": "Serverless list price per 1M tokens for deepseek-ai/DeepSeek-V4-Pro, verified against https://deepinfra.com/models on 2026-09-06."
         },
         {
-          "provider": "together",
-          "harnessId": "together/chat-completions",
-          "upstreamModelId": "deepseek-ai/DeepSeek-V4-Pro-0813",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 1.32,
-            "outputPerMillion": 3.96,
-            "cacheReadPerMillion": 0.13
-          },
-          "pricingNote": "Serverless list price per 1M tokens for deepseek-ai/DeepSeek-V4-Pro-0813, verified against https://www.together.ai/pricing on 2026-09-06."
-        },
-        {
           "provider": "novita",
           "harnessId": "novita/chat-completions",
           "upstreamModelId": "deepseek/deepseek-v4-pro-0813",
@@ -772,34 +758,6 @@
             "cacheReadPerMillion": 0.056
           },
           "pricingNote": "Serverless list price per 1M tokens for MiniMaxAI/MiniMax-M3, verified against https://deepinfra.com/models on 2026-09-06."
-        },
-        {
-          "provider": "together",
-          "harnessId": "together/chat-completions",
-          "upstreamModelId": "MiniMaxAI/MiniMax-M3",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.3,
-            "outputPerMillion": 1.2,
-            "cacheReadPerMillion": 0.06
-          },
-          "pricingNote": "Serverless list price per 1M tokens for MiniMaxAI/MiniMax-M3, verified against https://www.together.ai/pricing on 2026-09-06."
-        },
-        {
-          "provider": "novita",
-          "harnessId": "novita/chat-completions",
-          "upstreamModelId": "minimax/minimax-m3",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.3,
-            "outputPerMillion": 1.2,
-            "cacheReadPerMillion": 0.06
-          },
-          "pricingNote": "Serverless list price per 1M tokens for minimax/minimax-m3, verified against https://novita.ai/pricing on 2026-09-06."
         }
       ]
     },
