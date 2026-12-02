@@ -294,7 +294,7 @@ Pro to Premium, Max 5x to Max and Max 20x to Ultra, with the internal ids `pro`,
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |
 | Free       | Free                             | Small daily allowance              | 1        | None       | No                         | No               | No               | No              |
 | Basic      | $8/month                         | Base paid usage                    | 5        | 5          | No                         | No               | No               | No              |
-| Premium    | $20/month                        | 5x Basic                           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
+| Premium    | $20/month                        | More usage than Basic              | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Max        | $100/month                       | 5x Premium                         | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Ultra      | $200/month                       | No session cap, 10x Premium weekly | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | Yes              | No              |
 | Team       | $25/seat/month or $240/seat/year | Same as Premium per seat           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | Yes             |

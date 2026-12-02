@@ -23,8 +23,8 @@ const ADMIT = {
 };
 
 describe('Free usage program configuration', () => {
-  it('defaults accounts outside the cohort to the waitlist until the owner decides', () => {
-    expect(OUTSIDE_COHORT_DEFAULT_MODE).toBe('waitlist_only');
+  it('gives accounts outside the cohort the Free plan, as the owner decided', () => {
+    expect(OUTSIDE_COHORT_DEFAULT_MODE).toBe('provisional_free');
   });
 
   it('reads an admission row into the plan windows and the switched-off features', () => {

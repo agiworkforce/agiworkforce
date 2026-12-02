@@ -133,8 +133,7 @@ export const MARKETING_FEATURE_MATRIX: Record<PricingTabId, PlanFeatureRow[]> = 
       label: BILLING_PLAN_PRICING.pro.label,
       price: `$${BILLING_PLAN_PRICING.pro.monthlyPriceUsd}/mo`,
       billingInterval: 'Monthly only',
-      usageCapacity:
-        managedUsageComparisonLabel('pro', 'basic', BILLING_PLAN_PRICING.basic.label) ?? '',
+      usageCapacity: managedUsageComparisonLines('pro').join(' · '),
       bestFor: 'Professionals and small teams',
       ctaLabel: 'Get started',
       ctaHref: '/pricing',

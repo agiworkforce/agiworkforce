@@ -22,7 +22,8 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
   (`packages/contracts/types/src/billing-revenue.ts`). Each paid plan's five-hour window is half
   its week; Ultra keeps no five-hour cap. Free has a day instead of five hours: it may use 75% of
   its month in any 24 hours and 90% in any week, so the last tenth opens only in the second week,
-  and the month resets on the date the account started.
+  and the month resets on the date the account started. Basic's month is 800 credits, half its
+  price, and Premium is no longer presented as a multiple of Basic.
 - **D-2026-12-01-03 Paid limits scale with price.** Counting Basic as $5, Premium is 4x Basic, Max
   20x and Ultra 40x; each daily count has a weekly cap of five days' worth. Every count also spends
   from the plan's unchanged usage windows.
