@@ -139,7 +139,7 @@ describe('managed usage summary, stated in credits', () => {
       remaining: 1_900,
     });
     expect(summary.credits?.weekly).toMatchObject({ allowance: 500, used: 60, remaining: 440 });
-    expect(summary.credits?.five_hour).toMatchObject({ allowance: 50, used: 15, remaining: 35 });
+    expect(summary.credits?.five_hour).toMatchObject({ allowance: 250, used: 15, remaining: 235 });
     expect(summary.credits?.flagship_weekly).toMatchObject({ allowance: 150, used: 20 });
     expect(summary.credits?.purchased).toEqual({
       remaining: 1_000,
@@ -304,9 +304,9 @@ describe('managed usage summary, stated in credits', () => {
       reset_at: '2026-10-03T00:00:00.000Z',
     });
     expect(summary.credits?.five_hour).toEqual({
-      allowance: 200,
+      allowance: 750,
       used: 1,
-      remaining: 199,
+      remaining: 749,
       reset_at: '2026-09-27T15:00:00.000Z',
     });
     expect(summary.usage_percentage).toBe(25);
