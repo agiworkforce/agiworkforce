@@ -183,12 +183,19 @@ impl SdkStreamContext {
 /// Whether a new session carries memory. Memory off on the account binds every
 /// session on this machine, local and BYOK included, as it binds the web and
 /// desktop chat.
-fn session_memory_enabled() -> bool {
-    crate::cli_options::memory_enabled()
-        && crate::config::CliConfig::config_dir()
+pub(crate) fn session_memory_enabled() -> bool {
+    session_memory_enabled_in(
+        crate::cli_options::memory_enabled(),
+        crate::config::CliConfig::config_dir().ok().as_deref(),
+    )
+}
+
+pub(crate) fn session_memory_enabled_in(flag_on: bool, home: Option<&std::path::Path>) -> bool {
+    flag_on
+        && home
             .map(|home| {
-                crate::memory_pipeline::load_memory_settings(&home).0
-                    && !crate::cloud::account_memory_off(&home)
+                crate::memory_pipeline::load_memory_settings(home).0
+                    && !crate::cloud::account_memory_off(home)
             })
             .unwrap_or(true)
 }
