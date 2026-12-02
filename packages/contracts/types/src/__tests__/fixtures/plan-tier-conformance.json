@@ -650,6 +650,8 @@
           "chat_tools",
           "cloud_sync",
           "connectors",
+          "deep_research",
+          "image_generation",
           "managed_chat",
           "memory_personalization",
           "projects",
@@ -660,6 +662,8 @@
           "chat_tools",
           "cloud_sync",
           "connectors",
+          "deep_research",
+          "image_generation",
           "managed_chat",
           "memory_personalization",
           "projects",
@@ -750,8 +754,6 @@
         "ts.ui.normalize": "basic"
       },
       "differs": [
-        "capabilities",
-        "capabilitiesNormalised",
         "modelAdmission@economy_named_free",
         "modelAdmission@economy_named_not_free",
         "modelAdmission@unnamed_routed_cheapest",
