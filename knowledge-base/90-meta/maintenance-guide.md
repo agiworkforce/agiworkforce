@@ -29,8 +29,9 @@ python3 -I tools/02_render_features.py     # 20-features
 python3 -I tools/03_render_pages.py        # 40-systems, 30-surfaces, 60-engineering, glossary, 50-competitors, requirement items
 python3 -I 70-qa/tools/build_plans.py      # 70-qa test plans, result sheets, code status
 python3 -I tools/05_add_metadata.py        # metadata header on any page without one
-python3 -I tools/04_build_indexes.py       # 80-gaps, graph, index, coverage, checks
+python3 -I tools/04_build_indexes.py       # 80-gaps, graph, folder READMEs, coverage, checks
 node tools/06_finalize.mjs                 # model names, home folder paths, line endings
+pnpm generate:knowledge-base-index         # index.json and index.md, the only writer of both
 ```
 
 Every script can be re-run at any time. Result sheets keep what testers filled in. Feature identifiers never change once assigned.

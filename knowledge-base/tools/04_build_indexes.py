@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build everything that is derived from the pages and the data:
-80-gaps (gap register), graph/ (nodes and edges), index.json and index.md,
-90-meta/coverage.* and 90-meta/checks.* (links, identifiers, cited files). Safe to re-run."""
+80-gaps (gap register), graph/ (nodes and edges), the folder READMEs,
+90-meta/coverage.* and 90-meta/checks.* (links, identifiers, cited files). Safe to re-run.
+index.json and index.md are written only by pnpm generate:knowledge-base-index, after
+06_finalize.mjs; the page list below feeds the folder READMEs and the checks."""
 import collections, csv, json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from kb_lib import *
@@ -224,7 +226,7 @@ o += [f"| [{x['feature']}](../{fpage(feat[x['feature']])}) {x['name']} | {NAME.g
 o += ["", "## Notes from the area pages", ""] + [f"- **{x['name']}:** {x['page_says']} ({x['quote']})" for x in per_area]
 write("90-meta/ledger-corrections.md", "\n".join(o))
 
-# ---------------- index of pages ----------------
+# ---------------- pages, for the folder READMEs and the checks ----------------
 docs, ids = [], collections.Counter()
 FM = re.compile(r"^---\n(.*?)\n---\n", re.S)
 for f in sorted(KB.rglob("*.md")):
@@ -247,16 +249,6 @@ for folder, (title, intro) in FOLDERS.items():
     ds = [d for d in docs if d["path"].startswith(folder + "/") and d["path"].count("/") == 1 and not d["path"].endswith("README.md")]
     if ds:
         write(f"{folder}/README.md", front_matter(id="INDEX-" + folder, type="index", title=title, last_reviewed=TODAY, revision=HEAD) + f"# {title}\n\n{intro}\n\n| Page | Identifier |\n|---|---|\n" + "\n".join(f"| [{d['title']}]({d['path'].split('/', 1)[1]}) | `{d['id']}` |" for d in ds))
-write("index.json", json.dumps({"built_on": BUILT_ON, "built_at_commit": BUILT_AT, "content_read_on": TODAY, "content_read_at_commit": HEAD, "documents": docs}, indent=1))
-bt = collections.defaultdict(list)
-for d in docs: bt[d["type"]].append(d)
-o = [front_matter(id="INDEX", type="index", title="Index of every page", last_reviewed=TODAY, revision=HEAD) + "# Index of every page", "", f"{len(docs)} pages. Machine-readable: [index.json](index.json). Large generated sets are summarised, not listed.", ""]
-for t in sorted(bt):
-    ds = bt[t]
-    o += [f"## {t} ({len(ds)})", ""]
-    if len(ds) > 120: o += [f"- {len(ds)} pages under `{ds[0]['path'].split('/')[0]}/`; see that folder's README.", ""]
-    else: o += [f"- [{d['title']}]({d['path']}) `{d['id']}`" for d in ds] + [""]
-write("index.md", "\n".join(o))
 
 # ---------------- checks ----------------
 LINK = re.compile(r"\]\(([^)\s]+)\)")
