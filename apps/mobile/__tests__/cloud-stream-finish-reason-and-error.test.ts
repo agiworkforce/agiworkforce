@@ -781,7 +781,7 @@ describe('cloud send: canonical agent activity', () => {
 
   describe('when the Free allowance is spent before the stream opens', () => {
     const FREE_LIMIT_SENTENCE =
-      'You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going. Paid plans carry more capacity. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
+      'You have reached the free usage limit on your account. Try again after it resets, or use your own provider key to keep going. Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.';
 
     function refuseWithFreeLimit(resetsAt?: string) {
       const body = JSON.stringify({

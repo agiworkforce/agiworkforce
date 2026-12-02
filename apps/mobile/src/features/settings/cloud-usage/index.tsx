@@ -978,7 +978,7 @@ export default function CloudUsageScreen() {
           <Text
             style={{ color: colors.textPrimary, fontSize: typeScale.headline, fontWeight: '600' }}
           >
-            Upgrade for higher capacity
+            Upgrade for more models and features
           </Text>
           <Pressable
             onPress={() =>

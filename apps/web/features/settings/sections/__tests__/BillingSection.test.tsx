@@ -540,9 +540,8 @@ describe('BillingSection', () => {
     const block = within(screen.getByRole('region', { name: 'Buy credits' }));
     expect(block.getByText('Credit packs are available on paid plans.')).toBeTruthy();
     expect(block.queryByRole('radio')).toBeNull();
-    expect(
-      block.getByText(`${PLAN_LABEL.basic} gives you more usage for the money than a credit pack.`),
-    ).toBeTruthy();
+    expect(block.getByText(new RegExp(`^${PLAN_LABEL.basic} adds `))).toBeTruthy();
+    expect(block.queryByText(/more usage/)).toBeNull();
     expect(block.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
   });
 

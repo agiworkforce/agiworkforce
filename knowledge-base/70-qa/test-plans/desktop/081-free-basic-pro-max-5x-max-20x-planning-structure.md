@@ -31,7 +31,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** a Free account
 - **Steps:**
   1. Sign in with a Free account.
-  2. Open Settings > Usage and read the card "Upgrade for higher capacity" (a Free account sees only the Upgrade button, no meters).
+  2. Open Settings > Usage and read the card "Upgrade for more models and features" (a Free account sees only the Upgrade button, no meters).
   3. Open the Pricing page at /pricing and scroll to "Compare plans".
   4. Read the Free column and compare it with Expected: the Free bundle should be listed, and the same limits should be what the app enforces.
 

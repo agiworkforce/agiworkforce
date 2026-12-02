@@ -219,7 +219,7 @@ describe('account usage in the editor', () => {
     await handlers.get('agi-workforce.showAccountUsage')?.();
 
     const labels = lastQuickPickItems().map((item) => item.label);
-    expect(labels).toContain('$(rocket) Upgrade for higher capacity');
+    expect(labels).toContain('$(rocket) Upgrade for more models and features');
     for (const label of labels) {
       expect(label).not.toMatch(/credits|Credits|tokens|Requests this session|plan usage/u);
     }

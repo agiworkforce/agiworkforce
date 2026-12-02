@@ -44,7 +44,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** done. Evidence moved: apps/web/features/settings/sections/UsageSection.tsx:1359; apps/web/lib/hooks/useManagedUsageSummary.ts:73; apps/web/lib/services/managed-usage-summary-service.ts:123 (quoted code not found in the file now)
 - **Earlier check in the running app:** BLOCKED: E009 [BLOCKED; account limitation]: Usage view opens but only offers paid-plan waitlist text; no usage meter, breakdown or report is available in this Free account.
 - **Where to find it:** Settings > Usage > Plan usage limits (bars) (labels found in the code)
-- **Needs:** a paid account (a Free account sees only Upgrade for higher capacity)
+- **Needs:** a paid account (a Free account sees only Upgrade for more models and features)
 - **Steps:**
   1. Open Settings and click Usage.
   2. Find the card titled Plan usage limits.
