@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('server-only', () => ({}));
 // Remote Control ships as Coming soon; these cases cover the policy, plan and switch behind it.
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  ...(await importOriginal<AgiTypesModule>()),
   remoteControlReleased: () => true,
 }));
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
@@ -80,6 +80,8 @@ import {
 } from '@/lib/feature-flags/kill-switches';
 
 import { POST } from '../route';
+
+type AgiTypesModule = typeof import('@agiworkforce/types');
 
 const SECRET = 'relay-secret';
 const USER = 'user_standing';

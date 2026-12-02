@@ -28,7 +28,8 @@ vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
   BLOCK_APPEAL_PATH: '/support',
   recordAuditEvent: mocks.recordAuditEvent,
 }));
@@ -94,6 +95,8 @@ vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => adapter }));
 import { DELETE, PATCH } from '../route';
 import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
 import { createStepUpGrant, resetStepUpSigningKeyCache } from '@/lib/server/step-up/grant-token';
+
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 function proofFor(
   resourceId: string,

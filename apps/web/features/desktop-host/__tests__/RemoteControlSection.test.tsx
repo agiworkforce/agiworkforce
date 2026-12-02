@@ -9,6 +9,8 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { HOSTED_SETTINGS_NAV_FIELDS } from '@/features/settings/components/web-settings-navigation';
 
+type AgiTypesModule = typeof import('@agiworkforce/types');
+
 const readRemoteControl = vi.fn<() => Promise<RemoteControlState>>();
 const startRemoteControl = vi.fn();
 const stopRemoteControl = vi.fn();
@@ -33,7 +35,7 @@ vi.mock('../lib/runtime-client', () => ({
 vi.mock('../lib/host', () => ({ useDesktopHost: () => bridge }));
 // Remote Control ships as Coming soon (decision E31); these cases cover the released behavior.
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  ...(await importOriginal<AgiTypesModule>()),
   remoteControlReleased: () => true,
 }));
 vi.mock('@agiworkforce/local-runtime-contract', async (importOriginal) => ({

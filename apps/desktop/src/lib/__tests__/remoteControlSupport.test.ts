@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+
+type AgiTypesModule = typeof import('@agiworkforce/types');
 type ScanModule0 = typeof import('../runtimeEnvironment');
 
 async function supportWhen(isTauri: boolean, released = true) {
   vi.resetModules();
   vi.doMock('@agiworkforce/types', async (importOriginal) => ({
-    ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+    ...(await importOriginal<AgiTypesModule>()),
     remoteControlReleased: () => released,
   }));
   vi.doMock('../runtimeEnvironment', async (importOriginal) => ({
