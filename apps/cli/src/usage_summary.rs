@@ -470,12 +470,17 @@ pub fn render_billed_turn(billed: &BilledTurn) -> String {
         return "billed credits are not available yet, run `agi usage` later".to_string();
     }
     let open = billed.pending + billed.unavailable;
+    // A turn the plan covered settles at no credits, which says nothing of its cost.
+    let credits = if billed.credits > 0.0 {
+        format_credits(billed.credits)
+    } else {
+        "no credits".to_string()
+    };
     if open == 0 {
-        format!("{} billed", format_credits(billed.credits))
+        format!("{credits} billed")
     } else {
         format!(
-            "{} billed so far, {} not settled yet",
-            format_credits(billed.credits),
+            "{credits} billed so far, {} not settled yet",
             request_count(open as u64)
         )
     }
@@ -797,14 +802,24 @@ fn history_period_label(start: &str, granularity: &str) -> String {
     }
 }
 
+/// Requests, with credits only where bought or given credits paid: a plan's
+/// usage is never stated in credits (owner decision 2026-12-02), so a row the
+/// plan covered says its requests alone.
+fn requests_with_credits(credits: f64, requests: u64) -> String {
+    if credits > 0.0 {
+        format!("{}, {}", format_credits(credits), request_count(requests))
+    } else {
+        request_count(requests)
+    }
+}
+
 pub fn render_usage_history(history: &UsageHistory) -> Vec<String> {
     let window = history_window_days(history)
         .map(|days| format!("last {days} {}", if days == 1 { "day" } else { "days" }))
         .unwrap_or_else(|| format!("{} to {}", history.from, history.to));
     let mut lines = vec![format!(
-        "Usage history, {window}: {}, {}",
-        format_credits(history.totals.credits),
-        request_count(history.totals.requests)
+        "Usage history, {window}: {}",
+        requests_with_credits(history.totals.credits, history.totals.requests)
     )];
     if history.by_model.is_empty() && history.by_workload.is_empty() && history.periods.is_empty() {
         lines.push("  No settled usage in this window".to_string());
@@ -813,12 +828,11 @@ pub fn render_usage_history(history: &UsageHistory) -> Vec<String> {
         lines.push("  By product area:".to_string());
         lines.extend(history.by_workload.iter().map(|row| {
             format!(
-                "    {}: {}, {}",
+                "    {}: {}",
                 row.label
                     .as_deref()
                     .unwrap_or_else(|| usage_workload_label(&row.key)),
-                format_credits(row.credits),
-                request_count(row.requests)
+                requests_with_credits(row.credits, row.requests)
             )
         }));
     }
@@ -831,12 +845,11 @@ pub fn render_usage_history(history: &UsageHistory) -> Vec<String> {
                 .take(HISTORY_MODEL_LIMIT)
                 .map(|row| {
                     format!(
-                        "    {}: {}, {}",
+                        "    {}: {}",
                         row.label
                             .clone()
                             .unwrap_or_else(|| crate::model_catalog::display_name(&row.key)),
-                        format_credits(row.credits),
-                        request_count(row.requests)
+                        requests_with_credits(row.credits, row.requests)
                     )
                 }),
         );
@@ -851,10 +864,9 @@ pub fn render_usage_history(history: &UsageHistory) -> Vec<String> {
                 .take(HISTORY_PERIOD_LIMIT)
                 .map(|period| {
                     format!(
-                        "    {}: {}, {}",
+                        "    {}: {}",
                         history_period_label(&period.start, &history.granularity),
-                        format_credits(period.credits),
-                        request_count(period.requests)
+                        requests_with_credits(period.credits, period.requests)
                     )
                 }),
         );
@@ -1319,6 +1331,11 @@ mod tests {
         };
         assert_eq!(billed(1.25, 2, 0, 0), "1.25 credits billed");
         assert_eq!(billed(1.0, 1, 0, 0), "1 credit billed");
+        assert_eq!(billed(0.0, 1, 0, 0), "no credits billed");
+        assert_eq!(
+            billed(0.0, 1, 1, 0),
+            "no credits billed so far, 1 request not settled yet"
+        );
         assert_eq!(
             billed(0.5, 1, 1, 0),
             "0.5 credits billed so far, 1 request not settled yet"
@@ -1444,6 +1461,30 @@ mod tests {
     }
 
     #[test]
+    fn usage_the_plan_covered_states_requests_alone_and_never_credits() {
+        let mut history =
+            parse_usage_history(history_fixture()).expect("server history must parse");
+        history.totals.credits = 0.0;
+        for row in history
+            .by_workload
+            .iter_mut()
+            .chain(history.by_model.iter_mut())
+        {
+            row.credits = 0.0;
+        }
+        for period in &mut history.periods {
+            period.credits = 0.0;
+        }
+        let lines = render_usage_history(&history);
+        assert_eq!(lines[0], "Usage history, last 30 days: 42 requests");
+        assert_eq!(lines[2], "    Chat: 30 requests");
+        assert!(
+            lines.iter().all(|line| !line.contains("credit")),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
     fn an_empty_history_says_nothing_has_settled() {
         let mut history =
             parse_usage_history(history_fixture()).expect("server history must parse");
@@ -1456,7 +1497,7 @@ mod tests {
         assert_eq!(
             render_usage_history(&history),
             [
-                "Usage history, last 30 days: 0 credits, 0 requests",
+                "Usage history, last 30 days: 0 requests",
                 "  No settled usage in this window",
             ]
         );
