@@ -63335,6 +63335,9 @@
     "getProviderProxyUsageParser": [
       "apps/web/lib/e2b/provider-proxy-usage.ts"
     ],
+    "getProviderQualification": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
     "getProviderReasoningTokenBillingClass": [
       "packages/ai/model-registry/generated/registry.ts",
       "packages/contracts/types/src/model-catalog.ts"
@@ -113548,6 +113551,9 @@
     "ProviderTrait": [
       "packages/contracts/types/src/provider-adapter.ts"
     ],
+    "providerTransportQualified": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
     "ProviderUsage": [
       "apps/desktop/src-tauri/src/sys/commands/llm.rs"
     ],
@@ -155872,6 +155878,12 @@
     "TransportOperatorJurisdiction": [
       "packages/ai/model-registry/generated/registry.ts"
     ],
+    "TransportQualification": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "TransportQualificationStatus": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
     "TransportType": [
       "apps/desktop/src-tauri/src/core/mcp/extensions/manifest.rs",
       "apps/desktop/src-tauri/src/core/mcp/extensions/mod.rs"
@@ -167240,6 +167252,9 @@
     "WITHDRAWAL_CONSENT_STATEMENT": [
       "apps/web/lib/billing/withdrawal-consent.ts"
     ],
+    "WITHDRAWAL_CONSENT_STATEMENTS": [
+      "apps/web/lib/billing/withdrawal-consent.ts"
+    ],
     "WITHDRAWAL_CONSENT_VERSION": [
       "apps/web/lib/billing/withdrawal-consent.ts"
     ],
@@ -167253,6 +167268,9 @@
       "apps/web/lib/billing/withdrawal-consent.ts"
     ],
     "withdrawalConsentMetadata": [
+      "apps/web/lib/billing/withdrawal-consent.ts"
+    ],
+    "WithdrawalConsentVersion": [
       "apps/web/lib/billing/withdrawal-consent.ts"
     ],
     "withdrawalIsModelEvidence": [

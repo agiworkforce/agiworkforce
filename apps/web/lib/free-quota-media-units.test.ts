@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getProviderOfferings } from '@agiworkforce/types';
 import { loadFreePools } from '@/lib/server/free-pools';
 import { loadFreeQuotaPolicy } from '@/lib/server/free-quota-catalogue';
@@ -12,6 +12,13 @@ import {
   validateQuotaProbeAuthorization,
   type FreeQuotaDecision,
 } from './free-quota-authorization';
+
+// These tests cover the allowance's other gates, so the direct transport's legal hold is
+// lifted here; free-quota-transport-hold.test.ts keeps it.
+vi.mock('@agiworkforce/model-registry', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  providerTransportQualified: () => true,
+}));
 
 const API_KEY = 'fixture-provider-key';
 const BENEFITS_PAGE = 'https://home.qwencloud.com/benefits';

@@ -90,6 +90,12 @@ const mocks = vi.hoisted(() => ({
   flags: vi.fn(),
 }));
 
+// These tests cover the allowance's other gates, so the direct transport's legal hold is
+// lifted here; free-quota-transport-hold.test.ts keeps it.
+vi.mock('@agiworkforce/model-registry', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  providerTransportQualified: () => true,
+}));
 vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
   ...(await importOriginal<FreeUsageProgramModule>()),
   // The Free program's decisions run against Postgres in

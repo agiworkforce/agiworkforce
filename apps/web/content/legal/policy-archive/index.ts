@@ -46,6 +46,7 @@ import security_2026_11_21 from './security/2026-11-21.json';
 import sla_2026_09_04 from './sla/2026-09-04.json';
 import refunds_2026_08_13 from './refunds/2026-08-13.json';
 import refunds_2026_09_27 from './refunds/2026-09-27.json';
+import refunds_2026_10_08 from './refunds/2026-10-08.json';
 import referralTerms_2026_09_27 from './referralTerms/2026-09-27.json';
 import referralTerms_2026_10_08 from './referralTerms/2026-10-08.json';
 import accessibility_2026_08_05 from './accessibility/2026-08-05.json';
@@ -70,6 +71,7 @@ import indiaPrivacy_2026_10_15 from './indiaPrivacy/2026-10-15.json';
 import indiaPrivacy_2026_11_10 from './indiaPrivacy/2026-11-10.json';
 import indiaPrivacy_2026_11_11 from './indiaPrivacy/2026-11-11.json';
 import indiaPrivacy_2026_11_13 from './indiaPrivacy/2026-11-13.json';
+import indiaPrivacy_2026_11_21 from './indiaPrivacy/2026-11-21.json';
 import dataRights_2026_08_13 from './dataRights/2026-08-13.json';
 import dataRights_2026_10_08 from './dataRights/2026-10-08.json';
 import dataRights_2026_11_11 from './dataRights/2026-11-11.json';
@@ -154,6 +156,7 @@ export const ARCHIVED_POLICY_TEXT = {
   refunds: {
     '2026-08-13': refunds_2026_08_13,
     '2026-09-27': refunds_2026_09_27,
+    '2026-10-08': refunds_2026_10_08,
   },
   referralTerms: {
     '2026-09-27': referralTerms_2026_09_27,
@@ -194,6 +197,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-10': indiaPrivacy_2026_11_10,
     '2026-11-11': indiaPrivacy_2026_11_11,
     '2026-11-13': indiaPrivacy_2026_11_13,
+    '2026-11-21': indiaPrivacy_2026_11_21,
   },
   dataRights: {
     '2026-08-13': dataRights_2026_08_13,

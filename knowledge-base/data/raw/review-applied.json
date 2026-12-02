@@ -29673,7 +29673,7 @@
               ]
             },
             {
-              "fact": "tierMaximumProfiles and tierAllowedSlots each have six keys (free, basic, pro, max, enterprise, byok); max_15x, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic.",
+              "fact": "tierMaximumProfiles and tierAllowedSlots each have six keys (free, basic, pro, max, enterprise, byok); max_15x, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic, fast_qwen.",
               "basis": "code",
               "evidence": [
                 "packages/ai/model-registry/catalog/routing-policies.json auto.tierMaximumProfiles, auto.tierAllowedSlots",
