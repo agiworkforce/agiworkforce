@@ -3,23 +3,39 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GATE = join(REPO_ROOT, 'scripts', 'check-audit-progress.mjs');
 
-function runOn({ register, blockers = [], classification, args = [] }) {
+// A hook or an outer worktree can export these; the fixture must be its own repository.
+const fixtureEnv = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([name]) => !['GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE'].includes(name),
+  ),
+);
+
+function runOn({ register, blockers = [], ignoredBlockers = [], classification, args = [] }) {
   const dir = mkdtempSync(join(tmpdir(), 'audit-progress-'));
   try {
+    const init = spawnSync('git', ['init', '--quiet'], { cwd: dir, env: fixtureEnv });
+    assert.equal(init.status, 0, String(init.stderr));
     if (register !== undefined) {
       mkdirSync(join(dir, 'audit', 'registers'), { recursive: true });
       writeFileSync(join(dir, 'audit/registers/known-flaws.md'), register, 'utf8');
     }
-    if (blockers.length > 0) {
+    if (blockers.length > 0 || ignoredBlockers.length > 0) {
       mkdirSync(join(dir, 'audit', 'blockers'), { recursive: true });
-      for (const name of blockers) {
+      for (const name of [...blockers, ...ignoredBlockers]) {
         writeFileSync(join(dir, 'audit/blockers', name), '# blocker\n', 'utf8');
+      }
+      if (ignoredBlockers.length > 0) {
+        writeFileSync(
+          join(dir, '.gitignore'),
+          ignoredBlockers.map((name) => `/audit/blockers/${name}\n`).join(''),
+          'utf8',
+        );
       }
     }
     if (classification !== undefined) {
@@ -30,7 +46,11 @@ function runOn({ register, blockers = [], classification, args = [] }) {
         'utf8',
       );
     }
-    return spawnSync(process.execPath, [GATE, ...args], { cwd: dir, encoding: 'utf8' });
+    return spawnSync(process.execPath, [GATE, ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: fixtureEnv,
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -150,6 +170,39 @@ test('fails while a release blocker file remains, even with an empty register', 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /1 release blocker file/);
   assert.match(result.stderr, /audit\/blockers\/14-cli\.md/);
+});
+
+test('a blocker file the checkout ignores is local-only and does not count', () => {
+  const result = runOn({
+    register: register(),
+    blockers: ['14-cli.md'],
+    ignoredBlockers: ['90-local-notes.md'],
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /1 release blocker file/);
+  assert.doesNotMatch(result.stderr, /90-local-notes/);
+
+  const onlyIgnored = runOn({ register: register(), ignoredBlockers: ['90-local-notes.md'] });
+  assert.equal(onlyIgnored.status, 0, `${onlyIgnored.stderr}${onlyIgnored.stdout}`);
+  assert.match(onlyIgnored.stdout, /all closed/);
+});
+
+test('fails closed when git cannot list the blockers', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-progress-nogit-'));
+  try {
+    mkdirSync(join(dir, 'audit', 'registers'), { recursive: true });
+    mkdirSync(join(dir, 'audit', 'blockers'), { recursive: true });
+    writeFileSync(join(dir, 'audit/registers/known-flaws.md'), register(), 'utf8');
+    const result = spawnSync(process.execPath, [GATE], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...fixtureEnv, GIT_CEILING_DIRECTORIES: dirname(dir) },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /cannot list audit\/blockers through git/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('fails closed when the register is missing', () => {
