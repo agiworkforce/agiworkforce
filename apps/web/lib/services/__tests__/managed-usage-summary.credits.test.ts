@@ -304,7 +304,7 @@ describe('managed usage summary: plan as a share, credits only for packs (owner 
 
     const summary = await getManagedUsageSummary(db, 'user-3');
 
-    expect(summary.credits).toBeUndefined();
+    expect(summary).not.toHaveProperty('credits');
     expect(summary.prepaid_credits).toBeUndefined();
   });
 

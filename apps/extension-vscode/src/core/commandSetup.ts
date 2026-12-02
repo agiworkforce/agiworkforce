@@ -2270,7 +2270,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         items.push(
           { label: 'Usage', kind: vscode.QuickPickItemKind.Separator },
           {
-            label: '$(rocket) Upgrade for higher capacity',
+            label: '$(rocket) Upgrade for more models and features',
             description: 'See plans on Web',
             action: 'upgrade',
           },

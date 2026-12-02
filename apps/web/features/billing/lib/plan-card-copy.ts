@@ -56,13 +56,9 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
     'cardStandardChats',
     'basicFeature3',
   ],
-  pro: [
-    'cardExpandedUsage',
-    'proFeature5',
-    'cardExpandedProjects',
-    'cardMoreChats',
-    'cardExpandedScheduling',
-  ],
+  // No usage claim: Free is more generous than Basic and Premium in their
+  // shorter windows until the plan numbers are revised (D-2026-12-02-05).
+  pro: ['proFeature5', 'cardExpandedProjects', 'cardMoreChats', 'cardExpandedScheduling'],
   max: [
     'cardExtendedUsage',
     'cardFlagshipModels',

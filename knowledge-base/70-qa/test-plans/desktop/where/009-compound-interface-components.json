@@ -652,7 +652,7 @@
     "text": "Current session"
    }
   ],
-  "needs": "a paid account (a Free account sees Upgrade for higher capacity instead)",
+  "needs": "a paid account (a Free account sees Upgrade for more models and features instead)",
   "note": "The meter is labelled for assistive tech with '<name> usage' and the percent as its value; screen-reader output was not checked.",
   "reachable": "yes",
   "steps": [

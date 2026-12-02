@@ -12,8 +12,8 @@ scope: public
 ## How usage is measured
 
 Managed cloud usage is metered. For plans with included allowances, Settings,
-Usage shows consumption, remaining allowance and reset times. Purchased credits
-are shown separately from the plan allowance.
+Usage shows each window as the share used and when it resets. Plan usage is
+never shown in credits: credits appear only for credits you bought or were given.
 
 Enterprise allowances and billing follow the workspace contract. Use **View
 workspace usage** to see organization consumption; the contract determines the
@@ -24,6 +24,11 @@ applicable allowance rather than a personal-plan percentage bar.
 Managed cloud requests stop until the allowance resets. Local mode and BYOK are
 unaffected, because they do not run on AGI-operated provider access: neither one
 draws on a managed allowance.
+
+On the {{PLAN.free}} plan, cloud usage also shares one daily limit across every
+Free account, and that limit grows with the number of accounts using Free that
+day. When it is reached, Free cloud requests stop until midnight UTC, and the
+message says when they resume.
 
 ## Credits
 

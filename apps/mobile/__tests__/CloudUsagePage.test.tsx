@@ -359,7 +359,7 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     const { getByText, getByLabelText, queryByText } = render(<CloudUsageScreen />);
 
     await waitFor(() => {
-      expect(getByText('Upgrade for higher capacity')).toBeTruthy();
+      expect(getByText('Upgrade for more models and features')).toBeTruthy();
     });
     expect(queryByText(managedUsageBucketLabel('period'))).toBeNull();
     expect(queryByText('10% used')).toBeNull();

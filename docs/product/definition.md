@@ -125,9 +125,10 @@ The original Local thread remains Local forever. A BYOK continuation is a new re
 
 ## Competitive Ecosystem Synthesis Lock
 
-ChatGPT and Claude are the two primary application references. AGI targets a
-deliberate mixture of their verified ecosystem behavior, not a visual or branded
-clone.
+ChatGPT, Claude and Gemini are the three primary application references. AGI
+targets a deliberate mixture of their verified ecosystem behavior, not a visual
+or branded clone, and matches them in the harness around the models (tools,
+planning, delegation, memory, recovery, verification) for any model a user picks.
 
 - From ChatGPT, preserve one account/subscription across devices; searchable
   account history; shared projects, files, memory and connected apps; durable

@@ -1,6 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+type AuthStoresModule = typeof import('../../../stores/auth');
+type CloudAccountAuthModule = typeof import('../../../services/cloudAccountAuth');
+type StripeCheckoutModule = typeof import('../../../lib/stripeCheckout');
+
 const mocks = vi.hoisted(() => ({
   account: {
     id: 'user-1',
@@ -35,15 +39,20 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../../../stores/auth', () => ({
+vi.mock('../../../stores/auth', async (importOriginal) => ({
+  ...(await importOriginal<AuthStoresModule>()),
   useAccountStore: (selector: (state: { account: typeof mocks.account }) => unknown) =>
     selector({ account: mocks.account }),
   useAuthStore: { getState: () => ({ signOut: vi.fn() }) },
 }));
-vi.mock('../../../services/cloudAccountAuth', () => ({
+vi.mock('../../../services/cloudAccountAuth', async (importOriginal) => ({
+  ...(await importOriginal<CloudAccountAuthModule>()),
   cloudAccountAuth: { openAccountManagement: vi.fn(), refreshUserData: vi.fn() },
 }));
-vi.mock('../../../lib/stripeCheckout', () => ({ openBillingPortal: vi.fn() }));
+vi.mock('../../../lib/stripeCheckout', async (importOriginal) => ({
+  ...(await importOriginal<StripeCheckoutModule>()),
+  openBillingPortal: vi.fn(),
+}));
 
 import { AccountSettings } from '../AccountSettings';
 

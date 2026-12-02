@@ -107,7 +107,7 @@ describe('model-tier-gate 403 handling', () => {
       text: async () =>
         JSON.stringify({
           error: {
-            message: `Model ${MODEL_ID} is on the Premium plan, not yours. Choose a model your plan includes. Paid plans carry more capacity. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.`,
+            message: `Model ${MODEL_ID} is on the Premium plan, not yours. Choose a model your plan includes. Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.`,
             type: 'invalid_request_error',
             code: 'model_not_available',
             requiredTier: 'pro',

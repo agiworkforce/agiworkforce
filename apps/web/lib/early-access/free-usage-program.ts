@@ -3,7 +3,9 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding-class';
+import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
+import { pageOnCall, type PageOutcome } from '@/lib/server/incident/pager';
 
 import { FREE_USAGE_FEATURES, type FreeUsageFeature } from './free-usage-constants';
 
@@ -279,12 +281,52 @@ export function freeUsageRefusalResetAt(
     : null;
 }
 
-interface FreeAlertRow {
+export interface FreeAlertRow {
   line_id: string;
-  period_start: string | Date;
+  /** The period's UTC day as text, so it goes back to settle the alert unchanged. */
+  period_day: string;
   threshold_pct: number;
   committed_microusd: number | string;
   limit_microusd: number | string;
+}
+
+const MICROUSD_PER_USD = 1_000_000;
+
+function usd(microusd: number | null): string {
+  return microusd === null ? 'unknown' : `$${(microusd / MICROUSD_PER_USD).toFixed(2)}`;
+}
+
+/**
+ * Pages the owner through PAGER_WEBHOOK_URL when a global Free budget line is
+ * spent: the requests it covers are refused until its period ends
+ * (D-2026-12-02-08). Best-effort like every page; the caller retries an alert
+ * that was not paged.
+ */
+export async function pageFreeUsageStop(alert: FreeAlertRow): Promise<PageOutcome> {
+  const environment = deploymentEnvironment();
+  const outcome = await pageOnCall(
+    'warning',
+    `[AGI WARNING] ${environment} Free budget stop tripped · ${alert.line_id}`,
+    [
+      `Environment: ${environment}`,
+      `Budget line: ${alert.line_id}`,
+      `Period starting: ${alert.period_day} (UTC)`,
+      `Committed: ${usd(asMicrousd(alert.committed_microusd))} of ${usd(asMicrousd(alert.limit_microusd))}`,
+      '',
+      'Free requests this line covers are refused until its period ends.',
+    ].join('\n'),
+    undefined,
+    'free-usage-budget',
+  );
+  if (outcome !== 'paged') {
+    logger.error(
+      { event: 'free_usage_budget_stop_unpaged', lineId: alert.line_id, outcome },
+      outcome === 'unconfigured'
+        ? 'PAGER_WEBHOOK_URL is unset · a tripped Free budget stop reached no one'
+        : 'A tripped Free budget stop could not be paged; the next sweep tries again',
+    );
+  }
+  return outcome;
 }
 
 interface BreakerAlertRow {
@@ -297,30 +339,46 @@ interface BreakerAlertRow {
 
 /**
  * Raises budget alerts recorded since the last sweep as error-level events,
- * which is what the operator alerting reads. Uses the unscoped handle: the
- * alert tables are closed to app_rls.
+ * which is what the operator alerting reads, and pages a spent line. Each Free
+ * alert is claimed while it is raised and settled as reported only once it
+ * reached someone, so a page that failed or reached no one is raised again on
+ * the next sweep (migration 0462). Uses the unscoped handle: the alert tables
+ * are closed to app_rls.
  */
 export async function raiseFreeUsageAlerts(db: DatabaseAdapter, limit = 50): Promise<number> {
   const [freeAlerts, breakerAlerts] = await Promise.all([
-    db.query<FreeAlertRow>('select * from public.free_usage_take_alerts($1)', [limit]),
+    db.query<FreeAlertRow>(
+      `select line_id, period_start::text as period_day, threshold_pct,
+              committed_microusd, limit_microusd
+         from public.free_usage_take_alerts($1)`,
+      [limit],
+    ),
     db.query<BreakerAlertRow>('select * from public.managed_usage_take_plan_breaker_alerts($1)', [
       limit,
     ]),
   ]);
   for (const alert of freeAlerts) {
+    const spent = alert.threshold_pct >= 100;
     logger.error(
       {
         event: 'free_usage_budget_alert',
         lineId: alert.line_id,
-        periodStart: asIso(alert.period_start),
+        periodStart: alert.period_day,
         thresholdPct: alert.threshold_pct,
         committedMicrousd: asMicrousd(alert.committed_microusd),
         limitMicrousd: asMicrousd(alert.limit_microusd),
       },
-      alert.threshold_pct >= 100
+      spent
         ? '[free-usage] a global Free budget line is spent; its class is cut off'
         : '[free-usage] a global Free budget line crossed an alert threshold',
     );
+    const delivered = spent ? (await pageFreeUsageStop(alert)) === 'paged' : true;
+    await db.execute('select public.free_usage_settle_alert($1, $2::date, $3, $4)', [
+      alert.line_id,
+      alert.period_day,
+      alert.threshold_pct,
+      delivered,
+    ]);
   }
   for (const alert of breakerAlerts) {
     logger.error(

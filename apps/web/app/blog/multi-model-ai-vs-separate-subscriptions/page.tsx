@@ -313,7 +313,7 @@ export default function SubscriptionGuidePage() {
                 If you want a cloud workspace for models, projects, memory and artifacts,{' '}
                 <Link href={WEB_ENTRY_HREF}>try {PRODUCT_NAMES.chat}</Link> with a task whose answer
                 you can verify. Check <Link href="/pricing">current plans</Link> if you need
-                research or higher usage. Keep an existing subscription until a replacement passes
+                research or more models. Keep an existing subscription until a replacement passes
                 the tasks that matter to you.
               </Prose>
             </Stack>

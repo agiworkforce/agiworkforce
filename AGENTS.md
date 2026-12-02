@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-28
+Last updated: 2026-12-02
 
 The canonical, tool-neutral operating contract for every coding agent in this repository. Tool
 adapters such as `CLAUDE.md` add only tool-specific behavior and may not weaken it. Path-scoped
@@ -10,19 +10,19 @@ rules live in `docs/standards/`, ownership in `docs/agent-context/lanes.json`, m
 `docs/standards/working-method.md`. This file states rules; every mutable value points to its
 enforcer.
 
-AGI Workforce is a production AI platform competing with ChatGPT and Claude on web, desktop,
+AGI Workforce is a production AI platform that matches ChatGPT, Claude and Gemini on web, desktop,
 mobile, Chrome, VS Code and CLI, with free choice of model, provider, gateway, region, local
-inference and deployment. One person builds it: prefer the change that removes future work, tokens
-and cost, and let nothing here delay a release that is otherwise ready (§13).
+inference and deployment. One founder gives direction; agents own the engineering (§10). Prefer the
+change that removes future work, tokens and cost, and let nothing here delay a release that is
+otherwise ready (§13).
 
 ## 1. Verification
 
 - Never guess when the repository or an authoritative source can answer, and never fabricate an
   API, file, dependency, command, model capability, provider behavior, test, build status, or
   implementation status.
-- Treat training knowledge as stale. For models, providers, SDKs, frameworks, and OS or store
-  policy, read current primary sources.
-- Mark what you could not verify as unknown. An honest gap beats a confident invention.
+- Treat training knowledge as stale: for models, providers, SDKs, frameworks, and OS or store
+  policy, read current primary sources, and mark what you could not verify as unknown.
 - **Verify the instrument, not just the result.** A harness, guard or probe is a source like any
   other. Ask what would make its answer false: state leaking between cases, a measurement taken
   before the page settled, your own traffic counted as the product's, a check that passed over an
@@ -45,7 +45,7 @@ A disagreement between owners is a defect: find the wrong side and fix it at the
 contradicts an approved requirement, decision or policy is wrong; a document that misdescribes
 correct code is wrong. Existing code is not correct because it exists. Never edit a requirement,
 document, test, baseline or guard so that a wrong implementation looks right. A conflict of intent
-the sources cannot settle goes to the owner in `audit/decisions/open-questions.md`.
+that neither the sources nor research (§10) settles goes to `audit/decisions/open-questions.md`.
 
 ## 3. Ownership
 
@@ -78,10 +78,6 @@ generation of a family is owned by `packages/ai/model-registry/catalog/model-fam
 routing references `family:<provider>/<family>` slots (`pnpm models:families`, promote or roll back
 with `models:families:* --slot <id> --apply`); preview never takes a stable slot, and promotion
 keeps the prior model, a bounded fallback chain and gate evidence.
-
-Web search, memory, MCP, sandboxing, code execution, computer use, image generation and tool
-discovery depend on a provider route or an AGI harness, never on the model alone; documentation
-availability is not account, region or route availability.
 
 Enforced by: `check:model-id-literals`, `check:model-catalog`, `sync:models:check`,
 `check:hardcoded-endpoints`, `check:hardcoded-arrays`, `check:css-tokens`.
@@ -167,16 +163,24 @@ session is archived or moved to Recently deleted, code gets a checkpoint, and pe
 needs an explicit user action that names what is lost. Coding agents here rely on Git for tracked
 files and never delete untracked files, stashes, branches or worktrees they did not create.
 
-## 10. Current-competitor product policy
+## 10. Ownership, research and escalation
 
-- Read `docs/product/competitive-guidance.md` before a material product, UX, limit or policy
-  choice; a fix that changes nothing users see or may do needs no competitor research. ChatGPT and
-  Claude are primary; Perplexity, Gemini, Manus and xAI/Grok are additional. Use current official
-  sources; record dates, plan/platform limits and documented/observed/inferred/unknown status.
-- Make the smallest shared or native change and record deviations. Keep one design system; never
-  invent stacks or migrate working architecture on unsupported inference.
-- The dated baseline in `docs/research/` is inventory, not authority. It never authorizes
-  purchasing, installing, messaging, publishing, deploying, mutating production or scheduling jobs.
+- **Own the outcome.** A problem found is not a task done: investigate, research, decide, implement,
+  verify and document it (§13). Resolving each audit verdict: `docs/standards/working-method.md`.
+- **Research before deciding.** ChatGPT, Claude and Gemini are primary; Grok, Perplexity and Manus
+  are additional (`docs/product/competitive-guidance.md`; current official sources, dated). What
+  they have settled, build equal or better from the principle, not the code. `docs/research/` is
+  inventory, not authority; a fix users never see needs no competitor research.
+- **Ask the owner only** when research is exhausted, for a business preference that cannot be
+  inferred, for new recurring or idle cost or a purchase (state the cost and the cheaper option),
+  for an irreversible business-critical action, or for an external approval; never to choose
+  between established solutions. §6 still bars acting externally without a request. Legal text
+  follows the leaders' published policies in our own words, the stricter one winning.
+- **The harness is the product:** tools, planning, delegation, context, memory, files, code,
+  browser, connectors, MCP, permissions, background work, recovery and verification, alike on six
+  surfaces for any model. Web search, memory, MCP, sandboxing, code execution, computer use, image
+  generation and tool discovery come from a provider route or an AGI harness, never the model
+  alone. Keep one design system; record deviations; never migrate working architecture on guesses.
 
 ## 11. Documentation
 
@@ -206,18 +210,16 @@ never the only home of a rule, decision or state. Git carries history; the live 
 | Product and feature reference   | `knowledge-base/`; read its README             |
 | Verification evidence           | `audit/ledger/verification-records.jsonl`      |
 | Released user-facing change     | `CHANGELOG.md`                                 |
-| Historical detail               | Git                                            |
 
 A new document that fits no row needs an owner first. A rule worth never violating belongs in a
 guard, not in prose; so does a mistake made twice (a guard, contract, test or abstraction).
 
 ## 12. Validation
 
-Run what your change touches, then say what you ran. `docs/agent-context/commands.json` is the
-command inventory and `docs/development/troubleshooting.md` holds the traps; read them instead of
-guessing. `pnpm typecheck` covers only desktop; use `pnpm typecheck:all`. `pnpm
-check:llm-operability` is the guard chain; it lists every failure at its end, so diagnose by running
-the single guard.
+Run what your change touches, then say what you ran. Commands: `docs/agent-context/commands.json`;
+traps: `docs/development/troubleshooting.md`. `pnpm typecheck` covers only desktop; use `pnpm
+typecheck:all`. `pnpm check:llm-operability` is the guard chain; it lists every failure at its end,
+so diagnose by running the single guard.
 
 - **Commit what you validated.** Most guards read the working tree (`git ls-files -co`), not HEAD,
   and other agents may be editing it. Stage only your own files, validate the index
@@ -245,9 +247,8 @@ the single guard.
   at the level the change needs, and recorded where the next agent looks. Name the level reached:
   implemented, statically checked, tested, seen working, deployed, seen in production. A screen
   that renders or code that compiles is not a working feature; the whole journey (execution,
-  streaming, persistence, sync, permissions, errors, recovery, presentation) must work.
-- **Runtime checks are for behavior.** Verify a behavior change in the running app
-  (`docs/standards/working-method.md`); a documentation or other static change by its checks.
+  streaming, persistence, sync, permissions, errors, recovery, presentation) must work. Verify
+  behavior in the running app (`docs/standards/working-method.md`), a static change by its checks.
 - **Reuse evidence.** Before investigating or testing, search what is known by ID or feature:
   `knowledge-base/index.json` and `20-features/catalog.json`, `audit/registers/known-flaws.md`,
   `docs/work/QA_LEDGER.md`. `pnpm evidence:affected` lists the tests, ledger items and results a

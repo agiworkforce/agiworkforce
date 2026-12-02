@@ -82,7 +82,10 @@ import {
   getProviderInferenceLocation,
   providerKeepsInputsOutOfTraining,
 } from '@agiworkforce/model-registry';
-import { registryTransportForDispatchProvider } from '@/lib/services/aggregator-routing';
+import {
+  dispatchProviderForSelectedRoute,
+  registryTransportForDispatchProvider,
+} from '@/lib/services/aggregator-routing';
 import { nativeSearchToolName } from '@/lib/web-search/required-search';
 import { isGatewayBackedHarness, type FailoverRoute } from './failover-plan';
 import { retargetServingModel, servingModelFor, type ModelSelection } from './capability-preamble';
@@ -180,6 +183,26 @@ const NEVER_ROTATE_CATEGORIES: ReadonlySet<string> = new Set([
 const BILLING_EXHAUSTED_CATEGORY = 'billing_exhausted';
 /** The operations alert a managed account that cannot fund a turn raises. */
 export const MANAGED_ACCOUNT_UNFUNDED_ALERT = 'managed_account_unfunded';
+
+/**
+ * Two spellings of one transport meet in this loop. A plan entry names the
+ * registry transport the resolver admitted (`open_router`); the adapter table,
+ * `processed.provider` and every attempt name the dispatch provider
+ * (`openrouter`). A hop is therefore converted once, on the way in, so the
+ * dispatchable, same-provider and identity checks compare like with like.
+ */
+function hopDispatchProvider(hop: { provider: string; routeId?: string }): string {
+  return hop.routeId
+    ? dispatchProviderForSelectedRoute({ routeId: hop.routeId, provider: hop.provider })
+    : hop.provider;
+}
+
+/**
+ * The shared credential breaker names a credential by registry transport
+ * (route-breaker.ts derives it from route ids), so every credential check and
+ * every rejection this loop records uses that spelling, never the dispatch one.
+ */
+const credentialIdOf = registryTransportForDispatchProvider;
 
 /** A gateway is a transport whose inference location depends on the upstream it picks. */
 function isGatewayTransport(provider: string): boolean {
@@ -562,7 +585,10 @@ export function createFailoverPlan(
   let billingCrossModelUsed = false;
   const hopMayTrain = (model: string, provider: string): boolean =>
     processed.noTrainingOnly === true &&
-    !(modelKeepsInputsOutOfTraining(model) && providerKeepsInputsOutOfTraining(provider));
+    !(
+      modelKeepsInputsOutOfTraining(model) &&
+      providerKeepsInputsOutOfTraining(registryTransportForDispatchProvider(provider))
+    );
   const hopPolicy = processed.routingPolicy
     ? {
         ...processed.routingPolicy,
@@ -605,7 +631,7 @@ export function createFailoverPlan(
       const candidate = planned.modelKey;
       let provider: string;
       if (planned.provider) {
-        provider = planned.provider;
+        provider = hopDispatchProvider({ provider: planned.provider, routeId: planned.routeId });
       } else {
         try {
           provider = resolveProviderFromModel(candidate);
@@ -625,7 +651,7 @@ export function createFailoverPlan(
         );
         continue;
       }
-      if (credentialFailover.blocksRoute(provider)) {
+      if (credentialFailover.blocksRoute(credentialIdOf(provider))) {
         logger.warn(
           { requestId: processed.requestId, model: candidate, provider },
           'Managed failover candidate skipped: provider credentials already rejected',
@@ -639,7 +665,9 @@ export function createFailoverPlan(
         );
         continue;
       }
-      if (options.isCredentialCooling?.({ modelKey: candidate, provider })) {
+      if (
+        options.isCredentialCooling?.({ modelKey: candidate, provider: credentialIdOf(provider) })
+      ) {
         logger.warn(
           { requestId: processed.requestId, model: candidate, provider },
           'Managed failover candidate skipped: credential is cooling down',
@@ -732,11 +760,12 @@ export function createFailoverPlan(
   const nextFreeLaneCandidate = (): FailoverAttempt | null => {
     if (!freeLane) return null;
     for (;;) {
-      const route = nextFreeLaneRoute(freeLane, freeLaneAttempted, Date.now());
-      if (!route) return null;
-      freeLaneAttempted.push(route.routeId);
+      const planned = nextFreeLaneRoute(freeLane, freeLaneAttempted, Date.now());
+      if (!planned) return null;
+      freeLaneAttempted.push(planned.routeId);
+      const route = { ...planned, provider: hopDispatchProvider(planned) };
 
-      if (credentialFailover.blocksRoute(route.provider)) {
+      if (credentialFailover.blocksRoute(credentialIdOf(route.provider))) {
         logger.warn(
           { requestId: processed.requestId, routeId: route.routeId, provider: route.provider },
           'Free-lane failover candidate skipped: provider credentials already rejected',
@@ -752,7 +781,12 @@ export function createFailoverPlan(
         );
         continue;
       }
-      if (options.isCredentialCooling?.({ modelKey: route.modelKey, provider: route.provider })) {
+      if (
+        options.isCredentialCooling?.({
+          modelKey: route.modelKey,
+          provider: credentialIdOf(route.provider),
+        })
+      ) {
         logger.warn(
           { requestId: processed.requestId, routeId: route.routeId, provider: route.provider },
           'Free-lane failover candidate skipped: credential is cooling down',
@@ -839,7 +873,7 @@ export function createFailoverPlan(
     ) {
       return null;
     }
-    if (credentialFailover.blocksRoute(latestView.provider)) return null;
+    if (credentialFailover.blocksRoute(credentialIdOf(latestView.provider))) return null;
     if (
       options.isCandidateBreakerOpen?.({
         modelKey: latestView.chatRequest.model,
@@ -847,7 +881,7 @@ export function createFailoverPlan(
       }) ||
       options.isCredentialCooling?.({
         modelKey: latestView.chatRequest.model,
-        provider: latestView.provider,
+        provider: credentialIdOf(latestView.provider),
       }) ||
       !options.isProviderDispatchable(latestView.provider) ||
       hopRefused(
@@ -1017,7 +1051,10 @@ export function createFailoverPlan(
         );
         return null;
       }
-      const credentialRotation = credentialFailover.recordFailure(latestView.provider, category);
+      const credentialRotation = credentialFailover.recordFailure(
+        credentialIdOf(latestView.provider),
+        category,
+      );
       if (
         !credentialRotation &&
         billingScope === 'none' &&

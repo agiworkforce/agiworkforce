@@ -24,7 +24,7 @@
   "labels": [
    {
     "file": "apps/web/features/settings/sections/UsageSection.tsx",
-    "text": "Upgrade for higher capacity"
+    "text": "Upgrade for more models and features"
    },
    {
     "file": "packages/ui/i18n/locales/en/pricing.json",
@@ -40,7 +40,7 @@
   "reachable": "yes",
   "steps": [
    "Sign in with a Free account.",
-   "Open Settings > Usage and read the card \"Upgrade for higher capacity\" (a Free account sees only the Upgrade button, no meters).",
+   "Open Settings > Usage and read the card \"Upgrade for more models and features\" (a Free account sees only the Upgrade button, no meters).",
    "Open the Pricing page at /pricing and scroll to \"Compare plans\".",
    "Read the Free column and compare it with Expected: the Free bundle should be listed, and the same limits should be what the app enforces."
   ],

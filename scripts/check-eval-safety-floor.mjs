@@ -46,6 +46,17 @@ function main() {
       `${verdict.runs.length} recorded run(s), ${verdict.servedRuns.length} of them for a model Auto serves, ` +
       `${verdict.failures.size} of those below a hard gate\n`,
   );
+  const { evidenced, held, exempt } = verdict.slots;
+  process.stdout.write(
+    `[eval safety floor] ${evidenced.length + held.length + exempt.length} family slot(s) users reach: ` +
+      `${evidenced.length} with a passing screen and gate, ${held.length} held by ${BASELINE_FILE}, ` +
+      `${exempt.length} known by a dated owner exemption and not passed\n`,
+  );
+  for (const entry of exempt) {
+    process.stdout.write(
+      `  exempt ${entry.familyId} (${entry.modelKey}) under ${entry.decision}\n`,
+    );
+  }
   process.exitCode = verdict.problems.length === 0 && verdict.fixed.length === 0 ? 0 : 1;
 }
 

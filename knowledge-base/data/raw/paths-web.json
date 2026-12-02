@@ -30589,7 +30589,7 @@
             "where": "Settings > Usage",
             "steps": [
               "Open Settings and click Usage.",
-              "Read the This month card and the Plan usage limits card (on Free it reads Upgrade for higher capacity).",
+              "Read the This month card and the Plan usage limits card (on Free it reads Upgrade for more models and features).",
               "Read the remaining figures, which show as a percentage left or None left.",
               "Send a chat message, click Refresh usage data (if shown), and check that the figure moved."
             ],
@@ -32119,7 +32119,7 @@
               "Look at the bars: Current session, This week, Most capable models (when shown) and This billing period.",
               "Compare the bar fill and the percent with what you expect from the plan allowance."
             ],
-            "needs": "a paid account (a Free account sees only Upgrade for higher capacity)",
+            "needs": "a paid account (a Free account sees only Upgrade for more models and features)",
             "labels": [
               {
                 "text": "Usage",

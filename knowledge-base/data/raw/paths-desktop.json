@@ -5172,7 +5172,7 @@
               "Look at each bar: Current session, This week and, when shown, Most capable models. Each shows a percent used.",
               "Read the reset line under a bar (Resets at ... or a time left until reset) and compare with Expected: percent, window and reset time."
             ],
-            "needs": "a paid account (a Free account sees Upgrade for higher capacity instead)",
+            "needs": "a paid account (a Free account sees Upgrade for more models and features instead)",
             "labels": [
               {
                 "text": "Usage",
@@ -32004,14 +32004,14 @@
             "where": "Settings > Usage (Free account) and the Pricing page > Compare plans, Free column",
             "steps": [
               "Sign in with a Free account.",
-              "Open Settings > Usage and read the card \"Upgrade for higher capacity\" (a Free account sees only the Upgrade button, no meters).",
+              "Open Settings > Usage and read the card \"Upgrade for more models and features\" (a Free account sees only the Upgrade button, no meters).",
               "Open the Pricing page at /pricing and scroll to \"Compare plans\".",
               "Read the Free column and compare it with Expected: the Free bundle should be listed, and the same limits should be what the app enforces."
             ],
             "needs": "a Free account",
             "labels": [
               {
-                "text": "Upgrade for higher capacity",
+                "text": "Upgrade for more models and features",
                 "file": "apps/web/features/settings/sections/UsageSection.tsx"
               },
               {

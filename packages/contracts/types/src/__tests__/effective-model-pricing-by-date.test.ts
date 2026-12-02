@@ -7,6 +7,29 @@ import {
   resolveEffectiveModelPricingForInputTokens,
 } from '../model-catalog';
 
+// A promotion is a dated fact, so the catalog often runs none on a chat model. When it runs none,
+// the cheapest servable chat model carries a steep promotion ending on 2027-01-01 for the length of
+// this file, before anything here reads a price, so the rules below still have a case to check.
+const STAND_IN_PROMOTION_ENDS = '2027-01-01T00:00:00Z';
+const STAND_IN_PRICE_FACTOR = 100;
+if (!listChatModels().some((model) => model.post_promo_prices && model.promo_expires_at)) {
+  const standIn = listChatModels()
+    .filter((model) => getMinimumRequiredTier(model.id) !== null && model.outputCost > 0)
+    .sort(
+      (left, right) => left.inputCost + left.outputCost - (right.inputCost + right.outputCost),
+    )[0];
+  if (standIn) {
+    standIn.promo_expires_at = STAND_IN_PROMOTION_ENDS;
+    standIn.post_promo_prices = {
+      input: standIn.inputCost * STAND_IN_PRICE_FACTOR,
+      output: standIn.outputCost * STAND_IN_PRICE_FACTOR,
+      ...(standIn.cached_input !== undefined
+        ? { cached_input: standIn.cached_input * STAND_IN_PRICE_FACTOR }
+        : {}),
+    };
+  }
+}
+
 const promoModels = listChatModels().filter(
   (model) => model.post_promo_prices && model.promo_expires_at,
 );

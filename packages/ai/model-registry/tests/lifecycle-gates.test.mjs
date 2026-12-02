@@ -8,8 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 import {
   lifecycleRefusals,
+  refusalsUnderExemption,
   retirementCapabilities,
   stagedModel,
+  standingRefusals,
 } from '../scripts/family-slots.mjs';
 import { LIFECYCLE_STAGE } from '../scripts/lifecycle-stages.mjs';
 
@@ -108,6 +110,44 @@ test('a model outside the catalog is refused rather than invented', () => {
     lifecycleRefusals(CANDIDATE, { models: {} }, probesWith('answered'), LIFECYCLE_STAGE.promoted),
     [`${CANDIDATE} is not in the curation catalog`],
   );
+});
+
+const EXEMPTION = { decision: 'D-2000-01-01-01', decidedOn: '2000-01-01', reason: 'r' };
+
+test('an owner exemption waives measurement and records what it waived', () => {
+  const catalog = catalogWith(LIFECYCLE_STAGE.probed);
+  const probes = probesWith('answered');
+  const refusals = [
+    ...lifecycleRefusals(CANDIDATE, catalog, probes, LIFECYCLE_STAGE.promoted),
+    `${CANDIDATE} failed the eval gate for lab/pro`,
+  ];
+  const standing = standingRefusals(CANDIDATE, catalog, probes);
+  assert.deepEqual(standing, []);
+
+  assert.deepEqual(refusalsUnderExemption(refusals, standing, null).blocking, refusals);
+  const exempted = refusalsUnderExemption(refusals, standing, EXEMPTION);
+  assert.deepEqual(exempted.blocking, []);
+  assert.deepEqual(exempted.waived, refusals);
+  assert.ok(exempted.waived.some((refusal) => refusal.includes('has not passed evaluated')));
+});
+
+test('an owner exemption never stands in for a missing probe or a missing model', () => {
+  for (const [catalog, probes] of [
+    [catalogWith(LIFECYCLE_STAGE.registered), { probes: {} }],
+    [{ models: {} }, probesWith('answered')],
+  ]) {
+    const refusals = lifecycleRefusals(CANDIDATE, catalog, probes, LIFECYCLE_STAGE.promoted);
+    const standing = standingRefusals(CANDIDATE, catalog, probes);
+    assert.ok(standing.length > 0);
+    const { blocking } = refusalsUnderExemption(refusals, standing, EXEMPTION);
+    for (const refusal of standing) assert.ok(blocking.includes(refusal));
+  }
+});
+
+test('an owner exemption for a promotion that passed every gate is refused', () => {
+  const { blocking, waived } = refusalsUnderExemption([], [], EXEMPTION);
+  assert.deepEqual(waived, []);
+  assert.match(blocking[0], /waives nothing/);
 });
 
 test('staging replaces the whole lifecycle block and keeps the rest of the record', () => {
