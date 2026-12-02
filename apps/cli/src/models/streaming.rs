@@ -1849,6 +1849,20 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn memory_switched_off_in_the_run_is_sent_even_when_the_saved_setting_still_says_on() {
+        let _policy = crate::cli_options::session_persistence_policy_lock();
+        let build = || {
+            managed_cloud_spec_for_base("test-jwt", "https://agiworkforce.com")
+                .expect("a trusted host resolves")
+        };
+        crate::cli_options::set_memory_withheld_for_run(true);
+        let withheld = memory_field(&build());
+        crate::cli_options::set_memory_withheld_for_run(false);
+
+        assert_eq!(withheld, Some(serde_json::Value::Bool(false)));
+    }
+
     /// The four request types that build their own messages. Each must reach the gateway
     /// only through `stream_completion`; a type that opened its own request would bypass the
     /// one builder that carries the memory switch.
