@@ -21,6 +21,11 @@ export const STEP_UP_ACTIONS = {
     consequence:
       'This member gains or loses administrative access to this workspace, including its members, billing and settings.',
   },
+  'organization.admin_access_change': {
+    freshnessSeconds: 300,
+    consequence:
+      'People who hold this role, group or mapping gain or lose administrative access to this workspace, including its members, billing and settings.',
+  },
   'account.delete': {
     freshnessSeconds: 300,
     consequence: 'Your account and its content are scheduled for deletion.',
@@ -106,4 +111,14 @@ export const STEP_UP_ACTION_IDS = Object.keys(STEP_UP_ACTIONS) as readonly StepU
 
 export function stepUpActionSpec(action: StepUpAction): StepUpActionSpec {
   return STEP_UP_ACTIONS[action];
+}
+
+/**
+ * The target a proof for an invitation or a direct add is bound to. The address
+ * is the only name the person has before an account is attached, and the server
+ * stores it normalised the same way (`normalizeInvitationEmail`), so the dialog
+ * and the route must agree on this exact string.
+ */
+export function stepUpEmailResource(email: string): string {
+  return email.trim().toLowerCase();
 }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/org-entitlements');
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'directory-audit-step-up-secret-long-enough';
 
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -53,6 +54,8 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 
 import { PATCH } from '../route';
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant, resetStepUpSigningKeyCache } from '@/lib/server/step-up/grant-token';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const CONNECTION = '22222222-2222-4222-8222-222222222222';
@@ -113,10 +116,19 @@ function buildDb() {
   return { adapter, group };
 }
 
+// Mapping a group to admin asks for a fresh proof naming the group, which this test presents.
 function jsonRequest(url: string, method: string, body?: unknown) {
   return new Request(url, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      [STEP_UP_TOKEN_HEADER]: createStepUpGrant({
+        userId: 'owner-user',
+        action: 'organization.admin_access_change',
+        resourceId: GROUP,
+        method: 'second_factor',
+      }).token,
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   }) as never;
 }
@@ -125,6 +137,7 @@ const GROUPS_URL = 'https://app.example.com/api/admin/directory-sync/groups';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetStepUpSigningKeyCache();
   mockGetClerkAuthUser.mockResolvedValue({ userId: 'owner-user' });
 });
 
@@ -142,7 +155,11 @@ describe('scim group role-mapping audit trail', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(mockRecordAuditEvent).toHaveBeenCalledTimes(1);
+    const mappingEvents = mockRecordAuditEvent.mock.calls.filter(
+      ([event]) =>
+        (event as { eventType?: string }).eventType === 'scim_group_role_mapping_changed',
+    );
+    expect(mappingEvents).toHaveLength(1);
     expect(mockRecordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'owner-user',
@@ -160,7 +177,6 @@ describe('scim group role-mapping audit trail', () => {
       }),
     );
 
-    const [call] = mockRecordAuditEvent.mock.calls;
-    expect(JSON.stringify(call)).not.toMatch(/sk_(live|test)_|whsec_|bearer\s/i);
+    expect(JSON.stringify(mappingEvents[0])).not.toMatch(/sk_(live|test)_|whsec_|bearer\s/i);
   });
 });
