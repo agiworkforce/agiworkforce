@@ -107,7 +107,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Scheduled tasks | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Agents | not in the feature registry | Present | Present | Present | Absent | Absent | Absent | Present |
 | Hooks | beta | Absent | Present | Absent | Present | Unverified | Absent | Absent |
-| Remote control | experimental | Present | Present | Present | Absent | Present | Absent | Present |
+| Remote control | experimental | Present | Present | Present | Present | Present | Absent | Present |
 | Event triggers | beta | Present | Present | Absent | Unverified | Absent | Absent | Present |
 
 ## Enterprise
@@ -600,7 +600,7 @@ this document.
 - **web**: present. `apps/web/features/desktop-host/components/RemoteControlSection.tsx`, reached by `apps/web/features/desktop-host/index.ts` (import). Ledger: 4 mapped (3 done, 1 missing). Verified: no record.
 - **desktop**: present. `apps/desktop/electron/remote/remoteControlService.ts`, reached by `apps/desktop/electron/runtime/dispatcher.ts` (import). Ledger: 4 mapped (3 done, 1 partial). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/companion/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 4 mapped (3 done, 1 missing). Verified: no record.
-- **cli**: absent. Nothing under apps/cli/src is a remote-control host or client. Ledger: 4 mapped (4 missing). Verified: no record.
+- **cli**: present. `apps/cli/src/remote_control/host.rs`, reached by `apps/cli/src/remote_control/mod.rs` (module). Ledger: 4 mapped (4 missing). Verified: no record.
 - **vscode**: present. `apps/extension-vscode/src/features/remote-control/remoteControlService.ts`, reached by `apps/extension-vscode/src/features/remote-control/index.ts` (import). Ledger: 4 mapped (4 missing). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src is a remote-control host or client. Ledger: 4 mapped (4 n/a). Verified: no record.
 - **api**: present. `apps/web/app/api/devices/heartbeat/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 4 mapped (4 n/a). Verified: no record.
