@@ -22,11 +22,10 @@ export type ManagedUsageBucket = 'session' | 'weekly' | 'weeklyFlagship' | 'peri
 export interface ManagedUsageBucketCopy {
   label: string;
   description: string;
-  limitPhrase: string;
-  /**
-   * The window a credit figure belongs to, so a limit can be stated as an
-   * amount rather than a share: "your 25 credits for this 5-hour window".
-   */
+  /** The warning headline; `{percent}` is replaced by the share used, as in "75% used this week". */
+  usedHeadline: string;
+  /** The warning headline once the whole share is used. */
+  reachedHeadline: string;
   /** One short line shown under the usage line, when the bucket needs one. */
   note?: string;
 }
@@ -37,25 +36,29 @@ export const MANAGED_USAGE_BUCKET_COPY: Readonly<
   session: {
     label: 'Current session',
     description: 'Refills continuously as earlier usage ages out.',
-    limitPhrase: 'your current session limit',
+    usedHeadline: '{percent}% used this session',
+    reachedHeadline: 'Session limit reached',
   },
   weekly: {
     label: 'This week',
     description: 'Across every model, refilling as the week rolls forward.',
-    limitPhrase: 'your weekly limit',
+    usedHeadline: '{percent}% used this week',
+    reachedHeadline: 'Weekly limit reached',
   },
   // Owner rule of 2026-12-01: proprietary models use at most half of each
   // week; open models and the everyday models Auto uses keep all of it.
   weeklyFlagship: {
     label: 'Proprietary models',
     description: 'Up to half of each week. Open models can use all of it.',
-    limitPhrase: "this week's share for proprietary models",
+    usedHeadline: '{percent}% of proprietary share used',
+    reachedHeadline: 'Proprietary share used up',
     note: "The everyday models Auto uses don't count.",
   },
   period: {
     label: 'This billing period',
     description: 'Resets on your billing date.',
-    limitPhrase: 'your limit for this billing period',
+    usedHeadline: '{percent}% used this period',
+    reachedHeadline: 'Billing period limit reached',
   },
 });
 
@@ -229,8 +232,11 @@ function usageWarningHeadline(
 ): string {
   // A plan's limit is stated as a share, never in credits (owner decision 2026-12-02).
   return percentRemaining <= 0
-    ? `You've used all of ${MANAGED_USAGE_BUCKET_COPY[reading.bucket].limitPhrase}`
-    : `You've used ${usedPercent}% of ${MANAGED_USAGE_BUCKET_COPY[reading.bucket].limitPhrase}`;
+    ? MANAGED_USAGE_BUCKET_COPY[reading.bucket].reachedHeadline
+    : MANAGED_USAGE_BUCKET_COPY[reading.bucket].usedHeadline.replace(
+        '{percent}',
+        String(usedPercent),
+      );
 }
 
 export type UsageWarningLevel = 0 | 1 | 2;

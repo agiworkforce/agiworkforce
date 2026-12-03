@@ -320,6 +320,10 @@
   background: linear-gradient(to right, var(--mermaid-scroll-cue-tint), transparent);
 }
 
+[data-role='user'] [data-scroll-cue] {
+  --tw-gradient-from: var(--chat-user-bubble-bg);
+}
+
 .mermaid-diagram:focus-visible {
   outline: 2px solid var(--chat-focus-ring);
   outline-offset: 2px;

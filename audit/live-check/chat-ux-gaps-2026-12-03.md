@@ -1,0 +1,82 @@
+# Chat UX gaps against ChatGPT, Claude and Gemini
+
+Status: Wave 1 fixed and seen working on a local build; the items under Open remain
+Owner: Web chat + shared rendering maintainers
+Last verified: 2026-12-03
+Purpose: The open items from the 2026-12-03 responsive UX study of the chat product at 320 to 1920 px.
+Retention: Delete when every item under Open is fixed or moved to its owner.
+
+## Method
+
+The leaders' current web apps were measured read-only (DOM probes, hit tests and screenshots; no
+prompt was sent). AGI Workforce was measured on a compiled local build, signed in as a seeded
+account and using Claude models, on desktop, phone and tablet viewports in both themes. Ten common
+prompt types were replayed on a Claude model to compare answers. Raw captures, the leaders'
+pages and the owner's private conversations stay outside the repository.
+
+## Fixed in wave 1
+
+Measured on the local build before and after the change, on desktop, phone and tablet viewports.
+
+- **UX-01, Regenerate menu.** Before: on a 320x568 phone its top sat at -56 px, so "Try again" was
+  off screen, and it ran 1 px past the bottom at 1024x560 and 1440x600. After: it stays 8 px inside
+  the viewport at 320x568, 390x844, 1024x560 and 1440x600. The callers no longer override the menu
+  primitive's available-height cap (`MessageBubble`, `ActionBar`, `ChatsAndTasksList`).
+- **UX-04, Settings > General.** Before: the Video model select was 741 to 842 px in a 515 to 638 px
+  pane, so the pane scrolled sideways. After: no sideways scroll at 768, 1024 and 1440 or on either
+  tablet; a long value ends in an ellipsis.
+- **UX-05, Settings > Account sessions.** Before: Log out and Revoke sat 50 to 175 px past the dialog
+  edge at every width. After: inside the dialog at 768, 1024, 1440 and on both tablets. The detail
+  columns follow the table's own width (a container query), and the action cell stays pinned at the
+  inline end.
+- **UX-06, usage banner.** Before: 12 px and cut mid-phrase at 320 and 390. After: one line at the
+  14 px body-small size, leading with the share ("81% used this week"), whole at 390, 600 and wider in
+  both themes; at 320 the number stays visible and the full text shows on hover. Plan usage stays a
+  percentage; the Free headlines are unchanged (UX-28).
+- **UX-11, scroll cues.** Code and display math that scroll sideways now show an edge cue on the
+  overflowing side only, in both themes, on the page and inside user messages.
+- **UX-21, code blocks.** Before: a nested `<pre>` and two vertical scrollers. After: one `<pre>` and
+  one vertical scroller at every width, with the header and Copy kept in view.
+- **UX-20, code size.** Not reproduced: code was already 13 px at 320 and 360; the 12 px reading came
+  from the nested wrapper of UX-21. The unused 375 px rule was removed.
+
+## Open
+
+Defects with a known-flaws row are listed there and only named here.
+
+| ID    | Priority | Gap                                                                                                                                             | Where                                                                    | Change                                                                                                                                                                                                      |
+| ----- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UX-02 | P0       | Citation chips can open a different source than the one cited; markers past the stored list show as plain "[n]". `WEB-CITATION-CHIP-SOURCE-01`. | `assistant-turn-sources.ts`, `message-sources.ts`                        | Number native search results turn-globally in arrival order, store every numbered result, resolve chips by number; trace what keeps 5 results per search first.                                             |
+| UX-03 | P1       | Side panels leave a 288 to 332 px reading column at 700 to 1023 px. `WEB-SIDE-PANEL-SQUEEZES-CHAT-01`.                                          | `useRoomToDock.ts`, `ResearchPanel.tsx`, `ArtifactsPanel.tsx`            | Dock only with a 400 px chat column, Sources uses `useRoomToDock`, collapse the sidebar to the rail while a panel is open and restore it on close.                                                          |
+| UX-07 | P1       | A failed upload is reported only after Send. `WEB-UPLOAD-FAILURE-AFTER-SEND-01`.                                                                | `ChatComposerNew.tsx`, `AttachmentPreview.tsx`                           | Upload on attach, show the failure on the chip with Retry, keep Send disabled while a chip failed, restore the whole draft on a failed send.                                                                |
+| UX-08 | P1       | An answer cut at the output-token ceiling ends without notice, sometimes on an open "\*\*". `WEB-LENGTH-CUT-SILENT-01`.                         | `ChatMessageList.tsx`, `completeInlineTokens.ts`                         | One-line length notice above Continue generating; close dangling markdown in a length-cut message. The ceiling itself is an owner cost decision.                                                            |
+| UX-09 | P2       | Short windows keep 269 to 331 px of transcript with the usage banner showing; Claude keeps 431 to 471.                                          | `UsageWarningBanner.tsx`, `ComposerNoticeBar.tsx`, `ChatComposerNew.tsx` | Under 640 px of height: banner joins the composer top as one line, the mistakes notice moves to the footer row, an empty composer shares one row with its controls.                                         |
+| UX-10 | P2       | Wide tables and Mermaid scroll at 1440 although the main area has room.                                                                         | `MarkdownTable.tsx`, `chat.css`                                          | From a 900 px transcript, let tables and diagrams extend into the inline-end gutter with the first column on the prose edge. Conflicts with the design skill's single column; ChatGPT and Gemini break out. |
+| UX-12 | P2       | Touch tablets get 36 px composer buttons; footer row and memory Pin/Delete are under target.                                                    | `touchHitArea.ts`, `ChatComposerNew.tsx`, `MemoryEditor.tsx`             | Apply the touch inset on every coarse pointer, not only below `md`; 44 px rows on touch.                                                                                                                    |
+| UX-13 | P2       | A stopped answer keeps its text but offers no Resume.                                                                                           | `ChatMessageList.tsx`                                                    | Resume in the stopped notice when text was kept, through the Continue path; confirm that path accepts a stopped turn first.                                                                                 |
+| UX-14 | P2       | On phones Cmd/Ctrl+K opens a small centred palette with a 14 px input and title-only results.                                                   | `CommandPaletteProvider.tsx`, `CommandPalette.tsx`                       | Full-screen sheet below 768 px, 16 px input, the same full-text search with snippets as desktop.                                                                                                            |
+| UX-15 | P2       | The Regenerate model list stays an anchored dropdown on phones.                                                                                 | `MessageBubble.tsx`, `ActionBar.tsx`                                     | Bottom sheet below 640 px on touch, as the model picker does.                                                                                                                                               |
+| UX-16 | P2       | The settings tab strip below 768 px shows 3 to 4 of 22 sections with no overflow cue.                                                           | `SettingsModal.tsx`                                                      | Start and end fades from scroll position; scroll the active tab into view.                                                                                                                                  |
+| UX-17 | P2       | Native web search stops at 3 searches per answer and the model says its "search limit ran out".                                                 | `request-processor.ts`, `tool-loop.ts`                                   | Budget-exhausted message lists unverified items without naming a limit. The allowance is an owner cost decision.                                                                                            |
+| UX-18 | P2       | Reasoning effort "medium" sent no thinking budget and no thinking row appears.                                                                  | `request-processor.ts`, `ThinkingBlock.tsx`                              | Trace the effort-to-thinking mapping; any effort other than Off sets the provider thinking parameter.                                                                                                       |
+| UX-19 | P2       | Answers open with process preambles, end with offers and question vague terms.                                                                  | `request-processor.ts`, `chat-system-prompt.ts`                          | Adaptive response budget for picked models too; next prompt version on answer-first, likeliest meaning first, no invented times; gate promotion on the replay set.                                          |
+| UX-22 | P3       | Between 768 and 1023 px the sidebar follows orientation, not the remaining column (predicted from code).                                        | `app-shell-layout.ts`                                                    | Persistent sidebar only when the column keeps 560 px.                                                                                                                                                       |
+| UX-23 | P3       | Column gutters are 16 px at 768 px and wider.                                                                                                   | `globals.css`                                                            | 24 px gutters from a 768 px transcript; the 1440 text column becomes 720.                                                                                                                                   |
+| UX-24 | P3       | Mermaid controls are 17 px on mouse; a cylinder node renders solid black. See `WEB-MERMAID-STYLES-REMOVED-01`.                                  | `MermaidDiagram.tsx`, `chat.css`                                         | 24 px controls on mouse, 44 on touch; node fill rule covers `path.label-container`.                                                                                                                         |
+| UX-25 | P3       | Number columns render left-aligned because the model writes `---`.                                                                              | prompt `format_and_length`                                               | Ask for `---:` on number columns; renderer fallback only if the replay still fails.                                                                                                                         |
+| UX-26 | P3       | The email card shows the subject twice and the body as plain text.                                                                              | `EmailBlock.tsx`                                                         | Card titled "Email"; bullets and bold rendered in read mode; Copy gives plain text.                                                                                                                         |
+| UX-27 | P3       | Settings > Reflect logs a 409 on every open while Memory is off.                                                                                | `api/reflect/route.ts`, `ReflectSection.tsx`                             | Read the memory setting first, or answer the expected memory-off state without an error status.                                                                                                             |
+| UX-28 | P3       | The two Free usage headlines are 241 px against 236 px of room beside Upgrade at 390, so they lose their last word at the 14 px size.           | `usage-vocabulary.ts`                                                    | Shorter Free headlines, updating the extension, mobile and knowledge-base references in the same change.                                                                                                    |
+
+## Owner decisions
+
+- The answer token ceiling (`ANSWER_TOKEN_CEILING`) for long document answers (UX-08).
+- The native search allowance for research-shaped prompts (UX-17).
+
+## Rules that disagree with the leaders
+
+The design skill (`.agents/skills/agiworkforce-design`) still states a one-row 52 px composer, a 768 px
+column, no always-visible action row, a 260 px sidebar and 75 percent bubbles. The build follows the
+founder decision of 2026-11-30 for the composer, and the three leaders keep the latest answer's action
+row visible. Bring the skill in line with the founder decision and current leader measurements before
+UX-09, UX-10 or UX-23 changes the layout.

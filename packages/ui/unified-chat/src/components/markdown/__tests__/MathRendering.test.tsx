@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MATH_DELIMITERS, MATH_RENDERING_CASES } from '../__fixtures__/mathRendering';
 import { richBlocksAsPlainText } from '../richBlocks';
@@ -75,6 +75,30 @@ describe.each(MATH_DELIMITERS)('math with $name delimiters', ({ open, close, dis
       expect(annotations(reopened.container)).toEqual([source]);
     },
   );
+});
+
+describe('display math scroll cues', () => {
+  it('cues only the side of wide display math that still overflows', () => {
+    const { container } = render(<MarkdownContent content={'$$\na+b+c+d+e+f+g\n$$'} />);
+    const scroller = container.querySelector<HTMLElement>('[data-markdown-math-display]')!;
+    const cue = (side: string) => container.querySelector(`[data-scroll-cue="${side}"]`);
+
+    expect(scroller.classList.contains('katex-display')).toBe(true);
+    expect(cue('start')).toBeNull();
+    expect(cue('end')).toBeNull();
+
+    Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 554 });
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 358 });
+    fireEvent.scroll(scroller);
+    expect(cue('end')).not.toBeNull();
+    expect(cue('start')).toBeNull();
+
+    scroller.scrollLeft = 196;
+    fireEvent.scroll(scroller);
+    expect(cue('end')).toBeNull();
+    expect(cue('start')).not.toBeNull();
+    expect(cue('start')?.parentElement).toBe(scroller.parentElement);
+  });
 });
 
 describe('math trust boundary', () => {

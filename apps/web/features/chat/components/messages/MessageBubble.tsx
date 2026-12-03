@@ -4296,7 +4296,7 @@ const MessageBubbleComponent = function MessageBubble({
                               <RefreshCw className={ACTION_ICON_SIZE} aria-hidden="true" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
+                          <DropdownMenuContent align="start">
                             <DropdownMenuItem onClick={() => onRegenerate(message.id)}>
                               <RefreshCw className="me-2 h-4 w-4" aria-hidden="true" />
                               Try again

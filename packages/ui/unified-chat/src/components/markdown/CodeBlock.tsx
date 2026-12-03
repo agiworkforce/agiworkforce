@@ -23,6 +23,7 @@ import { MermaidDiagram } from './MermaidDiagram';
 import { reactNodeText } from './reactNodeText';
 import { useIsStreamTail } from './streamTailContext';
 import { HtmlCodePreview } from './HtmlCodePreview';
+import { ScrollEdgeCues, useScrollEdges } from '../ScrollEdgeCue';
 import './codeBlock.css';
 
 type CopyState = 'idle' | 'copied' | 'failed';
@@ -31,6 +32,10 @@ const LANGUAGE_CLASS_PATTERN = /language-([\w+#.-]+)/;
 const TRAILING_NEWLINE_PATTERN = /\n$/;
 const COPIED_RESET_MS = 2000;
 const COPY_FAILED_RESET_MS = 4000;
+
+export function rendersCodeBlock(className: string | undefined): boolean {
+  return LANGUAGE_CLASS_PATTERN.test(className ?? '');
+}
 
 function DiffLines({ code }: { code: string }) {
   return (
@@ -83,6 +88,7 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
   const [expanded, setExpanded] = useState(false);
   const [copyState, setCopyState] = useState<CopyState>('idle');
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { ref: scrollRef, edges } = useScrollEdges<HTMLPreElement>();
 
   useEffect(
     () => () => {
@@ -231,10 +237,13 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
         )
       ) : null}
       <div className="code-block-body code-block-body-scroll">
-        <pre tabIndex={0} aria-label={blockLabel}>
-          {language === 'diff' ? <DiffLines code={code} /> : null}
-          {language === 'diff' ? <span className="sr-only">{highlighted}</span> : highlighted}
-        </pre>
+        <div className="relative">
+          <pre ref={scrollRef} tabIndex={0} aria-label={blockLabel}>
+            {language === 'diff' ? <DiffLines code={code} /> : null}
+            {language === 'diff' ? <span className="sr-only">{highlighted}</span> : highlighted}
+          </pre>
+          <ScrollEdgeCues edges={edges} />
+        </div>
       </div>
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent
@@ -265,7 +274,7 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
             </div>
           </div>
           <div
-            className="code-block-body min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]"
+            className="code-block-body code-block-body-fill min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]"
             role="region"
             aria-label={blockLabel}
             tabIndex={0}

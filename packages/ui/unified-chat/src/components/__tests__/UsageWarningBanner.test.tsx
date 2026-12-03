@@ -34,7 +34,7 @@ describe('UsageWarningBanner', () => {
 
   it('names the limit in prose', () => {
     render(<UsageWarningBanner warning={warning} />);
-    expect(screen.getByText("You've used 75% of your weekly limit")).toBeTruthy();
+    expect(screen.getByText('75% used this week')).toBeTruthy();
   });
 
   it('escalates for the binding limit when it is nearly gone', () => {
@@ -121,11 +121,48 @@ describe('UsageWarningBanner', () => {
     expect(note.className).not.toContain('truncate');
   });
 
-  it('truncates a long headline instead of pushing the actions out', () => {
+  it('keeps the headline to one line at the body-small size, with the full text on hover', () => {
     render(<UsageWarningBanner warning={warning} onUpgrade={() => {}} onDismiss={() => {}} />);
-    const headline = screen.getByText("You've used 75% of your weekly limit");
+    const headline = screen.getByText('75% used this week');
+    expect(headline.className).toContain('text-[length:var(--type-body-small-size)]');
     expect(headline.className).toContain('truncate');
+    expect(headline.className).not.toContain('line-clamp');
+    expect(headline.className).not.toContain('text-xs');
+    expect(headline.getAttribute('title')).toBe('75% used this week');
     expect(headline.parentElement?.className).toContain('min-w-0');
+  });
+
+  it('keeps the reset label on its own line under the headline', () => {
+    const withReset = selectUsageWarning(
+      [{ bucket: 'weekly', percentRemaining: 20, resetAt: '2026-08-05T12:00:00.000Z' }],
+      Date.parse('2026-08-05T09:00:00.000Z'),
+    );
+    render(<UsageWarningBanner warning={withReset} />);
+    const headline = screen.getByText('80% used this week');
+    const reset = screen.getByText('Resets in 3 hours');
+    expect(reset.tagName).toBe('P');
+    expect(reset.parentElement).toBe(headline.parentElement);
+    expect(headline.nextElementSibling).toBe(reset);
+  });
+
+  it('grows the actions to a 44 px height on touch screens inside the bar', () => {
+    render(<UsageWarningBanner warning={warning} onUpgrade={() => {}} onDismiss={() => {}} />);
+    const upgrade = screen.getByRole('button', { name: 'Get more usage' });
+    expect(upgrade.className).toContain('pointer-coarse:min-h-11');
+    expect(upgrade.className).not.toContain('after:-inset-y');
+    const dismiss = screen.getByRole('button', { name: 'Dismiss usage warning' });
+    expect(dismiss.className).toContain('pointer-coarse:h-11');
+  });
+
+  it('shows a Free account no share, only the Upgrade action', () => {
+    const free = selectUsageWarning([{ bucket: 'weekly', percentRemaining: 20 }], Date.now(), {
+      planTier: 'free',
+    });
+    render(<UsageWarningBanner warning={free} onUpgrade={() => {}} upgradeLabel="Upgrade" />);
+    const banner = screen.getByTestId('usage-warning-banner');
+    expect(banner.textContent).not.toMatch(/%|credit/i);
+    expect(banner.querySelector('[role="progressbar"], progress, meter')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Upgrade' })).toBeTruthy();
   });
 
   describe('attached to a composer card', () => {
@@ -152,7 +189,7 @@ describe('UsageWarningBanner', () => {
         <UsageWarningBanner warning={warning} attached onUpgrade={() => {}} onDismiss={() => {}} />,
       );
       const children = Array.from(screen.getByTestId('usage-warning-banner').children);
-      expect(children[0]?.textContent).toContain("You've used 75%");
+      expect(children[0]?.textContent).toContain('75% used this week');
       expect(children[1]?.textContent).toBe('Get more usage');
       expect(children[2]?.getAttribute('aria-label')).toBe('Dismiss usage warning');
     });

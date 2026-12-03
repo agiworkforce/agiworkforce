@@ -154,18 +154,18 @@ describe('AccountSection active sessions', () => {
     await screen.findByText('Mobile Safari 19');
     expect(screen.getByRole('columnheader', { name: 'Location' })).toHaveClass(
       'hidden',
-      'sm:table-cell',
+      '@2xl:table-cell',
     );
     expect(screen.getByRole('columnheader', { name: 'Created' })).toHaveClass(
       'hidden',
-      'sm:table-cell',
+      '@2xl:table-cell',
     );
     expect(screen.getByRole('columnheader', { name: 'Last active' })).toHaveClass(
       'hidden',
-      'sm:table-cell',
+      '@2xl:table-cell',
     );
     const mobileDetails = screen.getByTestId('mobile-session-details-sess_phone');
-    expect(mobileDetails).toHaveClass('sm:hidden');
+    expect(mobileDetails).toHaveClass('@2xl:hidden');
     expect(mobileDetails).toHaveTextContent('Chicago, US');
     expect(mobileDetails).toHaveTextContent(/Created Jul 2, 2026/);
     expect(mobileDetails).toHaveTextContent(/Last active Jul 4, 2026/);

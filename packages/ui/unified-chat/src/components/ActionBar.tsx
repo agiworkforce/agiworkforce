@@ -208,7 +208,7 @@ export function ActionBar({ messageId, content, model, details, onRetry, slots }
                 <RotateCcw size={14} />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
+            <DropdownMenuContent align="start">
               {details && (
                 <>
                   <DropdownMenuLabel
