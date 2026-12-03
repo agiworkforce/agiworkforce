@@ -62,7 +62,7 @@ import { useUIStore } from '@shared/stores/layout-store';
 import { TASK_DOCK_ARTIFACTS_LABEL, TASK_DOCK_LABEL } from '../../lib/agi-work';
 import { useOverlayDialog } from '../../hooks/use-overlay-dialog';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
-import { MIN_CHAT_COLUMN_WIDTH, useRoomToDock } from '../useRoomToDock';
+import { dockedPanelStyle, useRoomToDock } from '../useRoomToDock';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL } from '@/features/onboarding/lib/artifact-storage-notice-copy';
 import type { ArtifactMenuItem } from './ArtifactMoreMenu';
@@ -750,7 +750,7 @@ export function ArtifactsPanel({
       <div
         className={cn(
           'fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm',
-          layout !== 'mobile' && 'sm:hidden',
+          !isModalOverlay && 'sm:hidden',
         )}
         onClick={() => setPanelOpen(false)}
         aria-hidden="true"
@@ -765,8 +765,10 @@ export function ArtifactsPanel({
         tabIndex={isModalOverlay ? -1 : undefined}
         style={
           docked
-            ? { width: panelWidth, maxWidth: `calc(100% - ${MIN_CHAT_COLUMN_WIDTH}px)` }
-            : undefined
+            ? dockedPanelStyle(panelWidth)
+            : isModalOverlay && layout === 'desktop'
+              ? { width: panelWidth, maxWidth: '100%' }
+              : undefined
         }
         className={cn(
           'flex flex-col border-s border-border/30 outline-none',
