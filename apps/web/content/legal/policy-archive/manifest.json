@@ -275,7 +275,7 @@
       "versions": [
         {
           "date": "2026-12-02",
-          "summary": "The Fly.io row no longer lists an upload malware scanner, because none runs. Fly.io runs one service for us, the real-time signaling server used by collaborative and multi-device sessions. Files you upload get only the structural checks our web app runs, for executable code, mismatched file types, active content and credentials; they are not sent to a malware scanner. No subprocessor is added or removed.",
+          "summary": "The Fly.io row no longer lists an upload malware scanner, because none runs. Fly.io runs one service for us, the real-time signaling server used by collaborative and multi-device sessions. No subprocessor is added or removed.",
           "status": "current",
           "published": null
         },
