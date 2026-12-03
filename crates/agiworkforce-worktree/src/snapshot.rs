@@ -236,6 +236,34 @@ fn verify_private_index(index: &Path) -> Result<()> {
     }
 }
 
+/// Copy the real index to `index` with the real index's own mtime. Git
+/// trusts a cached entry whose size, mtime and ctime match the file unless the
+/// entry is at least as new as the index file, so a same-size edit made in the
+/// second the real index was written is caught only by that racy check. A copy
+/// stamped later (as `std::fs::copy` does on Linux) would take the edit for
+/// clean. The copy is renamed into place only once it carries that mtime, and
+/// the mtime is read from the handle the bytes come from, because git replaces
+/// the real index by rename.
+fn seed_private_index(real: &Path, index: &Path) -> Result<()> {
+    let mut source = std::fs::File::open(real)?;
+    let written = source.metadata()?.modified()?;
+    let partial = with_suffix(index, ".seed");
+    verify_private_index(&partial)?;
+    match std::fs::remove_file(&partial) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+        _ => {}
+    }
+    let mut copy = std::fs::File::options()
+        .write(true)
+        .create_new(true)
+        .open(&partial)?;
+    std::io::copy(&mut source, &mut copy)?;
+    copy.set_modified(written)?;
+    drop(copy);
+    std::fs::rename(&partial, index)?;
+    Ok(())
+}
+
 /// Write every file under `workdir` that git does not ignore into a tree,
 /// staging through `index` rather than the repository's own index.
 ///
@@ -270,7 +298,8 @@ pub async fn snapshot(
         }
         let real = Git::at(runner, workdir).git_path("index").await?;
         if real.is_file() {
-            std::fs::copy(&real, index).with_context(|| format!("seed {}", index.display()))?;
+            seed_private_index(&real, index)
+                .with_context(|| format!("seed {}", index.display()))?;
         }
     }
     let git = Git::at(runner, workdir)
@@ -884,6 +913,86 @@ mod tests {
         .unwrap();
         let paths: Vec<_> = changes.iter().map(|change| change.path.as_str()).collect();
         assert_eq!(paths, vec!["app/small.txt"]);
+    }
+
+    #[cfg(unix)]
+    fn wait_for_the_next_second() {
+        let into = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .subsec_nanos();
+        std::thread::sleep(
+            Duration::from_nanos(u64::from(1_000_000_000 - into)) + Duration::from_millis(50),
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_same_size_edit_in_the_second_the_index_was_written_is_captured() {
+        use std::os::unix::fs::MetadataExt;
+        let repo = tempfile::tempdir().unwrap();
+        init_repo(repo.path());
+        let file = repo.path().join("README.md");
+        let real_index = repo.path().join(".git/index");
+        let mut staged = false;
+        for _ in 0..10 {
+            wait_for_the_next_second();
+            std::fs::write(&file, "hello\n").unwrap();
+            let recorded = std::fs::metadata(&file).unwrap();
+            git(repo.path(), &["update-index", "--refresh"]);
+            std::fs::write(&file, "HELLO\n").unwrap();
+            let edited = std::fs::metadata(&file).unwrap();
+            let written = std::fs::metadata(&real_index).unwrap();
+            if (
+                recorded.ino(),
+                recorded.len(),
+                recorded.mtime(),
+                recorded.ctime(),
+            ) == (edited.ino(), edited.len(), edited.mtime(), edited.ctime())
+                && written.mtime() == edited.mtime()
+            {
+                staged = true;
+                break;
+            }
+        }
+        assert!(
+            staged,
+            "could not edit the file within the second its index entry was recorded"
+        );
+        wait_for_the_next_second();
+
+        let diff_files = |index: &Path| {
+            let output = std::process::Command::new("git")
+                .current_dir(repo.path())
+                .env("GIT_INDEX_FILE", index)
+                .args(["diff-files", "--name-only"])
+                .output()
+                .unwrap();
+            assert!(output.status.success());
+            String::from_utf8_lossy(&output.stdout).trim().to_string()
+        };
+        let later = tempfile::tempdir().unwrap();
+        let later_index = later.path().join("later.index");
+        std::fs::write(&later_index, std::fs::read(&real_index).unwrap()).unwrap();
+        assert_eq!(
+            diff_files(&later_index),
+            "",
+            "an index copy stamped after the edit takes it for clean, so this case exercises the race"
+        );
+        assert_eq!(diff_files(&real_index), "README.md");
+
+        let private = tempfile::tempdir().unwrap();
+        let tree = snapshot_tree(
+            &TokioCommandRunner,
+            repo.path(),
+            &private.path().join("snapshot.index"),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            git(repo.path(), &["rev-parse", &format!("{tree}:README.md")]),
+            git(repo.path(), &["hash-object", "README.md"])
+        );
     }
 
     #[tokio::test]
