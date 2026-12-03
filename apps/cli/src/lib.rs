@@ -737,8 +737,27 @@ impl ShellType {
     }
 }
 
+/// The command line as `agi --help` and completions describe it. `remote-control` reads
+/// Coming soon until the shared release state says it is released.
+fn cli_command() -> clap::Command {
+    let command = Cli::command();
+    if remote_control::released() {
+        return command;
+    }
+    command.mut_subcommand("remote-control", |subcommand| {
+        subcommand.about(remote_control::coming_soon_label())
+    })
+}
+
+fn parse_cli() -> Cli {
+    match <Cli as clap::FromArgMatches>::from_arg_matches(&cli_command().get_matches()) {
+        Ok(cli) => cli,
+        Err(error) => error.format(&mut cli_command()).exit(),
+    }
+}
+
 fn generate_shell_completion(shell: ShellType, bin_name: &str, out: &mut impl std::io::Write) {
-    let mut cmd = Cli::command();
+    let mut cmd = cli_command();
     clap_complete::generate(shell.to_clap_shell(), &mut cmd, bin_name, out);
 }
 
@@ -5915,7 +5934,7 @@ fn enter_repo_directory(repo: &str) -> Result<std::path::PathBuf> {
 
 /// Main async entry point, called from `main.rs`.
 pub async fn run_main() -> Result<()> {
-    let cli = Cli::parse();
+    let cli = parse_cli();
     // Stdio clients must be able to initialize and discover local models while the OS credential store is locked.
     let stdio_host = matches!(&cli.command, Some(Command::AppServer { listen, .. }) if listen == "stdio")
         || matches!(&cli.command, Some(Command::Acp));
@@ -10508,6 +10527,22 @@ mod tests {
             .filter(|id| id.contains("token"))
             .collect();
         assert!(token_values.is_empty(), "{token_values:?}");
+    }
+
+    #[test]
+    fn remote_control_help_reads_coming_soon_until_it_is_released() {
+        let command = cli_command();
+        let about = command
+            .find_subcommand("remote-control")
+            .expect("remote-control subcommand")
+            .get_about()
+            .map(ToString::to_string);
+
+        if remote_control::released() {
+            assert_ne!(about, Some(remote_control::coming_soon_label()));
+        } else {
+            assert_eq!(about, Some(remote_control::coming_soon_label()));
+        }
     }
 
     #[test]
