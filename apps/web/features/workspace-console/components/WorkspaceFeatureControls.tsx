@@ -8,6 +8,10 @@ import {
   WORKSPACE_REASONING_EFFORTS,
   MODEL_FAMILY_REGISTRY,
   getModelMetadataById,
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  REMOTE_CONTROL_RELEASE_STATE,
+  remoteControlReleased,
+  type RemoteControlReleaseState,
   type WorkspaceControls,
   type WorkspaceControlsLayer,
   type WorkspaceFeature,
@@ -71,6 +75,17 @@ const FEATURE_HINTS: Readonly<Partial<Record<WorkspaceFeature, string>>> = {
     "Published artifacts reading and changing data in a member's connected apps.",
   fast_mode: `${fastModeOptions.length ? `Faster answers from ${fastModeOptions.join(', ')}. ` : ''}Billed to usage credits. Off until you turn it on.`,
 };
+
+/** Remote Control is refused by the server until it ships, so its hint says so instead of describing it. */
+export function featureHint(
+  feature: WorkspaceFeature,
+  remoteControl: RemoteControlReleaseState = REMOTE_CONTROL_RELEASE_STATE,
+): string | undefined {
+  if (feature === 'remote_control' && !remoteControlReleased(remoteControl)) {
+    return REMOTE_CONTROL_COMING_SOON_LABEL;
+  }
+  return FEATURE_HINTS[feature];
+}
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -201,7 +216,7 @@ function WorkspaceDefaults({
                 {WORKSPACE_FEATURE_LABELS[feature]}
               </p>
               <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
-                {FEATURE_HINTS[feature]}
+                {featureHint(feature)}
               </p>
             </div>
             <input
