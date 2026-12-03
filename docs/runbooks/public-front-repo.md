@@ -2,7 +2,13 @@
 
 Status: Current
 Owner: Release owner
-Last updated: 2026-12-01
+Last updated: 2026-12-03
+
+> **Stop before step 2.** Since 2026-12-03 `agiworkforce/agiworkforce` is this source
+> repository (transferred from the owner's user account), not an empty name. Do not
+> rename or archive it, create a front repository under that name, or set
+> `AGI_PUBLIC_EXPORT`, until the owner picks the front repository's name
+> (`audit/decisions/founder-actions.md`, "Re-bind what trusts the old repository path").
 
 How the owner sets up the public front repository `agiworkforce/agiworkforce`
 and runs the first export into it. The front repository holds no source code

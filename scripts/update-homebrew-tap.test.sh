@@ -12,7 +12,10 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 TARGET="${TAP_SCRIPT:-$SCRIPT_DIR/update-homebrew-tap.sh}"
 VERSION="9.9.9"
-EXPECTED_IDENTITY="https://github.com/siddharthanagula3/agiworkforce/.github/workflows/release-cli.yml@refs/tags/v-cli-$VERSION"
+IDENTITY_PATH=".github/workflows/release-cli.yml@refs/tags/v-cli-$VERSION"
+CURRENT_IDENTITY="https://github.com/agiworkforce/agiworkforce/$IDENTITY_PATH"
+PREVIOUS_IDENTITY="https://github.com/siddharthanagula3/agiworkforce/$IDENTITY_PATH"
+EXPECTED_IDENTITY="$CURRENT_IDENTITY"
 PLATFORMS="darwin-arm64 darwin-x64 linux-x64 linux-arm64"
 
 FAILURES=0
@@ -158,6 +161,19 @@ if run_case "signed release publishes" pass; then
     FAILURES=$((FAILURES + 1))
   }
 fi
+
+# 1b. A release signed before the move to the organization carries the previous
+#     repository path in its certificate and still verifies.
+seed_release "$ROOT/release"
+seed_tap "$ROOT/tap"
+EXPECTED_IDENTITY="$PREVIOUS_IDENTITY" run_case "release signed under the previous path publishes" pass || true
+assert_formula_contains "release signed under the previous path publishes" "version \"$VERSION\""
+
+# 1c. A release signed under any other repository is refused.
+seed_release "$ROOT/release"
+seed_tap "$ROOT/tap"
+EXPECTED_IDENTITY="https://github.com/someone-else/agiworkforce/$IDENTITY_PATH" run_case "release signed under another repository is rejected" fail || true
+assert_formula_untouched "release signed under another repository is rejected"
 
 # 2. Tampered artifact: bytes swapped after the manifest was signed.
 #    This is the case the pre-fix script published verbatim.

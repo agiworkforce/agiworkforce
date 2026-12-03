@@ -20,7 +20,12 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m'
 
-GITHUB_REPO="siddharthanagula3/agiworkforce"
+GITHUB_REPO="agiworkforce/agiworkforce"
+# A release is signed under the repository path it was built from. The
+# repository moved to the organization on 2026-12-03, so releases published
+# before that carry the old path in their Sigstore certificate. Exactly these
+# two paths are accepted, never a pattern.
+SIGNING_REPOS=("agiworkforce/agiworkforce" "siddharthanagula3/agiworkforce")
 RELEASE_FEED_URL="https://agiworkforce.com/api/releases/cli/latest"
 BINARY_NAME="agi"
 LEGACY_BINARY_NAME="agiworkforce"
@@ -171,11 +176,18 @@ verify_manifest() {
     curl -fsSL -o "$bundle" \
       "https://github.com/${GITHUB_REPO}/releases/download/${version}/SHA256SUMS.sigstore.json" \
       || fail "The release's Sigstore bundle is missing; refusing to install."
-    cosign verify-blob \
-      --bundle "$bundle" \
-      --certificate-identity "https://github.com/${GITHUB_REPO}/.github/workflows/release-cli.yml@refs/tags/${version}" \
-      --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-      "$manifest" >/dev/null 2>&1 \
+    local signing_repo provenance_verified=false
+    for signing_repo in "${SIGNING_REPOS[@]}"; do
+      if cosign verify-blob \
+        --bundle "$bundle" \
+        --certificate-identity "https://github.com/${signing_repo}/.github/workflows/release-cli.yml@refs/tags/${version}" \
+        --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+        "$manifest" >/dev/null 2>&1; then
+        provenance_verified=true
+        break
+      fi
+    done
+    [ "$provenance_verified" = true ] \
       || fail "Sigstore provenance verification failed; refusing to install."
   fi
 }

@@ -19,7 +19,7 @@ import { CLI_SIGNED_MANIFEST_ASSETS } from '@/lib/releases/github-cli-releases';
 import { GET as getLatestCliRelease } from '../cli/latest/route';
 
 const CLI_TAG = 'v-cli-1.0.0';
-const CLI_BASE_URL = `https://github.com/siddharthanagula3/agiworkforce/releases/download/${CLI_TAG}`;
+const CLI_BASE_URL = `https://github.com/agiworkforce/agiworkforce/releases/download/${CLI_TAG}`;
 
 function githubAsset(id: number, name: string, browserDownloadUrl: string) {
   return {

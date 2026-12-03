@@ -72,14 +72,14 @@ describe('getPageActions', () => {
   });
 
   it('returns GitHub PR actions for github.com pull request URLs', () => {
-    const actions = getPageActions('https://github.com/siddharthanagula3/agiworkforce/pull/42');
+    const actions = getPageActions('https://github.com/agiworkforce/agiworkforce/pull/42');
     const ids = actions.map((a) => a.id);
     expect(ids).toContain('gh_explain');
     expect(ids).toContain('gh_review');
   });
 
   it('does NOT return GitHub PR actions for non-PR GitHub URLs', () => {
-    const actions = getPageActions('https://github.com/siddharthanagula3/agiworkforce');
+    const actions = getPageActions('https://github.com/agiworkforce/agiworkforce');
     const ids = actions.map((a) => a.id);
     expect(ids).not.toContain('gh_explain');
     expect(ids).toContain('summarize');

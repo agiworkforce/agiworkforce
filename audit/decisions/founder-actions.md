@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-11-30
+Last updated: 2026-12-03
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -240,7 +240,7 @@ agent token. This entry is the configuration half of
 3. Create `macos-release` allowing `v-cloud-desktop-*` and `v-desktop-*` (`mobile-store-release` already allows `v-mobile-*`); `.github/rulesets/README.md` walks `.github/rulesets/environments.json` for it. That walk rewrites every listed environment, and the file still gives `vscode-marketplace` and `chrome-web-store` a `main` branch policy, so until it lists the four release environments tag-only, create `macos-release` with the same `PUT` and tag `POST` as step 2 instead, and rerun the probe after any walk.
 4. `macos-release`: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_ISSUER`, `APPLE_API_PRIVATE_KEY`; repository `VITE_CLERK_PUBLISHABLE_KEY`.
 5. Windows signing variables `AZURE_ARTIFACT_SIGNING_ENDPOINT`, `AZURE_ARTIFACT_SIGNING_ACCOUNT`, `AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE` and secrets `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`.
-6. `vscode-marketplace`, only after step 2: an Entra federated credential whose subject is exactly `repo:siddharthanagula3/agiworkforce:environment:vscode-marketplace` (bound to the environment, and through its tag-only policy to `v-vscode-*` tags), then `VSCODE_MARKETPLACE_AZURE_CLIENT_ID`, `VSCODE_MARKETPLACE_AZURE_TENANT_ID`. Open VSX needs no token: its trusted publisher names repository, workflow and environment `open-vsx`, plus the repository variable `OPEN_VSX_PUBLISH`, which is set only after the lead has added the pinned `ovsx` development dependency (Open VSX step 1). Commands: `docs/runbooks/vscode-marketplace-publish.md`, "First submission" and "Open VSX".
+6. `vscode-marketplace`, only after step 2: an Entra federated credential whose subject is exactly the `sub_claim_prefix` that `gh api repos/agiworkforce/agiworkforce/actions/oidc/customization/sub` prints, then `:environment:vscode-marketplace` (on 2026-12-03 `repo:agiworkforce@335345721/agiworkforce@1087257707:environment:vscode-marketplace`; see "[Release] Re-bind what trusts the old repository path"; bound to the environment, and through its tag-only policy to `v-vscode-*` tags), then `VSCODE_MARKETPLACE_AZURE_CLIENT_ID`, `VSCODE_MARKETPLACE_AZURE_TENANT_ID`. Open VSX needs no token: its trusted publisher names repository, workflow and environment `open-vsx`, plus the repository variable `OPEN_VSX_PUBLISH`, which is set only after the lead has added the pinned `ovsx` development dependency (Open VSX step 1). Commands: `docs/runbooks/vscode-marketplace-publish.md`, "First submission" and "Open VSX".
 7. Repository variables `CLERK_PUBLISHABLE_KEY`, `CLERK_FRONTEND_API`, `CLERK_SYNC_HOST`, `CHROME_EXTENSION_PUBLIC_KEY`; `chrome-web-store`, only after step 2: a Google workload-identity provider whose condition admits only this repository's `chrome-web-store` environment on a tag, and `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `CWS_SERVICE_ACCOUNT`. Commands: `docs/runbooks/chrome-web-store-publish.md`, "First submission" step 6.
 8. `mobile-store-release`: still missing secret `EXPO_TOKEN` and variable `ANDROID_APP_LINKS_SHA256_CERT_FINGERPRINTS`; the App Store Connect and Play secrets, `ASC_APP_ID` and the live `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` are set (checked 2026-11-10). Steps: `docs/runbooks/mobile-store-first-release.md`.
 9. CLI, only after step 2: `AGI_CLI_RELEASE_SIGNING_KEY` (a P-256 key whose public half is pinned in `apps/web/public/install.sh`) as an environment secret of `cli-release`, never a repository secret (`gh secret set AGI_CLI_RELEASE_SIGNING_KEY --env cli-release`); the probe fails if a repository secret of that name exists. Optional `SENTRY_DSN_CLI`, as a repository secret: the build jobs that read it run in no environment, so a `cli-release` copy is never read. The public half is pinned with `node scripts/release/release-signing-key.mjs pin agi-cli-release.pub`, not by hand (`docs/runbooks/cli-release.md`, step 6). The CLI ships only through the signed install script, so it needs no npm token or Homebrew tap. Steps: `docs/runbooks/cli-release.md`.
@@ -251,6 +251,57 @@ agent token. This entry is the configuration half of
 **What remains after founder action** Pushing the tags and verifying each release (agent).
 **Impact** RELEASE-BLOCKING (CLI, both desktops, VS Code, Chrome, mobile)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
+
+## [Release] Re-bind what trusts the old repository path (repository moved on 2026-12-03)
+
+**Why founder assistance is required**
+`siddharthanagula3/agiworkforce` became `agiworkforce/agiworkforce` on 2026-12-03 (same repository id
+1087257707, new owner id 335345721, still public). GitHub redirects the old name for web, git and the REST API, so
+installs and downloads keep working. Nothing redirects an identity a third party matched by name or by owner id: those
+are in accounts only you can open, and one of them already rejects the new repository.
+
+**Exact action**
+
+1. **Google Cloud, now.** The live provider `github-release` in pool `agi-chrome-publishing` (project
+   `agi-mobile-release`) admits `repository_owner_id == '198491067'` (the old user) and a `workflow_ref` that starts
+   `siddharthanagula3/agiworkforce/`, so the next `v-ext-*` publish fails at the Google sign-in step. Read 2026-12-03 with
+   `gcloud iam workload-identity-pools providers describe`; the repository id clause is unchanged. Run, then re-run
+   `describe` and expect the new owner id:
+   `gcloud iam workload-identity-pools providers update-oidc github-release --location=global --workload-identity-pool=agi-chrome-publishing --project=agi-mobile-release --attribute-condition="assertion.repository_id == '1087257707' && assertion.repository_owner_id == '335345721' && assertion.environment == 'chrome-web-store' && assertion.ref_type == 'tag' && assertion.ref.startsWith('refs/tags/v-ext-') && assertion.workflow_ref.startsWith('agiworkforce/agiworkforce/.github/workflows/release-chrome-extension.yml@refs/tags/v-ext-')"`.
+   The service-account binding (`attribute.environment/chrome-web-store`) and the variables `GCP_WORKLOAD_IDENTITY_PROVIDER`,
+   `CWS_SERVICE_ACCOUNT` need no change.
+2. **Microsoft Entra, when you create the VS Code publish identity** (the entry above, step 6). The repository now issues
+   immutable subjects, so the subject is not the name-based `repo:<owner>/<repo>:...` form. Create it with the new value
+   and, if you already made one with the old subject, add the new one before the first `v-vscode-*` tag and delete the old.
+3. **Open VSX, when you register the trusted publisher**: repository `agiworkforce/agiworkforce`, workflow
+   `release-vscode-extension.yml`, environment `open-vsx`. A trust registered with the old path names the old repository, so register the new one.
+4. **Codecov**, only before you set the repository variable `CODECOV_ENABLED` (it is unset on 2026-12-03, so the upload
+   job is skipped): add the `agiworkforce` organization and this repository in Codecov. `test-l1.yml` uploads with OIDC and
+   `fail_ci_if_error`, so an unlinked repository would fail the lane.
+5. **Vercel Production**: `DESKTOP_GITHUB_OWNER`, `DESKTOP_GITHUB_REPO`, `DESKTOP_CLOUD_GITHUB_OWNER`,
+   `DESKTOP_CLOUD_GITHUB_REPO` override the release lookup. Unset them, or set the owner to `agiworkforce`; a leftover
+   `siddharthanagula3` only works through the redirect.
+6. **Never create a repository named `agiworkforce` under the `siddharthanagula3` account.** It would take the old name
+   from the redirect and break every old link, every download of a release published before the move, and the old
+   Sigstore identity the installer still accepts.
+7. **Decide the public front repository name.** `scripts/public-export/targets.json` target `front` and
+   `docs/runbooks/public-front-repo.md` plan an empty public repository called `agiworkforce/agiworkforce` that the
+   export would make equal to a small allowlisted tree, deleting everything else. That name is now this repository. The
+   export is off (repository variable `AGI_PUBLIC_EXPORT` is unset and `pendingOwnerApproval` is not empty); keep it off
+   until you pick another name for the front repository or decide the source repository is the public front, then say
+   which and engineering changes the target.
+8. **Check on the next signaling deploy; no action unless it fails.** `deploy-signaling-server.yml` names the image after
+   the repository, so the next push creates `ghcr.io/agiworkforce/agiworkforce/signaling-server`; the old package under
+   your user stays and is no longer pruned. Fly builds remotely and does not read it.
+
+**Where** Google Cloud IAM, Microsoft Entra, open-vsx.org, Codecov, Vercel project environment, GitHub.
+**Needed input** Console access; no new credential.
+**How to verify completion** `gcloud ... providers describe` shows owner id `335345721` and the new `workflow_ref`
+prefix, and a `v-ext-*` run passes "google-github-actions/auth".
+**What remains after founder action** The installer and the Homebrew publisher accept the old and the new Sigstore
+identity; drop the old one when no release signed before the move is still offered (agent).
+**Impact** RELEASE-BLOCKING for the Chrome extension (step 1); NON-BLOCKING for the rest until those publishes.
+**Status** OPEN, FOUNDER ACTION REQUIRED
 
 ## [QwenCloud] Verify provider-funded Free quota for launch
 

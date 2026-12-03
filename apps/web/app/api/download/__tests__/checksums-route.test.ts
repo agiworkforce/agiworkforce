@@ -20,7 +20,7 @@ import { NextRequest } from 'next/server';
 import { CHECKSUM_ASSET_NAME, GET, parseChecksumFile } from '../checksums/route';
 
 const RELEASE_BASE =
-  'https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cloud-desktop-1.2.0';
+  'https://github.com/agiworkforce/agiworkforce/releases/download/v-cloud-desktop-1.2.0';
 const ARM64_DMG = 'AGI-Cloud-1.2.0-arm64.dmg';
 const X64_DMG = 'AGI-Cloud-1.2.0-x64.dmg';
 const ARM64_SHA = 'a'.repeat(64);
