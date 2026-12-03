@@ -76,14 +76,19 @@ const FEATURE_HINTS: Readonly<Partial<Record<WorkspaceFeature, string>>> = {
   fast_mode: `${fastModeOptions.length ? `Faster answers from ${fastModeOptions.join(', ')}. ` : ''}Billed to usage credits. Off until you turn it on.`,
 };
 
-/** Remote Control is refused by the server until it ships, so its hint says so instead of describing it. */
+/** Remote Control is refused by the server until it ships, so its switch is disabled and says so. */
+export function featureComingSoon(
+  feature: WorkspaceFeature,
+  remoteControl: RemoteControlReleaseState = REMOTE_CONTROL_RELEASE_STATE,
+): boolean {
+  return feature === 'remote_control' && !remoteControlReleased(remoteControl);
+}
+
 export function featureHint(
   feature: WorkspaceFeature,
   remoteControl: RemoteControlReleaseState = REMOTE_CONTROL_RELEASE_STATE,
 ): string | undefined {
-  if (feature === 'remote_control' && !remoteControlReleased(remoteControl)) {
-    return REMOTE_CONTROL_COMING_SOON_LABEL;
-  }
+  if (featureComingSoon(feature, remoteControl)) return REMOTE_CONTROL_COMING_SOON_LABEL;
   return FEATURE_HINTS[feature];
 }
 
@@ -225,7 +230,7 @@ function WorkspaceDefaults({
               aria-label={`Allow ${WORKSPACE_FEATURE_LABELS[feature]}`}
               className="mt-1 h-4 w-4 shrink-0"
               checked={draft.featureAccess[feature]}
-              disabled={!canEdit || update.isPending}
+              disabled={!canEdit || update.isPending || featureComingSoon(feature)}
               onChange={(event) =>
                 setDraft((current) => ({
                   ...current,

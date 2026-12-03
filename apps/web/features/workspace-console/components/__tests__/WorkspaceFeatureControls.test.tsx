@@ -144,7 +144,9 @@ describe('WorkspaceFeatureControls', () => {
     withPolicy();
     render(<WorkspaceFeatureControls />);
 
-    const row = screen.getByRole('switch', { name: 'Allow Remote Control' }).closest('li');
+    const remoteControl = screen.getByRole('switch', { name: 'Allow Remote Control' });
+    expect(remoteControl).toBeDisabled();
+    const row = remoteControl.closest('li');
     expect(within(row as HTMLElement).getByText(REMOTE_CONTROL_COMING_SOON_LABEL)).toBeVisible();
     expect(screen.queryByText(/Pairing a phone to a desktop/)).toBeNull();
   });
@@ -159,11 +161,14 @@ describe('WorkspaceFeatureControls', () => {
     );
   });
 
-  it('saves Remote Control, Hooks, Event triggers and Projects as controls patches', () => {
+  it('saves Hooks, Event triggers and Projects as controls patches and leaves Remote Control as it was', () => {
     withPolicy();
     render(<WorkspaceFeatureControls />);
 
-    for (const label of ['Remote Control', 'Hooks', 'Event triggers', 'Projects']) {
+    const remoteControl = screen.getByRole('switch', { name: 'Allow Remote Control' });
+    expect(remoteControl).toBeDisabled();
+    const remoteControlBefore = (remoteControl as HTMLInputElement).checked;
+    for (const label of ['Hooks', 'Event triggers', 'Projects']) {
       fireEvent.click(screen.getByRole('switch', { name: `Allow ${label}` }));
     }
     fireEvent.click(screen.getByRole('button', { name: 'Save features and defaults' }));
@@ -171,7 +176,7 @@ describe('WorkspaceFeatureControls', () => {
     const [patch] = mocks.updatePolicy.mock.calls[0] as [
       { controls: typeof DEFAULT_WORKSPACE_CONTROLS },
     ];
-    expect(patch.controls.featureAccess.remote_control).toBe(false);
+    expect(patch.controls.featureAccess.remote_control).toBe(remoteControlBefore);
     expect(patch.controls.featureAccess.hooks).toBe(false);
     expect(patch.controls.featureAccess.event_triggers).toBe(false);
     expect(patch.controls.featureAccess.projects).toBe(false);
