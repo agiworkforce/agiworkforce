@@ -337,11 +337,23 @@ describe('automated and developer surfaces', () => {
   it('charges an automated caller, and counts it against the plan like any search', async () => {
     countsByWindow({ day: 0, week: 0 });
     await expect(
-      resolveSearchBudget({ userId: 'user-1', planTier: 'max', callerKind: 'automated', db }),
+      resolveSearchBudget({
+        userId: 'user-1',
+        planTier: 'max',
+        callerKind: 'automated',
+        db,
+        now: NOW,
+      }),
     ).resolves.toEqual({ outcome: 'charge' });
     countsByWindow({ day: searchLimits('max').day, week: 0 });
     await expect(
-      resolveSearchBudget({ userId: 'user-1', planTier: 'max', callerKind: 'automated', db }),
+      resolveSearchBudget({
+        userId: 'user-1',
+        planTier: 'max',
+        callerKind: 'automated',
+        db,
+        now: NOW,
+      }),
     ).resolves.toMatchObject({ outcome: 'blocked', reason: 'plan_bound' });
   });
 
@@ -352,6 +364,7 @@ describe('automated and developer surfaces', () => {
       planTier: 'free',
       callerKind: 'automated',
       db,
+      now: NOW,
     });
     expect(decision).toEqual({ outcome: 'charge' });
   });
