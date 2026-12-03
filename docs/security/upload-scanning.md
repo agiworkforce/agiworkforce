@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Security
-Last updated: 2026-11-24
+Last updated: 2026-12-02
 
 Every route that materialises bytes a user uploads runs the same scanner, and
 `scripts/check-upload-inspection-coverage.mjs` enumerates them from the route
@@ -18,6 +18,16 @@ Both write to the private object bucket, which
 `isPrivateObjectStorageConfigured` keeps distinct from the public one, so an
 uploaded object is never world-readable while it waits to be scanned. A file
 that fails the scan is deleted and never registered as an asset.
+
+## Production status
+
+Production runs the structural checks only, by the owner's decision of
+2026-12-01: it sets `UPLOAD_SCAN_REQUIRED=false` and neither
+`UPLOAD_SCAN_WEBHOOK_URL` nor `UPLOAD_SCAN_WEBHOOK_TOKEN`, so step 3 below
+calls nothing and the ClamAV service is not running. No public page may claim
+malware scanning while this holds. To restore the scanner, list it on the
+Fly.io row of `/subprocessors` first, then follow the runbook below and remove
+`UPLOAD_SCAN_REQUIRED` from production.
 
 ## What runs, in order
 
@@ -233,8 +243,8 @@ printf '%s' "$URL/scan" | vercel env add UPLOAD_SCAN_WEBHOOK_URL production
 printf '%s' "$TOKEN" | vercel env add UPLOAD_SCAN_WEBHOOK_TOKEN production --sensitive
 ```
 
-Leave `UPLOAD_SCAN_REQUIRED` unset so production keeps requiring the scanner,
-then redeploy production: Vercel applies environment changes to new
+Remove `UPLOAD_SCAN_REQUIRED` (`vercel env rm UPLOAD_SCAN_REQUIRED production`)
+so production requires the scanner, then redeploy production: Vercel applies environment changes to new
 deployments only. Attach an image to a chat and ask about it; the answer shows
 the upload passed. Attaching `eicar.com.txt` is refused with "This file could
 not be accepted because its contents failed a safety check.", and the web logs
