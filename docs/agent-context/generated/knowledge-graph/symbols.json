@@ -28884,10 +28884,18 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/primitives/useCombobox.ts"
     ],
+    "coming_soon_label": [
+      "apps/cli/src/remote_control/mod.rs",
+      "apps/cli/src/remote_control/release.rs"
+    ],
     "COMING_SOON_LABEL": [
       "apps/mobile/__tests__/mobile-release-state.test.ts",
       "apps/web/lib/marketing-constants.ts",
       "apps/web/lib/surface-status.ts"
+    ],
+    "coming_soon_message": [
+      "apps/cli/src/remote_control/mod.rs",
+      "apps/cli/src/remote_control/release.rs"
     ],
     "command": [
       "apps/cli/src/repo/setup.rs",
@@ -54522,6 +54530,9 @@
     ],
     "FeatureGrid": [
       "apps/web/features/marketing/components/LandingSections.tsx"
+    ],
+    "featureHint": [
+      "apps/web/features/workspace-console/components/WorkspaceFeatureControls.tsx"
     ],
     "FeatureId": [
       "packages/contracts/types/src/feature-registry.ts"
@@ -106640,6 +106651,7 @@
       "apps/web/features/billing/lib/plan-capability-release.ts"
     ],
     "planCapabilityLabel": [
+      "apps/extension-vscode/src/features/account-auth/planComparison.ts",
       "apps/web/features/billing/lib/plan-capability-release.ts"
     ],
     "planCapabilityReleased": [
@@ -121452,6 +121464,10 @@
     "releaseCogsImportCoverage": [
       "apps/web/lib/services/cogs-import-coverage.ts"
     ],
+    "released": [
+      "apps/cli/src/remote_control/mod.rs",
+      "apps/cli/src/remote_control/release.rs"
+    ],
     "RELEASED_DOC_PLATFORMS": [
       "apps/web/lib/support/doc-metadata.ts"
     ],
@@ -122103,6 +122119,9 @@
     ],
     "RemoteControlSettingsScreen": [
       "apps/mobile/app/(app)/settings/remote-control.tsx"
+    ],
+    "remoteControlSlashDescription": [
+      "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts"
     ],
     "remoteControlStandingRefusal": [
       "apps/web/lib/feature-flags/remote-control-gate.ts"
@@ -124237,6 +124256,9 @@
     ],
     "require_reachable": [
       "apps/desktop/src-tauri/src/core/agi/executors/mod.rs"
+    ],
+    "require_released": [
+      "apps/cli/src/remote_control/release.rs"
     ],
     "require_routing_authority": [
       "apps/cli/src/platform/runtime/session.rs"
