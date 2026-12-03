@@ -54491,6 +54491,9 @@
     "FEATURE_RELEASE_BLOCKERS": [
       "packages/contracts/types/src/feature-release.ts"
     ],
+    "featureComingSoon": [
+      "apps/web/features/workspace-console/components/WorkspaceFeatureControls.tsx"
+    ],
     "FEATURED_CONNECTORS": [
       "apps/desktop/src/features/connectors/connectorDefinitions.ts"
     ],
