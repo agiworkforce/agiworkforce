@@ -915,6 +915,7 @@ mod tests {
         assert_eq!(paths, vec!["app/small.txt"]);
     }
 
+    #[cfg(unix)]
     fn wait_for_the_next_second() {
         let into = SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
