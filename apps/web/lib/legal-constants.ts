@@ -76,7 +76,7 @@ export const POLICY_LAST_UPDATED = {
   acceptableUse: '2026-10-08',
   dpa: '2026-11-21',
   cookies: '2026-11-30',
-  subprocessors: '2026-11-30',
+  subprocessors: '2026-12-02',
   security: '2026-11-30',
   trust: '2026-11-21',
   sla: '2026-10-08',

@@ -4842,6 +4842,9 @@ fn start_remote_control(app: &mut TuiApp) -> String {
     if let Err(refused) = crate::cloud::CloudClient::admit(privacy) {
         return refused.to_string();
     }
+    if !crate::remote_control::released() {
+        return crate::remote_control::coming_soon_message();
+    }
     let Some(thread_id) = app.session.managed_session_id().map(str::to_string) else {
         return "Remote Control needs a saved session, and this one is not being saved."
             .to_string();
@@ -9082,6 +9085,22 @@ mod tests {
             task: tokio::spawn(std::future::pending::<()>()),
         });
         (host, events)
+    }
+
+    #[test]
+    fn remote_control_says_coming_soon_before_it_touches_the_session() {
+        if crate::remote_control::released() {
+            return;
+        }
+        use crate::agent::PrivacyMode;
+        let mut app = minimal_app();
+        app.session.set_privacy_mode(PrivacyMode::Managed);
+
+        assert_eq!(
+            start_remote_control(&mut app),
+            crate::remote_control::coming_soon_message()
+        );
+        assert!(app.remote.is_none());
     }
 
     #[tokio::test]

@@ -1834,14 +1834,20 @@ pub fn render_mobile() -> String {
     let scan = crate::remote_control::render_qr(&url, false)
         .map(|qr| format!("Scan this with your phone's camera, or open {url}\n{qr}"))
         .unwrap_or_else(|| format!("Open {url} on your phone."));
-    format!(
-        "AGI Mobile for iPhone and Android.\n{scan}\nOnce it is installed and signed in, run `agi remote-control` in this folder to let it follow, steer and approve the sessions here."
-    )
+    let remote = if crate::remote_control::released() {
+        "Once it is installed and signed in, run `agi remote-control` in this folder to let it follow, steer and approve the sessions here.".to_string()
+    } else {
+        crate::remote_control::coming_soon_message()
+    };
+    format!("AGI Mobile for iPhone and Android.\n{scan}\n{remote}")
 }
 
 /// The line-based REPL cannot hand its session to the phone: the relay needs
 /// the full-screen interface's input queue, which `/remote-control` opens there.
 pub fn render_remote_control() -> String {
+    if !crate::remote_control::released() {
+        return crate::remote_control::coming_soon_message();
+    }
     "Remote Control hands this session to AGI Mobile from the full-screen interface: start `agi` without --plain or --no-tui and run /remote-control there. To let AGI Mobile start and follow sessions in this folder instead, run `agi remote-control` in another terminal.".to_string()
 }
 
@@ -3394,8 +3400,32 @@ mod tests {
             else {
                 panic!("{command} must answer with a message");
             };
-            assert!(message.contains("/remote-control"), "{message}");
-            assert!(message.contains("agi remote-control"), "{message}");
+            if crate::remote_control::released() {
+                assert!(
+                    message.contains("/remote-control"),
+                    "the reply must name /remote-control"
+                );
+                assert!(
+                    message.contains("agi remote-control"),
+                    "the reply must name agi remote-control"
+                );
+            } else {
+                assert_eq!(message, crate::remote_control::coming_soon_message());
+            }
+        }
+    }
+
+    #[test]
+    fn mobile_points_at_remote_control_only_once_it_is_released() {
+        let mobile = render_mobile();
+        if crate::remote_control::released() {
+            assert!(mobile.contains("agi remote-control"), "{mobile}");
+        } else {
+            assert!(!mobile.contains("agi remote-control"), "{mobile}");
+            assert!(
+                mobile.ends_with(&crate::remote_control::coming_soon_message()),
+                "{mobile}"
+            );
         }
     }
 

@@ -175,6 +175,18 @@ describe('legal policy set, prohibited claims', () => {
       why: 'A policy is a dated version. It names the CLI and points to /download for release state, because a typed or interpolated status changes the published text with no new version.',
       files: ['privacy/page.tsx'],
     },
+    {
+      pattern: /malware scann|scanned for (malware|viruses)|virus scann|antivirus|ClamAV/i,
+      why: 'Production runs structural upload checks only, by the owner decision of 2026-12-01, and the services/upload-scanner ClamAV service is not running (docs/security/upload-scanning.md). Lift this only in the change that restores the scanner.',
+      files: [
+        'subprocessors/page.tsx',
+        'privacy/page.tsx',
+        'security/page.tsx',
+        'trust/page.tsx',
+        'dpa/page.tsx',
+        'data-use/page.tsx',
+      ],
+    },
   ];
 
   for (const { pattern, why, files } of BANNED) {
