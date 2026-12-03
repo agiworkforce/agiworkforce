@@ -23,8 +23,9 @@ import {
 } from './rehypeStreamReveal';
 import { StreamRevealSpan } from './StreamRevealSpan';
 import { MarkdownTable } from './MarkdownTable';
+import { ScrollEdgeCues, useScrollEdges } from '../ScrollEdgeCue';
 import { restoreHyphenatedLabels } from './checklistLabels';
-import { CodeBlock } from './CodeBlock';
+import { CodeBlock, rendersCodeBlock } from './CodeBlock';
 import { CodeBlockEditorContext } from './codeBlockEditor';
 import { extractSvgSlides } from './svgGallery';
 import { SvgConceptGallery } from './SvgConceptGallery';
@@ -874,9 +875,7 @@ const MarkdownPre = ({
   const streaming = useIsStreamTail();
   if (node?.children?.some((child) => child.properties?.dataMarkdownSource === 'readonly')) {
     return (
-      <CodeBlockEditorContext.Provider value={null}>
-        <pre {...rest}>{children}</pre>
-      </CodeBlockEditorContext.Provider>
+      <CodeBlockEditorContext.Provider value={null}>{children}</CodeBlockEditorContext.Provider>
     );
   }
   const language = fenceLanguage(node);
@@ -899,19 +898,14 @@ const MarkdownPre = ({
   }
   if (settled.source !== source) {
     return (
-      <pre {...rest}>
-        <CodeBlock className={`${LANGUAGE_CLASS_PREFIX}${language}`}>{settled.source}</CodeBlock>
-      </pre>
+      <CodeBlock className={`${LANGUAGE_CLASS_PREFIX}${language}`}>{settled.source}</CodeBlock>
     );
   }
   if (language === 'mermaid') return <>{children}</>;
   if (language === '' && hasFenceBody(node)) {
-    return (
-      <pre {...rest}>
-        <CodeBlock className="language-text">{children}</CodeBlock>
-      </pre>
-    );
+    return <CodeBlock className="language-text">{children}</CodeBlock>;
   }
+  if (rendersCodeBlock(`${LANGUAGE_CLASS_PREFIX}${language}`)) return <>{children}</>;
   return <pre {...rest}>{children}</pre>;
 };
 
@@ -938,13 +932,28 @@ const MarkdownSpan: Components['span'] = ({ node: _node, className, children, ..
     );
   }
   const classText = Array.isArray(className) ? className.join(' ') : className;
+  if (names.includes('katex-display')) {
+    return (
+      <MathDisplay {...rest} className={classText}>
+        {children}
+      </MathDisplay>
+    );
+  }
   return (
-    <span
-      {...rest}
-      className={classText}
-      data-markdown-math-display={names.includes('katex-display') ? '' : undefined}
-    >
+    <span {...rest} className={classText}>
       {children}
+    </span>
+  );
+};
+
+const MathDisplay = ({ children, ...rest }: React.ComponentPropsWithoutRef<'span'>) => {
+  const { ref, edges } = useScrollEdges<HTMLSpanElement>();
+  return (
+    <span className="relative block">
+      <span {...rest} ref={ref} data-markdown-math-display="">
+        {children}
+      </span>
+      <ScrollEdgeCues edges={edges} />
     </span>
   );
 };

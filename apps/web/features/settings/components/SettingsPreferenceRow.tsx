@@ -3,7 +3,7 @@
 import { useCloudSettingsSyncStatus } from '@/features/settings/lib/cloud-settings-sync-status';
 
 export const SETTINGS_SELECT_CLASS =
-  'h-8 rounded-md border border-border bg-background px-2 text-sm text-foreground';
+  'h-8 w-full min-w-0 truncate rounded-md border border-border bg-background px-2 text-sm text-foreground sm:w-auto';
 
 export function PreferenceSyncNotice() {
   const { error, retry } = useCloudSettingsSyncStatus();

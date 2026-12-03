@@ -1048,13 +1048,6 @@
     @apply max-w-full h-auto;
   }
 
-  /* Code block responsive */
-  @media (max-width: 375px) {
-    pre {
-      @apply text-xs overflow-x-auto;
-    }
-  }
-
   /* =====================================================
      Glassmorphism & Effects (from agiworkforce)
      ===================================================== */

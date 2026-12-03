@@ -664,15 +664,15 @@ export function AccountSection({
                 No active sessions found.
               </p>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
+              <div className="@container" style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid var(--settings-border)' }}>
                       {[
                         { label: 'Device', className: undefined },
-                        { label: 'Location', className: 'hidden sm:table-cell' },
-                        { label: 'Created', className: 'hidden sm:table-cell' },
-                        { label: 'Last active', className: 'hidden sm:table-cell' },
+                        { label: 'Location', className: 'hidden @2xl:table-cell' },
+                        { label: 'Created', className: 'hidden @2xl:table-cell' },
+                        { label: 'Last active', className: 'hidden @2xl:table-cell' },
                         { label: '', className: undefined },
                       ].map(({ label, className }, index) => (
                         <th
@@ -739,7 +739,7 @@ export function AccountSection({
                           )}
                           <dl
                             data-testid={`mobile-session-details-${row.id}`}
-                            className="mt-2 space-y-0.5 text-sm font-normal text-muted-foreground sm:hidden"
+                            className="mt-2 space-y-0.5 text-sm font-normal text-muted-foreground @2xl:hidden"
                           >
                             <div>
                               <dt className="inline font-medium">Location</dt>
@@ -756,7 +756,7 @@ export function AccountSection({
                           </dl>
                         </td>
                         <td
-                          className="hidden sm:table-cell"
+                          className="hidden @2xl:table-cell"
                           style={{
                             padding: 'var(--space-3) var(--space-4) var(--space-3) 0',
                             color: 'var(--text-3)',
@@ -766,7 +766,7 @@ export function AccountSection({
                           {row.location ?? 'Not available'}
                         </td>
                         <td
-                          className="hidden sm:table-cell"
+                          className="hidden @2xl:table-cell"
                           style={{
                             padding: 'var(--space-3) var(--space-4) var(--space-3) 0',
                             color: 'var(--text-3)',
@@ -776,7 +776,7 @@ export function AccountSection({
                           {formatSessionDateTime(row.createdAt)}
                         </td>
                         <td
-                          className="hidden sm:table-cell"
+                          className="hidden @2xl:table-cell"
                           style={{
                             padding: 'var(--space-3) var(--space-4) var(--space-3) 0',
                             color: 'var(--text-3)',
@@ -785,7 +785,10 @@ export function AccountSection({
                         >
                           {formatSessionDateTime(row.lastActiveAt)}
                         </td>
-                        <td style={{ padding: 'var(--space-3) 0', textAlign: 'right' }}>
+                        <td
+                          className="sticky end-0 bg-background"
+                          style={{ padding: 'var(--space-3) 0', textAlign: 'right' }}
+                        >
                           <button
                             type="button"
                             onClick={() =>

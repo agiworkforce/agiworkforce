@@ -139,4 +139,14 @@ describe('MediaModelPreferenceRow', () => {
       'Fixture Video',
     ]);
   });
+
+  it('lets the closed select shrink to the pane instead of its longest option', async () => {
+    render(<MediaModelPreferenceRow media="video" />);
+
+    const select = await screen.findByRole('combobox', { name: 'Video model' });
+    expect(select.className).toContain('min-w-0');
+    expect(select.className).toContain('max-w-full');
+    expect(select.className).toContain('truncate');
+    expect(select.parentElement?.className).toContain('min-w-0');
+  });
 });
