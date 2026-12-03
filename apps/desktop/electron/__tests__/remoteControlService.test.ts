@@ -9,6 +9,7 @@ import {
   type PermissionScope,
   type WorkspaceRoot,
 } from '@agiworkforce/local-runtime-contract';
+import { REMOTE_CONTROL_RELEASE_STATE } from '@agiworkforce/types';
 import type { CodeRemoteDependencies } from '@agiworkforce/utils/remote-control';
 import {
   approvalWasDeclined,
@@ -118,6 +119,7 @@ const {
   APPROVAL_CONFIRM_TIMEOUT_MS,
   configureRemoteControl,
   relayDeveloperSessionEvent,
+  remoteControlAvailable,
   startRemoteControl,
 } = await import('../remote/remoteControlService');
 const { showPairingWindow } = await import('../remote/pairingWindow');
@@ -572,6 +574,18 @@ describe('an approval answered from the paired phone', () => {
     expect(readPendingApproval).not.toHaveBeenCalled();
     expect(showMessageBox).not.toHaveBeenCalled();
     expect(answerDeveloperApproval).toHaveBeenCalledWith(answer('deny'));
+  });
+});
+
+describe('advertising Remote Control to the device registry', () => {
+  it('reports it unavailable while its release state is coming soon', () => {
+    expect(REMOTE_CONTROL_RELEASE_STATE).toBe('coming_soon');
+    expect(remoteControlAvailable()).toBe(false);
+    expect(remoteControlAvailable('coming_soon')).toBe(false);
+  });
+
+  it('reports it available once released and a host is configured', () => {
+    expect(remoteControlAvailable('released')).toBe(true);
   });
 });
 
