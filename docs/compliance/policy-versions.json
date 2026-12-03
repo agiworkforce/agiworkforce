@@ -73,6 +73,12 @@
       "served": "57bf292f5d600c39f520f986118d64e1f4084401",
       "main": "97928e06e1bf217517688a9e90e8d9b06a6cf599",
       "note": "Not a production read. On 2026-11-30 the owner confirmed that nothing was deployed to production after the 2026-11-21 release of 57bf292f5d600c39f520f986118d64e1f4084401 (owner's words: \"Nothing deployed since\"), whose own production read is the 2026-11-21 record above: /subprocessors printed Last updated 2026-11-13 there. On that confirmation, production still prints the dates POLICY_LAST_UPDATED gives at that commit, so the /subprocessors versions dated 2026-11-21 (637e6645c2) and 2026-11-29 (c39c65b183) were never published by this site. The commit named as main is the one that moves the privacy, security, data-use and subprocessors dates to 2026-11-30; it reaches main with the integration branch and has to arrive by a merge commit, not a squash or a rebase. No email notice is asserted."
+    },
+    {
+      "checkedOn": "2026-12-02",
+      "served": "22649ece43383d15f95ce4bdadb5239b1899811e",
+      "main": "a71342dd6ea3784375e3dbe0755a86fa5cdeb31d",
+      "note": "Production read on 2026-12-02 with public requests: /api/version returned application commit 22649ece43383d15f95ce4bdadb5239b1899811e and deployment dpl_6NiYo2KuwCUT6VZu3d3XFft9j8b8 with migration sequence 425, and /subprocessors printed Last updated 2026-11-21 with the Fly.io row still naming the upload malware scanner. That commit is on main's history, so it is recorded as served directly; its POLICY_LAST_UPDATED gives /subprocessors 2026-11-21. This contradicts the 2026-11-30 record, which on the owner's word took production to be serving 57bf292f5d (subprocessors 2026-11-13); when 22649ece43 was promoted is not known here, and that record is left as written. a71342dd6e is the commit on this branch that moves the subprocessors date from the unpublished 2026-11-30 to 2026-12-02; it has to reach main by a merge commit, not a squash or a rebase. No other page was read. No email notice is asserted."
     }
   ],
   "documents": {
