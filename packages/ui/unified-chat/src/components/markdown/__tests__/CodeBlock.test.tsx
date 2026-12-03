@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { act, type ReactElement } from 'react';
@@ -154,6 +157,72 @@ describe('CodeBlock copy control', () => {
     expect(navigator.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(source);
     view.unmount();
   });
+});
+
+describe('CodeBlock horizontal scroll cues', () => {
+  function sizeCode(element: HTMLElement, scrollWidth: number, clientWidth: number) {
+    Object.defineProperty(element, 'scrollWidth', { configurable: true, value: scrollWidth });
+    Object.defineProperty(element, 'clientWidth', { configurable: true, value: clientWidth });
+  }
+
+  it('shows a cue only on the side of a long line that still overflows', () => {
+    const view = mountClient(
+      <CodeBlock className={PYTHON_LANGUAGE_CLASS}>{`print("${'x'.repeat(250)}")`}</CodeBlock>,
+    );
+    const pre = view.container.querySelector<HTMLPreElement>('.code-block-body-scroll pre')!;
+    const cue = (side: string) => view.container.querySelector(`[data-scroll-cue="${side}"]`);
+
+    expect(cue('start')).toBeNull();
+    expect(cue('end')).toBeNull();
+
+    sizeCode(pre, 1800, 320);
+    act(() => {
+      pre.dispatchEvent(new Event('scroll'));
+    });
+    expect(cue('end')).not.toBeNull();
+    expect(cue('start')).toBeNull();
+
+    pre.scrollLeft = 1480;
+    act(() => {
+      pre.dispatchEvent(new Event('scroll'));
+    });
+    expect(cue('end')).toBeNull();
+    expect(cue('start')).not.toBeNull();
+    expect(cue('start')?.closest('.code-block-body-scroll')).not.toBeNull();
+
+    view.unmount();
+  });
+});
+
+describe('CodeBlock vertical scrolling', () => {
+  const CODE_BLOCK_CSS = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '../codeBlock.css'),
+    'utf8',
+  );
+
+  function rule(selector: string): { readonly at: number; readonly body: string } {
+    const at = CODE_BLOCK_CSS.indexOf(`\n${selector} {`);
+    expect(at, `${selector} rule`).toBeGreaterThanOrEqual(0);
+    return { at, body: CODE_BLOCK_CSS.slice(at, CODE_BLOCK_CSS.indexOf('}', at)) };
+  }
+
+  it('scrolls a tall block vertically only in the body under the header', () => {
+    const body = rule('.code-block-body-scroll').body;
+    expect(body).toMatch(/max-height:\s*min\(/);
+    expect(body).toMatch(/overflow-y:\s*auto/);
+    expect(body).toMatch(/overflow-x:\s*hidden/);
+  });
+
+  it.each(['.code-block-body-scroll pre', '.code-block-body-fill pre'])(
+    'lets %s grow to its content so it never adds a second vertical scroller',
+    (selector) => {
+      const base = rule('.code-block-body pre');
+      const override = rule(selector);
+      expect(override.at).toBeGreaterThan(base.at);
+      expect(override.body).toMatch(/max-height:\s*none/);
+      expect(override.body).not.toMatch(/overflow(-y)?:\s*(auto|scroll)/);
+    },
+  );
 });
 
 describe('CodeBlock secondary controls', () => {

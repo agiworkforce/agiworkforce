@@ -89,7 +89,7 @@ describe('selectUsageWarning', () => {
     });
     expect(warning).toMatchObject({
       severity: 'warning',
-      headline: "You've used all of your current session limit",
+      headline: 'Session limit reached',
       note: 'Now using extra usage · 999.8 credits left',
     });
   });
@@ -101,7 +101,7 @@ describe('selectUsageWarning', () => {
     });
     expect(warning).toMatchObject({
       severity: 'critical',
-      headline: "You've used all of your current session limit",
+      headline: 'Session limit reached',
     });
     expect(warning?.note).toBeUndefined();
   });
@@ -120,7 +120,7 @@ describe('selectUsageWarning', () => {
 
   it('warns at the reference threshold of 75% used', () => {
     const warning = selectUsageWarning([{ bucket: 'weekly', percentRemaining: 25 }]);
-    expect(warning?.headline).toBe("You've used 75% of your weekly limit");
+    expect(warning?.headline).toBe('75% used this week');
     expect(warning?.severity).toBe('warning');
   });
 
@@ -130,7 +130,7 @@ describe('selectUsageWarning', () => {
       { bucket: 'session', percentRemaining: 5 },
     ]);
     expect(warning?.bucket).toBe('session');
-    expect(warning?.headline).toBe("You've used 95% of your current session limit");
+    expect(warning?.headline).toBe('95% used this session');
   });
 
   it('escalates when running out is imminent', () => {
@@ -141,7 +141,7 @@ describe('selectUsageWarning', () => {
 
   it('reads correctly at zero rather than saying 100%', () => {
     const warning = selectUsageWarning([{ bucket: 'period', percentRemaining: 0 }]);
-    expect(warning?.headline).toBe("You've used all of your limit for this billing period");
+    expect(warning?.headline).toBe('Billing period limit reached');
   });
 
   it('breaks ties toward the narrowest window, so the message does not flicker', () => {
@@ -154,7 +154,7 @@ describe('selectUsageWarning', () => {
 
   it('clamps a nonsensical server number instead of inverting the copy', () => {
     expect(selectUsageWarning([{ bucket: 'weekly', percentRemaining: -20 }])?.headline).toBe(
-      "You've used all of your weekly limit",
+      'Weekly limit reached',
     );
     expect(selectUsageWarning([{ bucket: 'weekly', percentRemaining: 140 }])).toBeNull();
   });
@@ -176,6 +176,18 @@ describe('selectUsageWarning', () => {
     expect(selectUsageWarning([{ bucket: 'weekly', percentRemaining: 10 }])?.resetLabel).toBeNull();
   });
 
+  it('leads every bucket headline with the share used, never credits', () => {
+    for (const bucket of MANAGED_USAGE_BUCKET_ORDER) {
+      const headline = selectUsageWarning([{ bucket, percentRemaining: 1 }])?.headline ?? '';
+      expect(headline).toMatch(/^99% /);
+      expect(headline).not.toContain('{percent}');
+      expect(headline).not.toMatch(/credit/i);
+    }
+    expect(selectUsageWarning([{ bucket: 'weeklyFlagship', percentRemaining: 25 }])?.headline).toBe(
+      '75% of proprietary share used',
+    );
+  });
+
   it('never names a bucket in prose using its meter label', () => {
     for (const bucket of MANAGED_USAGE_BUCKET_ORDER) {
       const warning = selectUsageWarning([{ bucket, percentRemaining: 10 }]);
@@ -187,13 +199,13 @@ describe('selectUsageWarning', () => {
 describe('usage copy for a plan (owner decision 2026-12-02)', () => {
   it('states a plan limit as a share, never in credits', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 8 }]);
-    expect(warning?.headline).toBe("You've used 92% of your current session limit");
+    expect(warning?.headline).toBe('92% used this session');
     expect(warning?.headline).not.toMatch(/credit|\$/);
   });
 
   it('says the window is used up without an amount', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }]);
-    expect(warning?.headline).toBe("You've used all of your current session limit");
+    expect(warning?.headline).toBe('Session limit reached');
   });
 });
 
@@ -232,7 +244,7 @@ describe('usage warnings on the Free plan', () => {
       planTier: 'pro',
     });
 
-    expect(warning?.headline).toBe("You've used all of your current session limit");
+    expect(warning?.headline).toBe('Session limit reached');
   });
 });
 

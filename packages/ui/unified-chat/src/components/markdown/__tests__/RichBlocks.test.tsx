@@ -611,9 +611,23 @@ describe('writing blocks', () => {
 });
 
 describe('ordinary code fences', () => {
-  it('still render inside a pre with the code block header', () => {
-    const { container } = render(<MarkdownContent content={'```python\nprint(1)\n```'} />);
-    expect(container.querySelector('pre .code-block-container')).not.toBeNull();
+  it.each([
+    ['labelled', '```python\nprint(1)\n```'],
+    ['unlabelled', '```\nprint(1)\n```'],
+    ['readonly table source', '| a |\n| --- |\n| 1 | 2 |'],
+  ])('render a %s fence as one code block that is not wrapped in a pre', (_name, content) => {
+    const { container } = render(<MarkdownContent content={content} />);
+    const block = container.querySelector('.code-block-container');
+    expect(block).not.toBeNull();
+    expect(block?.closest('pre')).toBeNull();
+    expect(container.querySelectorAll('pre')).toHaveLength(1);
+    expect(container.querySelector('pre pre')).toBeNull();
     expect(container.querySelector('[data-rich-block]')).toBeNull();
+  });
+
+  it('keeps a pre around an empty unlabelled fence', () => {
+    const { container } = render(<MarkdownContent content={'```\n```'} />);
+    expect(container.querySelector('.code-block-container')).toBeNull();
+    expect(container.querySelector('pre > code')).not.toBeNull();
   });
 });
