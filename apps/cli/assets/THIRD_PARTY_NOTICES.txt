@@ -3,7 +3,7 @@ Command-line tool open-source notices
 
 The agi command-line tool includes the open-source Rust crates below. Each keeps its own copyright and license.
 
-Packages (721)
+Packages (723)
 --------------
 
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
@@ -323,7 +323,7 @@ bzip2 0.6.1 (MIT OR Apache-2.0)
   Copyright (c) 2014-2025 Alex Crichton and Contributors
   License text: 1, 2
 
-calamine 0.38.0 (MIT)
+calamine 0.39.0 (MIT)
   https://github.com/tafia/calamine
   Copyright (c) 2016 Johann Tuffe
   License text: 3
@@ -350,6 +350,11 @@ cbc 0.1.2 (MIT OR Apache-2.0)
   Copyright (c) 2018-2022 RustCrypto Developers
   Copyright (c) 2018 Artyom Pavlov
   License text: 1, 2
+
+cfb 0.16.0 (MIT)
+  https://github.com/mdsteele/rust-cfb
+  Copyright (c) 2017 Matthew D. Steele
+  License text: 4
 
 cff-parser 0.2.0 (MIT OR Apache-2.0)
   https://github.com/jrmuizel/cff-parser
@@ -3213,6 +3218,12 @@ wayland-sys 0.31.11 (MIT)
   https://github.com/smithay/wayland-rs
   Copyright (c) 2015 Elinor Berger
   License text: 1
+
+web-time 1.1.0 (MIT OR Apache-2.0)
+  https://github.com/daxpedda/web-time
+  Copyright 2023 dAxpeDDa
+  Copyright (c) 2023 dAxpeDDa
+  License text: 4, 6
 
 webbrowser 1.2.7 (MIT OR Apache-2.0)
   https://github.com/amodm/webbrowser-rs

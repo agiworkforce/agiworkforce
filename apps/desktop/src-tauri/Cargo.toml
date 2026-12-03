@@ -220,7 +220,7 @@ zip = "=9.8.2"
 pdf-extract = "0.12"
 lopdf = "0.42"
 roxmltree = "0.20"
-calamine = { version = "0.38.0", features = ["chrono"] }
+calamine = { version = "0.39.0", features = ["chrono"] }
 
 
 docx-rs = "0.4"
