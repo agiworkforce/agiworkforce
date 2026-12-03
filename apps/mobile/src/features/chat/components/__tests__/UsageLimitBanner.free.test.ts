@@ -31,7 +31,7 @@ describe('usage warning from a usage snapshot', () => {
 
   it('states a paid limit as a share of the plan, never in credits (owner decision 2026-12-02)', () => {
     const headline = usageWarningFromSnapshot(snapshot('pro'))?.headline ?? '';
-    expect(headline).toMatch(/^You've used all of /);
+    expect(headline).toMatch(/limit reached$/);
     expect(headline).not.toMatch(/credit/i);
   });
 });

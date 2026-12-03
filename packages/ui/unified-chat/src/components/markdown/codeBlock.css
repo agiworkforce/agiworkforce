@@ -6,8 +6,13 @@
 }
 
 .code-block-body-scroll {
-  max-height: 28rem;
-  overflow: auto;
+  max-height: min(70vh, 28rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.code-block-container [data-scroll-cue] {
+  --tw-gradient-from: var(--color-muted, var(--chat-code-bg));
 }
 
 .code-block-header-bar {
@@ -57,6 +62,17 @@
   overflow: auto;
   font-size: 13px;
   line-height: 20px;
+}
+
+.code-block-body-scroll pre {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+.code-block-body-fill pre {
+  max-height: none;
+  overflow: visible;
 }
 
 .code-block-body code {

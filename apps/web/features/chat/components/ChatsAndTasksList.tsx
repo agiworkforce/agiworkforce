@@ -328,7 +328,7 @@ export function ChatsAndTasksList() {
                   Move to project
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-h-64 w-56 overflow-y-auto">
+              <DropdownMenuContent align="end" className="w-56">
                 {projects.map((project) => (
                   <DropdownMenuItem key={project.id} onSelect={() => moveSelected(project)}>
                     <span className="truncate">{project.name}</span>

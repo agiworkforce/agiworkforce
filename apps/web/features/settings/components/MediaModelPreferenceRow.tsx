@@ -169,14 +169,14 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
 
   return (
     <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
-      <div className="flex flex-col items-stretch gap-1 sm:items-end">
+      <div className="flex min-w-0 max-w-full flex-col items-stretch gap-1 sm:items-end">
         <select
           value={value}
           disabled={saving}
           onChange={(event) => void save(event.target.value)}
           aria-label={copy.label}
           aria-describedby={hintId}
-          className={SETTINGS_SELECT_CLASS}
+          className={`${SETTINGS_SELECT_CLASS} max-w-full`}
         >
           <option value={AUTOMATIC}>
             {automatic ? `Automatic (${automatic.name})` : 'Automatic'}

@@ -123196,6 +123196,9 @@
     "renderSamplePage": [
       "apps/extension/store-assets/src/sample-site.mjs"
     ],
+    "rendersCodeBlock": [
+      "packages/ui/unified-chat/src/components/markdown/CodeBlock.tsx"
+    ],
     "rendersDocumentsInApp": [
       "apps/mobile/src/features/chat/components/artifact-viewers/DocumentFileView.tsx"
     ],

@@ -39,12 +39,11 @@ export function UsageWarningBanner({
       attached={attached}
       className={className}
     >
-      {/* min-w-0 so a long headline truncates instead of pushing the actions
-          out of the container. */}
       <div className="min-w-0 flex-1">
         <p
+          title={warning.headline}
           className={cn(
-            'truncate text-xs font-medium',
+            'truncate text-[length:var(--type-body-small-size)] font-medium leading-5',
             critical ? 'text-warning-text' : 'text-[var(--chat-text-secondary)]',
           )}
         >
@@ -66,7 +65,7 @@ export function UsageWarningBanner({
         <button
           type="button"
           onClick={onUpgrade}
-          className="shrink-0 text-xs font-semibold text-[var(--chat-text-primary)] underline underline-offset-2 hover:opacity-80"
+          className="shrink-0 text-xs font-semibold text-[var(--chat-text-primary)] underline underline-offset-2 hover:opacity-80 pointer-coarse:min-h-11"
         >
           {upgradeLabel}
         </button>
@@ -79,7 +78,7 @@ export function UsageWarningBanner({
           size="icon"
           onClick={onDismiss}
           aria-label="Dismiss usage warning"
-          className="relative h-6 w-6 shrink-0 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-overlay)] hover:text-[var(--chat-text-primary)] pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"
+          className="relative h-6 w-6 shrink-0 pointer-coarse:h-11 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-overlay)] hover:text-[var(--chat-text-primary)] pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"
         >
           <X size={14} aria-hidden="true" />
         </Button>
