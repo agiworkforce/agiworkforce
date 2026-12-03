@@ -4,6 +4,8 @@ import {
   DEFAULT_WORKSPACE_CONTROLS,
   WORKSPACE_FEATURES,
   WORKSPACE_FEATURE_LABELS,
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  REMOTE_CONTROL_RELEASE_STATE,
 } from '@agiworkforce/types';
 
 const mocks = vi.hoisted(() => ({
@@ -37,6 +39,7 @@ vi.mock('../../hooks/use-workspace-roles', () => ({
 
 import {
   describeLayer,
+  featureHint,
   GOVERNED_FEATURES,
   WorkspaceFeatureControls,
 } from '../WorkspaceFeatureControls';
@@ -134,6 +137,26 @@ describe('WorkspaceFeatureControls', () => {
       expect(screen.getByRole('switch', { name: `Allow ${label}` })).toBeInTheDocument();
     }
     expect(GOVERNED_FEATURES).toEqual(expect.arrayContaining([...WORKSPACE_FEATURES]));
+  });
+
+  it('says Remote Control is coming soon while its release state is coming soon', () => {
+    expect(REMOTE_CONTROL_RELEASE_STATE).toBe('coming_soon');
+    withPolicy();
+    render(<WorkspaceFeatureControls />);
+
+    const row = screen.getByRole('switch', { name: 'Allow Remote Control' }).closest('li');
+    expect(within(row as HTMLElement).getByText(REMOTE_CONTROL_COMING_SOON_LABEL)).toBeVisible();
+    expect(screen.queryByText(/Pairing a phone to a desktop/)).toBeNull();
+  });
+
+  it('describes Remote Control again once it is released', () => {
+    expect(featureHint('remote_control', 'coming_soon')).toBe(REMOTE_CONTROL_COMING_SOON_LABEL);
+    expect(featureHint('remote_control', 'released')).toBe(
+      'Pairing a phone to a desktop, and driving a session from it.',
+    );
+    expect(featureHint('code', 'coming_soon')).toBe(
+      'Cloud Code sessions, their agent, commands and notebooks.',
+    );
   });
 
   it('saves Remote Control, Hooks, Event triggers and Projects as controls patches', () => {
