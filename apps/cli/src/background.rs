@@ -528,24 +528,36 @@ pub fn stop(reference: &str) -> Result<BackgroundRun> {
 
 fn stop_in(
     root: &Path,
-    run: BackgroundRun,
+    mut run: BackgroundRun,
     owns: &impl Fn(u32, &[&str]) -> bool,
     wait: std::time::Duration,
 ) -> Result<BackgroundRun> {
-    let current = state_at(&run, Utc::now(), owns);
-    if current != RunState::Running {
-        bail!(
-            "Background run {} is not running ({}), so there was nothing to stop. `agi background rm {}` removes it.",
-            run.id,
-            current.label(),
-            run.id
-        );
-    }
-    let Some(target) = live_process(&run, owns) else {
-        bail!(
-            "Background run {} is still starting and has no process to stop yet. Try again in a moment.",
-            run.id
-        );
+    // A run inside its launch window counts as running before its supervisor can be
+    // identified: the launcher and the supervisor record their pids after starting, and a
+    // process mid-exec has no command line to match yet. Wait that window out instead of
+    // asking the user to retry.
+    let launch_deadline = std::time::Instant::now() + wait;
+    let target = loop {
+        let current = state_at(&run, Utc::now(), owns);
+        if current != RunState::Running {
+            bail!(
+                "Background run {} is not running ({}), so there was nothing to stop. `agi background rm {}` removes it.",
+                run.id,
+                current.label(),
+                run.id
+            );
+        }
+        if let Some(target) = live_process(&run, owns) {
+            break target;
+        }
+        if std::time::Instant::now() >= launch_deadline {
+            bail!(
+                "Background run {} is still starting and has no process to stop yet. Try again in a moment.",
+                run.id
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        run = load_in(root, &run.id)?;
     };
     update_in(root, &run.id, |stored| stored.stopped = true)?;
     let signalled = match target {
@@ -861,6 +873,17 @@ mod tests {
     }
 
     #[test]
+    fn a_run_still_launching_when_the_wait_ends_is_left_unstopped() {
+        let root = tempfile::tempdir().expect("root");
+        let run = fixture("launching");
+        save_in(root.path(), &run).expect("record");
+        let error = stop_in(root.path(), run, &never_ours, std::time::Duration::ZERO)
+            .expect_err("no process to stop yet");
+        assert!(error.to_string().contains("still starting"));
+        assert!(!load_in(root.path(), "launching").expect("stored").stopped);
+    }
+
+    #[test]
     fn a_live_process_that_is_not_this_run_is_never_signalled() {
         let root = tempfile::tempdir().expect("root");
         let mut run = fixture("reused");
@@ -895,7 +918,7 @@ mod tests {
         run.supervisor_pid = Some(supervisor.id());
         save_in(root.path(), &run).expect("record");
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        while state(&run) != RunState::Running && std::time::Instant::now() < deadline {
+        while live_process(&run, &process_runs).is_none() && std::time::Instant::now() < deadline {
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
         assert_eq!(state(&run), RunState::Running);
@@ -907,6 +930,46 @@ mod tests {
             std::time::Duration::from_secs(5),
         )
         .expect("stop");
+        let status = supervisor.wait().expect("reap the supervisor fixture");
+        assert!(!status.success());
+        assert!(stopped.stopped);
+        assert!(stopped.finished_at.is_some());
+        assert_eq!(state(&stopped), RunState::Stopped);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stop_right_after_start_waits_for_the_supervisor_to_become_identifiable() {
+        let root = tempfile::tempdir().expect("root");
+        let mut command = std::process::Command::new("/bin/sh");
+        command.args([
+            "-c",
+            "sleep 30; :",
+            "agi",
+            "background",
+            "supervise",
+            "earlystop",
+        ]);
+        detach(&mut command);
+        let mut supervisor = command.spawn().expect("supervisor fixture");
+        let mut run = fixture("earlystop");
+        run.supervisor_pid = Some(supervisor.id());
+        save_in(root.path(), &run).expect("record");
+
+        // A process that is alive but mid-exec has no readable command line yet; the
+        // first few ownership checks see that launch window.
+        let checks = std::cell::Cell::new(0u32);
+        let mid_exec = |pid: u32, markers: &[&str]| {
+            checks.set(checks.get() + 1);
+            checks.get() > 3 && process_runs(pid, markers)
+        };
+        let stopped = stop_in(
+            root.path(),
+            run,
+            &mid_exec,
+            std::time::Duration::from_secs(5),
+        )
+        .expect("stop during the launch window");
         let status = supervisor.wait().expect("reap the supervisor fixture");
         assert!(!status.success());
         assert!(stopped.stopped);
