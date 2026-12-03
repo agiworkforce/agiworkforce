@@ -1202,7 +1202,9 @@ would have to change (D1). Values are in
 - Name `AGI Mobile` (`app_name`, 10 of 30 characters); subtitle `subtitle`
   (22 of 30).
 - Primary category Productivity, secondary Utilities.
-- Content Rights: your answer to D13.
+- Content Rights: "Yes, it contains, shows, or accesses third-party content, and
+  I have the necessary rights" (`content_rights` in the iOS listing JSON), set
+  on 2026-12-03 because Cloud answers show web search results and linked pages.
 - Age rating: section 8.5.
 
 ### 8.2 Version page
@@ -1323,9 +1325,11 @@ definitions page:
 | User-Generated Content                           | Yes        | 4+              | Projects and agents shared by other people, and published artifacts |
 | Social Media; Social Media Disabled for Under 13 | No; No     | None            | No feed and no social features                                      |
 | Messaging and Chat, Advertising                  | No         | None            | No person-to-person messaging; no ad SDK                            |
+| Shared Location                                  | No         | None            | No location permission or location module                           |
 | Profanity or Crude Humor                         | Infrequent | 9+              | AI output is not fixed, so occasional content is possible           |
 | Horror/Fear Themes                               | Infrequent | 9+              | Same reason                                                         |
 | Alcohol, Tobacco, or Drug Use or References      | Infrequent | 13+             | Same reason                                                         |
+| Dating and Relationships                         | No         | None            | A general assistant, no dating or companion persona                 |
 | Medical or Treatment Information                 | Infrequent | 13+             | Same reason                                                         |
 | Health or Wellness Topics                        | Yes        | 9+              | An assistant answers health questions                               |
 | Mature or Suggestive Themes                      | Infrequent | 9+              | Same reason                                                         |

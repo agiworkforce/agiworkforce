@@ -31,6 +31,10 @@
     "primary": "Productivity",
     "secondary": "Utilities"
   },
+  "content_rights": {
+    "answer": "Yes, it contains, shows, or accesses third-party content, and I have the necessary rights",
+    "reason": "Cloud answers show web search results and links to third-party pages, and an answer link opens any page in the in-app Safari sheet; a No would be untrue. Set in App Store Connect on 2026-12-03."
+  },
   "age_rating": {
     "rating": "18+",
     "calculated_rating": "16+",
@@ -79,6 +83,10 @@
           "answer": "No",
           "reason": "People cannot message one another in the app; chat is with the AI only."
         },
+        "Shared Location": {
+          "answer": "No",
+          "reason": "The app requests no location permission and links no location module (app.config.js, package.json), so it cannot share anyone's location."
+        },
         "Advertising": {
           "answer": "No",
           "reason": "No ads and no ad SDK (apps/mobile/package.json)."
@@ -96,6 +104,10 @@
         "Alcohol, Tobacco, or Drug Use or References": {
           "answer": "Infrequent",
           "reason": "AI output is not fixed, so the level counts what an answer or a generated image can contain within the providers' filters, not the usual reply."
+        },
+        "Dating and Relationships": {
+          "answer": "No",
+          "reason": "The app does not connect people for dating or relationships and offers no virtual companion persona; it is a general assistant, and the occasional sexual or suggestive output is counted under Sexuality or Nudity."
         }
       },
       "Medical or Wellness": {
@@ -159,7 +171,7 @@
         }
       }
     },
-    "note": "Questions, groups and levels are Apple's current form (https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions and https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating, read 2026-11-15): content items take None, Infrequent or Frequent, and Gambling, Loot Boxes, Health or Wellness Topics, the in-app controls and the capabilities take Yes or No. The calculated rating is 16+, set by Unrestricted Web Access; without it the answers reach 13+. That calculated rating is the content rating, and only the questionnaire sets it. Who may use the app is a separate rule: since 2026-11-20 the Terms set the account minimum at 18 (ACCOUNT_MINIMUM_AGE, packages/contracts/types/src/account-eligibility.ts), on every surface and on every path into the app, Local Mode included (ageGate.ts takes its default from ACCOUNT_MINIMUM_AGE; no region is lower). Apple: \"If your app has a EULA with minimum age requirements that exceed the rating that Apple calculated, you must override to a rating that adheres to the requirements\"; 18 is above the calculated 16+, so the shown rating is 18+ by that override, not by any content answer. The override is set by the owner in App Store Connect. How links open: the app has no address bar and no place to type a web address. Fixed agiworkforce.com pages (legal, help, account and sign-in recovery) open in an in-app Safari sheet, marked from=mobile (apps/mobile/src/platform/webContentPage.ts) so that, once the from=mobile change in apps/web/lib/embedded-page.ts is deployed, the site shows them without pricing or purchase routes; until then production pages opened this way still link to /pricing and /contact-sales; a link in an answer opens any web page in the same sheet (apps/mobile/lib/safeOpenURL.ts); the change-email page and a few hand-offs to other sites, such as connecting GitHub, open the system browser. Shared chat links are read on the web, not inside the app. Answering No to Unrestricted Web Access would need a build that opens answer links outside the app."
+    "note": "Questions, groups and levels are Apple's current form (https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions and https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating, read 2026-11-15; Shared Location and Dating and Relationships were on the live form by 2026-12-03, both answered No that day): content items take None, Infrequent or Frequent, and Gambling, Loot Boxes, Health or Wellness Topics, the in-app controls and the capabilities take Yes or No. The calculated rating is 16+, set by Unrestricted Web Access; without it the answers reach 13+. That calculated rating is the content rating, and only the questionnaire sets it. Who may use the app is a separate rule: since 2026-11-20 the Terms set the account minimum at 18 (ACCOUNT_MINIMUM_AGE, packages/contracts/types/src/account-eligibility.ts), on every surface and on every path into the app, Local Mode included (ageGate.ts takes its default from ACCOUNT_MINIMUM_AGE; no region is lower). Apple: \"If your app has a EULA with minimum age requirements that exceed the rating that Apple calculated, you must override to a rating that adheres to the requirements\"; 18 is above the calculated 16+, so the shown rating is 18+ by that override, not by any content answer. The override is set by the owner in App Store Connect. How links open: the app has no address bar and no place to type a web address. Fixed agiworkforce.com pages (legal, help, account and sign-in recovery) open in an in-app Safari sheet, marked from=mobile (apps/mobile/src/platform/webContentPage.ts) so that, once the from=mobile change in apps/web/lib/embedded-page.ts is deployed, the site shows them without pricing or purchase routes; until then production pages opened this way still link to /pricing and /contact-sales; a link in an answer opens any web page in the same sheet (apps/mobile/lib/safeOpenURL.ts); the change-email page and a few hand-offs to other sites, such as connecting GitHub, open the system browser. Shared chat links are read on the web, not inside the app. Answering No to Unrestricted Web Access would need a build that opens answer links outside the app."
   },
   "privacy_nutrition_labels": {
     "data_not_collected": false,
