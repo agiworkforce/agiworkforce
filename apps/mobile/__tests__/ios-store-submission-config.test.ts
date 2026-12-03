@@ -840,12 +840,14 @@ describe('App Store age rating questionnaire', () => {
       'Social Media',
       'Social Media Disabled for Users Under 13',
       'Messaging and Chat',
+      'Shared Location',
       'Advertising',
     ],
     'Mature Themes': [
       'Profanity or Crude Humor',
       'Horror/Fear Themes',
       'Alcohol, Tobacco, or Drug Use or References',
+      'Dating and Relationships',
     ],
     'Medical or Wellness': ['Medical or Treatment Information', 'Health or Wellness Topics'],
     'Sexuality or Nudity': [
@@ -864,6 +866,7 @@ describe('App Store age rating questionnaire', () => {
   const YES_NO = new Set([
     ...APPLE_QUESTIONS['In-App Controls']!,
     ...APPLE_QUESTIONS.Capabilities!,
+    'Dating and Relationships',
     'Health or Wellness Topics',
     'Gambling',
     'Loot Boxes',
