@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead, with Legal/compliance co-owning section 1
-Last updated: 2026-11-30
+Last updated: 2026-12-02
 Rotation cadence: every 12 months per key, plus immediately on suspected exposure
 
 The single security document for this repository. Four live policies live here as
@@ -690,18 +690,18 @@ keeps `allow-scripts allow-modals`, without forms.
    `getDeclaredConnectorActions` from `apps/web/lib/connectors/catalog.ts`, and
    only the `github` entry declares any actions, so every other connector shows
    the discovery failure rather than a tool list.
-6. **Production requires an external malware scanner.**
+6. **Production requires an external malware scanner unless it opts out.**
    `apps/web/lib/security/upload-scan.ts` runs structural checks on every chat
    attachment and project source, and calls the external scanner at
    `UPLOAD_SCAN_WEBHOOK_URL` (bearer `UPLOAD_SCAN_WEBHOOK_TOKEN`), failing closed
    on any error or unsafe verdict. With `UPLOAD_SCAN_REQUIRED` unset, production
    now treats the scanner as required, so a deployment with no scanner refuses
-   every upload rather than admitting unscanned bytes. Founder action: contract a
-   scanning vendor that accepts `POST application/octet-stream` and answers
-   `{ "safe": boolean, "detail"?: string }` and set both variables in production,
-   or set `UPLOAD_SCAN_REQUIRED=false` to accept structural scanning only, which
-   logs `upload_scanner_unconfigured` once per instance. See
-   docs/security/upload-scanning.md.
+   every upload rather than admitting unscanned bytes. Production opts out by the
+   owner's decision of 2026-12-01: it sets `UPLOAD_SCAN_REQUIRED=false` and
+   neither scanner variable, so uploads get the structural checks only, each
+   instance logs `upload_scanner_unconfigured` once, and the ClamAV service in
+   `services/upload-scanner` is not running. docs/security/upload-scanning.md
+   restores it.
 
 ---
 

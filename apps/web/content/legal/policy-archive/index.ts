@@ -38,6 +38,7 @@ import subprocessors_2026_11_10 from './subprocessors/2026-11-10.json';
 import subprocessors_2026_11_13 from './subprocessors/2026-11-13.json';
 import subprocessors_2026_11_21 from './subprocessors/2026-11-21.json';
 import subprocessors_2026_11_29 from './subprocessors/2026-11-29.json';
+import subprocessors_2026_11_30 from './subprocessors/2026-11-30.json';
 import security_2026_08_14 from './security/2026-08-14.json';
 import security_2026_10_08 from './security/2026-10-08.json';
 import security_2026_11_10 from './security/2026-11-10.json';
@@ -142,6 +143,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-13': subprocessors_2026_11_13,
     '2026-11-21': subprocessors_2026_11_21,
     '2026-11-29': subprocessors_2026_11_29,
+    '2026-11-30': subprocessors_2026_11_30,
   },
   security: {
     '2026-08-14': security_2026_08_14,
