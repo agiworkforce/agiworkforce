@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 Claude Code adapter. `AGENTS.md`, imported below, is the canonical contract for every agent; obey
 it. This file adds only what is specific to Claude Code and never restates or weakens it.
@@ -17,13 +17,17 @@ it. This file adds only what is specific to Claude Code and never restates or we
   `.claude/agents/`. Use the smallest arrangement, model and effort that does the task correctly;
   hard architecture, security and debugging work gets the stronger model. Run a workflow only when
   the owner asks for one, and then in small waves with a report between them, never one long run.
+- Repository specialists live in `.claude/agents/<department>/` and share the `agent-workforce`
+  skill, whose roster names the specialist for each area. Brief a specialist when the work sits in
+  its area and a generic `orch-*` profile otherwise; the main session stays the only coordinator,
+  and every brief names a lane or write globs, one question and the wave's register writer.
 - Every worker brief carries AGENTS.md §10: the worker owns its task through research, fix,
   verification and documentation, and returns a finding unfixed only with the reason.
 - Owner overrides: legal and policy text is written by Opus only, from the published policies
   of ChatGPT, Claude, Gemini and similar products in our own words (no counsel is retained);
-  public-page design options run on Fable. Unconfigured sub-agents default to Sonnet
-  (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); agent teams are off unless a session
-  turns them on.
+  public-page design options run on Fable (`product-designer` with `model: fable`). Unconfigured
+  sub-agents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); agent
+  teams are off unless a session turns them on.
 - One question per agent. Never give two agents overlapping investigations, repeat one another
   agent finished, or let two agents change the same file or contract at once. Give each a narrow
   scope, the files and contracts it owns, and an expected output. Before deleting a temporary agent

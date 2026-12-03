@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -162,6 +162,14 @@ to get past it. Read the deployment state from the API within a minute instead o
 **A job fails in about three seconds with no logs and an empty step list.** That
 is the platform refusing to run the job, not the job failing. Check the account's
 Actions billing state before reading the workflow.
+
+**A Rust job dies with "The runner has received a shutdown signal" or "lost communication",
+only sometimes.** Suspect a test that signalled every process the runner user owns, not the
+platform. Find the test that is always in flight when the log stops: libtest starts tests in
+name order, so the next name after the last one finished is the suspect. One cause has been
+`kill -TERM -<pid>` run through procps-ng `kill`, which reads the unguarded negative PID as an
+option and signals `-(first digit)`, so a PID starting with 1 became `kill(-1)`. Pass a process
+group as `/bin/kill -SIG -- -<pid>`, as `kill_process_group` in the hook executor does.
 
 **A green run tested less than it looks like.** Affected-scope selection can skip
 a package entirely, and a superseded run leaves its commit range untested. When a

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-08",
+  "lastUpdated": "2026-12-03",
   "purpose": "Machine-readable write-lane map for safe 15+ parallel human/agent implementation work.",
   "recommendedParallelism": {
     "writerLanes": 19,
@@ -323,7 +323,18 @@
         "packages/contracts/compliance/**"
       ],
       "readOnlyContextPaths": ["apps/web/**", "services/**", "docs/architecture/overview.md"],
-      "blockedPaths": ["apps/**", "services/**"],
+      "blockedPaths": [
+        "apps/cli/**",
+        "apps/desktop/**",
+        "apps/extension/**",
+        "apps/extension-vscode/**",
+        "apps/mobile/**",
+        "apps/web/app/**",
+        "apps/web/features/**",
+        "apps/web/lib/**",
+        "apps/web/shared/**",
+        "services/**"
+      ],
       "requiredChecks": ["pnpm check:boundaries"],
       "escalationOwners": ["Security/privacy lead", "Legal/compliance"]
     },

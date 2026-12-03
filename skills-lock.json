@@ -36,6 +36,14 @@
       "declaredVersion": "2.3.2",
       "computedHash": "sha256-tree-v1:0e25d8be2e2a9c10b5057d992ba79c3ba13a555f612c8205b62a7ba1a4f2f985"
     },
+    "agent-workforce": {
+      "path": ".agents/skills/agent-workforce",
+      "source": "AGI Workforce repository",
+      "sourceType": "first-party",
+      "audience": "developer",
+      "declaredVersion": null,
+      "computedHash": "sha256-tree-v1:fb106be164f59c9e6a20c8af3f1f991476a18665f50bf592e775f7f5182a0117"
+    },
     "agiworkforce-design": {
       "path": ".agents/skills/agiworkforce-design",
       "source": "AGI Workforce repository",
@@ -578,7 +586,7 @@
       "sourceType": "first-party",
       "audience": "developer",
       "declaredVersion": null,
-      "computedHash": "sha256-tree-v1:fbde62e1a213ebcef4322a4517457ec642663b5dfa7c142a6413254eeb79732c"
+      "computedHash": "sha256-tree-v1:cb1114992e25da6419403d98f2d06dbba3f0e42f0a3deab8a7520583cad84515"
     },
     "paywalls": {
       "path": ".agents/skills/paywalls",

@@ -865,13 +865,32 @@ fn join_reader(handle: Option<std::thread::JoinHandle<Vec<u8>>>) -> Vec<u8> {
         .unwrap_or_default()
 }
 
+/// Signal the process group `leader` heads, through `kill(1)` since `kill(2)`
+/// needs `unsafe`. The `--` is load-bearing: procps-ng `kill` (Ubuntu 24.04)
+/// reads an unguarded `-12345` as an option and signals `-(first digit)`, so a
+/// leader whose PID starts with 1 became `kill(-1)`, every process the user
+/// owns.
+#[cfg(unix)]
+fn signal_process_group(leader: u32, signal: &str) {
+    let group = format!("-{leader}");
+    if let Some(program) = ["/bin/kill", "/usr/bin/kill"]
+        .into_iter()
+        .find(|program| Path::new(program).is_file())
+    {
+        let _ = Command::new(program)
+            .args([signal, "--", group.as_str()])
+            .env_clear()
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+}
+
 fn terminate_child(child: &mut Child) {
     #[cfg(unix)]
     {
-        let process_group = format!("-{}", child.id());
-        let _ = Command::new("kill")
-            .args(["-TERM", &process_group])
-            .status();
+        signal_process_group(child.id(), "-TERM");
 
         for _ in 0..10 {
             if child.try_wait().ok().flatten().is_some() {
@@ -880,9 +899,7 @@ fn terminate_child(child: &mut Child) {
             std::thread::sleep(Duration::from_millis(25));
         }
 
-        let _ = Command::new("kill")
-            .args(["-KILL", &process_group])
-            .status();
+        signal_process_group(child.id(), "-KILL");
     }
 
     if child.try_wait().ok().flatten().is_none() {
@@ -1034,5 +1051,41 @@ mod tests {
             fs::metadata(&marker).is_err(),
             "timed-out process should have been killed before touching marker"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_timeout_kills_what_the_command_started_too() {
+        let dir = tempdir().unwrap();
+        let pid_file = dir.path().join("background-pid");
+        let pid_quoted = pid_file.to_string_lossy().replace('\'', "'\\''");
+        let script = format!("sleep 30 & echo $! > '{pid_quoted}'; wait");
+
+        let err = timed_command(
+            "sh",
+            &["-c", &script],
+            dir.path(),
+            Duration::from_millis(500),
+        )
+        .unwrap_err();
+        assert!(err.contains("timed out"));
+
+        let background = fs::read_to_string(&pid_file).unwrap();
+        let background = background.trim();
+        let alive = || {
+            std::process::Command::new("kill")
+                .args(["-0", background])
+                .stderr(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        };
+        for _ in 0..40 {
+            if !alive() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        panic!("the background process {background} outlived the timed-out command");
     }
 }
