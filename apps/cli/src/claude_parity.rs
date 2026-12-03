@@ -3401,8 +3401,14 @@ mod tests {
                 panic!("{command} must answer with a message");
             };
             if crate::remote_control::released() {
-                assert!(message.contains("/remote-control"), "{message}");
-                assert!(message.contains("agi remote-control"), "{message}");
+                assert!(
+                    message.contains("/remote-control"),
+                    "the reply must name /remote-control"
+                );
+                assert!(
+                    message.contains("agi remote-control"),
+                    "the reply must name agi remote-control"
+                );
             } else {
                 assert_eq!(message, crate::remote_control::coming_soon_message());
             }
