@@ -872,8 +872,10 @@ mod tests {
         let mut header = vec![0; 512];
         header[..8].copy_from_slice(b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1");
         header[26..28].copy_from_slice(&3_u16.to_le_bytes());
+        header[28..30].copy_from_slice(&0xFFFE_u16.to_le_bytes());
         header[30..32].copy_from_slice(&9_u16.to_le_bytes());
         header[32..34].copy_from_slice(&6_u16.to_le_bytes());
+        header[56..60].copy_from_slice(&4096_u32.to_le_bytes());
         header[68..72].copy_from_slice(&0xFFFF_FFFE_u32.to_le_bytes());
         header[76..].fill(0xFF);
         header
@@ -894,7 +896,7 @@ mod tests {
             Err(error) => error,
         };
         assert!(
-            error.to_string().contains("Empty Root directory"),
+            error.to_string().contains("failed to fill whole buffer"),
             "{error}"
         );
         assert!(extract_bytes(&bytes, DocumentKind::Spreadsheet, None).is_err());
@@ -912,7 +914,7 @@ mod tests {
         assert!(
             error
                 .to_string()
-                .contains("Sector 0 points past end of file"),
+                .contains("DIFAT chain includes duplicate sector index 0"),
             "{error}"
         );
         assert!(extract_bytes(&bytes, DocumentKind::Spreadsheet, None).is_err());
