@@ -17,6 +17,11 @@
       "description": "\"When the user wants help with paid advertising campaigns on Google Ads, Meta (Facebook/Instagram), LinkedIn, Twitter/X, or other ad platforms. Also use when the user mentions 'PPC,' 'paid media,' 'ROAS,' 'CPA,' 'ad campaign,' 'retargeting,' 'audience targeting,' 'Google Ads,' 'Facebook ads,' 'LinkedIn ads,' 'ad budget,' 'cost per click,' 'ad spend,' 'should I run ads,' 'ABM,' 'account-based marketing,' 'B2B ads,' 'lead quality,' 'negative keywords,' 'Performance Max,' 'thought leader ads,' or 'when should I kill an ad.' Use this for campaign strategy, audience targeting, bidding, and optimization. For bulk ad creative generation and iteration, see ad-creative. For landing page optimization, see cro.\""
     },
     {
+      "path": ".agents/skills/agent-workforce/SKILL.md",
+      "name": "agent-workforce",
+      "description": "Shared operating layer for the AGI Workforce repository specialists in .claude/agents, covering the brief additions, write-scope precedence, status and evidence vocabulary, the outward-action stop rule, register discipline and the report format. Preloaded by every specialist; not a product skill."
+    },
+    {
       "path": ".agents/skills/agiworkforce-design/SKILL.md",
       "name": "agiworkforce-design",
       "description": "The AGI Workforce design language and the frontend review pipeline. Use before creating or changing any visible UI in apps/web, packages/ui, the desktop, mobile or extension surfaces, or the marketing pages, and when deciding which design skill applies at which stage."

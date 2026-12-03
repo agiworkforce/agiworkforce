@@ -4921,6 +4921,9 @@
       "apps/cli/src/lib.rs",
       "apps/desktop/src-tauri/src/core/research/mod.rs"
     ],
+    "AGENTS_DIR": [
+      "scripts/check-claude-agents.mjs"
+    ],
     "AGENTS_HREF": [
       "apps/web/features/agents/lib/agent-display.ts"
     ],
@@ -6002,6 +6005,9 @@
     ],
     "ALLOWED_EVENT_FIELDS": [
       "apps/desktop/src-tauri/src/sys/support_bundle.rs"
+    ],
+    "ALLOWED_KEYS": [
+      "scripts/check-claude-agents.mjs"
     ],
     "ALLOWED_MANAGED_PROVIDER_HOSTS": [
       "packages/ai/provider-runtime/src/base-url.ts",
@@ -16757,6 +16763,9 @@
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/slashCommands.ts"
     ],
+    "BUILT_IN_NAMES": [
+      "scripts/check-claude-agents.mjs"
+    ],
     "BUILT_IN_ORGANIZATION_ROLE_KEYS": [
       "packages/contracts/types/src/enterprise/permissions.ts"
     ],
@@ -17108,6 +17117,9 @@
     ],
     "cache_prune_expired": [
       "apps/desktop/src-tauri/src/sys/commands/cache.rs"
+    ],
+    "CACHE_TTLS": [
+      "scripts/check-claude-agents.mjs"
     ],
     "CACHE_WRITE_FALLBACK_MULTIPLIERS": [
       "apps/web/lib/services/llm-cost-calculator.ts"
@@ -20818,6 +20830,9 @@
       "scripts/lib/route-states.mjs",
       "scripts/lib/route-tests.mjs"
     ],
+    "checkAgents": [
+      "scripts/check-claude-agents.mjs"
+    ],
     "checkAliases": [
       "scripts/check-concept-registry.mjs"
     ],
@@ -22799,6 +22814,9 @@
     ],
     "CLAUDE_SKILL_FILE_NAME": [
       "apps/web/features/plugins/server/directory/constants.ts"
+    ],
+    "CLAUDE_SKILLS_DIR": [
+      "scripts/check-claude-agents.mjs"
     ],
     "ClaudeMarketplaceFetchError": [
       "apps/web/features/plugins/server/directory/official-marketplace.ts"
@@ -28814,6 +28832,9 @@
     ],
     "colors": [
       "apps/mobile/src/ui/theme/tokens.ts"
+    ],
+    "COLORS": [
+      "scripts/check-claude-agents.mjs"
     ],
     "ColorScheme": [
       "apps/mobile/src/ui/theme/tokens.ts"
@@ -35202,6 +35223,9 @@
     ],
     "coordination_lock": [
       "apps/cli/src/path_security/file_authority/instructions.rs"
+    ],
+    "COORDINATION_TOOLS": [
+      "scripts/check-claude-agents.mjs"
     ],
     "coordinator": [
       "apps/desktop/src-tauri/src/features/speech/dictation/mod.rs"
@@ -49442,6 +49466,9 @@
     ],
     "EffortPickerState": [
       "apps/cli/src/tui/widgets/effort_picker.rs"
+    ],
+    "EFFORTS": [
+      "scripts/check-claude-agents.mjs"
     ],
     "EffortSchema": [
       "apps/extension-vscode/src/protocol/webviewMessages.ts"
@@ -71383,6 +71410,9 @@
     "intent_pattern": [
       "apps/cli/src/routing/classify.rs"
     ],
+    "INTENTIONAL_OVERRIDES": [
+      "scripts/check-claude-agents.mjs"
+    ],
     "IntentOperation": [
       "apps/desktop/src-tauri/src/automation/action_router/intent.rs",
       "apps/desktop/src-tauri/src/automation/action_router/mod.rs"
@@ -87869,6 +87899,9 @@
     "MAX_DELIMITED_CURSOR_BYTES": [
       "apps/web/lib/server/chat-file-preparation/delimited.ts"
     ],
+    "MAX_DESCRIPTION": [
+      "scripts/check-claude-agents.mjs"
+    ],
     "MAX_DESCRIPTION_LENGTH": [
       "apps/web/lib/connectors/directory/summary.ts"
     ],
@@ -88698,6 +88731,9 @@
     ],
     "MAX_TOP_UP_AMOUNT_USD": [
       "packages/contracts/types/src/billing-topups.ts"
+    ],
+    "MAX_TOTAL_DESCRIPTION": [
+      "scripts/check-claude-agents.mjs"
     ],
     "MAX_TOTAL_REFERENCE_CHARS": [
       "apps/extension-vscode/src/features/chat-participant/promptReferences.ts"
@@ -94369,6 +94405,9 @@
       "apps/web/lib/marketing-constants.ts",
       "crates/agiworkforce-protocol/src/lib.rs"
     ],
+    "MODELS": [
+      "scripts/check-claude-agents.mjs"
+    ],
     "models_config": [
       "apps/desktop/src-tauri/src/core/llm/mod.rs"
     ],
@@ -94882,6 +94921,9 @@
       "apps/cli/src/sandbox.rs",
       "apps/desktop/src-tauri/src/core/mcp/extensions/package.rs",
       "crates/agiworkforce-protocol/src/agent_path.rs"
+    ],
+    "NAME": [
+      "scripts/check-claude-agents.mjs"
     ],
     "nameCodeSessionFromTask": [
       "apps/web/app/api/code/sessions/[sessionId]/agent/lib/name-session.ts"
@@ -103282,7 +103324,8 @@
     "parseFrontmatter": [
       "apps/web/scripts/lib/support-frontmatter.mjs",
       "packages/tools/skills/src/frontmatter.ts",
-      "packages/tools/skills/src/index.ts"
+      "packages/tools/skills/src/index.ts",
+      "scripts/check-claude-agents.mjs"
     ],
     "parseGeminiStream": [
       "packages/ai/providers/google/src/index.ts",
@@ -116056,6 +116099,9 @@
     "readAgentRow": [
       "apps/web/lib/services/custom-agent-service.ts"
     ],
+    "readAgents": [
+      "scripts/check-claude-agents.mjs"
+    ],
     "readAgentThread": [
       "apps/web/lib/services/custom-agent-service.ts"
     ],
@@ -120602,6 +120648,9 @@
       "apps/web/app/api/custom-agents/__tests__/agent-route-kit.ts",
       "apps/web/app/api/developers/prompts/__tests__/prompt-route-kit.ts"
     ],
+    "REFUSED_KEYS": [
+      "scripts/check-claude-agents.mjs"
+    ],
     "RefusedContractTransition": [
       "packages/contracts/types/src/enterprise/contract-lifecycle.ts"
     ],
@@ -123572,6 +123621,9 @@
     "RepoCheckSpec": [
       "packages/guardian/core/src/adapters/index.ts",
       "packages/guardian/core/src/adapters/repo-check.ts"
+    ],
+    "repoEnv": [
+      "scripts/check-claude-agents.mjs"
     ],
     "repoRoot": [
       "scripts/generate-agent-context-indexes.mjs",
@@ -143113,6 +143165,9 @@
     ],
     "skills_consent_stale": [
       "crates/agiworkforce-app-server/src/developer_sessions.rs"
+    ],
+    "SKILLS_DIR": [
+      "scripts/check-claude-agents.mjs"
     ],
     "SKILLS_FAILED_COPY": [
       "apps/web/features/directory/constants.ts"

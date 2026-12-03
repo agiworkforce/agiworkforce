@@ -84,6 +84,25 @@
       }
     },
     {
+      "path": ".agents/skills/agent-workforce",
+      "name": "agent-workforce",
+      "kind": "skill",
+      "purpose": null,
+      "owner": null,
+      "trustBoundary": null,
+      "status": null,
+      "entry": [],
+      "agentsDoc": "AGENTS.md",
+      "checks": [],
+      "dependsOn": [],
+      "dependents": [],
+      "lanes": [],
+      "files": 2,
+      "roles": {
+        "doc": 2
+      }
+    },
+    {
       "path": ".agents/skills/agiworkforce-design",
       "name": "agiworkforce-design",
       "kind": "skill",
@@ -2281,11 +2300,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 44,
+      "files": 70,
       "roles": {
         "config": 1,
-        "doc": 7,
-        "other": 35,
+        "doc": 32,
+        "other": 36,
         "source": 1
       }
     },
@@ -5177,13 +5196,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 775,
+      "files": 777,
       "roles": {
         "config": 70,
         "doc": 1,
         "other": 21,
-        "source": 408,
-        "test": 275
+        "source": 409,
+        "test": 276
       }
     },
     {
