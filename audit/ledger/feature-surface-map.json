@@ -3718,7 +3718,11 @@
           }
         },
         "cli": {
-          "absent": "Nothing under apps/cli/src is a remote-control host or client."
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/remote_control/host.rs",
+            "mount": "apps/cli/src/remote_control/mod.rs"
+          }
         },
         "vscode": {
           "reach": {
@@ -3739,6 +3743,10 @@
         }
       },
       "ledgerDisagreements": {
+        "cli": {
+          "kind": "ledger-has-no-support",
+          "reason": "The CLI hosts Remote Control (agi remote-control, apps/cli/src/remote_control), and the feature is Coming soon on every surface (packages/contracts/types/src/remote-control-release.ts), so the ledger's missing CLI cells are not yet wrong for users. Resolve the ledger cells when Remote Control is released."
+        },
         "vscode": {
           "kind": "ledger-has-no-support",
           "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."

@@ -16,6 +16,11 @@ import {
   slashMenuEntries,
   surfaceSectionItem,
 } from '../features/surfaces';
+import {
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  REMOTE_CONTROL_RELEASE_STATE,
+} from '@agiworkforce/types';
+import { remoteControlSlashDescription } from '../features/surfaces/surfaceMenu';
 import { resolveAccountPresence, signIn } from '../features/surfaces/accountAccess';
 import { signInToAgiCloud } from '../features/account-auth/deviceAuth';
 import { clearAccountToken, setAccountToken } from '../utils/api';
@@ -282,6 +287,16 @@ describe('the CLI capability adapter', () => {
     for (const item of BUILT_IN_SLASH_COMMANDS) {
       expect(declared.has(item.command)).toBe(true);
     }
+  });
+
+  it('lists /remote-control as coming soon while its release state is coming soon', () => {
+    expect(REMOTE_CONTROL_RELEASE_STATE).toBe('coming_soon');
+    const served = BUILT_IN_SLASH_COMMANDS.find((item) => item.name === '/remote-control');
+    expect(served?.description).toBe(REMOTE_CONTROL_COMING_SOON_LABEL);
+    expect(remoteControlSlashDescription('coming_soon')).toBe(REMOTE_CONTROL_COMING_SOON_LABEL);
+    expect(remoteControlSlashDescription('released')).toBe(
+      "Continue this window's sessions from your phone",
+    );
   });
 
   it('keeps a listed command only when VS Code can run it, and serves aliases once', () => {

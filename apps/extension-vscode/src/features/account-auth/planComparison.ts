@@ -9,6 +9,10 @@ import {
   isContractPricedPlan,
   isFreeBillingPlanTier,
   managedUsageComparisonLines,
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  REMOTE_CONTROL_RELEASE_STATE,
+  remoteControlReleased,
+  type RemoteControlReleaseState,
   type BillingPlanCapability,
   type BillingPlanTier,
   PRODUCT_NAMES,
@@ -28,8 +32,18 @@ export interface PlanComparisonRow {
   features: string;
 }
 
+export function planCapabilityLabel(
+  capability: BillingPlanCapability,
+  remoteControl: RemoteControlReleaseState = REMOTE_CONTROL_RELEASE_STATE,
+): string {
+  const label = BILLING_PLAN_CAPABILITY_LABELS[capability];
+  return capability === 'remote_control' && !remoteControlReleased(remoteControl)
+    ? `${label} (${REMOTE_CONTROL_COMING_SOON_LABEL})`
+    : label;
+}
+
 function capabilityList(capabilities: readonly BillingPlanCapability[]): string {
-  return capabilities.map((capability) => BILLING_PLAN_CAPABILITY_LABELS[capability]).join(', ');
+  return capabilities.map((capability) => planCapabilityLabel(capability)).join(', ');
 }
 
 export function planUsagePhrase(plan: BillingPlanTier): string {

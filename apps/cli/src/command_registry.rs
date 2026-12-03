@@ -4,9 +4,22 @@
 //! module only adapts CLI-owned dynamic sources: skills, custom prompts, MCP
 //! prompts, and plugin command files.
 
-pub(crate) use agiworkforce_command_registry::{
-    builtin_slash_registry_commands, CommandRegistry, CommandSource, RegistryCommand,
-};
+pub(crate) use agiworkforce_command_registry::{CommandRegistry, CommandSource, RegistryCommand};
+
+/// The shared built-ins, with `/remote-control` listed as coming soon until the
+/// shared release state says it is released.
+pub(crate) fn builtin_slash_registry_commands() -> Vec<RegistryCommand> {
+    let mut commands = agiworkforce_command_registry::builtin_slash_registry_commands();
+    if !crate::remote_control::released() {
+        for command in commands
+            .iter_mut()
+            .filter(|command| command.name == "remote-control")
+        {
+            command.description = crate::remote_control::coming_soon_label();
+        }
+    }
+    commands
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ShortcutHelp {
@@ -372,6 +385,24 @@ fn append_tui_shortcuts(help: &mut String) {
 mod tests {
     use super::*;
     use agiworkforce_command_registry::CommandKind;
+
+    #[test]
+    fn remote_control_is_listed_as_coming_soon_until_it_is_released() {
+        let commands = builtin_slash_registry_commands();
+        let listed = commands
+            .iter()
+            .find(|command| command.name == "remote-control")
+            .expect("/remote-control stays registered");
+
+        if crate::remote_control::released() {
+            assert_eq!(listed.description, "Continue this session from AGI Mobile");
+        } else {
+            assert_eq!(
+                listed.description,
+                crate::remote_control::coming_soon_label()
+            );
+        }
+    }
 
     #[test]
     fn cli_uses_shared_builtin_registry() {

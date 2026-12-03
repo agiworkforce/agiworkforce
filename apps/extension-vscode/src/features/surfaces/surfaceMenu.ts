@@ -1,3 +1,9 @@
+import {
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  REMOTE_CONTROL_RELEASE_STATE,
+  remoteControlReleased,
+  type RemoteControlReleaseState,
+} from '@agiworkforce/types';
 import type { SlashCommandSummary } from '@agiworkforce/types/protocol';
 
 export interface SurfaceMenuItem {
@@ -65,6 +71,14 @@ export function commandForSurface(surfaceId: string): string | undefined {
     SURFACE_MENU_ITEMS.find((item) => item.id === surfaceId)?.command ??
     ACCOUNT_SURFACE_COMMANDS[surfaceId]
   );
+}
+
+export function remoteControlSlashDescription(
+  state: RemoteControlReleaseState = REMOTE_CONTROL_RELEASE_STATE,
+): string {
+  return remoteControlReleased(state)
+    ? "Continue this window's sessions from your phone"
+    : REMOTE_CONTROL_COMING_SOON_LABEL;
 }
 
 export interface SlashCommandItem {
@@ -180,7 +194,7 @@ export const BUILT_IN_SLASH_COMMANDS: readonly SlashCommandItem[] = [
   },
   {
     name: '/remote-control',
-    description: "Continue this window's sessions from your phone",
+    description: remoteControlSlashDescription(),
     command: 'agi-workforce.remoteControl',
   },
   {
