@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 The founder's decisions of 2026-12-01, made after using ChatGPT Free and AGI Free side by side and
 comparing the published plans of ChatGPT, Claude, Gemini and Grok
@@ -61,6 +61,20 @@ and `packages/contracts/types/src/billing-catalog.ts` (feature counts, capabilit
   in different units so nobody mistakes one for the other: plan usage is a share of a window that
   refills on its own, and credits are a balance the user paid for, which goes down only as it is
   spent. The word "credits" never names plan usage.
+
+## Launch infrastructure (same day)
+
+- **D-2026-12-01-10 Uploads ship with basic checks only.** Production sets
+  `UPLOAD_SCAN_REQUIRED=false` and no `UPLOAD_SCAN_WEBHOOK_URL` or token, so an upload gets the
+  structural, credential, known-bad hash and workspace policy checks and no malware scan; the
+  `services/upload-scanner` service stays stopped. No page may claim malware scanning while this
+  holds. Restoring the scanner follows `docs/security/upload-scanning.md`.
+- **D-2026-12-01-11 The CLI is released.** `SURFACE_STATUS.cli` becomes available once it has been
+  exercised in a real terminal against localhost, before its documentation is written.
+- **D-2026-12-01-12 Features that need always-on paid infrastructure are Coming soon.** The
+  signaling relay behind Remote Control and pairing, and Enterprise SSO on a paid identity tier,
+  are labelled Coming soon on every surface and refused by the server
+  (`packages/contracts/types/src/remote-control-release.ts`). Per-use services stay live.
 
 ## Settled later
 
