@@ -12,7 +12,7 @@ vi.mock('./HighlightedCode', () => ({
   HighlightedCode: ({ code }: { code: string }) => <>{code}</>,
 }));
 
-const { MarkdownContent } = await import('./MarkdownContent');
+const { MarkdownContent, finishedAnswerFor } = await import('./MarkdownContent');
 
 afterEach(cleanup);
 
@@ -33,8 +33,34 @@ describe('MarkdownContent on a finished answer', () => {
     expect(container.textContent).not.toContain('**');
   });
 
+  it('closes a bold heading an answer cut at the length limit left open', () => {
+    const { container } = render(
+      <MarkdownContent content={'The plan is ready.\n\n**Notification'} finishedAnswer="length" />,
+    );
+    expect(container.querySelector('strong')?.textContent).toBe('Notification');
+    expect(container.textContent).not.toContain('**');
+  });
+
+  it('keeps a cut inside a code fence as code', () => {
+    const { container } = render(
+      <MarkdownContent content={'Run this:\n\n```\nnpm run **build'} finishedAnswer="length" />,
+    );
+    expect(container.textContent).toContain('npm run **build');
+    expect(container.textContent).not.toContain('npm run **build**');
+  });
+
   it('leaves the source as written without a finished answer', () => {
     const { container } = render(<MarkdownContent content="Read [the guide](https://exa" />);
     expect(container.textContent).toContain('(https://exa');
+  });
+});
+
+describe('finishedAnswerFor', () => {
+  it('reads how the answer ended from its finish reason', () => {
+    expect(finishedAnswerFor('stopped')).toBe('stopped');
+    expect(finishedAnswerFor('length')).toBe('length');
+    expect(finishedAnswerFor('max_tokens')).toBe('length');
+    expect(finishedAnswerFor('stop')).toBe('complete');
+    expect(finishedAnswerFor(undefined)).toBe('complete');
   });
 });

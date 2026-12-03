@@ -272,6 +272,7 @@
   "list": {
     "continueGenerating": "متابعة التوليد",
     "continueGeneratingAria": "متابعة توليد الرد السابق",
+    "lengthLimit": "تم بلوغ حد الطول.",
     "incomplete": "قد يكون هذا الرد غير مكتمل, تم قطع الاتصال بالنموذج.",
     "incompleteWithReason": "قد يكون الرد غير مكتمل: {{reason}}",
     "regenerateAria": "إعادة توليد هذا الرد",

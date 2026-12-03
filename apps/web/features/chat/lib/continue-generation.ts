@@ -1,5 +1,8 @@
 export {
   isContinuableFinishReason,
+  isLengthFinishReason,
+  isLengthLimitedMessage,
+  LENGTH_LIMIT_NOTICE,
   isMessageContinuable,
   hasStreamError,
   hasVisibleContent,

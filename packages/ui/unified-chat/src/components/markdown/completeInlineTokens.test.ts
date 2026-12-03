@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 
-import { completeInlineTokens, dropOpenLinkDestination } from './completeInlineTokens';
+import {
+  completeFinalBlock,
+  completeInlineTokens,
+  dropOpenLinkDestination,
+} from './completeInlineTokens';
 import { MARKDOWN_STREAM_CORPUS, lines } from './__fixtures__/markdownStreamCorpus';
 
 describe('completeInlineTokens, closes what the tail has left open', () => {
@@ -109,5 +113,38 @@ describe('dropOpenLinkDestination, for an answer that stopped mid-link', () => {
     expect(dropOpenLinkDestination(lines('```md', '[a](https://exa'))).toBe(
       lines('```md', '[a](https://exa'),
     );
+  });
+});
+
+describe('completeFinalBlock, for an answer cut where it stopped', () => {
+  it('closes a bold heading the cut left open', () => {
+    expect(completeFinalBlock('Intro paragraph.\n\n**Notification')).toBe(
+      'Intro paragraph.\n\n**Notification**',
+    );
+  });
+
+  it('pairs nothing with a stray marker in an earlier block', () => {
+    const source = 'Python writes powers as 2 ** 8.\n\nThe last line is complete.';
+    expect(completeFinalBlock(source)).toBe(source);
+  });
+
+  it('adds no marker inside a code fence the cut left open', () => {
+    const source = 'See **this** step.\n\n```ts\nconst total = **a';
+    expect(completeFinalBlock(source)).toBe(source);
+  });
+
+  it('repairs prose that follows a closed fence in the same block', () => {
+    expect(completeFinalBlock('```\ncode\n```\nThe **answer')).toBe(
+      '```\ncode\n```\nThe **answer**',
+    );
+  });
+
+  it('keeps trailing whitespace after the repaired block', () => {
+    expect(completeFinalBlock('Text **bold\n')).toBe('Text **bold**\n');
+  });
+
+  it('leaves a whole answer alone', () => {
+    const source = '# Title\n\nA **bold** claim with `code`.\n\n- item one\n- item two';
+    expect(completeFinalBlock(source)).toBe(source);
   });
 });

@@ -61,6 +61,31 @@ describe('MessageList Continue Generation control', () => {
     expect(screen.queryByRole('button', { name: CONTINUE_NAME })).toBeNull();
   });
 
+  it('says the answer reached the length limit beside Continue', () => {
+    seed([continuable]);
+    render(
+      <MessageList
+        conversationId="c1"
+        onContinueGeneration={vi.fn()}
+        showProvenanceFooter={false}
+      />,
+    );
+    expect(screen.getByText('Length limit reached.')).toBeTruthy();
+  });
+
+  it('shows no length notice for an answer continuable for another reason', () => {
+    seed([{ ...continuable, metadata: { finishReason: 'pause_turn' } }]);
+    render(
+      <MessageList
+        conversationId="c1"
+        onContinueGeneration={vi.fn()}
+        showProvenanceFooter={false}
+      />,
+    );
+    expect(screen.queryByText('Length limit reached.')).toBeNull();
+    expect(screen.getByRole('button', { name: CONTINUE_NAME })).toBeTruthy();
+  });
+
   it('does NOT offer Continue when no handler is wired (unsupported/local runtime)', () => {
     seed([continuable]);
     render(<MessageList conversationId="c1" showProvenanceFooter={false} />);
