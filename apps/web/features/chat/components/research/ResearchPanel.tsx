@@ -26,6 +26,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import { useOverlayDialog, useOverlayLayout } from '../../hooks/use-overlay-dialog';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
+import { dockedPanelStyle, useRoomToDock } from '../useRoomToDock';
 import {
   PanelWindowButton,
   useDetachedWindowTitle,
@@ -392,7 +393,9 @@ export function ResearchPanel({
 
   const panelRef = useRef<HTMLDivElement>(null);
   const layout = useOverlayLayout();
-  const isModalOverlay = !detached && layout === 'mobile' && panelOpen;
+  const roomToDock = useRoomToDock(panelRef, panelOpen && !detached);
+  const docked = !detached && layout === 'desktop' && roomToDock;
+  const isModalOverlay = !detached && !docked && layout !== 'unknown' && panelOpen;
   useOverlayDialog(panelRef, isModalOverlay, close);
   const panelWidth = useSidePanelWidth();
   useDetachedWindowTitle(panelRef, RESEARCH_WINDOW_TITLE, detached);
@@ -403,7 +406,10 @@ export function ResearchPanel({
     <>
       {detached ? null : (
         <div
-          className="fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm sm:hidden"
+          className={cn(
+            'fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm',
+            !isModalOverlay && 'sm:hidden',
+          )}
           onClick={close}
           aria-hidden="true"
         />
@@ -418,19 +424,25 @@ export function ResearchPanel({
                 'flex flex-col border-s border-border/30',
                 'bg-card/95 backdrop-blur-xl',
                 'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
-                'sm:relative sm:inset-auto sm:z-auto sm:w-[360px] sm:min-w-[280px] sm:shrink',
+                layout === 'unknown' || docked
+                  ? 'sm:relative sm:inset-auto sm:z-auto sm:w-[360px] sm:min-w-[280px] sm:shrink'
+                  : null,
                 'animate-in slide-in-from-right duration-moved',
               )
         }
-        style={!detached && layout === 'desktop' ? { width: panelWidth } : undefined}
+        style={
+          docked
+            ? dockedPanelStyle(panelWidth)
+            : isModalOverlay && layout === 'desktop'
+              ? { width: panelWidth, maxWidth: '100%' }
+              : undefined
+        }
         aria-label="Research panel"
         // Only the covering form is a dialog. Beside the conversation this is an
         // ordinary region and must not trap focus or swallow Escape.
         {...(isModalOverlay ? { role: 'dialog' as const, 'aria-modal': true, tabIndex: -1 } : {})}
       >
-        {!detached && layout === 'desktop' && (
-          <SidePanelResizeHandle label="Resize research panel" />
-        )}
+        {docked && <SidePanelResizeHandle label="Resize research panel" />}
         <div className="flex items-center justify-between border-b border-border/30 px-4 py-3">
           <div className="flex items-center gap-2">
             <PanelRight className="h-4 w-4 text-muted-foreground" />

@@ -195,6 +195,8 @@ export {
 export {
   Sidebar,
   MOBILE_NAV_DRAWER_WIDTH,
+  SIDEBAR_EXPANDED_WIDTH,
+  SIDEBAR_RAIL_WIDTH,
   type SidebarProps,
   SessionItem,
   type SessionItemProps,
