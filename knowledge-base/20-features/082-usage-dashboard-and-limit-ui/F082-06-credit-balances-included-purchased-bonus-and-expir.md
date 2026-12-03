@@ -202,7 +202,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Bonus grants and purchased credit lots | Server database lots read by prepaid_credit_lots_microusd; exact table names not opened. | Server is the source. Apps read it. | Bonus lots expire 90 days after grant and the daily sweep takes back lapsed amounts (apps/web/lib/services/bonus-credit-service.ts:7, 125-160). Purchased credits may expire where local law requires (apps/web/features/settings/sections/UsageSection.tsx:402). |
+| Bonus grants and purchased credit lots | Server database lots read by prepaid_credit_lots_microusd; exact table names not opened. | Server is the source. Apps read it. | Bonus lots expire 90 days after grant and the daily sweep takes back lapsed amounts (apps/web/lib/services/bonus-credit-service.ts:7, 125-160). Purchased credits bought on the web expire 12 months after purchase, 6 in Japan; store packs do not expire (packages/contracts/types/src/billing-topups.ts). |
 
 **Models and providers.** No model or provider reads this. Credits are an account balance. Spend is priced per model by the rate card elsewhere (see SYS-model-catalog-and-routing).
 
@@ -294,7 +294,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Mobile hides bonus and purchased credits while store purchases are off.** Affects: Mobile users with bonus credits. Evidence: apps/mobile/src/features/settings/cloud-usage/index.tsx:419-421; apps/mobile/src/features/billing/storePurchases.json:2. Work needed: Decide whether read-only bonus credits should show even without sales.
 - **CLI, VS Code and Chrome do not show bonus credits or expiry.** Affects: CLI, VS Code, Chrome users. Evidence: apps/cli/src/usage_summary.rs:41-48; apps/extension-vscode/src/features/settings/SettingsPanel.ts:99-108; apps/extension/src/features/side-panel/usageWindows.ts:116-125. Work needed: Add the bonus and purchase_expiry fields and render them.
 - **Brief marks Chrome 'done' for credits, but no balance is shown there.** Affects: Chrome users, brief readers. Evidence: no use of the balance string found in apps/extension/src/side_panel.ts. Work needed: Correct the brief or add the display.
-- **Draft says purchased credits have an expiry date of their own. Code says they usually do not expire, with expiring amounts only where local law requires.** Affects: Testers. Evidence: apps/web/features/settings/sections/UsageSection.tsx:398-404. Work needed: Correct wording.
+- **Draft says purchased credits have an expiry date of their own. Code agrees for web packs (12 months, 6 in Japan); store packs do not expire.** Affects: Testers. Evidence: apps/web/features/settings/sections/UsageSection.tsx:398-404. Work needed: Correct wording.
 - **VS Code shows a single spendable total, not the included, purchased and bonus split.** Affects: VS Code users. Evidence: apps/extension-vscode/src/utils/api.ts:1393-1394. Work needed: Read credits.purchased and credits.bonus and show them.
 - Not built on: Chrome (from the capability ledger).
 

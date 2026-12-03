@@ -74,12 +74,26 @@
         "metadata": {
           "charged_cents": 4750,
           "charged_currency": "usd",
-          "purchase_country": "US"
+          "purchase_country": "US",
+          "purchase_expires_at": "T0+12mo"
         },
         "transaction_type": "purchase"
       }
     ],
-    "expiring_credit_purchases": [],
+    "expiring_credit_purchases": [
+      {
+        "created_by": null,
+        "credit_account_id": "<id 1>",
+        "credit_transaction_id": "<id 4>",
+        "expired_at": null,
+        "expires_at": "T0+12mo",
+        "purchase_country": "US",
+        "purchased_microusd": 12500000,
+        "reference": "Credit top-up purchase cs_test_ledgerReplayTopUp",
+        "remaining_microusd": 12500000,
+        "reminded_at": null
+      }
+    ],
     "mobile_iap_transactions": [],
     "subscriptions": [
       {
@@ -91,7 +105,7 @@
         "google_purchase_token": null,
         "id": "<id 5>",
         "last_stripe_event_at": "T0",
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "plan_tier": "free",
         "status": "canceled",
         "stripe_customer_id": "cus_ledgerReplay",
@@ -109,7 +123,7 @@
         "id": "<id 1>",
         "period_end": "T0+20d",
         "period_start": "T0-10d",
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "subscription_id": "<id 5>",
         "top_up_allocated_cents": 1250,
         "top_up_allocated_microusd": 12500000

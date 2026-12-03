@@ -1,7 +1,8 @@
-import '@testing-library/jest-dom/vitest';
+import * as jestDomMatchers from '@testing-library/jest-dom/matchers';
+import type {} from '@testing-library/jest-dom/vitest';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 // @ts-expect-error -- plain ESM with no types, resolved by vitest rather than by the app's tsconfig
 import { readShellTokens } from '../../electron/shellTokens.mjs';
 
@@ -22,6 +23,11 @@ Object.assign(globalThis, {
   AGI_PAGE_BACKGROUND_DARK: shellTokens.pageBackgroundDark,
   AGI_TITLE_STRIP_HEIGHT: shellTokens.titleStripHeight,
 });
+
+// '@testing-library/jest-dom/vitest' imports its own resolution of vitest, which
+// pnpm can link to a second build: that build patches chai's `throw` again and
+// every `.rejects.toThrow(message)` then compares against a thrown function.
+expect.extend(jestDomMatchers);
 
 process.removeAllListeners('unhandledRejection');
 process.on('unhandledRejection', (reason) => {

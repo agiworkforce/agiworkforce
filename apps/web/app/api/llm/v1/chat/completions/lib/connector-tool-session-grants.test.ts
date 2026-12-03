@@ -537,8 +537,8 @@ describe('planScopedToolApprovals', () => {
           connectorId: 'github',
           toolName: 'post_issue_comment',
           destructive: true,
-          critical: true,
-          riskTier: 'critical',
+          critical: false,
+          riskTier: 'high',
         },
       ],
     });
@@ -553,11 +553,21 @@ describe('planScopedToolApprovals', () => {
     expect(plan).toMatchObject({ ok: true, scoped: [{ scope: 'always', destructive: false }] });
   });
 
-  it('never plans an always approval for a critical tool', () => {
+  it('plans an always approval for a send, the way the leaders let a person allow one always', () => {
     expect(
       planScopedToolApprovals(
         [{ tool_call_id: 'comment', decision: 'approved-always' }],
         pending,
+        CONVERSATION_A,
+      ),
+    ).toMatchObject({ ok: true, scoped: [{ scope: 'always', critical: false }] });
+  });
+
+  it('never plans an always approval for a critical tool', () => {
+    expect(
+      planScopedToolApprovals(
+        [{ tool_call_id: 'payment', decision: 'approved-always' }],
+        [{ id: 'payment', qualifiedName: 'mcp__stripe__create_payment' }],
         CONVERSATION_A,
       ).ok,
     ).toBe(false);

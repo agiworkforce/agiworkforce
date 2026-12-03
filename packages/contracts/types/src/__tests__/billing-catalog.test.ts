@@ -3,6 +3,8 @@ import { MAX_ATTACHMENT_BYTES } from '../chat';
 import { MAX_PROJECT_KNOWLEDGE_FILES } from '../suite-contracts';
 import {
   BILLING_PLAN_CAPABILITY_TIERS,
+  BILLING_PERIOD_NOT_RENEWED_CODE,
+  classifyManagedQuotaErrorCode,
   billingPlanCapabilityUpgradeMessage,
   BILLING_PLAN_PRICING,
   getBillingPlanPricing,
@@ -16,9 +18,8 @@ import {
   MIN_PURCHASABLE_SEATS,
   billingIntervalsForPlan,
   getPlanPriceCents,
-  BILLING_CURRENCY_TERMS,
-  getPlanPriceInCurrency,
-  getPlanPriceInr,
+  BILLING_BASE_CURRENCY,
+  BILLING_BASE_PRICE_TAX_BEHAVIOR,
   getPlanPriceUsd,
   getPublishedMonthlyPriceUsd,
   getPublishedPlanPricePerMonthUsd,
@@ -40,8 +41,10 @@ import {
   getPlanCodeHarnessDailyCeilingCents,
   planIncludesAgiCode,
   agiCodeMinimumPlan,
+  scheduledTasksMinimumPlan,
   ENTERPRISE_CODE_HARNESS_DAILY_CEILING_CENTS,
   getPlanSandboxTtlMs,
+  PLATFORM_SCHEDULE_RUNS_PER_SWEEP,
   canUseBillingPlanCapability,
   billingPlanCapabilityPlanLabels,
   isSelfServePaidPlanTier,
@@ -67,7 +70,6 @@ describe('billing catalog', () => {
       id: 'max_15x',
       label: 'Ultra',
       monthlyPriceUsd: 200,
-      monthlyPriceInr: 19999,
     });
     expect(isMax15xPlanTier('max_15x')).toBe(true);
     expect(canUseBillingPlanCapability('max_15x', 'video_generation')).toBe(true);
@@ -130,7 +132,7 @@ describe('billing catalog', () => {
     expect(getPlanPriceCents('pro', 'yearly')).toBeNull();
     expect(getPlanPriceCents('max')).toBe(10000);
     expect(getPlanPriceCents('max_15x')).toBe(20000);
-    expect(getPlanPriceCents('basic')).toBe(700);
+    expect(getPlanPriceCents('basic')).toBe(800);
     expect(getPlanPriceCents('team')).toBe(2500);
     expect(getPlanPriceCents('team', 'yearly')).toBe(24000);
     for (const plan of Object.values(BILLING_PLAN_PRICING)) {
@@ -192,18 +194,12 @@ describe('billing catalog', () => {
     });
   });
 
-  it('exposes the GST-inclusive India prices the owner set on 2026-10-10', () => {
-    expect(getPlanPriceInr('basic')).toBe(399);
-    expect(getPlanPriceInr('pro')).toBe(1999);
-    expect(getPlanPriceInr('max')).toBe(9999);
-    expect(getPlanPriceInr('max_15x')).toBe(19999);
-    expect(getPlanPriceInr('team')).toBe(2499);
-    expect(getPlanPriceInr('team', 'yearly')).toBe(23988);
-    expect(getPlanPriceInr('pro', 'yearly')).toBeNull();
-    expect(BILLING_CURRENCY_TERMS.inr.taxBehavior).toBe('inclusive');
-    expect(BILLING_CURRENCY_TERMS.usd.taxBehavior).toBe('exclusive');
-    expect(getPlanPriceInCurrency('max_15x', 'monthly', 'inr')).toBe(19999);
-    expect(getPlanPriceInCurrency('max_15x', 'monthly', 'usd')).toBe(getPlanPriceUsd('max_15x'));
+  it('sells one tax-exclusive USD base price per plan and no regional price', () => {
+    expect(BILLING_BASE_CURRENCY).toBe('usd');
+    expect(BILLING_BASE_PRICE_TAX_BEHAVIOR).toBe('exclusive');
+    for (const pricing of Object.values(BILLING_PLAN_PRICING)) {
+      expect(Object.keys(pricing).filter((key) => /inr|eur|gbp/i.test(key))).toEqual([]);
+    }
   });
 
   describe('plan surface visibility', () => {
@@ -239,7 +235,7 @@ describe('billing catalog', () => {
 
     it('keeps Basic in every customer app plan selector', () => {
       expect(PLAN_SURFACE_VISIBILITY.basic).toEqual(['web', 'desktop', 'mobile']);
-      expect(getPlanPriceCents('basic')).toBe(700);
+      expect(getPlanPriceCents('basic')).toBe(800);
     });
   });
 
@@ -342,12 +338,12 @@ describe('billing catalog', () => {
         ),
       ).toEqual({
         free: 0,
-        basic: 3,
-        pro: 5,
-        max: 15,
-        max_15x: 25,
+        basic: 0,
+        pro: 10,
+        max: 50,
+        max_15x: 50,
         team: 10,
-        team_premium: 15,
+        team_premium: 50,
       });
     });
 
@@ -363,12 +359,17 @@ describe('billing catalog', () => {
       const tools = tiers.map((tier) => getPlanMaxConnectorTools(tier) ?? Number.MAX_SAFE_INTEGER);
       const tasks = tiers.map((tier) => getPlanMaxScheduledTasks(tier) ?? Number.MAX_SAFE_INTEGER);
 
-      expect(turns).toEqual([1, 1, 3, 5, 10]);
-      for (const series of [tools, tasks]) {
-        for (let index = 1; index < series.length; index += 1) {
-          expect(series[index]!).toBeGreaterThan(series[index - 1]!);
-        }
+      expect(turns).toEqual([1, 1, 4, 20, 40]);
+      for (let index = 1; index < tools.length; index += 1) {
+        expect(tools[index]!).toBeGreaterThan(tools[index - 1]!);
       }
+      // Scheduled tasks start at Premium (owner decision 2026-12-01) and grow to
+      // Max; Ultra holds at the per-user sweep ceiling Max already reaches.
+      expect(tasks.slice(0, 2)).toEqual([0, 0]);
+      expect(tasks[2]!).toBeGreaterThan(0);
+      expect(tasks[3]!).toBeGreaterThan(tasks[2]!);
+      expect(tasks[4]!).toBeGreaterThanOrEqual(tasks[3]!);
+      expect(Math.max(...tasks)).toBeLessThanOrEqual(PLATFORM_SCHEDULE_RUNS_PER_SWEEP);
 
       expect(sandboxes[0]).toBeGreaterThan(0);
       expect(ttls[0]).toBeGreaterThan(0);
@@ -403,6 +404,17 @@ describe('billing catalog', () => {
 
       expect(minimum).toBe(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(planIncludesAgiCode));
       expect(minimum).not.toBeNull();
+    });
+
+    it('names the first plan on the upgrade ladder that includes scheduled tasks', () => {
+      const minimum = scheduledTasksMinimumPlan();
+
+      expect(minimum).not.toBeNull();
+      expect(getPlanMaxScheduledTasks(minimum)).not.toBe(0);
+      const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
+      for (const lower of ladder.slice(0, ladder.indexOf(minimum!))) {
+        expect(getPlanMaxScheduledTasks(lower), lower).toBe(0);
+      }
     });
 
     it('fails unknown tiers closed and keeps Enterprise at the per-user sandbox ceiling', () => {
@@ -600,5 +612,17 @@ describe('billing catalog', () => {
       }
       expect(MAX_PLAN_ATTACHMENT_BYTES).toBe(MAX_ATTACHMENT_BYTES);
     });
+  });
+});
+
+describe('billing period not renewed', () => {
+  it('is a known quota block, so the chat shows a notice instead of a raw error', () => {
+    const block = classifyManagedQuotaErrorCode(BILLING_PERIOD_NOT_RENEWED_CODE);
+    expect(block).not.toBeNull();
+    expect(block?.kind).toBe('billing_period');
+    expect(block?.showUpgradeCta).toBe(false);
+    expect(block?.showResetTime).toBe(false);
+    expect(block?.reason).toContain('has not renewed');
+    expect(BILLING_PERIOD_NOT_RENEWED_CODE).toBe('billing_period_not_renewed');
   });
 });

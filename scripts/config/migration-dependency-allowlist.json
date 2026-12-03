@@ -1,4 +1,375 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "file": "apps/web/app/api/chat/conversations/[id]/messages/lib/persist-message.ts",
+      "migration": 454,
+      "reason": "Naming a new chat from its first message skips an agent's home thread by reading user_agent_threads. Apply 0454 before this code reaches production, or the title statement fails on the missing table and no new chat gets a title. The release applies 0426 through 0461 to production in the single db:migrate apply that ships it, before this build is promoted."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 461,
+      "reason": "False match: the feedback export selects id, subject, message, metadata and created_at by name, and updated_at appears only in other sections' schemas; it never reads feedback.updated_at, so it does not depend on 0461."
+    },
+    {
+      "file": "apps/web/features/admin/services/operator-metrics.ts",
+      "migration": 461,
+      "reason": "False match: it counts feedback by triage_status (0457) and sets updated_at only on token_credits; it never reads or writes feedback.updated_at, so it does not depend on 0461."
+    },
+    {
+      "file": "apps/web/lib/agents/schedule-run-chat-visibility.ts",
+      "migration": 427,
+      "reason": "Every list of a person's chats (the conversations list and chat sync) hides an agent schedule's run chats by reading scheduled_task_runs.answer_conversation_id. Apply 0427 before this code reaches production, or those lists fail on the missing column. The release applies 0426 through 0461 to production in the single db:migrate apply that ships it, before this build is promoted."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 461,
+      "reason": "False match: it names feedback for erasure and sets updated_at only on the knowledge ledger table; it never reads or writes feedback.updated_at, so it does not depend on 0461."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-code-agent-service.ts",
+      "migration": 460,
+      "reason": "Each Code step is recorded with cloud_code_agent_steps.checkpoint, the file's state before the step wrote it. Apply 0460 before this code reaches production, or every Code step insert fails on the missing column. The release applies 0426 through 0461 to production in the single db:migrate apply that ships it, before this build is promoted."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-code-session-service.ts",
+      "migration": 460,
+      "reason": "Undo on a Code turn reads cloud_code_agent_steps.checkpoint to restore the files the turn wrote. Apply 0460 before this code reaches production, or Undo fails on the missing column. The release applies 0426 through 0461 to production in the single db:migrate apply that ships it, before this build is promoted."
+    },
+    {
+      "file": "apps/web/lib/services/schedule-notification-service.ts",
+      "migration": 427,
+      "reason": "Schedule notification preferences read the task chat through answer_conversation_id so a notice opens it. Apply 0427 before this code reaches production, or the preferences read fails and schedule notifications are not sent."
+    },
+    {
+      "file": "apps/web/lib/services/schedule-run-chat.ts",
+      "migration": 427,
+      "reason": "Writes a scheduled run's answer into its task chat through answer_conversation_id. Apply 0427 before this code reaches production; until then the write fails inside its own try and the run finishes as before."
+    },
+    {
+      "file": "apps/web/lib/services/schedule-service.ts",
+      "migration": 427,
+      "reason": "Run listings read answer_conversation_id to offer Open chat. Apply 0427 before this code reaches production, or every run listing query fails on the missing column."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 433,
+      "reason": "Live voice sessions record their funded time, provider end and settlement on voice_sessions. Apply 0433 before this code reaches production, or every voice session create, extend, close and sweep fails on the missing columns."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 433,
+      "reason": "False match: the export reads settled_at from another table, not voice_sessions; it does not depend on 0433."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts",
+      "migration": 434,
+      "reason": "Live voice starts are admitted against the plan concurrency ceiling through live_voice_admissions. Apply 0434 before this code reaches production, or every voice session start fails closed with billing unavailable."
+    },
+    {
+      "file": "apps/web/lib/services/spend-alert-service.ts",
+      "migration": 436,
+      "reason": "Announces the organization spend ceiling crossings 0436's reservation hook records in organization_spend_ceiling_alerts. Apply 0436 before this code reaches production; until then the claim query fails inside its own try in announceSpendCrossing and nothing else in the turn depends on it."
+    },
+    {
+      "file": "apps/web/lib/services/cogs-ledger-service.ts",
+      "migration": 441,
+      "reason": "Cost rows record who funded the spend in provider_cost_events.funding_class. Apply 0441 before this code reaches production; the deploy order applies 0426 onward in one db:migrate apply before code, or every cost-row write fails on the missing column."
+    },
+    {
+      "file": "apps/web/lib/services/free-trial-service.ts",
+      "migration": 440,
+      "reason": "Free usage reservations record their feature, funding class, tool cost and absorbed cost on free_daily_usage_reservations. Apply 0440 before this code reaches production, or every Free reservation write fails on the missing columns."
+    },
+    {
+      "file": "apps/web/lib/services/infrastructure-allocation-service.ts",
+      "migration": 440,
+      "reason": "Infrastructure allocation groups Free usage by free_daily_usage_reservations.feature. Apply 0440 before this code reaches production, or the allocation query fails on the missing column."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 441,
+      "reason": "Account erasure deletes the plan breaker's per-account rows (managed_usage_plan_breaker_holds, managed_usage_plan_daily_accounts). Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing tables."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-agent-execution-service.ts",
+      "migration": 443,
+      "reason": "A stalled durable turn is handed over by writing cloud_agent_runs.superseded_workflow_run_id. Apply 0443 before this code reaches production; until then the write fails, the route follows the durable run instead of serving the turn request-scoped, and no turn runs twice."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-agent-run-service.ts",
+      "migration": 443,
+      "reason": "The durable step reads cloud_agent_runs.superseded_workflow_run_id to stop when the request-scoped transport took its turn over. Apply 0443 before this code reaches production, or the step's stop check fails and the turn cannot run durably."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 434,
+      "reason": "Account export reads live_voice_admissions. Apply 0434 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every export fails on the missing table."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 440,
+      "reason": "Account export reads free_usage_external_spend. Apply 0440 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every export fails on the missing table."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 441,
+      "reason": "Account export reads managed_usage_plan_breaker_holds and managed_usage_plan_daily_accounts. Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every export fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 434,
+      "reason": "Account erasure deletes from live_voice_admissions. Apply 0434 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 439,
+      "reason": "Account erasure deletes from early_access_cohort_members. Apply 0439 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 440,
+      "reason": "Account erasure deletes from free_usage_external_spend. Apply 0440 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/organization-erasure.ts",
+      "migration": 436,
+      "reason": "Organization erasure deletes from organization_spend_ceiling_alerts. Apply 0436 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every organization erasure fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/restricted-user-export-reader.ts",
+      "migration": 439,
+      "reason": "The restricted export reader reads early_access_cohort_members. Apply 0439 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every restricted export fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 434,
+      "reason": "The deletion manifest declares live_voice_admissions as erased and exported personal data. Apply 0434 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 436,
+      "reason": "The deletion manifest declares organization_spend_ceiling_alerts as erased and exported personal data. Apply 0436 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 439,
+      "reason": "The deletion manifest declares early_access_cohort_members as erased and exported personal data. Apply 0439 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 440,
+      "reason": "The deletion manifest declares free_usage_external_spend as erased and exported personal data. Apply 0440 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 441,
+      "reason": "The deletion manifest declares managed_usage_plan_breaker_holds and managed_usage_plan_daily_accounts as erased and exported personal data. Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 447,
+      "reason": "Live voice sessions record the backend they delegate to and the backend they are priced at on voice_sessions. Apply 0447 before this code reaches production, or every voice session create, extend, close and sweep fails on the missing columns."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 450,
+      "reason": "Live voice sessions store the provider's reported active and standby seconds on voice_sessions. Apply 0450 before this code reaches production, or every voice session read and provider end fails on the missing columns."
+    },
+    {
+      "file": "apps/web/lib/services/cogs-ledger-service.ts",
+      "migration": 451,
+      "reason": "Superseding a recovery estimate sets provider_cost_events.updated_at in place. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. Without it the supersede statement fails on the missing column and the estimate stays counted next to the turn's measured cost."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 451,
+      "reason": "Names provider_cost_events for erasure and sets updated_at on other tables only; it never reads or writes provider_cost_events.updated_at. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. It is listed because the guard matches the table name and the column name in one file."
+    },
+    {
+      "file": "apps/web/lib/services/infrastructure-allocation-service.ts",
+      "migration": 451,
+      "reason": "Reads provider_cost_events for allocation and uses updated_at of other tables only; it never touches provider_cost_events.updated_at. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. It is listed because the guard matches the table name and the column name in one file."
+    },
+    {
+      "file": "apps/web/lib/services/prompt-cache-reuse.ts",
+      "migration": 451,
+      "reason": "Reads provider_cost_events occurred_at and filters web_conversations by updated_at; it never touches provider_cost_events.updated_at. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. It is listed because the guard matches the table name and the column name in one file."
+    },
+    {
+      "file": "apps/web/lib/feature-flags/mandatory-restrictions.ts",
+      "migration": 453,
+      "reason": "The mandatory restriction store reads and writes mandatory_inference_restrictions, and the inference policy refuses managed traffic when it cannot read the store. Apply 0453 before this code serves, per the single db:migrate apply for 0426 onward, or every cold instance refuses all managed inference until the table exists."
+    },
+    {
+      "file": "apps/web/lib/services/spend-limit-service.ts",
+      "migration": 458,
+      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0458 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
+    },
+    {
+      "file": "apps/web/lib/services/workspace-posture-service.ts",
+      "migration": 458,
+      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0458 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 454,
+      "reason": "The data export reads user_agent_threads and the new identity columns of user_agents (kind, template_id, approval_policy, environment). Apply 0454 before this code reaches production, per the single db:migrate apply for 0426 onward, or the agents and agent_threads sections fail and the export records them as unavailable."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 454,
+      "reason": "Account erasure deletes the person's user_agent_threads rows, and the guard also matches user_agents.kind from the agent tables it names. Apply 0454 before this code reaches production, per the single db:migrate apply for 0426 onward, or the erasure step for user_agent_threads fails on a missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 454,
+      "reason": "Names user_agent_threads in the retention inventory; it queries nothing, so nothing here breaks without 0454. Listed because the guard matches the table name and the kind column name in one file. Apply 0454 before the erasure code that shares the inventory reaches production, per the single db:migrate apply for 0426 onward."
+    },
+    {
+      "file": "apps/web/lib/services/schedule-service.ts",
+      "migration": 454,
+      "reason": "False match: it reads and writes scheduled_tasks.agent_id (0370) and writes notification kinds by name; it never reads or writes notifications.agent_id, so it does not depend on 0454."
+    },
+    {
+      "file": "apps/web/lib/device-steps/cloud-host.ts",
+      "migration": 455,
+      "reason": "The cloud computer is declared on a turn only with the person's rules for it, read from user_agent_threads.computer_rules; when the column is missing the read fails and the turn runs without a computer. Apply 0455 before this code reaches production, per the single db:migrate apply for 0426 onward, or no account gets the cloud computer."
+    },
+    {
+      "file": "apps/web/lib/services/agent-computer-rules-service.ts",
+      "migration": 454,
+      "reason": "Reads and writes the person's row in user_agent_threads for the computer rules route. Apply 0454 before this code reaches production, per the single db:migrate apply for 0426 onward, or the rules route fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/agent-computer-rules-service.ts",
+      "migration": 455,
+      "reason": "Reads and writes user_agent_threads.computer_rules for the computer rules route. Apply 0455 before this code reaches production, per the single db:migrate apply for 0426 onward, or the rules route fails."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 455,
+      "reason": "The data export reads user_agent_threads.computer_rules with the person's other thread choices. Apply 0455 before this code reaches production, per the single db:migrate apply for 0426 onward, or the agent_threads section fails and the export records it as unavailable."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-agent-run-task-grants.ts",
+      "migration": 456,
+      "reason": "Reads and writes cloud_agent_runs.task_tool_grants for Allow for this task. Apply 0456 (renumbered at merge) before this code reaches production, or every resumed approval fails when it reads the run's grants."
+    },
+    {
+      "file": "apps/web/app/api/memory/[id]/restore/route.ts",
+      "migration": 454,
+      "reason": "Restoring a deleted memory keeps to account memories with agent_id is null, so an agent-scoped memory is never restored into the account list. Apply 0454 before this code reaches production, or every restore fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/[id]/route.ts",
+      "migration": 454,
+      "reason": "Reading, editing and deleting one memory is limited to account memories with agent_id is null, so it cannot touch an agent's own memory. Apply 0454 before this code reaches production, or every read, edit and delete of a single memory fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/conflicts/route.ts",
+      "migration": 454,
+      "reason": "The conflict list compares account memories only (agent_id is null on both sides of a replacement). Apply 0454 before this code reaches production, or the conflicts list fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/export/route.ts",
+      "migration": 454,
+      "reason": "The memory export selects user_memories.agent_id and joins user_agents to name the agent that owns each memory. Apply 0454 before this code reaches production, or every memory export fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/import/route.ts",
+      "migration": 454,
+      "reason": "Import counts the account's active memories against its cap with agent_id is null, so agent memories do not use the account's allowance. Apply 0454 before this code reaches production, or every memory import fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/route.ts",
+      "migration": 454,
+      "reason": "The account memory list and writes use agent_id is null so an agent's memories are not shown or edited as the account's. Apply 0454 before this code reaches production, or the memory list and every write fail on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/summary/route.ts",
+      "migration": 454,
+      "reason": "The memory summary counts only account memories (m.agent_id is null). Apply 0454 before this code reaches production, or the summary fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/sync/route.ts",
+      "migration": 454,
+      "reason": "Memory sync pulls, pushes and checks conflicts against account memories only (agent_id is null). Apply 0454 before this code reaches production, or every sync pull and push fails on the missing user_memories.agent_id column, so devices stop syncing memory. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/agents/agent-stop.ts",
+      "migration": 454,
+      "reason": "Stopping a deleted agent finds its cloud_agent_runs by agent_id and stops them. Apply 0454 before this code reaches production, or the stop query fails on the missing cloud_agent_runs.agent_id column and the runs of a deleted agent are not stopped. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/agents/computer-route.ts",
+      "migration": 454,
+      "reason": "The computer routes read user_agents.environment to confirm the agent has a cloud computer. Apply 0454 before this code reaches production, or every cloud computer request fails on the missing user_agents.environment column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/device-steps/cloud-host.ts",
+      "migration": 454,
+      "reason": "Finding a thread's cloud computer joins the conversation to user_agents and reads user_agents.environment. Apply 0454 before this code reaches production, or the lookup fails on the missing column; it is caught, so a thread silently gets no cloud computer instead of an error. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/server/organization-erasure.ts",
+      "migration": 454,
+      "reason": "Organization erasure selects the organization's agents by user_agents.environment = 'computer' to destroy their cloud computers. Apply 0454 before this code reaches production, or the select fails on the missing user_agents.environment column and the organization's cloud computers are left running after erasure. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/server/tools/memory-tools.ts",
+      "migration": 454,
+      "reason": "The project forget tool matches memories with agent_id is null so it never deletes an agent's memory. Apply 0454 before this code reaches production, or every forget-by-text call in a project fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/agent-memory-service.ts",
+      "migration": 454,
+      "reason": "Lists and deletes one agent's memories by user_memories.agent_id. Apply 0454 before this code reaches production, or the agent memory list and delete fail on the missing column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-agent-run-service.ts",
+      "migration": 454,
+      "reason": "Starting a cloud agent run inserts cloud_agent_runs.agent_id bound to user_agents, and the run row reads it back. Apply 0454 before this code reaches production, or every cloud agent run start fails on the missing cloud_agent_runs.agent_id column, and every run read selects a column that does not exist. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/custom-agent-service.ts",
+      "migration": 454,
+      "reason": "The agent select reads user_agents.kind, template_id, approval_policy and environment, and the agent threads read user_agent_threads. Apply 0454 before this code reaches production, or every agent list, read and create fails on the missing columns and the agent thread queries fail on the missing table. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/managed-memory-context-service.ts",
+      "migration": 454,
+      "reason": "Memory writes upsert user_memories.agent_id and the agent memory choice reads user_agent_threads. Apply 0454 before this code reaches production, or every managed memory write fails on the missing user_memories.agent_id column and the agent memory choice fails on the missing table. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/memory-commands.ts",
+      "migration": 454,
+      "reason": "Remember and forget commands scope their match to the agent with user_memories.agent_id. Apply 0454 before this code reaches production, or every remember and forget command fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/agent-notification-service.ts",
+      "migration": 454,
+      "reason": "Titles an agent notification from the cloud_agent_runs row's agent_id and the notification's agent_id. Apply 0454 before this code reaches production, or the agent run lookup fails on the missing cloud_agent_runs.agent_id column and agent notifications cannot be built. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/notification-service.ts",
+      "migration": 454,
+      "reason": "Notification inserts write notifications.agent_id, and the list joins user_agent_threads and user_agents.kind to open an agent's thread. Apply 0454 before this code reaches production, or every notification insert fails on the missing notifications.agent_id column, so no notification of any kind is stored, and the list fails on the missing table. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/features/admin/services/founder-feedback.ts",
+      "migration": 457,
+      "reason": "The founder console feedback inbox reads and writes feedback.triage_status, triaged_at, triaged_by and support_ticket_id. Apply 0457 before this code reaches production, per the single db:migrate apply for 0426 onward, or every inbox read fails on the missing columns."
+    },
+    {
+      "file": "apps/web/features/admin/services/operator-metrics.ts",
+      "migration": 457,
+      "reason": "The operator metrics count feedback by feedback.triage_status. Apply 0457 before this code reaches production, per the single db:migrate apply for 0426 onward, or the feedback counts fail on the missing column."
+    },
+    {
+      "file": "apps/web/lib/early-access/free-program-admin.ts",
+      "migration": 439,
+      "reason": "The founder console free program control reads and updates free_usage_controls and counts early_access_cohort_members. Apply 0439 before this code reaches production, per the single db:migrate apply for 0426 onward, or the free program panel and its pause action fail on the missing tables."
+    }
+  ]
 }

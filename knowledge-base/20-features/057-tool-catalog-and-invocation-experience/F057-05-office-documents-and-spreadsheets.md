@@ -126,7 +126,7 @@ From reading the code. Not a test result.
 - A spreadsheet tool creates an xlsx the user can open or download (S57.07). (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S57.07)
 - A document tool creates a docx (S57.08). (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S57.08)
 - A presentation tool creates a pptx (S57.09). (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S57.09)
-- Artifacts follow the Claude-style product direction on all apps (owner memory: product-direction). (source: doc: AGENTS.md section 10 and docs/product/competitive-guidance.md (not read))
+- Artifacts follow the Claude-style product direction on all apps (R-11 in docs/decisions/2026-11-28-recorded-founder-instructions.md). (source: doc: AGENTS.md section 10 and docs/product/competitive-guidance.md (not read))
 
 **Acceptance criteria**
 

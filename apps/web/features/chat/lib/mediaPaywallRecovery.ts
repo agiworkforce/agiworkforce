@@ -1,5 +1,6 @@
 import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
+  canUseBillingPlanCapability,
   classifyManagedQuotaErrorCode,
   getBillingPlanPricing,
   getNextUpgradeTier,
@@ -32,14 +33,24 @@ export interface MediaBillingRefusal {
 export interface MediaPaywallRecoveryHandlers {
   openSettings: (section: 'billing' | 'usage') => void;
   openUpgrade: (targetTier: SelfServeIndividualPlanTier) => void;
+  openSupport: () => void;
 }
 
 type PaywallSlot = NonNullable<MessageMetadata['paywall']>;
 type PaidBillingPlanTier = Exclude<BillingPlanTier, 'local-only' | 'byok' | 'free'>;
 
+/** The first self-serve plan that includes the media kind, read from the catalog. */
+function firstPlanWith(capability: 'image_generation' | 'video_generation'): PaidBillingPlanTier {
+  return (
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((tier) =>
+      canUseBillingPlanCapability(tier, capability),
+    ) ?? 'enterprise'
+  );
+}
+
 const DEFAULT_REQUIRED_TIER: Readonly<Record<MediaPaywallFeature, PaidBillingPlanTier>> = {
-  image: 'pro',
-  video: 'max_15x',
+  image: firstPlanWith('image_generation'),
+  video: firstPlanWith('video_generation'),
 };
 
 function isPaidBillingPlanTier(value: string): value is PaidBillingPlanTier {
@@ -93,7 +104,7 @@ function noUpgradeQuotaReason(code: string | undefined, currentTier: BillingPlan
     case 'rolling_weekly_limit_reached':
       return 'Your weekly capacity is used up. Wait for earlier usage to leave the window, or review the reset time in Usage.';
     case 'flagship_weekly_limit_reached':
-      return 'Your weekly capacity for the most capable models is used up. Choose a standard model, wait for the reset, or review Usage.';
+      return "This week's share for proprietary models is used up. Open models still work, or wait for the reset in Usage.";
     case 'rate_limit_exceeded':
       return 'Too many requests were sent in a short time. Wait a moment and try again.';
     default:
@@ -204,6 +215,10 @@ export function runMediaPaywallRecovery(
 ): void {
   if (selection.recoveryAction === 'manage_billing') {
     handlers.openSettings('billing');
+    return;
+  }
+  if (selection.recoveryAction === 'contact_support') {
+    handlers.openSupport();
     return;
   }
   if (selection.recoveryAction === 'view_usage') {

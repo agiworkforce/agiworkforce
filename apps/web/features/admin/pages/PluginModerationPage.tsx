@@ -35,10 +35,10 @@ const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40 pointer-coarse:min-h-11';
 const ACTION_CLASS =
-  'shrink-0 rounded-full border border-border px-4 py-2 text-xs transition-colors hover:border-foreground/30 disabled:opacity-50 pointer-coarse:min-h-11';
+  'shrink-0 rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50 pointer-coarse:min-h-11';
 const DESTRUCTIVE_CLASS =
-  'shrink-0 rounded-full border border-destructive/50 px-4 py-2 text-xs font-medium text-danger transition-colors hover:bg-destructive/10 disabled:opacity-50 pointer-coarse:min-h-11';
-const BADGE_CLASS = 'inline-flex items-center rounded-full border px-2 py-0.5 text-xs';
+  'shrink-0 rounded-full border border-destructive/50 px-4 py-2 text-sm font-medium text-danger transition-colors hover:bg-destructive/10 disabled:opacity-50 pointer-coarse:min-h-11';
+const BADGE_CLASS = 'inline-flex items-center rounded-full border px-2 py-0.5 text-sm';
 
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -376,7 +376,7 @@ function PluginReviewPanel({
 
           <div className="space-y-2">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-5 text-muted-foreground">
+              <p className="text-sm leading-5 text-muted-foreground">
                 {target
                   ? `Rolling back makes ${target.version} the current version and moves installations on ${plugin.version} back to it.`
                   : 'There is no earlier published version to roll back to.'}
@@ -400,7 +400,7 @@ function PluginReviewPanel({
           </div>
 
           <div>
-            <h3 className="text-xs font-medium text-muted-foreground">Versions</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">Versions</h3>
             {view.versions.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">
                 This plugin has no recorded versions.
@@ -418,7 +418,7 @@ function PluginReviewPanel({
                             <span className={`${BADGE_CLASS} ${TONE_CLASS.neutral}`}>Current</span>
                           ) : null}
                         </p>
-                        <dl className="grid gap-2 text-xs sm:grid-cols-2">
+                        <dl className="grid gap-2 text-sm sm:grid-cols-2">
                           <div>
                             <dt className="text-muted-foreground">Published</dt>
                             <dd className="mt-0.5 text-foreground">
@@ -491,7 +491,7 @@ function PluginReviewPanel({
 
                     {draft?.version === version.version ? (
                       <form className="mt-3 space-y-3" onSubmit={submitDraft}>
-                        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                        <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                           Reason, shown on the plugin page and recorded in the audit log
                           <textarea
                             ref={reasonField}
@@ -504,7 +504,7 @@ function PluginReviewPanel({
                             className={FIELD_CLASS}
                           />
                         </label>
-                        <p className="text-xs leading-5 text-muted-foreground">
+                        <p className="text-sm leading-5 text-muted-foreground">
                           {consequence(draft.action, version.version)}
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -543,7 +543,7 @@ function PluginReviewPanel({
           </div>
 
           <div>
-            <h3 className="text-xs font-medium text-muted-foreground">History</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">History</h3>
             {view.events.length === 0 ? (
               <p className="mt-2 text-sm text-muted-foreground">
                 No lifecycle action is recorded for this plugin yet.
@@ -558,13 +558,13 @@ function PluginReviewPanel({
                     <p className="text-sm text-foreground">
                       {EVENT_TITLE[event.action](event.version)}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {statusChange(event)} · {formatDateTime(event.createdAt)}
                     </p>
                     {event.reason ? (
-                      <p className="break-words text-xs text-muted-foreground">“{event.reason}”</p>
+                      <p className="break-words text-sm text-muted-foreground">“{event.reason}”</p>
                     ) : null}
-                    <p className="break-all font-mono text-xs text-muted-foreground">
+                    <p className="break-all font-mono text-sm text-muted-foreground">
                       {event.actorUserId}
                     </p>
                   </li>
@@ -685,17 +685,17 @@ function SubmissionReviewPanel({
       <p className="whitespace-pre-line break-words text-sm text-foreground">
         {submission.description}
       </p>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {`Skills: ${submission.skills.join(', ') || 'none'}`}
       </p>
       {submission.scanFindings.length > 0 ? (
         <div className="space-y-1">
-          <p className="text-xs font-medium text-foreground">Scan findings</p>
+          <p className="text-sm font-medium text-foreground">Scan findings</p>
           <ul className="space-y-1">
             {submission.scanFindings.map((finding) => (
               <li
                 key={`${finding.path}:${finding.line}:${finding.message}`}
-                className="break-words text-xs text-muted-foreground"
+                className="break-words text-sm text-muted-foreground"
               >
                 {`${finding.path}:${finding.line} ${finding.message}`}
               </li>
@@ -703,7 +703,7 @@ function SubmissionReviewPanel({
           </ul>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">The scan found nothing to review.</p>
+        <p className="text-sm text-muted-foreground">The scan found nothing to review.</p>
       )}
       {loadError ? (
         <p role="alert" className="text-sm text-danger">
@@ -711,7 +711,7 @@ function SubmissionReviewPanel({
         </p>
       ) : review ? (
         <div className="space-y-2">
-          <p className="text-xs font-medium text-foreground">
+          <p className="text-sm font-medium text-foreground">
             {translateUiPlural('settings', 'counts.filesAsSubmitted', review.files.length, {
               one: '{{count}} file as submitted',
               other: '{{count}} files as submitted',
@@ -719,10 +719,10 @@ function SubmissionReviewPanel({
           </p>
           {review.files.map((file) => (
             <details key={file.path} className="rounded-lg border border-border">
-              <summary className="cursor-pointer break-all px-3 py-2 font-mono text-xs text-foreground pointer-coarse:min-h-11">
+              <summary className="cursor-pointer break-all px-3 py-2 font-mono text-sm text-foreground pointer-coarse:min-h-11">
                 {file.path}
               </summary>
-              <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words border-t border-border px-3 py-2 font-mono text-xs text-foreground">
+              <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words border-t border-border px-3 py-2 font-mono text-sm text-foreground">
                 {file.content}
               </pre>
             </details>
@@ -738,7 +738,7 @@ function SubmissionReviewPanel({
       ) : null}
       {noteAction ? (
         <form className="space-y-2" onSubmit={submitNote}>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             {noteAction === 'reject'
               ? 'Why it was not approved. The developer reads this.'
               : 'Why it is suspended. The developer reads this.'}
@@ -838,7 +838,7 @@ function SubmissionQueue({ confirm }: { confirm: (request: ConfirmActionRequest)
         Community submissions
       </h2>
       <div className={CARD_CLASS}>
-        <label className="flex max-w-xs flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex max-w-xs flex-col gap-1 text-sm text-muted-foreground">
           Show
           <select
             value={status}
@@ -889,15 +889,15 @@ function SubmissionQueue({ confirm }: { confirm: (request: ConfirmActionRequest)
                             </span>
                           ) : null}
                         </p>
-                        <p className="break-words text-xs text-muted-foreground">
+                        <p className="break-words text-sm text-muted-foreground">
                           {`${submission.publisherName} · version ${submission.version} · submitted ${formatDateTime(submission.submittedAt)}`}
                         </p>
                         {submission.reviewNote ? (
-                          <p className="break-words text-xs text-muted-foreground">
+                          <p className="break-words text-sm text-muted-foreground">
                             “{submission.reviewNote}”
                           </p>
                         ) : null}
-                        <p className="break-all font-mono text-xs text-muted-foreground">
+                        <p className="break-all font-mono text-sm text-muted-foreground">
                           {submission.submitterId}
                         </p>
                       </div>
@@ -1010,7 +1010,7 @@ export default function PluginModerationPage() {
                 search(query.trim());
               }}
             >
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                 Name, plugin id or publisher
                 <input
                   type="search"
@@ -1068,7 +1068,7 @@ export default function PluginModerationPage() {
                     </p>
                   ) : null}
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {total > plugins.length
                         ? `Showing the first ${plugins.length} of ${total} plugins. Search to narrow the list.`
                         : activeQuery
@@ -1122,10 +1122,10 @@ export default function PluginModerationPage() {
                                   </span>
                                 ) : null}
                               </p>
-                              <p className="break-words text-xs text-muted-foreground">
+                              <p className="break-words text-sm text-muted-foreground">
                                 {plugin.publisherName} · version {plugin.version}
                               </p>
-                              <p className="break-all font-mono text-xs text-muted-foreground">
+                              <p className="break-all font-mono text-sm text-muted-foreground">
                                 {plugin.id}
                               </p>
                             </div>

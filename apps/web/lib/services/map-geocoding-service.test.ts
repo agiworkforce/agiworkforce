@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resolveMapView } from './map-geocoding-service';
+import { MAP_GEOCODER_URL_ENV, geocoderEndpoint, resolveMapView } from './map-geocoding-service';
 
 interface StubResult {
   lat: string;
@@ -232,5 +232,69 @@ describe('map place resolution keeps one request in one place', () => {
     const resolved = await resolveMapView('Art Institute of Chicago', GRID);
     expect(resolved!.places).toHaveLength(1);
     expect(resolved!.places[0]?.confident).toBe(true);
+  });
+});
+
+describe('the geocoder endpoint', () => {
+  const production = { VERCEL_ENV: 'production' } as const;
+  const own = 'https://geocoder.example.com/search';
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('is the one named by configuration', () => {
+    expect(geocoderEndpoint({ ...production, [MAP_GEOCODER_URL_ENV]: own })).toBe(own);
+    expect(geocoderEndpoint({ [MAP_GEOCODER_URL_ENV]: own })).toBe(own);
+  });
+
+  it('is the public Nominatim server only outside production', () => {
+    expect(geocoderEndpoint({ NODE_ENV: 'development' })).toBe(
+      'https://nominatim.openstreetmap.org/search',
+    );
+    expect(geocoderEndpoint({ VERCEL_ENV: 'preview' })).toContain('nominatim.openstreetmap.org');
+  });
+
+  it('is none on a production deployment that names no endpoint', () => {
+    expect(geocoderEndpoint({ ...production })).toBeNull();
+    expect(geocoderEndpoint({ NODE_ENV: 'production' })).toBeNull();
+  });
+
+  it.each([
+    ['not https', 'http://geocoder.example.com/search'],
+    ['not a url', 'geocoder.example.com/search'],
+    ['carrying credentials', 'https://user:pass@geocoder.example.com/search'],
+  ])(
+    'refuses an endpoint that is %s, and never falls back to the public server in production',
+    (_label, value) => {
+      expect(geocoderEndpoint({ ...production, [MAP_GEOCODER_URL_ENV]: value })).toBeNull();
+    },
+  );
+
+  it('refuses the public Nominatim server on a production deployment, even when it is named', () => {
+    const publicServer = 'https://nominatim.openstreetmap.org/search';
+    expect(geocoderEndpoint({ ...production, [MAP_GEOCODER_URL_ENV]: publicServer })).toBeNull();
+    expect(geocoderEndpoint({ [MAP_GEOCODER_URL_ENV]: publicServer })).toBe(publicServer);
+  });
+
+  it('sends the lookup to the configured endpoint', async () => {
+    vi.stubEnv(MAP_GEOCODER_URL_ENV, own);
+    stubGeocoder(() => [CHICAGO]);
+
+    await resolveMapView('Art Institute of Chicago', GRID);
+
+    const url = new URL(String(vi.mocked(fetch).mock.calls[0]![0]));
+    expect(url.origin + url.pathname).toBe(own);
+    expect(url.searchParams.get('q')).toBe('Art Institute of Chicago');
+  });
+
+  it('resolves nothing, and asks nobody, on a production deployment with no endpoint', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv(MAP_GEOCODER_URL_ENV, '');
+    stubGeocoder(() => [CHICAGO]);
+
+    expect(await resolveMapView('Art Institute of Chicago', GRID)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

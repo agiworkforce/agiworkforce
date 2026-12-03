@@ -54,7 +54,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Open Settings, Usage; read 'This week 62% used' and its reset.
 - See 'Next expiry <date>' under Bonus credits.
 - Press 'Buy credits' to go to Billing.
-- On Free, see 'Upgrade for higher capacity' with an Upgrade button.
+- On Free, see 'Upgrade for more models and features' with an Upgrade button.
 
 ## 2. User experience
 
@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - 'Refresh usage data' button and 'Updated <time>' text, with '(refresh failed)' when stale (UsageSection.tsx:1262, 1431).
 - Card 'Credit balances' with 'Buy credits' link, rows 'Bonus credits' and 'Purchased credits' (UsageSection.tsx:411-432).
 - Card for limit resets with 'Use reset' and confirm (UsageSection.tsx:482-502).
-- Free plan: heading 'Upgrade for higher capacity' and button 'Upgrade' (UsageSection.tsx:1313-1328).
+- Free plan: heading 'Upgrade for more models and features' and button 'Upgrade' (UsageSection.tsx:1313-1328).
 
 **Journey**
 
@@ -154,7 +154,7 @@ From reading the code. Not a test result.
 2. At 90 percent the bar uses the warning colour; at 95 percent the critical colour and critical text.
 3. Block the usage request on first load: bars show 'Unavailable' and an alert appears; Refresh retries.
 4. With data shown, make a later refresh fail: the numbers stay and the update text says '(refresh failed)'.
-5. On a Free plan: no meters, only 'Upgrade for higher capacity' and Upgrade.
+5. On a Free plan: no meters, only 'Upgrade for more models and features' and Upgrade.
 6. Credit balances lists Bonus credits with next expiry and Purchased credits with expiry text; Buy credits opens Billing.
 7. A screen reader reads each bar as '<label> usage' with the detail as its value text.
 8. CLI: run the account usage command signed in and see each window with credits used and left.
@@ -273,7 +273,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Free plan**
   1. Sign in on Free.
   2. Open Usage.
-  - Expected: Only Upgrade for higher capacity and an Upgrade button.
+  - Expected: Only Upgrade for more models and features and an Upgrade button.
 - **Credits order**
   1. Use an account with bonus and purchased credits.
   2. Open Usage.

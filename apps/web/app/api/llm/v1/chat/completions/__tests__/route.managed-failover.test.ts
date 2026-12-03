@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { listCanonicalModels } from '@agiworkforce/types';
+import { STABLE_TURN_TOOLS_ENV } from '../lib/stable-turn-tools';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@agiworkforce/routing');
@@ -20,11 +21,23 @@ const admitManagedTurnSlot = () => ({
   active: 0,
   slot: { release: async () => {} },
 });
+// These fixtures rotate synthetic candidates the registry cannot name. The hop
+// admission rules are covered on registry routes by
+// managed-failover.readmission.test.ts and on a real turn by
+// failover-policy-plumbing.test.ts.
+type RoutingRequestModule = typeof import('@/lib/server/managed-cloud-routing/routing-request');
+
+vi.mock('@/lib/server/managed-cloud-routing/routing-request', async (importOriginal) => ({
+  ...(await importOriginal<RoutingRequestModule>()),
+  explainManagedHopAdmission: () => [],
+}));
+
 vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
   ...(await importOriginal()),
   readAdultEligibilityState: vi.fn(async () => 'confirmed'),
 }));
 vi.mock('@/lib/rate-limit', () => ({
+  clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
   withRateLimit: vi.fn().mockResolvedValue(null),
   acquireManagedTurnSlot: vi.fn(async () => admitManagedTurnSlot()),
 }));
@@ -482,7 +495,14 @@ describe('managed failover, non-streaming', () => {
   });
 });
 
-describe('managed failover, streaming', () => {
+describe('managed failover, streaming, on the inline path a turn without loop tools takes', () => {
+  beforeEach(() => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('retries an overloaded configured exact route once before any response bytes', async () => {
     providerControl.openrouterRuns = [
       [

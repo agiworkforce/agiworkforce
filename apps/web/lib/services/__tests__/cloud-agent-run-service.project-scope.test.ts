@@ -47,7 +47,8 @@ describe('listCloudAgentRuns project scope', () => {
     });
 
     expect(issued[0]?.sql).toContain('conversations.project_id = $8::text');
-    expect(issued[0]?.params.at(-1)).toBe(PROJECT);
+    // $8 is the project id.
+    expect(issued[0]?.params[7]).toBe(PROJECT);
     expect(issued[0]?.sql).toContain('runs.user_id = $1');
   });
 
@@ -56,7 +57,7 @@ describe('listCloudAgentRuns project scope', () => {
 
     await listCloudAgentRuns(db, { userId: 'user-1', states: ['running'] });
 
-    expect(issued[0]?.params.at(-1)).toBeNull();
+    expect(issued[0]?.params[7]).toBeNull();
   });
 
   it('refuses a project id that is not a uuid instead of interpolating it', async () => {

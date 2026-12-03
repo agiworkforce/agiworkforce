@@ -3,12 +3,20 @@ import { translateUi } from './translate';
 const NETWORK_FAILURE = /failed to fetch|networkerror|network request failed|\bload failed\b/i;
 const HTTP_STATUS_SUFFIX = /\(HTTP\s+(\d{3})\)\s*$/;
 
+export function offlineErrorMessage(): string {
+  return translateUi(
+    'errors',
+    'network.offline',
+    'You appear to be offline. Check your connection.',
+  );
+}
+
 export function networkErrorMessage(error: unknown): string | null {
   const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
   if (!(error instanceof TypeError || NETWORK_FAILURE.test(raw))) return null;
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   return offline
-    ? translateUi('errors', 'network.offline', 'You appear to be offline. Check your connection.')
+    ? offlineErrorMessage()
     : translateUi('errors', 'network.unreachable', 'Could not reach the server.');
 }
 

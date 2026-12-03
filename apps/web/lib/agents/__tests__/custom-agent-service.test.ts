@@ -135,6 +135,43 @@ describe('saving the website rules of an agent', () => {
   });
 });
 
+describe('renaming an agent', () => {
+  function recordingDb() {
+    const executed: Array<{ sql: string; params: unknown[] }> = [];
+    return {
+      executed,
+      db: {
+        query: async () => [agentRow()],
+        execute: async (sql: string, params: unknown[]) => {
+          executed.push({ sql, params });
+        },
+      } as never,
+    };
+  }
+
+  it('renames the thread the owner has with it, which carries the agent name', async () => {
+    const { db, executed } = recordingDb();
+    await updateAgentDraft(db, OWNER, agentRow().id, { name: 'Chief of staff' });
+    const rename = executed.find((call) => call.sql.includes('update public.web_conversations'));
+    expect(rename?.sql).toMatch(/home\.conversation_id = conversation\.id/);
+    expect(rename?.sql).toMatch(/home\.agent_id = \$1 and home\.user_id = \$2/);
+    expect(rename?.sql).toMatch(/conversation\.organization_id is not distinct from \$4::uuid/);
+    expect(rename?.params).toEqual([
+      agentRow().id,
+      OWNER,
+      'Chief of staff',
+      agentRow().organization_id,
+    ]);
+  });
+
+  it('leaves every thread alone when the name did not change', async () => {
+    const { db, executed } = recordingDb();
+    await updateAgentDraft(db, OWNER, agentRow().id, { name: agentRow().name });
+    await updateAgentDraft(db, OWNER, agentRow().id, { description: 'Something else' });
+    expect(executed.some((call) => call.sql.includes('web_conversations'))).toBe(false);
+  });
+});
+
 describe('reasoning effort of an agent', () => {
   const highestHigh = getSelectableModels().find((model) => {
     const efforts = getModelEffortOptions(model.id);
@@ -195,11 +232,25 @@ describe('reasoning effort of an agent', () => {
     expect(cleared?.params).toEqual([agentRow().id, noEffort!.id, null, OWNER]);
   });
 
+  it('stores the environment on a new agent, cloud unless the request says otherwise', async () => {
+    const plain = recordingDb();
+    await createAgent(plain.db, OWNER, null, { name: 'Coder' });
+    const computer = recordingDb();
+    await createAgent(computer.db, OWNER, null, { name: 'Coder', environment: 'computer' });
+    const insertOf = (calls: typeof plain.executed) =>
+      calls.find((call) => call.sql.includes('insert into public.user_agents'));
+    expect(insertOf(plain.executed)?.params.at(-1)).toBe('cloud');
+    expect(insertOf(computer.executed)?.params.at(-1)).toBe('computer');
+    expect(insertOf(computer.executed)?.params).not.toContainEqual(
+      expect.objectContaining({ environment: 'computer' }),
+    );
+  });
+
   it('stores the level on a new agent', async () => {
     const { db, executed } = recordingDb();
     await createAgent(db, OWNER, null, { name: 'Coder', effort: 'max' });
     const insert = executed.find((call) => call.sql.includes('insert into public.user_agents'));
     expect(insert?.sql).toContain('blocked_web_domains, effort');
-    expect(insert?.params.at(-1)).toBe('max');
+    expect(insert?.params[19]).toBe('max');
   });
 });

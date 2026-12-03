@@ -90,6 +90,45 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     expect(input()).toHaveValue('one more question');
   });
 
+  it('stays usable for a block that clears outside the chat, and a send still goes out', () => {
+    const onSend = vi.fn();
+    const onRecover = vi.fn();
+    render(
+      <ChatComposerNew
+        onSend={onSend}
+        conversationId={CONVERSATION_ID}
+        usageBlock={{
+          reason: REASON,
+          actionLabel: 'Contact support',
+          onRecover,
+          allowsRetry: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('composer-usage-block').textContent).toContain(REASON);
+    expect(screen.getAllByRole('button', { name: 'Contact support' })).toHaveLength(1);
+    expect(input()).not.toBeDisabled();
+
+    fireEvent.change(input(), { target: { value: 'try again' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onRecover).not.toHaveBeenCalled();
+  });
+
+  it('keeps the input disabled for a block without allowsRetry', () => {
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        usageBlock={{ reason: REASON, actionLabel: ACTION_LABEL, onRecover: vi.fn() }}
+      />,
+    );
+
+    expect(input()).toBeDisabled();
+  });
+
   // The leader's usage states name the wait, and a wait formatted once and left
   // alone stops being true while the banner is still on screen.
   it('keeps the wait current instead of freezing it at the moment of refusal', () => {
@@ -205,6 +244,59 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
 
     expect(screen.getByTestId('composer-usage-block').textContent).toContain(REASON);
     expect(screen.queryByRole('button', { name: ACTION_LABEL })).toBeNull();
+  });
+
+  it('shows the block as its own card above the composer, not inside it', () => {
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        usageBlock={{ reason: REASON, actionLabel: ACTION_LABEL, onRecover: vi.fn() }}
+      />,
+    );
+
+    const card = document.getElementById('chat-composer') as HTMLElement;
+    const block = screen.getByTestId('composer-usage-block');
+    expect(card.contains(block)).toBe(false);
+    expect(block.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: ACTION_LABEL })).toBeTruthy();
+  });
+
+  it('shows the exhausted free trial notice the same way, with Upgrade', () => {
+    const onUpgradeRequest = vi.fn();
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        freeTrial={{ enabled: true, limitReached: true }}
+        onUpgradeRequest={onUpgradeRequest}
+      />,
+    );
+    const card = document.getElementById('chat-composer') as HTMLElement;
+    const notice = screen.getByRole('alert');
+    expect(notice.textContent).toContain('Free usage limit reached. Upgrade to continue.');
+    expect(card.contains(notice)).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+    expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders a host notice as the first section inside the card and removes only it on dismissal', () => {
+    const { rerender } = render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        notice={<div data-testid="host-notice">notice</div>}
+      />,
+    );
+    const card = document.getElementById('chat-composer') as HTMLElement;
+    const childCount = card.childElementCount;
+    expect(card.firstElementChild).toBe(screen.getByTestId('host-notice'));
+
+    rerender(<ChatComposerNew onSend={vi.fn()} conversationId={CONVERSATION_ID} notice={null} />);
+    expect(screen.queryByTestId('host-notice')).toBeNull();
+    expect(document.getElementById('chat-composer')).toBe(card);
+    expect(card.childElementCount).toBe(childCount - 1);
+    expect(card.className).toContain('rounded-2xl');
   });
 });
 

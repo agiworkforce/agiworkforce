@@ -15,6 +15,7 @@ import {
   buildCatalogueEntries,
   type CatalogueEntry,
 } from '@/lib/server/model-catalogue';
+import type { ManagedCloudAccount } from '@/lib/server/managed-cloud-routing/admission';
 import {
   getMinimumRequiredTier,
   getModelMetadataById,
@@ -128,25 +129,28 @@ interface VisibleModels {
 
 /**
  * A model is served only while its own switch and at least one of its routes'
- * provider switches are open. Both are flags, so taking a model or a whole
- * provider out of every client's picker is a flip an operator makes here, not a
- * catalogue edit followed by a release of six surfaces.
+ * route and provider switches are open. All are flags, so taking a model, a
+ * route or a whole provider out of every client's picker is a flip an operator
+ * makes here, not a catalogue edit followed by a release of six surfaces.
  */
 function killSwitchClosedFor(entry: CatalogueEntry, gate: KillSwitchGate): boolean {
   if (!gate.modelAllowed(entry.id)) return true;
-  return entry.routes.every((route) => !gate.providerAllowed(route.provider));
+  return entry.routes.every(
+    (route) => !gate.providerAllowed(route.provider) || !gate.routeAllowed(route.routeId),
+  );
 }
 
 async function getVisibleModelsForTier(
   userTier: string,
   gate: KillSwitchGate,
+  account: ManagedCloudAccount | null,
 ): Promise<VisibleModels> {
   const surfaceModelIds = new Set(
     getPickerModelsForRuntimeProfile(SURFACE_RUNTIME_PROFILE, {
       modelTypes: [...MODEL_TYPES],
     }).map((model) => model.id),
   );
-  const entries = await buildCatalogueEntries(userTier);
+  const entries = await buildCatalogueEntries(userTier, undefined, account);
   const available: OpenAiCompatibleModel[] = [];
   const temporarilyUnavailable: string[] = [];
   for (const entry of entries) {
@@ -176,6 +180,7 @@ async function visibleModelsForAccount(
   request: NextRequest,
   userTier: string,
   userId: string,
+  account: ManagedCloudAccount | null,
 ): Promise<VisibleModels> {
   const gate = await readKillSwitchGate(
     buildFlagSubject(request, {
@@ -186,18 +191,19 @@ async function visibleModelsForAccount(
       surface: null,
     }),
   );
-  return getVisibleModelsForTier(userTier, gate);
+  return getVisibleModelsForTier(userTier, gate, account);
 }
 
 async function listModelsForRequest(
   request: NextRequest,
   userTier: string,
   userId: string,
+  account: ManagedCloudAccount | null,
   surface?: CloudChatSurface,
 ) {
   const served = planServesSurface(userTier, surface);
   const { available, temporarilyUnavailable }: VisibleModels = served
-    ? await visibleModelsForAccount(request, userTier, userId)
+    ? await visibleModelsForAccount(request, userTier, userId, account)
     : { available: [], temporarilyUnavailable: [] };
 
   return NextResponse.json(
@@ -313,13 +319,14 @@ async function handleListModels(request: NextRequest) {
         { status: 401, headers: getCorsHeaders(request) },
       );
     }
-    return listModelsForRequest(request, ANONYMOUS_PLAN_TIER, ANONYMOUS_FLAG_SUBJECT_ID);
+    return listModelsForRequest(request, ANONYMOUS_PLAN_TIER, ANONYMOUS_FLAG_SUBJECT_ID, null);
   }
 
   return listModelsForRequest(
     request,
     await resolveEntitledPlanTier(scoped.db, scoped.userId),
     scoped.userId,
+    { db: scoped.db, userId: scoped.userId, organizationId: scoped.organizationId },
     scoped.surface,
   );
 }

@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
-import { getRoutingSlotModel } from '@agiworkforce/types';
+import { getRoutingSlotModel, isFlagshipModel } from '@agiworkforce/types';
 import { NO_TRAINING_VOICE_MESSAGE } from '@/lib/server/provider-training-opt-out';
+type VoiceSessionScheduleModule = typeof import('../../lib/voice-session-schedule');
 type ScanModule0 = typeof import('@/lib/server/provider-training-opt-out');
 type ScanModule1 = typeof import('@/lib/csrf');
 type ScanModule2 = typeof import('@/lib/rate-limit');
@@ -29,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   touchSession: vi.fn(),
   readFreeSession: vi.fn(),
   grantFree: vi.fn(),
+  fund: vi.fn(),
+  scheduleCheck: vi.fn(),
   keepsOutOfTraining: vi.fn<(modelId: string) => boolean | null>(() => null),
 }));
 
@@ -42,6 +45,12 @@ vi.mock('@/lib/server/provider-training-opt-out', async (importOriginal) => {
 });
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/voice/free-voice-program', () => ({
+  // The Free program's voice admission runs against Postgres in
+  // free-usage-program.live.test.ts; these cases cover the allowance itself.
+  assertFreeVoiceAdmitted: vi.fn(async () => undefined),
+  recordFreeVoiceSpend: vi.fn(async () => null),
+}));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
   requireCsrfToken: (...args: unknown[]) => mocks.csrf(...args),
@@ -93,6 +102,11 @@ vi.mock('../../lib/voice-session-store', async (importOriginal) => ({
   ...(await importOriginal<ScanModule11>()),
   getVoiceSessionByProviderId: (...args: unknown[]) => mocks.getSession(...args),
   touchVoiceSession: (...args: unknown[]) => mocks.touchSession(...args),
+  fundVoiceSessionThrough: (...args: unknown[]) => mocks.fund(...args),
+}));
+vi.mock('../../lib/voice-session-schedule', async (importOriginal) => ({
+  ...(await importOriginal<VoiceSessionScheduleModule>()),
+  scheduleVoiceFundingCheck: (...args: unknown[]) => mocks.scheduleCheck(...args),
 }));
 
 const { POST, OPTIONS } = await import('./route');
@@ -157,6 +171,8 @@ beforeEach(() => {
   });
   mocks.reserveStep.mockResolvedValue({ operationResult: 'extended' });
   mocks.assertTierUnitAllowance.mockResolvedValue({});
+  mocks.fund.mockResolvedValue(null);
+  mocks.scheduleCheck.mockResolvedValue(undefined);
 });
 
 describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
@@ -174,14 +190,49 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
         getRoutingSlotModel('voice_live_backend'),
       ),
       planTier: 'pro',
-      isFlagship: false,
+      // The delegated backend model is proprietary, so a block draws on the proprietary share.
+      isFlagship: isFlagshipModel(getRoutingSlotModel('voice_live_backend')),
     });
+    expect(isFlagshipModel(getRoutingSlotModel('voice_live_backend'))).toBe(true);
     expect(step?.['reservation']).toMatchObject({
       ...voiceReservationIdentity('vs_1'),
       userId: 'user-1',
       quotaFeature: 'voice_live',
     });
     expect(mocks.touchSession).toHaveBeenCalled();
+    expect(mocks.fund).toHaveBeenCalledWith(
+      expect.objectContaining({
+        voiceSessionId: 'vs_1',
+        fundedSeconds: 2 * LIVE_VOICE_BLOCK_SECONDS,
+      }),
+    );
+    expect(mocks.scheduleCheck).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: 2 * LIVE_VOICE_BLOCK_SECONDS }),
+    );
+    expect(mocks.fund.mock.invocationCallOrder[0]!).toBeGreaterThan(
+      mocks.reserveStep.mock.invocationCallOrder.at(-1)!,
+    );
+  });
+
+  it('funds nothing new when the block is refused, and still ends the call where its funding runs out', async () => {
+    mocks.reserveStep.mockImplementation(async (input: { operationKey: string }) => {
+      if (input.operationKey === 'provider:2') {
+        throw new ManagedUsageRequestError(
+          'The 5-hour window is used.',
+          429,
+          'session_limit_reached',
+        );
+      }
+      return { operationResult: 'covered', estimatedCostCents: 0 };
+    });
+
+    const response = await extend({ block: 2 });
+
+    expect(response.status).toBe(429);
+    expect(mocks.fund).not.toHaveBeenCalled();
+    expect(mocks.scheduleCheck).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: LIVE_VOICE_BLOCK_SECONDS }),
+    );
   });
 
   it('checks the monthly voice minutes before it reserves the block', async () => {

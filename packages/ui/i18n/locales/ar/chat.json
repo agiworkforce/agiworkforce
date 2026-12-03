@@ -1,5 +1,5 @@
 {
-  "placeholder": "أرسل رسالة إلى AGI...",
+  "placeholder": "اسأل AGI",
   "thinking": "جارٍ التفكير...",
   "searching": "جارٍ البحث...",
   "writing": "جارٍ الكتابة...",
@@ -57,7 +57,7 @@
   "compactMode": "الوضع المضغوط",
   "compactModeEnabled": "تم تفعيل الوضع المضغوط",
   "compactModeDisabled": "تم إلغاء تفعيل الوضع المضغوط",
-  "placeholderEmpty": "كيف يمكنني مساعدتك اليوم؟",
+  "placeholderEmpty": "اسأل AGI",
   "shareConversation": "مشاركة المحادثة",
   "openNavigation": "فتح التنقل",
   "openPanels": "اللوحات",
@@ -117,6 +117,10 @@
     "newChatInProject": "محادثة جديدة في المشروع",
     "newChatInProjectNamed": "محادثة جديدة في {{name}}",
     "newProject": "مشروع جديد",
+    "navMore": "المزيد",
+    "navMoreUpdates": "تحديثات",
+    "pinNavItem": "تثبيت {{label}}",
+    "unpinNavItem": "إلغاء تثبيت {{label}}",
     "noArchivedConversations": "لا توجد محادثات مؤرشفة",
     "noConversations": "لا توجد محادثات بعد",
     "noConversationsFound": "لم يتم العثور على محادثات",
@@ -172,7 +176,6 @@
     "projectOrFolder": "المشروع أو المجلد",
     "queueHint": "إضافة الرسالة إلى قائمة الانتظار · سيتم الإرسال بعد انتهاء الرد الحالي",
     "queueMessage": "إضافة الرسالة إلى قائمة الانتظار",
-    "reply": "الرد…",
     "searchProjects": "البحث في المشاريع",
     "selectModelToStart": "اختر نموذجًا للبدء",
     "send": "إرسال",
@@ -366,6 +369,24 @@
     "intermediateSteps_few": "{{count}} خطوات وسيطة",
     "intermediateSteps_many": "{{count}} خطوة وسيطة",
     "intermediateSteps_other": "{{count}} خطوة وسيطة",
+    "createdFiles_zero": "لم يُنشأ أي ملف",
+    "createdFiles_one": "أنشأ ملفًا واحدًا",
+    "createdFiles_two": "أنشأ ملفين",
+    "createdFiles_few": "أنشأ {{count}} ملفات",
+    "createdFiles_many": "أنشأ {{count}} ملفًا",
+    "createdFiles_other": "أنشأ {{count}} ملف",
+    "sharedFiles_zero": "لم تتم مشاركة أي ملف",
+    "sharedFiles_one": "شارك ملفًا واحدًا",
+    "sharedFiles_two": "شارك ملفين",
+    "sharedFiles_few": "شارك {{count}} ملفات",
+    "sharedFiles_many": "شارك {{count}} ملفًا",
+    "sharedFiles_other": "شارك {{count}} ملف",
+    "moreSteps_zero": "لا خطوات إضافية",
+    "moreSteps_one": "خطوة إضافية واحدة",
+    "moreSteps_two": "خطوتان إضافيتان",
+    "moreSteps_few": "{{count}} خطوات إضافية",
+    "moreSteps_many": "{{count}} خطوة إضافية",
+    "moreSteps_other": "{{count}} خطوة إضافية",
     "conversations_zero": "لا محادثات",
     "conversations_one": "محادثة واحدة",
     "conversations_two": "محادثتان",
@@ -802,7 +823,8 @@
   },
   "streaming": {
     "reconnecting": "جارٍ إعادة الاتصال…",
-    "stopping": "جارٍ إيقاف مهمة السحابة…"
+    "stopping": "جارٍ الإيقاف…",
+    "stoppingTask": "جارٍ إيقاف مهمة {{product}}…"
   },
   "toolSummary": {
     "list": "{{items}} و{{last}}",
@@ -826,5 +848,16 @@
     "paused": "متوقفة مؤقتًا",
     "callTime": "مدة المكالمة {{time}}",
     "voiceSettings": "إعدادات الصوت"
+  },
+  "effort": {
+    "description": {
+      "none": "بلا تفكير إضافي؛ الأسرع.",
+      "minimal": "تفكير قليل جدًا؛ ردود سريعة.",
+      "low": "بعض التفكير؛ ردود سريعة.",
+      "medium": "توازن بين التفكير والسرعة.",
+      "high": "تفكير أكثر؛ أبطأ ويستهلك استخدامًا أكثر.",
+      "xhigh": "تفكير أكثر بكثير؛ أبطأ.",
+      "max": "أقصى تفكير؛ الأبطأ."
+    }
   }
 }

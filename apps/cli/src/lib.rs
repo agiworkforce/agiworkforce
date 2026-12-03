@@ -737,8 +737,27 @@ impl ShellType {
     }
 }
 
+/// The command line as `agi --help` and completions describe it. `remote-control` reads
+/// Coming soon until the shared release state says it is released.
+fn cli_command() -> clap::Command {
+    let command = Cli::command();
+    if remote_control::released() {
+        return command;
+    }
+    command.mut_subcommand("remote-control", |subcommand| {
+        subcommand.about(remote_control::coming_soon_label())
+    })
+}
+
+fn parse_cli() -> Cli {
+    match <Cli as clap::FromArgMatches>::from_arg_matches(&cli_command().get_matches()) {
+        Ok(cli) => cli,
+        Err(error) => error.format(&mut cli_command()).exit(),
+    }
+}
+
 fn generate_shell_completion(shell: ShellType, bin_name: &str, out: &mut impl std::io::Write) {
-    let mut cmd = Cli::command();
+    let mut cmd = cli_command();
     clap_complete::generate(shell.to_clap_shell(), &mut cmd, bin_name, out);
 }
 
@@ -773,8 +792,11 @@ enum Command {
         /// that isn't the configured default.
         #[arg(long)]
         provider: Option<String>,
+        /// Run every tool without asking, commands and file edits included. Use it
+        /// only in a folder the run may change.
         #[arg(long)]
         full_auto: bool,
+        /// Print the result as JSON.
         #[arg(long)]
         json: bool,
     },
@@ -3182,7 +3204,7 @@ async fn cloud_code_model(config: &config::CliConfig, model: Option<&str>) -> Re
         None => model_catalog::resolve_auto_model(
             "auto",
             agiworkforce_model_registry::RoutingTaskType::Coding,
-            crate::tier_cache::managed_auto_routing_tier().await,
+            crate::tier_cache::managed_auto_routing_tier().await?,
             agiworkforce_model_registry::TrustMode::ManagedCloud,
         )
         .map(|route| route.model_key)
@@ -4847,6 +4869,31 @@ fn catalog_model_json(model: &provider::ModelInfo) -> serde_json::Value {
     })
 }
 
+/// Catalog models the account's plan does not include, listed as locked.
+fn locked_managed_models(
+    catalog: &models::gateway_models::GatewayCatalog,
+    tier: &tier_cache::UserTier,
+) -> Vec<serde_json::Value> {
+    model_catalog::managed_catalog_models()
+        .into_iter()
+        .filter(|id| {
+            !catalog.models.iter().any(|remote| &remote.id == id)
+                && !catalog.temporarily_unavailable.contains(id)
+                && !model_catalog::can_access_model_for_tier(id, tier)
+        })
+        .map(|id| {
+            serde_json::json!({
+                "id": id,
+                "provider": "managed_cloud",
+                "source": "gateway",
+                "user_tier": catalog.user_tier,
+                "status": "locked",
+                "requires_plan": model_catalog::managed_plan_needed(&id),
+            })
+        })
+        .collect()
+}
+
 async fn models_json_with_discovery(config: &config::CliConfig) -> serde_json::Value {
     let catalog = provider::model_catalog();
     let mut models: Vec<serde_json::Value> = catalog.iter().map(catalog_model_json).collect();
@@ -4889,22 +4936,9 @@ async fn models_json_with_discovery(config: &config::CliConfig) -> serde_json::V
                     "status": "temporarily_unavailable",
                 }));
             }
-            let tier = models::gateway_models::catalog_user_tier(&catalog);
-            for id in model_catalog::managed_catalog_models() {
-                if catalog.models.iter().any(|remote| remote.id == id)
-                    || catalog.temporarily_unavailable.contains(&id)
-                    || model_catalog::can_access_model_for_tier(&id, &tier)
-                {
-                    continue;
-                }
-                models.push(serde_json::json!({
-                    "id": id,
-                    "provider": "managed_cloud",
-                    "source": "gateway",
-                    "user_tier": catalog.user_tier,
-                    "status": "locked",
-                    "requires_plan": model_catalog::managed_plan_needed(&id),
-                }));
+            match models::gateway_models::catalog_user_tier(&catalog) {
+                Ok(tier) => models.extend(locked_managed_models(&catalog, &tier)),
+                Err(unrecognised) => eprintln!("Warning: {unrecognised}"),
             }
         }
         Err(error) => eprintln!("Warning: AGI managed model discovery unavailable: {error}"),
@@ -5900,7 +5934,7 @@ fn enter_repo_directory(repo: &str) -> Result<std::path::PathBuf> {
 
 /// Main async entry point, called from `main.rs`.
 pub async fn run_main() -> Result<()> {
-    let cli = Cli::parse();
+    let cli = parse_cli();
     // Stdio clients must be able to initialize and discover local models while the OS credential store is locked.
     let stdio_host = matches!(&cli.command, Some(Command::AppServer { listen, .. }) if listen == "stdio")
         || matches!(&cli.command, Some(Command::Acp));
@@ -7452,20 +7486,45 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     println!("No authentication configured.");
                     println!("Run `agi login` to authenticate.");
                 } else {
-                    println!(
-                        "{:<18} {:<10} {:<12} {:<14} Last used",
-                        "Provider", "Type", "Status", "Expires"
-                    );
-                    println!("{}", "-".repeat(76));
-                    for s in &statuses {
-                        println!(
-                            "{:<18} {:<10} {:<12} {:<14} {}",
-                            s.provider,
-                            s.auth_type,
-                            s.status,
-                            s.expires_in.as_deref().unwrap_or("-"),
-                            s.last_used.as_deref().unwrap_or("never"),
-                        );
+                    let rows: Vec<[&str; 5]> = statuses
+                        .iter()
+                        .map(|s| {
+                            [
+                                s.provider.as_str(),
+                                s.auth_type.as_str(),
+                                s.status.as_str(),
+                                s.expires_in.as_deref().unwrap_or("-"),
+                                s.last_used.as_deref().unwrap_or("never"),
+                            ]
+                        })
+                        .collect();
+                    let header = ["Provider", "Type", "Status", "Expires", "Last used"];
+                    // Size each column to its longest value: fixed widths let
+                    // "expires in 158h 46m" run into the next column.
+                    let widths: Vec<usize> = (0..header.len())
+                        .map(|column| {
+                            rows.iter()
+                                .map(|row| row[column].chars().count())
+                                .chain([header[column].len()])
+                                .max()
+                                .unwrap_or(0)
+                        })
+                        .collect();
+                    let line = |cells: &[&str; 5]| {
+                        cells
+                            .iter()
+                            .zip(&widths)
+                            .map(|(cell, width)| format!("{cell:<width$}"))
+                            .collect::<Vec<_>>()
+                            .join("  ")
+                            .trim_end()
+                            .to_string()
+                    };
+                    println!("{}", line(&header));
+                    let rule = widths.iter().sum::<usize>() + 2 * (widths.len() - 1);
+                    println!("{}", "-".repeat(rule));
+                    for row in &rows {
+                        println!("{}", line(row));
                     }
                 }
                 Ok(())
@@ -8017,13 +8076,10 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                 )
             );
         }
-        let tier = tier_resolution
-            .cached
-            .as_ref()
-            // BYOK is not a server entitlement. The shared mapping fails it
-            // closed to the Free policy until an account tier is proven.
-            .map(|cached| cached.tier.managed_auto_routing_tier())
-            .unwrap_or("free");
+        // BYOK is not a server entitlement. The shared mapping fails it closed
+        // to the Free policy until an account tier is proven; a plan key the
+        // catalog does not name is refused instead.
+        let tier = tier_cache::managed_routing_tier_of(tier_resolution)?;
         // AUTO-ROUTER-MIGRATION-01 (CLI clause): classify the launch prompt
         // through the canonical taxonomy instead of hardcoding Coding.
         // One-shot runs classify their real prompt text; interactive launches
@@ -10471,6 +10527,22 @@ mod tests {
             .filter(|id| id.contains("token"))
             .collect();
         assert!(token_values.is_empty(), "{token_values:?}");
+    }
+
+    #[test]
+    fn remote_control_help_reads_coming_soon_until_it_is_released() {
+        let command = cli_command();
+        let about = command
+            .find_subcommand("remote-control")
+            .expect("remote-control subcommand")
+            .get_about()
+            .map(ToString::to_string);
+
+        if remote_control::released() {
+            assert_ne!(about, Some(remote_control::coming_soon_label()));
+        } else {
+            assert_eq!(about, Some(remote_control::coming_soon_label()));
+        }
     }
 
     #[test]

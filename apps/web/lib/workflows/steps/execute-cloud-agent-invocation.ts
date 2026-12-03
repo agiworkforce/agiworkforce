@@ -14,7 +14,7 @@ import {
 import type { InteractiveCard, RedactedThinkingBlock, ThinkingBlock } from '@agiworkforce/types';
 import type { AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
-import { FatalError, RetryableError, getWritable } from 'workflow';
+import { FatalError, RetryableError, getWorkflowMetadata, getWritable } from 'workflow';
 
 import { ADAPTER_PROVIDERS } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { buildApprovalCheckpointRequest } from '@/app/api/llm/v1/chat/completions/lib/approval-checkpoint-request';
@@ -35,7 +35,16 @@ import {
   type ResearchTurnRecord,
 } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import { buildResearchRunOptions } from '@/app/api/llm/v1/chat/completions/lib/research-run-options';
+import { bookSupersededWorkflowSpend } from '@/lib/workflows/superseded-workflow-spend';
+import {
+  createTurnTiming,
+  markTurnTiming,
+  runWithTurnTiming,
+  TURN_TIMING_SEGMENT,
+} from '@/app/api/llm/v1/chat/completions/lib/turn-timing';
+import { reportStepTiming } from '@/app/api/llm/v1/chat/completions/lib/turn-timing-report';
 import { DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
+import { withRunTaskToolGrants } from '@/lib/services/cloud-agent-run-task-grants';
 import {
   createFailoverPlan,
   retargetMessagesToModel,
@@ -53,7 +62,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import { makeUserConnectorExecutor } from '@/lib/user-connector-tools';
 import {
-  isCloudAgentRunCancellationRequested,
+  cloudAgentWorkflowStopRequested,
   isCloudAgentRunPauseRequested,
   saveCloudAgentApprovalCheckpoint,
   saveCloudAgentCallerCheckpoint,
@@ -63,11 +72,15 @@ import {
   takeCloudAgentRunSteers,
 } from '@/lib/services/cloud-agent-run-service';
 import { createCloudAgentEventJournal } from '@/lib/services/cloud-agent-event-journal';
+import { markCloudAgentProviderOperationAbsorbed } from '@/lib/services/cloud-agent-execution-service';
+import { recordCloudAgentRunAlive } from '@/lib/services/cloud-agent-run-liveness';
 import {
   CLOUD_AGENT_RESEARCH_HANDOFF_AFTER_MS,
   CLOUD_AGENT_RESEARCH_INVOCATION_DEADLINE_MS,
   CLOUD_AGENT_RESEARCH_SYNTHESIS_WINDOW_MS,
+  CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
   CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
+  DURABLE_STEP_LIVENESS_INTERVAL_MS,
 } from '@/lib/deadline-policy';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -93,6 +106,7 @@ import {
 import { continuationRequest, workflowContinuation } from '../cloud-agent-workflow-continuation';
 import { projectCloudAgentWorkflowChunk } from '../cloud-agent-workflow-stream';
 import { createBoundedDurableWriter } from '../durable-stream-write';
+import { DURABLE_STEP_LIVENESS_FRAME, withStepLiveness } from '../durable-step-liveness';
 import { DURABLE_STREAM_OPEN_FRAME } from '../durable-stream-liveness';
 import { reportUnreadableStream, writeDurableFrames } from './durable-stream-frames';
 import {
@@ -107,6 +121,7 @@ const ProviderCallObservationSchema = z
     cacheReadTokens: z.number().nonnegative(),
     cacheWriteTokens: z.number().nonnegative(),
     cacheWrite1hTokens: z.number().nonnegative(),
+    cacheWrite12hTokens: z.number().nonnegative().optional(),
     reasoningTokens: z.number().nonnegative(),
     provider: z.string().min(1).optional(),
     model: z.string().min(1).optional(),
@@ -133,6 +148,7 @@ const UsageSchema = z
     cacheReadTokens: z.number().int().nonnegative(),
     cacheWriteTokens: z.number().int().nonnegative(),
     cacheWrite1hTokens: z.number().int().nonnegative(),
+    cacheWrite12hTokens: z.number().int().nonnegative().optional(),
     reasoningTokens: z.number().int().nonnegative(),
     webSearchRequests: z.number().int().nonnegative().optional(),
     webFetchRequests: z.number().int().nonnegative().optional(),
@@ -244,6 +260,11 @@ const CollectedProviderLineSchema = z
     toolCallDelta: z.boolean().optional(),
     serverToolStart: ServerToolStartSignalSchema.optional(),
     serverToolResults: z.array(ServerToolResultSignalSchema).optional(),
+    serverFetchSources: z.array(SourceSchema).optional(),
+    serverFetchToolCallId: z.string().optional(),
+    toolCallDrafts: z
+      .array(z.object({ index: z.number().int().nonnegative(), name: z.string() }).strict())
+      .optional(),
     searchActivity: z.boolean().optional(),
   })
   .strict();
@@ -281,6 +302,18 @@ void redactedThinkingBlockSchemaCoversBlock;
 const ThinkingBlockSchema = z.discriminatedUnion('type', [
   SignedThinkingBlockSchema,
   RedactedThinkingBlockSchema,
+]);
+
+const BlockOrderEntrySchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('thinking'), index: z.number().int().nonnegative() }).strict(),
+  z
+    .object({
+      type: z.literal('text'),
+      start: z.number().int().nonnegative(),
+      end: z.number().int().nonnegative(),
+    })
+    .strict(),
+  z.object({ type: z.literal('tool_use'), id: z.string().min(1) }).strict(),
 ]);
 
 const ProviderStreamErrorSchema = z
@@ -335,6 +368,7 @@ const ProviderStepResultSchema = z
     publicTextTail: z.string(),
     generatedFileRefs: z.array(GeneratedFileRefSchema),
     thinkingBlocks: z.array(ThinkingBlockSchema),
+    blockOrder: z.array(BlockOrderEntrySchema).optional(),
     canonicalText: z.string(),
     usage: UsageSchema,
     providerTrace: ProviderStreamShapeSchema.optional(),
@@ -366,6 +400,17 @@ const ToolResultSchema = z
     source: SourceSchema.optional(),
     sources: z.array(SourceSchema).optional(),
     pngResults: z.array(z.string()).optional(),
+    pageImages: z
+      .array(
+        z
+          .object({
+            page: z.number().int().positive(),
+            mimeType: z.literal('image/png'),
+            base64: z.string(),
+          })
+          .strict(),
+      )
+      .optional(),
     generatedFiles: z.array(GeneratedFileWireSchema).optional(),
     inputRequired: z
       .object({
@@ -374,6 +419,11 @@ const ToolResultSchema = z
       })
       .optional(),
     freeTrialSpendMicrousd: z.number().nonnegative().optional(),
+    untrustedContent: z.boolean().optional(),
+    deviceScreenshot: z
+      .object({ mimeType: z.literal('image/png'), base64: z.string().min(1) })
+      .strict()
+      .optional(),
   })
   .strict();
 const toolResultSchemaCoversToolLoopToolResult: SameKeys<
@@ -415,6 +465,7 @@ const ResearchTurnRecordSchema = z
     completionTokens: z.number().nonnegative(),
     canonicalText: z.string(),
     thinkingBlocks: z.array(ThinkingBlockSchema),
+    blockOrder: z.array(BlockOrderEntrySchema).optional(),
     sourceAdds: z.array(ResearchSourceAddSchema),
     usage: UsageSchema,
   })
@@ -529,14 +580,44 @@ function researchContinuation(
 
 type WorkflowInvocationResult =
   | { kind: 'continue'; input: CloudAgentWorkflowInput }
-  | { kind: 'terminal'; outcome: WorkflowTerminalOutcome };
+  | { kind: 'terminal'; outcome: WorkflowTerminalOutcome }
+  /** The request-scoped transport took the turn over; this run owns nothing of it. */
+  | { kind: 'superseded' };
+
+function currentWorkflowRunId(): string | null {
+  try {
+    return getWorkflowMetadata().workflowRunId;
+  } catch (error) {
+    logger.warn({ error }, 'A durable step could not read its workflow run id');
+    return null;
+  }
+}
 
 export async function executeCloudAgentWorkflowInvocation(
   rawInput: CloudAgentWorkflowInput,
 ): Promise<WorkflowInvocationResult> {
   'use step';
 
-  await writeDurableFrames(rawInput.runId, 'open', [DURABLE_STREAM_OPEN_FRAME]);
+  const timing = createTurnTiming();
+  const stepTiming = rawInput.continuation
+    ? null
+    : reportStepTiming(timing, {
+        turnId: rawInput.processed.requestId,
+        provider: rawInput.processed.provider,
+        model: rawInput.processed.chatRequest.model,
+      });
+  try {
+    return await runWithTurnTiming(timing, () => runCloudAgentWorkflowInvocation(rawInput));
+  } finally {
+    stepTiming?.end();
+  }
+}
+
+async function runCloudAgentWorkflowInvocation(
+  rawInput: CloudAgentWorkflowInput,
+): Promise<WorkflowInvocationResult> {
+  const openFrameWritten = writeDurableFrames(rawInput.runId, 'open', [DURABLE_STREAM_OPEN_FRAME]);
+  openFrameWritten.catch(() => undefined);
 
   const input = parseCloudAgentWorkflowInput(rawInput);
   const db = getNeonDb();
@@ -549,18 +630,7 @@ export async function executeCloudAgentWorkflowInvocation(
   // rather than the managed per-step reservation -- durable is a transport
   // choice, not a licence to skip the tier's budget.
   const processed = rehydrateCloudAgentWorkflowRequest(input, managedUsageDb);
-  if (
-    !(await contextPolicySnapshotIsCurrent(
-      managedUsageDb,
-      input.userId,
-      processed.organizationId ?? null,
-      processed.contextPolicySnapshot,
-    ))
-  ) {
-    throw Object.assign(new FatalError(CONTEXT_POLICY_RESTART_MESSAGE), {
-      code: CONTEXT_POLICY_RESTART_CODE,
-    });
-  }
+  markTurnTiming(TURN_TIMING_SEGMENT.stepRestore);
 
   const reloadConnectorPermissions = async () =>
     scopeConnectorPermissionsToTurn(
@@ -578,10 +648,32 @@ export async function executeCloudAgentWorkflowInvocation(
         disabledConnectorIds: processed.chatRequest.disabled_connector_ids,
       },
     );
-  const currentConnectorPermissions =
+  const policySnapshotCurrent = contextPolicySnapshotIsCurrent(
+    managedUsageDb,
+    input.userId,
+    processed.organizationId ?? null,
+    processed.contextPolicySnapshot,
+  );
+  const connectorPermissionsLoaded =
     input.connectorPermissions || input.mcpTools.some((tool) => tool.origin === 'connector')
-      ? await reloadConnectorPermissions()
-      : EMPTY_CONNECTOR_TOOL_PERMISSIONS;
+      ? reloadConnectorPermissions()
+      : Promise.resolve(EMPTY_CONNECTOR_TOOL_PERMISSIONS);
+  connectorPermissionsLoaded.catch(() => undefined);
+  const policyCurrent = await policySnapshotCurrent;
+  await openFrameWritten;
+  if (!policyCurrent) {
+    throw Object.assign(new FatalError(CONTEXT_POLICY_RESTART_MESSAGE), {
+      code: CONTEXT_POLICY_RESTART_CODE,
+    });
+  }
+  // The run's Allow for this task grants, as the approve route read them for
+  // this leg, laid over the verdicts this step just reloaded.
+  const currentConnectorPermissions = withRunTaskToolGrants(
+    await connectorPermissionsLoaded,
+    new Set(input.taskToolGrants ?? []),
+    input.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY,
+  );
+  markTurnTiming(TURN_TIMING_SEGMENT.stepPolicy);
   const billingLedgerKey = cloudAgentWorkflowBillingKey(input.billing);
   const connectorExecutor = input.mcpTools.some((tool) => tool.origin === 'connector')
     ? makeUserConnectorExecutor(input.userId, input.processed.organizationId ?? null)
@@ -602,6 +694,25 @@ export async function executeCloudAgentWorkflowInvocation(
   let reportedFailureCode: string | undefined;
   let lastTaskState: AgentTaskState | undefined;
   const cancellation = new AbortController();
+  const workflowRunId = currentWorkflowRunId();
+  let superseded = false;
+  const stopRequested = async (): Promise<boolean> => {
+    const stop = await cloudAgentWorkflowStopRequested(db, {
+      userId: input.userId,
+      organizationId: input.processed.organizationId ?? null,
+      runId: input.runId,
+      workflowRunId,
+    });
+    if (stop === 'superseded' && !superseded) {
+      superseded = true;
+      logger.warn(
+        { event: 'cloud_agent_workflow_superseded', runId: input.runId, workflowRunId },
+        'The request-scoped transport took this turn over; the durable step stops',
+      );
+    }
+    if (stop) cancellation.abort();
+    return stop !== null;
+  };
   let serving: ProcessedRequest = processed;
   const failover = createFailoverPlan(processed, {
     signal: cancellation.signal,
@@ -671,14 +782,8 @@ export async function executeCloudAgentWorkflowInvocation(
       invocationContinuation: input.continuation?.invocationContinuation,
       resumedFromPause: input.continuation?.resumedFromPause,
       maxDurationMs: CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
-      isCancellationRequested: async () => {
-        const cancelled = await isCloudAgentRunCancellationRequested(db, {
-          userId: input.userId,
-          runId: input.runId,
-        });
-        if (cancelled) cancellation.abort();
-        return cancelled;
-      },
+      inFlightWindowMs: CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
+      isCancellationRequested: stopRequested,
       failover: {
         next: (error, context) => {
           const attempt = failover.next(error, context);
@@ -688,6 +793,12 @@ export async function executeCloudAgentWorkflowInvocation(
       },
       shouldPropagateExecutionError: (error) =>
         error instanceof FatalError || error instanceof RetryableError,
+      onProviderAttemptAbsorbed: (operationKey) =>
+        markCloudAgentProviderOperationAbsorbed(db, {
+          userId: input.userId,
+          runId: input.runId,
+          operationKey,
+        }),
       providerExecutor: ({ operationKey, step, request, execute, failureUsage }) =>
         executeCloudAgentOperation<ToolLoopProviderStepResult>(db, {
           userId: input.userId,
@@ -878,13 +989,35 @@ export async function executeCloudAgentWorkflowInvocation(
     onUnreadable: reportUnreadableStream(input.runId, 'projection'),
   });
   try {
-    for await (const chunk of withCloudAgentRunCancellation(generator, {
-      db,
-      userId: input.userId,
-      runId: input.runId,
-      controller: cancellation,
-    })) {
-      for (const projected of projectCloudAgentWorkflowChunk(chunk)) {
+    for await (const paced of withStepLiveness(
+      withCloudAgentRunCancellation(generator, {
+        db,
+        userId: input.userId,
+        runId: input.runId,
+        controller: cancellation,
+        isStopRequested: stopRequested,
+      }),
+      DURABLE_STEP_LIVENESS_INTERVAL_MS,
+    )) {
+      if (paced.kind === 'beat') {
+        await journal.flush();
+        await recordCloudAgentRunAlive(db, {
+          userId: input.userId,
+          organizationId: input.processed.organizationId ?? null,
+          runId: input.runId,
+        }).catch((error: unknown) => {
+          logger.warn(
+            { error, runId: input.runId },
+            'A running step could not record that it is alive',
+          );
+        });
+        await stream.write(new TextEncoder().encode(DURABLE_STEP_LIVENESS_FRAME));
+        continue;
+      }
+      // A replaced step's events belong to no one: the request-scoped turn
+      // writes the run's journal and stream from here on.
+      if (superseded) continue;
+      for (const projected of projectCloudAgentWorkflowChunk(paced.value)) {
         if (projected.envelope) {
           await journal.append(projected.envelope);
           if (projected.envelope.event.type === 'error') {
@@ -916,6 +1049,19 @@ export async function executeCloudAgentWorkflowInvocation(
     writer.releaseLock();
   }
 
+  // Nothing is settled: the turn's reservation belongs to the request-scoped
+  // execution that replaced this one, and it finalizes the turn. What this run
+  // already spent is booked as absorbed against that reservation.
+  if (superseded) {
+    await bookSupersededWorkflowSpend(
+      db,
+      managedUsageDb,
+      { userId: input.userId, runId: input.runId, billing: input.billing },
+      { provider: serving.provider, model: serving.chatRequest.model },
+      workflowRunId,
+    );
+    return { kind: 'superseded' };
+  }
   if (nextInput) return { kind: 'continue', input: nextInput };
 
   const outcome: WorkflowTerminalOutcome = pauseCheckpointSaved

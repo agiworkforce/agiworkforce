@@ -1,6 +1,5 @@
 'use client';
 
-import { FREE_PLAN_TRAINING_DATA_DISCLOSURE } from '@/lib/compliance/free-plan-training-disclosure';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
 import '@/features/marketing/components/pricing/pricing.css';
@@ -49,7 +48,6 @@ import {
   isPerSeatBillingPlan,
   isFreeBillingPlanTier,
   isBasicPlanTier,
-  isFreeOfChargePlanTier,
   isProPlanTier,
   isEnterprisePlanTier,
   isMaxPlanTier,
@@ -101,16 +99,14 @@ import {
   CHECKOUT_AVAILABILITY_LOADING_NOTICE,
   CHECKOUT_DISABLED_NOTICE,
   CHECKOUT_ENABLED,
-  checkoutUnavailableInRegionNotice,
+  checkoutUnavailableNotice,
   formatLocalizedAmount,
   formatPlanAmount,
   localizedFreePrice,
-  localizedIncludedTax,
   localizedPricePerMonth,
   planCheckoutReady,
   teamBillingInterval,
   teamYearlyCheckoutReady,
-  type LocalizedPricedPlan,
 } from '@features/billing/lib/localized-pricing';
 import {
   INDIVIDUAL_PLAN_CARDS,
@@ -124,7 +120,6 @@ import {
   sandboxMinutes,
   teamPlanFeatures,
   teamSeatRows,
-  withIncludedTax,
   usageComparisonCopy,
   type IndividualPlanCard,
 } from '@features/billing/lib/plan-card-copy';
@@ -731,21 +726,15 @@ export default function PricingPage() {
         ? !isPerSeatBillingPlan(plan) && !isEnterprisePlanTier(plan)
         : isPerSeatBillingPlan(plan) || isEnterprisePlanTier(plan)),
   );
-  const priceSub = (
-    plan: LocalizedPricedPlan,
-    interval: BillingInterval,
-    base: string = t('perMonth'),
-  ) => withIncludedTax(base, localizedIncludedTax(localizedPlans, plan, interval), t);
-  const perMonthPrice = (price: string, plan?: LocalizedPricedPlan) =>
-    `${price}${plan ? priceSub(plan, 'monthly') : t('perMonth')}`;
+  const perMonthPrice = (price: string) => `${price}${t('perMonth')}`;
   const comparedPlanPrices: Record<ComparedPlan, Pick<PlanComparisonPlan, 'price' | 'billing'>> = {
     free: { price: perMonthPrice(freePrice) },
-    basic: { price: perMonthPrice(basicPrice, 'basic') },
-    pro: { price: perMonthPrice(proPrice, 'pro') },
-    max: { price: perMonthPrice(maxPrice, 'max') },
-    max_15x: { price: perMonthPrice(max15xPrice, 'max_15x') },
+    basic: { price: perMonthPrice(basicPrice) },
+    pro: { price: perMonthPrice(proPrice) },
+    max: { price: perMonthPrice(maxPrice) },
+    max_15x: { price: perMonthPrice(max15xPrice) },
     team: {
-      price: `${teamInterval === 'yearly' ? teamYearlySeatPricePerMonth : teamSeatPrice} ${priceSub('team', teamInterval, t('perSeatPricingSub'))}`,
+      price: `${teamInterval === 'yearly' ? teamYearlySeatPricePerMonth : teamSeatPrice} ${t('perSeatPricingSub')}`,
       billing: `${t('seatStandardName')} · ${teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}`,
     },
     enterprise: { price: t('custom') },
@@ -882,10 +871,11 @@ export default function PricingPage() {
       rows: [
         capabilityRow('team_admin'),
         capabilityRow('enterprise_controls'),
-        comparisonRow('trainingData', t('compareRowTrainsOnContent'), (plan) =>
-          textCell(
-            isFreeOfChargePlanTier(plan) ? FREE_PLAN_TRAINING_DATA_DISCLOSURE : t('compareNo'),
-          ),
+        comparisonRow(
+          'trainingData',
+          t('compareRowTrainsOnContent'),
+          () => textCell(t('compareNo')),
+          t('compareTrainingProviderNote'),
         ),
       ],
     },
@@ -895,7 +885,7 @@ export default function PricingPage() {
     if (!unavailableCheckoutPlans.includes(plan)) return null;
     return (
       <p role="status" className="agi-tier-cta-note">
-        {checkoutUnavailableInRegionNotice(plan)}
+        {checkoutUnavailableNotice(plan)}
       </p>
     );
   }
@@ -915,9 +905,7 @@ export default function PricingPage() {
         <h2 className="agi-tier-name">{BILLING_PLAN_PRICING[plan].label}</h2>
         <div className="agi-tier-price">
           <span className="agi-tier-price-num">{individualPrices[plan]}</span>
-          <span className="agi-tier-price-sub">
-            {isFreeBillingPlanTier(plan) ? t('perMonth') : priceSub(plan, 'monthly')}
-          </span>
+          <span className="agi-tier-price-sub">{t('perMonth')}</span>
         </div>
         <p className="agi-tier-body">
           {planTierBody(plan, t)}
@@ -1084,13 +1072,7 @@ export default function PricingPage() {
                       <h3 className="agi-tier-seat-name">{row.name}</h3>
                       <p className="agi-tier-seat-price">
                         <span className="agi-tier-seat-price-num">{row.price}</span>{' '}
-                        <span className="agi-tier-price-sub">
-                          {priceSub(
-                            row.type === 'premium' ? 'team_premium' : 'team',
-                            teamInterval,
-                            t('perSeatPricingSub'),
-                          )}
-                        </span>
+                        <span className="agi-tier-price-sub">{t('perSeatPricingSub')}</span>
                       </p>
                       <p className="agi-tier-seat-detail">{row.description}</p>
                       {row.alternate ? (

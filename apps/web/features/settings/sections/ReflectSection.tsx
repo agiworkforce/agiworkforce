@@ -182,9 +182,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
                 <h2 id="reflect-time-heading" className="text-h3 text-foreground">
                   Your time with AGI
                 </h2>
-                <p className="text-xs text-muted-foreground">
-                  Conversation starts, not screen time.
-                </p>
+                <p className="text-xs text-muted-foreground">Chats started, not screen time.</p>
               </div>
               <SettingsSectionLink
                 section="time-focus"
@@ -198,7 +196,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
                 <strong data-reflect-stat="conversations" className="text-2xl text-foreground">
                   {recap.stats.totalConversations}
                 </strong>
-                <p className="mt-1 text-xs text-muted-foreground">Conversations</p>
+                <p className="mt-1 text-xs text-muted-foreground">Chats</p>
               </div>
               <div className="rounded-lg border border-border/50 p-4">
                 <strong className="text-2xl text-foreground">{recap.stats.activeDays}</strong>
@@ -231,7 +229,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
                   key={day.date}
                   aria-hidden="true"
                   title={`${formatDate(day.date)}: ${day.conversationCount}`}
-                  className="min-w-1 flex-1 rounded-t-compact bg-primary/70"
+                  className="min-w-1 max-w-6 flex-1 rounded-t-compact bg-primary/70"
                   style={{
                     height: `${Math.max(8, (day.conversationCount / maxDailyCount) * 100)}%`,
                   }}

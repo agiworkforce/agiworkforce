@@ -41,6 +41,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', () => ({
   ),
   hasPrivateContext: vi.fn(() => false),
   hasUntrustedContext: vi.fn(() => false),
+  contextUrlTexts: vi.fn(function* () {}),
   toolResultEvent: vi.fn(() => ''),
   toolStatusEvent: vi.fn(() => ''),
   trimToolResultHistory: vi.fn(),
@@ -63,6 +64,8 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   appendCloudAgentEvents: vi.fn(),
   getCloudAgentRun: vi.fn(),
   isCloudAgentRunCancellationRequested: mocks.isCancellationRequested,
+  cloudAgentWorkflowStopRequested: async (...args: unknown[]) =>
+    (await mocks.isCancellationRequested(...(args as []))) ? 'cancelled' : null,
   isCloudAgentRunPauseRequested: vi.fn(async () => false),
   saveCloudAgentPauseCheckpoint: vi.fn(),
   saveCloudAgentApprovalCheckpoint: vi.fn(),
@@ -85,8 +88,12 @@ vi.mock('@/lib/user-connector-tools', async (importOriginal) => {
 
 import {
   CLOUD_AGENT_CANCELLATION_POLL_MS,
+  CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
   CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
+  DURABLE_STEP_LIVENESS_INTERVAL_MS,
 } from '@/lib/deadline-policy';
+import { DURABLE_STEP_LIVENESS_FRAME } from './durable-step-liveness';
+import { RECORD_CLOUD_AGENT_RUN_ALIVE_SQL } from '@/lib/services/cloud-agent-run-liveness';
 import { executeCloudAgentWorkflowInvocation } from './steps/execute-cloud-agent-invocation';
 import type { CloudAgentWorkflowInput } from './cloud-agent-workflow-input';
 import {
@@ -386,10 +393,12 @@ describe('a cancel reaches the provider call, not only the failover plan', () =>
         expect(toolCalls).toBe(0);
         expect(signal).toBeDefined();
         expect(signal!.aborted).toBe(false);
-        expect(mocks.isCancellationRequested).toHaveBeenCalledWith(db, {
-          userId: input.userId,
-          runId: input.runId,
-        });
+        // The durable step asks with its own workflow run id, so a run handed to
+        // the request-scoped transport stops too (0443).
+        expect(mocks.isCancellationRequested).toHaveBeenCalledWith(
+          db,
+          expect.objectContaining({ userId: input.userId, runId: input.runId }),
+        );
         flag = cancelRequested;
         releaseProvider();
         await expect(invocation).resolves.toEqual({
@@ -411,4 +420,55 @@ describe('a cancel reaches the provider call, not only the failover plan', () =>
       }
     },
   );
+});
+
+describe('a durable step waiting on a long provider step', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.writable.mockReturnValue({ getWriter: () => mocks.writer });
+    mocks.writer.write.mockResolvedValue(undefined);
+    mocks.getNeonDb.mockReturnValue(db);
+    mocks.settle.mockResolvedValue(undefined);
+    mocks.isCancellationRequested.mockResolvedValue(false);
+    mocks.projectChunk.mockReturnValue([]);
+  });
+
+  it('tells the stream it is alive while the tool loop is quiet', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.runToolLoop.mockReturnValue(
+        (async function* () {
+          await new Promise((resolve) =>
+            setTimeout(resolve, DURABLE_STEP_LIVENESS_INTERVAL_MS * 3),
+          );
+          yield new TextEncoder().encode('data: {"answer":"done"}\n\n');
+        })(),
+      );
+
+      const invocation = executeCloudAgentWorkflowInvocation(makeInput());
+      await vi.advanceTimersByTimeAsync(DURABLE_STEP_LIVENESS_INTERVAL_MS * 3 + 1);
+      await invocation;
+
+      const frames = mocks.writer.write.mock.calls.map(([chunk]) => decode(chunk));
+      expect(
+        frames.filter((frame) => frame === DURABLE_STEP_LIVENESS_FRAME).length,
+      ).toBeGreaterThan(1);
+      const alive = db.execute.mock.calls.filter(
+        ([sql]) => sql === RECORD_CLOUD_AGENT_RUN_ALIVE_SQL,
+      );
+      expect(alive.length).toBeGreaterThan(1);
+      expect(alive[0]?.[1]).toEqual([RUN_ID, 'user-1', null]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets work already under way run to the invocation window, not only the step limit', async () => {
+    mocks.runToolLoop.mockReturnValue((async function* () {})());
+
+    await executeCloudAgentWorkflowInvocation(makeInput());
+
+    const options = mocks.runToolLoop.mock.calls[0]?.[1] as { inFlightWindowMs?: number };
+    expect(options.inFlightWindowMs).toBe(CLOUD_AGENT_IN_FLIGHT_WINDOW_MS);
+  });
 });

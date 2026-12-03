@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-12-02
 
 Until 2026-08-09 nothing in this repository could reach a human when production
 broke. `/api/health` was correct and public, and no scheduled job, uptime
@@ -12,15 +12,16 @@ detection gaps that are still open.
 
 ## What detects an outage
 
-| Detector                              | Where                                                      | Cadence                | Reaches a human?                                                                            |
-| ------------------------------------- | ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`              | every 10 minutes       | yes, through the dispatcher below                                                           |
-| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`         | :05 and :35 every hour | yes, when an error budget is burning or a cost or latency anomaly appears                   |
-| `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`   | every 30 minutes       | yes, on a triggered security alert                                                          |
-| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`         | daily, 00:07 UTC       | yes, by email, only on terminal settlements                                                 |
-| `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts` | hourly at :05          | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing |
-| `/api/health`                         | `apps/web/app/api/health/route.ts`                         | on request             | only if something polls it                                                                  |
-| `/status` page                        | `apps/web/app/status/page.tsx`                             | on request             | only if a human opens it                                                                    |
+| Detector                              | Where                                                      | Cadence            | Reaches a human?                                                                            |
+| ------------------------------------- | ---------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------- |
+| `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`              | every 10 minutes   | yes, through the dispatcher below                                                           |
+| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`         | :05 every hour     | yes, when an error budget is burning or a cost or latency anomaly appears                   |
+| `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`   | every 30 minutes   | yes, on a triggered security alert                                                          |
+| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`         | daily, 00:07 UTC   | yes, by email, only on terminal settlements                                                 |
+| `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts` | daily at 07:08 UTC | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing |
+| `/api/cron/recover-reservations`      | `apps/web/app/api/cron/recover-reservations/route.ts`      | hourly             | yes, by pager, when a global Free budget line trips; raised again each run until paged      |
+| `/api/health`                         | `apps/web/app/api/health/route.ts`                         | on request         | only if something polls it                                                                  |
+| `/status` page                        | `apps/web/app/status/page.tsx`                             | on request         | only if a human opens it                                                                    |
 
 The probe runs the same `runHealthChecks()` the public endpoint and the status
 page run. It calls it directly rather than fetching `/api/health` over HTTP:
@@ -228,18 +229,18 @@ never names, do not expect the alert to tell you which variable is missing.
 
 ### `stripe: unhealthy`
 
-`STRIPE_SECRET_KEY` is unset, `stripe.products.list` failed, or one of the
-canonical `STRIPE_PRICE_*` objects is unreachable, non-recurring, or inactive
-while still on sale under that key. A Price for a withdrawn interval
-(`WITHDRAWN_BILLING_INTERVALS`, for example Premium yearly, internal id `pro`, withdrawn 2026-09-27) is
-expected to be archived and does not fail the check. The public payload stays
-`unavailable`; the `Stripe health check failed` log line carries a `step` field
-(`client`, `products.list`, `prices.retrieve` or `price.usable`) naming where it
-failed. Chat, sign-in and every non-billing surface keep working. Check
-status.stripe.com first; if Stripe is up, confirm the secret, webhook endpoint,
-publishable key, and every configured Price belong to the same Stripe account
-and test/live mode. Price IDs do not encode their mode, so verify them in the
-Stripe Dashboard rather than inferring it from the ID text.
+`STRIPE_SECRET_KEY` is unset, `stripe.products.list` or `stripe.prices.list`
+failed, or a catalog price that exists under its `agi_*` lookup key cannot be
+sold: wrong amount, not tax-exclusive, not USD, a hand-set currency, a wrong
+cadence or missing `agi_plan` / `agi_interval` metadata. A catalog point with no
+price at all is not configured yet and does not fail the check; checkout stays
+closed for it. The public payload stays `unavailable`; the `Stripe health check
+failed` log line carries a `step` field (`client`, `products.list`,
+`prices.list` or `price.usable`) and, for `price.usable`, each failing key with
+its problems. Chat, sign-in and every non-billing surface keep working. Check
+status.stripe.com first; if Stripe is up, run
+`node scripts/billing/stripe-catalog-sync.mjs --dry-run` with the same key: it
+prints what differs from the catalog without changing anything.
 
 ### `probe_failed`
 

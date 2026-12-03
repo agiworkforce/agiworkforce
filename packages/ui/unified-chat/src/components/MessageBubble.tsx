@@ -28,11 +28,13 @@ import { ToolCallCard } from './ToolCallCard';
 import { MarkdownContent } from './markdown/MarkdownContent';
 import { StreamingMarkdownContent } from './markdown/StreamingMarkdownContent';
 import { StreamAnnouncer } from './markdown/StreamAnnouncer';
+import { GeneratedFileLinksContext } from './markdown/generatedFileLinks';
 import { AgentActivityTimeline, hasCanonicalToolActivity } from './AgentActivityTimeline';
 import { MessageLimitCard, readMessagePaywall } from './MessageLimitCard';
 import { artifactDownloadFile } from '../lib/artifact-download';
 import { getStreamErrorNotice } from '../lib/continue-generation';
 import { useHostBridge } from '../lib/hostBridge';
+import { getModelPresentationLabel } from '../lib/modelInfo';
 import { collectTurnCitations } from '../lib/turnCitations';
 import type {
   ChatMessage,
@@ -685,6 +687,10 @@ export function MessageBubble({
     ],
     [citations, webSearchResults],
   );
+  const generatedFileLinks = useMemo(
+    () => (isUser ? [] : (message.generatedFiles ?? [])),
+    [isUser, message.generatedFiles],
+  );
   const trimmedMetadataFields = isUser ? [] : readTrimmedMetadataFields(message);
   const hostBridge = useHostBridge();
   const paywallBlock = isUser ? null : readMessagePaywall(message.metadata);
@@ -795,6 +801,12 @@ export function MessageBubble({
         <div className="mb-2">
           <AgentActivityTimeline
             activity={canonicalActivity}
+            {...(!isStreaming && turnCitations.length > 0
+              ? {
+                  sourceCount: turnCitations.length,
+                  citedSourceUrls: turnCitations.map((citation) => citation.url),
+                }
+              : {})}
             onApprove={
               onToolApprove ? (toolCallId) => onToolApprove(message.id, toolCallId) : undefined
             }
@@ -823,21 +835,23 @@ export function MessageBubble({
           <StreamingThinkingStatus />
         ) : (
           <StreamAnnouncer text={bodyContent} isStreaming={isStreaming}>
-            {isStreaming ? (
-              <StreamingMarkdownContent
-                content={bodyContent}
-                isStreaming
-                trustedImageUrls={trustedImageUrls}
-                announce={false}
-                onFollowUp={onFollowUp}
-              />
-            ) : (
-              <MarkdownContent
-                content={bodyContent}
-                trustedImageUrls={trustedImageUrls}
-                onFollowUp={onFollowUp}
-              />
-            )}
+            <GeneratedFileLinksContext.Provider value={generatedFileLinks}>
+              {isStreaming ? (
+                <StreamingMarkdownContent
+                  content={bodyContent}
+                  isStreaming
+                  trustedImageUrls={trustedImageUrls}
+                  announce={false}
+                  onFollowUp={onFollowUp}
+                />
+              ) : (
+                <MarkdownContent
+                  content={bodyContent}
+                  trustedImageUrls={trustedImageUrls}
+                  onFollowUp={onFollowUp}
+                />
+              )}
+            </GeneratedFileLinksContext.Provider>
           </StreamAnnouncer>
         )}
       </div>
@@ -985,6 +999,16 @@ export function MessageBubble({
           messageId={message.id}
           content={message.content}
           model={message.model}
+          {...(message.role === 'assistant' && message.model
+            ? {
+                details: [
+                  getModelPresentationLabel(message.model),
+                  message.provider && message.provider !== message.model ? message.provider : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }
+            : {})}
           onRetry={onRetry}
           slots={actionSlots}
         />

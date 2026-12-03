@@ -842,19 +842,28 @@ impl LLMRouter {
         let is_budget_plan = matches!(context.plan_tier.as_str(), "free" | "basic" | "hobby");
 
         let (provider, model, reason) = match intent_type {
-            // === Search intents - route to Perplexity ===
-            "search" => (
-                Provider::Perplexity,
-                perplexity_search_model("fast"),
-                "Search intent detected - routing using the Perplexity catalog quick-search default."
-                    .to_string(),
-            ),
-            "deep-research" => (
-                Provider::Perplexity,
-                perplexity_search_model("best"),
-                "Deep research intent detected - routing using the Perplexity catalog deep-research default."
-                    .to_string(),
-            ),
+            // === Search intents - route to Perplexity while it has a servable search model ===
+            // The catalog keeps Perplexity's search models as a disabled integration
+            // (availability unavailable), so with none servable the intent falls through to
+            // ordinary routing instead of naming a model the app cannot send to.
+            "search" => {
+                let model = perplexity_search_model("fast")?;
+                (
+                    Provider::Perplexity,
+                    model,
+                    "Search intent detected - routing using the Perplexity catalog quick-search default."
+                        .to_string(),
+                )
+            }
+            "deep-research" => {
+                let model = perplexity_search_model("best")?;
+                (
+                    Provider::Perplexity,
+                    model,
+                    "Deep research intent detected - routing using the Perplexity catalog deep-research default."
+                        .to_string(),
+                )
+            }
 
             // === Coding intent - route to best coding models ===
             "coding" => {
@@ -2181,7 +2190,7 @@ mod streaming_cost_guard_tests {
             .values()
             .find(|entry| {
                 entry.provider == Provider::Anthropic.as_string()
-                    && entry.deprecated != Some(true)
+                    && entry.is_servable()
                     && entry.input_cost > 0.0
                     && entry.output_cost > 0.0
             })
@@ -2416,24 +2425,18 @@ fn provider_task_model(provider: Provider, task: &'static str) -> String {
     super::models_config::get_task_model(&provider, task).to_string()
 }
 
-/// Perplexity search model for a catalog `qualityTier`.
+/// Servable Perplexity search model for a catalog `qualityTier`, or `None` when
+/// the catalog has none.
 ///
 /// Perplexity's `taskRouting` points every chat-shaped task at the deep-research
 /// model, so quick search cannot read it without picking up deep research's
 /// latency and price. The search tiers come off the catalog's own `modelType`
-/// and `qualityTier` instead.
-///
-/// The tier is what carries the protection; the fallback does not. A catalog
-/// that stopped declaring a tier would land both intents on Perplexity's
-/// `defaultModel`, i.e. quick search would inherit
-/// deep-research cost. `models_config`'s
-/// `get_model_by_type_and_tier_resolves_non_chat_modalities` asserts both tiers
-/// resolve and differ, so that is a catalog regression the test suite catches
-/// rather than a state this function is expected to reach.
-fn perplexity_search_model(quality_tier: &'static str) -> String {
+/// and `qualityTier` instead. There is deliberately no fallback to the
+/// provider's `defaultModel`: when the tier has no live model that default is a
+/// retired one, and sending a request to it would fail at the provider.
+fn perplexity_search_model(quality_tier: &'static str) -> Option<String> {
     super::models_config::get_model_by_type_and_tier(&Provider::Perplexity, "search", quality_tier)
-        .unwrap_or_else(|| super::models_config::get_default_model(&Provider::Perplexity))
-        .to_string()
+        .map(str::to_string)
 }
 
 /// Checks if `text` contains `word` as a whole word using regex `\b` word boundaries.

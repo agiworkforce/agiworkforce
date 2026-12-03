@@ -1,0 +1,215 @@
+'use client';
+
+import { OPERATOR_PLATFORM_LEVERS_PATH } from '@agiworkforce/cloud-contracts';
+import { useCallback, useEffect, useState } from 'react';
+import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import { addCsrfHeaders } from '@/lib/client/csrf';
+import { toUserMessage } from '@/lib/user-error-message';
+import { requestJson } from '@/shared/utils/request-json';
+import type { PlatformLeverView } from '@/lib/feature-flags/platform-lever-admin';
+import type { LeverSetting } from '@/lib/feature-flags/platform-levers';
+import { formatDateTime } from '../lib/operator-format';
+import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
+
+const LEVERS_ENDPOINT = OPERATOR_PLATFORM_LEVERS_PATH;
+const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
+const FIELD_CLASS =
+  'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+
+const SOURCE_LABEL: Record<PlatformLeverView['source'], string> = {
+  env_pin: 'pinned off by the deployment',
+  runtime: 'set in this console',
+  env_default: 'from the deployment variable, until set here',
+  default: 'built-in default, until set here',
+  store_unavailable: 'the lever store could not be read, so it holds its safe side',
+};
+
+const opposite = (setting: LeverSetting): LeverSetting => (setting === 'on' ? 'off' : 'on');
+const turnLabel = (setting: LeverSetting) => (setting === 'on' ? 'Turn on' : 'Turn off');
+const turnedLabel = (setting: string | undefined) =>
+  setting === 'on' ? 'Turned on' : setting === 'off' ? 'Turned off' : 'Changed';
+
+function LeverCard({
+  lever,
+  busy,
+  onChange,
+}: {
+  lever: PlatformLeverView;
+  busy: boolean;
+  onChange: (
+    lever: PlatformLeverView,
+    target: LeverSetting,
+    rollback: boolean,
+    typed: string,
+  ) => void;
+}) {
+  const [typed, setTyped] = useState('');
+  const target = opposite(lever.effective);
+  const pinned = lever.pinnedByEnv;
+  const targetPhrase = lever.typedPhrase[target];
+  const rollbackTo = lever.rollbackTo !== lever.effective ? lever.rollbackTo : null;
+  const rollbackPhrase = rollbackTo ? lever.typedPhrase[rollbackTo] : undefined;
+  const phrase = targetPhrase ?? rollbackPhrase;
+  const phraseOk = (needed: string | undefined) => needed === undefined || typed.trim() === needed;
+  const blockedByPin = (setting: LeverSetting) => pinned && setting === 'on';
+  const fieldId = `lever-phrase-${lever.key}`;
+
+  return (
+    <div role="group" aria-label={lever.label} className={CARD_CLASS}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-medium">{lever.label}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {lever.effective === 'on' ? 'On' : 'Off'} · {SOURCE_LABEL[lever.source]}
+          </p>
+        </div>
+        <span
+          className={`rounded-full border px-3 py-1 text-sm ${lever.effective === 'on' ? 'border-foreground/30' : 'border-border text-muted-foreground'}`}
+        >
+          {lever.effective === 'on' ? 'On' : 'Off'}
+        </span>
+      </div>
+      <p className="mt-3 text-sm">{lever.effective === 'on' ? lever.onEffect : lever.offEffect}</p>
+      {pinned ? (
+        <p className="mt-3 text-sm text-danger">
+          {lever.envVar}={lever.envValue ?? 'off'} pins this lever off. Remove the variable or set
+          it to true and redeploy before it can be turned on here.
+        </p>
+      ) : null}
+      <p className="mt-3 text-sm text-muted-foreground">
+        {lever.lastChange
+          ? `${turnedLabel(lever.lastChange.after[0])} by ${lever.lastChange.actorLabel ?? 'an unknown operator'} on ${formatDateTime(lever.lastChange.at)}${lever.lastChange.status === 'rolled_back' ? ' (a rollback)' : ''}.`
+          : 'Never changed in this console.'}
+      </p>
+      {phrase ? (
+        <div className="mt-3 flex flex-col gap-1">
+          <label htmlFor={fieldId} className="text-sm text-muted-foreground">
+            Type {phrase} to confirm
+          </label>
+          <input
+            id={fieldId}
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            placeholder={phrase}
+            autoComplete="off"
+            className={FIELD_CLASS}
+          />
+        </div>
+      ) : null}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy || blockedByPin(target) || !phraseOk(targetPhrase)}
+          onClick={() => onChange(lever, target, false, typed)}
+          className={targetPhrase ? DESTRUCTIVE_CLASS : ACTION_CLASS}
+        >
+          {turnLabel(target)}
+        </button>
+        {rollbackTo ? (
+          <button
+            type="button"
+            disabled={busy || blockedByPin(rollbackTo) || !phraseOk(rollbackPhrase)}
+            onClick={() => onChange(lever, rollbackTo, true, typed)}
+            className={ACTION_CLASS}
+          >
+            Roll back to {rollbackTo}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Switches that used to live only in deployment variables. A change applies to
+ * the next request on every instance; the variable set to off stays the
+ * break-glass that no change here can override.
+ */
+export default function PlatformLeversPanel() {
+  const [levers, setLevers] = useState<PlatformLeverView[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirmAction();
+
+  const load = useCallback(async () => {
+    try {
+      const body = await requestJson<{ levers: PlatformLeverView[] }>(LEVERS_ENDPOINT);
+      setLevers(body.levers);
+      setError(null);
+    } catch (e) {
+      setError(toUserMessage(e, 'Could not load the platform levers.'));
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const change = useCallback(
+    (lever: PlatformLeverView, target: LeverSetting, rollback: boolean, typed: string) => {
+      const phrase = lever.typedPhrase[target];
+      confirm({
+        title: rollback
+          ? `Roll ${lever.label.toLowerCase()} back to ${target}?`
+          : `${turnLabel(target)} ${lever.label.toLowerCase()}?`,
+        description: `${target === 'on' ? lever.onEffect : lever.offEffect} It applies to the next request on every instance.`,
+        confirmLabel: rollback ? 'Roll back' : turnLabel(target),
+        destructive: phrase !== undefined || target === 'off',
+        onConfirm: async () => {
+          setBusyKey(lever.key);
+          setNotice(null);
+          setError(null);
+          try {
+            const body = rollback
+              ? { action: 'rollback', key: lever.key, ...(phrase ? { confirm: typed.trim() } : {}) }
+              : {
+                  action: 'set',
+                  key: lever.key,
+                  setting: target,
+                  ...(phrase ? { confirm: typed.trim() } : {}),
+                };
+            await requestJson<{ lever: PlatformLeverView }>(LEVERS_ENDPOINT, {
+              method: 'POST',
+              headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify(body),
+            });
+            setNotice(`${lever.label} is now ${target}.`);
+            await load();
+          } catch (e) {
+            setError(toUserMessage(e, 'The lever did not change.'));
+          } finally {
+            setBusyKey(null);
+          }
+        },
+      });
+    },
+    [confirm, load],
+  );
+
+  return (
+    <section aria-label="Platform levers" className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-h5">Platform levers</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Switches that were deployment variables. A variable set to off pins its lever off.
+        </p>
+      </div>
+      {dialog}
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {notice}
+        </p>
+      ) : null}
+      {levers === null && !error ? <Spinner /> : null}
+      {levers?.map((lever) => (
+        <LeverCard key={lever.key} lever={lever} busy={busyKey === lever.key} onChange={change} />
+      ))}
+    </section>
+  );
+}

@@ -1,5 +1,5 @@
 {
-  "placeholder": "Envoyer un message à AGI...",
+  "placeholder": "Demander à AGI",
   "thinking": "Réflexion en cours...",
   "searching": "Recherche en cours...",
   "writing": "Rédaction en cours...",
@@ -57,7 +57,7 @@
   "compactMode": "Mode compact",
   "compactModeEnabled": "Mode compact activé",
   "compactModeDisabled": "Mode compact désactivé",
-  "placeholderEmpty": "Comment puis-je vous aider aujourd'hui ?",
+  "placeholderEmpty": "Demander à AGI",
   "shareConversation": "Partager la conversation",
   "openNavigation": "Ouvrir la navigation",
   "openPanels": "Panneaux",
@@ -117,6 +117,10 @@
     "newChatInProject": "Nouvelle conversation dans le projet",
     "newChatInProjectNamed": "Nouvelle conversation dans {{name}}",
     "newProject": "Nouveau projet",
+    "navMore": "Plus",
+    "navMoreUpdates": "Nouveautés",
+    "pinNavItem": "Épingler {{label}}",
+    "unpinNavItem": "Désépingler {{label}}",
     "noArchivedConversations": "Aucune conversation archivée",
     "noConversations": "Aucune conversation pour l'instant",
     "noConversationsFound": "Aucune conversation trouvée",
@@ -172,7 +176,6 @@
     "projectOrFolder": "Projet ou dossier",
     "queueHint": "Message mis en file d'attente · sera envoyé une fois la réponse actuelle terminée",
     "queueMessage": "Ajouter le message à la file d'attente",
-    "reply": "Répondre…",
     "searchProjects": "Rechercher des projets",
     "selectModelToStart": "Sélectionnez un modèle pour commencer",
     "send": "Envoyer",
@@ -342,6 +345,12 @@
     "sources_other": "{{count}} sources",
     "intermediateSteps_one": "{{count}} étape intermédiaire",
     "intermediateSteps_other": "{{count}} étapes intermédiaires",
+    "createdFiles_one": "a créé un fichier",
+    "createdFiles_other": "a créé {{count}} fichiers",
+    "sharedFiles_one": "a partagé un fichier",
+    "sharedFiles_other": "a partagé {{count}} fichiers",
+    "moreSteps_one": "{{count}} étape de plus",
+    "moreSteps_other": "{{count}} étapes de plus",
     "conversations_one": "{{count}} conversation",
     "conversations_other": "{{count}} conversations",
     "tools_one": "{{count}} outil",
@@ -526,7 +535,8 @@
   },
   "streaming": {
     "reconnecting": "Reconnexion…",
-    "stopping": "Arrêt de la tâche cloud…"
+    "stopping": "Arrêt…",
+    "stoppingTask": "Arrêt de la tâche {{product}}…"
   },
   "toolSummary": {
     "list": "{{items}} et {{last}}",
@@ -550,5 +560,16 @@
     "paused": "En pause",
     "callTime": "Durée de l'appel {{time}}",
     "voiceSettings": "Paramètres vocaux"
+  },
+  "effort": {
+    "description": {
+      "none": "Pas de réflexion en plus ; le plus rapide.",
+      "minimal": "Très peu de réflexion ; réponses rapides.",
+      "low": "Un peu de réflexion ; réponses vives.",
+      "medium": "Réflexion et vitesse équilibrées.",
+      "high": "Plus de réflexion ; plus lent, plus d'usage.",
+      "xhigh": "Bien plus de réflexion ; plus lent.",
+      "max": "Réflexion maximale ; le plus lent."
+    }
   }
 }

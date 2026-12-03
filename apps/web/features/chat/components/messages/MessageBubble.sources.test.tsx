@@ -110,6 +110,46 @@ describe('MessageBubble sources action', () => {
   });
 });
 
+describe('MessageBubble source list in the answer', () => {
+  const LISTED = [
+    'Capacity reached 43.6 GW at the end of 2025 [1].',
+    '',
+    '**Sources**',
+    '1. EIA, Today in Energy: https://example.com/a',
+  ].join('\n');
+
+  function listedAnswer(metadata: Record<string, unknown>) {
+    return { ...assistantMessage(metadata), content: LISTED };
+  }
+
+  it('keeps the source list the user asked for at the end of the answer', () => {
+    render(
+      <MessageBubble
+        message={listedAnswer({
+          searchResults: [{ url: 'https://example.com/a', title: 'Example A' }],
+          sourceListAskedInText: true,
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('markdown-content').textContent).toContain(
+      '1. EIA, Today in Energy: https://example.com/a',
+    );
+  });
+
+  it('drops an unasked list that repeats the sources shown under the answer', () => {
+    render(
+      <MessageBubble
+        message={listedAnswer({
+          searchResults: [{ url: 'https://example.com/a', title: 'Example A' }],
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('markdown-content').textContent).not.toContain('**Sources**');
+  });
+});
+
 describe('MessageBubble paused approval presentation', () => {
   it('keeps partial prose and sources inspectable without ordinary regeneration', () => {
     const onRegenerate = vi.fn();
@@ -193,7 +233,7 @@ describe('MessageBubble paused approval presentation', () => {
     const rendered = render(<MessageBubble message={original} onRegenerate={onRegenerate} />);
 
     expect(screen.getByText(PARTIAL_NOTICE)).toBeInTheDocument();
-    expect(screen.queryByText(/model's own knowledge/)).toBeNull();
+    expect(screen.queryByText('Answered without a web search.')).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Send this turn again with a web search required' }),
     ).toBeNull();
@@ -207,11 +247,29 @@ describe('MessageBubble paused approval presentation', () => {
     );
 
     expect(screen.queryByText(PARTIAL_NOTICE)).toBeNull();
-    expect(screen.getByText(/model's own knowledge/)).toBeInTheDocument();
+    expect(screen.getByText('Answered without a web search.')).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', { name: 'Send this turn again with a web search required' }),
     );
     expect(onRegenerate).toHaveBeenCalledExactlyOnceWith(original.id);
     expect(screen.getByRole('button', { name: 'Regenerate response' })).toBeInTheDocument();
+  });
+
+  it('offers no search hint under a failed turn', () => {
+    const searchMetadata = { webSearchRequested: true, webSearchAskedInText: true };
+    const failed = {
+      ...assistantMessage({ ...searchMetadata, errorCode: 'billing_unavailable' }),
+      content: 'Managed usage billing is temporarily unavailable.',
+    };
+    const rendered = render(<MessageBubble message={failed} onRegenerate={vi.fn()} />);
+    expect(screen.queryByText('Answered without a web search.')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Send this turn again with a web search required' }),
+    ).toBeNull();
+
+    rendered.rerender(
+      <MessageBubble message={assistantMessage(searchMetadata)} onRegenerate={vi.fn()} />,
+    );
+    expect(screen.getByText('Answered without a web search.')).toBeInTheDocument();
   });
 });

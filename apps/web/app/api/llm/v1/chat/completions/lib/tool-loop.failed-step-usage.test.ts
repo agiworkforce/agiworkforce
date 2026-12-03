@@ -18,6 +18,16 @@ vi.mock('@/lib/e2b/runtime', () => ({
   pauseE2BSession: (...args: unknown[]) => mockPauseE2BSession(...args),
 }));
 
+type ManagedUsageRequestModule = typeof import('@/lib/services/managed-usage-request-service');
+const mockRecordAbsorbedManagedUsage = vi.fn(async (..._args: unknown[]) => null);
+const mockReserveManagedUsageProviderStep = vi.fn(async (..._args: unknown[]) => undefined);
+vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
+  ...(await importOriginal<ManagedUsageRequestModule>()),
+  recordAbsorbedManagedUsage: (...args: unknown[]) => mockRecordAbsorbedManagedUsage(...args),
+  reserveManagedUsageProviderStep: (...args: unknown[]) =>
+    mockReserveManagedUsageProviderStep(...args),
+}));
+
 const mockExecuteWebMcpTool = vi.fn();
 vi.mock('@/lib/mcp-tool-executor', async () => {
   const actual =
@@ -90,6 +100,7 @@ describe('runToolLoop, a provider step that stops before any output', () => {
     mockGetE2BExecutor.mockReset();
     mockPauseE2BSession.mockReset();
     mockExecuteWebMcpTool.mockReset();
+    mockRecordAbsorbedManagedUsage.mockClear();
   });
 
   it('hands its operation no usage to charge, even when the stream measures some after the stop', async () => {
@@ -138,5 +149,139 @@ describe('runToolLoop, a provider step that stops before any output', () => {
     await afterLateUsage();
 
     expect(usage).toMatchObject({ providerCalls: 0, inputTokens: 0 });
+  });
+
+  it('records an attempt abandoned before any usage as absorbed spend, not a charge (E2E-56)', async () => {
+    mockBuildToolLoopStream.mockImplementation(
+      async (_provider: unknown, _processed: unknown, _request: unknown, _model: unknown, sink) =>
+        stoppedStream(sink as ToolLoopStepSink, 7773),
+    );
+    const usage = createObservedProviderUsage();
+
+    await drain(
+      runToolLoop({ ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never, {
+        approvalMode: 'auto',
+        userId: 'user-1',
+        usage,
+        shouldPropagateExecutionError: () => true,
+      }),
+    ).catch(() => undefined);
+
+    expect(usage).toMatchObject({ providerCalls: 0, inputTokens: 0 });
+    expect(mockRecordAbsorbedManagedUsage).toHaveBeenCalledTimes(1);
+    const [booking] = mockRecordAbsorbedManagedUsage.mock.calls[0] as [Record<string, unknown>];
+    expect(booking).toMatchObject({
+      reason: 'attempt_abandoned',
+      attemptRef: expect.stringMatching(/^provider:1/),
+    });
+    expect(booking['providerCostMicrousd']).toEqual(expect.any(Number));
+    expect(booking['usage']).toMatchObject({ inputTokens: expect.any(Number) });
+    expect((booking['usage'] as { inputTokens: number }).inputTokens).toBeGreaterThan(0);
+  });
+
+  it('absorbs a failed attempt that is rotated away from instead of billing it (item 7)', async () => {
+    const encoder = new TextEncoder();
+    mockBuildToolLoopStream
+      .mockImplementationOnce(
+        async (_provider: unknown, _processed: unknown, _request: unknown, _model: unknown, sink) =>
+          new ReadableStream({
+            start(controller) {
+              const usage = (sink as ToolLoopStepSink).usage;
+              if (usage) {
+                usage.providerCalls += 1;
+                usage.inputTokens += 5_000;
+                usage.outputTokens += 40;
+              }
+              controller.error(Object.assign(new Error('upstream overloaded'), { status: 529 }));
+            },
+          }),
+      )
+      .mockImplementationOnce(
+        async (
+          _provider: unknown,
+          _processed: unknown,
+          _request: unknown,
+          _model: unknown,
+          sink,
+        ) => {
+          const usage = (sink as ToolLoopStepSink).usage;
+          if (usage) {
+            usage.providerCalls += 1;
+            usage.inputTokens += 1_200;
+            usage.outputTokens += 30;
+          }
+          return new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                encoder.encode(
+                  `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'Done.' }, finish_reason: 'stop' }] })}\n\n`,
+                ),
+              );
+              controller.close();
+            },
+          });
+        },
+      );
+    const processed = { ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never;
+    const rotatedTo = {
+      ...makeProcessed(),
+      provider: 'anthropic',
+      managedUsage: { reservationId: 'r-1' },
+    } as never;
+    const usage = createObservedProviderUsage();
+    const absorbedOperations: string[] = [];
+
+    await drain(
+      runToolLoop(processed, {
+        approvalMode: 'auto',
+        userId: 'user-1',
+        usage,
+        failover: { next: () => ({ provider: 'anthropic', processed: rotatedTo }) },
+        onProviderAttemptAbsorbed: async (operationKey) => {
+          absorbedOperations.push(operationKey);
+        },
+      }),
+    );
+
+    // Billed: the attempt that answered, and only it.
+    expect(usage).toMatchObject({ providerCalls: 1, inputTokens: 1_200, outputTokens: 30 });
+    expect(mockRecordAbsorbedManagedUsage).toHaveBeenCalledTimes(1);
+    const [booking] = mockRecordAbsorbedManagedUsage.mock.calls[0] as [Record<string, unknown>];
+    expect(booking).toMatchObject({
+      attemptRef: 'provider:1',
+      reason: 'attempt_rotated',
+      provider: 'openai',
+      usage: expect.objectContaining({ inputTokens: 5_000, outputTokens: 40 }),
+    });
+    expect(absorbedOperations).toEqual(['provider:1']);
+  });
+
+  it('still bills a failed attempt when no other attempt follows', async () => {
+    mockBuildToolLoopStream.mockImplementationOnce(
+      async (_provider: unknown, _processed: unknown, _request: unknown, _model: unknown, sink) =>
+        new ReadableStream({
+          start(controller) {
+            const usage = (sink as ToolLoopStepSink).usage;
+            if (usage) {
+              usage.providerCalls += 1;
+              usage.inputTokens += 5_000;
+            }
+            controller.error(Object.assign(new Error('upstream overloaded'), { status: 529 }));
+          },
+        }),
+    );
+    const usage = createObservedProviderUsage();
+
+    await drain(
+      runToolLoop({ ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never, {
+        approvalMode: 'auto',
+        userId: 'user-1',
+        usage,
+        failover: { next: () => null },
+      }),
+    ).catch(() => undefined);
+
+    expect(usage).toMatchObject({ providerCalls: 1, inputTokens: 5_000 });
+    expect(mockRecordAbsorbedManagedUsage).not.toHaveBeenCalled();
   });
 });

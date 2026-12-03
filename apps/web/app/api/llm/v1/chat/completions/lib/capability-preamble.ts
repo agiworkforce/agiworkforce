@@ -30,7 +30,9 @@ import {
   renderChatToolInventory,
   servingModelBlocks,
   textOnlySetupBlock,
+  toolPlaceholderValues,
   type ChatSetup,
+  type ChatTurnConversation,
   type ChatTurnMemory,
   type ChatTurnState,
   type ModelChoice,
@@ -160,6 +162,14 @@ export interface CapabilityPreambleInput {
   artifactConnectors?: boolean;
   /** Capability ids from the handshake for this plan and surface. */
   productCapabilities?: readonly string[];
+  /** Live card ids this surface and account can show. */
+  liveCards?: readonly string[];
+  /** Features the plan leaves out that a paid plan includes on this surface. */
+  planLockedFeatures?: readonly string[];
+  /** The conversation so far, so a version that attaches sections by need can pick them. */
+  conversation?: ChatTurnConversation;
+  /** The file formats this account's file tool makes, for the product overview. */
+  fileFormats?: string;
   /** The client links the saved memories, past chats and project files the turn supplies. */
   sourceLinks?: boolean;
   /** The client renders a fenced email or writing block as a card. */
@@ -301,6 +311,10 @@ export function chatSystemPromptDescribesProductCapabilities(
   );
 }
 
+export function chatSystemPromptDescribesPlanLimits(options: ResolvePromptOptions = {}): boolean {
+  return resolveChatSystemPrompt(options).sections['plan_locked_heading'] !== undefined;
+}
+
 export function capabilityPreambleStamp(options: ResolvePromptOptions = {}): string {
   return resolvePrompt(CHAT_SYSTEM_PROMPT_ID, options).stamp;
 }
@@ -313,7 +327,7 @@ function buildPublishedCapabilityPreamble(
 ): string | null {
   const { sections } = resolveChatSystemPrompt(input.promptSelection ?? {});
   const now = roundDownToGranularity(input.now ?? new Date(), TIME_CONTEXT_GRANULARITY_MS);
-  const { body, time } = assembleChatSystemPrompt(
+  const { body, guidance, time } = assembleChatSystemPrompt(
     sections,
     {
       toolNames: extractToolNames(input.tools),
@@ -338,6 +352,11 @@ function buildPublishedCapabilityPreamble(
       ...(input.artifactRuntime === false ? { artifactRuntime: false } : {}),
       ...(input.artifactConnectors ? { artifactConnectors: true } : {}),
       ...(input.productCapabilities ? { productCapabilities: input.productCapabilities } : {}),
+      ...(input.liveCards ? { liveCards: input.liveCards } : {}),
+      ...(input.planLockedFeatures ? { planLockedFeatures: input.planLockedFeatures } : {}),
+      ...(input.conversation ? { conversation: input.conversation } : {}),
+      ...(input.fileFormats ? { fileFormats: input.fileFormats } : {}),
+      toolValues: toolPlaceholderValues(input.tools),
       ...(input.sourceLinks ? { sourceLinks: true } : {}),
       ...(input.writingCards ? { writingCards: true } : {}),
       ...(input.artifactApps ? { artifactApps: true } : {}),
@@ -349,7 +368,9 @@ function buildPublishedCapabilityPreamble(
       localInstant: formatLocalInstant(now, input.timeZone),
     },
   );
-  return `${body}${SYSTEM_PROMPT_CACHE_BOUNDARY}${time}`;
+  // The guidance follows the wording, so it travels with the time as turn
+  // context after the conversation, where no later turn repeats it.
+  return `${body}${SYSTEM_PROMPT_CACHE_BOUNDARY}${guidance ? `${guidance}\n\n` : ''}${time}`;
 }
 
 export function retargetServingModel<T extends { role: string; content: unknown }>(

@@ -24,13 +24,17 @@ import {
 import { Spinner } from '@agiworkforce/ui';
 import {
   answerUiChecklistText,
+  answerUiClockAngles,
   answerUiControls,
   answerUiInitialValues,
   formatAnswerUiSliderValue,
+  groupedNumberText,
+  plainNumberInput,
   renderAnswerUiTemplate,
   type AnswerUiActionButton,
   type AnswerUiBlock,
   type AnswerUiCalloutTone,
+  type AnswerUiClockBlock,
   type AnswerUiCopyBlock,
   type AnswerUiFilesBlock,
   type AnswerUiKeyValueBlock,
@@ -89,6 +93,7 @@ interface BlockScope {
   ctx: AnswerUiCardContext;
   pendingAction: string | null;
   runSend: (button: AnswerUiActionButton) => void;
+  groupNumberInputs: boolean;
 }
 
 const FOCUS_RING =
@@ -262,8 +267,10 @@ function SliderControl({ block, scope }: { block: AnswerUiSliderBlock; scope: Bl
 
 function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: BlockScope }) {
   const inputId = domId(scope, block.id);
+  const [editing, setEditing] = useState(false);
   const value =
     typeof scope.values[block.id] === 'string' ? (scope.values[block.id] as string) : block.value;
+  const grouped = scope.groupNumberInputs && block.inputType === 'number';
   return (
     <div className="flex min-w-0 flex-col gap-1.5" data-testid="answer-ui-input">
       <label htmlFor={inputId} className={FIELD_LABEL}>
@@ -271,12 +278,18 @@ function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: Bloc
       </label>
       <input
         id={inputId}
-        type={block.inputType}
+        type={grouped ? 'text' : block.inputType}
         inputMode={block.inputType === 'number' ? 'decimal' : undefined}
-        value={value}
+        value={grouped && !editing ? groupedNumberText(value) : value}
         placeholder={block.placeholder}
         maxLength={400}
-        onChange={(event) => scope.setValue(block.id, event.target.value)}
+        {...(grouped ? { onFocus: () => setEditing(true), onBlur: () => setEditing(false) } : {})}
+        onChange={(event) =>
+          scope.setValue(
+            block.id,
+            grouped ? plainNumberInput(event.target.value) : event.target.value,
+          )
+        }
         className={cn(
           'h-10 w-full min-w-0 rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-base)] px-3 text-base text-[color:var(--chat-text-primary)] placeholder:text-[color:var(--chat-text-placeholder)] pointer-coarse:h-11',
           FOCUS_RING,
@@ -510,6 +523,65 @@ function Steps({ block, scope }: { block: AnswerUiStepsBlock; scope: BlockScope 
   );
 }
 
+const CLOCK_SIZE = 96;
+const CLOCK_CENTER = CLOCK_SIZE / 2;
+const CLOCK_RADIUS = CLOCK_CENTER - 2;
+const CLOCK_TICK_COUNT = 12;
+const CLOCK_TICK_DEGREES = 360 / CLOCK_TICK_COUNT;
+const CLOCK_HANDS = [
+  { key: 'hour', length: 0.5, width: 3 },
+  { key: 'minute', length: 0.75, width: 2 },
+] as const;
+
+function ClockFace({ block }: { block: AnswerUiClockBlock }) {
+  const angles = answerUiClockAngles(Date.parse(block.at), block.timeZone);
+  return (
+    <svg
+      role="img"
+      aria-label={block.label}
+      data-testid="answer-ui-clock"
+      viewBox={`0 0 ${CLOCK_SIZE} ${CLOCK_SIZE}`}
+      className="mx-auto size-24 text-[color:var(--chat-text-primary)]"
+    >
+      <circle
+        cx={CLOCK_CENTER}
+        cy={CLOCK_CENTER}
+        r={CLOCK_RADIUS}
+        fill="none"
+        stroke="var(--chat-border)"
+        strokeWidth="2"
+      />
+      {Array.from({ length: CLOCK_TICK_COUNT }, (_, tick) => (
+        <line
+          key={tick}
+          x1={CLOCK_CENTER}
+          y1={CLOCK_CENTER - CLOCK_RADIUS + 3}
+          x2={CLOCK_CENTER}
+          y2={CLOCK_CENTER - CLOCK_RADIUS + (tick % 3 === 0 ? 9 : 6)}
+          stroke="var(--chat-text-secondary)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          transform={`rotate(${tick * CLOCK_TICK_DEGREES} ${CLOCK_CENTER} ${CLOCK_CENTER})`}
+        />
+      ))}
+      {CLOCK_HANDS.map((hand) => (
+        <line
+          key={hand.key}
+          x1={CLOCK_CENTER}
+          y1={CLOCK_CENTER}
+          x2={CLOCK_CENTER}
+          y2={CLOCK_CENTER - CLOCK_RADIUS * hand.length}
+          stroke="currentColor"
+          strokeWidth={hand.width}
+          strokeLinecap="round"
+          transform={`rotate(${angles[hand.key]} ${CLOCK_CENTER} ${CLOCK_CENTER})`}
+        />
+      ))}
+      <circle cx={CLOCK_CENTER} cy={CLOCK_CENTER} r="3" fill="currentColor" />
+    </svg>
+  );
+}
+
 function KeyValue({ block, scope }: { block: AnswerUiKeyValueBlock; scope: BlockScope }) {
   const titleId = domId(scope, block.id, '-title');
   return (
@@ -521,7 +593,7 @@ function KeyValue({ block, scope }: { block: AnswerUiKeyValueBlock; scope: Block
       <ListTitle id={titleId} title={block.title} />
       <dl
         className={cn(
-          'grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+          'grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 @sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
           block.title && 'mt-2',
         )}
       >
@@ -530,7 +602,7 @@ function KeyValue({ block, scope }: { block: AnswerUiKeyValueBlock; scope: Block
             <dt className="break-words text-sm text-[color:var(--chat-text-secondary)]">
               {item.label}
             </dt>
-            <dd className="break-words text-sm font-medium text-[color:var(--chat-text-primary)]">
+            <dd className="break-words text-sm font-medium tabular-nums text-[color:var(--chat-text-primary)]">
               {item.value || '-'}
             </dd>
           </div>
@@ -721,10 +793,13 @@ function Transcript({ block, scope }: { block: AnswerUiTranscriptBlock; scope: B
   );
 }
 
+// Container breakpoints, not viewport ones: the chat column narrows when the sidebar or the
+// artifact panel is open, and a card nested in a column is narrower still. The widest column is
+// max-w-3xl less its gutters, so four across must fit under 48rem.
 function columnsClass(count: number): string {
-  if (count >= 4) return 'sm:grid-cols-2 lg:grid-cols-4';
-  if (count === 3) return 'sm:grid-cols-3';
-  return 'sm:grid-cols-2';
+  if (count >= 4) return '@md:grid-cols-2 @2xl:grid-cols-4';
+  if (count === 3) return '@xl:grid-cols-3';
+  return '@md:grid-cols-2';
 }
 
 function GalleryImage({
@@ -910,7 +985,7 @@ function Block({ block, scope }: { block: AnswerUiBlock; scope: BlockScope }) {
           className={cn('grid min-w-0 gap-3', columnsClass(block.blocks.length))}
         >
           {block.blocks.map((child) => (
-            <div key={child.id} className="flex min-w-0 flex-col">
+            <div key={child.id} className="@container flex min-w-0 flex-col">
               <Block block={child} scope={scope} />
             </div>
           ))}
@@ -1058,6 +1133,8 @@ function Block({ block, scope }: { block: AnswerUiBlock; scope: BlockScope }) {
       return <StatusList block={block} scope={scope} />;
     case 'steps':
       return <Steps block={block} scope={scope} />;
+    case 'clock':
+      return <ClockFace block={block} />;
     case 'keyvalue':
       return <KeyValue block={block} scope={scope} />;
     case 'copy':
@@ -1085,9 +1162,10 @@ export interface AnswerUiCardProps {
   body: AnswerUiCardBody;
   label: string;
   ctx: AnswerUiCardContext;
+  groupNumberInputs?: boolean;
 }
 
-export function AnswerUiCard({ body, label, ctx }: AnswerUiCardProps) {
+export function AnswerUiCard({ body, label, ctx, groupNumberInputs = false }: AnswerUiCardProps) {
   const baseId = useId().replace(/:/g, '');
   const controls = useMemo(() => answerUiControls(body), [body]);
   const initialValues = useMemo(() => answerUiInitialValues(body), [body]);
@@ -1133,13 +1211,14 @@ export function AnswerUiCard({ body, label, ctx }: AnswerUiCardProps) {
     ctx,
     pendingAction,
     runSend,
+    groupNumberInputs,
   };
 
   return (
     <section
       aria-label={label}
       data-testid="interactive-card-answer-ui"
-      className="my-3 flex min-w-0 flex-col gap-4"
+      className="@container my-3 flex min-w-0 flex-col gap-4"
     >
       {body.title ? (
         <h3 className="break-words text-lg font-semibold text-[color:var(--chat-text-primary)]">

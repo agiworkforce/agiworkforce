@@ -20,7 +20,6 @@ import {
 } from '@/lib/free-quota-authorization';
 import {
   buildFreeQuotaCatalogue,
-  freeQuotaChatUseOrder,
   freeQuotaContextFor,
   freeQuotaMediaUseOrder,
   freeQuotaPlanAdmits,
@@ -35,7 +34,43 @@ import { FreeQuotaInventorySchema, eligibleFreeEligibility, loadFreePools } from
 type ScanModule0 = typeof import('@/lib/free-quota-authorization');
 type ScanModule1 = typeof import('@/lib/server/media-storage');
 
-const mocks = vi.hoisted(() => ({ local: vi.fn(), storageConfigured: vi.fn(() => false) }));
+const mocks = vi.hoisted(() => ({
+  local: vi.fn(),
+  storageConfigured: vi.fn(() => false),
+  /** One quota offering a paid route also serves, so the sharing rule is tested on any catalog. */
+  sharedOffering: null as { provider: string; providerModelId: string } | null,
+}));
+type TypesModule = typeof import('@agiworkforce/types');
+
+// These tests cover the allowance's other gates, so the direct transport's legal hold is
+// lifted here; free-quota-transport-hold.test.ts keeps it.
+vi.mock('@agiworkforce/model-registry', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  providerTransportQualified: () => true,
+}));
+vi.mock('@agiworkforce/types', async (importOriginal) => {
+  const actual = await importOriginal<TypesModule>();
+  const host = actual.listCanonicalModels()[0]?.id;
+  return {
+    ...actual,
+    listManagedRoutesForModel: (modelId: string) => {
+      const routes = actual.listManagedRoutesForModel(modelId);
+      const shared = mocks.sharedOffering;
+      if (!shared || modelId !== host) return routes;
+      return [
+        ...routes,
+        {
+          routeId: `${shared.provider}/${shared.providerModelId}`,
+          provider: shared.provider,
+          providerModelId: shared.providerModelId,
+          isDefault: false,
+          commercialStatus: 'agi_direct',
+          dataRetention: 'none',
+        },
+      ];
+    },
+  };
+});
 
 vi.mock('@/lib/free-quota-authorization', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
@@ -113,6 +148,19 @@ function servableInProduction(entry: (typeof inventory.entries)[number]): boolea
     (entry.expiresOn === null || entry.expiresOn > today) &&
     getProviderOfferings()[entry.offeringKey]!.quotaProbeProtocol === 'chat'
   );
+}
+
+{
+  const entry = inventory.entries.find(
+    (candidate) =>
+      servableInProduction(candidate) &&
+      getProviderOfferings()[candidate.offeringKey]!.providerModelId !== null,
+  )!;
+  const offering = getProviderOfferings()[entry.offeringKey]!;
+  mocks.sharedOffering = {
+    provider: offering.provider,
+    providerModelId: offering.providerModelId!,
+  };
 }
 
 function readyKeys(result: Awaited<ReturnType<typeof statuses>>): string[] {
@@ -774,9 +822,7 @@ describe('which free media offering is used first', () => {
   );
 });
 
-describe('which free chat allocation a Free Auto turn spends first', () => {
-  const ranking = inventory.freeAutoFallback!.offeringKeys;
-
+describe('which free chat allocation is suggested in place of a refused one', () => {
   async function readyChat(store: KeyValueStore = createMemoryKeyValueStore()) {
     const decisions = await resolveFreeQuotaDecisions(context({ store: await attested(store) }), {
       inventory: reviewedInventory,
@@ -786,101 +832,14 @@ describe('which free chat allocation a Free Auto turn spends first', () => {
     );
   }
 
-  function endsOn(candidate: Awaited<ReturnType<typeof readyChat>>[number]): string {
-    const retiresOn = candidate.offering.retiresAt?.slice(0, 10);
-    const allocationEnds = candidate.entry.expiresOn!;
-    return retiresOn && retiresOn < allocationEnds ? retiresOn : allocationEnds;
-  }
-
-  it('orders every ready chat allocation by the day it ends, soonest first', async () => {
-    const ready = await readyChat();
-    const order = freeQuotaChatUseOrder(ready, ranking);
-
-    expect(order.length).toBeGreaterThan(ranking.length);
-    expect(order.map(({ entry }) => entry.offeringKey).sort()).toEqual(
-      ready.map(({ entry }) => entry.offeringKey).sort(),
-    );
-    const ends = order.map(endsOn);
-    expect(new Set(ends).size).toBeGreaterThan(1);
-    expect(ends).toEqual([...ends].sort());
-  });
-
-  it('keeps the configured ranking among allocations that end on the same day, ahead of the ones it leaves out', async () => {
-    const order = freeQuotaChatUseOrder(await readyChat(), ranking);
-    const days = [...new Set(order.map(endsOn))];
-    let rankedDays = 0;
-
-    for (const day of days) {
-      const keys = order
-        .filter((item) => endsOn(item) === day)
-        .map((item) => item.entry.offeringKey);
-      const ranked = ranking.filter((key) => keys.includes(key));
-      if (ranked.length > 0) rankedDays += 1;
-      expect(keys.slice(0, ranked.length), day).toEqual(ranked);
-    }
-    expect(rankedDays).toBeGreaterThan(1);
-  });
-
-  it('puts an unranked allocation that must think after the ones that need not, each group in inventory order', async () => {
-    const order = freeQuotaChatUseOrder(await readyChat(), ranking);
-    const days = [...new Set(order.map(endsOn))];
-    let mixedDays = 0;
-
-    for (const day of days) {
-      const unranked = order.filter(
-        (item) => endsOn(item) === day && !ranking.includes(item.entry.offeringKey),
-      );
-      const thinks = unranked.map((item) => item.offering.quotaThinkingRequired === true);
-      if (new Set(thinks).size > 1) mixedDays += 1;
-      expect(thinks, day).toEqual([...thinks].sort((left, right) => Number(left) - Number(right)));
-      for (const mustThink of [false, true]) {
-        const keys = unranked
-          .filter((_, index) => thinks[index] === mustThink)
-          .map((item) => item.entry.offeringKey);
-        expect(keys, day).toEqual([...keys].sort());
-      }
-    }
-    expect(mixedDays).toBeGreaterThan(0);
-  });
-
-  it('stays on the allocation it started until that one can take no more', async () => {
-    const store = createMemoryKeyValueStore();
-    const [first, second] = freeQuotaChatUseOrder(await readyChat(store), ranking);
-    const usable = first!.decision.status === 'ready' ? first!.decision.usable : 0;
-    const spend = (units: number) =>
-      reserveFreeQuotaAllowance(store, {
-        apiKey: API_KEY,
-        observedOn: inventory.observedOn,
-        offeringKey: first!.entry.offeringKey,
-        expiresOn: first!.entry.expiresOn,
-        units,
-        usable,
-        nowMs: NOW,
-      });
-
-    await spend(Math.floor(usable / 2));
-    expect(freeQuotaChatUseOrder(await readyChat(store), ranking)[0]!.entry.offeringKey).toBe(
-      first!.entry.offeringKey,
-    );
-
-    await spend(usable - Math.floor(usable / 2));
-    expect(freeQuotaChatUseOrder(await readyChat(store), ranking)[0]!.entry.offeringKey).toBe(
-      second!.entry.offeringKey,
-    );
-  });
-
   it('never chooses an allocation the inventory leaves to be picked by name', async () => {
     const store = await attested(createMemoryKeyValueStore());
-    const [first, second] = freeQuotaChatUseOrder(await readyChat(store), ranking).map(
-      ({ entry }) => entry.offeringKey,
-    );
+    const [first, second] = (await readyChat(store)).map(({ entry }) => entry.offeringKey);
     const choose = (chosenOnlyByName: string[]) =>
       resolveReadyFreeQuotaOffering(context({ store }), {
         inventory: { ...reviewedInventory, chosenOnlyByName },
         category: 'chat',
         needsImageInput: false,
-        ranking,
-        spendExpiringFirst: true,
       });
 
     expect(await choose([])).toBe(first);
@@ -902,7 +861,7 @@ describe('which free chat allocation a Free Auto turn spends first', () => {
     expect(await suggest([next!])).toBe(afterNext);
   });
 
-  it('ships a by-name list of ready chat allocations that the automatic order would otherwise reach', async () => {
+  it('ships a by-name list of ready chat allocations that a suggestion would otherwise reach', async () => {
     const byName = inventory.chosenOnlyByName ?? [];
     const ready = (await readyChat()).map(({ entry }) => entry.offeringKey);
 
@@ -911,7 +870,6 @@ describe('which free chat allocation a Free Auto turn spends first', () => {
   });
 
   it.each([
-    ['one the fallback ranks', () => [ranking[0]!]],
     ['one the inventory never observed', () => ['qwen-quota-unobserved']],
     [
       'the same one twice',

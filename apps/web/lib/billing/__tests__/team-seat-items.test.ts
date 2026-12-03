@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  catalogStripePrice,
+  clearStripeCatalogPrices,
+  installStripeCatalogPrices,
+  retiredStripePrice,
+} from '@/test/stripe-catalog-prices';
+
 type LoggerModule = typeof import('@/lib/logger');
 
 vi.mock('server-only', () => ({}));
@@ -15,19 +22,18 @@ const PREMIUM = 'price_team_premium';
 const PREMIUM_YEARLY = 'price_team_premium_yearly';
 const PRO = 'price_pro_monthly';
 
-beforeEach(() => {
-  vi.resetModules();
-  vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', PRO);
-  vi.stubEnv('STRIPE_PRICE_TEAM_MONTHLY_USD', STANDARD);
-  vi.stubEnv('STRIPE_PRICE_TEAM_MONTHLY_INR', STANDARD_INR);
-  vi.stubEnv('STRIPE_PRICE_TEAM_YEARLY_USD', STANDARD_YEARLY);
-  vi.stubEnv('STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD', PREMIUM);
-  vi.stubEnv('STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD', PREMIUM_YEARLY);
-});
+const ACCOUNT = [
+  catalogStripePrice('agi_premium_monthly', PRO),
+  catalogStripePrice('agi_team_monthly', STANDARD),
+  catalogStripePrice('agi_team_yearly', STANDARD_YEARLY),
+  catalogStripePrice('agi_team_premium_monthly', PREMIUM),
+  catalogStripePrice('agi_team_premium_yearly', PREMIUM_YEARLY),
+  retiredStripePrice(STANDARD_INR, 'team', 'monthly', { currency: 'inr', unit_amount: 249_900 }),
+];
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
+beforeEach(() => installStripeCatalogPrices(ACCOUNT));
+
+afterEach(() => clearStripeCatalogPrices());
 
 describe('Premium seat Stripe prices', () => {
   it('registers both Premium prices on the Team tier, so a Premium line never changes the subscription tier', async () => {
@@ -55,37 +61,48 @@ describe('Premium seat Stripe prices', () => {
     expect(seatTypeOfLineItem({})).toBeNull();
   });
 
-  it('cannot be minted through the generic price override', async () => {
-    vi.stubEnv('PRICE_ID_OVERRIDES', 'price_sneaky,team_premium,monthly');
+  it('cannot be minted by a price without the Team Premium metadata', async () => {
+    installStripeCatalogPrices([
+      ...ACCOUNT,
+      { id: 'price_sneaky', active: true, currency: 'usd', unit_amount: 1, metadata: {} },
+    ]);
     const { isPriceIdRegistered } = await import('@/lib/price-tier-mapping');
 
     expect(isPriceIdRegistered('price_sneaky')).toBe(false);
   });
 
-  it('resolves the configured Premium price by interval and has none in rupees', async () => {
-    const { getConfiguredPriceId, getPricePointForPriceId, PRICING_CONFIG } =
-      await import('@/lib/pricing');
+  it('resolves the configured Premium price by interval, in USD only', async () => {
+    const { getConfiguredPriceId, getPricePointForPriceId } = await import('@/lib/pricing');
 
-    expect(getConfiguredPriceId('team_premium', 'monthly', 'usd')).toBe(PREMIUM);
-    expect(getConfiguredPriceId('team_premium', 'yearly', 'usd')).toBe(PREMIUM_YEARLY);
-    expect(getConfiguredPriceId('team_premium', 'monthly', 'inr')).toBe(PREMIUM);
+    expect(getConfiguredPriceId('team_premium', 'monthly')).toBe(PREMIUM);
+    expect(getConfiguredPriceId('team_premium', 'yearly')).toBe(PREMIUM_YEARLY);
     expect(getPricePointForPriceId(PREMIUM)).toMatchObject({
       plan: 'team_premium',
       interval: 'monthly',
       currency: 'usd',
     });
-    expect(PRICING_CONFIG.getPlanFromPriceId(PREMIUM)).toBe('team');
   });
 
-  it('leaves Premium seats closed when no Premium price is configured', async () => {
-    vi.stubEnv('STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD', '');
-    vi.stubEnv('STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD', '');
+  it('leaves Premium seats closed when no Premium price carries the key', async () => {
+    installStripeCatalogPrices(
+      ACCOUNT.filter((price) => price.id !== PREMIUM && price.id !== PREMIUM_YEARLY),
+    );
     const { getConfiguredPriceId } = await import('@/lib/pricing');
     const { isPriceIdRegistered } = await import('@/lib/price-tier-mapping');
 
-    expect(getConfiguredPriceId('team_premium', 'monthly', 'usd')).toBeUndefined();
-    expect(getConfiguredPriceId('team', 'monthly', 'usd')).toBe(STANDARD);
+    expect(getConfiguredPriceId('team_premium', 'monthly')).toBeUndefined();
+    expect(getConfiguredPriceId('team', 'monthly')).toBe(STANDARD);
     expect(isPriceIdRegistered(PREMIUM)).toBe(false);
+  });
+
+  it('reads the seat type from a line’s own price object without the registry', async () => {
+    clearStripeCatalogPrices();
+    const { seatTypeOfLineItem } = await import('../team-seat-items');
+
+    expect(
+      seatTypeOfLineItem({ price: catalogStripePrice('agi_team_premium_monthly', PREMIUM) }),
+    ).toBe('premium');
+    expect(seatTypeOfLineItem({ price: { id: PREMIUM } })).toBeNull();
   });
 });
 

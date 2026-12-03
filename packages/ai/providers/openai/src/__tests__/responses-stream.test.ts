@@ -325,6 +325,8 @@ describe('translateOpenAIResponsesStream', () => {
         eventTypes: { 'response.completed': 1 },
         finalOutputItemTypes: { message: 1 },
         finalContentTypes: { output_text: 1 },
+        messagePhases: { unlabeled: 1 },
+        finalMessagePhases: { unlabeled: 1 },
         responseStatus: 'completed',
         terminalEventType: 'response.completed',
         emitted: {

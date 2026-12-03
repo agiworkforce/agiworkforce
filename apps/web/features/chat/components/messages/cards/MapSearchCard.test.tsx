@@ -103,6 +103,43 @@ describe('MapSearchCard', () => {
     expect(screen.queryByText('ignored by the renderer')).toBeNull();
   });
 
+  it('keeps a long attribution whole, wrapping in flow below the map and the stop list', async () => {
+    const long =
+      'Map data from OpenStreetMap contributors, tiles by Example Maps (terms apply), imagery licensed to the deployment';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ ...TILE_CONFIG, attribution: long }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        ),
+      ),
+    );
+    render(<MapSearchCard ctx={ctx} body={ROUTE_BODY} />);
+
+    const credit = await screen.findByTestId('map-search-attribution');
+    expect(credit.textContent).toBe(long);
+    expect(credit.className).toContain('wrap-anywhere');
+    expect(credit.className).not.toMatch(/absolute|truncate|whitespace-nowrap|overflow-hidden/);
+    expect(credit.className).not.toContain('text-xs');
+    const list = screen.getByRole('list');
+    expect(list.contains(credit)).toBe(false);
+    expect(list.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('sets the footer note and the partial-result line in text-sm, not text-xs', async () => {
+    render(<MapSearchCard ctx={ctx} body={{ ...ROUTE_BODY, unresolvedStops: ['Needles'] }} />);
+
+    const status = await screen.findByRole('status');
+    const note = screen.getByText(/Opens a provider search/);
+    for (const element of [status, note]) {
+      expect(element.className).toContain('text-sm');
+      expect(element.className).not.toContain('text-xs');
+    }
+  });
+
   it('degrades to the link-only layout when the server resolved no viewport', () => {
     render(
       <MapSearchCard

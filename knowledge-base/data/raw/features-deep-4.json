@@ -8565,11 +8565,11 @@
               ],
               "prerequisites": [
                 "Web and phone cloud: signed in.",
-                "Skip approvals is offered only when no workspace the person belongs to forbids it (tool-approval-policy.ts:34-44, 74-88).",
+                "Run actions without asking is offered only when no workspace the person belongs to forbids it (tool-approval-policy.ts:34-44, 74-88).",
                 "Per-tool choices need a connected connector."
               ],
               "screens_and_controls": [
-                "Radio group 'Default approval for tool actions': 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (packages/contracts/types/src/tool-approval-policy.ts:52-76).",
+                "Radio group 'Default approval for tool actions': 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts:52-76).",
                 "Heading 'Tool approvals', helper 'Default for tool actions. Per-tool choices in Connectors win.' (ToolApprovalDefaultsPanel.tsx:101-108).",
                 "Status text 'Saving...', 'Saved', 'Synced to your account' or 'Save failed: ...' (ToolApprovalDefaultsPanel.tsx:109-120).",
                 "Per-tool buttons Allow, Ask, Deny; 'Always asks: destructive' tag for critical tools; 'Reset all to default' with confirmation 'Reset every tool permission?' (ToolPermissionsPanel.tsx:52-54, 64-97).",
@@ -8601,12 +8601,12 @@
                 "An unreadable default fails closed to ask every time (tool-approval-policy.ts:63-68).",
                 "Per-tool verdicts save with a generation bump and revoke session grants in one transaction; deletion removes one tool or the whole connector the same way (route.ts:150-165; apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts:61-96).",
                 "A standing Allow for a critical tool is refused; an older stored row stays but the tool loop still asks (connector-tool-permissions.ts:45-52, 61-80).",
-                "Panel offers Skip approvals only when workspace permits (ToolApprovalDefaultsPanel.tsx:66-88, 124-133).",
+                "Panel offers Run actions without asking only when workspace permits (ToolApprovalDefaultsPanel.tsx:66-88, 124-133).",
                 "Phone syncs the default with the account in Cloud mode and stores it on the device in Local mode (apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:67, 123-150, 172-190).",
                 "CLI stores a permission mode and honours an organization pin (apps/cli/src/onboarding.rs:948-969)."
               ],
               "incomplete": [
-                "A never-configured cloud account resolves to Skip approvals, not Ask: parseToolApprovalPolicy falls back to the web account default, which is autonomous (apps/web/shared/types/toolApprovalPolicy.ts:23-45; packages/contracts/types/src/tool-approval-policy.ts:13). Only an unreadable or invalid value falls back to ask. The panel marks Skip approvals 'Default' (ToolApprovalDefaultsPanel.tsx:91-95, 140-143). The test titled 'keeps asking as the default a never-configured account lands on' checks only DEFAULT_TOOL_APPROVAL_POLICY (packages/contracts/types/src/__tests__/tool-approval-policy.test.ts:28-30).",
+                "A never-configured cloud account resolves to Run actions without asking, not Ask: parseToolApprovalPolicy falls back to the web account default, which is autonomous (apps/web/shared/types/toolApprovalPolicy.ts:23-45; packages/contracts/types/src/tool-approval-policy.ts:13). Only an unreadable or invalid value falls back to ask. The panel marks Run actions without asking 'Default' (ToolApprovalDefaultsPanel.tsx:91-95, 140-143). The test titled 'keeps asking as the default a never-configured account lands on' checks only DEFAULT_TOOL_APPROVAL_POLICY (packages/contracts/types/src/__tests__/tool-approval-policy.test.ts:28-30).",
                 "The CLI and VS Code use different vocabularies (default, auto, plan; ask, auto, plan, bypass) from the three account policies; the mapping was not opened.",
                 "The product feature matrix says CLI tool approvals are 'unverified' by its crawl (doc: docs/product/surface-feature-matrix.md:397).",
                 "The draft's cites apps/cli/src/agent/mod.rs:1552 and apps/extension-vscode/src/features/settings/settingsProtocol.ts:76 do not hold approval-default code: they are context-file attachment and local capability types."
@@ -8642,7 +8642,7 @@
                   "source": "tool-approval-policy.ts:63-68"
                 },
                 {
-                  "statement": "Skip approvals is offered only where the workspace allows it; a member cannot skip by switching workspace.",
+                  "statement": "Run actions without asking is offered only where the workspace allows it; a member cannot skip by switching workspace.",
                   "source": "tool-approval-policy.ts:34-44, 72-88"
                 },
                 {
@@ -8662,14 +8662,14 @@
                 "Changing the default on web is visible on the phone in Cloud mode and applies to the next agent turn.",
                 "With Ask before every action, a read tool waits for approval.",
                 "With read-only auto-approve, a read tool runs and a write tool asks.",
-                "A member of a workspace that forbids Skip approvals sees that option disabled with the workspace note and the runtime acts as ask every time.",
+                "A member of a workspace that forbids Run actions without asking sees that option disabled with the workspace note and the runtime acts as ask every time.",
                 "Setting Allow on a critical tool returns 422 critical_tool_always_asks and stores nothing.",
                 "Resetting a connector's permissions removes its saved verdicts and revokes in-conversation grants.",
                 "Making the default unreadable (database error) leads to approval being required.",
-                "A Deny verdict blocks a tool even under Skip approvals."
+                "A Deny verdict blocks a tool even under Run actions without asking."
               ],
               "inferred": [
-                "[inferred] The cloud default of Skip approvals for a never-set account conflicts with the fail-closed principle in AGENTS.md section 6; it may be intended or not, so it needs a decision.",
+                "[inferred] The cloud default of Run actions without asking for a never-set account conflicts with the fail-closed principle in AGENTS.md section 6; it may be intended or not, so it needs a decision.",
                 "[inferred] Lockdown mode (a separate panel) can force gating regardless of the policy (hostedToolRunsUnasked takes lockedDown, tool-approval-policy.ts:26-32)."
               ],
               "proposed": [
@@ -8907,7 +8907,7 @@
               },
               {
                 "state": "workspace forbids autonomy",
-                "behaviour": "Skip approvals disabled; runtime uses ask every time.",
+                "behaviour": "Run actions without asking disabled; runtime uses ask every time.",
                 "evidence": "ToolApprovalDefaultsPanel.tsx:96-103; tool-approval-policy.ts:59-62"
               },
               {
@@ -9012,7 +9012,7 @@
                     "Set allowAutonomousToolApprovals to false on the workspace.",
                     "Open Capabilities as a member."
                   ],
-                  "expected": "Skip approvals disabled with the workspace note; agent asks."
+                  "expected": "Run actions without asking disabled with the workspace note; agent asks."
                 },
                 {
                   "name": "Critical tool",
@@ -9034,7 +9034,7 @@
                   "steps": [
                     "Create a new account and open Capabilities."
                   ],
-                  "expected": "Shows which option is applied; per code it is Skip approvals (see gaps)."
+                  "expected": "Shows which option is applied; per code it is Run actions without asking (see gaps)."
                 }
               ],
               "diagnostics": [
@@ -9046,7 +9046,7 @@
             },
             "gaps": [
               {
-                "gap": "A never-configured cloud account is treated as Skip approvals, and the panel labels it Default; this conflicts with the fail-closed rule and the draft's statement that the default is Ask.",
+                "gap": "A never-configured cloud account is treated as Run actions without asking, and the panel labels it Default; this conflicts with the fail-closed rule and the draft's statement that the default is Ask.",
                 "affects": "New web, Desktop and phone Cloud accounts.",
                 "evidence": "apps/web/shared/types/toolApprovalPolicy.ts:23-45; packages/contracts/types/src/tool-approval-policy.ts:13",
                 "work_needed": "Product decision; if Ask is intended, change the constant and add a test for an unset account."
@@ -9133,7 +9133,7 @@
               {
                 "rel": "depends_on",
                 "to": "SYS-authorization-and-workspaces",
-                "evidence": "Workspace policy governs Skip approvals (tool-approval-policy.ts:37-44)."
+                "evidence": "Workspace policy governs Run actions without asking (tool-approval-policy.ts:37-44)."
               },
               {
                 "rel": "depends_on",
@@ -9170,7 +9170,7 @@
               "Whether VS Code and Chrome expose an approval-default control, and how their modes map to the three policies.",
               "How the CLI agent applies permission_mode in the tool loop (not opened).",
               "Whether Desktop Electron uses the account default for local tools or only its own decisions.",
-              "Whether the never-configured Skip approvals default is intended.",
+              "Whether the never-configured Run actions without asking default is intended.",
               "What Lockdown mode does exactly (separate panel, not opened).",
               "Behaviour of approval history retention."
             ]
@@ -20642,7 +20642,7 @@
                 },
                 {
                   "statement": "Release and retirement notices must be checked for every app, and a bug found on one surface is searched on the others.",
-                  "source": "doc: docs/product/requirements.md (release notes and changelog updated at line 1688); owner memory bug-sweep rule"
+                  "source": "doc: docs/product/requirements.md (release notes and changelog updated at line 1688); R-12 in docs/decisions/2026-11-28-recorded-founder-instructions.md"
                 }
               ],
               "acceptance_criteria": [
@@ -43992,7 +43992,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web chat: a tool card in the activity list shows buttons 'Allow', 'Allow for this chat' (not for high-risk) and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:409-440; labels from packages/contracts/types/src/tool-approval-policy.ts:20-31).",
-                "Web Settings, Capabilities: 'Tool approvals' with options 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:98-125; tool-approval-policy.ts:50-78).",
+                "Web Settings, Capabilities: 'Tool approvals' with options 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:98-125; tool-approval-policy.ts:50-78).",
                 "Web Connectors: 'Tool Permissions' panel with per-tool Allow, Ask, Deny and a 'Recent calls' log (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:46,377).",
                 "Mobile: Cloud tool approval controls with Allow and Deny wording and approval history (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:309; apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx).",
                 "Chrome extension: calls the hosted approval resume (apps/extension/src/features/cloud-bridge/managedChatHandler.ts:198-255).",
@@ -44002,7 +44002,7 @@
               ],
               "prerequisites": [
                 "Signed-in account; a turn that offers a tool needing approval.",
-                "For 'Skip approvals' the workspace must allow autonomous approvals (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:29-41)."
+                "For 'Run actions without asking' the workspace must allow autonomous approvals (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:29-41)."
               ],
               "screens_and_controls": [
                 "Tool card: 'This tool requires approval before execution.' or the high-risk notice 'Private data from this chat could be sent outside AGI. Check where it goes before you allow it.' (ToolCallCard.tsx:404-408; tool-approval-policy.ts:34-35).",
@@ -66630,7 +66630,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "With a sandbox origin set, the preview iframe src is that origin and sandbox attribute is 'allow-scripts allow-same-origin'",
+                "With a sandbox origin set, the preview iframe src is that origin and sandbox attribute is 'allow-scripts allow-same-origin allow-forms'",
                 "With the origin unset or equal to the app, the fallback frame is used with 'allow-scripts allow-modals'",
                 "An artifact that calls fetch() to any host is blocked",
                 "A script reading parent.document or the app's cookies fails",
@@ -78346,7 +78346,7 @@
                 "Usage meters per window with urgency levels at 90 and 95 percent (usage-vocabulary.ts:14-17).",
                 "Workspace spend limit: monthly cap in credits, enforcement Notify or Block, alert threshold percent (spend-limit route PutSchema; WorkspaceSpendLimit.tsx:264-270).",
                 "Personal Monthly spend limit: a whole number of credits (apps/web/app/api/settings/spend-limit/route.ts:25-29).",
-                "Free accounts see 'Upgrade for higher capacity' instead of plan meters (UsageSection.tsx:1313)."
+                "Free accounts see 'Upgrade for more models and features' instead of plan meters (UsageSection.tsx:1313)."
               ],
               "journey": [
                 "Send a message in any app.",
@@ -82839,7 +82839,7 @@
                 },
                 {
                   "statement": "Free usage screens show only Upgrade, never meters.",
-                  "source": "owner memory entry free-usage-upgrade-only (not a project file)"
+                  "source": "R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md"
                 }
               ],
               "acceptance_criteria": [
@@ -90487,14 +90487,6 @@
                   "covers": "First-token deadline behaviour of the route."
                 },
                 {
-                  "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-first.test.ts",
-                  "covers": "Free-quota-first lane."
-                },
-                {
-                  "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-fallback.test.ts",
-                  "covers": "Free-quota fallback lane."
-                },
-                {
                   "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.managed-failover.test.ts",
                   "covers": "Managed provider failover."
                 },
@@ -96525,7 +96517,7 @@
             },
             "current_implementation": {
               "working": [
-                "Sandbox frame in the shared UI: sandbox 'allow-scripts allow-same-origin allow-modals' on a separate origin, a handshake timeout of 3 seconds, and a fallback frame if the origin is missing or fails (ArtifactSandboxFrame.tsx:11, 148, 160-168).",
+                "Sandbox frame in the shared UI: sandbox 'allow-scripts allow-same-origin allow-modals allow-forms' on a separate origin, a handshake timeout of 3 seconds, and a fallback frame if the origin is missing or fails (ArtifactSandboxFrame.tsx:11, 148, 160-168).",
                 "The origin helper refuses the app's own origin so scripts cannot reach the session (apps/web/lib/artifact-sandbox.ts:150-175; packages/ui/unified-chat/src/lib/artifact-sandbox.ts:209-218).",
                 "Content policy: default none, scripts from four named script hosts plus inline, connect-src none, frame-src self for the renderer and none for the fallback, object and base none (artifact-csp.ts:17-45).",
                 "The renderer page carries the same policy in a meta tag, kept identical by a test (infrastructure/sandbox/index.html:50-58; packages/contracts/types/src/__tests__/artifact-csp.test.ts).",
@@ -96533,7 +96525,7 @@
                 "Gate order for AI completion: AI switch, connectors released, public-share rule, workspace privacy, managed compute access, connector plan gate, moderation, content safety, secret handling, route selection, model policy, egress policy, turn slot (artifact-completion.ts:112-310)."
               ],
               "incomplete": [
-                "The web published page uses its own SandboxedIframe, whose sandbox attribute is 'allow-scripts allow-same-origin' with no 'allow-modals' on the sandbox-origin path, and 'allow-scripts allow-modals' on the fallback (apps/web/features/chat/components/SandboxedIframe.tsx:399, 427). The brief describes only the shared-UI frame.",
+                "The web published page uses its own SandboxedIframe, whose sandbox attribute is 'allow-scripts allow-same-origin allow-forms' with no 'allow-modals' on the sandbox-origin path, and 'allow-scripts allow-modals' on the fallback (apps/web/features/chat/components/SandboxedIframe.tsx:399, 427). The brief describes only the shared-UI frame.",
                 "The infrastructure sandbox host also sets a response header policy with a shorter script and style host list than the meta policy (infrastructure/sandbox/vercel.json header; index.html:55-58). Both apply [inferred: the browser enforces both]; whether this difference is intended: unknown."
               ],
               "disconnected_or_disabled": [
@@ -96556,7 +96548,7 @@
                   "source": "S102.32 (brief item)"
                 },
                 {
-                  "statement": "The frame uses sandbox allow-scripts, allow-same-origin and allow-modals and loads from a separate sandbox origin.",
+                  "statement": "The frame uses sandbox allow-scripts, allow-same-origin, allow-modals and allow-forms and loads from a separate sandbox origin.",
                   "source": "S102.31 Should line; verified at ArtifactSandboxFrame.tsx:148 and artifact-sandbox.ts:158"
                 },
                 {
@@ -143934,7 +143926,7 @@
               "Whether the desktop and VS Code point the CLI app server at the same session directory in every install.",
               "How the web app on desktop reacts when the CLI binary is missing.",
               "Whether desktop-to-web chat sync for the Electron window differs from the browser (it shows the hosted web app).",
-              "The relay's rate and approval behaviour (relay not deployed per owner memory; not a repo fact).",
+              "The relay's rate and approval behaviour (relay not deployed per R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md).",
               "Empty and error states of the VS Code session list.",
               "Whether the chat sync route enforces any plan limit beyond workspace policy."
             ]

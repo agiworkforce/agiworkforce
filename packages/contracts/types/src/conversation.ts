@@ -190,7 +190,10 @@ export interface AssistantTurnServedRoute {
 
 export interface AssistantTurnReasoningProfile {
   thinking: boolean;
+  /** The effort the turn ran at. */
   effort: string | null;
+  /** The effort the person picked; differs from `effort` when the turn ran below it. */
+  requestedEffort: string | null;
   budgetTokens: number | null;
 }
 

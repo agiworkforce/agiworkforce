@@ -34,11 +34,12 @@ created in that chat, and does not claim to be a Work session.
 ## Approvals during a session
 
 What a session may do on its own follows your Tool Approvals setting. The
-website starts with **Skip approvals** for eligible tools. You can choose
+website starts with **Run actions without asking** for eligible tools. You can choose
 **Ask before every action** or **Run read-only actions without asking** instead.
 When automatic approvals are active, the session shows a notice and a link to
-review them. Destructive or unknown actions, saved Ask and Deny choices, and
-workspace restrictions still apply.
+review them. Sends and posts, changes in connected apps, unknown tools, spending
+money, deletes that cannot be undone, saved Ask and Deny choices, and workspace
+restrictions still apply.
 
 ## Finding past sessions
 

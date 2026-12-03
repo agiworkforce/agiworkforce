@@ -95,7 +95,7 @@ const PERMISSION_LEVELS: {
 
 const CRITICAL_ALWAYS_ASKS_COPY = 'Always asks: destructive';
 const CRITICAL_ALLOW_REASON =
-  'This tool can delete or send data that cannot be recovered, so it asks every time.';
+  'This tool can move money or delete data that cannot be recovered, so it asks every time.';
 
 function shownLevel(level: PermissionLevel, critical: boolean): PermissionLevel {
   return critical && level === 'allow' ? 'ask' : level;

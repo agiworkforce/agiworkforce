@@ -20,7 +20,11 @@
  * message-metadata-projection.test.ts` proves it against adversarial inputs.
  */
 
-import { parseProjectFileCitations } from '@agiworkforce/types';
+import {
+  INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
+  orderInteractiveCards,
+  parseProjectFileCitations,
+} from '@agiworkforce/types';
 
 import {
   MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
@@ -73,6 +77,7 @@ const ESSENTIAL_KEYS: ReadonlySet<string> = new Set([
   'isPinned',
   'webSearchRequested',
   'webSearchAskedInText',
+  'sourceListAskedInText',
   'serverPersisted',
   'agiWorkPlanDeclined',
   'requestId',
@@ -191,7 +196,11 @@ function boundArgValue(value: unknown, depth = 0): unknown {
   return undefined;
 }
 
-function boundTools(value: unknown): unknown {
+/**
+ * The tool rows a stored turn keeps. Exported so a reader that replays a live
+ * turn (the model history builder) sends what a reload would read back.
+ */
+export function boundPersistedToolEntries(value: unknown): unknown {
   if (!Array.isArray(value)) return undefined;
   const out: unknown[] = [];
   for (const entry of value.slice(0, PERSISTED_METADATA_MAX_TOOLS)) {
@@ -244,6 +253,20 @@ function boundAttachments(value: unknown): unknown {
     }
     return [bounded];
   });
+}
+
+/**
+ * Cards are stored in the order they are shown (the answer's own card, then utility cards, then
+ * photos), so a reopened reply looks like the live one and, when a turn's cards overflow their
+ * share, the trailing cards dropped are the least needed.
+ */
+function boundInteractiveCards(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const cards = value.filter(
+    (entry): entry is Record<string, unknown> & { kind: string } =>
+      isRecord(entry) && typeof entry['kind'] === 'string',
+  );
+  return [...orderInteractiveCards(cards), ...value.filter((entry) => !cards.includes(entry))];
 }
 
 function boundCodeExecutionResult(value: unknown): unknown {
@@ -334,6 +357,64 @@ function boundActivityEntry(value: unknown): Record<string, unknown> | undefined
   return out;
 }
 
+const COMPACT_ACTIVITY_ENTRY_KEYS = [
+  'kind',
+  'id',
+  'toolCallId',
+  'name',
+  'category',
+  'summary',
+  'status',
+  'startedAtMs',
+  'completedAtMs',
+  'elapsedMs',
+  'progressId',
+  'artifactId',
+  'mimeType',
+  'uri',
+  'sizeBytes',
+  'unavailable',
+  'isRetry',
+] as const;
+const COMPACT_ACTIVITY_SUMMARY_CHARS = 120;
+
+const MINIMAL_ACTIVITY_ENTRY_KEYS = [
+  'kind',
+  'id',
+  'name',
+  'category',
+  'summary',
+  'status',
+  'startedAtMs',
+] as const;
+const MINIMAL_ACTIVITY_SUMMARY_CHARS = 60;
+
+function minimalActivityEntry(entry: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of MINIMAL_ACTIVITY_ENTRY_KEYS) {
+    const field = entry[key];
+    if (field === undefined) continue;
+    out[key] =
+      key === 'summary' && typeof field === 'string'
+        ? clip(field, MINIMAL_ACTIVITY_SUMMARY_CHARS)
+        : field;
+  }
+  return out;
+}
+
+function compactActivityEntry(entry: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of COMPACT_ACTIVITY_ENTRY_KEYS) {
+    const field = entry[key];
+    if (field === undefined) continue;
+    out[key] =
+      key === 'summary' && typeof field === 'string'
+        ? clip(field, COMPACT_ACTIVITY_SUMMARY_CHARS)
+        : field;
+  }
+  return out;
+}
+
 function boundAgentActivity(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value['entries'])) return value;
   const budget = KEY_BUDGET_CHARS['agentActivity'];
@@ -366,9 +447,6 @@ function boundAgentActivity(value: unknown): unknown {
     break;
   }
   const requiredIndex = anchorIndex >= 0 ? anchorIndex : entries.length - 1;
-  const selected = new Set<number>();
-  if (requiredIndex >= 0 && entries[requiredIndex]) selected.add(requiredIndex);
-
   const requiredEntry = entries[requiredIndex];
   if (requiredEntry) {
     while (serializedLength({ ...activity, entries: [requiredEntry] }) > budget) {
@@ -386,20 +464,37 @@ function boundAgentActivity(value: unknown): unknown {
     }
   }
 
+  const chosen = new Map<number, Record<string, unknown>>();
+  if (requiredEntry) chosen.set(requiredIndex, requiredEntry);
   const selectedEntries = (): Record<string, unknown>[] =>
-    [...selected]
+    [...chosen.keys()]
       .sort((left, right) => left - right)
-      .flatMap((index) => (entries[index] ? [entries[index]] : []));
+      .flatMap((index) => {
+        const entry = chosen.get(index);
+        return entry ? [entry] : [];
+      });
   activity['entries'] = selectedEntries();
+  const fits = (): boolean => {
+    if (serializedLength({ ...activity, entries: selectedEntries() }) > budget) return false;
+    activity['entries'] = selectedEntries();
+    return true;
+  };
 
   for (let index = entries.length - 1; index >= 0; index -= 1) {
-    if (selected.has(index) || !entries[index]) continue;
-    selected.add(index);
-    const candidate = selectedEntries();
-    if (serializedLength({ ...activity, entries: candidate }) <= budget) {
-      activity['entries'] = candidate;
-    } else {
-      selected.delete(index);
+    const entry = entries[index];
+    if (chosen.has(index) || !entry) continue;
+    chosen.set(index, minimalActivityEntry(entry));
+    if (!fits()) chosen.delete(index);
+  }
+  for (const detail of [compactActivityEntry, (entry: Record<string, unknown>) => entry]) {
+    for (let index = entries.length - 1; index >= 0; index -= 1) {
+      const entry = entries[index];
+      const current = chosen.get(index);
+      if (!entry || !current || index === requiredIndex) continue;
+      const richer = detail(entry);
+      if (JSON.stringify(richer).length <= JSON.stringify(current).length) continue;
+      chosen.set(index, richer);
+      if (!fits()) chosen.set(index, current);
     }
   }
 
@@ -440,10 +535,11 @@ const KEY_BOUNDERS: Record<string, (value: unknown) => unknown> = {
   projectSources: (value) => parseProjectFileCitations(value),
   searchResults: boundSearchResults,
   citations: boundCitations,
-  tools: boundTools,
+  tools: boundPersistedToolEntries,
   thinkingSegments: boundThinkingSegments,
   codeExecutionResult: boundCodeExecutionResult,
   attachments: boundAttachments,
+  interactiveCards: boundInteractiveCards,
   thinkingContent: (value) => clip(value, PERSISTED_METADATA_MAX_THINKING_CHARS),
   thinkingSteps: (value) =>
     Array.isArray(value)
@@ -475,8 +571,11 @@ const KEY_BUDGET_CHARS: Record<string, number> = {
   thinkingSegments: 3_000,
   thinkingSteps: 800,
   codeExecutionResult: 2_000,
-  agentActivity: 4_000,
-  interactiveCards: 3_000,
+  agentActivity: 5_000,
+  // One whole card fits. A card trimmed below its own size no longer parses and
+  // vanished when the chat was reopened; trailing cards are dropped whole instead,
+  // and boundInteractiveCards puts them in display order first.
+  interactiveCards: INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   generatedFiles: 2_000,
   research: 2_500,
   agiWorkPlan: 1_500,

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FREE_USAGE_LIMIT_NEAR_HEADLINE } from '@agiworkforce/types';
 import { CODE_COPY } from '../code-surface';
 import { CodeUsageWarning } from './CodeComposer';
@@ -12,6 +12,12 @@ let usage: Record<string, unknown> | null = null;
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => '/code',
+}));
+
+const identity = vi.hoisted(() => ({ userId: 'user_a' as string | null }));
+
+vi.mock('@/lib/identity/client', () => ({
+  useSession: () => ({ userId: identity.userId }),
 }));
 
 vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
@@ -41,7 +47,11 @@ describe('CodeUsageWarning', () => {
   beforeEach(() => {
     openUpgrade.mockReset();
     usage = null;
+    identity.userId = 'user_a';
+    window.localStorage.clear();
   });
+
+  afterEach(() => window.localStorage.clear());
 
   it('stays hidden while usage is comfortable', () => {
     usage = summary(20, 'pro');
@@ -79,5 +89,34 @@ describe('CodeUsageWarning', () => {
 
     await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
     expect(screen.queryByTestId('usage-warning-banner')).toBeNull();
+  });
+
+  it('stays dismissed after a reload for the same account', async () => {
+    const user = userEvent.setup();
+    usage = summary(90, 'pro');
+    const first = render(<CodeUsageWarning />);
+    await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
+    first.unmount();
+
+    render(<CodeUsageWarning />);
+    expect(screen.queryByTestId('usage-warning-banner')).toBeNull();
+  });
+
+  it('shows again for another account and when usage reaches the next threshold', async () => {
+    const user = userEvent.setup();
+    usage = summary(80, 'pro');
+    const first = render(<CodeUsageWarning />);
+    await user.click(screen.getByRole('button', { name: 'Dismiss usage warning' }));
+    first.unmount();
+
+    identity.userId = 'user_b';
+    const other = render(<CodeUsageWarning />);
+    expect(screen.getByTestId('usage-warning-banner')).toBeInTheDocument();
+    other.unmount();
+
+    identity.userId = 'user_a';
+    usage = summary(95, 'pro');
+    render(<CodeUsageWarning />);
+    expect(screen.getByTestId('usage-warning-banner')).toHaveAttribute('data-severity', 'critical');
   });
 });

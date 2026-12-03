@@ -201,6 +201,10 @@ describe('useChatStream, interactive cards', () => {
         'mcp-app.v1',
         'places.v1',
         'product-comparison.v1',
+        'quiz.v1',
+        'stock-quote.v1',
+        'translation.v1',
+        'web-images.v1',
       ],
       canRespond: true,
     });
@@ -312,6 +316,51 @@ describe('useChatStream, interactive cards', () => {
     expect(assistantMessage()?.metadata?.interactiveCards).toHaveLength(
       INTERACTIVE_CARDS_MAX_PER_MESSAGE,
     );
+  });
+
+  it('makes room for a plan that arrives after the cap is reached', async () => {
+    const extras = Array.from({ length: INTERACTIVE_CARDS_MAX_PER_MESSAGE }, (_, index) => {
+      const card = clone(CARD);
+      card.cardId = `toolu_extra_${index}`;
+      card.producedBy.toolCallId = card.cardId;
+      return card;
+    });
+    const plan = {
+      schemaVersion: 1,
+      cardId: 'toolu_plan',
+      kind: 'itinerary.v1',
+      createdAt: '2026-11-28T00:00:00.000Z',
+      fallback: { headline: 'Three days in Lisbon', text: '1. Castelo de São Jorge (Day 1)' },
+      producedBy: { toolCallId: 'toolu_plan', toolName: 'plan_itinerary' },
+      body: {
+        title: 'Three days in Lisbon',
+        summary: '',
+        summarySources: [],
+        region: { label: 'Lisbon, Portugal', timeZone: 'Europe/Lisbon' },
+        places: [{ status: 'unresolved', query: 'Castelo de São Jorge', reason: 'not_looked_up' }],
+        stops: [
+          {
+            id: 's1',
+            pin: 1,
+            placeIndex: 0,
+            dayLabel: 'Day 1',
+            startTimeLabel: '9:00',
+            note: '',
+            sources: [],
+          },
+        ],
+        route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+      },
+    };
+    mockSseStream([...extras.map(cardEvent), cardEvent(plan)]);
+    await send();
+
+    const metadata = assistantMessage()?.metadata;
+    const ids = (metadata?.interactiveCards ?? []).map((card) => card.cardId);
+    expect(ids).toHaveLength(INTERACTIVE_CARDS_MAX_PER_MESSAGE);
+    expect(ids).toContain('toolu_plan');
+    expect(ids).not.toContain(`toolu_extra_${INTERACTIVE_CARDS_MAX_PER_MESSAGE - 1}`);
+    expect(Object.keys(metadata?.interactiveCardTextOffsets ?? {}).sort()).toEqual([...ids].sort());
   });
 
   it('ignores a delta that is not an envelope, without disturbing the turn', async () => {

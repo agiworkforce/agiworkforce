@@ -125,7 +125,7 @@ describe('SecurityScanPage', () => {
       within(effort)
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['Default', 'Quick', 'Deep']);
+    ).toEqual(['Default', 'low', 'high']);
     await user.selectOptions(effort, 'high');
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Scan again' }));

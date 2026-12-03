@@ -110,7 +110,7 @@ describe('onboarding disclosures', () => {
       join(APP_ROOT, 'src', 'features', 'onboarding', 'welcome-page.ts'),
       'utf8',
     );
-    expect(welcome).toContain("el('summary', {}, disclosure.label)");
-    expect(welcome).toContain("el('p', { class: 'wl-text' }, disclosure.body)");
+    expect(welcome).toContain("el('summary', {}, el('span', {}, label)");
+    expect(welcome).toContain("disclosure(label, 'wl-details', el('p', {}, body))");
   });
 });

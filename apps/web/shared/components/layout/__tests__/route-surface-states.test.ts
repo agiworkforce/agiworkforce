@@ -102,6 +102,8 @@ const declaresTitle = (segment: Segment) =>
  * them unlisted fails, which is the point of holding the list here.
  */
 const ROUTES_WITHOUT_A_LOADING_BOUNDARY: Record<string, string> = {
+  'blog/[slug]':
+    'answers a draft or unknown article with a real 404, which a streamed loading boundary turns into a 200',
   'auth/desktop': 'awaits only its own searchParams, so there is no request to wait on',
   'auth/sso-callback': 'awaits only its own searchParams, so there is no request to wait on',
   'legal/archive/[policy]':
@@ -127,6 +129,9 @@ const ROUTES_WITHOUT_A_LOADING_BOUNDARY: Record<string, string> = {
   'help/collections/[id]':
     'answers an unknown collection with a real 404, which a streamed loading boundary turns into a 200',
   'r/welcome': 'awaits only its own request cookies, so there is no request to wait on',
+  // e7bf5888bd made the page async so it can refuse an address that is not an id.
+  'quick-ask/[sessionId]':
+    'awaits only its own params and answers an address that is not a conversation id with a real 404, which a streamed loading boundary turns into a 200',
   'trial/cancel':
     'reads the signed link and one subscription row with nothing shown while it resolves',
 };

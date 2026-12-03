@@ -411,6 +411,9 @@ const memoryExportSchema = z.object({
   category: z.string().nullable(),
   source: z.string().nullable(),
   is_deleted: z.boolean(),
+  // Which agent a memory belongs to; null is account memory.
+  agent_id: z.string().nullable().default(null),
+  agent_name: z.string().nullable().default(null),
   created_at: timestampSchema,
   updated_at: timestampSchema,
 });
@@ -1523,9 +1526,25 @@ const userAgentExportSchema = z.object({
   daily_turn_limit: z.number().int().nullable(),
   status: z.string(),
   visibility: z.string(),
+  kind: z.string(),
+  template_id: z.string().nullable(),
+  approval_policy: z.string().nullable(),
+  environment: z.string(),
   published_version: z.number().int().nullable(),
   paused_at: nullableTimestampSchema,
   retired_at: nullableTimestampSchema,
+  created_at: timestampSchema,
+  updated_at: timestampSchema,
+});
+
+const userAgentThreadExportSchema = z.object({
+  agent_id: z.string(),
+  conversation_id: z.string(),
+  notify_level: z.string(),
+  memory_enabled: z.boolean(),
+  uses_account_memory: z.boolean(),
+  computer_rules: z.record(z.string(), z.string()),
+  last_seen_at: nullableTimestampSchema,
   created_at: timestampSchema,
   updated_at: timestampSchema,
 });
@@ -2294,12 +2313,23 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     sql: `select id, organization_id, name, description, icon, accent_color, instructions,
                  output_examples, conversation_starters, model, web_search, code_execution,
                  image_generation, connector_ids, skill_names, effort, allowed_web_domains,
-                 blocked_web_domains, daily_turn_limit, status, visibility, published_version,
-                 paused_at, retired_at, created_at, updated_at
+                 blocked_web_domains, daily_turn_limit, status, visibility, kind, template_id,
+                 approval_policy, environment, published_version, paused_at, retired_at,
+                 created_at, updated_at
           from user_agents
           where user_id = $1
           order by created_at asc`,
     schema: userAgentExportSchema,
+  },
+  {
+    section: 'user_agent_threads',
+    table: 'user_agent_threads',
+    sql: `select agent_id, conversation_id, notify_level, memory_enabled, uses_account_memory,
+                 computer_rules, last_seen_at, created_at, updated_at
+          from user_agent_threads
+          where user_id = $1
+          order by created_at asc`,
+    schema: userAgentThreadExportSchema,
   },
   {
     section: 'user_agent_files',
@@ -2442,6 +2472,14 @@ export const UNEXPORTED_USER_TABLES: Readonly<Record<string, string>> = {
     'Remote Control pairing records: the pairing code, the paired device ids and the rotating relay credential. A live credential, not subject content, and the relay deletes each one an hour after it expires.',
   token_credits:
     "The internal credit ledger: allocation, consumption, flagship caps and the microUSD columns behind them. That is this product's cost accounting, not the subject's personal data. What the subject actually did is exported as top_up_purchases and the managed usage summary.",
+  managed_usage_plan_breaker_holds:
+    "The plan spend breaker's open admission holds: what each in-flight turn was allowed to commit against its plan's daily total. Provider cost accounting, not subject content; the subject's own managed usage is exported as the managed usage summary.",
+  managed_usage_plan_daily_accounts:
+    "The plan spend breaker's per-day ledger of what each account could legitimately spend, used to trip the breaker on a plan-wide anomaly. Provider cost accounting, not subject content; the subject's own managed usage is exported as the managed usage summary.",
+  free_usage_external_spend:
+    'What AGI paid a provider for Free live voice, which feeds the global Free budget. Provider cost accounting, not subject content; the voice sessions themselves are exported as voice_sessions.',
+  live_voice_admissions:
+    'The lock that keeps one live voice session talking per account, released when the session ends; admission plumbing, not subject content. The sessions are exported as voice_sessions.',
   managed_usage_requests:
     "Per-turn cost accounting: estimated and actual cost, reservation and settlement state, and a usage blob carrying each provider observation's own cost. Exporting it would hand every requester this product's provider economics. The subject's own managed usage is exported as the managed usage summary.",
   user_two_factor:
@@ -2940,10 +2978,13 @@ async function collectUserData(
   const memories = await queryExportRowsAcrossWorkspaces({
     scopedDbFor,
     workspaces,
-    sql: `select id, content, category, source, is_deleted, created_at, updated_at
-          from user_memories
-          where user_id = $1
-          order by created_at asc`,
+    sql: `select m.id, m.content, m.category, m.source, m.is_deleted,
+                 m.agent_id::text as agent_id, a.name as agent_name,
+                 m.created_at, m.updated_at
+          from user_memories m
+          left join user_agents a on a.id = m.agent_id
+          where m.user_id = $1
+          order by m.created_at asc`,
     values: [user.id],
     schema: memoryExportSchema,
     section: 'memories',

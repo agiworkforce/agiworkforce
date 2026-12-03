@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import {
   CONSTANTS,
   REGISTRY,
-  copyDigest,
+  versionCopySources,
+  versionDigest,
   readConstantObject,
   readPublications,
 } from './check-policy-versions.mjs';
@@ -92,8 +93,17 @@ function newestCommit(commits, onMain, mainline, served, target) {
   const pages = blobIds(candidates.map((commit) => `${commit.sha}:${target.page}`));
   const unique = [...new Set(pages.filter(Boolean))];
   const contents = readGitObjects(root, unique);
-  const digests = new Map(unique.map((id, index) => [id, copyDigest(contents[index] ?? '')]));
-  const index = pages.findIndex((id) => id !== null && digests.get(id) === target.digest);
+  const pageText = new Map(unique.map((id, index) => [id, contents[index] ?? '']));
+  const index = pages.findIndex((id, position) => {
+    if (id === null) return false;
+    const sha = candidates[position].sha;
+    const sources = readGitObjects(
+      root,
+      target.copySources.map((sourcePath) => `${sha}:${sourcePath}`),
+    );
+    if (sources.some((text) => text === null)) return false;
+    return versionDigest(pageText.get(id), sources) === target.digest;
+  });
   return index >= 0 ? candidates[index] : null;
 }
 
@@ -113,12 +123,53 @@ function packageDirs(base, depth = 3) {
   return found;
 }
 
+// A workspace package's node_modules entry is a link into this checkout's own `packages/`.
+// Linking the whole folder would make the old commit import today's workspace sources, so a
+// policy page from before an export was removed fails to render. Each entry is linked on its
+// own instead, and an entry that resolves into this checkout outside any node_modules is
+// pointed at the same path in the old commit's tree; third-party packages stay shared.
+function linkEntry(from, to, dir) {
+  let target;
+  try {
+    target = fs.realpathSync(from);
+  } catch {
+    // A dangling link stays dangling; it was unusable from this checkout too.
+    fs.symlinkSync(fs.readlinkSync(from), to);
+    return;
+  }
+  const relative = path.relative(root, target);
+  const workspace =
+    !relative.startsWith('..') &&
+    !path.isAbsolute(relative) &&
+    !relative.split(path.sep).includes('node_modules');
+  const own = workspace ? path.join(dir, relative) : null;
+  fs.symlinkSync(own && fs.existsSync(own) ? own : target, to);
+}
+
+function mirrorModules(from, to, dir) {
+  fs.mkdirSync(to);
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const source = path.join(from, entry.name);
+    const destination = path.join(to, entry.name);
+    if (entry.name.startsWith('@') && entry.isDirectory()) {
+      fs.mkdirSync(destination);
+      for (const scoped of fs.readdirSync(source)) {
+        linkEntry(path.join(source, scoped), path.join(destination, scoped), dir);
+      }
+    } else if (entry.isSymbolicLink()) {
+      linkEntry(source, destination, dir);
+    } else {
+      fs.symlinkSync(source, destination);
+    }
+  }
+}
+
 function linkModules(dir) {
   for (const relative of ['.', 'apps/web', ...packageDirs('packages')]) {
     const from = path.join(root, relative, 'node_modules');
     const to = path.join(dir, relative, 'node_modules');
     if (fs.existsSync(from) && fs.existsSync(path.join(dir, relative)) && !fs.existsSync(to)) {
-      fs.symlinkSync(from, to, 'dir');
+      mirrorModules(from, to, dir);
     }
   }
 }
@@ -182,6 +233,9 @@ function main() {
           page: registry.documents[key].page,
           date: version.date,
           digest: lastDigest(registry.documents[key], version.date),
+          copySources: versionCopySources(
+            registry.documents[key].versions.findLast((entry) => entry.date === version.date),
+          ),
           replacedOn: newer?.date ?? null,
         })),
   );

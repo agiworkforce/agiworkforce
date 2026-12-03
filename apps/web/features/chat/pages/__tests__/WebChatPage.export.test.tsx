@@ -77,6 +77,7 @@ vi.mock('@/lib/hooks/useConversations', async () => {
       isLoading: false,
       createConversation: vi.fn(),
       loadConversation: vi.fn(),
+      refreshOpenConversation: vi.fn(async () => undefined),
       deleteConversation: vi.fn(),
       updateConversation: vi.fn(async () => true),
       setActiveConversation: vi.fn(),
@@ -313,7 +314,7 @@ describe('WebChatPage conversation export (WEB-42)', () => {
 
     await user.click(await screen.findByTestId('conversation-export'));
 
-    expect(await screen.findByText('Export Chat History')).toBeInTheDocument();
+    expect(await screen.findByText('Export chat')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Export Markdown/i }));
 

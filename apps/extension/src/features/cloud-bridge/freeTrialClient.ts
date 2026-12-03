@@ -781,6 +781,7 @@ export type FreeTrialChunk =
         | 'server_error'
         | 'protocol_error'
         | 'cancelled'
+        | 'declined'
         | 'timeout';
       /**
        * The wait the provider itself asked for, never a guess. The panel

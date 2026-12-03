@@ -31,10 +31,7 @@ import {
   type FreeModelEntry,
   type FreeModelMatches,
 } from '@features/chat/lib/free-model-presentation';
-import {
-  freeQuotaSelection,
-  isExperientialFreeOffering,
-} from '@features/chat/lib/free-quota-selection';
+import { freeQuotaSelection } from '@features/chat/lib/free-quota-selection';
 import { LimitedBadge } from './LimitedBadge';
 
 const PICKER_ROW = { 'data-picker-row': '' };
@@ -49,8 +46,6 @@ const POOL_HEADING_CLASS = 'px-3 pb-1 pt-3 text-xs font-medium text-foreground';
 const SUBHEADING_CLASS = 'px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground';
 const NOTE_CLASS = 'px-3 py-2 text-xs leading-5 text-muted-foreground';
 const LIMITED_NOTE_CLASS = 'px-3 py-2 text-sm leading-5 text-muted-foreground';
-const PROMOTIONAL_DATA_USE =
-  'Only your messages are sent. These providers have not said they keep prompts out of training.';
 
 type PendingAvailability = 'loading' | 'error' | 'unlisted';
 type RowScope = 'list' | 'search';
@@ -77,8 +72,7 @@ function lineRuns(entries: readonly FreeModelEntry[]): FreeModelEntry[][] {
   return runs;
 }
 
-function readyGuidance(entry: FreeModelEntry, promotional: boolean): string {
-  if (promotional) return 'Free promotion · text chat · provider quota applies';
+function readyGuidance(entry: FreeModelEntry): string {
   const { model, label } = entry;
   const use = getProviderOffering(model.key)?.quotaChatImageInput
     ? 'image chat'
@@ -142,14 +136,12 @@ function unavailableExplanation(entry: FreeModelEntry, fallbackModelName: string
 
 function ReadyRow({
   entry,
-  promotional,
   noteId,
   limited,
   selected,
   onSelect,
 }: {
   entry: FreeModelEntry;
-  promotional: boolean;
   noteId: string | null;
   limited: boolean;
   selected: boolean;
@@ -171,7 +163,7 @@ function ReadyRow({
           {entry.label.name}
         </span>
         <span id={guidanceId} className={GUIDANCE_CLASS}>
-          {readyGuidance(entry, promotional)}
+          {readyGuidance(entry)}
         </span>
       </span>
       {limited && <LimitedBadge />}
@@ -228,23 +220,8 @@ function UnavailableRow({
   );
 }
 
-function PoolHeading({ issuer, noteId }: { issuer: string; noteId: string | null }) {
-  if (!noteId) return <p className={POOL_HEADING_CLASS}>{issuer}</p>;
-  return (
-    <>
-      <p className={POOL_HEADING_CLASS}>{`${issuer} · Free`}</p>
-      <p id={noteId} className="px-3 text-xs leading-5 text-muted-foreground">
-        {PROMOTIONAL_DATA_USE}
-      </p>
-      <a
-        {...PICKER_ROW}
-        href="/privacy"
-        className={`flex min-h-6 w-fit items-center rounded-md px-3 text-xs text-muted-foreground underline pointer-coarse:min-h-11 pointer-coarse:w-full ${FOCUS_RING_CLASS}`}
-      >
-        Data use
-      </a>
-    </>
-  );
+function PoolHeading({ issuer }: { issuer: string }) {
+  return <p className={POOL_HEADING_CLASS}>{issuer}</p>;
 }
 
 function Disclosure({
@@ -296,16 +273,12 @@ export function FreeQuotaModelSection({
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const moreId = useId();
-  const featuredNoteId = useId();
-  const moreNoteId = useId();
   const limitedNoteId = useId();
-  const { quota, experiential } = sources;
-  if (!fallback && quota.status === 'hidden' && experiential.status === 'hidden') return null;
+  const { quota } = sources;
+  if (!fallback && quota.status === 'hidden') return null;
 
   const fallbackModelName = fallback?.name ?? null;
-  const catalogues = [quota.catalogue, experiential.catalogue].filter(
-    (catalogue) => catalogue !== null,
-  );
+  const catalogues = quota.catalogue ? [quota.catalogue] : [];
   const view = presentFreeModels(catalogues, { category, selectedId });
   const limitedMedia =
     view.category && isFreeMediaCategory(view.category)
@@ -314,21 +287,16 @@ export function FreeQuotaModelSection({
   const limitedOffer =
     freeMediaAccess({ planIncludes: false, offer: limitedMedia }).label === 'limited';
   const limitedNote = limitedOffer && limitedMedia ? freeMediaOfferNote(limitedMedia) : null;
-  const promotionalIssuer = experiential.catalogue?.issuer ?? null;
-  const loading = quota.status === 'loading' || experiential.status === 'loading';
+  const loading = quota.status === 'loading';
   const listedPools = view.pools;
   const more = listedPools
     .map((pool) => ({ issuer: pool.issuer, entries: pool.more }))
     .filter((group) => group.entries.length > 0);
   const moreCount = listedPools.reduce((total, pool) => total + pool.more.length, 0);
   const groupedByIssuer = listedPools.length > 1;
-  const pinnedNoteId = listedPools.some((pool) => pool.issuer === promotionalIssuer)
-    ? featuredNoteId
-    : null;
   const selection = freeQuotaSelection(selectedId);
-  const selectionSource = isExperientialFreeOffering(selectedId) ? experiential : quota;
   const selectionLabel = selection ? providerOfferingLabel(selectedId) : null;
-  const selectionAvailability = selection ? pendingAvailability(selectionSource, selectedId) : null;
+  const selectionAvailability = selection ? pendingAvailability(quota, selectedId) : null;
   const pending: PendingSelection | null =
     selection && selectionLabel && selectionAvailability
       ? {
@@ -367,7 +335,7 @@ export function FreeQuotaModelSection({
       />
     );
 
-  const renderEntry = (entry: FreeModelEntry, scope: RowScope, noteId: string | null) => {
+  const renderEntry = (entry: FreeModelEntry, scope: RowScope) => {
     const row = `${scope}:${entry.model.key}`;
     const limited =
       limitedOffer &&
@@ -377,14 +345,7 @@ export function FreeQuotaModelSection({
       <ReadyRow
         key={entry.model.key}
         entry={entry}
-        promotional={entry.issuer === promotionalIssuer}
-        noteId={
-          entry.issuer === promotionalIssuer
-            ? noteId
-            : limited && limitedNote
-              ? limitedNoteId
-              : null
-        }
+        noteId={limited && limitedNote ? limitedNoteId : null}
         limited={limited}
         selected={entry.model.key === selectedId}
         onSelect={onSelect}
@@ -409,16 +370,13 @@ export function FreeQuotaModelSection({
   };
 
   const renderLines = (group: FreeModelMatches, scope: RowScope, label: string) => {
-    const noteId = group.issuer === promotionalIssuer ? moreNoteId : null;
     return (
       <div key={group.issuer} role="group" aria-label={label}>
-        {(groupedByIssuer || noteId !== null) && (
-          <PoolHeading issuer={group.issuer} noteId={noteId} />
-        )}
+        {groupedByIssuer && <PoolHeading issuer={group.issuer} />}
         {lineRuns(group.entries).map((line) => (
           <div key={line[0]!.model.key}>
             <p className={SUBHEADING_CLASS}>{line[0]!.label.line}</p>
-            {line.map((entry) => renderEntry(entry, scope, noteId))}
+            {line.map((entry) => renderEntry(entry, scope))}
           </div>
         ))}
       </div>
@@ -467,13 +425,10 @@ export function FreeQuotaModelSection({
             </p>
           )}
           {renderPending('list')}
-          {view.pinned && renderEntry(view.pinned, 'list', pinnedNoteId)}
+          {view.pinned && renderEntry(view.pinned, 'list')}
           {listedPools.map((pool) => (
             <div key={pool.issuer} role="group" aria-label={`${pool.issuer} free models`}>
-              {pool.issuer === promotionalIssuer && (
-                <PoolHeading issuer={pool.issuer} noteId={featuredNoteId} />
-              )}
-              {pool.featured.map((entry) => renderEntry(entry, 'list', featuredNoteId))}
+              {pool.featured.map((entry) => renderEntry(entry, 'list'))}
             </div>
           ))}
           {moreCount > 0 && (
@@ -502,7 +457,7 @@ export function FreeQuotaModelSection({
                     <>
                       {fallbackMatch && fallback?.row}
                       {pendingMatch && renderPending('search')}
-                      {pinnedMatch && renderEntry(pinnedMatch, 'search', pinnedNoteId)}
+                      {pinnedMatch && renderEntry(pinnedMatch, 'search')}
                       {poolMatches.map((group) =>
                         renderLines(group, 'search', `Matching ${group.issuer} free models`),
                       )}

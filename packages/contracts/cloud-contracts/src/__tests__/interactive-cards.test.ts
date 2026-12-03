@@ -473,3 +473,112 @@ describe('resolveInteractiveCardRenderer', () => {
     expect(resolveInteractiveCardRenderer(registry, card)).not.toBeNull();
   });
 });
+
+describe('translation card contract', () => {
+  const envelope = (body: unknown) => ({
+    card: {
+      schemaVersion: 1,
+      cardId: 'call_t',
+      kind: 'translation.v1',
+      createdAt: '2026-11-27T10:00:00.000Z',
+      fallback: { headline: 'English to Spanish and Japanese', text: 'Spanish: Hola' },
+      producedBy: { toolCallId: 'call_t', toolName: 'show_translation' },
+      body,
+    },
+  });
+  const rows = [
+    { language: 'Spanish', text: 'Hola' },
+    { language: 'Japanese', text: 'こんにちは', pronunciation: 'Konnichiwa', register: 'Polite' },
+  ];
+
+  it('recognizes every requested language in one card', () => {
+    const card = parseInteractiveCardDelta(
+      envelope({ sourceLanguage: 'English', translations: rows }),
+    );
+    expect(card?.recognized).toBe(true);
+    expect(card?.recognized && card.kind === 'translation.v1' && card.body.translations).toEqual(
+      rows,
+    );
+  });
+
+  it('degrades an empty list, an unknown key or too many languages to the fallback', () => {
+    const tooMany = Array.from({ length: 9 }, (_, index) => ({
+      language: `Language ${index}`,
+      text: 'Hola',
+    }));
+    for (const body of [
+      { sourceLanguage: 'English', translations: [] },
+      { sourceLanguage: 'English', translations: rows, sourceText: 'Hello' },
+      { sourceLanguage: 'English', translations: [{ ...rows[0], badge: 'Formal' }] },
+      { sourceLanguage: 'English', translations: tooMany },
+    ]) {
+      expect(parseInteractiveCardDelta(envelope(body))?.recognized).toBe(false);
+    }
+  });
+});
+
+describe('a plan drawn without a places provider', () => {
+  const plan = {
+    title: 'Three days in Lisbon',
+    summary: '',
+    summarySources: [],
+    region: { label: 'Lisbon, Portugal', timeZone: 'Europe/Lisbon' },
+    places: [
+      { status: 'unresolved', query: 'Castelo de São Jorge', reason: 'not_looked_up' },
+      { status: 'unresolved', query: 'Jerónimos Monastery', reason: 'not_looked_up' },
+    ],
+    stops: [
+      {
+        id: 's1',
+        pin: 1,
+        placeIndex: 0,
+        dayLabel: 'Day 1',
+        startTimeLabel: '9:00',
+        note: '',
+        sources: [],
+      },
+      {
+        id: 's2',
+        pin: 2,
+        placeIndex: 1,
+        dayLabel: 'Day 2',
+        startTimeLabel: 'Morning',
+        note: '',
+        sources: [],
+      },
+    ],
+    route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+  };
+
+  it('accepts day labels, places not looked up and no route', () => {
+    expect(ItineraryCardBodySchema.safeParse(clone(plan)).success).toBe(true);
+  });
+
+  it('refuses a plan that mixes places not looked up with a checked place', () => {
+    const body = clone(plan) as Record<string, unknown>;
+    (body['places'] as unknown[])[1] = {
+      status: 'resolved',
+      provider: 'test',
+      providerPlaceId: 'places/x',
+      lat: 38.69,
+      lng: -9.2,
+      displayName: 'Jerónimos Monastery',
+      formattedAddress: 'Praça do Império, Lisbon',
+      resolvedAt: '2026-11-28T09:00:00.000Z',
+      attribution: { providerLabel: 'Test Places' },
+    };
+    expect(ItineraryCardBodySchema.safeParse(body).success).toBe(false);
+  });
+
+  it('refuses a plan not looked up whose route claims missing places', () => {
+    const body = clone(plan) as Record<string, unknown>;
+    body['route'] = { status: 'unavailable', reason: 'unresolved_stops', unresolvedStopCount: 2 };
+    expect(ItineraryCardBodySchema.safeParse(body).success).toBe(false);
+  });
+
+  it('refuses an empty day label', () => {
+    const body = clone(plan) as { stops: Array<Record<string, unknown>> };
+    body.stops[0]!['dayLabel'] = '';
+    expect(ItineraryCardBodySchema.safeParse(body).success).toBe(false);
+  });
+});

@@ -2,6 +2,10 @@ import { DecodeUTF8, Inflate, strFromU8 } from 'fflate';
 import { MAX_FILE_TEXT_CHARS } from '@agiworkforce/types';
 import { CellFormatTable, styleIndex } from './workbook-cell-formats';
 import { displayCellNumber, type NumberFormat } from './workbook-number-formats';
+import type { ConditionalValues } from './workbook-conditional';
+import { CellLookTable, SheetLookReader, ThemePalette, type SheetLook } from './workbook-styles';
+
+export type { CellBorderEdge, CellStyle, LookMerge, SheetLook } from './workbook-styles';
 
 const RELATIONSHIP_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const DEFAULT_SHEET_PATH = 'xl/worksheets/sheet1.xml';
@@ -10,6 +14,8 @@ const WORKBOOK_RELS_PATH = 'xl/_rels/workbook.xml.rels';
 const SHARED_STRINGS_PATH = 'xl/sharedStrings.xml';
 const DEFAULT_STYLES_PATH = 'xl/styles.xml';
 const STYLES_RELATIONSHIP_SUFFIX = '/styles';
+const DEFAULT_THEME_PATH = 'xl/theme/theme1.xml';
+const THEME_RELATIONSHIP_SUFFIX = '/theme';
 export const MAX_WORKBOOK_SHEETS = 50;
 const MAX_ARCHIVE_MEMBERS = 2_000;
 const MAX_DECOMPRESSION_RATIO = 120;
@@ -24,6 +30,15 @@ export const XLSX_NOT_CALCULATED = 'not calculated';
 export interface WorkbookSheet {
   name: string;
   csv: string;
+  /** The worksheet row number of the first CSV line; columns always start at A. */
+  firstRow: number;
+  /** Formula text, with its leading "=", keyed by the cell's worksheet address such as "B4". */
+  formulas: ReadonlyMap<string, string>;
+  /**
+   * How the sheet looks in the file. Absent when the file sets no fill, font, border,
+   * alignment, width, height, merge, frozen pane or hidden gridlines on the sheet.
+   */
+  look?: SheetLook;
 }
 
 export class WorkbookPreviewLimitError extends Error {
@@ -267,6 +282,7 @@ function resolveTarget(fromPath: string, target: string): string {
 interface WorkbookLayout {
   sheets: { name: string; path: string }[];
   stylesPath: string;
+  themePath: string;
   date1904: boolean;
 }
 
@@ -279,6 +295,7 @@ function workbookLayout(archive: WorkbookArchive): WorkbookLayout {
     return {
       sheets: [{ name: 'Sheet1', path: DEFAULT_SHEET_PATH }],
       stylesPath: DEFAULT_STYLES_PATH,
+      themePath: DEFAULT_THEME_PATH,
       date1904: false,
     };
   }
@@ -308,6 +325,7 @@ function workbookLayout(archive: WorkbookArchive): WorkbookLayout {
   const wanted = new Set(declared.map((sheet) => sheet.id));
   const targets = new Map<string, string>();
   let stylesTarget = '';
+  let themeTarget = '';
   readMember(archive, WORKBOOK_RELS_PATH, {
     open(name, attributes) {
       if (name !== 'Relationship') return;
@@ -315,6 +333,8 @@ function workbookLayout(archive: WorkbookArchive): WorkbookLayout {
       if (wanted.has(id)) targets.set(id, attributes['Target'] ?? '');
       else if ((attributes['Type'] ?? '').endsWith(STYLES_RELATIONSHIP_SUFFIX)) {
         stylesTarget ||= attributes['Target'] ?? '';
+      } else if ((attributes['Type'] ?? '').endsWith(THEME_RELATIONSHIP_SUFFIX)) {
+        themeTarget ||= attributes['Target'] ?? '';
       }
     },
   });
@@ -327,6 +347,7 @@ function workbookLayout(archive: WorkbookArchive): WorkbookLayout {
   return {
     sheets: entries,
     stylesPath: stylesTarget ? memberPath(stylesTarget) : DEFAULT_STYLES_PATH,
+    themePath: themeTarget ? memberPath(themeTarget) : DEFAULT_THEME_PATH,
     date1904,
   };
 }
@@ -349,6 +370,24 @@ interface ParsedSheet {
   rowCount: number;
   width: number;
   numbers: boolean;
+  firstRow: number;
+  formulas: Map<string, string>;
+  look: SheetLookReader;
+}
+
+interface FormulaBudget {
+  remaining: number;
+}
+
+export function columnLetters(index: number): string {
+  let label = '';
+  let remaining = index + 1;
+  while (remaining > 0) {
+    const digit = (remaining - 1) % 26;
+    label = String.fromCharCode(65 + digit) + label;
+    remaining = Math.floor((remaining - 1) / 26);
+  }
+  return label;
 }
 
 interface CellFormats {
@@ -426,8 +465,11 @@ function parseSheet(
   entry: { name: string; path: string },
   budget: number,
   referenced: Set<number>,
+  formulaBudget: FormulaBudget,
 ): { sheet: ParsedSheet; lowerBound: number } | null {
   const rows: SheetRow[] = [];
+  const formulas = new Map<string, string>();
+  const look = new SheetLookReader();
   let rowCount = 0;
   let width = 0;
   let known = 0;
@@ -441,10 +483,12 @@ function parseSheet(
     type: string | undefined;
     style: number;
     formula: boolean;
+    formulaText: string[];
     value: string | undefined;
     inline: string[];
   } | null = null;
   let inValue = false;
+  let inFormula = false;
   let inInlineText = false;
   let phoneticDepth = 0;
   let previous = -1;
@@ -458,6 +502,7 @@ function parseSheet(
     open(name, attributes) {
       if (name === 'row') {
         rowAt = rowIndex(attributes['r'], rowAt);
+        look.open(name, attributes, rowAt);
         inRow = true;
         row = null;
         previous = -1;
@@ -465,11 +510,13 @@ function parseSheet(
         const reference = attributes['r'];
         const index = reference ? columnIndex(reference, budget) : previous + 1;
         previous = index;
+        look.cell(rowAt, index, styleIndex(attributes['s']));
         cell = {
           index,
           type: attributes['t'],
           style: styleIndex(attributes['s'] ?? '0'),
           formula: false,
+          formulaText: [],
           value: undefined,
           inline: [],
         };
@@ -479,20 +526,29 @@ function parseSheet(
           cell.value ??= '';
         } else if (name === 'f') {
           cell.formula = true;
+          inFormula = true;
         } else if (name === 'rPh') {
           phoneticDepth += 1;
         } else if (name === 't' && phoneticDepth === 0) {
           inInlineText = true;
         }
+      } else {
+        look.open(name, attributes, rowAt);
       }
     },
     text(value) {
-      if (!cell) return;
+      if (!cell) {
+        look.text(value);
+        return;
+      }
       if (inValue) cell.value = (cell.value ?? '') + value;
+      else if (inFormula) cell.formulaText.push(value);
       else if (inInlineText) cell.inline.push(value);
     },
     close(name) {
+      look.close(name);
       if (name === 'v') inValue = false;
+      else if (name === 'f') inFormula = false;
       else if (name === 't') inInlineText = false;
       else if (name === 'rPh') phoneticDepth = Math.max(0, phoneticDepth - 1);
       else if (name === 'row') {
@@ -528,6 +584,11 @@ function parseSheet(
         const replaced = row.get(done.index);
         if (blank && replaced === undefined) return;
         if (!blank) width = Math.max(width, done.index + 1);
+        const formula = done.formulaText.join('').trim();
+        if (formula && formula.length + 1 <= formulaBudget.remaining) {
+          formulaBudget.remaining -= formula.length + 1;
+          formulas.set(`${columnLetters(done.index)}${rowAt + 1}`, `=${formula}`);
+        }
         if (replaced !== undefined && typeof replaced !== 'number') {
           known -= escapedCellLength(storedParts(replaced), Number.MAX_SAFE_INTEGER);
         }
@@ -539,17 +600,37 @@ function parseSheet(
     },
   });
   if (!found) return null;
-  return { sheet: { name: entry.name, rows, rowCount, width, numbers }, lowerBound: lowerBound() };
+  return {
+    sheet: {
+      name: entry.name,
+      rows,
+      rowCount,
+      width,
+      numbers,
+      firstRow: (firstRowAt ?? 0) + 1,
+      formulas,
+      look,
+    },
+    lowerBound: lowerBound(),
+  };
 }
 
 class CellFormatsRead extends Error {}
 
-function readCellFormats(archive: WorkbookArchive, path: string): (NumberFormat | null)[] {
+interface CellStyles {
+  formats: (NumberFormat | null)[];
+  looks: CellLookTable;
+}
+
+function readCellStyles(archive: WorkbookArchive, path: string): CellStyles {
   const table = new CellFormatTable();
+  const looks = new CellLookTable();
   let section: 'numFmts' | 'cellXfs' | null = null;
+  let cellXfsRead = false;
   try {
     readMember(archive, path, {
       open(name, attributes) {
+        looks.open(name, attributes);
         if (name === 'numFmts' || name === 'cellXfs') {
           section = name;
         } else if (name === 'numFmt' && section === 'numFmts') {
@@ -561,14 +642,40 @@ function readCellFormats(archive: WorkbookArchive, path: string): (NumberFormat 
         }
       },
       close(name) {
-        if (name === 'cellXfs') throw new CellFormatsRead();
+        looks.close(name);
+        // The differential styles that conditional formatting uses come after the cell
+        // styles, so reading goes on to the end of `dxfs`, and the cell styles stand if
+        // anything after them cannot be read.
+        if (name === 'cellXfs') cellXfsRead = true;
+        if (name === 'dxfs') throw new CellFormatsRead();
         if (name === 'numFmts') section = null;
       },
     });
   } catch (error) {
-    if (error instanceof CellFormatsRead) return table.formats();
+    if (
+      error instanceof CellFormatsRead ||
+      (cellXfsRead && !(error instanceof WorkbookPreviewLimitError))
+    ) {
+      return { formats: table.formats(), looks };
+    }
+    return { formats: [], looks: new CellLookTable() };
   }
-  return [];
+  return cellXfsRead
+    ? { formats: table.formats(), looks }
+    : { formats: [], looks: new CellLookTable() };
+}
+
+function readThemePalette(archive: WorkbookArchive, path: string): ThemePalette {
+  const palette = new ThemePalette();
+  try {
+    readMember(archive, path, {
+      open: (name, attributes) => palette.open(name, attributes),
+      close: (name) => palette.close(name),
+    });
+  } catch {
+    return new ThemePalette();
+  }
+  return palette;
 }
 
 function readSharedStrings(archive: WorkbookArchive, referenced: Set<number>): Map<number, string> {
@@ -626,6 +733,25 @@ function shownParts(
   return [displayCellNumber(value.stored, format, cellFormats.date1904)];
 }
 
+/** What each cell of a sheet holds, by worksheet position, for the rules of conditional formatting. */
+function sheetValues(sheet: ParsedSheet, shared: Map<number, string>): ConditionalValues {
+  const rows = new Map(sheet.rows.map((row) => [row.index, row.cells]));
+  const first = sheet.firstRow - 1;
+  return {
+    at(row, column) {
+      const value = rows.get(row - first)?.get(column);
+      if (value === undefined) return null;
+      if (typeof value === 'number') return shared.get(value) ?? null;
+      if ('stored' in value) {
+        const stored = Number(value.stored);
+        return Number.isFinite(stored) ? stored : null;
+      }
+      const text = value.join('');
+      return text === '' || text === XLSX_NOT_CALCULATED ? null : text;
+    },
+  };
+}
+
 function sheetCsv(
   sheet: ParsedSheet,
   shared: Map<number, string>,
@@ -671,7 +797,9 @@ function sheetCsv(
 
 /**
  * Reads the worksheets of an XLSX file on the device, in tab order, as CSV. It never
- * evaluates formulas: a formula cell shows its cached value or {@link XLSX_NOT_CALCULATED}.
+ * evaluates formulas: a formula cell shows its cached value or {@link XLSX_NOT_CALCULATED},
+ * and the formula text the cell holds is returned beside the CSV, by worksheet address.
+ * A shared-formula follower holds no text of its own and so has no entry.
  * A sheet runs from its first row that holds a value to its last, and from column A to its
  * last column that held one; empty rows and columns inside that range keep their places.
  * A number shows as its cell format displays it when that format can be shown faithfully,
@@ -684,26 +812,45 @@ export function readWorkbookSheets(data: Uint8Array): WorkbookSheet[] {
   const layout = workbookLayout(archive);
   const referenced = new Set<number>();
   const parsed: ParsedSheet[] = [];
+  const formulaBudget: FormulaBudget = { remaining: MAX_FILE_TEXT_CHARS };
   let consumed = 0;
   for (const entry of layout.sheets) {
-    const result = parseSheet(archive, entry, MAX_FILE_TEXT_CHARS - consumed, referenced);
+    const result = parseSheet(
+      archive,
+      entry,
+      MAX_FILE_TEXT_CHARS - consumed,
+      referenced,
+      formulaBudget,
+    );
     if (!result) continue;
     consumed += result.lowerBound;
     parsed.push(result.sheet);
   }
   const shared = readSharedStrings(archive, referenced);
+  const styles = readCellStyles(archive, layout.stylesPath);
   const cellFormats: CellFormats = {
-    formats: parsed.some((sheet) => sheet.numbers)
-      ? readCellFormats(archive, layout.stylesPath)
-      : [],
+    formats: parsed.some((sheet) => sheet.numbers) ? styles.formats : [],
     date1904: layout.date1904,
   };
+  const theme = readThemePalette(archive, layout.themePath);
   const sheets: WorkbookSheet[] = [];
   let remaining = MAX_FILE_TEXT_CHARS;
   for (const sheet of parsed) {
     const csv = sheetCsv(sheet, shared, cellFormats, remaining);
     remaining -= csv.length;
-    sheets.push({ name: sheet.name, csv });
+    const look = sheet.look.build(
+      { firstRow: sheet.firstRow - 1, rowCount: sheet.rowCount, width: sheet.width },
+      styles.looks,
+      theme,
+      sheetValues(sheet, shared),
+    );
+    sheets.push({
+      name: sheet.name,
+      csv,
+      firstRow: sheet.firstRow,
+      formulas: sheet.formulas,
+      ...(look ? { look } : {}),
+    });
   }
   return sheets;
 }

@@ -67,6 +67,13 @@ describe('ImageGenerationCard accessibility', () => {
     expect(screen.getByAltText(PROMPT)).toBeInTheDocument();
   });
 
+  it('opens the revision panel from the More menu for touch screens that have no hover overlay', async () => {
+    renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /new version/i }));
+    expect(await screen.findByRole('dialog', { name: 'Revise this image' })).toBeInTheDocument();
+  });
+
   it('moves focus into the editor and back to the trigger when it closes', async () => {
     renderCard();
     const trigger = screen.getByRole('button', { name: /new version/i });

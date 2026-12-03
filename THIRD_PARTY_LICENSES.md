@@ -109,6 +109,16 @@ SOFTWARE.
 - **Adoption**: Runtime dependency only; no upstream source was copied or adapted into this repository. It draws the interactive map inside a chat transcript. The tile endpoint it reads is repository configuration, not a Leaflet default: no vendor host is compiled into the component.
 - **Notice**: The complete BSD-2-Clause license is distributed in the installed `leaflet` package.
 
+## tz-lookup (PhotoStructure fork)
+
+- **Upstream**: [photostructure/tz-lookup](https://github.com/photostructure/tz-lookup), npm `@photostructure/tz-lookup` `11.8.0`, a fork of `darkskyapp/tz-lookup-oss`
+- **License**: CC0-1.0 (the package's declared license and its `LICENSE` file)
+- **Copyright**: dedicated to the public domain under CC0 1.0 by PhotoStructure, Inc. and the original Dark Sky authors
+- **Used by**: `apps/web/lib/services/met-norway-forecast.ts`, which maps a forecast's coordinates to an IANA time zone so MET Norway's UTC times group into local days
+- **Adoption**: Runtime dependency only; no upstream source was copied or adapted into this repository. The lookup runs offline on the server and sends nothing anywhere.
+- **Data provenance**: the package README says its time zone shapes come from [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder), whose output data is licensed ODbL-1.0. The package presents its compressed table under CC0 without addressing that. Whether an ODbL attribution or notice is owed for the zone names this produces is unreviewed and needs counsel before release.
+- **Notice**: The complete CC0 1.0 dedication is distributed in the installed `@photostructure/tz-lookup` package.
+
 ## OpenDyslexic
 
 - **Upstream**: [antijingoist/opendyslexic](https://github.com/antijingoist/opendyslexic) (https://opendyslexic.org), release `v0.91.12`

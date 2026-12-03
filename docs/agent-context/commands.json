@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-09",
+  "lastUpdated": "2026-12-02",
   "repoWide": {
     "install": "pnpm install",
     "lint": "pnpm lint",
@@ -10,6 +10,8 @@
     "typecheckAll": "pnpm typecheck:all",
     "testAll": "pnpm test",
     "testAffected": "pnpm test:affected",
+    "evidenceAffected": "pnpm evidence:affected [--base <ref>] [--json]",
+    "evidenceRecord": "pnpm evidence:record --id <ledger id|test:path> --surface <surface> --method <method> --outcome <outcome> --evidence <path> --by <who>",
     "testL1": "pnpm test:l1",
     "testSecurity": "pnpm test:security",
     "testCoverage": "pnpm test:coverage",
@@ -23,6 +25,8 @@
     "rustFmtCheck": "cargo fmt --all -- --check",
     "rustDependencyPolicy": "cargo deny check bans sources licenses",
     "rustDependencyAdvisories": "cargo deny check advisories --allow unmaintained --allow unsound --allow notice",
+    "dbMigrateStatus": "pnpm db:migrate -- status",
+    "dbMigrateApply": "pnpm db:migrate -- apply --target <env>",
     "devAccountsSeed": "pnpm dev:accounts seed",
     "devAccountsReset": "pnpm dev:accounts reset <name|all>",
     "devAccountsList": "pnpm dev:accounts list",
@@ -43,6 +47,8 @@
     "capabilityBoundaries": "pnpm check:capability-boundaries",
     "moduleReachability": "pnpm check:module-reachability",
     "surfaceReachability": "pnpm check:surface-reachability",
+    "surfaceFeatureMatrix": "pnpm check:surface-feature-matrix",
+    "surfaceFeatureMatrixGenerate": "pnpm generate:surface-feature-matrix",
     "surfaceInvariants": "pnpm check:surface-invariants",
     "trustBoundaries": "pnpm check:trust-boundaries",
     "structureConventions": "pnpm check:structure-conventions",
@@ -78,13 +84,19 @@
     "llmFailuresChanged": "pnpm check:llm-failures:changed",
     "llmFailuresStrict": "pnpm check:llm-failures:strict",
     "llmOperability": "pnpm check:llm-operability",
+    "ciProve": "pnpm ci:prove <lane>",
     "docsCheck": "pnpm docs:check",
     "dbIsolation": "pnpm check:db-isolation",
     "cssTokens": "pnpm check:css-tokens",
     "capabilityPreconditions": "pnpm check:capability-preconditions",
     "referenceIntegrity": "pnpm check:reference-integrity",
     "referenceIntegrityBaseline": "node scripts/check-reference-integrity.mjs --write-baseline",
-    "testL1Coverage": "pnpm test:ci"
+    "testL1Coverage": "pnpm test:ci",
+    "remoteVerify": "scripts/dev/light-job.sh node scripts/remote-ci/run.mjs",
+    "remoteVerifyLane": "scripts/dev/light-job.sh node scripts/remote-ci/run.mjs --lane <lane-id>",
+    "remoteList": "node scripts/remote-ci/run.mjs --list",
+    "remoteTemplate": "scripts/dev/light-job.sh node scripts/remote-ci/template.mjs",
+    "remoteCleanup": "node scripts/remote-ci/run.mjs --cleanup"
   },
   "surfaces": {
     "desktop": {

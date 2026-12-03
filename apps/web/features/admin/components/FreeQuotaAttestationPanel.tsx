@@ -35,7 +35,7 @@ const RECORD_FAILED = 'The console check could not be recorded.';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const ACTION_CLASS =
-  'rounded-full border border-border px-4 py-2 text-xs transition-colors hover:border-foreground/30 disabled:opacity-50 pointer-coarse:min-h-11';
+  'rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50 pointer-coarse:min-h-11';
 const LINK_CLASS = 'font-medium text-foreground underline underline-offset-2';
 const CHOICE_CLASS = 'flex min-h-7 items-start gap-2 text-sm pointer-coarse:min-h-11';
 const INPUT_CLASS = 'mt-0.5 h-4 w-4 shrink-0 accent-primary';
@@ -63,6 +63,7 @@ const OUTCOME_LABEL: Record<FreeQuotaBlockedOutcome, string> = {
   attestation_stale: 'Console check ran out',
   attestation_excludes_offering: 'Not covered by the console check',
   managed_route_shares_allowance: 'Allowance shared with a paid route',
+  transport_held: 'Provider transport held for Cloud',
   provider_withdrawn: 'Withdrawn by the provider',
   provider_refused: 'Refused by the provider for this account',
   exhausted: 'Free allowance used up',
@@ -426,7 +427,7 @@ export default function FreeQuotaAttestationPanel() {
         <h2 id="free-quota-title" className="text-h5">
           Free quota models
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           A free quota model serves only while two gates hold: a current terms review in the code,
           and a recent console check by a platform operator that Free quota only is on, so a spent
           allowance stops with an error instead of billing the provider account.
@@ -462,7 +463,7 @@ export default function FreeQuotaAttestationPanel() {
               text: 'Free models are off: this deployment is missing what they need, so no console check can be recorded yet.',
             }}
           />
-          <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+          <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
             <Requirement
               label="Shared state store (Upstash or Redis)"
               present={status.sharedState}
@@ -593,7 +594,7 @@ function ConfiguredView({
               {formatDurationMs(status.validForMs)}.
             </li>
           </ol>
-          <div className="mt-2 text-xs text-muted-foreground">
+          <div className="mt-2 text-sm text-muted-foreground">
             <p>Sources:</p>
             <ul className="mt-1 flex flex-col gap-1">
               <li>
@@ -651,7 +652,7 @@ function ConfiguredView({
             className="max-h-72 overflow-y-auto rounded-xl border border-border p-3"
           >
             {status.offerings.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 No inventory model can be served from the free quota.
               </p>
             ) : (
@@ -665,8 +666,8 @@ function ConfiguredView({
                     onChange={(event) => onToggle(offering.key, event.target.checked)}
                   />
                   <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                    <span className="break-all font-mono text-xs">{offering.providerModelId}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="break-all font-mono text-sm">{offering.providerModelId}</span>
+                    <span className="text-sm text-muted-foreground">
                       {FREE_QUOTA_CATEGORIES[offering.category]}
                       {offering.expiresOn ? `, free quota ends ${offering.expiresOn}` : ''}
                     </span>
@@ -675,7 +676,7 @@ function ConfiguredView({
               ))
             )}
           </div>
-          <p className="text-xs text-muted-foreground">{formatCount(recorded.length)} selected</p>
+          <p className="text-sm text-muted-foreground">{formatCount(recorded.length)} selected</p>
         </fieldset>
 
         <label className={CHOICE_CLASS}>
@@ -726,7 +727,7 @@ function ServingSummary({ status }: { status: ConfiguredStatus }) {
         Serving now: {formatCount(serving.ready)} of {formatCount(serving.total)} inventory models
       </p>
       {serving.blocked.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-xs" aria-label="Why the rest are not serving">
+        <ul className="flex flex-col gap-1 text-sm" aria-label="Why the rest are not serving">
           {serving.blocked.map((entry) => (
             <li key={entry.outcome} className="flex justify-between gap-3">
               <span className="text-muted-foreground">{OUTCOME_LABEL[entry.outcome]}</span>
@@ -777,7 +778,7 @@ function TermsReviewGate({ status, nowMs }: { status: ConfiguredStatus; nowMs: n
           </dd>
         </dl>
       ) : null}
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-sm text-muted-foreground">
         Recording or renewing the review is a reviewed change to {FREE_POOLS_FILE} and a deploy, not
         an action on this page. The steps are in {RUNBOOK_FILE}.
       </p>
@@ -827,7 +828,7 @@ function ConsoleCheckGate({ status, nowMs }: { status: ConfiguredStatus; nowMs: 
         <dt className="text-muted-foreground">Models covered</dt>
         <dd>{coveredModels(status)}</dd>
         <dt className="text-muted-foreground">Recorded by</dt>
-        <dd className="break-all font-mono text-xs">
+        <dd className="break-all font-mono text-sm">
           {record ? record.attestedBy : 'None recorded'}
         </dd>
         <dt className="text-muted-foreground">Billing signal</dt>
@@ -840,7 +841,7 @@ function ConsoleCheckGate({ status, nowMs }: { status: ConfiguredStatus; nowMs: 
             <ul className="flex flex-col gap-1">
               {status.withdrawn.map((held) => (
                 <li key={held.key}>
-                  <span className="font-mono text-xs">{held.displayName}</span>:{' '}
+                  <span className="font-mono text-sm">{held.displayName}</span>:{' '}
                   {WITHDRAWN_CAUSE[held.cause]}
                 </li>
               ))}

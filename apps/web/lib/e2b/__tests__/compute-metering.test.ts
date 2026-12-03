@@ -320,6 +320,53 @@ describe('meterSandboxComputeInterval', () => {
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
+  it('attributes the settled cost to the conversation the sandbox ran for', async () => {
+    const mod = await loadModule();
+    await mod.meterSandboxComputeInterval(
+      interval({ conversationId: '5d0c7a3e-2b8f-4a55-9d3e-6c1f0a2b7e91' }),
+    );
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attribution: {
+          sessionId: '5d0c7a3e-2b8f-4a55-9d3e-6c1f0a2b7e91',
+          workload: null,
+          projectId: null,
+        },
+        usage: expect.objectContaining({ conversation_id: '5d0c7a3e-2b8f-4a55-9d3e-6c1f0a2b7e91' }),
+      }),
+    );
+  });
+
+  it('attributes a code session sandbox to that session as code work', async () => {
+    const mod = await loadModule();
+    await mod.meterSandboxComputeInterval(interval({ codeSessionId: 'code-session-7' }));
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attribution: { sessionId: 'code-session-7', workload: 'code', projectId: null },
+      }),
+    );
+  });
+
+  it('leaves a sandbox with neither identity unattributed rather than guessing one', async () => {
+    const mod = await loadModule();
+    await mod.meterSandboxComputeInterval(interval());
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attribution: { sessionId: null, workload: null, projectId: null },
+      }),
+    );
+  });
+
+  it('drops an identity that is not a safe attribution id', async () => {
+    const mod = await loadModule();
+    await mod.meterSandboxComputeInterval(interval({ conversationId: 'has spaces and / slashes' }));
+    expect(finalizeManagedUsageRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attribution: { sessionId: null, workload: null, projectId: null },
+      }),
+    );
+  });
+
   it('stays silent for an interval that was never billable', async () => {
     const mod = await loadModule();
 
@@ -474,7 +521,20 @@ describe('reserveSandboxComputeInterval', () => {
     expect(held['provider']).toBe('e2b');
     expect(held['model']).toBe('tpl-1');
     expect(held['quotaFeature']).toBe('sandbox_compute');
+    expect(held).not.toHaveProperty('parentIdempotencyKey');
     expect(finalizeManagedUsageRequest).not.toHaveBeenCalled();
+  });
+
+  it('names the chat turn a sandbox runs inside, so its own hold does not refuse the sandbox', async () => {
+    const mod = await loadModule();
+
+    await mod.reserveSandboxComputeInterval({
+      ...reserveInput,
+      parentIdempotencyKey: 'agi.chat.web.send.turn-1',
+    });
+
+    const held = reserveManagedUsageRequest.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(held['parentIdempotencyKey']).toBe('agi.chat.web.send.turn-1');
   });
 
   it('refuses an account that is over its quota, so no sandbox is provisioned', async () => {
@@ -612,7 +672,7 @@ describe('reserveSandboxComputeInterval', () => {
     });
     expect(outcome).toMatchObject({ outcome: 'reserved', ttlMs: 600_000 });
     const full = chargeMicrousdForProviderCost(600 * DEFAULT_SHAPE_RATE);
-    expect(spend.hold).toHaveBeenCalledWith(full);
+    expect(spend.hold).toHaveBeenCalledWith(full, 'sandbox');
     expect(transferFreeTrialHold).toHaveBeenCalledWith(
       expect.objectContaining({ parent, reservedMicrousd: full }),
     );
@@ -638,7 +698,7 @@ describe('reserveSandboxComputeInterval', () => {
     if (outcome.outcome !== 'reserved') throw new Error('expected a reservation');
     expect(outcome.ttlMs).toBe(Math.floor(10_000 / DEFAULT_SHAPE_RATE) * 1_000);
     expect(outcome.ttlMs).toBeLessThan(600_000);
-    expect(spend.hold).toHaveBeenCalledWith(10_000);
+    expect(spend.hold).toHaveBeenCalledWith(10_000, 'sandbox');
   });
 
   it('refuses when the Free turn cannot fund a minimum run, and gives back a failed move', async () => {
@@ -764,7 +824,9 @@ describe('Free sandbox settlement draws the Free usage windows', () => {
     if (outcome.outcome !== 'reserved') throw new Error('expected a reservation');
     const reservation = outcome.reservation;
     const charged = chargeMicrousdForProviderCost(MINUTE_AT_DEFAULT_SHAPE);
-    await expect(mod.meterSandboxComputeInterval(interval({ reservation }))).resolves.toBe(charged);
+    await expect(
+      mod.meterSandboxComputeInterval(interval({ reservation, conversationId: 'conversation-9' })),
+    ).resolves.toBe(charged);
     expect(settleFreeTrialRequest).toHaveBeenCalledWith(
       expect.objectContaining({
         outcome: 'completed',
@@ -783,6 +845,7 @@ describe('Free sandbox settlement draws the Free usage windows', () => {
         customerCanonicalMicrousd: charged,
         providerEstimatedCostMicrousd: MINUTE_AT_DEFAULT_SHAPE,
         sourceRef: reservation.idempotencyKey,
+        sessionId: 'conversation-9',
         usage: expect.objectContaining({ funding_source: 'free-windows' }),
       }),
     );

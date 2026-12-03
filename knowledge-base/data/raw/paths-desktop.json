@@ -623,7 +623,7 @@
                 "file": "packages/contracts/types/src/pairing.ts"
               }
             ],
-            "note": "The section returns nothing outside the desktop host and shows a paid-plan notice on Free; the owner memory says Remote Control is hidden in v1, and I did not find a v1 hide flag in this section. Account binding was not traced past the dispatcher (apps/desktop/electron/runtime/dispatcher.ts:2659)."
+            "note": "The section returns nothing outside the desktop host and shows a paid-plan notice on Free; R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md says Remote Control is hidden in v1, and I did not find a v1 hide flag in this section. Account binding was not traced past the dispatcher (apps/desktop/electron/runtime/dispatcher.ts:2659)."
           },
           {
             "id": "S3.32",
@@ -5172,7 +5172,7 @@
               "Look at each bar: Current session, This week and, when shown, Most capable models. Each shows a percent used.",
               "Read the reset line under a bar (Resets at ... or a time left until reset) and compare with Expected: percent, window and reset time."
             ],
-            "needs": "a paid account (a Free account sees Upgrade for higher capacity instead)",
+            "needs": "a paid account (a Free account sees Upgrade for more models and features instead)",
             "labels": [
               {
                 "text": "Usage",
@@ -25534,12 +25534,12 @@
           {
             "id": "S59.08",
             "reachable": "yes",
-            "where": "Settings > Capabilities > Tool approvals > radio buttons: Ask before every action, Run read-only actions without asking, Skip approvals",
+            "where": "Settings > Capabilities > Tool approvals > radio buttons: Ask before every action, Run read-only actions without asking, Run actions without asking",
             "steps": [
               "Open Settings > Capabilities.",
               "Select Ask before every action, then start a chat and ask for a read such as a search: it waits for approval.",
-              "Select Skip approvals and run the same request: tools run without waiting.",
-              "Look: destructive or unknown actions still ask under Skip approvals, as the option text says."
+              "Select Run actions without asking and run the same request: tools run without waiting.",
+              "Look: destructive or unknown actions still ask under Run actions without asking, as the option text says."
             ],
             "needs": "a Free or paid account; a tool that needs approval",
             "labels": [
@@ -25548,7 +25548,7 @@
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               },
               {
-                "text": "Skip approvals",
+                "text": "Run actions without asking",
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               },
               {
@@ -25556,7 +25556,7 @@
                 "file": "apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx"
               }
             ],
-            "note": "Skip approvals is greyed out when the workspace blocks it."
+            "note": "Run actions without asking is greyed out when the workspace blocks it."
           },
           {
             "id": "S59.09",
@@ -28512,7 +28512,7 @@
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               },
               {
-                "text": "Skip approvals",
+                "text": "Run actions without asking",
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               }
             ],
@@ -32004,14 +32004,14 @@
             "where": "Settings > Usage (Free account) and the Pricing page > Compare plans, Free column",
             "steps": [
               "Sign in with a Free account.",
-              "Open Settings > Usage and read the card \"Upgrade for higher capacity\" (a Free account sees only the Upgrade button, no meters).",
+              "Open Settings > Usage and read the card \"Upgrade for more models and features\" (a Free account sees only the Upgrade button, no meters).",
               "Open the Pricing page at /pricing and scroll to \"Compare plans\".",
               "Read the Free column and compare it with Expected: the Free bundle should be listed, and the same limits should be what the app enforces."
             ],
             "needs": "a Free account",
             "labels": [
               {
-                "text": "Upgrade for higher capacity",
+                "text": "Upgrade for more models and features",
                 "file": "apps/web/features/settings/sections/UsageSection.tsx"
               },
               {
@@ -35369,11 +35369,11 @@
             "where": "Settings > Capabilities > Tool approvals",
             "steps": [
               "Open Settings > Capabilities and find Tool approvals.",
-              "Read the radio group Default approval for tool actions: Ask before every action, Run read-only actions without asking, Skip approvals.",
+              "Read the radio group Default approval for tool actions: Ask before every action, Run read-only actions without asking, Run actions without asking.",
               "Select Run read-only actions without asking, then start an agent action and check it runs without a prompt for read-only steps.",
               "Select Ask before every action and check it asks again."
             ],
-            "needs": "none; Skip approvals needs a workspace that allows it",
+            "needs": "none; Run actions without asking needs a workspace that allows it",
             "labels": [
               {
                 "text": "Tool approvals",
@@ -35384,11 +35384,11 @@
                 "file": "apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx"
               },
               {
-                "text": "Skip approvals",
+                "text": "Run actions without asking",
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               }
             ],
-            "note": "Skip approvals is disabled with Your workspace does not allow skipping approvals. when the workspace blocks it."
+            "note": "Run actions without asking is disabled with Your workspace does not allow skipping approvals. when the workspace blocks it."
           },
           {
             "id": "S86.26",

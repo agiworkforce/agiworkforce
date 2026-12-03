@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { View, Text, Pressable, Alert } from 'react-native';
 import { AlertCircle, ExternalLink, MapPinned, Navigation } from 'lucide-react-native';
 import {
@@ -6,10 +6,19 @@ import {
   isAllowedMapSearchProviderUrl,
 } from '@agiworkforce/cloud-contracts';
 import {
-  MAP_SEARCH_MAX_ZOOM,
-  MAP_SEARCH_MIN_ZOOM,
+  GOOGLE_MAPS_ATTRIBUTION,
+  GOOGLE_PLACES_PROVIDER_ID,
   cardLeadsProse,
+  currencyPairCardBody,
+  groupCurrencyCards,
   isResolvedPlace,
+  itineraryDays,
+  itineraryPlaceNotice,
+  itineraryRouteNotice,
+  orderInteractiveCards,
+  placeIdentityLabel,
+  legacyTranslationCardBody,
+  weatherCardView,
   walkAnswerUiBlocks,
   type AnswerUiCardBody,
   type AnswerUiValue,
@@ -39,17 +48,21 @@ import {
 import { openItineraryRoute } from './cards/mapHandoff';
 import { PlacesCard } from './cards/PlacesCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
+import { QuizCard } from './cards/QuizCard';
+import { StockQuoteCard } from './cards/StockQuoteCard';
 import { McpAppCard } from './cards/McpAppCard';
+import { TranslationCard } from './cards/TranslationCard';
+import { CurrencyCard } from './cards/CurrencyCard';
+import { WeatherCard } from './cards/WeatherCard';
+import { WebImageRow } from './cards/WebImageRow';
+import { placedWebImageCardIds } from './cards/webImages';
 import {
   FRAME_HEIGHT,
-  SINGLE_STOP_ZOOM,
-  fitViewToPoints,
   mapTileStyle,
   tileAccessCopy,
   tileUriFromTemplate,
   useManagedCloudTileAccess,
   useMapTileConfig,
-  type MapPoint,
   type TileAccess,
 } from '../services/mapTiles';
 import { MapUnavailable } from './cards/StaticMapTiles';
@@ -532,220 +545,41 @@ const ITINERARY_DIRECTIONS: Record<ItineraryTravelMode, string> = {
   bicycling: 'Cycling directions in Google Maps',
 };
 
-function unresolvedStopLabel(place: PlaceIdentity | undefined): string {
-  return place?.status === 'unresolved' &&
-    (place.reason === 'provider_error' || place.reason === 'rate_limited')
+function unresolvedStopLabel(place: PlaceIdentity | undefined): string | null {
+  const notice = itineraryPlaceNotice(place);
+  return notice === 'lookup_failed'
     ? 'Could not be looked up'
-    : 'Not found on the map';
+    : notice === 'not_found'
+      ? 'Not found on the map'
+      : null;
 }
 
 function itineraryRouteMessage(route: ItineraryCardBody['route']): string | null {
-  if (route.status === 'available' || route.reason === 'too_few_stops') return null;
-  if (route.reason === 'unresolved_stops') {
+  const notice = itineraryRouteNotice(route);
+  if (notice === 'missing_places' && route.status === 'unavailable') {
     return route.unresolvedStopCount === 1
       ? 'No route, because one place is missing from the map.'
       : `No route, because ${route.unresolvedStopCount} places are missing from the map.`;
   }
-  return 'No route is available for this plan.';
+  return notice === 'unavailable' ? 'No route is available for this plan.' : null;
 }
 
-export const ITINERARY_MAP_UNAVAILABLE_MESSAGE =
-  'The map could not be loaded. The stops are listed below.';
-const ITINERARY_FIT_PADDING = 28;
-const ITINERARY_MARKER_HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 };
+export const ITINERARY_NOT_CHECKED_MESSAGE = 'Stops not checked against live place data.';
 
-function ItineraryPinMarker({
-  label,
-  name,
-  selected,
-  onPress,
-}: {
-  label: string;
-  name: string;
-  selected: boolean;
-  onPress?: () => void;
-}) {
-  const colors = useThemeColors();
-  const style = {
-    minWidth: MARKER_SIZE,
-    height: MARKER_SIZE,
-    paddingHorizontal: 6,
-    borderRadius: MARKER_SIZE / 2,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    borderWidth: selected ? 2 : 1,
-    borderColor: selected ? colors.teal : colors.border,
-    backgroundColor: colors.surfaceElevated,
-  };
-  const text = (
-    <Text style={{ fontSize: typeScale.caption, fontWeight: '700', color: colors.textPrimary }}>
-      {label}
-    </Text>
-  );
-  const accessibilityLabel = `Stop ${label}: ${name}`;
-  if (!onPress) {
-    return (
-      <View accessible accessibilityLabel={accessibilityLabel} style={style}>
-        {text}
-      </View>
-    );
-  }
+/** A plan drawn without a places provider: every stop is a name the model gave, none was looked up. */
+function noStopWasLookedUp(places: readonly PlaceIdentity[]): boolean {
   return (
-    <Pressable
-      testID="itinerary-map-marker"
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
-      hitSlop={ITINERARY_MARKER_HIT_SLOP}
-      onPress={onPress}
-      style={style}
-    >
-      {text}
-    </Pressable>
+    places.length > 0 &&
+    places.every((place) => place.status === 'unresolved' && place.reason === 'not_looked_up')
   );
 }
 
-function ItineraryMap({
-  body,
-  width,
-  tileBaseUrl,
-  tileAccess,
-  selectedPlace,
-  onSelect,
-  onReadyChange,
-}: {
-  body: ItineraryCardBody;
-  width: number;
-  tileBaseUrl: string;
-  tileAccess: TileAccess;
-  selectedPlace: number | null;
-  onSelect: (placeIndex: number) => void;
-  onReadyChange: (ready: boolean) => void;
-}) {
+/**
+ * The stops of a plan, in order, with route links out. No map is drawn: the stops come from
+ * Google Places, whose terms allow its content beside Google's own map or with none.
+ */
+function ItineraryCard({ body }: { body: ItineraryCardBody }) {
   const colors = useThemeColors();
-  const { isDark } = useTheme();
-  const tileState = useMapTileConfig(tileBaseUrl, tileAccess);
-  const [tilesFailed, setTilesFailed] = useState(false);
-  const handleTilesFailed = useCallback(() => setTilesFailed(true), []);
-  const points = useMemo<MapPoint[]>(
-    () =>
-      body.places.flatMap((place, index) =>
-        isResolvedPlace(place)
-          ? [{ key: String(index), latitude: place.lat, longitude: place.lng }]
-          : [],
-      ),
-    [body.places],
-  );
-  const pinsByPlace = useMemo(() => {
-    const pins = new Map<number, number[]>();
-    for (const stop of body.stops) {
-      pins.set(stop.placeIndex, [...(pins.get(stop.placeIndex) ?? []), stop.pin]);
-    }
-    return pins;
-  }, [body.stops]);
-
-  const ready =
-    points.length > 0 &&
-    tileAccess.status === 'ready' &&
-    tileState.status === 'ready' &&
-    !tilesFailed;
-  useEffect(() => {
-    onReadyChange(ready);
-  }, [ready, onReadyChange]);
-
-  if (points.length === 0 || tileAccess.status === 'blocked') return null;
-  if (
-    tileAccess.status === 'authorizing' ||
-    (tileAccess.status === 'ready' && tileState.status === 'loading')
-  ) {
-    return <MapUnavailable frameHeight={FRAME_HEIGHT} loading copy={null} />;
-  }
-  if (!ready || tileState.status !== 'ready' || tileAccess.status !== 'ready') {
-    return (
-      <Text
-        testID="itinerary-map-unavailable"
-        selectable
-        style={{ paddingHorizontal: 12, fontSize: typeScale.subhead, color: colors.textSecondary }}
-      >
-        {ITINERARY_MAP_UNAVAILABLE_MESSAGE}
-      </Text>
-    );
-  }
-
-  const config = tileState.config;
-  const style = mapTileStyle(config, isDark);
-  const fitted = fitViewToPoints(
-    points,
-    { width, height: FRAME_HEIGHT, padding: ITINERARY_FIT_PADDING },
-    {
-      min: Math.max(MAP_SEARCH_MIN_ZOOM, config.minZoom),
-      max: Math.min(MAP_SEARCH_MAX_ZOOM, config.maxZoom),
-      single: Math.min(SINGLE_STOP_ZOOM, config.maxZoom),
-    },
-  );
-  if (!fitted) return null;
-  const focused = selectedPlace === null ? null : body.places[selectedPlace];
-  const shown =
-    focused && isResolvedPlace(focused)
-      ? { latitude: focused.lat, longitude: focused.lng, zoom: fitted.zoom }
-      : fitted;
-  const marker = (index: number, interactive: boolean) => {
-    const point = points[index];
-    if (!point) return null;
-    const placeIndex = Number(point.key);
-    const place = body.places[placeIndex];
-    if (!place || !isResolvedPlace(place)) return null;
-    return (
-      <ItineraryPinMarker
-        label={(pinsByPlace.get(placeIndex) ?? []).join(', ')}
-        name={place.displayName}
-        selected={selectedPlace === placeIndex}
-        {...(interactive ? { onPress: () => onSelect(placeIndex) } : {})}
-      />
-    );
-  };
-
-  return (
-    <View testID="itinerary-map">
-      <ExpandableStaticMap
-        title={`Map of ${body.title}`}
-        zoomBounds={{ min: config.minZoom, max: config.maxZoom }}
-        attribution={style.attribution}
-        latitude={shown.latitude}
-        longitude={shown.longitude}
-        zoom={shown.zoom}
-        points={points}
-        width={width}
-        frameHeight={FRAME_HEIGHT}
-        tileUri={tileUriFromTemplate(tileBaseUrl, style.urlTemplate)}
-        headers={tileAccess.headers}
-        accessibilityLabel={`Map of ${body.title}`}
-        markerAnchor={{ width: MARKER_SIZE, height: MARKER_SIZE }}
-        onAllTilesFailed={handleTilesFailed}
-        renderMarker={(index) => marker(index, true)}
-        viewerMarker={(index) => marker(index, false)}
-      />
-      <View pointerEvents="none" style={{ position: 'absolute', left: 12, bottom: 8 }}>
-        <MapOverlayPill testID="itinerary-map-attribution" label={style.attribution} />
-      </View>
-    </View>
-  );
-}
-
-function ItineraryCard({
-  body,
-  width,
-  tileBaseUrl,
-  tileAccess,
-}: {
-  body: ItineraryCardBody;
-  width: number;
-  tileBaseUrl: string;
-  tileAccess: TileAccess;
-}) {
-  const colors = useThemeColors();
-  const [selectedPlace, setSelectedPlace] = useState<number | null>(null);
-  const [mapReady, setMapReady] = useState(false);
   const routeLegs =
     body.route.status === 'available'
       ? body.route.legs.filter((leg) => isAllowedItineraryRouteUrl(leg.url))
@@ -753,8 +587,13 @@ function ItineraryCard({
   const directions =
     body.route.status === 'available' ? ITINERARY_DIRECTIONS[body.route.travelMode] : null;
   const routeMessage = itineraryRouteMessage(body.route);
-  const attribution = body.places.find(isResolvedPlace)?.attribution;
-  const termsUrl = attribution?.providerUrl;
+  const resolvedPlace = body.places.find(isResolvedPlace);
+  const attributionLabel = resolvedPlace
+    ? resolvedPlace.provider === GOOGLE_PLACES_PROVIDER_ID
+      ? GOOGLE_MAPS_ATTRIBUTION
+      : resolvedPlace.attribution.providerLabel
+    : null;
+  const termsUrl = resolvedPlace?.attribution.providerUrl;
 
   return (
     <View
@@ -799,123 +638,119 @@ function ItineraryCard({
           </Text>
         ) : null}
 
-        {tileAccess.status !== 'blocked' && body.places.some(isResolvedPlace) ? (
-          <View style={{ marginHorizontal: -12 }}>
-            <ItineraryMap
-              body={body}
-              width={width}
-              tileBaseUrl={tileBaseUrl}
-              tileAccess={tileAccess}
-              selectedPlace={selectedPlace}
-              onSelect={setSelectedPlace}
-              onReadyChange={setMapReady}
-            />
-          </View>
+        {noStopWasLookedUp(body.places) ? (
+          <Text
+            selectable
+            testID="itinerary-not-checked"
+            style={{ fontSize: typeScale.subhead, color: colors.textSecondary }}
+          >
+            {ITINERARY_NOT_CHECKED_MESSAGE}
+          </Text>
         ) : null}
 
-        {body.stops.map((stop) => {
-          const place = body.places[stop.placeIndex];
-          const resolved = place && isResolvedPlace(place) ? place : null;
-          const selected = selectedPlace === stop.placeIndex;
-          return (
-            <View key={stop.id} testID="itinerary-stop" style={{ flexDirection: 'row', gap: 10 }}>
-              <View
+        {itineraryDays(body.stops).map((day) => (
+          <View key={day.stops[0]!.id} testID="itinerary-day" style={{ gap: 12 }}>
+            {day.label ? (
+              <Text
+                selectable
+                accessibilityRole="header"
                 style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
-                  borderWidth: selected ? 2 : 0,
-                  borderColor: colors.textPrimary,
-                  backgroundColor: colors.teal,
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  fontSize: typeScale.subhead,
+                  fontWeight: '600',
+                  color: colors.textPrimary,
                 }}
               >
-                <Text
-                  style={{
-                    color: colors.accentText,
-                    fontSize: typeScale.caption,
-                    fontWeight: '700',
-                  }}
+                {day.label}
+              </Text>
+            ) : null}
+            {day.stops.map((stop) => {
+              const place = body.places[stop.placeIndex];
+              const resolved = place && isResolvedPlace(place) ? place : null;
+              const unresolved = unresolvedStopLabel(place);
+              return (
+                <View
+                  key={stop.id}
+                  testID="itinerary-stop"
+                  style={{ flexDirection: 'row', gap: 10 }}
                 >
-                  {stop.pin}
-                </Text>
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                {stop.startTimeLabel ? (
-                  <Text selectable style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
-                    {stop.startTimeLabel}
-                  </Text>
-                ) : null}
-                {resolved && mapReady ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Show ${resolved.displayName} on the map`}
-                    accessibilityState={{ selected }}
-                    onPress={() => setSelectedPlace(stop.placeIndex)}
-                    style={{ minHeight: 44, justifyContent: 'center' }}
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      backgroundColor: colors.teal,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
                   >
                     <Text
+                      style={{
+                        color: colors.accentText,
+                        fontSize: typeScale.caption,
+                        fontWeight: '700',
+                      }}
+                    >
+                      {stop.pin}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    {stop.startTimeLabel ? (
+                      <Text
+                        selectable
+                        style={{ fontSize: typeScale.caption, color: colors.textMuted }}
+                      >
+                        {stop.startTimeLabel}
+                      </Text>
+                    ) : null}
+                    <Text
+                      selectable
                       style={{
                         fontSize: typeScale.subhead,
                         fontWeight: '600',
                         color: colors.textPrimary,
                       }}
                     >
-                      {resolved.displayName}
+                      {placeIdentityLabel(place, '')}
                     </Text>
-                  </Pressable>
-                ) : (
-                  <Text
-                    selectable
-                    style={{
-                      fontSize: typeScale.subhead,
-                      fontWeight: '600',
-                      color: colors.textPrimary,
-                    }}
-                  >
-                    {resolved
-                      ? resolved.displayName
-                      : place?.status === 'unresolved'
-                        ? place.query
-                        : ''}
-                  </Text>
-                )}
-                {resolved ? (
-                  <Text
-                    selectable
-                    style={{ fontSize: typeScale.caption, color: colors.textMuted }}
-                    numberOfLines={2}
-                  >
-                    {resolved.formattedAddress}
-                  </Text>
-                ) : (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <AlertCircle size={12} color={colors.textSecondary} />
-                    <Text
-                      selectable
-                      style={{ fontSize: typeScale.caption, color: colors.textSecondary }}
-                    >
-                      {unresolvedStopLabel(place)}
-                    </Text>
+                    {resolved ? (
+                      resolved.formattedAddress ? (
+                        <Text
+                          selectable
+                          style={{ fontSize: typeScale.caption, color: colors.textMuted }}
+                          numberOfLines={2}
+                        >
+                          {resolved.formattedAddress}
+                        </Text>
+                      ) : null
+                    ) : unresolved ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <AlertCircle size={12} color={colors.textSecondary} />
+                        <Text
+                          selectable
+                          style={{ fontSize: typeScale.caption, color: colors.textSecondary }}
+                        >
+                          {unresolved}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {stop.note ? (
+                      <Text
+                        selectable
+                        style={{
+                          fontSize: typeScale.footnote,
+                          lineHeight: 19,
+                          color: colors.textSecondary,
+                        }}
+                      >
+                        {stop.note}
+                      </Text>
+                    ) : null}
                   </View>
-                )}
-                {stop.note ? (
-                  <Text
-                    selectable
-                    style={{
-                      fontSize: typeScale.footnote,
-                      lineHeight: 19,
-                      color: colors.textSecondary,
-                    }}
-                  >
-                    {stop.note}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-          );
-        })}
+                </View>
+              );
+            })}
+          </View>
+        ))}
 
         {directions && routeLegs.length > 0 ? (
           <View style={{ gap: 8 }}>
@@ -967,10 +802,14 @@ function ItineraryCard({
           </Text>
         ) : null}
 
-        {attribution ? (
+        {attributionLabel ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-            <Text selectable style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
-              {attribution.providerLabel}
+            <Text
+              selectable
+              testID="itinerary-attribution"
+              style={{ fontSize: typeScale.caption, color: colors.textMuted }}
+            >
+              {attributionLabel}
             </Text>
             {termsUrl ? (
               <>
@@ -1024,24 +863,21 @@ export function InteractiveCardBlock({
   placement?: 'before-prose' | 'after-prose';
 } & CardMessage) {
   const colors = useThemeColors();
-  const placedCards = useMemo(
-    () =>
-      placement === undefined
-        ? cards
-        : cards.filter(
-            (card) => cardLeadsProse(card, textOffsets) === (placement === 'before-prose'),
-          ),
-    [cards, placement, textOffsets],
-  );
+  const placedCards = useMemo(() => {
+    const inlineRows = placedWebImageCardIds(cards, assistantText);
+    const separate = cards.filter((card) => !inlineRows.has(card.cardId));
+    return placement === undefined
+      ? separate
+      : separate.filter(
+          (card) => cardLeadsProse(card, textOffsets) === (placement === 'before-prose'),
+        );
+  }, [cards, placement, textOffsets, assistantText]);
   const wantsMapTiles = useMemo(
     () =>
       placedCards.some(
         (card) =>
           (card.recognized && card.kind === 'map-search.v1' && hasDrawnMap(card.body)) ||
           (card.recognized && card.kind === 'places.v1' && card.body.places.length > 0) ||
-          (card.recognized &&
-            card.kind === 'itinerary.v1' &&
-            card.body.places.some(isResolvedPlace)) ||
           (card.recognized && card.kind === 'answer-ui.v1' && answerUiHasMap(card.body)),
       ),
     [placedCards],
@@ -1064,6 +900,10 @@ export function InteractiveCardBlock({
     },
     [onSendMessage, canLoadManagedCloudTiles, savedChat, canRespond, conversationId, messageId],
   );
+  const cardRuns = useMemo(
+    () => groupCurrencyCards(orderInteractiveCards(placedCards)),
+    [placedCards],
+  );
   if (!placedCards.length) return null;
 
   return (
@@ -1073,7 +913,11 @@ export function InteractiveCardBlock({
         setCardWidth((current) => (current === nextWidth ? current : nextWidth));
       }}
     >
-      {placedCards.map((card) => {
+      {cardRuns.map((run) => {
+        if (run.type === 'currency-table') {
+          return <CurrencyCard key={run.key} view={run.view} />;
+        }
+        const { card } = run;
         if (card.recognized && card.kind === 'clarify.v1') {
           return (
             <ClarifyCard
@@ -1086,7 +930,37 @@ export function InteractiveCardBlock({
             />
           );
         }
+        if (card.recognized && card.kind === 'web-images.v1') {
+          return <WebImageRow key={card.cardId} body={card.body} />;
+        }
+        if (card.recognized && card.kind === 'translation.v1') {
+          return <TranslationCard key={card.cardId} body={card.body} />;
+        }
         if (card.recognized && card.kind === 'answer-ui.v1') {
+          const legacyTranslation = legacyTranslationCardBody(card);
+          if (legacyTranslation) {
+            return <TranslationCard key={card.cardId} body={legacyTranslation} />;
+          }
+          const weather = weatherCardView(card);
+          if (weather) {
+            return <WeatherCard key={card.cardId} view={weather} />;
+          }
+          const currency = currencyPairCardBody(card);
+          if (currency) {
+            return (
+              <AnswerUiCard
+                key={card.cardId}
+                cardId={card.cardId}
+                body={currency}
+                label={card.fallback.headline}
+                send={answerUiSend(card.cardId)}
+                tileBaseUrl={tileBaseUrl}
+                tileAccess={tileAccess}
+                messageId={messageId}
+                groupNumberInputs
+              />
+            );
+          }
           return (
             <AnswerUiCard
               key={card.cardId}
@@ -1113,16 +987,20 @@ export function InteractiveCardBlock({
         if (card.recognized && card.kind === 'product-comparison.v1') {
           return <ProductComparisonCard key={card.cardId} body={card.body} />;
         }
-        if (card.recognized && card.kind === 'itinerary.v1') {
+        if (card.recognized && card.kind === 'quiz.v1') {
+          return <QuizCard key={card.cardId} body={card.body} />;
+        }
+        if (card.recognized && card.kind === 'stock-quote.v1') {
           return (
-            <ItineraryCard
+            <StockQuoteCard
               key={card.cardId}
               body={card.body}
-              width={cardWidth}
-              tileBaseUrl={tileBaseUrl}
-              tileAccess={tileAccess}
+              canLoadFromCloud={canLoadManagedCloudTiles}
             />
           );
+        }
+        if (card.recognized && card.kind === 'itinerary.v1') {
+          return <ItineraryCard key={card.cardId} body={card.body} />;
         }
         if (card.recognized && card.kind === 'image.v1') {
           return (
@@ -1139,7 +1017,6 @@ export function InteractiveCardBlock({
             <PlacesCard
               key={card.cardId}
               body={card.body}
-              width={cardWidth}
               tileBaseUrl={tileBaseUrl}
               tileAccess={tileAccess}
               {...(assistantText ? { assistantText } : {})}

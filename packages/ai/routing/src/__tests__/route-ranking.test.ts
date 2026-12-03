@@ -68,6 +68,18 @@ function buildSyntheticRegistry(): RoutingRegistryView {
         lifecycle: { availability: 'live', deprecated: false },
       },
     },
+    // A managed route is admitted only at or below its model's list price,
+    // so the synthetic model carries one, equal to its default route.
+    pricing: {
+      ...base.pricing,
+      [SYNTHETIC_MODEL_KEY]: {
+        currency: 'USD',
+        unit: 'per_million_tokens',
+        inputPerMillion: BASE_INPUT_PER_MILLION,
+        outputPerMillion: BASE_OUTPUT_PER_MILLION,
+        cacheReadPerMillion: BASE_CACHE_READ_PER_MILLION,
+      },
+    },
     routes: {
       ...base.routes,
       [DEFAULT_ROUTE_ID]: {
@@ -403,11 +415,8 @@ describe('data residency admission', () => {
 
   function publishResidency(
     registry: RoutingRegistryView,
-    modelRegions: readonly string[] | null,
     transportRegions: readonly string[] | null,
   ): void {
-    const model = registry.models[SYNTHETIC_MODEL_KEY];
-    if (model) model.residencyRegions = modelRegions;
     registry.governance = {
       ...registry.governance,
       [SYNTHETIC_DEFAULT_PROVIDER]: { residencyRegions: transportRegions },
@@ -415,17 +424,24 @@ describe('data residency admission', () => {
     };
   }
 
-  it('never ranks a model whose published regions exclude the pinned region', async () => {
+  it("judges a route by its own transport's regions, never by the developer's direct API", async () => {
+    // The developer's own API publishes only the US; an independent host that
+    // runs in the EU is admitted for an EU-pinned workspace on its own record.
     const decision = await resolveWithRegistry(EU_REQUEST, (registry) => {
-      publishResidency(registry, ['us'], ['us', 'eu']);
+      // What the compiler used to project onto the model from its developer's API.
+      const model = registry.models[SYNTHETIC_MODEL_KEY] as {
+        residencyRegions?: readonly string[];
+      };
+      model.residencyRegions = ['us'];
+      publishResidency(registry, ['us', 'eu']);
     });
 
-    expect(decision.status).toBe('unavailable');
+    expect(decision).toMatchObject({ status: 'selected' });
   });
 
   it('never ranks a transport whose published regions exclude the pinned region', async () => {
     const decision = await resolveWithRegistry(EU_REQUEST, (registry) => {
-      publishResidency(registry, ['us', 'eu'], ['us']);
+      publishResidency(registry, ['us']);
     });
 
     expect(decision.status).toBe('unavailable');
@@ -433,7 +449,7 @@ describe('data residency admission', () => {
 
   it('refuses a route that publishes no residency answer at all', async () => {
     const decision = await resolveWithRegistry(EU_REQUEST, (registry) => {
-      publishResidency(registry, null, null);
+      publishResidency(registry, null);
     });
 
     expect(decision.status).toBe('unavailable');
@@ -441,7 +457,7 @@ describe('data residency admission', () => {
 
   it('serves a pinned workspace from the routes that publish its region', async () => {
     const decision = await resolveWithRegistry(EU_REQUEST, (registry) => {
-      publishResidency(registry, ['us', 'eu'], ['us', 'eu']);
+      publishResidency(registry, ['us', 'eu']);
     });
 
     expect(decision).toMatchObject({ status: 'selected', routeId: DEFAULT_ROUTE_ID });
@@ -449,7 +465,7 @@ describe('data residency admission', () => {
 
   it('leaves a workspace that has pinned nothing exactly where it was', async () => {
     const decision = await resolveWithRegistry(BYOK_REQUEST, (registry) => {
-      publishResidency(registry, null, null);
+      publishResidency(registry, null);
     });
 
     expect(decision).toMatchObject({ status: 'selected', routeId: DEFAULT_ROUTE_ID });
@@ -457,7 +473,7 @@ describe('data residency admission', () => {
 
   it('keeps admitting an unpublished transport in the deployment home region', async () => {
     const decision = await resolveWithRegistry({ ...BYOK_REQUEST, region: 'us' }, (registry) => {
-      publishResidency(registry, null, null);
+      publishResidency(registry, null);
     });
 
     expect(decision).toMatchObject({ status: 'selected', routeId: DEFAULT_ROUTE_ID });

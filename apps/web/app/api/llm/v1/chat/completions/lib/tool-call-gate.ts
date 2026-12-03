@@ -2,7 +2,13 @@
 // The injection escalation below is a mitigation, not a proof.
 
 import { isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
+import type { CloudComputerDisposition } from '@agiworkforce/cloud-contracts';
+import {
+  cloudHostStepNeedsAssessment,
+  cloudHostStepRunsUnasked,
+} from '@/lib/device-steps/cloud-host-steps';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
+import type { ToolAnnotations } from './tool-metadata';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import type { ConnectorToolPermissionLevel } from './connector-tool-permissions';
 import {
@@ -11,6 +17,9 @@ import {
   resolveToolMetadata,
   toolAcceptsUntrustedContent,
   toolCreatesEgressPath,
+  toolFetchesUrl,
+  toolSendsOutward,
+  toolWritesThroughConnector,
 } from './tool-metadata';
 
 export const TOOL_CALL_GATE_REASONS = [
@@ -21,6 +30,10 @@ export const TOOL_CALL_GATE_REASONS = [
   'auto_approval_mode',
   'account_default_read_only',
   'lethal_trifecta',
+  'cloud_computer_requires_approval',
+  'cloud_computer_screen_step',
+  'cloud_computer_blocked',
+  'cloud_computer_takeover',
 ] as const;
 
 export type ToolCallGateReason = (typeof TOOL_CALL_GATE_REASONS)[number];
@@ -41,8 +54,21 @@ export interface ToolCallGateContext {
   unattended: boolean;
   unattendedEscalationPauses?: boolean;
   deviceHostPresent: boolean;
+  /**
+   * The turn drives the user's cloud computer. Its device steps never reach the
+   * paired-device rank: a cloud computer holds no grant of its own.
+   */
+  cloudHostPresent: boolean;
   untrustedContentInContext: boolean;
+  /**
+   * The run was started by an event an outside system wrote (a trigger). It
+   * arms the injection check for outward calls only, the way untrusted content
+   * does in a chat under Auto, so a search or sandbox code still runs.
+   */
+  untrustedEventInContext?: boolean;
   sensitiveSourceAvailable: boolean;
+  /** Normalized URLs already shown in the conversation; see `collectContextUrls`. */
+  knownUrls?: ReadonlySet<string>;
 }
 
 /** What this one call is. */
@@ -50,6 +76,14 @@ export interface ToolCallGateRequest {
   qualifiedName: string;
   savedLevel: ConnectorToolPermissionLevel | undefined;
   batchIntroducesUntrustedContent: boolean;
+  annotations?: ToolAnnotations;
+  args?: Readonly<Record<string, unknown>>;
+  /**
+   * What the cloud computer's safety plane read for this step from the page
+   * in front (`cloud-host-safety.ts`). Absent for a step that needs one, it
+   * reads as a page that could not be read: the step asks.
+   */
+  cloudComputerDisposition?: CloudComputerDisposition;
 }
 
 export type ToolCallGateSubject = ToolCallGateContext &
@@ -72,67 +106,184 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     outcome: 'deny',
     applies: (subject) => subject.savedLevel === 'deny',
   },
+  // A cloud-computer turn decides every device step here, before the paired
+  // device rank below can allow it. A step the person's rules forbid, or that
+  // reaches a blocked address, is refused; a password, card or CAPTCHA step is
+  // handed to the person and never runs; commands, file writes, review-flagged
+  // steps, unlisted steps and screen steps that submit, send, pay or change an
+  // account ask; reading, browsing and ordinary input run.
   {
     rank: 2,
+    reason: 'cloud_computer_blocked',
+    outcome: 'deny',
+    applies: (subject) =>
+      subject.cloudHostPresent &&
+      isDeviceStepTool(subject.qualifiedName) &&
+      subject.cloudComputerDisposition === 'never',
+  },
+  {
+    rank: 3,
+    reason: 'cloud_computer_takeover',
+    outcome: 'deny',
+    applies: (subject) =>
+      subject.cloudHostPresent &&
+      isDeviceStepTool(subject.qualifiedName) &&
+      subject.cloudComputerDisposition === 'take_over',
+  },
+  {
+    rank: 4,
+    reason: 'cloud_computer_requires_approval',
+    outcome: 'escalate',
+    applies: (subject) =>
+      subject.cloudHostPresent &&
+      isDeviceStepTool(subject.qualifiedName) &&
+      (!cloudHostStepRunsUnasked(subject.qualifiedName, subject.args) ||
+        subject.cloudComputerDisposition === 'ask' ||
+        (cloudHostStepNeedsAssessment(subject.qualifiedName) &&
+          subject.cloudComputerDisposition === undefined)),
+  },
+  {
+    rank: 5,
+    reason: 'cloud_computer_screen_step',
+    outcome: 'allow',
+    applies: (subject) => subject.cloudHostPresent && isDeviceStepTool(subject.qualifiedName),
+  },
+  {
+    rank: 6,
     reason: 'auto_approval_mode',
     outcome: 'allow',
     applies: (subject) => subject.deviceHostPresent && isDeviceStepTool(subject.qualifiedName),
   },
   {
-    rank: 3,
+    rank: 7,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
     applies: (subject) => subject.savedLevel === 'allow' && subject.trifecta,
   },
   {
-    rank: 4,
+    rank: 8,
     reason: 'always_allow',
     outcome: 'allow',
     applies: (subject) => subject.savedLevel === 'allow',
   },
   {
-    rank: 5,
+    rank: 9,
     reason: 'user_requires_approval',
     outcome: 'ask',
     applies: (subject) => subject.savedLevel === 'ask',
   },
   {
-    rank: 6,
+    rank: 10,
     reason: 'account_default_read_only',
     outcome: 'allow',
     applies: (subject) =>
       subject.approvalMode === 'manual' &&
       !subject.trifecta &&
-      policyAutoApprovesTool(subject.toolApprovalPolicy, subject.qualifiedName),
+      policyAutoApprovesTool(
+        subject.toolApprovalPolicy,
+        subject.qualifiedName,
+        subject.annotations,
+      ),
   },
   {
-    rank: 7,
+    rank: 11,
     reason: 'manual_approval_mode',
     outcome: 'ask',
     applies: (subject) => subject.approvalMode === 'manual',
   },
   {
-    rank: 8,
+    rank: 12,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
     applies: (subject) => subject.trifecta,
   },
   {
-    rank: 9,
+    rank: 13,
     reason: 'auto_approval_mode',
     outcome: 'allow',
     applies: () => true,
   },
 ] satisfies readonly ToolCallGateRank[]);
 
-// Untrusted content, a reachable sensitive source and an egress call, all at once.
-// An undeclared tool counts as creating an egress path.
-export function toolCallCompletesTrifecta(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+const CONTEXT_URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi;
+const CLOSING_FOR_OPENING: Readonly<Record<string, string>> = { ')': '(', ']': '[', '}': '{' };
+
+export function normalizeContextUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function trimUrlCandidate(candidate: string): string {
+  let end = candidate.length;
+  while (end > 0) {
+    const last = candidate[end - 1]!;
+    if ('.,;:!?'.includes(last)) {
+      end -= 1;
+      continue;
+    }
+    const opening = CLOSING_FOR_OPENING[last];
+    if (opening) {
+      const body = candidate.slice(0, end);
+      if (body.split(last).length > body.split(opening).length) {
+        end -= 1;
+        continue;
+      }
+    }
+    break;
+  }
+  return candidate.slice(0, end);
+}
+
+/** Every http(s) URL written out in the given texts, normalized; nothing is inferred or matched loosely. */
+export function collectContextUrls(texts: Iterable<string>): Set<string> {
+  const urls = new Set<string>();
+  for (const text of texts) {
+    for (const match of text.matchAll(CONTEXT_URL_PATTERN)) {
+      const normalized = normalizeContextUrl(trimUrlCandidate(match[0]));
+      if (normalized) urls.add(normalized);
+    }
+  }
+  return urls;
+}
+
+function fetchTargetIsKnown(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+  const target = normalizeContextUrl(subject.args?.['url']);
+  return target !== null && subject.knownUrls?.has(target) === true;
+}
+
+// A call that reaches outside the account: a send or post, a connector tool
+// that changes something, a tool with no metadata, or a page fetch whose URL
+// the conversation has not already shown (a URL the model built can carry data
+// out in its query string). Search and sandbox code are not in it.
+function callActsOutward(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
   return (
-    (subject.untrustedContentInContext || subject.batchIntroducesUntrustedContent) &&
-    subject.sensitiveSourceAvailable &&
-    toolCreatesEgressPath(subject.qualifiedName)
+    toolSendsOutward(subject.qualifiedName, subject.annotations) ||
+    toolWritesThroughConnector(subject.qualifiedName, subject.annotations) ||
+    (toolFetchesUrl(subject.qualifiedName) && !fetchTargetIsKnown(subject))
   );
+}
+
+// Untrusted content, a reachable sensitive source and an egress call, all at once.
+// An undeclared tool counts as creating an egress path. Under `autonomous` the
+// egress leg is a call that acts outward; those ask there anyway (E29), so the
+// leg makes a saved or conversation allow for one ask again, and makes a fetch
+// of an unshown URL ask. Code, search and fetches of shown URLs run. A trigger's
+// event arms the leg for outward calls under every policy, so a crafted event
+// never sends, posts or writes through a connector without a fresh approval.
+export function toolCallCompletesTrifecta(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+  if (!subject.sensitiveSourceAvailable) return false;
+  const outward = callActsOutward(subject);
+  if (subject.untrustedEventInContext === true && outward) return true;
+  const egress =
+    subject.toolApprovalPolicy === 'autonomous'
+      ? outward
+      : toolCreatesEgressPath(subject.qualifiedName);
+  return (subject.untrustedContentInContext || subject.batchIntroducesUntrustedContent) && egress;
 }
 
 export function resolveToolCallGate(
@@ -167,6 +318,16 @@ export function batchIntroducesUntrustedContent(
   return batch.some(
     (other) => other.id !== callId && toolAcceptsUntrustedContent(other.qualifiedName),
   );
+}
+
+// The U leg for a result this turn just produced. The executor's provenance verdict,
+// when it has one, outranks the tool's declared default; an error carries no content.
+export function toolResultCarriesUntrustedContent(
+  qualifiedName: string,
+  result: { isError: boolean; untrustedContent?: boolean },
+): boolean {
+  if (result.isError) return false;
+  return result.untrustedContent ?? toolAcceptsUntrustedContent(qualifiedName);
 }
 
 // The U leg's tool half: a call already in the transcript that returned third-party content.

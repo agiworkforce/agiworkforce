@@ -6,7 +6,6 @@
     "apps/web/app/api/llm/v1/chat/completions/lib/context-compaction.ts": "summarises an existing transcript with a fixed prompt; the summary re-enters a request the processor has already resolved",
     "apps/web/app/api/llm/v1/chat/completions/lib/context-window.ts": "replaces an oversized system message in place and contributes no layer of its own",
     "apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts": "adds the file sources block to a request the processor resolved before the loop started",
-    "apps/web/app/api/models/experiential-free/completions/route.ts": "the experiential free chat route sends only the product system layer, the chat system prompt, ahead of the conversation, and reads no account instruction layer",
     "apps/web/features/developers/components/RequestPlayground.tsx": "client playground; the system message is the developer's own request field, sent to the API exactly as their code would send it, and the server resolves the layers",
     "apps/web/features/developers/lib/run-completion.ts": "client prompt workbench; the system message is the developer's own prompt version, sent to the chat completions API as a request system message, and the server resolves the layers",
     "apps/web/lib/agents/agent-turn-config.ts": "puts the stored agent definition on the request as a request system message; the request processor then resolves the system, project and personalized layers ahead of it in composeManagedSystemPreamble",
@@ -18,6 +17,7 @@
     "apps/web/lib/services/project-memory-edit-service.ts": "one fixed prompt for an internal call whose only task is to search, save or forget project memories with its memory tools; it carries no user, project or workspace instruction layer",
     "apps/web/lib/services/scheduled-agent-executor.ts": "runs a saved agent whose system prompt is the agent definition the account stored",
     "apps/web/lib/support/agent/answer/model-route.ts": "the support agent answers from its own manifest prompt and reads no account instruction layer",
+    "packages/ai/providers/anthropic/src/translate.ts": "a provider adapter putting an already assembled request onto the wire; it only splits the assembled system text into cache-marked blocks and adds no instruction layer",
     "packages/ai/providers/ollama/src/translate.ts": "a provider adapter putting an already assembled request onto the wire",
     "packages/platform/local-llm/src/multimodal.ts": "an on-device helper call with a caller-supplied prompt and no account instruction layer",
     "packages/platform/local-llm/src/tier2.ts": "an on-device helper call with a caller-supplied prompt and no account instruction layer"

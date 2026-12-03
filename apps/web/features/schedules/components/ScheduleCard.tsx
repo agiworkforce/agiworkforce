@@ -25,7 +25,10 @@ import {
   X,
 } from 'lucide-react';
 import { formatCredits } from '@agiworkforce/types';
-import { getScheduleActionAvailability } from '@agiworkforce/cloud-contracts';
+import {
+  SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE,
+  getScheduleActionAvailability,
+} from '@agiworkforce/cloud-contracts';
 import { describeCronCadence } from '@agiworkforce/utils/cron';
 import { describeRecurrenceRule } from '@/lib/schedules/recurrence-rule';
 import ScheduleTriggersPanel from './ScheduleTriggersPanel';
@@ -142,6 +145,13 @@ function statusVariant(status: ScheduleTask['status']) {
   return 'secondary' as const;
 }
 
+function scheduleDaysOfWeek(schedule: ScheduleTask): number[] | undefined {
+  const days = schedule.metadata?.['daysOfWeek'];
+  return Array.isArray(days)
+    ? days.filter((day): day is number => typeof day === 'number')
+    : undefined;
+}
+
 export function ScheduleCard({
   schedule,
   readOnly,
@@ -227,7 +237,9 @@ export function ScheduleCard({
               <Badge variant={statusVariant(schedule.status)} className="capitalize">
                 {schedule.status}
               </Badge>
-              <Badge variant="outline">{recurrenceLabel(taskRecurrence(schedule))}</Badge>
+              <Badge variant="outline">
+                {recurrenceLabel(taskRecurrence(schedule), scheduleDaysOfWeek(schedule))}
+              </Badge>
               {projectName && (
                 <Badge variant="outline" className="gap-1">
                   <FolderOpen className="h-3 w-3" aria-hidden="true" />
@@ -271,9 +283,10 @@ export function ScheduleCard({
                   </ul>
                 </div>
               ) : null
-            ) : (
+            ) : schedule.status !== 'completed' && schedule.status !== 'paused' ? (
+              // The status badge already says Paused for a paused schedule.
               <p className="text-sm text-muted-foreground">Paused</p>
-            )}
+            ) : null}
 
             {schedule.description && (
               <p className="break-words text-sm text-muted-foreground">{schedule.description}</p>
@@ -285,26 +298,31 @@ export function ScheduleCard({
             <dl className="grid gap-x-6 gap-y-2 text-xs text-muted-foreground sm:grid-cols-2 xl:grid-cols-3">
               <div className="min-w-0">
                 <dt className="font-medium text-muted-foreground">Timing</dt>
-                <dd className="break-words font-mono" title={rawCron ?? undefined}>
+                <dd
+                  className={cn('break-words', rawCron && 'font-mono')}
+                  title={rawCron ?? undefined}
+                >
                   {scheduleTiming(schedule)}
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="font-medium text-muted-foreground">Time Zone</dt>
-                <dd className="break-words font-mono" translate="no">
+                <dt className="font-medium text-muted-foreground">Time zone</dt>
+                <dd className="break-words" translate="no">
                   {schedule.timezone}
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="font-medium text-muted-foreground">Next Run</dt>
+                <dt className="font-medium text-muted-foreground">Next run</dt>
                 <dd>
                   {schedule.isEnabled
                     ? formatDateTime(schedule.nextExecutionAt, schedule.timezone)
-                    : 'Paused'}
+                    : schedule.status === 'completed'
+                      ? 'None'
+                      : 'Paused'}
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="font-medium text-muted-foreground">Last Run</dt>
+                <dt className="font-medium text-muted-foreground">Last run</dt>
                 <dd>{formatDateTime(schedule.lastExecutedAt, schedule.timezone)}</dd>
               </div>
               <div className="min-w-0">
@@ -337,6 +355,12 @@ export function ScheduleCard({
               <p role="status" className="break-words rounded-lg bg-muted px-3 py-2 text-xs">
                 Paused: it used its {formatCredits(schedule.creditCap)} cap. Raise the cap in Edit
                 to run it again.
+              </p>
+            ) : null}
+
+            {schedule.pausedReason === 'chat_removed' ? (
+              <p role="status" className="break-words rounded-lg bg-muted px-3 py-2 text-xs">
+                {SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE}
               </p>
             ) : null}
 
@@ -404,7 +428,7 @@ export function ScheduleCard({
               onClick={() => onEdit(schedule)}
               disabled={!canEdit}
               aria-label={`Edit ${schedule.name}`}
-              title="Edit Schedule"
+              title="Edit schedule"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
             </Button>

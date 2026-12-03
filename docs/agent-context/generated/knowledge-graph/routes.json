@@ -2030,6 +2030,23 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/admin/feature-flags/mandatory-restrictions",
+      "file": "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts",
+      "segments": [
+        "api",
+        "admin",
+        "feature-flags",
+        "mandatory-restrictions"
+      ],
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/admin/feature-flags/stale",
       "file": "apps/web/app/api/admin/feature-flags/stale/route.ts",
       "segments": [
@@ -2052,6 +2069,21 @@
         "api",
         "admin",
         "feature-flags"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/admin/free-program",
+      "file": "apps/web/app/api/admin/free-program/route.ts",
+      "segments": [
+        "api",
+        "admin",
+        "free-program"
       ],
       "methods": [
         "GET",
@@ -2099,6 +2131,21 @@
       ],
       "methods": [
         "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/admin/platform-levers",
+      "file": "apps/web/app/api/admin/platform-levers/route.ts",
+      "segments": [
+        "api",
+        "admin",
+        "platform-levers"
+      ],
+      "methods": [
+        "GET",
+        "POST"
       ]
     },
     {
@@ -2203,6 +2250,7 @@
         "product-updates"
       ],
       "methods": [
+        "GET",
         "POST"
       ]
     },
@@ -3332,6 +3380,24 @@
         "keep"
       ],
       "methods": [
+        "POST",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/chat/conversations/:id/mail",
+      "file": "apps/web/app/api/chat/conversations/[id]/mail/route.ts",
+      "segments": [
+        "api",
+        "chat",
+        "conversations",
+        "[id]",
+        "mail"
+      ],
+      "methods": [
+        "GET",
         "POST",
         "OPTIONS"
       ]
@@ -5030,6 +5096,89 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer/control",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/control/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer",
+        "control"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer/credential",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/credential/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer",
+        "credential"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer/rules",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/rules/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer",
+        "rules"
+      ],
+      "methods": [
+        "GET",
+        "PUT"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer/view",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/view/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer",
+        "view"
+      ],
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/custom-agents/:id/conversations",
       "file": "apps/web/app/api/custom-agents/[id]/conversations/route.ts",
       "segments": [
@@ -5092,6 +5241,37 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/custom-agents/:id/memory",
+      "file": "apps/web/app/api/custom-agents/[id]/memory/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "memory"
+      ],
+      "methods": [
+        "GET",
+        "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/outputs",
+      "file": "apps/web/app/api/custom-agents/[id]/outputs/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "outputs"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/custom-agents/:id/publish",
       "file": "apps/web/app/api/custom-agents/[id]/publish/route.ts",
       "segments": [
@@ -5117,6 +5297,21 @@
       ],
       "methods": [
         "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/runs",
+      "file": "apps/web/app/api/custom-agents/[id]/runs/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "runs"
+      ],
+      "methods": [
+        "GET"
       ]
     },
     {
@@ -5148,6 +5343,23 @@
       ],
       "methods": [
         "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/thread",
+      "file": "apps/web/app/api/custom-agents/[id]/thread/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "thread"
+      ],
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
       ]
     },
     {
@@ -5209,6 +5421,20 @@
         "GET",
         "PATCH",
         "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/assistant",
+      "file": "apps/web/app/api/custom-agents/assistant/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "assistant"
+      ],
+      "methods": [
+        "POST"
       ]
     },
     {
@@ -5621,6 +5847,20 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/favicon",
+      "file": "apps/web/app/api/favicon/route.ts",
+      "segments": [
+        "api",
+        "favicon"
+      ],
+      "methods": [
+        "GET",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/feedback",
       "file": "apps/web/app/api/feedback/route.ts",
       "segments": [
@@ -5630,6 +5870,39 @@
       "methods": [
         "POST",
         "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/files/:id/pages/:page",
+      "file": "apps/web/app/api/files/[id]/pages/[page]/route.ts",
+      "segments": [
+        "api",
+        "files",
+        "[id]",
+        "pages",
+        "[page]"
+      ],
+      "methods": [
+        "GET",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/files/:id/pages",
+      "file": "apps/web/app/api/files/[id]/pages/route.ts",
+      "segments": [
+        "api",
+        "files",
+        "[id]",
+        "pages"
+      ],
+      "methods": [
+        "GET",
+        "OPTIONS"
       ]
     },
     {
@@ -5756,6 +6029,20 @@
         "api",
         "finance",
         "overview"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/finance/stock-chart",
+      "file": "apps/web/app/api/finance/stock-chart/route.ts",
+      "segments": [
+        "api",
+        "finance",
+        "stock-chart"
       ],
       "methods": [
         "GET"
@@ -6413,6 +6700,22 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/me/routing-preferences/media-models",
+      "file": "apps/web/app/api/me/routing-preferences/media-models/route.ts",
+      "segments": [
+        "api",
+        "me",
+        "routing-preferences",
+        "media-models"
+      ],
+      "methods": [
+        "GET",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/me/routing-preferences",
       "file": "apps/web/app/api/me/routing-preferences/route.ts",
       "segments": [
@@ -6974,35 +7277,6 @@
       "methods": [
         "GET",
         "OPTIONS"
-      ]
-    },
-    {
-      "surface": "web",
-      "kind": "endpoint",
-      "url": "/api/models/experiential-free/completions",
-      "file": "apps/web/app/api/models/experiential-free/completions/route.ts",
-      "segments": [
-        "api",
-        "models",
-        "experiential-free",
-        "completions"
-      ],
-      "methods": [
-        "POST"
-      ]
-    },
-    {
-      "surface": "web",
-      "kind": "endpoint",
-      "url": "/api/models/experiential-free",
-      "file": "apps/web/app/api/models/experiential-free/route.ts",
-      "segments": [
-        "api",
-        "models",
-        "experiential-free"
-      ],
-      "methods": [
-        "GET"
       ]
     },
     {
@@ -10285,7 +10559,8 @@
       ],
       "methods": [
         "GET",
-        "POST"
+        "POST",
+        "PATCH"
       ]
     },
     {
@@ -10849,6 +11124,24 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/voice/live/sessions/:sessionId/backend",
+      "file": "apps/web/app/api/voice/live/sessions/[sessionId]/backend/route.ts",
+      "segments": [
+        "api",
+        "voice",
+        "live",
+        "sessions",
+        "[sessionId]",
+        "backend"
+      ],
+      "methods": [
+        "POST",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/voice/live/sessions/:sessionId/close",
       "file": "apps/web/app/api/voice/live/sessions/[sessionId]/close/route.ts",
       "segments": [
@@ -11371,6 +11664,26 @@
     {
       "surface": "web",
       "kind": "layout",
+      "url": "/blog/:slug",
+      "file": "apps/web/app/blog/[slug]/layout.tsx",
+      "segments": [
+        "blog",
+        "[slug]"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "page",
+      "url": "/blog/:slug",
+      "file": "apps/web/app/blog/[slug]/page.tsx",
+      "segments": [
+        "blog",
+        "[slug]"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "layout",
       "url": "/blog/multi-model-ai-vs-separate-subscriptions",
       "file": "apps/web/app/blog/multi-model-ai-vs-separate-subscriptions/layout.tsx",
       "segments": [
@@ -11468,6 +11781,18 @@
     {
       "surface": "web",
       "kind": "page",
+      "url": "/chat/agents/:id/edit",
+      "file": "apps/web/app/chat/agents/[id]/edit/page.tsx",
+      "segments": [
+        "chat",
+        "agents",
+        "[id]",
+        "edit"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "page",
       "url": "/chat/agents/:id",
       "file": "apps/web/app/chat/agents/[id]/page.tsx",
       "segments": [
@@ -11525,6 +11850,17 @@
       "segments": [
         "chat",
         "code"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "page",
+      "url": "/chat/computer/:agentId",
+      "file": "apps/web/app/chat/computer/[agentId]/page.tsx",
+      "segments": [
+        "chat",
+        "computer",
+        "[agentId]"
       ]
     },
     {
@@ -12156,12 +12492,74 @@
     },
     {
       "surface": "web",
+      "kind": "endpoint",
+      "url": "/docs-markdown/:slug?",
+      "file": "apps/web/app/docs-markdown/[[...slug]]/route.ts",
+      "segments": [
+        "docs-markdown",
+        "[[...slug]]"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "page",
+      "url": "/docs/:slug*",
+      "file": "apps/web/app/docs/[...slug]/page.tsx",
+      "segments": [
+        "docs",
+        "[...slug]"
+      ]
+    },
+    {
+      "surface": "web",
       "kind": "page",
       "url": "/docs/byok-env",
       "file": "apps/web/app/docs/byok-env/page.tsx",
       "segments": [
         "docs",
         "byok-env"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/docs/llms-full.txt",
+      "file": "apps/web/app/docs/llms-full.txt/route.ts",
+      "segments": [
+        "docs",
+        "llms-full.txt"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/docs/llms.txt",
+      "file": "apps/web/app/docs/llms.txt/route.ts",
+      "segments": [
+        "docs",
+        "llms.txt"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/docs/search-index.json",
+      "file": "apps/web/app/docs/search-index.json/route.ts",
+      "segments": [
+        "docs",
+        "search-index.json"
+      ],
+      "methods": [
+        "GET"
       ]
     },
     {
@@ -12836,11 +13234,14 @@
     },
     {
       "surface": "web",
-      "kind": "page",
+      "kind": "endpoint",
       "url": "/operator",
-      "file": "apps/web/app/operator/page.tsx",
+      "file": "apps/web/app/operator/route.ts",
       "segments": [
         "operator"
+      ],
+      "methods": [
+        "GET"
       ]
     },
     {

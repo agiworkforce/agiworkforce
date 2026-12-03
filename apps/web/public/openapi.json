@@ -639,7 +639,7 @@
           "stream": {
             "type": "boolean",
             "default": false,
-            "description": "Streams the answer as server-sent `chat.completion.chunk` events. Besides the OpenAI fields, a chunk's `choices[].delta` may carry these extensions: `x_tool_status` ({`type`, `name`, `status` of `running`, `completed` or `failed`, and on `running` an optional `status_phrase` and the parsed `args`}) for each tool call; `x_agent_event`, a versioned envelope ({`schemaVersion`, `sessionId`, `turnId`, `sequence`, `emittedAtMs`, `event`}) for agent steps, approvals and tool progress; `x_search_results` with the sources a web search returned; `x_tool_result` ({`tool_call_id`, `name`, `content`, `is_error`}) once a tool has run, with `content` the text the model receives; and `x_generated_files` ({`files`}) when the turn created a file. When a connector tool needs the user to connect or reconnect an account, its `x_tool_result` has `is_error` true and `content` a JSON object: {`agi_connector_authorization_required`: true, `connectorId`, `connectorName`, `toolName`, `reason` (`not_connected`, `authorization_expired`, `insufficient_scope` or `authorization_unavailable`), `connectUrl`, `scopes`, `message`}. `connectUrl` is a path on the server's origin, such as `/api/connectors/oauth/start?connectorId=<connectorId>`: resolve it against the server URL and open it in a browser where the user is signed in, then send the request again to continue. It is null when this deployment cannot connect that connector. A client that does not know an extension can ignore it."
+            "description": "Streams the answer as server-sent `chat.completion.chunk` events. Besides the OpenAI fields, a chunk's `choices[].delta` may carry these extensions: `x_tool_status` ({`type`, `name`, `tool_call_id`, `status` of `running`, `completed` or `failed`, and on `running` an optional `status_phrase` and the parsed `args`}) for each tool call, where `tool_call_id` is the id that call's `x_tool_result` carries, so parallel calls of one tool are told apart by it, not by `name`; `x_agent_event`, a versioned envelope ({`schemaVersion`, `sessionId`, `turnId`, `sequence`, `emittedAtMs`, `event`}) for agent steps, approvals and tool progress; `x_search_results` with the sources a web search returned; `x_tool_result` ({`tool_call_id`, `name`, `content`, `is_error`}) once a tool has run, with `content` the text the model receives; and `x_generated_files` ({`files`}) when the turn created a file. When a connector tool needs the user to connect or reconnect an account, its `x_tool_result` has `is_error` true and `content` a JSON object: {`agi_connector_authorization_required`: true, `connectorId`, `connectorName`, `toolName`, `reason` (`not_connected`, `authorization_expired`, `insufficient_scope` or `authorization_unavailable`), `connectUrl`, `scopes`, `message`}. `connectUrl` is a path on the server's origin, such as `/api/connectors/oauth/start?connectorId=<connectorId>`: resolve it against the server URL and open it in a browser where the user is signed in, then send the request again to continue. It is null when this deployment cannot connect that connector. A client that does not know an extension can ignore it."
           },
           "temperature": {
             "type": "number",
@@ -1470,7 +1470,7 @@
           },
           "credits": {
             "type": "number",
-            "description": "Credits charged, to two decimal places"
+            "description": "Credits that bought or given credits paid for, to two decimal places; 0 for usage the plan paid for"
           }
         }
       },
@@ -2394,7 +2394,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
-            "description": "Required with a session bearer token. Optional with an AGI API key: when it is absent the gateway assigns the request its own key, so a retry is billed as a new request. Reuse a key only to retry the same body. `GET /usage/turns/{requestId}` looks up the credits a request settled at by the key it was sent with.",
+            "description": "Required with a session bearer token. Optional with an AGI API key: when it is absent the gateway assigns the request its own key, so a retry is billed as a new request. Reuse a key only to retry the same body. `GET /usage/turns/{requestId}` looks up what a request settled at by the key it was sent with.",
             "schema": {
               "type": "string",
               "pattern": "^[A-Za-z0-9._:-]{8,128}$"
@@ -2897,12 +2897,32 @@
               }
             }
           },
+          "409": {
+            "description": "The account's stored plan is not one the billing catalog names (`billing_plan_unrecognized`); contact support",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Rate limited",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The plan could not be read right now (`entitlement_unavailable`); retry after the `Retry-After` interval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -3162,7 +3182,7 @@
     "/usage/history": {
       "get": {
         "summary": "Get managed-usage history",
-        "description": "What the calling account's settled managed usage went on across a window, in credits: request and credit totals, a series by UTC day, week or month, and breakdowns by workload, by model and by project, with how fresh the figures are. Without a window it covers the last 30 days by day, the last 12 weeks by week, or the last 12 months by month.",
+        "description": "What the calling account's settled managed usage went on across a window: request and token totals, and the credits that bought or given credits paid for (a request the plan paid for adds none), a series by UTC day, week or month, and breakdowns by workload, by model and by project, with how fresh the figures are. Without a window it covers the last 30 days by day, the last 12 weeks by week, or the last 12 months by month.",
         "tags": ["Billing"],
         "security": [
           {
@@ -3443,7 +3463,7 @@
     "/usage/turns/{requestId}": {
       "get": {
         "summary": "Get the settled cost of a request",
-        "description": "The credits a managed request settled at, looked up by the Idempotency-Key it was sent with. status is pending while the request is still running or settling, with credits null; poll until it is settled. A request that failed or was released settles at 0 credits.",
+        "description": "What a managed request settled at, looked up by the Idempotency-Key it was sent with. status is pending while the request is still running or settling, with credits null; poll until it is settled. When bought or given credits paid, funding is credits and credits is the cost. When the plan paid, funding is plan, credits is 0 and planSharePercent is the share of the plan's week it used (0 is under 1%). A request that failed or was released settles at 0 credits.",
         "tags": ["Billing"],
         "security": [
           {
@@ -3485,6 +3505,14 @@
                     "credits": {
                       "type": "number",
                       "nullable": true
+                    },
+                    "funding": {
+                      "type": "string",
+                      "enum": ["plan", "credits"]
+                    },
+                    "planSharePercent": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   }
                 }

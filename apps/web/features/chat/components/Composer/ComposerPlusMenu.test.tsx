@@ -4,7 +4,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createInstance } from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { baseInitOptions } from '@agiworkforce/i18n';
-import { billingPlanCapabilityPlanLabels, PRODUCT_NAMES } from '@agiworkforce/types';
+import {
+  billingPlanCapabilityPlanLabels,
+  interactionMode,
+  PRODUCT_NAMES,
+} from '@agiworkforce/types';
 
 import { ComposerPlusMenu, type ComposerPlusMenuProps } from './ComposerPlusMenu';
 import { invalidatePalettePlugins } from '@features/chat/services/palette-plugin-catalog';
@@ -94,6 +98,8 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
     scopeOpen: false,
     scopeDisabled: false,
     onToggleScope: vi.fn(),
+    runAsTask: null,
+    onToggleRunAsTask: vi.fn(),
     researchEnabled: false,
     researchDisabled: false,
     onToggleResearch: vi.fn(),
@@ -174,12 +180,29 @@ describe('ComposerPlusMenu, chat mode', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('lists the rows in the design revision 2 order (D-5)', () => {
+    renderMenu();
+    const names = [
+      /add photos/i,
+      /add from library/i,
+      /^connectors$/i,
+      /^skills$/i,
+      /^deep research$/i,
+      /^create image$/i,
+    ].map((name) => screen.getAllByRole('button', { name })[0]!);
+    names.slice(1).forEach((row, index) => {
+      expect(
+        names[index]!.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
   it('opens the study surface from a Study row placed after Deep Research', () => {
     const { props } = renderMenu();
 
     const study = screen.getByRole('link', { name: 'Study' });
     expect(study).toHaveAttribute('href', '/chat/study');
-    const research = screen.getByRole('button', { name: 'Deep Research' });
+    const research = screen.getByRole('button', { name: interactionMode('research').label });
     expect(research.compareDocumentPosition(study) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(study);
     expect(props.closeMenu).toHaveBeenCalled();
@@ -211,6 +234,7 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(row).toBeDisabled();
     expect(row).toHaveAttribute('aria-pressed', 'false');
     expect(row).toHaveAttribute('title', 'Turn on Memory in Settings.');
+    expect(screen.getByTestId('menu-row-reason')).toHaveTextContent('Turn on Memory in Settings.');
     fireEvent.click(row);
     expect(props.onToggleMemory).not.toHaveBeenCalled();
   });
@@ -226,6 +250,16 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(row.className).toContain('items-center gap-3 rounded-lg py-2 pe-3');
     expect(screen.getByRole('menuitem', { name: 'Browse connectors' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Add custom connector' })).toBeInTheDocument();
+  });
+
+  it('marks the Connectors row Upgrade when the plan does not include connectors', () => {
+    const { unmount } = renderMenu({ connectorsNeedUpgrade: true });
+    const locked = screen.getByRole('button', { name: /^Connectors/ });
+    expect(within(locked).getByText('Upgrade')).toBeInTheDocument();
+    unmount();
+    renderMenu();
+    const open = screen.getByRole('button', { name: /^Connectors/ });
+    expect(within(open).queryByText('Upgrade')).not.toBeInTheDocument();
   });
 
   it('lists the skills under the Skills row and selects one', () => {
@@ -385,7 +419,9 @@ describe(`ComposerPlusMenu, ${PRODUCT_NAMES.work} palette`, () => {
     const menu = palette();
     expect(within(menu).getByRole('menuitem', { name: /Add photos & files/ })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: 'Create image' })).toBeInTheDocument();
-    expect(within(menu).getByRole('menuitem', { name: 'Deep Research' })).toBeInTheDocument();
+    expect(
+      within(menu).getByRole('menuitem', { name: interactionMode('research').label }),
+    ).toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: 'Connectors' })).not.toBeInTheDocument();
     expect(within(menu).queryByRole('button', { name: 'Plugins' })).not.toBeInTheDocument();
     expect(within(menu).queryByText('Web search')).not.toBeInTheDocument();

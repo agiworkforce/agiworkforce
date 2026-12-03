@@ -3,11 +3,13 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  BILLING_PERIOD_NOT_RENEWED_CODE,
   classifyManagedQuotaErrorCode,
+  formatUsageResetIn,
   getNextUpgradeTier,
   isContractPricedPlan,
   isSelfServePaidPlanTier,
-  normalizeBillingPlanTier,
+  requireBillingPlanTier,
 } from '@agiworkforce/types';
 import {
   getArtifactRuntimeUsageLimits,
@@ -16,11 +18,16 @@ import {
   getPlanWeeklyUsageCapMicrousd,
   type VersionedPlanTier,
 } from '@/lib/server/managed-usage-policy';
+import {
+  legitimateDailySpendMicrousd,
+  withPlanBreakerAllowance,
+} from '@/lib/server/plan-spend-breaker';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
+import { secureRandomFloat } from '@/lib/secure-random';
 import {
-  getOrganizationMonthToDateSpendCents,
   recordSettledProviderCost,
+  supersedeRecoveryCostEstimates,
 } from '@/lib/services/cogs-ledger-service';
 import { normalizeUsageAttribution, type UsageAttribution } from '@/lib/billing/usage-attribution';
 import {
@@ -29,10 +36,8 @@ import {
   microusdFromLedgerCents,
   type CreditSettlementResult,
 } from '@/lib/services/credit-service';
-import { resolveEnterpriseFundingOrganizationId } from '@/lib/services/enterprise-funding-organization';
-import { readOrganizationPolicy } from '@/lib/services/organization-policy-service';
-import { evaluateOrganizationPolicy } from '@/lib/services/organization-policy-evaluator';
 import { BLOCK_APPEAL_PATH, recordAuditEvent } from '@/lib/security-audit';
+import { resolveEnterpriseFundingOrganizationId } from '@/lib/services/enterprise-funding-organization';
 import { maybeTriggerAutoReload } from '@/lib/services/auto-reload-service';
 import { getRollingUsage } from '@/lib/server/rolling-usage';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
@@ -49,6 +54,7 @@ import {
 import { currentScheduleRun } from '@/lib/schedules/schedule-run-scope';
 import { attemptErrorClass, type GenerationAttempt } from '@/lib/services/generation-attempt';
 import { resolvePromotionalCaps } from '@/lib/services/usage-limit-promotion-service';
+import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
 
 export const MANAGED_CHAT_CONTRACT_VERSION = '2026-07-15' as const;
 
@@ -56,7 +62,6 @@ export const TOP_UP_HREF = '/settings/billing';
 export const UPGRADE_HREF = '/pricing';
 export const USAGE_HREF = '/settings/usage';
 
-const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 const PROVIDER_OPERATION_KEY_PATTERN = /^provider:[1-9]\d{0,8}$/;
 
 export interface ManagedUsageLimitContext {
@@ -79,7 +84,7 @@ export class ManagedUsageRequestError extends Error {
 }
 
 export interface ManagedQuotaRecovery {
-  action: 'top_up' | 'upgrade' | 'view_usage' | 'contact_support';
+  action: 'top_up' | 'upgrade' | 'view_usage' | 'contact_support' | 'manage_billing';
   href: string;
 }
 
@@ -90,7 +95,12 @@ export function resolveManagedQuotaRecovery(input: {
 }): ManagedQuotaRecovery | null {
   const block = classifyManagedQuotaErrorCode(input.code);
   if (!block) return null;
-  const planTier = normalizeBillingPlanTier(input.planTier);
+  if (input.code?.trim().toLowerCase() === BILLING_PERIOD_NOT_RENEWED_CODE) {
+    return input.billedByStripe
+      ? { action: 'manage_billing', href: TOP_UP_HREF }
+      : { action: 'contact_support', href: BLOCK_APPEAL_PATH };
+  }
+  const planTier = requireBillingPlanTier(input.planTier);
   if (block.clearedByCredits && input.billedByStripe && isSelfServePaidPlanTier(planTier)) {
     return { action: 'top_up', href: TOP_UP_HREF };
   }
@@ -244,7 +254,7 @@ export function parseManagedUsageIdempotencyKey(header: string | null): string {
     );
   }
   const key = header.trim();
-  if (!IDEMPOTENCY_KEY_PATTERN.test(key)) {
+  if (!isManagedUsageIdempotencyKey(key)) {
     throw new ManagedUsageRequestError(
       'Idempotency-Key must be 8-128 characters using letters, digits, dot, underscore, colon, or hyphen.',
       400,
@@ -281,23 +291,53 @@ function databaseErrorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+/**
+ * A deadlock (40P01) or serialization failure (40001) rolls the whole ledger
+ * statement back, so running it once more is a fresh attempt, not a second
+ * booking. Inside a caller's transaction the retry fails on the aborted
+ * transaction instead, and the request is still refused.
+ */
+const LOCK_CONFLICT_CODES: ReadonlySet<string> = new Set(['40P01', '40001']);
+const LOCK_CONFLICT_RETRY_JITTER_MS = { min: 20, max: 120 } as const;
+
 async function queryOne(
   db: DatabaseAdapter,
   sql: string,
   params: unknown[],
+  options: { retryLockConflict?: boolean } = {},
 ): Promise<Record<string, unknown>> {
   const statement = sql.slice(0, QUERY_LOG_PREVIEW_CHARS);
-  try {
-    const rows = await db.query<Record<string, unknown>>(sql, params);
-    const row = rows[0];
-    if (row) return row;
-    logger.error({ statement }, '[managed-usage] usage query returned no row; billing unavailable');
-  } catch (error) {
-    if (error instanceof ManagedUsageRequestError) throw error;
-    logger.error(
-      { error, code: databaseErrorCode(error), statement },
-      '[managed-usage] usage query failed; billing unavailable',
-    );
+  const attempts = options.retryLockConflict ? 2 : 1;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const rows = await db.query<Record<string, unknown>>(sql, params);
+      const row = rows[0];
+      if (row) return row;
+      logger.error(
+        { statement },
+        '[managed-usage] usage query returned no row; billing unavailable',
+      );
+      break;
+    } catch (error) {
+      if (error instanceof ManagedUsageRequestError) throw error;
+      const code = databaseErrorCode(error);
+      if (attempt < attempts && code !== undefined && LOCK_CONFLICT_CODES.has(code)) {
+        logger.warn(
+          { code, statement, attempt },
+          '[managed-usage] usage query lost a lock conflict; retrying once',
+        );
+        const { min, max } = LOCK_CONFLICT_RETRY_JITTER_MS;
+        await new Promise((resolve) =>
+          setTimeout(resolve, min + secureRandomFloat() * (max - min)),
+        );
+        continue;
+      }
+      logger.error(
+        { error, code, statement, attempt },
+        '[managed-usage] usage query failed; billing unavailable',
+      );
+      break;
+    }
   }
   throw new ManagedUsageRequestError(
     'Managed usage billing is temporarily unavailable.',
@@ -307,96 +347,92 @@ async function queryOne(
 }
 
 /**
- * The organization whose spend cap binds this turn.
- *
- * The caller's scoped organization is null on a personal-scope request, which
- * the caller selects with `x-agi-organization-id`. A member who has reached the
- * cap could otherwise send that header and keep spending, so an unscoped turn
- * falls back to the funding organization rather than to no cap at all.
+ * A ledger answer that is neither a hold nor a limit. A settlement that caught
+ * a deadlock or timeout answers 'unavailable' with the SQLSTATE as its error
+ * code, and nothing reaches the database log, so this line is the only record.
  */
-async function resolveSpendCapOrganizationId(
-  db: DatabaseAdapter,
-  organizationId: string | null | undefined,
+function logUnbookedHold(
+  operation: 'reservation' | 'provider_step',
   userId: string,
-): Promise<string | null> {
-  if (organizationId) return organizationId;
-  try {
-    return await resolveEnterpriseFundingOrganizationId(db, userId);
-  } catch (error) {
-    logger.error(
-      { error, userId },
-      '[managed-usage] funding organization lookup failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
+  row: Record<string, unknown>,
+): void {
+  const text = (key: string) => (typeof row[key] === 'string' ? row[key] : null);
+  logger.error(
+    {
+      operation,
+      userId,
+      decision: text('reservation_decision') ?? text('extension_decision'),
+      errorCode: text('error_code'),
+      requestStatus: text('request_status'),
+      settlementStatus: text('settlement_status'),
+    },
+    '[managed-usage] hold was not booked; billing unavailable',
+  );
 }
 
-async function assertOrganizationSpendCap(
-  db: DatabaseAdapter,
-  organizationId: string,
-  userId: string,
-): Promise<void> {
-  let policy;
-  try {
-    policy = await readOrganizationPolicy(db, organizationId);
-  } catch (error) {
-    logger.error(
-      { error, organizationId, userId },
-      '[managed-usage] organization policy read failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
-
-  if (!policy || policy.monthlySpendCapCents === null) return;
-
-  let monthToDateSpendCents: number;
-  try {
-    monthToDateSpendCents = await getOrganizationMonthToDateSpendCents(organizationId, db);
-  } catch (error) {
-    logger.error(
-      { error, organizationId, userId },
-      '[managed-usage] organization spend lookup failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
-
-  const decision = evaluateOrganizationPolicy(policy, {
-    resource: 'spend_cap',
-    monthToDateSpendCents,
-  });
-  if (decision.allowed) return;
-
-  await recordAuditEvent({
-    userId,
-    organizationId,
-    eventType: 'spend_cap_exceeded',
-    outcome: 'denied',
-    severity: 'warning',
-    detail: {
-      resourceType: 'organization_spend_cap',
-      status: 'exceeded',
-      reason: decision.reason,
+/**
+ * The error a caller returns when managed billing fails in a way it did not
+ * expect. The cause is logged first, by class and database code only, because
+ * the 503 the user sees names none of it.
+ */
+export function managedUsageFailure(
+  error: unknown,
+  context: { phase: string; userId?: string },
+): ManagedUsageRequestError {
+  if (error instanceof ManagedUsageRequestError) return error;
+  logger.error(
+    {
+      ...context,
+      errorClass: error instanceof Error ? error.name : typeof error,
+      code: databaseErrorCode(error),
     },
-  }).catch((error) => {
-    logger.error(
-      { error, organizationId },
-      '[managed-usage] spend cap audit event could not be recorded',
-    );
-  });
+    '[managed-usage] unexpected billing failure; billing unavailable',
+  );
+  return new ManagedUsageRequestError(
+    'Managed usage billing is temporarily unavailable.',
+    503,
+    'billing_unavailable',
+  );
+}
 
-  throw new ManagedUsageRequestError(decision.reason, 402, 'organization_spend_cap_reached');
+/**
+ * Whether the database counts an in-flight request at its recorded spend
+ * (0429). Code runs against 0425 and against 0429+, so it asks rather than
+ * assumes: without 0429 a parent key is not sent and no spend is recorded, and
+ * the 0420 admission (every hold counts) applies. A positive answer is kept for
+ * the process; a negative or failed probe is asked again after a minute, so an
+ * applied migration is picked up without a deploy.
+ */
+const RECORD_SPEND_PROCEDURE =
+  'public.record_managed_usage_observed_cost_microusd(text,text,text,text,bigint)';
+const LEDGER_PROBE_RETRY_MS = 60_000;
+let ledgerSpendProbe: { recordsSpend: boolean; checkedAt: number } | null = null;
+
+async function ledgerRecordsSpend(db: DatabaseAdapter): Promise<boolean> {
+  if (ledgerSpendProbe?.recordsSpend) return true;
+  if (ledgerSpendProbe && Date.now() - ledgerSpendProbe.checkedAt < LEDGER_PROBE_RETRY_MS) {
+    return false;
+  }
+  let recordsSpend = false;
+  try {
+    const [row] = await db.query<{ records_spend: boolean | null }>(
+      'select to_regprocedure($1) is not null as records_spend',
+      [RECORD_SPEND_PROCEDURE],
+    );
+    recordsSpend = row?.records_spend === true;
+  } catch (error) {
+    logger.warn(
+      { error, code: databaseErrorCode(error) },
+      '[managed-usage] ledger schema probe failed; every hold counts against the rolling windows',
+    );
+  }
+  ledgerSpendProbe = { recordsSpend, checkedAt: Date.now() };
+  return recordsSpend;
+}
+
+/** Test seam: forget the probed ledger schema. */
+export function resetManagedUsageLedgerProbeForTests(): void {
+  ledgerSpendProbe = null;
 }
 
 function reservationError(decision: string): ManagedUsageRequestError {
@@ -453,9 +489,34 @@ function reservationError(decision: string): ManagedUsageRequestError {
       );
     case 'flagship_weekly_limit':
       return new ManagedUsageRequestError(
-        'Your rolling flagship weekly usage limit is reached. Choose a standard model, wait for earlier usage to leave the window, or upgrade for a higher limit.',
+        "You've used this week's share for proprietary models. Open models still work.",
         429,
         'flagship_weekly_limit_reached',
+      );
+    case 'organization_spend_cap':
+      return new ManagedUsageRequestError(
+        'Your workspace has reached its spending limit for this month. A workspace owner or admin can raise it, or it resets at the start of next month.',
+        402,
+        'organization_spend_cap_reached',
+      );
+    case 'organization_activation_limit':
+      return new ManagedUsageRequestError(
+        "Your workspace has used the usage available before its first invoice is paid. Usage opens up to the contract's allowance once that invoice is paid.",
+        402,
+        'organization_activation_limit_reached',
+      );
+    case 'organization_billing_restricted':
+      return new ManagedUsageRequestError(
+        "Your workspace's managed usage is paused because of its billing status. Chats, files and settings stay available; a workspace owner can contact support to restore it.",
+        402,
+        'organization_billing_restricted',
+      );
+    // The per-plan daily spend breaker (0441) in the platform admission hook.
+    case 'platform_daily_limit':
+      return new ManagedUsageRequestError(
+        'Managed Cloud has paused new work on your plan for the rest of the day (UTC) as a spending safeguard. Your own provider key and Local mode keep working.',
+        429,
+        'platform_daily_limit_reached',
       );
     default:
       return new ManagedUsageRequestError(
@@ -495,7 +556,7 @@ const PLAN_LIMIT_WINDOWS: ReadonlyMap<string, PlanLimitWindow> = new Map<string,
       kind: 'rolling',
       hours: ROLLING_WEEKLY_WINDOW_HOURS,
       flagshipOnly: true,
-      alternative: 'standard',
+      alternative: 'open_weight',
     },
   ],
   ['declined', { kind: 'billing_period', alternative: 'free_pool' }],
@@ -517,7 +578,6 @@ const ROLLING_LIMIT_NAMES: ReadonlyMap<string, string> = new Map([
   ['declined', 'Your monthly usage limit'],
   ['session_limit', 'Your 5-hour usage limit'],
   ['weekly_limit', 'Your weekly usage limit'],
-  ['flagship_weekly_limit', 'Your weekly limit for the most capable models'],
 ]);
 
 /**
@@ -557,10 +617,54 @@ async function withUsageCreditsState(
   return refined;
 }
 
+/** The refusals the organization admission hook (0436) makes, each one audited. */
+const ORGANIZATION_REFUSALS: ReadonlySet<string> = new Set([
+  'organization_spend_cap',
+  'organization_activation_limit',
+  'organization_billing_restricted',
+]);
+
+/**
+ * Records a turn the organization's ceiling or billing state refused, against
+ * the organization that funds the member: the hook resolves that organization
+ * itself (managed_usage_funding_organization_id), never the workspace the
+ * request selected. Never throws: the refusal is answered either way.
+ */
+async function auditOrganizationRefusal(
+  db: DatabaseAdapter,
+  userId: string,
+  decision: string,
+): Promise<void> {
+  try {
+    const organizationId = await resolveEnterpriseFundingOrganizationId(db, userId);
+    await recordAuditEvent({
+      userId,
+      organizationId,
+      eventType: 'spend_cap_exceeded',
+      outcome: 'denied',
+      severity: 'warning',
+      surface: 'spend_limit',
+      detail: {
+        resourceType: 'organization_spend_ceiling',
+        ...(organizationId ? { resourceId: organizationId, organizationId } : {}),
+        status: decision,
+      },
+    });
+  } catch (error) {
+    logger.error(
+      { error, userId, decision },
+      '[managed-usage] organization refusal audit event could not be recorded',
+    );
+  }
+}
+
 async function planLimitRefusal(
   decision: string,
   input: { db: DatabaseAdapter; userId: string; planTier: string; model: string | undefined },
 ): Promise<ManagedUsageRequestError> {
+  if (ORGANIZATION_REFUSALS.has(decision)) {
+    await auditOrganizationRefusal(input.db, input.userId, decision);
+  }
   const error = await withUsageCreditsState(
     reservationError(decision),
     decision,
@@ -587,7 +691,74 @@ async function planLimitRefusal(
       'Plan limit refusal context could not be read; the refusal is sent without it',
     );
   }
-  return error;
+  return decision === 'flagship_weekly_limit'
+    ? await proprietaryShareRefusal(error, input.db, input.userId)
+    : error;
+}
+
+/**
+ * The proprietary share's refusal, in one line: when it resets, that open
+ * models still work, and what usage credits can still do. An explicit pick
+ * past the share runs on usage credits that are turned on and cover it, so a
+ * refusal here means they are off or short.
+ */
+async function proprietaryShareRefusal(
+  error: ManagedUsageRequestError,
+  db: DatabaseAdapter,
+  userId: string,
+): Promise<ManagedUsageRequestError> {
+  let credits: Awaited<ReturnType<typeof getSpendableCredits>> | null = null;
+  try {
+    credits = await getSpendableCredits(db, userId);
+  } catch (creditsError) {
+    logger.warn(
+      { error: creditsError, userId },
+      'Usage credits could not be read for the proprietary share refusal',
+    );
+  }
+  const reset = formatUsageResetIn(error.limitContext?.resetsAt ?? null);
+  const when = reset ? `; it ${reset.charAt(0).toLowerCase()}${reset.slice(1)}` : '';
+  let head = "You've used this week's share for proprietary models";
+  let tail = 'Open models still work.';
+  if (credits?.overageEnabled) {
+    head += " and your usage credits don't cover this message";
+    tail = credits.selfServe
+      ? 'Open models still work, or buy more credits.'
+      : 'Open models still work, or ask whoever manages your plan to add credits.';
+  } else if ((credits?.availableMicrousd ?? 0) > 0) {
+    tail = credits?.selfServe
+      ? 'Open models still work, or turn on usage credits in Settings > Billing.'
+      : 'Open models still work, or ask whoever manages your plan to turn on your usage credits.';
+  }
+  const refined = new ManagedUsageRequestError(`${head}${when}. ${tail}`, error.status, error.code);
+  refined.limitContext = error.limitContext;
+  return refined;
+}
+
+/**
+ * True when the account's proprietary share for this week is spent, read the
+ * way the reservation reads it: the plan's share against what the rolling week
+ * has charged to proprietary models on the plan. Auto then considers only open
+ * and everyday models, so it never draws usage credits for a model nobody
+ * picked. Promotional uplifts are not read here: claiming one is a side effect
+ * of a reservation, so a promotion can at most send Auto to an open model a
+ * little early. Fails open to false: the reservation still enforces the share.
+ */
+export async function isProprietaryShareSpent(input: {
+  db: DatabaseAdapter;
+  userId: string;
+  planTier: string;
+}): Promise<boolean> {
+  try {
+    const allowance = await resolveReservationAllowance(input.db, input.userId, input.planTier);
+    const cap = getPlanFlagshipWeeklyUsageCapMicrousd(allowance);
+    if (cap === null) return false;
+    const used = await getRollingUsage(input.db, input.userId, ROLLING_WEEKLY_WINDOW_HOURS, true);
+    return used.usedMicrousd >= cap;
+  } catch (error) {
+    logger.warn({ error, userId: input.userId }, 'The proprietary share could not be read');
+    return false;
+  }
 }
 
 /**
@@ -607,7 +778,7 @@ async function resolveReservationAllowance(
     };
   } catch (error) {
     logger.warn({ error, userId }, 'Plan catalog lookup failed; using the current catalog');
-    return { tier: planTier, catalogVersion: null, revenueContext: null };
+    return { tier: planTier, catalogVersion: null };
   }
 }
 
@@ -758,6 +929,8 @@ export async function reserveManagedUsageRequest(
     funding?: 'plan' | 'extra_usage';
     /** The app whose page made this call; its calls and spend are capped per app as well. */
     artifactSubject?: ArtifactRuntimeUsageSubject;
+    /** The in-flight request this one runs inside; once it has recorded its spend, the rolling windows count it at that spend instead of its holds. */
+    parentIdempotencyKey?: string;
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageRequestReservation> {
   if (input.artifactSubject && input.funding === 'extra_usage') {
@@ -770,17 +943,14 @@ export async function reserveManagedUsageRequest(
   const artifactSubjectKey = input.artifactSubject
     ? artifactUsageSubjectKey(input.artifactSubject)
     : null;
-  const spendCapOrganizationId = await resolveSpendCapOrganizationId(
-    input.db,
-    input.organizationId,
-    input.userId,
-  );
-  if (spendCapOrganizationId) {
-    await assertOrganizationSpendCap(input.db, spendCapOrganizationId, input.userId);
-  }
-
   const idempotencyKey = parseManagedUsageIdempotencyKey(input.idempotencyKey);
   const leaseToken = input.leaseToken ?? randomUUID();
+  // Before 0429 the parent key would exclude the parent's holds with nothing
+  // counted in their place, so it is sent only where the parent's spend counts.
+  const parentIdempotencyKey =
+    input.parentIdempotencyKey && (await ledgerRecordsSpend(input.db))
+      ? input.parentIdempotencyKey
+      : undefined;
   const allowance = await resolveReservationAllowance(input.db, input.userId, input.planTier);
   const artifactLimits = artifactSubjectKey ? getArtifactRuntimeUsageLimits(allowance) : null;
   const caps =
@@ -797,10 +967,17 @@ export async function reserveManagedUsageRequest(
             flagshipWeekly: getPlanFlagshipWeeklyUsageCapMicrousd(allowance),
           },
         });
+  const breakerDailyMax =
+    caps === null ? 'unbounded' : legitimateDailySpendMicrousd(allowance, caps);
+  const bound = (sql: string, params: unknown[]) =>
+    withPlanBreakerAllowance(sql, params, breakerDailyMax);
+  const queryBound = (sql: string, params: unknown[]) => {
+    const wrapped = bound(sql, params);
+    return queryOne(input.db, wrapped.sql, wrapped.params, { retryLockConflict: true });
+  };
   const row =
     artifactSubjectKey && artifactLimits
-      ? await queryOne(
-          input.db,
+      ? await queryBound(
           `select * from public.reserve_artifact_runtime_usage_microusd(
             $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
             $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean,
@@ -843,12 +1020,14 @@ export async function reserveManagedUsageRequest(
               input.leaseSeconds ?? 900,
               input.isFlagship,
             ],
+            { retryLockConflict: true },
           )
-        : await queryOne(
-            input.db,
+        : await queryBound(
             `select * from public.reserve_managed_usage_request_with_limits_microusd(
       $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
-      $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean
+      $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean${
+        parentIdempotencyKey ? ', 0::bigint, $13::text' : ''
+      }
     )`,
             [
               input.userId,
@@ -863,18 +1042,23 @@ export async function reserveManagedUsageRequest(
               caps?.weekly ?? null,
               caps?.flagshipWeekly ?? null,
               input.isFlagship,
+              ...(parentIdempotencyKey ? [parentIdempotencyKey] : []),
             ],
           );
 
   const decision =
     typeof row['reservation_decision'] === 'string' ? row['reservation_decision'] : '';
   if (decision !== 'acquired') {
-    throw await planLimitRefusal(decision, {
+    const refusal = await planLimitRefusal(decision, {
       db: input.db,
       userId: input.userId,
       planTier: input.planTier,
       model: input.model,
     });
+    // The request row an unbooked hold leaves stays under this key, so it is
+    // not retried here (BILLING-UNBOOKED-RESERVATION-LEFT-RESERVING-01).
+    if (refusal.code === 'billing_unavailable') logUnbookedHold('reservation', input.userId, row);
+    throw refusal;
   }
   await attributeToScheduleRun(input.db, input.userId, idempotencyKey);
   await attributeToApiKey(input.db, input.userId, idempotencyKey, input.apiKeyId);
@@ -938,12 +1122,39 @@ async function reservedOnUsageCredits(
   }
 }
 
+/**
+ * A step the organization hook (0436) declined is stored with the hook's error
+ * code, and a replay of that step reports it as `declined`. The error code
+ * still names the organization decision, so the replay gets the same answer.
+ */
+const ORGANIZATION_DECISION_BY_ERROR_CODE: ReadonlyMap<string, string> = new Map([
+  ['ORGANIZATION_SPEND_CEILING_REACHED', 'organization_spend_cap'],
+  ['ORGANIZATION_ACTIVATION_LIMIT_REACHED', 'organization_activation_limit'],
+  ['ORGANIZATION_BILLING_RESTRICTED', 'organization_billing_restricted'],
+]);
+
+function providerStepDecision(row: Record<string, unknown>): string {
+  const decision = typeof row['extension_decision'] === 'string' ? row['extension_decision'] : '';
+  const errorCode = typeof row['error_code'] === 'string' ? row['error_code'] : null;
+  if (decision === 'declined' && errorCode) {
+    return ORGANIZATION_DECISION_BY_ERROR_CODE.get(errorCode) ?? decision;
+  }
+  return decision;
+}
+
 export async function reserveManagedUsageProviderStep(
   input: {
     reservation: ManagedUsageRequestReservation;
     operationKey: string;
     planTier: string;
     isFlagship: boolean;
+    /**
+     * What the request has spent so far at the billed price, from the provider
+     * calls that have returned. Recorded before the step is admitted, so the
+     * rolling windows count the turn at this spend instead of its step holds.
+     * Omitted, the turn's holds count.
+     */
+    observedCostMicrousd?: number;
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageProviderStepReservation> {
   const stepMicrousd = resolveEstimatedMicrousd(input);
@@ -960,6 +1171,9 @@ export async function reserveManagedUsageProviderStep(
   }
 
   const reservation = input.reservation;
+  if (input.observedCostMicrousd !== undefined) {
+    await recordManagedUsageObservedCost(reservation, input.observedCostMicrousd);
+  }
   const allowance = await resolveReservationAllowance(
     reservation.db,
     reservation.userId,
@@ -988,9 +1202,16 @@ export async function reserveManagedUsageProviderStep(
     caps.flagshipWeekly,
     input.isFlagship,
   ];
+  const stepBound = (sql: string, params: unknown[]) => {
+    const wrapped = withPlanBreakerAllowance(
+      sql,
+      params,
+      legitimateDailySpendMicrousd(allowance, caps),
+    );
+    return queryOne(reservation.db, wrapped.sql, wrapped.params, { retryLockConflict: true });
+  };
   const row = reservation.artifactSubjectKey
-    ? await queryOne(
-        reservation.db,
+    ? await stepBound(
         `select * from public.extend_artifact_runtime_usage_provider_step_microusd(
           $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
           $7::bigint, $8::bigint, $9::bigint, $10::boolean,
@@ -1003,8 +1224,7 @@ export async function reserveManagedUsageProviderStep(
           getArtifactRuntimeUsageLimits(allowance).capMicrousd,
         ],
       )
-    : await queryOne(
-        reservation.db,
+    : await stepBound(
         `select * from public.extend_managed_usage_request_provider_step_microusd(
           $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
           $7::bigint, $8::bigint, $9::bigint, $10::boolean
@@ -1012,14 +1232,18 @@ export async function reserveManagedUsageProviderStep(
         stepParams,
       );
 
-  const decision = typeof row['extension_decision'] === 'string' ? row['extension_decision'] : '';
+  const decision = providerStepDecision(row);
   if (decision !== 'covered' && decision !== 'extended' && decision !== 'already_extended') {
-    throw await planLimitRefusal(decision, {
+    const refusal = await planLimitRefusal(decision, {
       db: reservation.db,
       userId: reservation.userId,
       planTier: input.planTier,
       model: reservation.model,
     });
+    if (refusal.code === 'billing_unavailable') {
+      logUnbookedHold('provider_step', reservation.userId, row);
+    }
+    throw refusal;
   }
   const reservedMicrousd = ledgerAmount(row['estimated_cost_microusd']);
   if (row['request_status'] !== 'provider_started' || reservedMicrousd === null) {
@@ -1037,6 +1261,53 @@ export async function reserveManagedUsageProviderStep(
     estimatedCostMicrousd: reservedMicrousd,
     estimatedCostCents: reservation.estimatedCostCents,
   };
+}
+
+/**
+ * Records the request's spend so far. The figure only rises in the ledger. A
+ * request no longer in flight answers `conflict`, which the step admission that
+ * follows reports in its own terms. A failed write throws: the windows would
+ * otherwise count a stale, lower spend.
+ */
+async function recordManagedUsageObservedCost(
+  reservation: ManagedUsageRequestReservation,
+  observedCostMicrousd: number,
+): Promise<void> {
+  const observed = Math.ceil(observedCostMicrousd);
+  if (!Number.isFinite(observed) || observed < 0) {
+    throw new ManagedUsageRequestError(
+      'Managed usage spend report is invalid.',
+      503,
+      'billing_protocol_error',
+    );
+  }
+  if (!(await ledgerRecordsSpend(reservation.db))) return;
+  await queryOne(
+    reservation.db,
+    `select * from public.record_managed_usage_observed_cost_microusd(
+      $1::text, $2::text, $3::text, $4::text, $5::bigint
+    )`,
+    [
+      reservation.userId,
+      reservation.idempotencyKey,
+      reservation.requestHash,
+      reservation.leaseToken,
+      observed,
+    ],
+  );
+}
+
+/**
+ * Records what a single-call turn spent once its provider call has returned,
+ * before finalization: if the turn is lost after the provider billed it, lease
+ * recovery (0431) settles this figure instead of refunding the whole hold.
+ * Multi-step turns record the same figure at each step admission.
+ */
+export function recordManagedUsageSpend(
+  reservation: ManagedUsageRequestReservation,
+  spentMicrousd: number,
+): Promise<void> {
+  return recordManagedUsageObservedCost(reservation, spentMicrousd);
 }
 
 async function transition(
@@ -1137,6 +1408,171 @@ async function settleLateManagedUsage(
   }
 }
 
+/** Cost-of-goods rows for provider spend the user was not charged for; kept apart from `managed_usage:` reconciliation. */
+export const ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX = 'absorbed_managed_usage:';
+
+/** Why provider spend for a turn was absorbed rather than charged. */
+export type AbsorbedManagedUsageReason =
+  | 'provider_failed'
+  | 'attempt_retried'
+  | 'attempt_rotated'
+  | 'attempt_abandoned'
+  | 'artifact_repair'
+  | 'superseded_execution'
+  | 'process_lost';
+
+export interface AbsorbedManagedUsageInput {
+  /** The turn the spend belongs to; only its identity is used, never its lease. */
+  reservation: Pick<
+    ManagedUsageRequestReservation,
+    | 'db'
+    | 'userId'
+    | 'idempotencyKey'
+    | 'requestHash'
+    | 'provider'
+    | 'model'
+    | 'routeId'
+    | 'attribution'
+  >;
+  /** One provider attempt of the turn, unique within it; booking it twice grants it once. */
+  attemptRef: string;
+  /** An {@link AbsorbedManagedUsageReason}, or the finer reason a failed turn reports. */
+  reason: string;
+  /** What the attempt cost the company, an estimate when the provider reported nothing. */
+  providerCostMicrousd: number;
+  provider?: string;
+  model?: string | null;
+  usage?: Record<string, unknown>;
+  /** Kept for the turn-failure row, whose reference predates attempt references. */
+  sourceRef?: string;
+}
+
+export interface AbsorbedManagedUsageBooking {
+  grantedMicrousd: number;
+  beyondCapMicrousd: number;
+  outcome: string;
+}
+
+/**
+ * Books provider spend AGI pays for and never charges: the turn's hold caps
+ * the total across every process that writes it (0444), and the row records
+ * the booked amount with what the cap left out in its metadata. Never throws:
+ * a turn is not failed by its own cost accounting.
+ */
+export async function recordAbsorbedManagedUsage(
+  input: AbsorbedManagedUsageInput,
+): Promise<AbsorbedManagedUsageBooking | null> {
+  const requested = Math.max(0, Math.round(input.providerCostMicrousd));
+  if (!Number.isFinite(requested) || requested <= 0) return null;
+  const { reservation } = input;
+  let booking: AbsorbedManagedUsageBooking;
+  try {
+    const row = await queryOne(
+      reservation.db,
+      `select * from public.book_managed_usage_absorbed_cost_microusd(
+        $1::text, $2::text, $3::text, $4::text, $5::bigint
+      )`,
+      [
+        reservation.userId,
+        reservation.idempotencyKey,
+        reservation.requestHash,
+        input.attemptRef,
+        requested,
+      ],
+    );
+    const outcome = typeof row['operation_result'] === 'string' ? row['operation_result'] : '';
+    if (outcome === 'already_booked') return { grantedMicrousd: 0, beyondCapMicrousd: 0, outcome };
+    const granted = ledgerAmount(row['granted_microusd']) ?? 0;
+    booking = { grantedMicrousd: granted, beyondCapMicrousd: requested - granted, outcome };
+  } catch (error) {
+    // Without the cap the spend is still the company's; recording it uncapped
+    // keeps it visible rather than losing it.
+    logger.error(
+      {
+        event: 'managed_usage_absorbed_cap_unavailable',
+        error,
+        userId: reservation.userId,
+        idempotencyKey: reservation.idempotencyKey,
+        attemptRef: input.attemptRef,
+        requestedMicrousd: requested,
+      },
+      'Absorbed provider spend could not be booked against its cap; recorded uncapped',
+    );
+    booking = { grantedMicrousd: requested, beyondCapMicrousd: 0, outcome: 'cap_unchecked' };
+  }
+  if (booking.beyondCapMicrousd > 0) {
+    logger.warn(
+      {
+        event: 'managed_usage_absorbed_capped',
+        userId: reservation.userId,
+        idempotencyKey: reservation.idempotencyKey,
+        attemptRef: input.attemptRef,
+        reason: input.reason,
+        grantedMicrousd: booking.grantedMicrousd,
+        beyondCapMicrousd: booking.beyondCapMicrousd,
+      },
+      'Absorbed provider spend for this turn reached its hold; the rest is kept in metadata',
+    );
+  }
+  if (booking.grantedMicrousd <= 0 && booking.beyondCapMicrousd <= 0) return booking;
+  const provider = input.provider ?? reservation.provider ?? 'unknown';
+  const model = input.model ?? reservation.model ?? null;
+  const attribution = Object.fromEntries(
+    Object.entries(normalizeUsageAttribution(reservation.attribution)).filter(([, value]) => value),
+  ) as UsageAttribution;
+  await recordSettledProviderCost({
+    userId: reservation.userId,
+    provider,
+    model,
+    routeId: buildRouteId(provider, model),
+    actualCostCents: ledgerCentsFromMicrousd(booking.grantedMicrousd),
+    providerEstimatedCostMicrousd: booking.grantedMicrousd,
+    customerCanonicalMicrousd: 0,
+    sourceRef:
+      input.sourceRef ??
+      `${ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX}${reservation.userId}:${reservation.idempotencyKey}:${reservation.requestHash}:${input.attemptRef}`,
+    taskOutcome: 'undelivered',
+    taskRef: reservation.requestHash,
+    usage: {
+      ...(input.usage ?? {}),
+      absorbedReason: input.reason,
+      absorbedAttemptRef: input.attemptRef,
+      ...(booking.beyondCapMicrousd > 0
+        ? { absorbedBeyondCapMicrousd: booking.beyondCapMicrousd }
+        : {}),
+      ...attribution,
+    },
+    ...attribution,
+  });
+  return booking;
+}
+
+/**
+ * What the ledger actually collected for a completed request. A settlement
+ * refused terminally leaves the hold as the charge: a turn that cost more than
+ * its hold was charged the hold and the rest was absorbed, and one that cost
+ * less kept the whole hold.
+ */
+function collectedCharge(input: {
+  operationResult: unknown;
+  requestStatus: unknown;
+  settlementStatus: unknown;
+  settledCostMicrousd: number;
+  heldMicrousd: number;
+}): { collectedMicrousd: number; uncollectedMicrousd: number } {
+  if (
+    input.operationResult === 'finalized' &&
+    input.requestStatus === 'completed' &&
+    input.settlementStatus === 'terminal'
+  ) {
+    return {
+      collectedMicrousd: input.heldMicrousd,
+      uncollectedMicrousd: Math.max(0, input.settledCostMicrousd - input.heldMicrousd),
+    };
+  }
+  return { collectedMicrousd: input.settledCostMicrousd, uncollectedMicrousd: 0 };
+}
+
 export async function finalizeManagedUsageRequest(
   input: ManagedUsageRequestReservation & {
     outcome: 'completed' | 'failed';
@@ -1149,8 +1585,19 @@ export async function finalizeManagedUsageRequest(
     /** What the served route cost the company; defaults to the billed amount. */
     providerCostMicrousd?: number;
     providerCostCents?: number;
+    /** The cost the provider itself reported for this call, when its response carried one. */
+    providerReportedCostMicrousd?: number;
     usage?: Record<string, unknown>;
     attempt?: GenerationAttempt | null;
+    /**
+     * What a failed turn still cost the company: the provider billed tokens it
+     * produced before failing. The user is charged nothing for it; it is
+     * recorded as absorbed cost of goods under `absorbedReason`.
+     */
+    absorbedProviderCostMicrousd?: number;
+    absorbedReason?: string;
+    /** The user stopped the turn: what it consumed is charged, and its cost row says stopped, not delivered. */
+    stopped?: boolean;
   },
 ): Promise<ManagedUsageFinalization> {
   const billedMicrousd =
@@ -1199,6 +1646,7 @@ export async function finalizeManagedUsageRequest(
       actualCostMicrousd,
       JSON.stringify(usage),
     ],
+    { retryLockConflict: true },
   );
 
   const requestStatus = row['request_status'];
@@ -1234,7 +1682,9 @@ export async function finalizeManagedUsageRequest(
   // attempt cost from what repeating it cost.
   const settledTaskOutcome =
     requestStatus === 'completed'
-      ? 'delivered'
+      ? input.stopped === true
+        ? 'stopped'
+        : 'delivered'
       : requestStatus === 'outcome_unknown'
         ? 'undelivered'
         : null;
@@ -1246,9 +1696,13 @@ export async function finalizeManagedUsageRequest(
   // delivered path uses keeps the COGS ledger honest, and `billedCents` is
   // already zero for an undelivered outcome, so no user is charged twice.
   if (operationResult === 'already_finalized' && requestStatus === 'outcome_unknown') {
+    // Recovery (0431) already settled the spend the turn recorded, as the row's
+    // actual cost; only what the turn cost beyond it is still owed.
+    const recoveredMicrousd = ledgerAmount(row['actual_cost_microusd']) ?? 0;
+    const lateMicrousd = Math.max(0, actualCostMicrousd - recoveredMicrousd);
     const lateSettlement =
-      input.outcome === 'completed' && actualCostMicrousd > 0
-        ? await settleLateManagedUsage(input, actualCostMicrousd)
+      input.outcome === 'completed' && lateMicrousd > 0
+        ? await settleLateManagedUsage(input, lateMicrousd)
         : null;
 
     logger.error(
@@ -1274,8 +1728,39 @@ export async function finalizeManagedUsageRequest(
     (operationResult === 'already_finalized' && requestStatus === 'outcome_unknown');
 
   if (settledTaskOutcome !== null && recordsProviderCost) {
+    if (operationResult === 'already_finalized') {
+      const canonicalRef = `managed_usage:${input.userId}:${input.idempotencyKey}:${input.requestHash}`;
+      await supersedeRecoveryCostEstimates({
+        userId: input.userId,
+        sourceRefs: [
+          canonicalRef,
+          `${ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX}${input.userId}:${input.idempotencyKey}:${input.requestHash}:lease_recovery`,
+        ],
+      });
+    }
     const providerEstimatedMicrousd =
       providerSuppliedMicrousd === undefined ? settledCostMicrousd : providerCostMicrousd;
+    const collection = collectedCharge({
+      operationResult,
+      requestStatus,
+      settlementStatus,
+      settledCostMicrousd,
+      heldMicrousd: estimateMicrousdOf(input),
+    });
+    if (collection.uncollectedMicrousd > 0) {
+      logger.error(
+        {
+          event: 'managed_usage_shortfall_uncollected',
+          userId: input.userId,
+          idempotencyKey: input.idempotencyKey,
+          settledCostMicrousd,
+          collectedMicrousd: collection.collectedMicrousd,
+          uncollectedMicrousd: collection.uncollectedMicrousd,
+          errorCode: row['error_code'] ?? null,
+        },
+        'Managed usage cost above its hold could not be charged; the shortfall is recorded as absorbed',
+      );
+    }
     await recordSettledProviderCost({
       userId: input.userId,
       provider: servedRoute?.provider ?? input.provider ?? 'unknown',
@@ -1283,12 +1768,36 @@ export async function finalizeManagedUsageRequest(
       routeId: servedRoute?.routeId ?? input.routeId ?? buildRouteId(input.provider, input.model),
       actualCostCents: ledgerCentsFromMicrousd(providerEstimatedMicrousd),
       providerEstimatedCostMicrousd: providerEstimatedMicrousd,
-      customerCanonicalMicrousd: settledCostMicrousd,
+      ...(input.providerReportedCostMicrousd !== undefined
+        ? { providerReportedCostMicrousd: Math.round(input.providerReportedCostMicrousd) }
+        : {}),
+      customerCanonicalMicrousd: collection.collectedMicrousd,
       sourceRef: `managed_usage:${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
       taskOutcome: settledTaskOutcome,
       taskRef: input.requestHash,
-      usage,
+      usage:
+        collection.uncollectedMicrousd > 0
+          ? {
+              ...usage,
+              uncollectedMicrousd: collection.uncollectedMicrousd,
+              uncollectedReason: 'settlement_refused_above_hold',
+            }
+          : usage,
       ...attribution,
+    });
+  }
+
+  const absorbedMicrousd = Math.max(0, Math.round(input.absorbedProviderCostMicrousd ?? 0));
+  if (operationResult === 'finalized' && requestStatus === 'released' && absorbedMicrousd > 0) {
+    await recordAbsorbedManagedUsage({
+      reservation: input,
+      attemptRef: 'turn-failed',
+      reason: input.absorbedReason ?? 'provider_failed',
+      providerCostMicrousd: absorbedMicrousd,
+      provider: servedRoute?.provider ?? input.provider ?? 'unknown',
+      model: servedRoute?.model ?? input.model ?? null,
+      usage,
+      sourceRef: `${ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX}${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
     });
   }
 

@@ -18,7 +18,11 @@ import {
   buildSpendLimitGateResponse,
   resolveWorkspaceControlsForRequest,
 } from '@/lib/managed-compute-gate';
-import { resolveAuthenticatedSurface } from './request-surface';
+import {
+  authenticatedRequestSurface,
+  bindAuthenticatedSurface,
+  resolveAuthenticatedSurface,
+} from './request-surface';
 import { logger } from '@/lib/logger';
 import type { getUserScopedDb } from '@/lib/server/rls-db';
 import type { AuthGateSuccess } from './auth-gate';
@@ -30,8 +34,8 @@ import { loadUserConnectorToolDefs } from '@/lib/user-connector-tools';
 import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import {
-  ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
 } from '@/lib/services/managed-usage-request-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
@@ -46,7 +50,11 @@ import {
   scopeConnectorPermissionsToTurn,
 } from './connector-tool-permissions';
 import { managedConversationGrantScope } from './connector-tool-session-grants';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from './tool-approval-policy';
+import {
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  turnToolApprovalPolicy,
+} from './tool-approval-policy';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
 import {
@@ -85,7 +93,7 @@ function buildSyntheticRequest(
   const headers = new Headers(request.headers);
   headers.delete('content-length');
   if (!headers.has('idempotency-key')) headers.set('idempotency-key', randomUUID());
-  return new NextRequest(request.url, {
+  const synthetic = new NextRequest(request.url, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -94,6 +102,8 @@ function buildSyntheticRequest(
       stream: true,
     }),
   });
+  bindAuthenticatedSurface(synthetic, authenticatedRequestSurface(request));
+  return synthetic;
 }
 
 export async function admitToolResultResume(
@@ -194,6 +204,7 @@ export async function continueToolResultResume(input: {
         workspaceControls: workspaceControls.controls,
         turnToolProhibition: checkpointTurnToolProhibition(claim.checkpoint.request),
         contextPolicySnapshot: savedContextPolicy.data,
+        resumedCheckpoint: {},
       },
     );
     if (!processResult.ok) {
@@ -280,14 +291,7 @@ export async function continueToolResultResume(input: {
           usage: { reason: 'provider_start_failed' },
         }).catch(() => undefined);
 
-        const managedError =
-          error instanceof ManagedUsageRequestError
-            ? error
-            : new ManagedUsageRequestError(
-                'Managed usage billing is temporarily unavailable.',
-                503,
-                'billing_unavailable',
-              );
+        const managedError = managedUsageFailure(error, { phase: 'provider_start_mark', userId });
         return NextResponse.json(
           {
             error: {
@@ -303,8 +307,11 @@ export async function continueToolResultResume(input: {
     }
 
     const { mcpTools, permissions: connectorPermissions } = discovery;
-    const toolApprovalPolicy =
-      processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId));
+    const toolApprovalPolicy = turnToolApprovalPolicy(
+      processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
+      processed.agentTurn,
+      'attended',
+    );
     processed.llmRequest.tools = substituteGatedWebSearchTool(processed.llmRequest.tools, {
       approvalRequired: !hostedToolRunsUnasked(
         toolApprovalPolicy,

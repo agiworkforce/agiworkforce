@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildStreamAnnouncement } from '../ChatMessageList';
+import { buildStreamAnnouncement, RESPONSE_STOPPED_MESSAGE } from '../stream-announcement';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
 
 function assistant(overrides: Partial<ChatMessage> = {}): ChatMessage {
@@ -27,9 +27,9 @@ describe('what the live region tells a screen reader when a turn ends', () => {
     expect(buildStreamAnnouncement(undefined)).toBe('No response was generated');
   });
 
-  it('reports a stopped turn as cancelled rather than complete', () => {
+  it('reports a stopped turn with the same words as the visible notice', () => {
     const stopped = assistant({ metadata: { finishReason: 'stopped' } } as Partial<ChatMessage>);
-    expect(buildStreamAnnouncement(stopped)).toBe('Response cancelled. Partial response saved.');
+    expect(buildStreamAnnouncement(stopped)).toBe(RESPONSE_STOPPED_MESSAGE);
   });
 
   it('distinguishes a run where some tools failed from a clean one', () => {
@@ -119,15 +119,15 @@ describe('what the live region tells a screen reader when a turn ends', () => {
     );
   });
 
-  it('says partial content survived a cancellation', () => {
+  it('words a cancelled run the same whether or not partial text survived', () => {
     const cancelled = assistant({
       metadata: { agentActivity: { status: 'cancelled' } },
     } as Partial<ChatMessage>);
-    expect(buildStreamAnnouncement(cancelled)).toBe('Response cancelled. Partial response saved.');
+    expect(buildStreamAnnouncement(cancelled)).toBe(RESPONSE_STOPPED_MESSAGE);
     const empty = assistant({
       content: '',
       metadata: { agentActivity: { status: 'cancelled' } },
     } as Partial<ChatMessage>);
-    expect(buildStreamAnnouncement(empty)).toBe('Response cancelled');
+    expect(buildStreamAnnouncement(empty)).toBe(RESPONSE_STOPPED_MESSAGE);
   });
 });

@@ -2,12 +2,13 @@
 
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { openUpgrade } from '@shared/lib/app-commands';
 import { CircleAlert, X } from '@agiworkforce/icons';
 import { Button, Spinner } from '@agiworkforce/ui';
 import type { VisualFrame } from '@agiworkforce/types';
 import {
+  LIVE_VOICE_STANDBY_COPY,
   readToolApprovalReview,
   type LiveVoicePendingApproval,
   type LiveVoiceToolDecision,
@@ -15,9 +16,14 @@ import {
 } from '@agiworkforce/cloud-contracts';
 
 import { cn } from '@shared/lib/utils';
-import { useVoiceSession, type VoiceTranscriptTurn } from '@features/chat/hooks/use-voice-session';
+import {
+  useVoiceSession,
+  type VoiceLatestReply,
+  type VoiceTranscriptTurn,
+} from '@features/chat/hooks/use-voice-session';
 import { LIVE_VOICES } from '@features/chat/lib/live-voices';
 import { useVoiceSessionStore } from '@features/chat/stores/voice-session-store';
+import { useModelStore } from '@shared/stores/model-store';
 import { formatVoiceCallTime, VOICE_SESSION_STATUS } from '@agiworkforce/unified-chat';
 import { liveVoiceOutputRef } from '@features/chat/hooks/use-voice-session';
 import { useDesktopHost } from '@/features/desktop-host/lib/host';
@@ -25,7 +31,6 @@ import { useVisualSession } from '@/lib/visual/use-visual-session';
 import { VOICE_ATTACHMENT_ACCEPT } from '@features/chat/lib/voice-attachments';
 import { ToolApprovalCard } from '../approvals/ToolApprovalCard';
 import { ToolTimeline, type ToolEntry } from '../messages/ToolTimeline';
-import { SourcesControl } from '../research/ResearchPanel';
 import { AudioRoutePicker } from './AudioRoutePicker';
 import { VoiceCaptions } from './VoiceCaptions';
 import { VoiceChatDock } from './VoiceChatDock';
@@ -34,6 +39,7 @@ import { voiceStatusAnnouncement } from './voice-announcements';
 import { appendVoiceCaption, type VoiceCaptionLine } from './voice-captions';
 import { VoiceOrb } from './VoiceOrb';
 import { VoiceSettingsModal, type VoiceChatIntelligence } from './VoiceSettingsModal';
+import { voiceBackendNote } from './voice-backend-note';
 
 const LABEL = {
   sending: 'Sending',
@@ -60,12 +66,12 @@ const LABEL = {
   rejoin: 'Continue that session',
   startFresh: 'Use my settings',
   resume: 'Resume',
+  standbyHint: LIVE_VOICE_STANDBY_COPY.hint,
   pausedHint:
     'Paused. The call is closed and nothing is being used. Resume to pick up this conversation.',
 } as const;
 
 const GENERATED_FILE_PATH = /^\/api\/files\/[A-Za-z0-9_-]+(?:\?.*)?$/;
-const VOICE_SOURCES_ID = 'voice-session-sources';
 
 function isGeneratedFilePath(uri: string): boolean {
   return GENERATED_FILE_PATH.test(uri);
@@ -120,6 +126,9 @@ function VoiceToolApproval({
 }
 
 const ESCAPE = 'Escape';
+/** Escape inside an open menu, picker or dialog closes that, not the call. */
+const OVERLAY_SELECTOR =
+  '[role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-testid="voice-model-selector"]';
 const LIMIT_ACTION_CLASS =
   'min-h-6 shrink-0 rounded-full px-2 py-1 font-medium text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-surface-hover)]';
 
@@ -154,6 +163,10 @@ export interface VoiceModeSurfaceProps {
   chatIntelligence?: VoiceChatIntelligence | undefined;
   /** Where a live camera frame goes. Without a sink the control is not offered. */
   onVisualFrame?: (frame: VisualFrame) => void;
+  /** The chat's model picker, shown in the composer for typed turns. */
+  modelSelector?: ReactNode;
+  /** The chat's newest assistant reply, so a typed turn's answer is spoken. */
+  latestReply?: VoiceLatestReply | null;
 }
 
 export function VoiceModeSurface({
@@ -171,6 +184,8 @@ export function VoiceModeSurface({
   onOpenConnectors,
   chatIntelligence,
   onVisualFrame,
+  modelSelector,
+  latestReply = null,
 }: VoiceModeSurfaceProps) {
   const handleCaption = useCallback((turn: VoiceTranscriptTurn) => {
     setCaptions((lines) => appendVoiceCaption(lines, turn));
@@ -179,6 +194,7 @@ export function VoiceModeSurface({
   const session = useVoiceSession({
     managed,
     turnActive,
+    latestReply,
     conversationId,
     onSend,
     ...(onStartWorkTask ? { onStartWorkTask } : {}),
@@ -191,6 +207,9 @@ export function VoiceModeSurface({
   const toggleFocusMode = useVoiceSessionStore((store) => store.toggleFocusMode);
   const dockOpen = useVoiceSessionStore((store) => store.dockOpen);
   const setDockOpen = useVoiceSessionStore((store) => store.setDockOpen);
+  const backendModel = useVoiceSessionStore((store) => store.backendModel);
+  const pickedModelId = useModelStore((store) => store.selectedModelId);
+  const backendNote = voiceBackendNote(pickedModelId, backendModel);
   const settingsOpen = useVoiceSessionStore((store) => store.settingsOpen);
   const setSettingsOpen = useVoiceSessionStore((store) => store.setSettingsOpen);
   const language = useVoiceSessionStore((store) => store.language);
@@ -200,12 +219,15 @@ export function VoiceModeSurface({
   const usageLimited = useVoiceSessionStore((store) => store.usageLimited);
   const playbackBlocked = useVoiceSessionStore((store) => store.playbackBlocked);
   const providerNotice = useVoiceSessionStore((store) => store.providerNotice);
-  const sources = useVoiceSessionStore((store) => store.sources);
+  const standby = useVoiceSessionStore((store) => store.standby);
 
   const [typed, setTyped] = useState('');
   const dockTriggerRef = useRef<HTMLButtonElement | null>(null);
   const attachmentInputRef = useRef<HTMLInputElement | null>(null);
-  const [captionsOpen, setCaptionsOpen] = useState(false);
+  // Captions show by default until the conversation has a transcript of its
+  // own; after that the transcript carries the words and captions are opt-in.
+  const [captionsChoice, setCaptionsChoice] = useState<boolean | null>(null);
+  const captionsOpen = captionsChoice ?? variant === VOICE_SURFACE_VARIANT.empty;
   const [captions, setCaptions] = useState<readonly VoiceCaptionLine[]>([]);
 
   const { state, exit, toggleMute, cancelPending, submitTyped, retry } = session;
@@ -231,10 +253,9 @@ export function VoiceModeSurface({
     : session.backendBusy
       ? LABEL.working
       : null;
-  const callTime =
-    status !== VOICE_SESSION_STATUS.exited && status !== VOICE_SESSION_STATUS.entering
-      ? formatVoiceCallTime(session.callElapsedMs)
-      : null;
+  // The clock is the call's: it shows only while a provider session runs, so a
+  // refused microphone or a typed turn with no call never reads as call time.
+  const callTime = state.connected ? formatVoiceCallTime(session.callElapsedMs) : null;
   const announcement = voiceStatusAnnouncement({
     status,
     muted,
@@ -245,6 +266,7 @@ export function VoiceModeSurface({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== ESCAPE) return;
+      if (event.target instanceof Element && event.target.closest(OVERLAY_SELECTOR)) return;
       const store = useVoiceSessionStore.getState();
       if (store.settingsOpen || store.dockOpen || store.activityMessageId) return;
       exit();
@@ -374,6 +396,10 @@ export function VoiceModeSurface({
         {LABEL.resume}
       </button>
     </div>
+  ) : standby && !muted && status === VOICE_SESSION_STATUS.listening ? (
+    <p data-testid="voice-standby-hint" className="text-sm text-[var(--chat-text-muted)]">
+      {LABEL.standbyHint}
+    </p>
   ) : muted && status === VOICE_SESSION_STATUS.muted ? (
     <p data-testid="voice-muted-hint" className="text-sm text-[var(--chat-text-muted)]">
       {session.mutedHint}
@@ -506,11 +532,6 @@ export function VoiceModeSurface({
           )}
         </div>
       ) : null}
-      {sources.length > 0 ? (
-        <div data-testid="voice-sources" className="flex w-full max-w-md justify-center">
-          <SourcesControl messageId={VOICE_SOURCES_ID} cited={[...sources]} more={[]} />
-        </div>
-      ) : null}
       {session.toolApprovals.map((approval) => (
         <VoiceToolApproval
           key={approval.callId}
@@ -574,9 +595,9 @@ export function VoiceModeSurface({
               role="timer"
               aria-label={`${LABEL.callTime} ${callTime}`}
               data-testid="voice-call-time"
-              className="tabular-nums text-[var(--chat-text-muted)]"
+              className="text-[var(--chat-text-muted)]"
             >
-              {callTime}
+              {LABEL.callTime} <span className="tabular-nums">{callTime}</span>
             </p>
           ) : null}
           {agentStatus !== null ? (
@@ -604,9 +625,20 @@ export function VoiceModeSurface({
         </div>
       ) : null}
 
+      {backendNote ? (
+        <p
+          data-testid="voice-backend-note"
+          className="mx-auto w-full max-w-3xl truncate px-3 text-center text-xs text-[var(--chat-text-muted)]"
+        >
+          {backendNote}
+        </p>
+      ) : null}
+
       <VoiceComposer
         value={typed}
         muted={muted}
+        microphone={state.microphone}
+        modelSelector={modelSelector}
         deviceName={session.deviceName}
         dockOpen={dockOpen}
         dockTriggerRef={dockTriggerRef}
@@ -640,7 +672,7 @@ export function VoiceModeSurface({
         onOpenLibrary={onOpenLibrary}
         onOpenConnectors={onOpenConnectors}
         captionsOpen={captionsOpen}
-        onToggleCaptions={() => setCaptionsOpen((open) => !open)}
+        onToggleCaptions={() => setCaptionsChoice(!captionsOpen)}
         onPause={
           status === VOICE_SESSION_STATUS.error || session.paused ? undefined : session.pause
         }

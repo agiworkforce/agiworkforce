@@ -109,7 +109,7 @@ export default function ContentTakedownPanel() {
         <h2 id="content-takedown-title" className="text-h5">
           Public content takedown
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Operator-side revocation for a rights-holder notice or a policy removal. A public
           copyright notice records an allegation and removes nothing; this is the only path that
           unpublishes, and every use is audited.
@@ -120,7 +120,7 @@ export default function ContentTakedownPanel() {
 
       <div className={CARD_CLASS}>
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Public link or token
             <input
               value={token}
@@ -150,25 +150,25 @@ export default function ContentTakedownPanel() {
           <div className="mt-4 border-t border-border pt-4">
             <dl className="grid gap-3 sm:grid-cols-4">
               <div>
-                <dt className="text-xs text-muted-foreground">Kind</dt>
+                <dt className="text-sm text-muted-foreground">Kind</dt>
                 <dd className="mt-1 text-sm">{KIND_LABEL[target.kind]}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Title</dt>
+                <dt className="text-sm text-muted-foreground">Title</dt>
                 <dd className="mt-1 truncate text-sm">{target.title}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Owner</dt>
-                <dd className="mt-1 font-mono text-xs">{target.ownerId}</dd>
+                <dt className="text-sm text-muted-foreground">Owner</dt>
+                <dd className="mt-1 font-mono text-sm">{target.ownerId}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Published</dt>
+                <dt className="text-sm text-muted-foreground">Published</dt>
                 <dd className="mt-1 text-sm">{formatDateTime(target.createdAt)}</dd>
               </div>
             </dl>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                 Reason, recorded on the audit entry
                 <input
                   value={reason}
@@ -191,7 +191,7 @@ export default function ContentTakedownPanel() {
           <p role="status" className="mt-4 border-t border-border pt-4 text-sm">
             Unpublished {KIND_LABEL[result.kind].toLowerCase()}{' '}
             <span className="font-medium">{result.title}</span>, owned by{' '}
-            <span className="font-mono text-xs">{result.ownerId}</span>. The removal, your account
+            <span className="font-mono text-sm">{result.ownerId}</span>. The removal, your account
             and the reason are in the audit log.
           </p>
         ) : null}

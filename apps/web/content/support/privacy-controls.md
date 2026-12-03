@@ -13,17 +13,18 @@ scope: public
 
 In Local mode on the CLI, conversations stay on your device and are never
 uploaded. CLI BYOK sends requests directly to the provider you select. The CLI is
-{{STATUS.cli}} and VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome
+{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome
 use managed cloud and do not accept provider keys. Managed cloud conversations
 are encrypted in transit, and at rest by the database and object-storage vendors
 that hold them, as a property of those vendors' platforms and not a layer AGI
 adds. AGI does not sell your
 data, and does not use customer conversation content to train AGI-owned models.
-On the {{PLAN.free}} plan, AGI picks the provider for the default model, a chat
-on another model the plan includes goes to that model's provider, and some
-providers' terms may allow training on what you send; to keep your chats out of
-training, turn on
-**Only use models that do not train on your chats** in Settings, Privacy.
+On the {{PLAN.free}} plan, the default model runs on its developer's own route.
+If a turn fails, AGI retries it only on a route that serves the same model, or
+under Auto on another model. A retry goes through OpenRouter only on a route
+pinned to the providers that run the model. Some providers' terms may allow
+training on what you send; to keep your chats out of training, turn on **Only
+use models that do not train on your chats** in Settings, Privacy.
 
 ## Diagnostics
 

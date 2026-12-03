@@ -96,6 +96,111 @@ describe('managed Office file service', () => {
     expect(numberingXml).toMatch(/<w:spacing w:after="160" w:line="280"/);
   });
 
+  it('writes the document title once when the content repeats it as its first heading', async () => {
+    const result = await generateManagedOfficeFile({
+      format: 'docx',
+      filename: 'inventory',
+      title: 'Inventory Summary',
+      content: ['# **Inventory Summary**', '', 'Red units: 2', '', '## Inventory Summary'].join(
+        '\n',
+      ),
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const archive = await JSZip.loadAsync(result.data);
+    const documentXml = (await archive.file('word/document.xml')?.async('string')) ?? '';
+    expect(documentXml.match(/Inventory Summary/g)).toHaveLength(2);
+    expect(documentXml).toContain('Red units: 2');
+  });
+
+  describe('a contents section in DOCX content', () => {
+    async function documentXml(content: string): Promise<string> {
+      const result = await generateManagedOfficeFile({
+        format: 'docx',
+        filename: 'guide',
+        title: 'Onboarding guide',
+        content,
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return '';
+      const archive = await JSZip.loadAsync(result.data);
+      return (await archive.file('word/document.xml')?.async('string')) ?? '';
+    }
+
+    it('becomes a real Word contents field over the headings, not a typed list', async () => {
+      const xml = await documentXml(
+        [
+          '## Table of contents',
+          '',
+          '- Welcome',
+          '- First week',
+          '',
+          '## Welcome',
+          'Glad you are here.',
+          '',
+          '## First week',
+          'Meet the team.',
+        ].join('\n'),
+      );
+
+      expect(xml).toMatch(/<w:instrText[^>]*>TOC [^<]*\\o &quot;1-3&quot;/);
+      expect(xml).toContain('w:fldCharType="begin"');
+      expect(xml).toContain('w:fldCharType="end"');
+      expect(xml.match(/Glad you are here\./g)).toHaveLength(1);
+      // The typed stand-in list is replaced, so each heading is named by its own heading and
+      // by its entry in the field, and nowhere else.
+      expect(xml.match(/First week/g)).toHaveLength(2);
+      expect(xml.match(/<w:t[^>]*>Table of contents<\/w:t>/gi)).toHaveLength(1);
+    });
+
+    it('keeps a list under a Contents heading that is not the document headings', async () => {
+      const xml = await documentXml(
+        ['## Contents', '', '- Two cables', '- One charger', '', '## Setup', 'Plug it in.'].join(
+          '\n',
+        ),
+      );
+
+      expect(xml).toContain('Two cables');
+      expect(xml).toContain('One charger');
+      expect(xml).not.toMatch(/<w:instrText[^>]*>TOC /);
+    });
+
+    it('keeps a real list after a Table of contents heading when its items are not headings', async () => {
+      const xml = await documentXml(
+        ['## Table of contents', '', '- Setup', '- Two cables', '', '## Setup', 'Plug it in.'].join(
+          '\n',
+        ),
+      );
+
+      expect(xml).toMatch(/<w:instrText[^>]*>TOC /);
+      expect(xml).toContain('Two cables');
+    });
+
+    it('keeps the list that follows a [TOC] marker', async () => {
+      const xml = await documentXml(
+        ['[TOC]', '', '- Setup', '', '## Setup', 'Plug it in.'].join('\n'),
+      );
+
+      expect(xml).toMatch(/<w:instrText[^>]*>TOC /);
+      expect(xml.match(/<w:t[^>]*>Setup<\/w:t>/g)?.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('accepts a [TOC] marker line', async () => {
+      const xml = await documentXml(['[TOC]', '', '## Welcome', 'Hello.'].join('\n'));
+
+      expect(xml).toMatch(/<w:instrText[^>]*>\s*TOC /);
+      expect(xml).not.toContain('[TOC]');
+    });
+
+    it('writes no field when the content names none', async () => {
+      const xml = await documentXml(['## Welcome', 'Hello.'].join('\n'));
+
+      expect(xml).not.toMatch(/<w:instrText[^>]*>TOC /);
+    });
+  });
+
   it('turns a pipe table in DOCX content into a real Word table', async () => {
     const result = await generateManagedOfficeFile({
       format: 'docx',
@@ -260,9 +365,13 @@ describe('managed Office file service', () => {
     expect(firstSlideXml).toContain('Release order');
     expect(firstSlideXml).toContain('Website first');
     expect(firstSlideXml).toContain('Desktop third');
-    expect(firstSlideXml?.indexOf('Release order')).toBeLessThan(
-      firstSlideXml?.indexOf('>AGI<') ?? -1,
-    );
+    expect(firstSlideXml).toContain('16181D');
+    const secondSlideXml = await archive.file('ppt/slides/slide2.xml')?.async('string');
+    expect(secondSlideXml).toContain('Definition of done');
+    for (const slideXml of [firstSlideXml, secondSlideXml]) {
+      expect(slideXml).not.toContain('>AGI<');
+      expect(slideXml).not.toMatch(/>\d+ \/ \d+</);
+    }
   });
 });
 
@@ -910,15 +1019,15 @@ describe('existing workbook preservation', () => {
     );
 
     const unknownFormat = await generateManagedOfficeFile({
-      format: 'txt',
-      filename: 'notes.txt',
+      format: 'rtf',
+      filename: 'notes.rtf',
       title: 'Notes',
     });
     expect(unknownFormat).toEqual({
       ok: false,
       code: 'invalid_office_file_request',
       message:
-        'The Office file request is invalid. format must be one of docx, pptx, xlsx, pdf and csv.',
+        'The Office file request is invalid. format must be one of docx, pptx, xlsx, pdf, csv, txt and md.',
     });
 
     const wrongExtension = await generateManagedOfficeFile({

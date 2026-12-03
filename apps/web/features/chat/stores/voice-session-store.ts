@@ -14,7 +14,6 @@ import type {
   LiveVoiceToolOutcome,
 } from '@features/chat/lib/live-voice-session';
 import type { LiveVoicePendingApproval } from '@agiworkforce/cloud-contracts';
-import type { ResearchSource } from '@features/chat/stores/research-panel-store';
 import {
   INITIAL_VOICE_SESSION_STATE,
   isVoiceSessionActive,
@@ -50,6 +49,10 @@ interface VoiceSessionStoreState {
   voice: string;
   pace: number;
   backendBusy: boolean;
+  /** The model the running call delegates searches, tools and thinking to. */
+  backendModel: string | null;
+  /** The call is in standby: quiet, billed at the lower rate, waiting for speech. */
+  standby: boolean;
   toolActivity: readonly LiveVoiceToolActivity[];
   toolApprovals: readonly LiveVoicePendingApproval[];
   toolOutcomes: readonly LiveVoiceToolOutcome[];
@@ -61,8 +64,6 @@ interface VoiceSessionStoreState {
   playbackBlocked: boolean;
   /** A provider error during a running call, shown without ending it. */
   providerNotice: string | null;
-  /** Web sources the voice backend cited in this session. */
-  sources: readonly ResearchSource[];
 }
 
 export interface VoiceRejoinOffer {
@@ -78,6 +79,8 @@ interface VoiceSessionStoreActions {
   dispatch: (event: VoiceSessionEvent) => void;
   setVoice: (voice: string) => void;
   setBackendBusy: (backendBusy: boolean) => void;
+  setBackendModel: (backendModel: string | null) => void;
+  setStandby: (standby: boolean) => void;
   setToolActivity: (toolActivity: readonly LiveVoiceToolActivity[]) => void;
   setToolApprovals: (toolApprovals: readonly LiveVoicePendingApproval[]) => void;
   addToolOutcome: (outcome: LiveVoiceToolOutcome) => void;
@@ -86,7 +89,6 @@ interface VoiceSessionStoreActions {
   setUsageLimited: (usageLimited: boolean) => void;
   setPlaybackBlocked: (playbackBlocked: boolean) => void;
   setProviderNotice: (providerNotice: string | null) => void;
-  setSources: (sources: readonly ResearchSource[]) => void;
   toggleFocusMode: () => void;
   setDockOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
@@ -115,6 +117,8 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
       voice: LIVE_DEFAULT_VOICE,
       pace: VOICE_PACE_DEFAULT,
       backendBusy: false,
+      backendModel: null,
+      standby: false,
       toolActivity: [],
       toolApprovals: [],
       toolOutcomes: [],
@@ -123,7 +127,6 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
       usageLimited: false,
       playbackBlocked: false,
       providerNotice: null,
-      sources: [],
 
       resetOnLogout: () =>
         set({
@@ -134,6 +137,8 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
           voice: LIVE_DEFAULT_VOICE,
           pace: VOICE_PACE_DEFAULT,
           backendBusy: false,
+          backendModel: null,
+          standby: false,
           toolActivity: [],
           toolApprovals: [],
           toolOutcomes: [],
@@ -142,7 +147,6 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
           usageLimited: false,
           playbackBlocked: false,
           providerNotice: null,
-          sources: [],
         }),
 
       dispatch: (event) => {
@@ -158,8 +162,9 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
                 usageLimited,
                 playbackBlocked: false,
                 providerNotice: null,
-                sources: [],
                 backendBusy: false,
+                backendModel: null,
+                standby: false,
                 toolActivity: [],
                 toolApprovals: [],
                 toolOutcomes: [],
@@ -171,6 +176,8 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
       },
       setVoice: (voice) => set({ voice: isLiveVoice(voice) ? voice : LIVE_DEFAULT_VOICE }),
       setBackendBusy: (backendBusy) => set({ backendBusy }),
+      setBackendModel: (backendModel) => set({ backendModel }),
+      setStandby: (standby) => set({ standby }),
       setToolActivity: (toolActivity) => set({ toolActivity }),
       setToolApprovals: (toolApprovals) => set({ toolApprovals }),
       setPaused: (paused) => set({ paused }),
@@ -178,7 +185,6 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
       setUsageLimited: (usageLimited) => set({ usageLimited }),
       setPlaybackBlocked: (playbackBlocked) => set({ playbackBlocked }),
       setProviderNotice: (providerNotice) => set({ providerNotice }),
-      setSources: (sources) => set({ sources }),
       addToolOutcome: (outcome) =>
         set((state) => ({
           toolOutcomes: [

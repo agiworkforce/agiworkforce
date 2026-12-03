@@ -2,7 +2,7 @@
 
 Status: Current standing guidance and dated research seed
 Owner: Founder + product/architecture leads
-Last updated: 2026-11-19
+Last updated: 2026-11-30
 
 **Repository location:** `docs/product/competitive-guidance.md`
 **Research baseline:** announcements dated on or before **September 21, 2026**.
@@ -15,6 +15,8 @@ models, features, agents, extensibility, coding, enterprise, privacy, policies, 
 **November 11, 2026**; it is still the record for Gemini and Perplexity and for the AGI Workforce
 column. Prefer both over this file's September vendor detail. For the other vendors,
 `docs/research/competitor-surfaces-2026-10-24.md` (read on **October 24, 2026**) is still the record.
+**Persistent agents:** `docs/research/agent-products-2026-11-30.md` (read on **November 30,
+2026**) is the record for always-on and proactive agents; see section 4.7.
 **Scope:** seven application implementations mapped to six public product
 surfaces; the two Desktop implementations have different current roles.
 **Purpose:** persistent product, design, engineering, and verification guidance, not authorization to rebuild or deploy everything at once.
@@ -29,7 +31,7 @@ official documentation, founder decisions, or the trust-boundary contract.
 
 ## 1. Mission and authority
 
-You are developing AGI Workforce as one connected AI ecosystem. Treat current ChatGPT and Claude as the primary references for familiar, polished user experiences. Use Perplexity, Gemini, Manus, and xAI/Grok as additional references for research, multimodal interaction, agentic work, local/cloud execution, coding, extensibility, and related workflows.
+You are developing AGI Workforce as one connected AI ecosystem. Treat current ChatGPT, Claude and Gemini as the primary references for familiar, polished user experiences, features, architecture, safeguards and policy (D-2026-12-02-01). Use xAI/Grok, Perplexity and Manus as additional references for research, multimodal interaction, agentic work, local/cloud execution, coding, extensibility, and related workflows.
 
 Use Claude as the primary product reference for skills, plugins and connectors.
 Use current Cursor and Antigravity evidence for editor, workspace, execution and
@@ -224,6 +226,17 @@ This is a selected, verified starting inventory of relevant changes, not an exha
 - **August 11:** Grok Bot adds a persistent-agent product reference. Use the current documentation to establish task lifetime, permissions, and supported interfaces rather than assuming parity from the name. [X06]
 - **July 15:** Grok Build publishes its coding harness. The linked official source is an actual engineering reference for the code it exposes, not evidence that the entire consumer service is open source. [X07]
 - **Further announcement inventory:** Build web/mobile, workflows, automations, skills, plugins, connected productivity tools, and Imagine media should be reviewed when the corresponding AGI Workforce feature is touched. Confirm each through its specific announcement and docs. [X01][X02]
+
+### 4.7 Persistent agents
+
+- **Primary references:** ChatGPT's dots (one persistent agent per member with its own cloud
+  computer, announced 2026-09-29) and Claude Duet (a proactive personal agent on its own cloud VM,
+  research preview from 2026-10-21). **Additional:** xAI Grok Bot, Meta Muse, agentes.chat,
+  Perplexity Teammates, Tasks in Gemini and Manus Cue.
+- The dated facts, sources and the capability matrix are in
+  `docs/research/agent-products-2026-11-30.md`; AGI's answer is `docs/specs/agi-agents/README.md`
+  (D-2026-11-30-31), with the cloud computer in `docs/specs/cloud-computer-agent/README.md`.
+  Reopen the cited vendor pages before acting on a single claim; these products change monthly.
 
 ## 5. Complete 192-point research and parity checklist
 
@@ -542,19 +555,18 @@ those owners; do not create a duplicate competitive-document hierarchy.
 AGENTS.md                                           # concise standing rule and link
 docs/product/competitive-guidance.md                # this policy and 192-point inventory
 docs/research/*-YYYY-MM-DD.md                       # dated sources, observations and deltas
-docs/product/surface-feature-matrix.{json,md}       # generated reachability inventory
+docs/product/surface-feature-matrix.{json,md}       # generated from audit/ledger; edit the ledger
 audit/prior-audits/parity-implementation-matrix.md                  # current implementation evidence
 docs/decisions/README.md                            # governing product decisions
 ```
 
 One evidence source lives outside this repository: the owner's clean-room
-research workspace at `/Users/siddhartha/Desktop/reverse-engineer` (dated
+research workspace, a separate `reverse-engineer` folder (dated
 desktop captures of the leaders, build notes and earlier audits). It exists on
 the owner's machine only; where it is absent, work from this repository alone.
 
 - Enter through the README at its root, then one guide in its topics folder.
-  Desktop parity starts at
-  `/Users/siddhartha/Desktop/reverse-engineer/docs/topics/build.md`, Track A.
+  Desktop parity starts at its build guide (docs, topics, build), Track A.
   Read one row and the one capture folder it names; never load the corpus, its
   indexes or its unpacked vendor bundles.
 - Build only from what it marks **Proposed**. **Observed** and **Public

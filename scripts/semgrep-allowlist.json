@@ -41,36 +41,36 @@
       "rule": "package_managers.npm.npm-missing-minimum-release-age.npm-missing-minimum-release-age",
       "paths": [".npmrc"],
       "owner": "@siddhartha",
-      "expires": "2026-11-30",
-      "reason": "Same supply-chain hardening track as the dependabot cooldown. A minimum release age changes what `pnpm install --frozen-lockfile` will accept in CI, so it lands with its own install-behaviour review."
+      "expires": "2026-12-14",
+      "reason": "Same supply-chain hardening track as the dependabot cooldown. A minimum release age changes what `pnpm install --frozen-lockfile` will accept in CI, so it lands with its own install-behaviour review. Re-triaged 2026-11-30: still not enabled because turning it on changes what the release-day install accepts, and the 2026-11-30 release ships on the current install behaviour; the setting lands after the release with its own install verification, so this acceptance expires in two weeks."
     },
     {
       "rule": "package_managers.pnpm.pnpm-missing-minimum-release-age.pnpm-minimum-release-age",
       "paths": ["pnpm-workspace.yaml", "apps/web/pnpm-workspace.yaml"],
       "owner": "@siddhartha",
-      "expires": "2026-11-30",
-      "reason": "Same supply-chain hardening track as the dependabot cooldown. Both workspace files must move together or the two installs disagree."
+      "expires": "2026-12-14",
+      "reason": "Same supply-chain hardening track as the dependabot cooldown. Both workspace files must move together or the two installs disagree. Re-triaged 2026-11-30: still not enabled because turning it on changes what the release-day install accepts, and the 2026-11-30 release ships on the current install behaviour; the setting lands after the release with its own install verification, so this acceptance expires in two weeks."
     },
     {
       "rule": "package_managers.pnpm.pnpm-trust-policy.pnpm-trust-policy",
       "paths": ["pnpm-workspace.yaml", "apps/web/pnpm-workspace.yaml"],
       "owner": "@siddhartha",
-      "expires": "2026-11-30",
-      "reason": "Same supply-chain hardening track. An explicit trust policy blocks unreviewed postinstall scripts and will break installs for any dependency that currently relies on one, so it needs its own verification pass."
+      "expires": "2026-12-14",
+      "reason": "Same supply-chain hardening track. An explicit trust policy blocks unreviewed postinstall scripts and will break installs for any dependency that currently relies on one, so it needs its own verification pass. Re-triaged 2026-11-30: still not enabled because turning it on changes what the release-day install accepts, and the 2026-11-30 release ships on the current install behaviour; the setting lands after the release with its own install verification, so this acceptance expires in two weeks."
     },
     {
       "rule": "package_managers.pnpm.pnpm-block-exotic-sub-dependencies.pnpm-block-exotic-sub-dependencies",
       "paths": ["pnpm-workspace.yaml", "apps/web/pnpm-workspace.yaml"],
       "owner": "@siddhartha",
-      "expires": "2026-11-30",
-      "reason": "Same supply-chain hardening track. Blocking git/tarball sub-dependencies needs the resolved graph audited first, the Rust side already denies non-crates.io sources in deny.toml."
+      "expires": "2026-12-14",
+      "reason": "Same supply-chain hardening track. Blocking git/tarball sub-dependencies needs the resolved graph audited first, the Rust side already denies non-crates.io sources in deny.toml. Re-triaged 2026-11-30: still not enabled because turning it on changes what the release-day install accepts, and the 2026-11-30 release ships on the current install behaviour; the setting lands after the release with its own install verification, so this acceptance expires in two weeks."
     },
     {
       "rule": "package_managers.uv.uv-missing-dependency-cooldown.uv-missing-dependency-cooldown",
       "paths": ["tools/skill-vetting/pyproject.toml"],
       "owner": "@siddhartha",
-      "expires": "2026-11-30",
-      "reason": "Same supply-chain hardening track, Python side. tools/skill-vetting resolves with uv and needs the same cooldown as the npm ecosystems."
+      "expires": "2026-12-14",
+      "reason": "Same supply-chain hardening track, Python side. tools/skill-vetting resolves with uv and needs the same cooldown as the npm ecosystems. Re-triaged 2026-11-30: still not enabled because turning it on changes what the release-day install accepts, and the 2026-11-30 release ships on the current install behaviour; the setting lands after the release with its own install verification, so this acceptance expires in two weeks."
     },
     {
       "rule": "javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag",
@@ -95,6 +95,16 @@
       "owner": "@siddhartha",
       "expires": "2027-02-28",
       "reason": "Test fixture only. 'reads HTML as text and never renders it' uploads a literal HTML page containing a script element to the in-memory fake storage, prepares it, and reads it back through readPreparedText; Semgrep flags the call because the fixture's length is passed beside the fake storage. The test asserts the file is classified as html and the prepared text equals the page byte for byte, so the markup is stored and returned as plain text, never parsed, rendered or executed. The same rule in any production path must fail."
+    },
+    {
+      "rule": "python.lang.security.use-defused-xml.use-defused-xml",
+      "paths": [
+        ".agents/skills/presentation-creation/scripts/safexml.py",
+        ".agents/skills/spreadsheet-creation/scripts/safexml.py"
+      ],
+      "owner": "@siddharthanagula3",
+      "expires": "2027-03-02",
+      "reason": "The hardened XML module of each Office skill, two byte-identical copies because each skill ships alone and both are standard library only. Before the stdlib tree parser reads a part, an expat pass refuses any DOCTYPE, entity or notation declaration, external entity reference or processing instruction, so no entity can be defined and neither entity expansion nor external entity resolution can happen; expat decodes the declared encoding, so UTF-16 input is checked too. Every skill script parses, escapes and unescapes through this module, so these imports are the only place the rule matches. Tests: presentation-creation/tests/test_safexml.py and spreadsheet-creation/scripts/test_safexml.py refuse DOCTYPE, ENTITY, external entity, processing instruction and UTF-16 parts, refuse billion laughs in under 0.5 s, and parse every part of a real deck and workbook identically to the stdlib parser."
     }
   ]
 }

@@ -4,7 +4,7 @@ title: Approvals: what a tool may do without asking
 path: /agent-permissions
 category: connectors
 tags: approval, approvals, permission, always allow, ask every time, auto approve, read only, tool permissions, deny tool, call log, reset permissions
-updated: 2026-11-16
+updated: 2026-11-27
 description: How the account-wide default, per-tool permissions and in-the-moment approvals decide what a tool may do.
 scope: public
 ---
@@ -20,10 +20,23 @@ Settings carries one **Default approval for tool actions** with three settings:
   Anything that writes, deletes, sends, spends money, changes credentials, or runs on
   your own machine still asks, and so does every connector tool AGI does not
   know.
-- **Skip approvals.** This is the website default for an unconfigured account.
-  Eligible reads, searches, sandboxed code, and reversible actions run without
-  asking. Destructive or unknown actions still ask. Saved per-tool Ask and Deny
-  choices and workspace restrictions still apply.
+- **Run actions without asking.** This is the website default for an unconfigured account.
+  Reads, searches, page fetches, sandboxed code and changes inside AGI, such as
+  files in the chat's own workspace, run without asking. Sending or posting
+  anything, changing data in a connected app, and any tool AGI does not know
+  still ask, and so do spending money and deletes that cannot be undone. Saved
+  per-tool Ask and Deny choices and workspace restrictions still apply.
+
+When a connected app's tool asks, choose **Allow for this conversation** to stop it
+asking in this chat, or **Always allow** to stop it asking anywhere. A send right
+after the chat has read untrusted content while private data is in reach asks even
+then. Spending money and deletes that cannot be undone ask every time.
+
+A scheduled or triggered task that reaches an action which asks pauses and
+notifies you, and continues when you approve it. A tool you set to **Always
+allow** runs in scheduled tasks without pausing. In a task an email or other
+outside event started, a send or a change in a connected app still pauses for
+your approval.
 
 Your saved choice syncs to your account. If the website cannot read it, tools
 ask rather than assuming automatic approval.

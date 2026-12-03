@@ -10,7 +10,6 @@ import {
   developerWebhookRetryDays,
 } from '@/lib/developer-api/webhook-events';
 import { buildMetadata } from '@/lib/seo/metadata';
-import { SITE_URL } from '@/lib/seo/site';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import {
@@ -24,7 +23,11 @@ import {
   Stack,
 } from '@/features/marketing/components/system';
 import { PageHero } from '@/features/marketing/components/pages/surfaces/Shared';
-import CODE_SAMPLES from '@/content/api-docs/code-samples.json';
+import {
+  CODE_SAMPLES,
+  GATEWAY_BASE_URL,
+  fillApiSample as fillSample,
+} from '@/lib/developer-api/code-samples';
 
 export const metadata = buildMetadata({
   title: 'API docs: the OpenAI-compatible gateway',
@@ -42,15 +45,7 @@ const RETIREMENT_DATE = new Intl.DateTimeFormat('en', {
   timeZone: 'UTC',
 });
 
-const GATEWAY_BASE_URL = `${SITE_URL}/api/llm/v1`;
 const MANAGED_API_PLANS = billingPlanCapabilityPlanLabels('managed_api');
-const API_BASE_URL = `${SITE_URL}/api`;
-
-function fillSample(code: string): string {
-  return code
-    .replaceAll('{{GATEWAY_BASE_URL}}', GATEWAY_BASE_URL)
-    .replaceAll('{{API_BASE_URL}}', API_BASE_URL);
-}
 
 const HERO_TABS = [
   {
@@ -299,12 +294,13 @@ export default function ApiDocsPage() {
                 <code>max_tokens</code> or <code>max_completion_tokens</code>, and{' '}
                 <code>tools</code> with <code>tool_choice</code>; <code>response_format</code> with{' '}
                 <code>json_object</code> or <code>json_schema</code> is enforced when{' '}
-                <code>stream</code> is false. <code>top_p</code>, <code>n</code>, <code>stop</code>,{' '}
-                <code>seed</code>, the penalties, <code>logit_bias</code> and <code>user</code> are
-                accepted but not passed to the model. The gateway serves chat completions, models,
-                audio transcriptions, embeddings (session token only), route preview and the credit
-                balance; there is no Responses, Assistants, Batch, Files, Images or fine-tuning
-                endpoint.
+                <code>stream</code> is false. <code>top_p</code>, <code>stop</code>,{' '}
+                <code>seed</code>, the penalties, <code>logit_bias</code> and <code>user</code>{' '}
+                reach models that accept them; a model that does not answers 400{' '}
+                <code>unsupported_parameter</code>, and <code>n</code> above 1 is always refused.
+                The gateway serves chat completions, models, audio transcriptions, embeddings
+                (session token only), route preview and the credit balance; there is no Responses,
+                Assistants, Batch, Files, Images or fine-tuning endpoint.
               </Prose>
             </div>
             <div>
@@ -322,7 +318,7 @@ export default function ApiDocsPage() {
                 and you answer it with a message whose role is <code>tool</code> and whose{' '}
                 <code>tool_call_id</code> names the call. <code>stream: true</code> sends{' '}
                 <code>chat.completion.chunk</code> events ending in <code>[DONE]</code> instead of
-                message events. Stop sequences are not applied.
+                message events. Stop sequences reach models that accept them.
               </Prose>
             </div>
             <div>

@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import {
-  FREE_QUOTA_FALLBACK_REQUEST_KEY,
   managedCloudAgentRunPath,
   MANAGED_CLOUD_AGENT_RUNS_BASE_PATH,
 } from '@agiworkforce/cloud-contracts';
@@ -15,11 +14,16 @@ import {
   getProviderOfferings,
   getDefaultModelFor,
   AGENT_EVENT_SCHEMA_VERSION,
+  type AgentEventEnvelope,
 } from '@agiworkforce/types';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { savedMessageId } from '@/features/chat/lib/pending-message-saves';
+import { foldTurnEvidence } from '@agiworkforce/unified-chat/turn-evidence';
+import { citedSourcesFirst } from '@agiworkforce/unified-chat/message-sources';
 import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
-import { useChatStream, saveMessageToDb } from './useChatStream';
+import { timelineReasoning } from '@/features/chat/lib/timelineReasoning';
+import { useChatStream, saveMessageToDb, reattachRunningTurn } from './useChatStream';
+import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { IN_FLIGHT_TURN_RECHECK_MS } from './inFlightTurnRecovery';
 
 const NON_REASONING_CHAT_MODEL = (() => {
@@ -45,15 +49,25 @@ const authMocks = vi.hoisted(() => ({
   isSignedIn: true,
 }));
 
+interface IdentitySdkHandle {
+  session: { id: string; user: { id: string } } | null;
+  user: { id: string } | null;
+}
+const identitySdk = vi.hoisted(() => ({
+  read: null as (() => IdentitySdkHandle) | null,
+}));
+
 vi.mock('@clerk/nextjs', async () => {
   const { createClerkSessionFixture } = await import('../identity/__tests__/clerk-session-fixture');
-  return createClerkSessionFixture(() => ({
+  const fixture = createClerkSessionFixture(() => ({
     getToken: authMocks.getToken,
     userId: authMocks.userId,
     isSignedIn: authMocks.isSignedIn,
     isLoaded: true,
     sessionId: 'session-1',
   }));
+  identitySdk.read = fixture.useClerk;
+  return fixture;
 });
 
 vi.mock('@/lib/client/csrf', () => ({
@@ -445,7 +459,7 @@ describe('useChatStream', () => {
     expect(assistant?.metadata?.paywall).toBeUndefined();
   });
 
-  it('tells the server it shows another free model answering for Free Auto', async () => {
+  it('asks the server for no free quota model to answer for Free Auto', async () => {
     mockSseStream([{ choices: [{ delta: { content: 'Ready.' } }] }]);
     const { result } = renderHook(() => useChatStream());
     await act(async () => {
@@ -459,7 +473,7 @@ describe('useChatStream', () => {
       string,
       unknown
     >;
-    expect(body[FREE_QUOTA_FALLBACK_REQUEST_KEY]).toBe(true);
+    expect(body).not.toHaveProperty('x_free_quota_fallback');
   });
 
   it('tells the server the chat draws a link to each past chat it read (MEM-4)', async () => {
@@ -634,6 +648,53 @@ describe('useChatStream', () => {
         expect(savedMetadata(saved)?.['fallbackReason']).toBe('free_limit_reached');
       }
     });
+
+    it('keeps the answer a plan limit stopped when Continue is refused by the same limit', async () => {
+      const assistantMessageId = '0190a000-0000-7000-8000-0000000000fb';
+      useChatStore.setState({
+        activeConversationId: conversation.id,
+        conversations: [conversation],
+        messages: [
+          {
+            id: 'user-1',
+            role: 'user',
+            content: 'Hello',
+            createdAt: '2026-10-02T00:00:00.000Z',
+          },
+          {
+            id: assistantMessageId,
+            role: 'assistant',
+            content: 'Half an answer',
+            createdAt: '2026-10-02T00:00:01.000Z',
+            model: fallbackKey,
+            metadata: { finishReason: 'usage_limit' },
+          },
+        ],
+      });
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'rolling_five_hour_limit_reached',
+              message: 'You have used your rolling 5-hour capacity.',
+              resets_at: '2026-10-02T05:00:00.000Z',
+            },
+          }),
+          { status: 429 },
+        ),
+      );
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.continueGeneration(assistantMessageId);
+      });
+
+      const assistant = useChatStore
+        .getState()
+        .messagesByConversation[conversation.id]?.find((entry) => entry.id === assistantMessageId);
+      expect(assistant?.content).toBe('Half an answer');
+      expect(assistant?.metadata?.paywall).toMatchObject({ keepsPartialAnswer: true });
+    });
   });
 
   it('shows the free limit card, without reading the free catalogue, when Free Auto is refused', async () => {
@@ -712,6 +773,31 @@ describe('useChatStream', () => {
       messages?: Array<{ role: string; content: string }>;
     };
     expect(request.messages?.[0]).toEqual({ role: 'system', content: artifactInstruction });
+    expect(request.messages?.at(-1)).toMatchObject({ role: 'user', content: prompt });
+  });
+
+  it('tells the model about a refused attachment without editing the visible or persisted user turn', async () => {
+    mockSseStream([{ choices: [{ delta: { content: 'done' }, finish_reason: 'stop' }] }]);
+    const prompt = 'Summarise the attached file.';
+    const attachmentRefusalNote = '[attachment unavailable: report.pdf is empty.]';
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage(prompt, {
+        conversationId: TEMP_CONVERSATION.id,
+        attachmentRefusalNote,
+      });
+    });
+
+    const userMessage = useChatStore.getState().messages.find((message) => message.role === 'user');
+    expect(userMessage?.content).toBe(prompt);
+    const completionCall = vi
+      .mocked(fetch)
+      .mock.calls.find(([input]) => String(input).includes('/api/llm/'));
+    const request = JSON.parse(String(completionCall?.[1]?.body ?? '{}')) as {
+      messages?: Array<{ role: string; content: string }>;
+    };
+    expect(request.messages?.[0]).toEqual({ role: 'system', content: attachmentRefusalNote });
     expect(request.messages?.at(-1)).toMatchObject({ role: 'user', content: prompt });
   });
 
@@ -1106,6 +1192,61 @@ describe('useChatStream', () => {
       });
     });
 
+    it('keeps no "Writing response" entry on the activity of a turn the reader stopped', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-activity-stopped',
+      };
+      const frame = (sequence: number, event: Record<string, unknown>, content?: string) =>
+        `data: ${JSON.stringify({
+          choices: [
+            {
+              delta: {
+                ...(content ? { content } : {}),
+                x_agent_event: { ...base, sequence, emittedAtMs: 1_000 + sequence, event },
+              },
+            },
+          ],
+        })}\n\n`;
+      const encoder = new TextEncoder();
+      let pulls = 0;
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              pulls += 1;
+              if (pulls === 1) {
+                controller.enqueue(
+                  encoder.encode(
+                    frame(0, { type: 'lifecycle', phase: 'started' }) +
+                      frame(1, { type: 'text-delta', delta: 'Half a page' }, 'Half a page'),
+                  ),
+                );
+                return;
+              }
+              controller.error(new DOMException('The user aborted a request.', 'AbortError'));
+            },
+          }),
+          { status: 200, headers: new Headers() },
+        ),
+      );
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('make a page', { conversationId: TEMP_CONVERSATION.id });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(assistant?.metadata?.finishReason).toBe('stopped');
+      expect(assistant?.metadata?.agentActivity?.status).toBe('cancelled');
+      expect(
+        assistant?.metadata?.agentActivity?.entries.some(
+          (entry) => entry.kind === 'progress' && entry.summary === 'Writing response',
+        ),
+      ).toBe(false);
+    });
+
     it('validates, reduces, and keeps canonical activity on the assistant message', async () => {
       const base = {
         schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
@@ -1325,6 +1466,122 @@ describe('useChatStream', () => {
           status: 'completed',
           stopReason: 'end-turn',
         },
+      );
+    });
+
+    it('saves the numbered sources and steps a search turn streams, as the detached settle folds them', async () => {
+      const conversation = { ...TEMP_CONVERSATION, id: 'conv-turn-evidence', isTemporary: false };
+      useChatStore.setState({
+        conversations: [conversation],
+        activeConversationId: conversation.id,
+      });
+
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: conversation.id,
+        turnId: 'turn-search-evidence',
+      };
+      const sources = [
+        { url: 'https://news.example/a', title: 'A', snippet: 'first', position: 1 },
+        { url: 'https://news.example/b', title: 'B', snippet: 'second', position: 2 },
+        { url: 'https://news.example/c', title: 'C', snippet: 'third', position: 3 },
+      ];
+      const answer = 'C says so. [3] A agrees. [1]';
+      const envelopes = [
+        { type: 'lifecycle', phase: 'started' },
+        {
+          type: 'tool-execution-start',
+          toolCallId: 'call-1',
+          name: 'web_search',
+          category: 'web-search',
+          summary: 'Searching the web',
+          input: { query: 'news' },
+        },
+        {
+          type: 'tool-execution-end',
+          toolCallId: 'call-1',
+          name: 'web_search',
+          output: 'results',
+          isError: false,
+          elapsedMs: 300,
+        },
+        { type: 'source-list', toolCallId: 'call-1', query: 'news', sources },
+        { type: 'text-delta', delta: answer },
+        { type: 'stop', reason: 'end-turn' },
+      ].map((event, sequence) => ({ ...base, sequence, emittedAtMs: 1_000 + sequence, event }));
+      const frames: unknown[] = envelopes.map((envelope) => ({
+        choices: [
+          {
+            delta: {
+              ...(envelope.event.type === 'text-delta' ? { content: answer } : {}),
+              x_agent_event: envelope,
+            },
+          },
+        ],
+      }));
+      frames.splice(4, 0, {
+        choices: [
+          {
+            delta: {
+              x_search_results: {
+                content: sources.map((source) => ({
+                  type: 'web_search_result',
+                  url: source.url,
+                  title: source.title,
+                  encrypted_content: source.snippet,
+                  position: source.position,
+                })),
+              },
+            },
+          },
+        ],
+      });
+      const streamBody =
+        frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join('') + 'data: [DONE]\n\n';
+
+      const saveBodies: Array<Record<string, unknown>> = [];
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.includes('/api/llm/')) {
+          const encoder = new TextEncoder();
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode(streamBody));
+                controller.close();
+              },
+            }),
+            { status: 200, headers: new Headers() },
+          );
+        }
+        if (url.includes('/messages')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          saveBodies.push(body);
+          return new Response(JSON.stringify({ message: { id: body['id'] ?? 'saved-message' } }), {
+            status: 200,
+          });
+        }
+        return new Response('{}', { status: 200 });
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('what does the news say', {
+          conversationId: conversation.id,
+        });
+      });
+
+      await vi.waitFor(() =>
+        expect(saveBodies.some((body) => body['role'] === 'assistant')).toBe(true),
+      );
+      const metadata = saveBodies.find((body) => body['role'] === 'assistant')?.[
+        'metadata'
+      ] as Record<string, unknown>;
+      const folded = foldTurnEvidence(envelopes as AgentEventEnvelope[]);
+      expect(metadata['searchResults']).toEqual(citedSourcesFirst(answer, folded.searchResults));
+      expect(metadata['searchResults']).toEqual([sources[0], sources[2], sources[1]]);
+      expect((metadata['agentActivity'] as { entries: unknown[] }).entries).toEqual(
+        folded.agentActivity?.entries,
       );
     });
   });
@@ -1638,6 +1895,114 @@ describe('useChatStream', () => {
      * client as a finished turn, so the detach is explicit and the client picks
      * the run up from the journal.
      */
+    it('follows the journal when the connection closes cleanly before the producer finished', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-reconnect',
+      };
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        ...base,
+        sequence,
+        emittedAtMs: 1_000 + sequence,
+        event: agentEvent,
+      });
+      const encoder = new TextEncoder();
+      let streamPulls = 0;
+
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === '/api/llm/v1/chat/completions') {
+          return new Response(
+            new ReadableStream({
+              pull(controller) {
+                if (streamPulls === 0) {
+                  streamPulls += 1;
+                  controller.enqueue(
+                    encoder.encode(
+                      `data: ${JSON.stringify({
+                        choices: [
+                          {
+                            delta: {
+                              content: 'Partial ',
+                              x_agent_event: event(0, {
+                                type: 'lifecycle',
+                                phase: 'started',
+                              }),
+                            },
+                          },
+                        ],
+                      })}\n\n`,
+                    ),
+                  );
+                  return;
+                }
+                controller.close();
+              },
+            }),
+            { status: 200, headers: managedRunHeaders() },
+          );
+        }
+        if (url === `${MANAGED_RUN_PATH}?after=0&limit=100`) {
+          expect(Object.fromEntries(new Headers(init?.headers))).toEqual({
+            authorization: 'Bearer session-token',
+          });
+          return new Response(
+            JSON.stringify(
+              managedRunSnapshot(
+                'ready_for_review',
+                [
+                  event(1, { type: 'text-delta', delta: 'Partial ' }),
+                  event(2, { type: 'text-delta', delta: 'recovered answer' }),
+                  event(3, {
+                    type: 'task-state-changed',
+                    taskId: 'turn-reconnect',
+                    state: 'ready_for_review',
+                    previousState: 'running',
+                    summary: 'Ready for review.',
+                  }),
+                  event(4, { type: 'stop', reason: 'end-turn' }),
+                ],
+                4,
+              ),
+            ),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('keep working', {
+          conversationId: TEMP_CONVERSATION.id,
+          workMode: 'agiwork',
+        });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(assistant?.content).toBe('Partial recovered answer');
+      expect(assistant?.error).not.toBe(true);
+      expect(assistant?.metadata?.cloudAgentRun).toEqual({
+        runId: MANAGED_RUN_ID,
+        runPath: MANAGED_RUN_PATH,
+        lastSequence: 4,
+        state: 'ready_for_review',
+        cancellationRequestedAt: null,
+        detachable: false,
+      });
+      expect(assistant?.metadata?.agentActivity).toMatchObject({
+        lastSequence: 4,
+        status: 'completed',
+      });
+    });
+
+    /**
+     * The route detaches on its own budget rather than riding to the platform
+     * kill at 800 s. A clean SSE close with no terminal frame reads to the
+     * client as a finished turn, so the detach is explicit and the client picks
+     * the run up from the journal.
+     */
     it('re-attaches through the journal when the server detaches a still-working run', async () => {
       const base = {
         schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
@@ -1716,6 +2081,241 @@ describe('useChatStream', () => {
       ).not.toHaveLength(0);
     });
 
+    it('keeps following the journal page after page until a long run finishes', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-long-detach',
+      };
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        ...base,
+        sequence,
+        emittedAtMs: 3_000 + sequence,
+        event: agentEvent,
+      });
+      const encoder = new TextEncoder();
+      const PAGE = 100;
+      const written = Array.from({ length: PAGE * 2 }, (_, index) =>
+        event(index + 1, { type: 'text-delta', delta: 'x' }),
+      );
+      const pages = [
+        { state: 'running' as const, events: [] as unknown[], last: 0 },
+        { state: 'running' as const, events: written.slice(0, PAGE), last: PAGE * 2 },
+        { state: 'running' as const, events: written.slice(PAGE), last: PAGE * 2 + 1 },
+        {
+          state: 'ready_for_review' as const,
+          events: [event(PAGE * 2 + 1, { type: 'stop', reason: 'end-turn' })],
+          last: PAGE * 2 + 1,
+        },
+      ];
+      let page = 0;
+
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === '/api/llm/v1/chat/completions') {
+          const frames =
+            `data: ${JSON.stringify({
+              choices: [
+                {
+                  delta: {
+                    x_agent_event: event(0, { type: 'lifecycle', phase: 'started' }),
+                  },
+                },
+              ],
+            })}\n\n` +
+            `data: ${JSON.stringify({
+              choices: [{ delta: { x_run_detached: { reason: 'function_budget' } }, index: 0 }],
+            })}\n\n` +
+            'data: [DONE]\n\n';
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode(frames));
+                controller.close();
+              },
+            }),
+            { status: 200, headers: managedRunHeaders() },
+          );
+        }
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          const served = pages[Math.min(page, pages.length - 1)]!;
+          page += 1;
+          const snapshot = managedRunSnapshot(served.state, served.events, served.last);
+          const lastServed = (served.events.at(-1) as { sequence?: number } | undefined)?.sequence;
+          return new Response(
+            JSON.stringify({
+              ...snapshot,
+              nextAfterSequence:
+                lastServed ?? Number(new URL(url, 'http://x').searchParams.get('after')),
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('build the bakery site', {
+          conversationId: TEMP_CONVERSATION.id,
+        });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(page).toBe(pages.length);
+      expect(assistant?.content).toBe('x'.repeat(PAGE * 2));
+      expect(assistant?.metadata?.cloudAgentRun?.state).toBe('ready_for_review');
+    }, 20_000);
+
+    describe('a run follow cut by an identity SDK refresh', () => {
+      const PAGE = 100;
+      const LIVE = 50;
+      const TOTAL = LIVE + PAGE * 3;
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-session-refresh',
+      };
+      const text = Array.from({ length: TOTAL }, (_, index) => ({
+        ...base,
+        sequence: index,
+        emittedAtMs: 4_000 + index,
+        event: { type: 'text-delta', delta: 'y' },
+      }));
+      const journal = [
+        ...text,
+        {
+          ...base,
+          sequence: TOTAL,
+          emittedAtMs: 4_000 + TOTAL,
+          event: { type: 'stop', reason: 'end-turn' },
+        },
+      ];
+      const encoder = new TextEncoder();
+      const liveFrames =
+        text
+          .slice(0, LIVE)
+          .map(
+            (envelope) =>
+              `data: ${JSON.stringify({ choices: [{ delta: { content: 'y' }, index: 0 }] })}\n\n` +
+              `data: ${JSON.stringify({ choices: [{ delta: { x_agent_event: envelope }, index: 0 }] })}\n\n`,
+          )
+          .join('') +
+        `data: ${JSON.stringify({ choices: [{ delta: { x_run_detached: { reason: 'function_budget' } }, index: 0 }] })}\n\n` +
+        'data: [DONE]\n\n';
+
+      async function sdk(): Promise<IdentitySdkHandle> {
+        if (!identitySdk.read) throw new Error('The identity SDK fixture is not installed');
+        return identitySdk.read();
+      }
+
+      function serveJournal(
+        onFollow: (follow: number, init?: RequestInit) => Promise<Response | null>,
+      ) {
+        let follows = 0;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          if (url === '/api/llm/v1/chat/completions') {
+            return new Response(
+              new ReadableStream({
+                start(controller) {
+                  controller.enqueue(encoder.encode(liveFrames));
+                  controller.close();
+                },
+              }),
+              { status: 200, headers: managedRunHeaders() },
+            );
+          }
+          if (url.startsWith(MANAGED_RUN_PATH)) {
+            follows += 1;
+            const refused = await onFollow(follows, init);
+            if (refused) return refused;
+            const after = Number(new URL(url, 'http://localhost').searchParams.get('after'));
+            const events = journal.filter((envelope) => envelope.sequence > after).slice(0, PAGE);
+            const finished = events.at(-1)?.sequence === TOTAL;
+            return new Response(
+              JSON.stringify({
+                ...managedRunSnapshot(finished ? 'ready_for_review' : 'running', events, TOTAL),
+                nextAfterSequence: events.at(-1)?.sequence ?? after,
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+          return new Response('{}', { status: 200 });
+        });
+        return () => follows;
+      }
+
+      async function send() {
+        const { result } = renderHook(() => useChatStream());
+        await act(async () => {
+          await result.current.sendMessage('build the bakery site', {
+            conversationId: TEMP_CONVERSATION.id,
+          });
+        });
+        return useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      }
+
+      it('resumes from the last event with the current token when the same session is refreshed', async () => {
+        const authorizations: string[] = [];
+        const follows = serveJournal(async (follow, init) => {
+          authorizations.push(new Headers(init?.headers).get('Authorization') ?? '');
+          if (follow === 2) {
+            authMocks.getToken.mockResolvedValue('session-token-refreshed');
+            const clerk = await sdk();
+            if (clerk.session) clerk.session = { ...clerk.session };
+          }
+          return null;
+        });
+
+        const assistant = await send();
+
+        expect(follows()).toBeGreaterThan(3);
+        expect(assistant?.content).toBe('y'.repeat(TOTAL));
+        expect(assistant?.metadata?.cloudAgentRun?.state).toBe('ready_for_review');
+        expect(authorizations.at(-1)).toBe('Bearer session-token-refreshed');
+      }, 20_000);
+
+      it('does not resume when the refreshed session belongs to another account', async () => {
+        const follows = serveJournal(async (follow) => {
+          if (follow === 2) {
+            const clerk = await sdk();
+            clerk.user = { id: 'user-2' };
+            clerk.session = { id: 'session-2', user: { id: 'user-2' } };
+          }
+          return null;
+        });
+
+        const assistant = await send();
+
+        expect(follows()).toBe(2);
+        expect(assistant?.content).not.toBe('y'.repeat(TOTAL));
+      }, 20_000);
+
+      it('stops when the server refuses the resumed follow', async () => {
+        const follows = serveJournal(async (follow) => {
+          if (follow === 2) {
+            const clerk = await sdk();
+            if (clerk.session) clerk.session = { ...clerk.session };
+          }
+          if (follow > 2) {
+            return new Response(
+              JSON.stringify({
+                error: { message: 'Cloud agent run not found', code: 'not_found' },
+              }),
+              { status: 404, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+          return null;
+        });
+
+        const assistant = await send();
+
+        expect(follows()).toBe(3);
+        expect(assistant?.content).not.toBe('y'.repeat(TOTAL));
+      }, 20_000);
+    });
+
     it('sends Stop to the active server run instead of cancelling only the browser stream', async () => {
       const encoder = new TextEncoder();
       let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
@@ -1783,6 +2383,131 @@ describe('useChatStream', () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it('re-attaches a running turn after a reload and shows its journaled progress', async () => {
+      const assistantId = '44444444-4444-4444-8444-444444444444';
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: assistantId,
+      };
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        ...base,
+        sequence,
+        emittedAtMs: Date.parse('2026-07-17T19:00:00.000Z') + sequence,
+        event: agentEvent,
+      });
+      const running = recoveredRunSnapshot();
+      const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
+      const finished = managedRunSnapshot(
+        'ready_for_review',
+        [
+          event(0, { type: 'lifecycle', phase: 'started' }),
+          event(1, { type: 'reasoning-delta', delta: 'Planning the bakery page.' }),
+          event(2, { type: 'text-delta', delta: 'Here is the site.' }),
+          event(3, { type: 'stop', reason: 'end-turn' }),
+        ],
+        3,
+      );
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          const snapshot = url.includes('limit=1&') || url.endsWith('limit=1') ? running : finished;
+          return new Response(
+            JSON.stringify({
+              ...snapshot,
+              run: {
+                ...snapshot.run,
+                requestId: run.requestId,
+                conversationId: run.conversationId,
+              },
+            }),
+          );
+        }
+        if (url.startsWith('/api/chat/conversations')) return new Response('{}');
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      renderHook(() => useChatStream());
+
+      await vi.waitFor(() => {
+        const assistant = useChatStore.getState().messages.find((m) => m.id === assistantId);
+        expect(assistant?.content).toBe('Here is the site.');
+      });
+      const assistant = useChatStore.getState().messages.find((m) => m.id === assistantId);
+      expect(assistant?.role).toBe('assistant');
+      expect(assistant?.metadata?.thinkingContent).toBe('Planning the bakery page.');
+      expect(assistant?.metadata?.agentActivity?.startedAtMs).toBe(
+        Date.parse('2026-07-17T19:00:00.000Z'),
+      );
+    });
+
+    it('keeps following a re-attached turn when the session refreshes mid-run', async () => {
+      const assistantId = '55555555-5555-4555-8555-555555555555';
+      const startedAtMs = Date.parse('2026-07-17T19:00:00.000Z');
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: assistantId,
+      };
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        ...base,
+        sequence,
+        emittedAtMs: startedAtMs + sequence,
+        event: agentEvent,
+      });
+      const running = recoveredRunSnapshot();
+      const finished = managedRunSnapshot(
+        'ready_for_review',
+        [
+          event(0, { type: 'lifecycle', phase: 'started' }),
+          event(1, { type: 'text-delta', delta: 'Finished after the refresh.' }),
+          event(2, { type: 'stop', reason: 'end-turn' }),
+        ],
+        2,
+      );
+      const session = (isCurrent: () => boolean) => ({
+        userId: 'user-1',
+        sessionId: 'session-1',
+        isCurrent,
+        subscribe: () => () => undefined,
+        getToken: async () => 'session-token',
+      });
+      let firstCurrent = true;
+      const first = createRequestAuthority(session(() => firstCurrent));
+      const second = createRequestAuthority(session(() => true));
+      let probes = 0;
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.startsWith('/api/chat/conversations')) return new Response('{}');
+        if (!url.startsWith(MANAGED_RUN_PATH)) throw new Error(`Unexpected request: ${url}`);
+        probes += 1;
+        if (probes === 2) firstCurrent = false;
+        const snapshot = probes === 1 ? running : finished;
+        return new Response(
+          JSON.stringify({
+            ...snapshot,
+            run: { ...snapshot.run, conversationId: RECOVERED_CONVERSATION_ID },
+          }),
+        );
+      });
+      const token = Object.assign(() => first.getToken(), { authority: first });
+
+      await act(async () => {
+        await reattachRunningTurn(
+          { runId: MANAGED_RUN_ID, assistantMessageId: assistantId, model: 'model-1', startedAtMs },
+          RECOVERED_CONVERSATION_ID,
+          token,
+          () => undefined,
+          () => second,
+        );
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.id === assistantId);
+      expect(assistant?.content).toBe('Finished after the refresh.');
+      expect(assistant?.metadata?.finishReason).not.toBe('stopped');
     });
 
     it('cancels the recovered server run with auth and csrf without a browser stream', async () => {
@@ -2541,6 +3266,137 @@ describe('useChatStream', () => {
       expect(bashEntry?.status).toBe('completed');
     });
 
+    describe('parallel calls of one tool (W01)', () => {
+      const status = (id: string, state: string, query?: string) => ({
+        choices: [
+          {
+            delta: {
+              x_tool_status: {
+                type: 'mcp_tool_use',
+                name: 'web_search',
+                tool_call_id: id,
+                status: state,
+                parallel_group: 'parallel:1:call_a',
+                ...(query ? { args: { query } } : {}),
+              },
+            },
+          },
+        ],
+      });
+      const toolResult = (id: string, content: string) => ({
+        choices: [
+          {
+            delta: {
+              x_tool_result: { tool_call_id: id, name: 'web_search', content, is_error: false },
+            },
+          },
+        ],
+      });
+
+      async function storedSearches(frames: unknown[]) {
+        mockSseStream([
+          ...frames,
+          { choices: [{ delta: { content: 'Done.' }, finish_reason: 'stop' }] },
+        ]);
+        const { result } = renderHook(() => useChatStream());
+        await act(async () => {
+          await result.current.sendMessage('research batteries', {
+            conversationId: TEMP_CONVERSATION.id,
+          });
+        });
+        const assistantMsg = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+        return (assistantMsg?.metadata?.tools ?? []).filter((t) => t.name === 'web_search');
+      }
+
+      it('keeps each call with its own parameters and result, in the server order', async () => {
+        const searches = await storedSearches([
+          status('call_a', 'running', 'installed capacity 2024'),
+          status('call_b', 'running', 'top states battery storage'),
+          status('call_a', 'completed'),
+          toolResult('call_a', 'EIA: 26 GW'),
+          status('call_b', 'completed'),
+          toolResult('call_b', 'CA, TX, AZ'),
+        ]);
+
+        expect(searches).toHaveLength(2);
+        expect(searches[0]).toMatchObject({
+          toolCallId: 'call_a',
+          parameters: { query: 'installed capacity 2024' },
+          result: 'EIA: 26 GW',
+          status: 'completed',
+        });
+        expect(searches[1]).toMatchObject({
+          toolCallId: 'call_b',
+          parameters: { query: 'top states battery storage' },
+          result: 'CA, TX, AZ',
+          status: 'completed',
+        });
+      });
+
+      it('pairs them when the second call finishes first', async () => {
+        const searches = await storedSearches([
+          status('call_a', 'running', 'installed capacity 2024'),
+          status('call_b', 'running', 'top states battery storage'),
+          status('call_b', 'completed'),
+          toolResult('call_b', 'CA, TX, AZ'),
+          status('call_a', 'completed'),
+          toolResult('call_a', 'EIA: 26 GW'),
+        ]);
+
+        expect(searches.map((t) => [t.toolCallId, t.parameters, t.result])).toEqual([
+          ['call_a', { query: 'installed capacity 2024' }, 'EIA: 26 GW'],
+          ['call_b', { query: 'top states battery storage' }, 'CA, TX, AZ'],
+        ]);
+      });
+
+      it('settles an approved call on its approval row instead of adding a second row', async () => {
+        const searches = await storedSearches([
+          {
+            choices: [
+              {
+                delta: {
+                  x_tool_approval_request: {
+                    tool_call_id: 'call_a',
+                    name: 'web_search',
+                    args: { query: 'installed capacity 2024' },
+                  },
+                },
+              },
+            ],
+          },
+          status('call_a', 'running', 'installed capacity 2024'),
+          status('call_a', 'completed'),
+          toolResult('call_a', 'EIA: 26 GW'),
+        ]);
+
+        expect(searches).toHaveLength(1);
+        expect(searches[0]).toMatchObject({
+          toolCallId: 'call_a',
+          requiresApproval: true,
+          status: 'completed',
+          result: 'EIA: 26 GW',
+        });
+      });
+
+      it('does not let a result that names no call settle a named one', async () => {
+        const searches = await storedSearches([
+          status('call_a', 'running', 'installed capacity 2024'),
+          status('call_b', 'running', 'top states battery storage'),
+          {
+            choices: [
+              { delta: { x_search_results: { content: [] as Record<string, unknown>[] } } },
+            ],
+          },
+          status('call_a', 'completed'),
+          toolResult('call_a', 'EIA: 26 GW'),
+          status('call_b', 'completed'),
+          toolResult('call_b', 'CA, TX, AZ'),
+        ]);
+
+        expect(searches.map((t) => t.toolCallId)).toEqual(['call_a', 'call_b']);
+      });
+    });
+
     it('accepts mcp_tool_use failed status and marks tool failed', async () => {
       mockSseStream([
         {
@@ -3018,6 +3874,36 @@ describe('useChatStream', () => {
       expect(segments[1]?.content).toBe('second thought');
       expect(segments.every((s) => s.isStreaming === false)).toBe(true);
       expect(segments.every((s) => typeof s.completedAt === 'string')).toBe(true);
+    });
+
+    it('stores the whole turn’s thinking time, the figure the transcript shows live and after reload', async () => {
+      mockSseStream([
+        { choices: [{ delta: { content: '<thinking>first thought</thinking>' } }] },
+        { choices: [{ delta: { content: 'partial ' } }] },
+        { choices: [{ delta: { content: '<thinking>second thought</thinking>' } }] },
+        { choices: [{ delta: { content: 'the answer' }, finish_reason: 'stop' }] },
+      ]);
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('interleaved thinking', {
+          conversationId: TEMP_CONVERSATION.id,
+        });
+      });
+
+      const metadata = useChatStore
+        .getState()
+        .messages.find((m) => m.role === 'assistant')?.metadata;
+      const shownSeconds = timelineReasoning('answer', metadata).reduce(
+        (total, block) => total + (block.durationSeconds ?? 0),
+        0,
+      );
+      expect(metadata?.thinkingDurationSeconds).toBe(2);
+      expect(shownSeconds).toBe(metadata?.thinkingDurationSeconds);
+      expect(
+        timelineReasoning('answer', { ...metadata, thinkingSegments: undefined })[0]
+          ?.durationSeconds,
+      ).toBe(metadata?.thinkingDurationSeconds);
     });
 
     it('persists reasoning to the DB so it survives reload', async () => {

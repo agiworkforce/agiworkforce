@@ -34,6 +34,7 @@ const ESCALATING_TURN: ToolCallGateContext = {
   toolApprovalPolicy: WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY,
   unattended: false,
   deviceHostPresent: false,
+  cloudHostPresent: false,
   untrustedContentInContext: true,
   sensitiveSourceAvailable: true,
 };
@@ -52,7 +53,7 @@ describe('/features/tools describes the web approval gate, not the retained desk
     expect(page).toContain(
       'const WITHHELD_FALLBACK = toolApprovalPolicyOption(DEFAULT_TOOL_APPROVAL_POLICY);',
     );
-    expect(page).not.toMatch(/Skip approvals|Ask before every action/u);
+    expect(page).not.toMatch(/Run actions without asking|Ask before every action/u);
     expect(DEFAULT_TOOL_APPROVAL_POLICY).not.toBe(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY);
   });
 
@@ -95,7 +96,7 @@ describe('/features/tools, the gate order it prints', () => {
     expect(page).toContain('asks every time, whatever the account default says.');
   });
 
-  it('says no account default runs an unclassified connector tool', () => {
+  it('says every account default asks before an unclassified connector tool', () => {
     expect(resolveToolMetadata(UNCLASSIFIED_CONNECTOR_TOOL)).toBe(UNKNOWN_TOOL_METADATA);
     expect(UNKNOWN_TOOL_METADATA).toMatchObject({
       actionClass: 'write',
@@ -104,6 +105,9 @@ describe('/features/tools, the gate order it prints', () => {
     });
     expect(read(WEB_ROOT, 'app/api/llm/v1/chat/completions/lib/tool-loop-routing.ts')).toMatch(
       /approvalMode:\s*hasMcpTools \|\|/u,
+    );
+    expect(policyAutoApprovesTool('autonomous', 'mcp__unclassified-server__create_payment')).toBe(
+      false,
     );
     for (const policy of TOOL_APPROVAL_POLICIES) {
       expect(policyAutoApprovesTool(policy, UNCLASSIFIED_CONNECTOR_TOOL)).toBe(false);
@@ -125,7 +129,7 @@ describe('/features/tools, the gate order it prints', () => {
       ).toBe('ask');
     }
     expect(page).toContain(
-      'is treated as an irreversible write that can send data out, so no account default runs it on its own.',
+      'is treated as an irreversible write that can send data out. It asks under every account default until you allow it',
     );
   });
 

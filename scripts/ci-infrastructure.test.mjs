@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -8,13 +8,25 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 
+import { CI_LANES, decideCiLane, formatCiLaneOutputs } from './production-deploy-scope.mjs';
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const ACTION = '.github/actions/prepare-runner-memory';
 const workflow = (name) => parse(readFileSync(path.join(ROOT, '.github/workflows', name), 'utf8'));
 
 test('database CI blocks on the isolated project knowledge lifecycle suite', () => {
   const job = workflow('ci.yml').jobs.database;
-  assert.equal(job.if, undefined);
+  // Gated only by its lane, which runs on every main commit whatever changed.
+  assert.equal(job.needs, 'scope');
+  assert.equal(job.if, "needs.scope.outputs.database_changed == 'true'");
+  const lane = CI_LANES['ci.yml'].find((entry) => entry.id === 'database');
+  for (const files of [[], ['docs/development/ci-and-deploys.md'], ['apps/mobile/app/index.tsx']]) {
+    assert.equal(
+      decideCiLane(lane, 'ci.yml', { mode: 'main', baseline: 'a'.repeat(40), files }).run,
+      true,
+      files.join(),
+    );
+  }
   assert.equal(job['continue-on-error'], undefined);
   const command = 'pnpm --filter @agiworkforce/web test:knowledge-lifecycle';
   const steps = job.steps.filter((step) =>
@@ -37,9 +49,64 @@ test('repository guard jobs retain the complete blocking chain within a finite r
     assert.equal(job['continue-on-error'], undefined);
     const steps = job.steps.filter((step) => step.run === 'pnpm check:llm-operability');
     assert.equal(steps.length, 1);
-    assert.equal(steps[0].if, undefined);
     assert.equal(steps[0]['continue-on-error'], undefined);
   }
+  const ciChain = workflow('ci.yml').jobs['repo-guards'].steps.find(
+    (step) => step.run === 'pnpm check:llm-operability',
+  );
+  assert.equal(ciChain.if, '${{ !cancelled() }}');
+});
+
+test('repo-operability runs the chain exactly when ci.yml does not', () => {
+  const job = workflow('repo-operability.yml').jobs['llm-operability'];
+  const scopeIndex = job.steps.findIndex((step) => step.id === 'chain-scope');
+  const chainIndex = job.steps.findIndex((step) => step.run === 'pnpm check:llm-operability');
+  assert.ok(scopeIndex !== -1 && scopeIndex < chainIndex);
+  assert.equal(job.steps[chainIndex].if, "steps.chain-scope.outputs.run == 'true'");
+
+  const scope = job.steps[scopeIndex];
+  const decide = (event, changed) => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'chain-scope-'));
+    try {
+      const bin = path.join(directory, 'bin');
+      mkdirSync(bin);
+      const git = path.join(bin, 'git');
+      writeFileSync(
+        git,
+        changed === null ? '#!/bin/sh\nexit 128\n' : `#!/bin/sh\nprintf '%s' "$CHANGED"\n`,
+      );
+      chmodSync(git, 0o755);
+      const output = path.join(directory, 'output');
+      writeFileSync(output, '');
+      const result = spawnSync('bash', ['-c', scope.run], {
+        env: {
+          PATH: `${bin}:${process.env.PATH}`,
+          GITHUB_EVENT_NAME: event,
+          GITHUB_OUTPUT: output,
+          BASE_REF: 'main',
+          CHANGED: changed ?? '',
+        },
+        encoding: 'utf8',
+      });
+      assert.equal(result.status, 0, result.stderr);
+      return readFileSync(output, 'utf8').trim();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  };
+
+  assert.equal(decide('push', 'apps/web/page.tsx\n'), 'run=false');
+  assert.equal(decide('pull_request', 'apps/web/page.tsx\ndocs/guide.md\n'), 'run=false');
+  assert.equal(decide('pull_request', '.github/workflows/ci.yml\n'), 'run=false');
+  // Every file is one ci.yml path-ignores, so ci.yml never starts.
+  assert.equal(decide('pull_request', 'docs/guide.md\nREADME.md\n'), 'run=true');
+  assert.equal(decide('pull_request', 'docs/data.json\n'), 'run=true');
+  assert.equal(decide('pull_request', '.github/ISSUE_TEMPLATE/bug.yml\n'), 'run=true');
+  // Broader than ci.yml's root-only *.md, so a doubt runs the chain.
+  assert.equal(decide('pull_request', 'apps/web/README.md\n'), 'run=true');
+  assert.equal(decide('pull_request', ''), 'run=true');
+  assert.equal(decide('pull_request', null), 'run=true');
+  assert.equal(decide('workflow_dispatch', 'apps/web/page.tsx\n'), 'run=true');
 });
 
 function memoryPreparation(t, overrides = {}) {
@@ -136,10 +203,20 @@ test('every affected small-runner job prepares memory after checkout and before 
 
 test('the JavaScript test lanes together run every package and every web shard', () => {
   const job = workflow('ci.yml').jobs['js-verify'];
-  assert.equal(job.if, undefined);
+  assert.equal(job.needs, 'scope');
+  assert.equal(job.if, "needs.scope.outputs.js_test_matrix != '[]'");
   assert.equal(job['continue-on-error'], undefined);
   assert.equal(job.strategy['fail-fast'], false);
-  const lanes = job.strategy.matrix.include;
+  assert.equal(job.strategy.matrix.include, '${{ fromJSON(needs.scope.outputs.js_test_matrix) }}');
+  // The scope job emits the matrix; when it selects everything it must be
+  // every lane and every web shard exactly once.
+  const decisions = new Map(
+    CI_LANES['ci.yml'].map((lane) => [lane.id, { run: true, base: 'all' }]),
+  );
+  const line = formatCiLaneOutputs('ci.yml', decisions)
+    .split('\n')
+    .find((entry) => entry.startsWith('js_test_matrix='));
+  const lanes = JSON.parse(line.slice('js_test_matrix='.length));
   assert.deepEqual([...new Set(lanes.map((entry) => entry.lane))].sort(), [
     'mobile',
     'rest',
@@ -156,6 +233,7 @@ test('the JavaScript test lanes together run every package and every web shard',
     );
   }
   assert.equal(lanes.filter((entry) => entry.lane !== 'web').length, 2);
+  assert.ok(lanes.every((entry) => entry.base === 'all'));
 
   const tests = job.steps.filter((step) => step.run?.includes('pnpm test:affected'));
   assert.equal(tests.length, 1);
@@ -163,18 +241,27 @@ test('the JavaScript test lanes together run every package and every web shard',
   assert.equal(step.if, undefined);
   assert.equal(step['continue-on-error'], undefined);
   assert.deepEqual(
-    [step.env.TEST_LANE, step.env.TEST_SHARD, step.env.TEST_SHARDS],
-    ['${{ matrix.lane }}', '${{ matrix.shard }}', '${{ matrix.shards }}'],
+    [step.env.TEST_LANE, step.env.TEST_SHARD, step.env.TEST_SHARDS, step.env.TEST_BASE],
+    ['${{ matrix.lane }}', '${{ matrix.shard }}', '${{ matrix.shards }}', '${{ matrix.base }}'],
   );
   const commands = step.run
     .split('\n')
     .map((line) => line.trim())
-    .filter((line) => line.includes('pnpm test:affected'));
+    .filter((line) => line.startsWith('run_tests ') || line.includes(' run_tests '));
   assert.deepEqual(commands, [
-    'AGI_VITEST_MAX_WORKERS=3 pnpm test:affected --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"',
-    'pnpm test:affected --filter=@agiworkforce/mobile',
-    "pnpm test:affected --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'",
+    'AGI_VITEST_MAX_WORKERS=3 run_tests --filter=@agiworkforce/web -- --shard="$TEST_SHARD/$TEST_SHARDS"',
+    'run_tests --filter=@agiworkforce/mobile',
+    "run_tests --filter='!@agiworkforce/web' --filter='!@agiworkforce/mobile'",
   ]);
+  // `all` runs the whole graph through the root test script; any other base
+  // is the root affected script measured from it.
+  assert.match(
+    step.run,
+    /if \[ "\$TEST_BASE" = all \]; then\n\s*run_tests\(\) \{ pnpm test "\$@"; \}\n\s*else\n\s*export TURBO_SCM_BASE="\$TEST_BASE"\n\s*run_tests\(\) \{ pnpm test:affected "\$@"; \}\n\s*fi/,
+  );
+  const root = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.match(root.scripts.test, /^turbo run test /);
+  assert.match(root.scripts['test:affected'], /^turbo run test --affected /);
   assert.match(step.run, /\*\)\n\s+echo "::error::Unknown test lane \$TEST_LANE"\n\s+exit 1/);
   assert.ok(
     JSON.parse(
@@ -353,7 +440,9 @@ test('footer measurements survive standard assertion failure but exclude setup f
   const standard = steps.find(
     (step) => step.name === 'Run the public acceptance matrix at this width',
   );
-  const footer = steps.find((step) => step.name === 'Measure the shared footer at this width');
+  const footer = steps.find(
+    (step) => step.name === 'Measure the shared footer and public frontend baseline',
+  );
   assert.equal(standard.id, 'public_standard');
   assert.equal(standard['continue-on-error'], undefined);
   assert.equal(

@@ -27,8 +27,10 @@ import {
   canUseBillingPlanCapability,
   CLOUD_CODE_DEFAULT_TURN_MODE,
   getBillingPlanPricing,
+  getModelMetadataById,
   PRODUCT_NAMES,
   providerLabels,
+  resolveEffectiveModelPricing,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   type CloudCodeAgentStep,
   type CloudCodeAgentStopReason,
@@ -103,7 +105,7 @@ export const LOCAL_CODE_COPY = {
   activityReloaded:
     'Some live activity could not be kept. The session was read again; check its history for details.',
   startFailed: 'That session could not be started.',
-  startNeedsCommandAccess: 'Starting a task requires command access for this folder.',
+  startNeedsCommandAccess: 'Allow command access for this folder to load models and start a task.',
   startCommandAccessDenied:
     'Command access was denied for this folder. To ask again, clear the refusal in Settings under Capabilities.',
   reviewCommandAccess: 'Open Capabilities',
@@ -173,6 +175,8 @@ export const LOCAL_CODE_COPY = {
     'Start it to keep running, such as a dev server, and stop it from the list above.',
   startedInBackground: 'Running in the background. Stop it from Running in this folder.',
   files: 'Files',
+  filePreviewReadOnly: 'Read-only',
+  filePreviewLimited: 'Showing the beginning of this file.',
   filesShortcut: 'Files (⌘P)',
   closeFiles: 'Close files',
   searchFiles: 'Search files by name',
@@ -1002,9 +1006,10 @@ export function localModelSetup(
 const TOP_QUALITY_TIER = 'best';
 
 function offeredCost(modelId: string): number {
-  const metadata = getModelMetadata(modelId);
+  const metadata = getModelMetadataById(modelId);
   if (!metadata) return 0;
-  return metadata.inputCost + metadata.outputCost;
+  const rates = resolveEffectiveModelPricing(metadata, new Date());
+  return rates.inputCost + rates.outputCost;
 }
 
 function isTopTier(modelId: string): boolean {

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import type {
-  LiveVoicePendingApproval,
-  LiveVoiceToolDecision,
+import {
+  LIVE_VOICE_IDLE_CLOSE_REASON,
+  type LiveVoicePendingApproval,
+  type LiveVoiceToolDecision,
 } from '@agiworkforce/cloud-contracts';
 import { toast } from 'sonner';
 import {
@@ -13,6 +14,7 @@ import {
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
+import { resolveSelectableModelId, useModelStore } from '@shared/stores/model-store';
 import { useVoiceInputStore } from '@features/chat/stores/voice-input-store';
 import {
   useVoiceSessionStore,
@@ -61,6 +63,7 @@ const EXTEND_LEAD_MS = 15_000;
 const EXTEND_RETRY_MS = 10_000;
 const FIRST_EXTENSION_BLOCK = 2;
 const CALL_CLOCK_TICK_MS = 1_000;
+const PAGE_HIDDEN_REASON = 'page_hidden';
 
 interface SessionBudget {
   session: LiveVoiceSession;
@@ -78,6 +81,8 @@ export type { LiveTranscriptTurn as VoiceTranscriptTurn };
 export interface UseVoiceSessionOptions {
   managed: boolean;
   turnActive: boolean;
+  /** Lets a typed turn's written answer be spoken once the chat finishes it. */
+  latestReply?: VoiceLatestReply | null | undefined;
   conversationId: string | null;
   onSend: (text: string) => boolean;
   onStartWorkTask?: (goal: string, conversationId: string, authority: RequestAuthority) => boolean;
@@ -152,6 +157,7 @@ interface VoiceAttempt {
   authority: RequestAuthority;
   transcriptAuthority: RequestAuthority;
   conversationId: string | null;
+  discardedConversationId: string | null;
   session: LiveVoiceSession | null;
   ended: boolean;
   finalizing: boolean;
@@ -169,8 +175,25 @@ const RECONNECT_STABLE_MS = 30_000;
 const UNRECOVERABLE_START_CODES = new Set([
   'microphone_denied',
   'microphone_unavailable',
+  'microphone_in_use',
   'unsupported',
 ]);
+
+/** Start failures that leave the call without a microphone at all. */
+const NO_MICROPHONE_CODES = new Set([
+  'microphone_denied',
+  'microphone_unavailable',
+  'microphone_in_use',
+  'microphone_failed',
+  'unsupported',
+]);
+
+/** The chat's newest assistant reply, which a typed turn in voice waits for. */
+export interface VoiceLatestReply {
+  id: string;
+  text: string;
+  streaming: boolean;
+}
 
 const voiceLevel: VoiceOrbLevelSource = {
   get current() {
@@ -428,14 +451,16 @@ function trackSessionBudget(session: LiveVoiceSession): void {
 
 function destinationIsCurrent(owner: VoiceAttempt): boolean {
   const sink = controller.sink;
-  return Boolean(
-    sink?.managed &&
-    owner.identity.isCurrent() &&
-    (sink.conversationId === owner.conversationId ||
-      (sink.conversationId === null &&
-        owner.sink.conversationId === null &&
-        sink.surface === owner.sink.surface)),
-  );
+  const sinkConversationId = sink?.conversationId ?? null;
+  const sameDestination =
+    sinkConversationId === owner.conversationId ||
+    (sinkConversationId === null &&
+      owner.sink.conversationId === null &&
+      sink?.surface === owner.sink.surface) ||
+    (owner.conversationId === null &&
+      sinkConversationId !== null &&
+      sinkConversationId === owner.discardedConversationId);
+  return Boolean(sink?.managed && owner.identity.isCurrent() && sameDestination);
 }
 
 function originalConversationIsManaged(owner: VoiceAttempt): boolean {
@@ -498,8 +523,15 @@ export function endLiveVoiceSession(reason: string): void {
   owner?.authority.retire();
 }
 
+function endLiveVoiceSessionOnPageHide(): void {
+  const { session, owner } = controller;
+  if (session && owner) void settleSession(session, { reason: PAGE_HIDDEN_REASON, seconds: null });
+  endLiveVoiceSession(PAGE_HIDDEN_REASON);
+}
+
 export function exitVoiceSession(): void {
   controller.paused = false;
+  controller.clock = INITIAL_VOICE_CALL_CLOCK;
   useVoiceSessionStore.getState().setPaused(false);
   endLiveVoiceSession('close_requested');
   useVoiceSessionStore.getState().dispatch({ type: VOICE_SESSION_EVENT.exit });
@@ -536,6 +568,17 @@ function currentVoiceSettings(): LiveVoiceStartSettings {
   return { voice, language: language || null, pace, reasoning };
 }
 
+async function microphonePermissionDenied(): Promise<boolean> {
+  const permissions = typeof navigator === 'undefined' ? undefined : navigator.permissions;
+  if (!permissions?.query) return false;
+  try {
+    const status = await permissions.query({ name: 'microphone' as PermissionName });
+    return status.state === 'denied';
+  } catch {
+    return false;
+  }
+}
+
 function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVoiceSession> {
   if (controller.starting) return controller.starting;
   const previous = controller.owner;
@@ -556,6 +599,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
     transcriptAuthority: null as unknown as RequestAuthority,
     conversationId:
       previous && reconnectState.active ? previous.conversationId : sink.conversationId,
+    discardedConversationId: null,
     session: null,
     ended: false,
     finalizing: false,
@@ -582,6 +626,10 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
   const operation = Promise.resolve()
     .then(async () => {
       owner.authority.assertCurrent();
+      if (await microphonePermissionDenied()) {
+        throw new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneDenied, 'microphone_denied');
+      }
+      owner.authority.assertCurrent();
       const conversationId =
         owner.conversationId ??
         (await sink.onEnsureConversation(owner.authority, (id) => {
@@ -601,6 +649,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
         language: settings.language,
         pace: settings.pace,
         reasoning: settings.reasoning,
+        backendModel: resolveSelectableModelId(useModelStore.getState().selectedModelId),
         isMuted: () => useVoiceSessionStore.getState().session.muted,
         callbacks: {
           onStarted: () => {
@@ -654,8 +703,16 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
             reportClientFailure({ failure: 'voice_provider_error', detail: 'rejected' });
             showVoiceNotice(LIVE_SESSION_MESSAGE.providerError);
           },
-          onSources: (sources) => {
-            if (current()) store.setSources(sources);
+          onStandby: (standby) => {
+            if (current()) store.setStandby(standby);
+          },
+          onIdleEnded: () => {
+            if (!current()) return;
+            endLiveVoiceSession(LIVE_VOICE_IDLE_CLOSE_REASON);
+            store.dispatch({
+              type: VOICE_SESSION_EVENT.fail,
+              message: LIVE_SESSION_MESSAGE.idleEnded,
+            });
           },
           onPlaybackBlocked: () => {
             if (!current()) return;
@@ -687,6 +744,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
       }
       controller.starting = null;
       controller.session = session;
+      store.setBackendModel(session.backendModel);
       liveVoiceOutputRef.current = session.outputElement;
       markVoiceReconnected();
       trackSessionBudget(session);
@@ -694,6 +752,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
     })
     .catch((error: unknown) => {
       if (!owner.session && startedWithoutConversation && owner.conversationId) {
+        owner.discardedConversationId = owner.conversationId;
         sink.onDiscardConversation?.(owner.conversationId);
         owner.conversationId = null;
       }
@@ -710,7 +769,12 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
         (!(error instanceof LiveVoiceSessionError) || !UNRECOVERABLE_START_CODES.has(error.code));
       if (!(reconnectState.active && recoverable && scheduleVoiceReconnect())) stopVoiceReconnect();
       store.setUsageLimited(usageLimited);
-      store.dispatch({ type: VOICE_SESSION_EVENT.fail, message });
+      store.dispatch({
+        type: VOICE_SESSION_EVENT.fail,
+        message,
+        microphoneUnavailable:
+          error instanceof LiveVoiceSessionError && NO_MICROPHONE_CODES.has(error.code),
+      });
       throw error;
     });
   controller.starting = operation;
@@ -720,6 +784,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
 export function useVoiceSession({
   managed,
   turnActive,
+  latestReply = null,
   conversationId,
   onSend,
   onStartWorkTask,
@@ -728,6 +793,9 @@ export function useVoiceSession({
   onTranscript,
   onCaption,
 }: UseVoiceSessionOptions): VoiceSessionController {
+  const typedTurnRef = useRef<{ question: string; after: string | null } | null>(null);
+  const latestReplyRef = useRef(latestReply);
+  latestReplyRef.current = latestReply;
   const state = useVoiceSessionStore((store) => store.session);
   const voice = useVoiceSessionStore((store) => store.voice);
   const language = useVoiceSessionStore((store) => store.language);
@@ -753,7 +821,7 @@ export function useVoiceSession({
   const { status, muted } = state;
   const active = isVoiceSessionActive(status);
   const callEnded = status === VOICE_SESSION_STATUS.exited;
-  const callRunning = voiceCallClockRunning(status, paused);
+  const callRunning = voiceCallClockRunning(status, paused, state.connected);
 
   const captureSession = useSessionSnapshot();
   const surface = useRef({});
@@ -786,7 +854,17 @@ export function useVoiceSession({
       if (!closing.identity.isCurrent()) session.dispose();
     }
     const owner = controller.owner;
-    if (owner && !destinationIsCurrent(owner)) exitVoiceSession();
+    if (owner && !destinationIsCurrent(owner)) {
+      // An attempt that never got a session (a refused microphone, say) holds
+      // no call to protect: when a typed turn gives the chat its address, the
+      // voice view follows it, and a retry starts on that chat (E2E-97).
+      if (owner.session === null && controller.starting === null && !reconnectState.active) {
+        controller.owner = null;
+        owner.authority.retire();
+      } else {
+        exitVoiceSession();
+      }
+    }
     if (!managed) useVoiceSessionStore.getState().setRejoinOffer(null);
   });
 
@@ -889,6 +967,36 @@ export function useVoiceSession({
     return undefined;
   }, [status, voice, language, pace]);
 
+  // The composer's model picker also chooses who answers the call's searches,
+  // tools and thinking: a change reaches the running call from its next turn,
+  // and the store holds the model the server actually moved it to.
+  const pickedModel = useModelStore((store) => store.selectedModelId);
+  const requestedBackendRef = useRef<{ session: object; modelId: string } | null>(null);
+  useEffect(() => {
+    if (status === VOICE_SESSION_STATUS.exited || status === VOICE_SESSION_STATUS.entering) return;
+    const session = controller.session;
+    if (!session) return;
+    const modelId = resolveSelectableModelId(pickedModel);
+    const requested = requestedBackendRef.current;
+    // The session was started with the pick; ask again only when it changes.
+    requestedBackendRef.current = { session, modelId };
+    if (!requested || requested.session !== session || requested.modelId === modelId) return;
+    const { reasoning } = useVoiceSessionStore.getState();
+    void session.switchBackend(modelId, reasoning).then((inUse) => {
+      if (controller.session === session) useVoiceSessionStore.getState().setBackendModel(inUse);
+    });
+  }, [pickedModel, status]);
+
+  // A typed turn is an ordinary chat turn; once its written answer is complete
+  // the live call says it aloud, as ChatGPT's voice answers its Type box.
+  useEffect(() => {
+    const typed = typedTurnRef.current;
+    if (!typed || turnActive || !latestReply || latestReply.streaming) return;
+    if (latestReply.id === typed.after || !latestReply.text.trim()) return;
+    typedTurnRef.current = null;
+    controller.session?.speakTypedReply(typed.question, latestReply.text);
+  }, [latestReply, turnActive]);
+
   useEffect(() => {
     if (status !== VOICE_SESSION_STATUS.streaming || turnActive) return undefined;
     dispatch({ type: VOICE_SESSION_EVENT.replyComplete, spoken: false });
@@ -923,7 +1031,7 @@ export function useVoiceSession({
 
   useEffect(() => {
     if (!active) return undefined;
-    const onPageHide = () => endLiveVoiceSession('page_hidden');
+    const onPageHide = () => endLiveVoiceSessionOnPageHide();
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('online', retryVoiceReconnectNow);
     return () => {
@@ -1006,7 +1114,9 @@ export function useVoiceSession({
       const trimmed = text.trim();
       if (!trimmed) return;
       dispatch({ type: VOICE_SESSION_EVENT.typedSubmit });
+      typedTurnRef.current = { question: trimmed, after: latestReplyRef.current?.id ?? null };
       if (!onSend(trimmed)) {
+        typedTurnRef.current = null;
         dispatch({ type: VOICE_SESSION_EVENT.fail, message: VOICE_SESSION_MESSAGE.sendFailed });
       }
     },

@@ -32,6 +32,7 @@ import {
   type StatusRow,
   type ToolState,
   type RichCardSpec,
+  type SliderSpec,
   type StatsSpec,
   type FormSpec,
   type CarouselSpec,
@@ -98,7 +99,6 @@ export type AssistantFence =
       surface: 'prompt' | 'commands' | 'console' | 'error';
       title: string;
       copyText: string;
-      notice: string;
     }
   | {
       kind: 'cards';
@@ -117,7 +117,7 @@ export type AssistantFence =
   | { kind: 'status'; rows: { label: string; state: StatusRow['state']; name: string }[] }
   | { kind: 'followups'; items: string[] }
   | { kind: 'radio'; prompt: string; options: { label: string; selected: boolean }[] }
-  | { kind: 'slider'; label: string; min: number; max: number; value: number; prefix: string }
+  | ({ kind: 'slider' } & SliderSpec)
   | { kind: 'checks'; title: string; items: CheckItem[] }
   | { kind: 'dropdown'; label: string; options: string[]; selected: string }
   | { kind: 'gallery'; items: { caption: string; src: string; color: string; detail?: string }[] }
@@ -195,10 +195,13 @@ function safeHref(value: string): string | null {
   }
 }
 
-function writingLabel(language: string): string {
-  if (language === 'message') return 'Chat message';
+// The block's language is the model's own choice, so the label claims no more than the word it
+// chose: a "Social post" label sat on a blog post and a "Chat message" on a customer welcome note.
+export function writingLabel(language: string): string {
+  if (language === 'message') return 'Message';
   if (language === 'document') return 'Document';
-  if (language === 'post') return 'Social post';
+  if (language === 'post') return 'Post';
+  if (language === 'prompt') return 'Prompt';
   if (language === 'snippet') return 'Snippet';
   return 'Writing';
 }
@@ -305,10 +308,6 @@ export function classifyAssistantFence(
       surface: normalized,
       title,
       copyText: text,
-      notice:
-        normalized === 'commands'
-          ? 'These commands are examples only; they have not been executed.'
-          : '',
     };
   }
   if (normalized === 'cards' || normalized === 'modes') {
@@ -535,8 +534,7 @@ export function renderClassifiedFenceHtml(
         : fence.surface === 'commands'
           ? 'Copy commands'
           : 'Copy';
-    const notice = fence.notice ? `<p>${escapeHtml(fence.notice)}</p>` : '';
-    return `${sectionOpen(mode, fence.surface, fence.title)}<h3>${escapeHtml(fence.title)}</h3>${copyBody(fence.copyText)}${notice}${copyButton(mode, copyLabel)}</section>`;
+    return `${sectionOpen(mode, fence.surface, fence.title)}<h3>${escapeHtml(fence.title)}</h3>${copyBody(fence.copyText)}${copyButton(mode, copyLabel)}</section>`;
   }
   if (fence.kind === 'cards') {
     const articles = fence.cards

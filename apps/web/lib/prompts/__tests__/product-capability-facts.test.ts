@@ -6,7 +6,12 @@ import { connectorsReleased, hasReleasedConnectors } from '@agiworkforce/types';
 
 vi.mock('server-only', () => ({}));
 
-import { productArtifactConnectors, productCapabilityFacts } from '../product-capability-facts';
+import {
+  SCHEDULES_PLAN_FEATURE,
+  productArtifactConnectors,
+  productCapabilityFacts,
+  productPlanLockedFeatures,
+} from '../product-capability-facts';
 import { assembleChatSystemPrompt } from '../chat-system-prompt-assembly';
 import { chatSystemPromptSection, chatSystemPromptSections } from '../chat-system-prompt';
 import { buildMeCapabilityHandshake } from '@/lib/services/capability-handshake-service';
@@ -17,6 +22,16 @@ const FIXTURE = path.resolve(
 );
 
 const evalFacts = JSON.parse(readFileSync(FIXTURE, 'utf8')) as Record<string, readonly string[]>;
+
+const PLAN_LOCKED_FIXTURE = path.resolve(
+  import.meta.dirname,
+  '../../../../../tools/evals/datasets/fixtures/plan-locked-features.json',
+);
+
+const evalPlanLocked = JSON.parse(readFileSync(PLAN_LOCKED_FIXTURE, 'utf8')) as Record<
+  string,
+  readonly string[]
+>;
 
 const NO_EXCLUSIONS = {
   closedCapabilities: [],
@@ -161,5 +176,77 @@ describe('the product capabilities the chat prompt describes', () => {
           !['canUseWebSearch', 'canUseCloudExecution', 'canUseDeepResearch'].includes(capability),
       ),
     );
+  });
+});
+
+function planLocked(
+  tier: string,
+  overrides: Partial<Parameters<typeof productPlanLockedFeatures>[0]> = {},
+) {
+  return productPlanLockedFeatures({
+    userId: 'user-1',
+    tier,
+    surface: 'web',
+    cloudExecutionDeploymentEnabled: true,
+    allowSelectiveConnectors: true,
+    exclusions: NO_EXCLUSIONS,
+    schedulesOffered: true,
+    textFilesOnly: tier === 'free',
+    ...overrides,
+  });
+}
+
+describe('the features a plan leaves out, for the chat prompt', () => {
+  it.each(['free', 'pro'])('matches what the eval corpus renders for %s on web', (tier) => {
+    expect(planLocked(tier)).toEqual(evalPlanLocked[tier]);
+  });
+
+  it('tells a Free turn that connected apps, schedules and Office files need another plan', () => {
+    expect(planLocked('free')).toEqual(
+      expect.arrayContaining(['canUseConnectors', SCHEDULES_PLAN_FEATURE, 'officeFiles']),
+    );
+    expect(planLocked('free', { textFilesOnly: false })).not.toContain('officeFiles');
+  });
+
+  it('lists nothing the plan already includes', () => {
+    for (const tier of ['free', 'basic', 'pro', 'max']) {
+      const granted: readonly string[] = facts(tier);
+      expect(planLocked(tier).filter((feature) => granted.includes(feature))).toEqual([]);
+    }
+    // Scheduled tasks start at Premium (owner decision 2026-12-01).
+    expect(planLocked('basic')).toContain(SCHEDULES_PLAN_FEATURE);
+    expect(planLocked('basic')).not.toContain('canUseConnectors');
+  });
+
+  it('lists only what a self-serve paid plan grants on the same surface', () => {
+    const paid = new Set<string>(
+      ['basic', 'pro', 'max', 'max_15x', 'team'].flatMap((tier) => facts(tier)),
+    );
+    for (const feature of planLocked('free')) {
+      if (feature === SCHEDULES_PLAN_FEATURE || feature === 'officeFiles') continue;
+      expect(paid.has(feature), feature).toBe(true);
+    }
+  });
+
+  it('leaves out connected apps where no plan could use them on this turn', () => {
+    expect(planLocked('free', { allowSelectiveConnectors: false })).not.toContain(
+      'canUseConnectors',
+    );
+  });
+
+  it('leaves out schedules where the turn could not set one up on any plan', () => {
+    expect(planLocked('free', { schedulesOffered: false })).not.toContain(SCHEDULES_PLAN_FEATURE);
+  });
+
+  it('leaves out what an operator, the account or its workspace switched off', () => {
+    const narrowed = planLocked('free', {
+      exclusions: {
+        closedCapabilities: ['canUseConnectors'],
+        userDisabledCapabilities: [],
+        workspaceDisabledCapabilities: ['canUseDeepResearch'],
+      },
+    });
+    expect(narrowed).not.toContain('canUseConnectors');
+    expect(narrowed).not.toContain('canUseDeepResearch');
   });
 });

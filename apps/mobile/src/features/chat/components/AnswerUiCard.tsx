@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Platform, ScrollView, Share, TextInput, View } from 'react-native';
 import Slider from '@react-native-community/slider';
+import Svg, { Circle, Line } from 'react-native-svg';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerChangeEvent,
@@ -29,9 +30,12 @@ import {
 import {
   ANSWER_UI_LIMITS,
   answerUiChecklistText,
+  answerUiClockAngles,
   answerUiControls,
   answerUiInitialValues,
   formatAnswerUiSliderValue,
+  groupedNumberText,
+  plainNumberInput,
   renderAnswerUiTemplate,
   type AnswerUiActionButton,
   type AnswerUiBlock,
@@ -103,6 +107,7 @@ interface Scope {
   colors: ColorScheme;
   tileBaseUrl: string;
   tileAccess: TileAccess;
+  groupNumberInputs: boolean;
 }
 
 function shareText(text: string): void {
@@ -480,8 +485,10 @@ function DateInput({
 
 function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: Scope }) {
   const { colors } = scope;
+  const [editing, setEditing] = useState(false);
   const raw = scope.values[block.id];
   const value = typeof raw === 'string' ? raw : block.value;
+  const grouped = scope.groupNumberInputs && block.inputType === 'number';
   return (
     <View testID="answer-ui-input" style={{ gap: spacing.xs }}>
       <Label colors={colors}>{block.label}</Label>
@@ -490,12 +497,13 @@ function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: Scop
       ) : (
         <TextInput
           accessibilityLabel={block.label}
-          value={value}
+          value={grouped && !editing ? groupedNumberText(value) : value}
           placeholder={block.placeholder}
           placeholderTextColor={colors.textMuted}
           maxLength={ANSWER_UI_LIMITS.inputValueLength}
           keyboardType={block.inputType === 'number' ? 'decimal-pad' : 'default'}
-          onChangeText={(next) => scope.setValue(block.id, next)}
+          {...(grouped ? { onFocus: () => setEditing(true), onBlur: () => setEditing(false) } : {})}
+          onChangeText={(next) => scope.setValue(block.id, grouped ? plainNumberInput(next) : next)}
           style={{
             minHeight: TARGET,
             paddingHorizontal: spacing.md,
@@ -687,6 +695,80 @@ function calloutColor(tone: AnswerUiCalloutTone, colors: ColorScheme): string {
   if (tone === 'warning') return colors.agentWarning;
   if (tone === 'danger') return colors.agentError;
   return colors.teal;
+}
+
+const CLOCK_SIZE = 96;
+const CLOCK_CENTER = CLOCK_SIZE / 2;
+const CLOCK_RADIUS = CLOCK_CENTER - 2;
+const CLOCK_TICK_COUNT = 12;
+const CLOCK_HANDS = [
+  { key: 'hour', length: 0.5, width: 3 },
+  { key: 'minute', length: 0.75, width: 2 },
+] as const;
+
+function clockPoint(degrees: number, radius: number) {
+  const radians = (degrees * Math.PI) / 180;
+  return {
+    x: CLOCK_CENTER + radius * Math.sin(radians),
+    y: CLOCK_CENTER - radius * Math.cos(radians),
+  };
+}
+
+function ClockFace({
+  block,
+  colors,
+}: {
+  block: Extract<AnswerUiBlock, { type: 'clock' }>;
+  colors: ColorScheme;
+}) {
+  const angles = answerUiClockAngles(Date.parse(block.at), block.timeZone);
+  return (
+    <View testID="answer-ui-clock" accessibilityRole="image" accessibilityLabel={block.label}>
+      <Svg width={CLOCK_SIZE} height={CLOCK_SIZE} viewBox={`0 0 ${CLOCK_SIZE} ${CLOCK_SIZE}`}>
+        <Circle
+          cx={CLOCK_CENTER}
+          cy={CLOCK_CENTER}
+          r={CLOCK_RADIUS}
+          fill="none"
+          stroke={colors.border}
+          strokeWidth={2}
+        />
+        {Array.from({ length: CLOCK_TICK_COUNT }, (_, tick) => {
+          const degrees = (tick * 360) / CLOCK_TICK_COUNT;
+          const from = clockPoint(degrees, CLOCK_RADIUS - 3);
+          const to = clockPoint(degrees, CLOCK_RADIUS - (tick % 3 === 0 ? 9 : 6));
+          return (
+            <Line
+              key={tick}
+              x1={from.x}
+              y1={from.y}
+              x2={to.x}
+              y2={to.y}
+              stroke={colors.textSecondary}
+              strokeWidth={1.5}
+              strokeLinecap="round"
+            />
+          );
+        })}
+        {CLOCK_HANDS.map((hand) => {
+          const tip = clockPoint(angles[hand.key], CLOCK_RADIUS * hand.length);
+          return (
+            <Line
+              key={hand.key}
+              x1={CLOCK_CENTER}
+              y1={CLOCK_CENTER}
+              x2={tip.x}
+              y2={tip.y}
+              stroke={colors.textPrimary}
+              strokeWidth={hand.width}
+              strokeLinecap="round"
+            />
+          );
+        })}
+        <Circle cx={CLOCK_CENTER} cy={CLOCK_CENTER} r={3} fill={colors.textPrimary} />
+      </Svg>
+    </View>
+  );
 }
 
 function ListTitle({ title, colors }: { title?: string; colors: ColorScheme }) {
@@ -1267,6 +1349,8 @@ function Block({ block, scope }: { block: AnswerUiBlock; scope: Scope }) {
       return <SliderControl block={block} scope={scope} />;
     case 'input':
       return <InputControl block={block} scope={scope} />;
+    case 'clock':
+      return <ClockFace block={block} colors={colors} />;
     case 'readout':
       return (
         <View
@@ -1567,6 +1651,7 @@ export function AnswerUiCard({
   tileBaseUrl,
   tileAccess,
   messageId,
+  groupNumberInputs = false,
 }: {
   cardId: string;
   body: AnswerUiCardBody;
@@ -1575,6 +1660,7 @@ export function AnswerUiCard({
   tileBaseUrl: string;
   tileAccess: TileAccess;
   messageId?: string;
+  groupNumberInputs?: boolean;
 }) {
   const colors = useThemeColors();
   const controls = useMemo(() => answerUiControls(body), [body]);
@@ -1630,6 +1716,7 @@ export function AnswerUiCard({
     colors,
     tileBaseUrl,
     tileAccess,
+    groupNumberInputs,
   };
 
   return (

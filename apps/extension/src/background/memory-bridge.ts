@@ -13,6 +13,7 @@ import {
   isAccountMemory,
   updateAccountMemory,
   type AccountMemory,
+  type AccountMemoryPage,
 } from '../features/cloud-bridge/memoryClient';
 
 export type MemoryItem = AccountMemory;
@@ -23,6 +24,7 @@ export interface MemoryListResult {
   memories: MemoryItem[];
   fromCache: boolean;
   hasMore?: boolean;
+  memoryEnabled?: boolean;
   error?: string;
 }
 
@@ -133,6 +135,16 @@ async function isCurrentMemoryOwner(owner: ManagedCloudOwner): Promise<boolean> 
   return sameManagedCloudOwner(owner, (await getManagedCloudAuthContext())?.owner);
 }
 
+function readyPage(page: AccountMemoryPage): MemoryListResult {
+  return {
+    status: 'ready',
+    memories: page.memories,
+    fromCache: false,
+    hasMore: page.hasMore,
+    ...(page.memoryEnabled === undefined ? {} : { memoryEnabled: page.memoryEnabled }),
+  };
+}
+
 export async function memoryList(owner: ManagedCloudOwner, offset = 0): Promise<MemoryListResult> {
   const auth = await getManagedCloudAuthContext();
   if (!auth) {
@@ -145,13 +157,13 @@ export async function memoryList(owner: ManagedCloudOwner, offset = 0): Promise<
     if (offset > 0) {
       const page = await fetchAccountMemories(auth.token, offset);
       if (!(await isCurrentMemoryOwner(owner))) return signedOut();
-      return { status: 'ready', memories: page.memories, fromCache: false, hasMore: page.hasMore };
+      return readyPage(page);
     }
     await migrateLegacyMemories(auth.token);
     const page = await fetchAccountMemories(auth.token);
     if (!(await isCurrentMemoryOwner(owner))) return signedOut();
     await writeCache(auth.owner, page.memories);
-    return { status: 'ready', memories: page.memories, fromCache: false, hasMore: page.hasMore };
+    return readyPage(page);
   } catch (error) {
     if (!(await isCurrentMemoryOwner(owner))) return signedOut();
     if (error instanceof AccountMemoryHttpError && error.status === 401) {

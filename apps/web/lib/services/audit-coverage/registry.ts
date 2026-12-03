@@ -88,7 +88,6 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'projects/[id]/knowledge-files/google-drive/route.ts', reason: 'own_content' },
   { route: 'projects/[id]/knowledge-files/route.ts', reason: 'own_content' },
   { route: 'referrals/code/route.ts', reason: 'own_content' },
-  { route: 'search/route.ts', reason: 'own_content' },
   { route: 'settings/organization/active/route.ts', reason: 'no_governed_state' },
   { route: 'settings/preferences/route.ts', reason: 'own_content' },
   { route: 'settings/sync/route.ts', reason: 'no_governed_state' },
@@ -117,6 +116,12 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'usage/discrepancy/route.ts', reason: 'dedicated_record' },
   { route: 'voice/transcribe/route.ts', reason: 'dedicated_record' },
   { route: 'voice/live/sessions/[sessionId]/settings/route.ts', reason: 'own_content' },
+  // Moves the person's own live call to another model; the session row keeps every backend it
+  // used, and the call is priced from that record.
+  { route: 'voice/live/sessions/[sessionId]/backend/route.ts', reason: 'own_content' },
+  // Closing settles the session and writes the managed usage request and cost
+  // ledger rows that record it.
+  { route: 'voice/live/sessions/[sessionId]/close/route.ts', reason: 'dedicated_record' },
   { route: 'waitlist/public/route.ts', reason: 'pre_account' },
   { route: 'waitlist/route.ts', reason: 'pre_account' },
   { route: 'web-push/route.ts', reason: 'no_governed_state' },
@@ -156,10 +161,13 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'custom-agents/[id]/conversations/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/files/[fileId]/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/files/route.ts', reason: 'own_content' },
+  { route: 'custom-agents/[id]/memory/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/publish/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/restore/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/route.ts', reason: 'own_content' },
   { route: 'custom-agents/[id]/status/route.ts', reason: 'own_content' },
+  { route: 'custom-agents/[id]/thread/route.ts', reason: 'own_content' },
+  { route: 'custom-agents/assistant/route.ts', reason: 'own_content' },
   { route: 'custom-agents/import/route.ts', reason: 'own_content' },
   { route: 'custom-agents/route.ts', reason: 'own_content' },
   { route: 'developers/prompts/[promptId]/cases/[caseId]/route.ts', reason: 'own_content' },
@@ -213,10 +221,6 @@ export const ROUTE_HANDLER_DELEGATES: readonly RouteHandlerDelegate[] = [
     handler: 'app/api/llm/v1/chat/completions/lib/tool-result-resume.ts',
   },
   { route: 'models/free-quota/completions/route.ts', handler: 'lib/server/free-quota-turn.ts' },
-  {
-    route: 'voice/live/sessions/[sessionId]/close/route.ts',
-    handler: 'app/api/voice/live/sessions/lib/voice-session-settlement.ts',
-  },
 ];
 
 export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = [
@@ -224,6 +228,10 @@ export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = 
   {
     route: 'chat/conversations/[id]/code-runs/route.ts',
     eventTypes: ['tool_executed'],
+  },
+  {
+    route: 'chat/conversations/[id]/mail/route.ts',
+    eventTypes: ['tool_approval_decided', 'tool_executed'],
   },
   {
     route: 'chat/conversations/[id]/tool-grants/[grantId]/route.ts',
@@ -291,6 +299,24 @@ export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = 
     eventTypes: ['agent_run_lifecycle_changed'],
   },
   {
+    route: 'llm/v1/chat/completions/runs/[runId]/resume/route.ts',
+    eventTypes: ['agent_run_lifecycle_changed'],
+  },
+  { route: 'custom-agents/[id]/computer/route.ts', eventTypes: ['agent_computer_changed'] },
+  {
+    route: 'custom-agents/[id]/computer/control/route.ts',
+    eventTypes: ['agent_computer_changed'],
+  },
+  {
+    route: 'custom-agents/[id]/computer/credential/route.ts',
+    eventTypes: ['agent_computer_changed'],
+  },
+  {
+    route: 'custom-agents/[id]/computer/rules/route.ts',
+    eventTypes: ['agent_computer_changed'],
+  },
+  { route: 'custom-agents/[id]/computer/view/route.ts', eventTypes: ['agent_computer_changed'] },
+  {
     route: 'llm/v1/chat/completions/runs/[runId]/route.ts',
     eventTypes: ['agent_run_lifecycle_changed'],
   },
@@ -347,6 +373,14 @@ export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = 
     eventTypes: ['provider_egress_refused'],
   },
   { route: 'webhooks/slack-interactions/route.ts', eventTypes: ['tool_approval_decided'] },
+  {
+    route: 'code/sessions/[sessionId]/agent/approvals/route.ts',
+    eventTypes: ['tool_approval_decided'],
+  },
+  {
+    route: 'code/sessions/[sessionId]/provider-proxy/[...path]/route.ts',
+    eventTypes: ['provider_egress_refused'],
+  },
   { route: 'settings/spend-limit/route.ts', eventTypes: ['spend_limit_changed'] },
   { route: 'artifacts/publish/[token]/viewers/route.ts', eventTypes: ['share_link_updated'] },
   { route: 'artifacts/publish/route.ts', eventTypes: ['share_link_updated'] },

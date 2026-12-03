@@ -274,18 +274,23 @@ describe('ImageScene preview', () => {
     expect(sceneText(composer, '.agi-app-placeholder')).toBe('Describe or edit an image');
     expect(COMPOSER_SOURCE).toContain("? 'Describe or edit an image'");
     expect(COMPOSER_SOURCE).toContain(": 'Describe the image you want'");
-    expect(sceneTexts(composer, '.agi-image-pills .agi-image-pill')).toEqual(
+    // Only the model picker sits inside the card; the mode, shape, style and
+    // transparency controls sit in the row under it, as in the product.
+    expect(sceneTexts(composer, '.agi-image-pill')).toEqual(
+      [IMAGE_SCENE_MODEL?.label].filter(Boolean),
+    );
+    expect(composer.querySelector('.agi-image-pills')).toBeNull();
+    const chips = composer.nextElementSibling;
+    expect(chips).toHaveClass('agi-image-pills');
+    expect(sceneTexts(chips as HTMLElement, '.agi-image-pill')).toEqual(
       ['Image', aspect, 'Style', ...(edits ? ['Transparent'] : [])].filter(Boolean),
     );
-    expect(COMPOSER_SOURCE).toContain('<span>Image</span>');
-    expect(COMPOSER_SOURCE).toMatch(/>\s+Style\s+<ChevronDown className="h-4 w-4" \/>/u);
-    expect(COMPOSER_SOURCE).toMatch(/>\s+Transparent\s+<\/button>/u);
+    expect(COMPOSER_SOURCE).toContain('>Image</span>');
+    expect(COMPOSER_SOURCE).toContain('>Style</span>');
+    expect(COMPOSER_SOURCE).toContain('>Transparent</span>');
     expect(COMPOSER_SOURCE).toContain('{imageModelSupportsEdit && (');
-    expect(COMPOSER_SOURCE).toContain(
-      'projectPicker && canUseAgiWork && !imageMode && !videoMode && (',
-    );
     expect(composer.querySelector('.agi-app-seg')).toBeNull();
-    expect(COMPOSER_SOURCE).toContain(`<span className="max-w-[${MODEL_LABEL_CAP}px] truncate">`);
+    expect(COMPOSER_SOURCE).toContain(`max-w-[${MODEL_LABEL_CAP}px] truncate`);
     expect(SCENE_CSS).toMatch(
       new RegExp(
         `\\.agi-image-model \\{\\s+max-inline-size: calc\\(var\\(--u\\) \\* ${MODEL_LABEL_CAP}\\);`,
@@ -304,7 +309,7 @@ describe('ImageScene preview', () => {
 describe('the image scene stylesheet keeps to the web app palette and to scale', () => {
   it('uses only the chat tokens the shared scenes allow', () => {
     const allowed =
-      /^--(?:u|app-w|corner-pill|agi-image-text-[a-z]+|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg))$/u;
+      /^--(?:u|app-w|app-content-w|corner-pill|agi-image-text-[a-z]+|chat-(?:bg|sidebar-bg|input-bg|surface-hover|border|border-strong|text-primary|text-secondary|text-muted|text-placeholder|user-bubble-bg))$/u;
     const used = new Set(
       Array.from(SCENE_CSS.matchAll(/var\((--[a-z0-9-]+)/gu), (match) => match[1] ?? ''),
     );

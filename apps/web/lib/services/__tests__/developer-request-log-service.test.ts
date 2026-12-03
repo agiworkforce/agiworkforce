@@ -48,6 +48,12 @@ describe('developer request logs', () => {
     expect(mapped.steps.map((step) => step.name)).toEqual(['received', 'provider_started']);
   });
 
+  it('states a request in credits only where credits paid for it, never what the plan paid', () => {
+    expect(toDeveloperRequestLog({ ...row(1), is_overage: false }).credits).toBeNull();
+    expect(toDeveloperRequestLog(row(1)).credits).toBeNull();
+    expect(toDeveloperRequestLog({ ...row(1), is_overage: true }).credits).not.toBeNull();
+  });
+
   it('records a billed milestone only for completed requests', () => {
     const finalized = {
       ...row(1),

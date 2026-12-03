@@ -1,4 +1,5 @@
 import { MANAGED_CLOUD_SCHEDULE_RUN_FUNCTION_LIMIT_MS } from '@agiworkforce/cloud-contracts';
+import { getLongReasoningEffortStep } from '@agiworkforce/types';
 
 export const CHAT_COMPLETIONS_FUNCTION_LIMIT_MS = 300_000;
 
@@ -24,9 +25,52 @@ export const TURN_FIRST_TOKEN_BUDGET_MS = 40_000;
 
 export const PROVIDER_FIRST_TOKEN_DEADLINE_MS = 25_000;
 
+export const FIRST_TOKEN_FAILOVER_RESERVE_MS =
+  TURN_FIRST_TOKEN_BUDGET_MS - PROVIDER_FIRST_TOKEN_DEADLINE_MS;
+
+/**
+ * The longest a provider attempt may stay silent, after the provider has shown
+ * it is alive, before its first reasoning summary or answer text: the top
+ * effort of a model that always reasons. A turn's longest first-token budget,
+ * this plus the failover reserve, takes at most three quarters of the stream
+ * budget, so the answer keeps the rest.
+ */
+export const REASONING_FIRST_TOKEN_CEILING_MS =
+  (CHAT_TOOL_LOOP_BUDGET_MS * 3) / 4 - FIRST_TOKEN_FAILOVER_RESERVE_MS;
+
+const LONGEST_REASONING_FIRST_TOKEN_DEADLINE_MS = REASONING_FIRST_TOKEN_CEILING_MS;
+
+/**
+ * How much longer than `PROVIDER_FIRST_TOKEN_DEADLINE_MS` an attempt may stay
+ * silent, and by the same amount how much longer the turn's first-token
+ * budget runs: zero unless the model always reasons and reasons long here.
+ *
+ * The wait comes from the model's own effort ladder, not a table of efforts:
+ * efforts above the model's default grow in equal steps from the short
+ * deadline to the ceiling, and its top effort gets the ceiling. A model whose
+ * ladder tops out at `high` therefore waits as long at `high` as another does
+ * at `max`.
+ */
+export function reasoningFirstTokenExtensionMs(
+  model: string | null | undefined,
+  effort: string | null | undefined,
+): number {
+  const position = getLongReasoningEffortStep(model, effort);
+  if (position === null) return 0;
+  return Math.round(
+    ((REASONING_FIRST_TOKEN_CEILING_MS - PROVIDER_FIRST_TOKEN_DEADLINE_MS) * position.step) /
+      position.steps,
+  );
+}
+
 export const CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS = 800_000;
 
 export const CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS = 210_000;
+
+// A provider stream or tool call cannot move to a fresh invocation mid-flight, so
+// one already under way may run on past the step limit until the invocation's end.
+export const CLOUD_AGENT_IN_FLIGHT_WINDOW_MS =
+  CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS - FUNCTION_TEARDOWN_RESERVE_MS;
 
 export const CLOUD_AGENT_CANCELLATION_POLL_MS = 1_000;
 
@@ -38,6 +82,8 @@ export const DURABLE_STREAM_SILENCE_MARGIN_MS = 30_000;
 
 export const DURABLE_STREAM_SILENCE_DEADLINE_MS =
   TOOL_CALL_DEADLINE_MS + DURABLE_STREAM_SILENCE_MARGIN_MS;
+
+export const DURABLE_STEP_LIVENESS_INTERVAL_MS = 30_000;
 
 export const CLOUD_AGENT_RESEARCH_INVOCATION_DEADLINE_MS =
   CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS - DURABLE_STREAM_SILENCE_MARGIN_MS;
@@ -146,6 +192,18 @@ export const DEADLINE_HIERARCHY = [
     childMs: PROVIDER_FIRST_TOKEN_DEADLINE_MS,
   },
   {
+    parent: 'chat tool loop budget',
+    parentMs: CHAT_TOOL_LOOP_BUDGET_MS,
+    child: 'longest reasoning turn first token budget',
+    childMs: LONGEST_REASONING_FIRST_TOKEN_DEADLINE_MS + FIRST_TOKEN_FAILOVER_RESERVE_MS,
+  },
+  {
+    parent: 'longest reasoning turn first token budget',
+    parentMs: LONGEST_REASONING_FIRST_TOKEN_DEADLINE_MS + FIRST_TOKEN_FAILOVER_RESERVE_MS,
+    child: 'longest reasoning provider first token',
+    childMs: LONGEST_REASONING_FIRST_TOKEN_DEADLINE_MS,
+  },
+  {
     parent: 'cloud agent step invocation limit',
     parentMs: CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
     child: 'research invocation deadline',
@@ -174,6 +232,24 @@ export const DEADLINE_HIERARCHY = [
     parentMs: DURABLE_STREAM_SILENCE_DEADLINE_MS,
     child: 'chat tool call',
     childMs: TOOL_CALL_DEADLINE_MS,
+  },
+  {
+    parent: 'durable stream silence',
+    parentMs: DURABLE_STREAM_SILENCE_DEADLINE_MS,
+    child: 'durable step liveness interval and its write',
+    childMs: DURABLE_STEP_LIVENESS_INTERVAL_MS + DURABLE_STREAM_WRITE_DEADLINE_MS,
+  },
+  {
+    parent: 'cloud agent workflow invocation limit',
+    parentMs: CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS,
+    child: 'cloud agent in-flight work window',
+    childMs: CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
+  },
+  {
+    parent: 'cloud agent in-flight work window',
+    parentMs: CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
+    child: 'cloud agent step invocation limit',
+    childMs: CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
   },
   {
     parent: 'chat completions function limit',

@@ -22,9 +22,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { modelRegistry } from '@agiworkforce/model-registry';
+import { getAllowedModelsForTier } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';
 
-import { resolveAutoRoute, type ObservedRouteHealth, type RoutingTrustMode } from '../auto';
+import {
+  explainRouteAdmission,
+  resolveAutoRoute,
+  type ObservedRouteHealth,
+  type RoutingTrustMode,
+} from '../auto';
 import type { ModelAccessPolicy } from '../model-policy';
 import type { RoutingTaskType } from '../types';
 
@@ -93,6 +99,7 @@ const NO_TRAINING_EXPLICIT_PREFIX = 'no_training_explicit';
 /** Ids spread across the hash space so a declared fraction cannot fall entirely on one side. */
 const CANARY_REQUEST_IDS = ['request-a', 'request-b', 'request-c', 'request-d'] as const;
 
+const GOVERNED_REGION_CASE = 'us';
 const OBSERVED_TRUST_MODE: RoutingTrustMode = 'managed_cloud';
 const PENALISED_FAILURE_RATE = 0.9;
 const PENALISED_LATENCY_MS = 4_000;
@@ -121,7 +128,9 @@ interface ConformanceRegistryView {
     auto: {
       aliases: Record<string, unknown>;
       tasks: Record<string, unknown>;
-      tierAllowedSlots: Record<string, unknown>;
+      tierAllowedSlots: Record<string, readonly string[]>;
+      slots: Record<string, { modelKey: string }>;
+      pickOnlySlots?: readonly string[];
       providerPolicies: { usOnly: { allowedTiers: string[] } };
     };
   };
@@ -130,6 +139,20 @@ interface ConformanceRegistryView {
 const registry = modelRegistry as unknown as ConformanceRegistryView;
 const aliases = Object.keys(registry.policies.auto.aliases).sort();
 const modelKeys = Object.keys(registry.models).sort();
+// Each model a tier admits through a pick-only slot: a conversation on it that
+// switches to Auto must be answered by Auto's own choice, in both resolvers.
+const pickOnlyContinuity = [
+  ...new Set(
+    TIERS.flatMap((tier) =>
+      (registry.policies.auto.tierAllowedSlots[tier] ?? [])
+        .filter((slotId) => registry.policies.auto.pickOnlySlots?.includes(slotId))
+        .map((slotId) => `${tier}|${registry.policies.auto.slots[slotId]!.modelKey}`),
+    ),
+  ),
+].sort();
+// Each Premium-floor model: a Premium conversation on it that switches to Auto,
+// so a model moved off Basic still keeps its conversations on Premium.
+const premiumContinuity = getAllowedModelsForTier('pro_additions').sort();
 const usOnlyTiers = TIERS.filter((tier) =>
   registry.policies.auto.providerPolicies.usOnly.allowedTiers.includes(tier),
 );
@@ -185,6 +208,35 @@ function computeCases(): Record<string, string> {
     }
   }
 
+  // The region rule is judged only for a request that names the region it is
+  // processed in, so the replay carries one: Auto and every explicit model on the
+  // managed trust mode, in a governed region.
+  for (const selection of aliases) {
+    for (const taskType of TASK_TYPES) {
+      for (const subscriptionTier of TIERS) {
+        record(
+          `region_alias|${selection}|${taskType}|${subscriptionTier}|${GOVERNED_REGION_CASE}`,
+          {
+            selection,
+            taskType,
+            subscriptionTier,
+            trustMode: 'managed_cloud',
+            region: GOVERNED_REGION_CASE,
+          },
+        );
+      }
+    }
+  }
+  for (const modelKey of modelKeys) {
+    record(`region_explicit|${modelKey}|${GOVERNED_REGION_CASE}`, {
+      selection: modelKey,
+      taskType: 'general',
+      subscriptionTier: 'max',
+      trustMode: 'managed_cloud',
+      region: GOVERNED_REGION_CASE,
+    });
+  }
+
   for (const modelKey of modelKeys) {
     for (const trustMode of TRUST_MODES) {
       record(`explicit|${modelKey}|${trustMode}`, {
@@ -201,6 +253,29 @@ function computeCases(): Record<string, string> {
       trustMode: 'byok',
       currentModelKey: modelKey,
       previousTaskType: 'coding',
+    });
+  }
+
+  for (const modelKey of premiumContinuity) {
+    record(`premium_continuity|${modelKey}`, {
+      selection: 'auto',
+      taskType: 'simple_chat',
+      subscriptionTier: 'pro',
+      trustMode: 'managed_cloud',
+      currentModelKey: modelKey,
+      previousTaskType: 'simple_chat',
+    });
+  }
+
+  for (const tierAndModel of pickOnlyContinuity) {
+    const [subscriptionTier, modelKey] = tierAndModel.split('|') as [string, string];
+    record(`pick_continuity|${tierAndModel}`, {
+      selection: 'auto',
+      taskType: 'simple_chat',
+      subscriptionTier,
+      trustMode: 'managed_cloud',
+      currentModelKey: modelKey,
+      previousTaskType: 'simple_chat',
     });
   }
 
@@ -637,6 +712,11 @@ describe('auto-route cross-language conformance', () => {
      * route runs through an aggregator, and a model allow never excepts a
      * transport, so the same model may move to its vendor's own route.
      */
+    const ROUTE_VIEW = modelRegistry.routes as unknown as Record<
+      string,
+      { modelKey: string; provider: string }
+    >;
+
     it('lets an explicit model allow survive a block on its vendor', () => {
       const fields = (decision: string | undefined): string[] => (decision ?? '').split(';');
       const drifted = Object.entries(policyRecorded)
@@ -646,6 +726,27 @@ describe('auto-route cross-language conformance', () => {
             policyRecorded[key.replace('model_allow_over_vendor_block', 'ungoverned')],
           );
           const governed = fields(value);
+          // A model allow never overrides a transport block, so when no other
+          // route of the model is admitted for managed traffic (the vendor's own
+          // is held on qualification) there is nothing left to serve it on, and
+          // a refusal is the right answer.
+          const blockedTransport = ungoverned[2]?.split('/')[0];
+          if (
+            governed[0] === 'unavailable' &&
+            !Object.entries(ROUTE_VIEW).some(
+              ([routeId, route]) =>
+                route.modelKey === ungoverned[1] &&
+                route.provider !== blockedTransport &&
+                explainRouteAdmission(routeId, {
+                  selection: route.modelKey,
+                  taskType: 'general',
+                  subscriptionTier: 'enterprise',
+                  trustMode: 'managed_cloud',
+                }).length === 0,
+            )
+          ) {
+            return false;
+          }
           if (governed[0] !== ungoverned[0] || governed[1] !== ungoverned[1]) return true;
           if (governed[2] === ungoverned[2]) return false;
           const blockedPrefix = `${ungoverned[2]?.split('/')[0]}/`;

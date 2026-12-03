@@ -8,10 +8,11 @@ export const WORK_HISTORY_ROUTE = '/tasks';
 
 export const AGI_WORK_TITLE_SUFFIX = ` · ${AGI_WORK_LABEL}`;
 
-export const AGI_WORK_AUTONOMY_NOTICE_BODY =
-  'Some tools run without asking under your Tool Approvals setting. Destructive or unknown actions, saved Ask and Deny choices, and workspace restrictions still apply.';
+export const AGI_WORK_AUTONOMY_NOTICE_BODY = 'Some tools run without asking.';
 
-export const AGI_WORK_AUTONOMY_NOTICE_ACTION = 'Review approvals';
+export const AGI_WORK_AUTONOMY_NOTICE_ACTION = 'Review';
+
+export const AGI_WORK_AUTONOMY_NOTICE_ACTION_LABEL = 'Review approvals';
 
 export const AGI_WORK_AUTONOMY_NOTICE_DISMISS = 'Dismiss automatic approval notice';
 
@@ -24,6 +25,26 @@ export const TASK_DOCK_ARTIFACTS_LABEL = 'Artifacts';
 export const TASK_DOCK_PANEL_LABEL = `${AGI_WORK_LABEL} session dock`;
 
 export const TASK_DOCK_FALLBACK_TITLE = `${AGI_WORK_LABEL} session`;
+
+const UNTITLED_CONVERSATION_TITLE = 'new chat';
+
+const TASK_DOCK_TITLE_MAX_CHARS = 60;
+
+export function workDockTitle(
+  conversationTitle: string | null | undefined,
+  goal: string | null | undefined,
+): string {
+  const named = conversationTitle?.trim();
+  if (named && named.toLowerCase() !== UNTITLED_CONVERSATION_TITLE) return named;
+  const firstLine = goal
+    ?.split('\n')
+    .find((line) => line.trim())
+    ?.trim();
+  if (!firstLine) return TASK_DOCK_FALLBACK_TITLE;
+  return firstLine.length > TASK_DOCK_TITLE_MAX_CHARS
+    ? `${firstLine.slice(0, TASK_DOCK_TITLE_MAX_CHARS - 1).trimEnd()}…`
+    : firstLine;
+}
 
 export const TASK_DOCK_SOURCES_LABEL = 'Sources';
 
@@ -47,7 +68,7 @@ export const CHAT_DOCK_PANEL_LABEL = 'Chat details';
 
 export const CHAT_DOCK_FALLBACK_TITLE = 'This chat';
 
-export const TASK_DOCK_CONTEXT_LABEL = 'Context';
+export const TASK_DOCK_CONTEXT_LABEL = 'Used in this session';
 
 export const TASK_DOCK_STEPS_LABEL = 'session steps';
 

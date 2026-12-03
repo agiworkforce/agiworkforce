@@ -10,6 +10,7 @@ type ScanModule4 = typeof import('../../../lib/tool-approval-policy');
 type ScanModule5 = typeof import('@/lib/services/cloud-agent-run-service');
 type ScanModule6 = typeof import('@/lib/services/managed-usage-request-service');
 type FreeTrialModule = typeof import('@/lib/services/free-trial-service');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 const RUN_ID = '0190a000-0000-7000-8000-000000000001';
 const CHECKPOINT_ID = '0190a000-0000-7000-8000-000000000002';
@@ -17,11 +18,13 @@ const LEASE_TOKEN = '0190a000-0000-7000-8000-000000000003';
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000004';
 
 const mockRunAuthGate = vi.fn();
-vi.mock('../../../lib/auth-gate', () => ({
+vi.mock('../../../lib/auth-gate', async (importOriginal) => ({
+  ...(await importOriginal<AuthGateModule>()),
   runAuthGate: (...args: unknown[]) => mockRunAuthGate(...args),
 }));
 
-vi.mock('../../../lib/turn-slot', () => ({
+vi.mock('../../../lib/turn-slot', async (importOriginal) => ({
+  ...(await importOriginal<TurnSlotModule>()),
   withManagedTurnSlot: (_slot: unknown, run: () => Promise<Response>) => run(),
 }));
 
@@ -29,7 +32,8 @@ const workspaceControls = vi.hoisted(() =>
   vi.fn(async (..._args: unknown[]) => ({ ok: true, controls: null }) as unknown),
 );
 
-vi.mock('@/lib/managed-compute-gate', () => ({
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<ManagedComputeGateModule>()),
   resolveWorkspaceControlsForRequest: (...args: unknown[]) => workspaceControls(...args),
   buildWorkspaceFeatureGateResponse: vi.fn(async () => null),
   buildManagedComputeGateResponse: vi.fn(() => null),
@@ -71,17 +75,20 @@ vi.mock('../../../lib/tool-approval-policy', async (importOriginal) => ({
 const secretGate = vi.hoisted(() => ({
   apply: vi.fn(async (_userId: string, texts: string[]) => ({ action: 'allowed', texts })),
 }));
-vi.mock('../../../lib/secret-handling-gate', () => ({
+vi.mock('../../../lib/secret-handling-gate', async (importOriginal) => ({
+  ...(await importOriginal<SecretHandlingGateModule>()),
   applySecretHandlingToTexts: secretGate.apply,
 }));
 
 const workflowMocks = vi.hoisted(() => ({ start: vi.fn() }));
-vi.mock('@/lib/workflows/start-cloud-agent-workflow', () => ({
+vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
+  ...(await importOriginal<StartCloudAgentWorkflowModule>()),
   runCloudAgentTurn: workflowMocks.start,
 }));
 
 const db = { query: vi.fn(), transaction: vi.fn() };
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({ db, userId: 'user-1', organizationId: null })),
 }));
 
@@ -103,6 +110,12 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   finalizeManagedUsageRequest: vi.fn(async () => ({ actualCostCents: 0 })),
 }));
 
+const auditMocks = vi.hoisted(() => ({ record: vi.fn(async () => undefined) }));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
+  recordAuditEvent: auditMocks.record,
+}));
+
 const freeTrialMocks = vi.hoisted(() => ({ settle: vi.fn(async () => 0) }));
 vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
   ...(await importOriginal<FreeTrialModule>()),
@@ -118,6 +131,13 @@ import type { ModelSelection } from '../../../lib/capability-preamble';
 import type { ChatCompletionRequest } from '../../../lib/request-processor';
 import { loadMcpToolDefs } from '../../../lib/tool-loop';
 import { POST } from './route';
+
+type AuthGateModule = typeof import('../../../lib/auth-gate');
+type TurnSlotModule = typeof import('../../../lib/turn-slot');
+type ManagedComputeGateModule = typeof import('@/lib/managed-compute-gate');
+type SecretHandlingGateModule = typeof import('../../../lib/secret-handling-gate');
+type StartCloudAgentWorkflowModule = typeof import('@/lib/workflows/start-cloud-agent-workflow');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const pausedMessages = [
   { role: 'user', content: 'research the market' },
@@ -257,6 +277,29 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
     await expect(response.json()).resolves.toMatchObject({ run: { state: 'running' } });
     expect(runMocks.claim).not.toHaveBeenCalled();
     expect(workflowMocks.start).not.toHaveBeenCalled();
+    expect(auditMocks.record).toHaveBeenCalledOnce();
+    expect(auditMocks.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        eventType: 'agent_run_lifecycle_changed',
+        detail: { resourceId: RUN_ID, status: 'pause_withdrawn' },
+      }),
+    );
+  });
+
+  it('records the resume once the continued turn has started', async () => {
+    const response = await POST(makeRequest({}), context);
+    await response.text();
+
+    expect(response.status).toBe(200);
+    expect(auditMocks.record).toHaveBeenCalledOnce();
+    expect(auditMocks.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        eventType: 'agent_run_lifecycle_changed',
+        detail: { resourceId: RUN_ID, status: 'resumed' },
+      }),
+    );
   });
 
   it('refuses a run that is not paused', async () => {
@@ -267,6 +310,7 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({ error: { code: 'run_not_paused' } });
     expect(workflowMocks.start).not.toHaveBeenCalled();
+    expect(auditMocks.record).not.toHaveBeenCalled();
   });
 
   it('refuses a second resume of the same pause', async () => {
@@ -287,11 +331,40 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
     expect(runMocks.claim).not.toHaveBeenCalled();
   });
 
+  it('resumes an agent-bound run at the strictest of the agent and account levels', async () => {
+    mockProcessRequest.mockResolvedValue({
+      ok: true,
+      requestId: 'resume-request-1',
+      provider: 'anthropic',
+      subscriptionTier: 'pro',
+      chatRequest: { model: 'claude-test', messages: [], stream: true },
+      llmRequest: { model: 'claude-test', messages: [], max_tokens: 4096, stream: true },
+      quotaWarningHeader: null,
+      toolApprovalPolicy: 'autonomous',
+      agentTurn: {
+        agentId: '0190a000-0000-7000-8000-0000000000a1',
+        config: { name: 'Inbox helper' },
+        files: [],
+        approvalPolicy: 'ask_every_time',
+      },
+    });
+
+    const response = await POST(makeRequest({}), context);
+    await response.text();
+
+    expect(workflowMocks.start).toHaveBeenCalledWith(
+      expect.objectContaining({ toolApprovalPolicy: 'ask_every_time' }),
+    );
+  });
+
   it('continues from the paused transcript and cursor with the user guidance', async () => {
     const response = await POST(makeRequest({ guidance: 'Focus on pricing.' }), context);
     await response.text();
 
     const synthetic = mockProcessRequest.mock.calls[0]![0] as NextRequest;
+    expect(mockProcessRequest.mock.calls[0]![2]).toMatchObject({
+      resumedCheckpoint: { guidance: 'Focus on pricing.' },
+    });
     expect(synthetic.headers.get('idempotency-key')).toMatch(/^[0-9a-f-]{36}$/);
     const syntheticBody = (await synthetic.json()) as Record<string, unknown>;
     expect(JSON.stringify(syntheticBody)).not.toContain('__canonicalThinking');
@@ -440,6 +513,7 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
       workspaceControls: controls,
       turnToolProhibition: undefined,
       contextPolicySnapshot: contextPolicySnapshotFixture(),
+      resumedCheckpoint: {},
     });
   });
 

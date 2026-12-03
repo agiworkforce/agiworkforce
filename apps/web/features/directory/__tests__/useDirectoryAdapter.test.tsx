@@ -437,7 +437,7 @@ describe('useDirectoryAdapter settings deep link', () => {
 });
 
 describe('useDirectoryAdapter directory still indexing', () => {
-  it('says the directory is still indexing and offers a refresh', async () => {
+  it('keeps the indexing notice off the plain list and shows the partial count instead', async () => {
     stubDirectory({ '': page([record('a')], 412, null, { bootstrapComplete: false }) });
     const { result } = renderHook(() => useDirectoryAdapter());
 
@@ -447,12 +447,56 @@ describe('useDirectoryAdapter directory still indexing', () => {
     await waitFor(() => expect(result.current.connectors?.entries).toHaveLength(1));
 
     expect(result.current.connectors?.countLabel).toBe('412 connectors indexed so far');
+    expect(result.current.connectors?.notice).toBeUndefined();
+  });
+
+  it('says a search may miss servers while the directory is still indexing', async () => {
+    stubDirectory({ '': page([record('a')], 412, null, { bootstrapComplete: false }) });
+    const { result } = renderHook(() => useDirectoryAdapter());
+
+    await act(async () => {
+      await result.current.queryEntries?.('connectors', {
+        ...DEFAULT_DIRECTORY_QUERY,
+        search: 'notion',
+      });
+    });
+    await waitFor(() => expect(result.current.connectors?.entries).toHaveLength(1));
+
+    expect(result.current.connectors?.countLabel).toBe('412 connectors indexed so far');
     expect(result.current.connectors?.notice).toContain('still being indexed');
     expect(typeof result.current.connectors?.noticeRetry).toBe('function');
     expect(result.current.connectors?.error).toBeUndefined();
   });
 
-  it('keeps the short-list notice beside the indexing notice', async () => {
+  it('names the outage instead of the stale indexing notice when the network drops', async () => {
+    stubDirectory({ '': page([record('a')], 412, null, { bootstrapComplete: false }) });
+    const { result } = renderHook(() => useDirectoryAdapter());
+
+    await act(async () => {
+      await result.current.queryEntries?.('connectors', DEFAULT_DIRECTORY_QUERY);
+    });
+    await waitFor(() => expect(result.current.connectors?.entries).toHaveLength(1));
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
+    await act(async () => {
+      await result.current.queryEntries?.('connectors', {
+        ...DEFAULT_DIRECTORY_QUERY,
+        search: 'notion',
+      });
+    });
+    await waitFor(() => expect(result.current.connectors?.loading).toBe(false));
+
+    expect(result.current.connectors?.notice).toContain(
+      'The connector directory is unavailable right now.',
+    );
+    expect(result.current.connectors?.notice).not.toContain('still being indexed');
+    expect(typeof result.current.connectors?.noticeRetry).toBe('function');
+  });
+
+  it('keeps the short-list notice without the indexing notice on the plain list', async () => {
     stubDirectory({ '': page([record('a')], 3, null, { bootstrapComplete: false }) });
     const { result } = renderHook(() => useDirectoryAdapter());
 
@@ -462,7 +506,7 @@ describe('useDirectoryAdapter directory still indexing', () => {
     await waitFor(() => expect(result.current.connectors?.entries).toHaveLength(1));
 
     expect(result.current.connectors?.notice).toContain(CONNECTOR_SHORT_LIST_NOTICE);
-    expect(result.current.connectors?.notice).toContain('still being indexed');
+    expect(result.current.connectors?.notice).not.toContain('still being indexed');
   });
 
   it('says nothing once the crawl has finished', async () => {

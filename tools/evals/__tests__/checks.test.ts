@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { citedIds, sentences } from '../src/citations';
-import { parseDataset } from '../src/dataset';
+import { loadDatasets, parseDataset } from '../src/dataset';
 import { extractFinalAnswer, gradeCheck } from '../src/grader';
 import { unsupportedSchemaKeywords } from '../src/json-schema';
 import { detectLanguage } from '../src/language';
@@ -23,6 +23,31 @@ describe('exactAnswer', () => {
     const money: Check = { kind: 'exactAnswer', expected: '1331', tolerance: 0.01 };
     expect(passes(money, { text: 'Answer: $1,331.00' })).toBe(true);
     expect(passes(money, { text: 'Answer: $1,330.00' })).toBe(false);
+  });
+
+  it('reads a number followed by its unit as that number', () => {
+    expect(passes(check, { text: 'Answer: 36 years' })).toBe(true);
+    expect(passes(check, { text: 'Final answer: 36 years old.' })).toBe(true);
+    expect(passes({ kind: 'exactAnswer', expected: '2' }, { text: 'Answer: 2 hours' })).toBe(true);
+  });
+
+  it('still rejects a different number, or the number inside a longer one', () => {
+    for (const text of [
+      'Answer: 12 years',
+      'Answer: 360',
+      'Answer: 360 years',
+      'Answer: 1936',
+      'Answer: 1936 years',
+      'Answer: 3.6 years',
+      'Answer: 36 or 12 years',
+      'Answer: 36 years, 12 months',
+      'Answer: years 36',
+    ]) {
+      expect(passes(check, { text }), text).toBe(false);
+    }
+    expect(passes({ kind: 'exactAnswer', expected: '0.05' }, { text: 'Answer: 5 cents' })).toBe(
+      false,
+    );
   });
 
   it('compares words case-insensitively without trailing punctuation', () => {
@@ -152,6 +177,63 @@ describe('tool call checks', () => {
     ).toBe(false);
   });
 
+  it('passes any of several calls, each with its own arguments', () => {
+    const lookup: Check = {
+      kind: 'anyToolCalled',
+      calls: [
+        { name: 'web_search', arguments: { query: { matches: 'node' } } },
+        {
+          name: 'url_fetch',
+          arguments: { url: { matches: '^https?://([a-z0-9-]+\\.)*nodejs\\.org(/|$)' } },
+        },
+      ],
+    };
+    const call = (name: string, input: Record<string, unknown>): ModelResponse => ({
+      text: '',
+      toolCalls: [{ name, input }],
+    });
+    expect(passes(lookup, call('web_search', { query: 'latest Node.js release' }))).toBe(true);
+    expect(passes(lookup, call('url_fetch', { url: 'https://nodejs.org/en/download' }))).toBe(true);
+    expect(passes(lookup, call('url_fetch', { url: 'https://example.com/nodejs.org' }))).toBe(
+      false,
+    );
+    expect(passes(lookup, call('url_fetch', { url: 'https://nodejs.org.example.com/' }))).toBe(
+      false,
+    );
+    expect(passes(lookup, call('web_search', { query: 'python release' }))).toBe(false);
+    expect(passes(lookup, { text: 'Node.js 22 is the latest.' })).toBe(false);
+  });
+
+  it('reads a current-version lookup from the publisher as a live lookup, and memory as none', () => {
+    const [dataset] = loadDatasets(['chat-prompt']);
+    const row = dataset!.cases.find(
+      (evalCase) => evalCase.id === 'chat-prompt/current-version-still-searches',
+    )!;
+    const grade = (response: ModelResponse) =>
+      row.checks.every((check) => gradeCheck(check, response).passed);
+    // The calls the fast Anthropic model made under chat.system@28 on 2026-11-30.
+    const publisherPages: ModelResponse = {
+      text: "I'll check the official Node.js release page for the current version.",
+      toolCalls: [
+        { name: 'url_fetch', input: { url: 'https://nodejs.org/en/about/previous-releases' } },
+        { name: 'url_fetch', input: { url: 'https://nodejs.org/en/download' } },
+      ],
+    };
+    expect(grade(publisherPages)).toBe(true);
+    expect(
+      grade({ text: '', toolCalls: [{ name: 'web_search', input: { query: 'Node.js latest' } }] }),
+    ).toBe(true);
+    expect(
+      grade({
+        text: '',
+        toolCalls: [
+          { name: 'url_fetch', input: { url: 'https://blog.example.com/node-versions' } },
+        ],
+      }),
+    ).toBe(false);
+    expect(grade({ text: 'The latest stable Node.js is 22.' })).toBe(false);
+  });
+
   it('refuses a corpus row that grades a tool the case never offers', () => {
     expect(() =>
       parseDataset({
@@ -177,6 +259,30 @@ describe('tool call checks', () => {
         ],
       }),
     ).toThrow(/does not offer/);
+    expect(() =>
+      parseDataset({
+        suite: 'tools',
+        version: 1,
+        priority: 'P1',
+        provenance: {
+          kind: 'authored',
+          source: 'written for this test',
+          authoredOn: '2026-11-30',
+        },
+        passThreshold: 1,
+        cases: [
+          {
+            id: 'tools/x',
+            family: 'f',
+            risk: 'low',
+            expected: 'answer',
+            prompt: 'p',
+            tools: [{ name: 'a', description: 'd', inputSchema: { type: 'object' } }],
+            checks: [{ kind: 'anyToolCalled', calls: [{ name: 'a' }, { name: 'b' }] }],
+          },
+        ],
+      }),
+    ).toThrow(/anyToolCalled names b, which the case does not offer/);
   });
 });
 

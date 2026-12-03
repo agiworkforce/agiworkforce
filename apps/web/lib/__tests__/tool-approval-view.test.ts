@@ -42,12 +42,18 @@ describe('the published precedence order is the gate order', () => {
     );
   });
 
-  it('says an unattended escalation is denied, because the gate denies it', () => {
+  // The gate's own test covers the verdicts: an escalation asks, an unattended run that
+  // can pause waits for an answer, and one that cannot is denied.
+  it('says an escalation asks, pauses an unattended run that can pause and refuses one that cannot', () => {
     const escalations = TOOL_APPROVAL_PRECEDENCE.filter(
       (row) => TOOL_CALL_GATE_RANKS[row.rank - 1]?.outcome === 'escalate',
     );
     expect(escalations.length).toBeGreaterThan(0);
-    for (const row of escalations) expect(row.outcome).toMatch(/unattended/);
+    for (const row of escalations) {
+      expect(row.outcome).toMatch(/^Asks\./);
+      expect(row.outcome).toMatch(/scheduled or triggered task pauses/);
+      expect(row.outcome).toMatch(/cannot wait refuses/);
+    }
   });
 });
 
@@ -104,6 +110,9 @@ describe('the published tool table is the platform tool table', () => {
     expect(rows.find((row) => row.name === 'web_search')?.runsWithoutAsking).toEqual([]);
     expect(
       buildToolApprovalToolRows().find((row) => row.name === 'write_file')?.runsWithoutAsking,
+    ).toEqual(['autonomous']);
+    expect(
+      buildToolApprovalToolRows().find((row) => row.name === 'delete_file')?.runsWithoutAsking,
     ).toEqual([]);
   });
 });
@@ -122,15 +131,17 @@ describe('the published account defaults are the settings the product offers', (
     ]);
   });
 
-  it('shows the built-ins the website default runs and still excludes irreversible writes', () => {
+  it('shows the built-ins the website default runs and still excludes deletes', () => {
     const defaultRow = rows.find((row) => row.policy === WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY)!;
     expect(defaultRow.runsWithoutAsking).toContain('Web search');
     expect(defaultRow.runsWithoutAsking).toContain('Fetch a page');
-    expect(defaultRow.runsWithoutAsking).not.toContain('Write a file');
+    expect(defaultRow.runsWithoutAsking).toContain('Write a file');
+    expect(defaultRow.runsWithoutAsking).not.toContain('Delete a file');
+    expect(defaultRow.runsWithoutAsking).not.toContain('Forget memories');
     expect(policyAutoApprovesTool(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY, 'web_search')).toBe(
       true,
     );
-    expect(policyAutoApprovesTool(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY, 'write_file')).toBe(
+    expect(policyAutoApprovesTool(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY, 'delete_file')).toBe(
       false,
     );
   });

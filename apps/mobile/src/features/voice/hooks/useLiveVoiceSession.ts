@@ -6,9 +6,11 @@ import {
   type LiveVoiceAuthority,
 } from '@/src/features/voice/services/liveVoiceAuthority';
 import { subscribeCloudAccountEpochChange } from '@/src/features/auth/services/cloudAccountSession';
-import type {
-  LiveVoicePendingApproval,
-  LiveVoiceToolDecision,
+import {
+  LIVE_VOICE_IDLE_CLOSE_REASON,
+  LIVE_VOICE_STANDBY_COPY,
+  type LiveVoicePendingApproval,
+  type LiveVoiceToolDecision,
 } from '@agiworkforce/cloud-contracts';
 import { isLiveVoice } from '@agiworkforce/types/live-voices';
 import { useChatStore } from '@/stores/chatStore';
@@ -77,6 +79,8 @@ export interface LiveVoiceController {
   muted: boolean;
   assistantSpeaking: boolean;
   backendBusy: boolean;
+  /** The call is in standby: quiet, billed at the lower rate, waiting for speech. */
+  standby: boolean;
   interrupted: boolean;
   turns: LiveTranscriptTurn[];
   error: string | null;
@@ -114,6 +118,7 @@ export function useLiveVoiceSession({
   const [muted, setMuted] = useState(false);
   const [assistantSpeaking, setAssistantSpeaking] = useState(false);
   const [backendBusy, setBackendBusy] = useState(false);
+  const [standby, setStandby] = useState(false);
   const [interrupted, setInterrupted] = useState(false);
   const [turns, setTurns] = useState<LiveTranscriptTurn[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -233,18 +238,19 @@ export function useLiveVoiceSession({
     mutedRef.current = false;
     setMuted(false);
     setInterrupted(false);
+    setStandby(false);
     setApprovals([]);
     setToolActivity([]);
 
     const finish = (session: LiveVoiceSession, closed: LiveSessionClosed) => {
       void session.settle(closed);
     };
-    const closeOwned = (session: LiveVoiceSession) => {
+    const closeOwned = (session: LiveVoiceSession, reason?: string) => {
       finalizing = true;
       void session.close().then(
         (closed) => {
           finalizing = false;
-          finish(session, closed);
+          finish(session, reason ? { ...closed, reason } : closed);
         },
         () => {
           finalizing = false;
@@ -385,6 +391,22 @@ export function useLiveVoiceSession({
           },
           onProviderError: () => {
             if (current()) setError(LIVE_VOICE_MESSAGE.providerError);
+          },
+          onStandby: (next) => {
+            if (current()) setStandby(next);
+          },
+          onIdleEnded: () => {
+            if (!current()) return;
+            terminal = true;
+            if (sessionRef.current === ownedSession) sessionRef.current = null;
+            if (ownedSession) closeOwned(ownedSession, LIVE_VOICE_IDLE_CLOSE_REASON);
+            setStatus('idle');
+            setStandby(false);
+            setAssistantSpeaking(false);
+            setBackendBusy(false);
+            setApprovals([]);
+            setToolActivity([]);
+            endedRef.current(LIVE_VOICE_STANDBY_COPY.idleEnded);
           },
           onError: (message) => {
             if (!current()) return;
@@ -554,6 +576,7 @@ export function useLiveVoiceSession({
     muted,
     assistantSpeaking,
     backendBusy,
+    standby,
     interrupted,
     turns,
     error,

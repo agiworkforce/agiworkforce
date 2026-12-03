@@ -29,6 +29,7 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { beginActiveUpload } from '@/features/workspaces/lib/active-uploads';
 import { fetchGoogleDrivePickerConfig, pickGoogleDriveFiles } from '../lib/google-drive-picker';
 import { restoreRemovedFile } from '../lib/restore-removed-file';
+import { formatFileSize } from '../lib/format-file-size';
 
 type SortOrder = 'newest' | 'oldest';
 
@@ -217,7 +218,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
     }
   }
 
-  async function handleUpload(file: File) {
+  async function uploadSource(file: File) {
     setUploadState({ status: 'uploading', fileName: file.name, progress: 0 });
 
     try {
@@ -232,11 +233,19 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
       setLoadState('loading');
       setRetryToken((token) => token + 1);
     } catch (err) {
+      setUploadState({ status: 'idle' });
+      throw err;
+    }
+  }
+
+  async function handleUpload(file: File) {
+    try {
+      await uploadSource(file);
+    } catch (err) {
       setUploadState({
         status: 'error',
-        message: toUserMessage(err, 'Upload failed.'),
+        message: toUserMessage(err, `Could not add ${file.name}.`),
       });
-      throw err;
     }
   }
 
@@ -287,10 +296,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
       if (notice) toast.info(notice);
       return 'added';
     } catch (err) {
-      setUploadState({
-        status: 'error',
-        message: toUserMessage(err, 'Google Drive files could not be added.'),
-      });
+      setUploadState({ status: 'idle' });
       throw err;
     }
   }
@@ -300,7 +306,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
     const fileName = `${safeTitle}.txt`;
     const blob = new Blob([text], { type: 'text/plain' });
     const file = new File([blob], fileName, { type: 'text/plain' });
-    await handleUpload(file);
+    await uploadSource(file);
   }
 
   const displayedFiles = useMemo(() => {
@@ -680,8 +686,11 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
               data-testid="sources-file-list"
             >
               {displayedFiles.map((file) => (
+                // The row is a plain list item: a role=button <li> left the list with no
+                // items and nested the Retry, Refresh and Remove buttons inside a button.
                 <li
                   key={file.id}
+                  className="hover:bg-[var(--agi-bg-3)]"
                   style={{
                     listStyle: 'none',
                     border: '1px solid var(--agi-rule)',
@@ -690,28 +699,8 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 'var(--space-3)',
-                    cursor: 'pointer',
-                  }}
-                  onClick={() => {
-                    setPreviewFile(file);
-                    setPreviewPage(undefined);
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Preview ${file.fileName}`}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') setPreviewFile(file);
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLLIElement).style.background = 'var(--agi-bg-3)';
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLLIElement).style.background = 'transparent';
                   }}
                 >
-                  <span style={{ fontSize: 16, flexShrink: 0 }} aria-hidden>
-                    {fileIcon(file.mimeType)}
-                  </span>
                   <span
                     style={{
                       flex: 1,
@@ -721,34 +710,70 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
                       gap: 'var(--space-1)',
                     }}
                   >
-                    <span
+                    <button
+                      type="button"
+                      aria-label={`Preview ${file.fileName}`}
+                      onClick={() => {
+                        setPreviewFile(file);
+                        setPreviewPage(undefined);
+                      }}
                       style={{
-                        fontSize: 13,
-                        color: 'var(--agi-ink)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 'var(--space-3)',
+                        width: '100%',
+                        minWidth: 0,
+                        padding: 0,
+                        background: 'none',
+                        border: 'none',
+                        textAlign: 'start',
+                        cursor: 'pointer',
+                        color: 'inherit',
+                        font: 'inherit',
                       }}
                     >
-                      {file.fileName}
-                    </span>
-                    {file.summary ? (
-                      <span
-                        data-testid="sources-file-note"
-                        style={{ fontSize: 12, color: 'var(--agi-ink-2)', lineHeight: 1.4 }}
-                      >
-                        {file.summary}
+                      <span style={{ fontSize: 16, flexShrink: 0 }} aria-hidden>
+                        {fileIcon(file.mimeType)}
                       </span>
-                    ) : null}
+                      <span
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 'var(--space-1)',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 13,
+                            color: 'var(--agi-ink)',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {file.fileName}
+                        </span>
+                        {file.summary ? (
+                          <span
+                            data-testid="sources-file-note"
+                            style={{ fontSize: 12, color: 'var(--agi-ink-2)', lineHeight: 1.4 }}
+                          >
+                            {file.summary}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span style={{ fontSize: 12, color: 'var(--agi-ink-2)', flexShrink: 0 }}>
+                        {formatFileSize(file.byteCount)}
+                      </span>
+                    </button>
                     <KnowledgeIndexStatus
                       indexing={file.indexing ?? null}
                       retrying={retryingIndexFileId === file.id}
                       canRetry={!readOnly}
                       onRetry={() => void handleRetryIndexing(file)}
                     />
-                  </span>
-                  <span style={{ fontSize: 12, color: 'var(--agi-ink-2)', flexShrink: 0 }}>
-                    {(file.byteCount / 1024).toFixed(1)} KB
                   </span>
                   {!readOnly && refreshable.has(file.id) ? (
                     <button
@@ -833,7 +858,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
       <AddSourcesModal
         open={addSourcesOpen && !readOnly}
         onClose={() => setAddSourcesOpen(false)}
-        onUploadFile={handleUpload}
+        onUploadFile={uploadSource}
         onUploadText={handleUploadText}
         onAddFromGoogleDrive={handleAddFromGoogleDrive}
         isUploading={isUploading}

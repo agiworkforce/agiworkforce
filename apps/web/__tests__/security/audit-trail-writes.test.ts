@@ -136,6 +136,15 @@ function revealProof(userId: string): string {
   }).token;
 }
 
+function roleChangeProof(userId: string, targetUserId: string): string {
+  return createStepUpGrant({
+    userId,
+    action: 'organization.member_role_change',
+    resourceId: targetUserId,
+    method: 'second_factor',
+  }).token;
+}
+
 function enterpriseWrites(): Array<[string, unknown[]]> {
   return (mockQuery.mock.calls as Array<[string, unknown[]]>).filter(([sql]) =>
     ENTERPRISE_WRITER.test(sql),
@@ -498,7 +507,10 @@ describe('PATCH /api/settings/team/[memberId] writes member_role_changed', () =>
     const response = await updateMemberRole(
       new NextRequest(`https://app.example.com/api/settings/team/${organizationId}:user_target`, {
         method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          [STEP_UP_TOKEN_HEADER]: roleChangeProof('user_admin', 'user_target'),
+        },
         body: JSON.stringify({ role: 'admin' }),
       }),
       { params: Promise.resolve({ memberId: `${organizationId}:user_target` }) },
@@ -506,7 +518,12 @@ describe('PATCH /api/settings/team/[memberId] writes member_role_changed', () =>
 
     expect(response.status).toBe(200);
 
-    const row = decodeAuditRow(auditParams());
+    // The accepted proof is audited too, so find the role change by its event type.
+    const roleChangeIndex = auditInserts().findIndex(
+      ([, params]) => params[1] === 'member_role_changed',
+    );
+    expect(roleChangeIndex).toBeGreaterThanOrEqual(0);
+    const row = decodeAuditRow(auditParams(roleChangeIndex));
     expect(row.eventType).toBe('member_role_changed');
     expect(row.userId).toBe('user_admin');
     expect(row.severity).toBe('warning');
@@ -517,10 +534,9 @@ describe('PATCH /api/settings/team/[memberId] writes member_role_changed', () =>
       role: 'admin',
     });
 
-    const writes = enterpriseWrites();
+    const writes = enterpriseWrites().filter(([, params]) => params[3] === 'member_role_changed');
     expect(writes).toHaveLength(1);
     expect(writes[0]![1][0]).toBe(organizationId);
-    expect(writes[0]![1][3]).toBe('member_role_changed');
   });
 });
 

@@ -47,8 +47,15 @@ function currentDefinition(name: string): { file: string; body: string } {
 const SERVICE_SWEEPS = ['recover_stale_managed_usage_requests', 'process_credit_settlement_queue'];
 
 describe('settlement recovery binds the job owner', () => {
-  it.each(SERVICE_SWEEPS)('%s is defined last by 0359', (name) => {
-    expect(currentDefinition(name).file).toBe(MIGRATION);
+  // 0431 replaces the recovery body to settle recorded spend; the cases below
+  // hold its claim binding to the same rule wherever the body now lives.
+  const LAST_DEFINED_BY: Record<string, string> = {
+    recover_stale_managed_usage_requests: '0449_lease_recovery_records_cost_of_goods.sql',
+    process_credit_settlement_queue: MIGRATION,
+  };
+
+  it.each(SERVICE_SWEEPS)('%s is defined last where this suite expects', (name) => {
+    expect(currentDefinition(name).file).toBe(LAST_DEFINED_BY[name]);
   });
 
   it.each(SERVICE_SWEEPS)(

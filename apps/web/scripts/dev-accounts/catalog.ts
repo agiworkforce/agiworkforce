@@ -36,6 +36,7 @@ const FREE_PLAN = (Object.keys(BILLING_PLAN_PRICING) as BillingPlanTier[]).find(
   isFreeBillingPlanTier,
 ) as BillingPlanTier;
 const NEARLY_FULL_WINDOW_PERCENT = 95;
+const FULL_WINDOW_PERCENT = 100;
 
 export function slugOfPlan(plan: BillingPlanTier): string {
   return BILLING_PLAN_PRICING[plan].label
@@ -86,6 +87,14 @@ export const DEV_ACCOUNTS: readonly DevAccountSpec[] = Object.freeze([
     plan: ENTRY_METERED_PLAN,
     billing: 'manual',
     extraUsageTopUpUsd: MIN_TOP_UP_AMOUNT_USD,
+  },
+  {
+    name: 'window-full-extra-usage',
+    purpose: `${BILLING_PLAN_PRICING[ENTRY_METERED_PLAN].label} with the five-hour window used up and extra usage on with $${MIN_TOP_UP_AMOUNT_USD} of usage credits, so the next message runs on extra usage`,
+    plan: ENTRY_METERED_PLAN,
+    billing: 'manual',
+    extraUsageTopUpUsd: MIN_TOP_UP_AMOUNT_USD,
+    fiveHourWindowPercent: FULL_WINDOW_PERCENT,
   },
   {
     name: 'window-nearly-full',

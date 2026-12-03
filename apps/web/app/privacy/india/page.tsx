@@ -75,7 +75,7 @@ const MODES: readonly LedgerRow[] = [
         What we hold: not the provider key or prompt traffic. BYOK is part of the CLI, which stores
         provider credentials in the operating system credential store, or in owner-only files on
         Linux or when the keyring is turned off, and calls the provider directly. The VS Code
-        extension is coming soon; Desktop and web do not expose provider-key entry.
+        extension uses the CLI for BYOK. Desktop and web do not expose provider-key entry.
       </>
     ),
   },
@@ -405,14 +405,15 @@ export default function IndiaDpdpNoticePage() {
                     <strong>Model providers.</strong> In Cloud, the prompt and any attached content
                     go to the provider serving the model you selected, and for routed models the
                     request passes through OpenRouter. On the Free plan, a chat on the default model
-                    goes to a provider AGI chooses, not one you pick: Alibaba Cloud Model Studio, on
-                    AGI&rsquo;s own key at its international endpoint in Singapore, or OpenAI. Which
-                    one answers depends on what is available for that turn, and the reply shows the
-                    model that answered. Those providers handle that content under their own terms
-                    and data-use policies; our no-training statement is about AGI-owned models and
-                    is not a promise on their behalf. In BYOK the request goes from your client
-                    straight to the provider on your key, governed by your own account with them. In
-                    Local, none of them are contacted.
+                    goes to OpenAI. A Free account may also pick a model from Anthropic or Qwen; a
+                    chat on that Qwen model goes through OpenRouter to Alibaba Cloud, which
+                    processes it in its US East region. No model on the free models list is served
+                    while Alibaba Cloud Model Studio&rsquo;s own route is held under review. The
+                    reply shows the model that answered. Those providers handle that content under
+                    their own terms and data-use policies; our no-training statement is about
+                    AGI-owned models and is not a promise on their behalf. In BYOK the request goes
+                    from your client straight to the provider on your key, governed by your own
+                    account with them. In Local, none of them are contacted.
                   </Prose>
                 </Stack>
               </Section>

@@ -227,46 +227,6 @@ export default defineConfig(async ({ mode }: ConfigEnv) => {
           __dirname,
           '../../packages/contracts/trust-boundaries/src/index.ts',
         ),
-        '@agiworkforce/utils/scheduling': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/scheduling',
-        ),
-        '@agiworkforce/utils/uuidv7': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/uuidv7.ts',
-        ),
-        '@agiworkforce/utils/display-name': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/displayName.ts',
-        ),
-        '@agiworkforce/utils/composer-incoming': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/composerIncoming.ts',
-        ),
-        '@agiworkforce/utils/composer-paste': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/composerPaste.ts',
-        ),
-        '@agiworkforce/utils/greeting': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/greeting.ts',
-        ),
-        '@agiworkforce/utils/markdown-source': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/markdownSource.ts',
-        ),
-        '@agiworkforce/utils/control-receipts': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/remoteControl/controlReceipts.ts',
-        ),
-        '@agiworkforce/utils/remote-control': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/remoteControl/index.ts',
-        ),
-        '@agiworkforce/utils': path.resolve(
-          __dirname,
-          '../../packages/platform/utils/src/index.ts',
-        ),
       },
     },
 

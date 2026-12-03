@@ -474,8 +474,9 @@
     --secondary-foreground: 222.2 47.4% 11.2%;
 
     --muted: 210 40% 96.1%;
-    /* 44% lightness → ~4.96:1 contrast on light bg - WCAG AA pass for normal text */
-    --muted-foreground: 215.4 16.3% 44%;
+    /* 41% lightness: 5.9:1 on white and 4.91:1 on the #eaeaea hover and selected
+       surfaces. At 44% those surfaces measured 4.37:1, under AA's 4.5:1 (axe). */
+    --muted-foreground: 215.4 16.3% 41%;
 
     --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
@@ -520,16 +521,9 @@
     --chat-glass-border: rgba(0, 0, 0, 0.08);
     --chat-accent: #21808d;
     --chat-accent-text: #1c6d78;
-    /* Override design-tokens default (#da7756 terracotta) with AGI amber. */
-    --chat-accent-primary: #c8892a;
+    --chat-accent-primary: var(--accent-swatch-default);
     --chat-accent-on-primary: var(--accent-swatch-default-on);
-    /* Darkened amber for TEXT set directly on light/near-white surfaces.
-       --chat-accent-primary itself only measures ~2.8-3:1 against --chat-bg /
-       --chat-bg-elevated in light mode (fails WCAG AA 4.5:1 for normal text) -
-       it's tuned for icon fills and translucent /15 tint backgrounds instead.
-       Use this variant for CTA/link copy (e.g. the free-trial "Upgrade" link).
-       Measures ~5.3-5.6:1 against light-mode chat surfaces. */
-    --chat-accent-primary-text: #8b5f1d;
+    --chat-accent-primary-text: var(--accent-swatch-default-text);
     --chat-focus-ring: var(--focus-ring);
     /* Accent-picker swatches: the solid fill each choice paints.
        Measured as text against the three light surfaces these actually render
@@ -538,19 +532,19 @@
        green pass by under 0.25. A fill and a
        text colour are different roles, so each choice now carries its own
        text value below rather than reusing the fill. */
-    --accent-swatch-default: #c8892a;
+    --accent-swatch-default: #2563eb;
     --accent-swatch-green: #0f7a5e;
     --accent-swatch-blue: #2563eb;
     --accent-swatch-violet: #7c3aed;
     --accent-swatch-rose: #e11d48;
 
     /* The text role for each swatch: >= 5:1 on all three light surfaces. */
-    --accent-swatch-default-text: #8b5f1d;
+    --accent-swatch-default-text: #195aea;
     --accent-swatch-green-text: #0e755a;
     --accent-swatch-blue-text: #195aea;
     --accent-swatch-violet-text: #7c3aed;
     --accent-swatch-rose-text: #ca1a41;
-    --accent-swatch-default-on: #1c150b;
+    --accent-swatch-default-on: #ffffff;
     --accent-swatch-green-on: #ffffff;
     --accent-swatch-blue-on: #ffffff;
     --accent-swatch-violet-on: #ffffff;
@@ -662,14 +656,11 @@
     --chat-badge-neutral: hsl(var(--neutral-fg-3));
     --chat-accent: #21808d;
     --chat-accent-text: #3aa8b8;
-    /* Override design-tokens default (#da7756 terracotta) with AGI amber. */
-    --chat-accent-primary: #c8892a;
+    --chat-accent-primary: var(--accent-swatch-default);
     --chat-accent-on-primary: var(--accent-swatch-default-on);
-    /* On dark surfaces #c8892a already clears WCAG AA for text (~6.7:1 against
-       --chat-bg #0a0a0a), so the text variant can reuse the same value. */
-    --chat-accent-primary-text: #c8892a;
+    --chat-accent-primary-text: var(--accent-swatch-default-text);
     --chat-focus-ring: var(--focus-ring);
-    --accent-swatch-default: #c8892a;
+    --accent-swatch-default: #60a5fa;
     --accent-swatch-green: #10a37f;
     --accent-swatch-blue: #60a5fa;
     --accent-swatch-violet: #a78bfa;
@@ -679,7 +670,7 @@
        up to 6.56:1 for blue against #0a0a0a - so the text role reuses the fill
        here. It still has to be stated: the light block defines these, and a
        token left undefined in one mode inherits the other mode's value. */
-    --accent-swatch-default-text: #c8892a;
+    --accent-swatch-default-text: #60a5fa;
     --accent-swatch-green-text: #10a37f;
     --accent-swatch-blue-text: #60a5fa;
     --accent-swatch-violet-text: #a78bfa;
@@ -697,24 +688,19 @@
 }
 
 @layer base {
-  /* Restore AGI amber accent on the cool-palette theme variants.
-     design-tokens/chat.css sets --chat-accent-primary to #0b84ff (ChatGPT blue)
-     for [data-chat-theme='cool']. We re-assert amber here with equal specificity
-     so AGI's brand colour is consistent across both warm and cool palettes. */
+  /* design-tokens/chat.css repaints --chat-accent-primary for
+     [data-chat-theme='cool']; the default accent holds across both palettes. */
   [data-chat-theme='cool'] {
-    --chat-accent-primary: #c8892a;
+    --chat-accent-primary: var(--accent-swatch-default);
     --chat-accent-on-primary: var(--accent-swatch-default-on);
-    /* Light-mode cool theme: darkened text variant, see --chat-accent-primary-text
-       above for the WCAG AA rationale (~5.3-5.6:1 vs ~2.8-3:1). */
-    --chat-accent-primary-text: #8b5f1d;
+    --chat-accent-primary-text: var(--accent-swatch-default-text);
   }
 
   .dark [data-chat-theme='cool'],
   .dark[data-chat-theme='cool'] {
-    --chat-accent-primary: #c8892a;
+    --chat-accent-primary: var(--accent-swatch-default);
     --chat-accent-on-primary: var(--accent-swatch-default-on);
-    /* Dark-mode cool theme: #c8892a already passes AA for text on dark surfaces. */
-    --chat-accent-primary-text: #c8892a;
+    --chat-accent-primary-text: var(--accent-swatch-default-text);
   }
 }
 
@@ -787,6 +773,23 @@
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Geist's and JetBrains Mono's ligatures draw "->" and "-->" as arrows. In
+     what people type, in messages and in code that changes their text, so
+     those places show the characters as written. Preflight resets code
+     elements to the font's defaults, so they are named here too. */
+  .message-text,
+  pre,
+  code,
+  kbd,
+  samp,
+  textarea,
+  input {
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 0,
+      'liga' 0;
   }
 
   /* Native form controls default to the browser's own accent (blue in every
@@ -863,6 +866,12 @@
     @apply leading-6;
   }
 
+  /* The user's own lines keep the spaces they were typed with; the markdown plugin turns their
+     line breaks into newlines for this. */
+  .message-text.user-bubble p {
+    white-space: pre-wrap;
+  }
+
   /* Inline code - desktop .message-text code:not(pre code) */
   .message-text code:not(pre code) {
     @apply rounded-md px-1.5 py-0.5 font-mono text-[13px];
@@ -897,8 +906,6 @@
 
   .code-block-lang-label {
     color: var(--chat-code-lang-label);
-    font-size: 12px;
-    text-transform: lowercase;
   }
 
   .code-block-body {
@@ -1001,10 +1008,10 @@
 
   /* A control whose shape is its meaning is left out: a switch, checkbox,
      radio or slider thumb stretched to this height stops looking like one. */
-  @media (max-width: 640px) {
+  @media (pointer: coarse) {
     button:not(:where([role='switch'], [role='checkbox'], [role='radio'], [role='slider'])),
     [role='button'] {
-      min-height: 40px; /* Touch-friendly on mobile */
+      min-height: 40px;
     }
   }
 
@@ -1847,6 +1854,29 @@ html[data-contrast='more'] *:focus-visible {
   /* No consent inset here on purpose: the /chat shell already ends at
      `--agi-consent-inset`, so adding it again would double the gap. */
   padding-bottom: 1rem;
+
+  /* The card's side padding is the one token. The row under the card insets by
+     it plus the card border, so the Project icon starts where the + icon starts
+     and the approvals chevron ends where the send button ends, at every width
+     and in the empty state. A trailing control keeps its own side padding
+     inside its box, so the row's end offset takes that back out. */
+  --chat-composer-pad-x: 0.375rem;
+  --chat-composer-border-width: 1px;
+  --chat-composer-control-pad-x: 0.5rem;
+  --chat-composer-inset-x: calc(var(--chat-composer-pad-x) + var(--chat-composer-border-width));
+  --chat-composer-trailing-offset: calc(
+    var(--chat-composer-inset-x) - var(--chat-composer-control-pad-x)
+  );
+}
+
+.chat-composer-container[data-composer-empty='true'] {
+  --chat-composer-pad-x: var(--space-3);
+}
+
+@media (min-width: 40rem) {
+  .chat-composer-container[data-composer-empty='true'] {
+    --chat-composer-pad-x: 1.25rem;
+  }
 }
 
 /* ─── Print ─────────────────────────────────────────────────────────────────
@@ -1893,8 +1923,7 @@ html[data-contrast='more'] *:focus-visible {
   html[data-print-scope='transcript']
     [data-testid='chat-message-list']
     > [role='log']
-    > [aria-hidden='true'],
-  html[data-print-scope='transcript'] [data-testid='transcript-top-spacer'] {
+    > [aria-hidden='true'] {
     display: none !important;
   } /* Keep a message from being split across a page break mid-sentence. */
   html[data-print-scope='transcript'] [data-message-id] {

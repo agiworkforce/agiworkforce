@@ -1,0 +1,42 @@
+{
+  "description": "Account names that may follow /Users/, /home/ or C:\\Users\\ in source, tests and current docs. Every entry is a fictional fixture or a platform account, never a real developer. check:developer-paths refuses any other name, so a path copied from a developer's machine fails on every machine and in CI. Add a fictional name only with its reason.",
+  "platformAccounts": {
+    "linuxbrew": "Homebrew on Linux installs under /home/linuxbrew",
+    "user": "default account of hosted code sandboxes and generic examples",
+    "runner": "CI runner account",
+    "agent": "home directory of the agent account on the AGI cloud computer sandbox (CLOUD_HOST_HOME_DIRECTORY in apps/web/lib/device-steps/cloud-host.ts)",
+    "browser": "account that runs Chrome on the AGI cloud computer sandbox (apps/web/lib/e2b/agent-home-lockdown.ts)"
+  },
+  "fixtures": [
+    "a",
+    "a.b",
+    "ada",
+    "alice",
+    "bob",
+    "dev",
+    "developer",
+    "example",
+    "foo",
+    "foo-evil",
+    "foo.bak",
+    "foobar",
+    "me",
+    "mei",
+    "other",
+    "private",
+    "private-user",
+    "q",
+    "qa",
+    "r",
+    "somebody",
+    "someone",
+    "synthetic",
+    "test",
+    "tester",
+    "testuser",
+    "u",
+    "username",
+    "victim",
+    "x"
+  ]
+}

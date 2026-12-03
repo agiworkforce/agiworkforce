@@ -8,7 +8,8 @@ import {
 } from '@agiworkforce/artifacts';
 import { useStreamingArtifactSync } from './use-streaming-artifact';
 import { useStreamingArtifactStore } from '../stores/streaming-artifact-store';
-import { useArtifactsStore } from '../stores/artifacts-store';
+import { _sharedArtifactStore, useArtifactsStore } from '../stores/artifacts-store';
+import { INLINE_ARTIFACT_MAX_CHARS } from '../components/artifacts/artifact-inline';
 
 const toastMock = vi.hoisted(() => ({ message: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
@@ -28,8 +29,49 @@ describe('useStreamingArtifactSync', () => {
     useStreamingArtifactStore.getState().clearStreamingArtifact();
   });
 
+  const LARGE_BODY = 'x'.repeat(INLINE_ARTIFACT_MAX_CHARS);
+
+  it('keeps a small interactive artifact out of the panel while it streams', () => {
+    const { rerender } = renderHook(
+      ({ block }: { block: TrailingUnclosedBlock | null }) =>
+        useStreamingArtifactSync({
+          messageId: MESSAGE_ID,
+          conversationId: CONVERSATION_ID,
+          isStreaming: true,
+          block,
+        }),
+      { initialProps: { block: blockFor('```html\n<!DOCTYPE html>\n<html>') } },
+    );
+    rerender({ block: blockFor('```html\n<!DOCTYPE html>\n<html><body>small game') });
+
+    const expectedId = computeDerivedArtifactId(CONVERSATION_ID, MESSAGE_ID, 0);
+    expect(useArtifactsStore.getState().panelOpen).toBe(false);
+    expect(useArtifactsStore.getState().selectedArtifactId).toBe(expectedId);
+  });
+
+  it('opens the panel once a streamed artifact outgrows the inline size, and not again after it is closed', () => {
+    const { rerender } = renderHook(
+      ({ block }: { block: TrailingUnclosedBlock | null }) =>
+        useStreamingArtifactSync({
+          messageId: MESSAGE_ID,
+          conversationId: CONVERSATION_ID,
+          isStreaming: true,
+          block,
+        }),
+      { initialProps: { block: blockFor('```html\n<html>') } },
+    );
+    expect(useArtifactsStore.getState().panelOpen).toBe(false);
+
+    rerender({ block: blockFor(`\`\`\`html\n<html>${LARGE_BODY}`) });
+    expect(useArtifactsStore.getState().panelOpen).toBe(true);
+
+    useArtifactsStore.getState().setPanelOpen(false);
+    rerender({ block: blockFor(`\`\`\`html\n<html>${LARGE_BODY}more`) });
+    expect(useArtifactsStore.getState().panelOpen).toBe(false);
+  });
+
   it('publishes the partial block, auto-opens the panel, and selects the deterministic id', () => {
-    const block = blockFor('Sure!\n\n```html\n<!DOCTYPE html>\n<html>');
+    const block = blockFor(`Sure!\n\n\`\`\`html\n<!DOCTYPE html>\n<html>${LARGE_BODY}`);
     renderHook(() =>
       useStreamingArtifactSync({
         messageId: MESSAGE_ID,
@@ -42,7 +84,7 @@ describe('useStreamingArtifactSync', () => {
     const expectedId = computeDerivedArtifactId(CONVERSATION_ID, MESSAGE_ID, 0);
     const streaming = useStreamingArtifactStore.getState().streaming;
     expect(streaming?.artifactId).toBe(expectedId);
-    expect(streaming?.content).toBe('<!DOCTYPE html>\n<html>');
+    expect(streaming?.content).toBe(`<!DOCTYPE html>\n<html>${LARGE_BODY}`);
     expect(streaming?.language).toBe('html');
     expect(useArtifactsStore.getState().panelOpen).toBe(true);
     expect(useArtifactsStore.getState().selectedArtifactId).toBe(expectedId);
@@ -385,5 +427,195 @@ describe('useStreamingArtifactSync', () => {
 
     rerender({ block: blockFor('```csv\nFruit name,Price\napple,1\npear,2') });
     expect(useStreamingArtifactStore.getState().streaming?.title).not.toContain('Fruit name');
+  });
+
+  describe('a settled partial message opened cold', () => {
+    const openFence = '```html\n<!-- @artifact -->\n<!DOCTYPE html>\n<html><body>';
+    const id = computeDerivedArtifactId(CONVERSATION_ID, MESSAGE_ID, 0);
+
+    function mount(settledPartial: boolean, markdown = openFence) {
+      return renderHook(
+        (props: { settledPartial: boolean }) =>
+          useStreamingArtifactSync({
+            messageId: MESSAGE_ID,
+            conversationId: CONVERSATION_ID,
+            isStreaming: false,
+            block: blockFor(markdown),
+            settledPartial: props.settledPartial,
+          }),
+        { initialProps: { settledPartial } },
+      );
+    }
+
+    function artifactsOfMessage() {
+      return useArtifactsStore.getState().getMessageArtifacts(MESSAGE_ID);
+    }
+
+    it('retains one flagged artifact from the open fence without a notice', () => {
+      mount(true);
+      expect(artifactsOfMessage()).toEqual([
+        expect.objectContaining({ id, interrupted: true, content: blockFor(openFence)?.content }),
+      ]);
+      expect(toastMock.message).not.toHaveBeenCalled();
+    });
+
+    it('retains nothing when the message is not a settled partial', () => {
+      mount(false);
+      expect(artifactsOfMessage()).toHaveLength(0);
+    });
+
+    it('retains nothing when the fence closed', () => {
+      mount(true, `${openFence}\n</body></html>\n\`\`\``);
+      expect(artifactsOfMessage()).toHaveLength(0);
+    });
+
+    it('flags a stored partial that lost its marker on reload', () => {
+      const block = blockFor(openFence)!;
+      useArtifactsStore.getState().upsertArtifact({
+        id,
+        messageId: MESSAGE_ID,
+        conversationId: CONVERSATION_ID,
+        type: 'html',
+        language: 'html',
+        title: 'Stopped artifact',
+        content: block.content,
+      });
+      expect(artifactsOfMessage()[0]?.interrupted).toBeUndefined();
+      mount(true);
+      expect(artifactsOfMessage()).toHaveLength(1);
+      expect(artifactsOfMessage()[0]?.interrupted).toBe(true);
+      expect(toastMock.message).not.toHaveBeenCalled();
+    });
+
+    it('does not flag an artifact the person has since edited', () => {
+      useArtifactsStore.getState().upsertArtifact({
+        id,
+        messageId: MESSAGE_ID,
+        conversationId: CONVERSATION_ID,
+        type: 'html',
+        language: 'html',
+        title: 'Calc',
+        content: '<!DOCTYPE html><html><body>Finished by hand</body></html>',
+      });
+      mount(true);
+      expect(artifactsOfMessage()[0]?.interrupted).toBeUndefined();
+      expect(toastMock.message).not.toHaveBeenCalled();
+    });
+
+    it('flags a stored partial cut a little differently from the message text', () => {
+      const block = blockFor(openFence)!;
+      useArtifactsStore.getState().upsertArtifact({
+        id,
+        messageId: MESSAGE_ID,
+        conversationId: CONVERSATION_ID,
+        type: 'html',
+        language: 'html',
+        title: 'Stopped artifact',
+        content: `${block.content}<span>later`,
+      });
+      mount(true);
+      expect(artifactsOfMessage()[0]?.interrupted).toBe(true);
+      expect(artifactsOfMessage()[0]?.content).toBe(`${block.content}<span>later`);
+      expect(toastMock.message).not.toHaveBeenCalled();
+    });
+
+    it('does not flag a partial that was edited after it was saved', () => {
+      const block = blockFor(openFence)!;
+      const store = useArtifactsStore.getState();
+      const saved = {
+        id,
+        messageId: MESSAGE_ID,
+        conversationId: CONVERSATION_ID,
+        type: 'html' as const,
+        language: 'html',
+        title: 'Stopped artifact',
+      };
+      store.upsertArtifact({ ...saved, content: block.content });
+      store.upsertArtifact({ ...saved, content: `${block.content}</body></html>` });
+      mount(true);
+      expect(artifactsOfMessage()[0]?.interrupted).toBeFalsy();
+    });
+
+    it('does not touch a finished first artifact when only the second was cut off', () => {
+      const first = computeDerivedArtifactId(CONVERSATION_ID, MESSAGE_ID, 0);
+      useArtifactsStore.getState().upsertArtifact({
+        id: first,
+        messageId: MESSAGE_ID,
+        conversationId: CONVERSATION_ID,
+        type: 'html',
+        language: 'html',
+        title: 'First',
+        content: '<!DOCTYPE html><html><body>One</body></html>',
+      });
+      mount(
+        true,
+        '```html\n<!-- @artifact -->\n<!DOCTYPE html><html><body>One</body></html>\n```\n\n```html\n<!-- @artifact -->\n<!DOCTYPE html><html><body>Two',
+      );
+      const second = computeDerivedArtifactId(CONVERSATION_ID, MESSAGE_ID, 1);
+      const byId = new Map(artifactsOfMessage().map((artifact) => [artifact.id, artifact]));
+      expect(byId.get(first)?.interrupted).toBeUndefined();
+      expect(byId.get(second)?.interrupted).toBe(true);
+    });
+
+    it('leaves the store empty and says nothing when retention is blocked', () => {
+      useArtifactsStore.getState().applyCloudArtifactDeltas([
+        {
+          id,
+          conversation_id: CONVERSATION_ID,
+          message_id: MESSAGE_ID,
+          title: 'Gone',
+          artifact_type: 'html',
+          language: 'html',
+          content: blockFor(openFence)!.content,
+          current_version: 1,
+          pinned: false,
+          tags: [],
+          created_at: '2026-07-17T00:00:00.000Z',
+          updated_at: '2026-07-17T00:01:00.000Z',
+          deleted_at: '2026-07-18T00:00:00.000Z',
+          server_version: '3',
+        },
+      ]);
+      mount(true);
+      expect(artifactsOfMessage()).toHaveLength(0);
+      expect(toastMock.message).not.toHaveBeenCalled();
+    });
+
+    it('does not notify the store again on a second mount', () => {
+      mount(true);
+      const listener = vi.fn();
+      const unsubscribe = _sharedArtifactStore.subscribe(listener);
+      mount(true);
+      unsubscribe();
+      expect(listener).not.toHaveBeenCalled();
+      expect(artifactsOfMessage()).toHaveLength(1);
+    });
+
+    it('still reports a live stop that kept earlier work', () => {
+      useArtifactsStore.getState().upsertArtifact({
+        id,
+        messageId: MESSAGE_ID,
+        conversationId: CONVERSATION_ID,
+        type: 'html',
+        language: 'html',
+        title: 'Saved',
+        content: 'My work',
+      });
+      const { rerender } = renderHook(
+        ({ isStreaming }: { isStreaming: boolean }) =>
+          useStreamingArtifactSync({
+            messageId: MESSAGE_ID,
+            conversationId: CONVERSATION_ID,
+            isStreaming,
+            block: blockFor(openFence),
+            settledPartial: !isStreaming,
+          }),
+        { initialProps: { isStreaming: true } },
+      );
+      rerender({ isStreaming: false });
+      expect(toastMock.message).toHaveBeenCalledExactlyOnceWith(
+        'New partial output was not saved over the existing artifact.',
+      );
+    });
   });
 });

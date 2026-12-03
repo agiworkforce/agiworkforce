@@ -62,6 +62,7 @@ describe('WebPushOptIn', () => {
     render(<WebPushOptIn />);
 
     await waitFor(() => expect(mocks.fetchVapidPublicKey).toHaveBeenCalled());
+    expect(mocks.registerNotificationWorker).not.toHaveBeenCalled();
     expect(screen.queryByText(OFFER)).not.toBeInTheDocument();
   });
 
@@ -84,7 +85,8 @@ describe('WebPushOptIn', () => {
     first.unmount();
 
     render(<WebPushOptIn />);
-    await waitFor(() => expect(mocks.registerNotificationWorker).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mocks.isWebPushSupported).toHaveBeenCalled());
+    expect(mocks.registerNotificationWorker).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(OFFER)).not.toBeInTheDocument();
   });
 

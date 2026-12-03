@@ -316,6 +316,30 @@ describe('Unexecuted cloud MemorySection while persistent memory is off', () => 
     );
   });
 
+  it('draws the locked toggles off while persistent memory is off', () => {
+    const value = capabilities(true);
+    mockCapabilities.mockReturnValue({
+      ...value,
+      settings: {
+        ...value.settings,
+        memory: false,
+        generateFromHistory: true,
+        includeSensitiveTopics: true,
+        allowToolAssistedGeneration: true,
+      },
+    });
+    render(<MemorySection />, { wrapper: cloud.wrapper });
+
+    for (const label of [
+      'Save memories from chats',
+      'Include sensitive topics in memory',
+      'Allow memory generation from tool-assisted chats',
+    ]) {
+      expect(screen.getByRole('switch', { name: label })).not.toBeChecked();
+    }
+    expect(screen.getByRole('switch', { name: 'Search past chats' })).toBeChecked();
+  });
+
   it('shows no locked hint once persistent memory is on', () => {
     mockCapabilities.mockReturnValue(capabilities(true));
     render(<MemorySection />, { wrapper: cloud.wrapper });

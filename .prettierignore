@@ -35,9 +35,14 @@ docs/agent-context/generated
 # check:support-corpus. The generator owns its exact serialization.
 apps/web/lib/support/agent/corpus.generated.json
 
-# Rendered from its .json by scripts/check-surface-feature-matrix.mjs --write; the guard compares bytes.
+# Generated from audit/ledger by scripts/generate-surface-feature-matrix.mjs; the guard compares bytes.
+docs/product/surface-feature-matrix.json
 docs/product/surface-feature-matrix.md
 
 # Built by knowledge-base/tools from data. The build owns the layout of the pages
 # it writes; formatting them here would make every rebuild a diff.
 knowledge-base
+
+# Pages exactly as a model wrote them, kept byte for byte: the page check's
+# tests assert the parse error at the line the browser reported.
+apps/web/app/api/llm/v1/chat/completions/__tests__/fixtures

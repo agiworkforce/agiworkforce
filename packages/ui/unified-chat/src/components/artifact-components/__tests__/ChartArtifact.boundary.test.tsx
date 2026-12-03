@@ -4,9 +4,12 @@ import { ChartArtifact } from '../ChartArtifact';
 import type { ChartCanvasProps } from '../ChartCanvas';
 import type { Artifact } from '../../../lib/types';
 
+type ChartCanvasModule = typeof import('../ChartCanvas');
+
 const POISON_KEY = 'boom';
 
-vi.mock('../ChartCanvas', () => ({
+vi.mock('../ChartCanvas', async (importOriginal) => ({
+  ...(await importOriginal<ChartCanvasModule>()),
   default: ({ spec }: ChartCanvasProps) => {
     if (spec.series.some((entry) => entry.dataKey === POISON_KEY)) {
       throw new Error('recharts blew up on this shape');

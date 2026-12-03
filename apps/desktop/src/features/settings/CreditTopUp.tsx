@@ -9,6 +9,7 @@ import {
   PLAN_LABEL,
   TOP_UP_PRESET_AMOUNTS_USD,
   TOP_UP_UNITS_PER_USD,
+  billingPlanUpgradeHighlights,
   formatCredits,
   getNextUpgradeTier,
   getPlanPriceUsd,
@@ -16,6 +17,7 @@ import {
   isFreeBillingPlanTier,
   isProPlanTier,
   normalizeBillingPlanTier,
+  purchasedCreditLifetimeLine,
   quoteTopUp,
 } from '@agiworkforce/types';
 import { Button } from '@/ui/Button';
@@ -35,7 +37,19 @@ function formatTopUpPrice(priceCents: number): string {
   }).format(priceCents / CENTS_PER_USD);
 }
 
-function upgradeCreditsPerDollarPrompt(plan: string | null | undefined): string | null {
+function formatHighlights(highlights: readonly string[]): string {
+  if (highlights.length <= 2) return highlights.join(' and ');
+  return `${highlights.slice(0, -1).join(', ')} and ${highlights[highlights.length - 1]}`;
+}
+
+/**
+ * Why the next plan is worth it. For a paid plan whose next plan's included
+ * credits cost less than a pack, that is the reason; otherwise the prompt names
+ * what the plan adds. Free is always told what the next plan adds, never that
+ * it carries more usage: Free is more generous than the entry plan until the
+ * plan numbers are revised (D-2026-12-02-05).
+ */
+function upgradePrompt(plan: string | null | undefined): string | null {
   const current = normalizeBillingPlanTier(plan);
   if (!isFreeBillingPlanTier(current) && !isBasicPlanTier(current) && !isProPlanTier(current)) {
     return null;
@@ -44,8 +58,12 @@ function upgradeCreditsPerDollarPrompt(plan: string | null | undefined): string 
   const price = next ? getPlanPriceUsd(next, 'monthly') : null;
   if (!next || !price) return null;
   const ratio = MANAGED_USAGE_LIMITS[next].monthlyCredits / price / TOP_UP_UNITS_PER_USD;
-  if (!Number.isFinite(ratio) || ratio <= 1) return null;
-  return `${PLAN_LABEL[next]} gives you ${ratio.toLocaleString(undefined, { maximumFractionDigits: 1 })}x more credits per dollar.`;
+  // A plan's allowance is never stated in credits (owner decision 2026-12-02).
+  if (!isFreeBillingPlanTier(current) && Number.isFinite(ratio) && ratio > 1) {
+    return `${PLAN_LABEL[next]} gives you more usage for the money than credit packs.`;
+  }
+  const highlights = billingPlanUpgradeHighlights(next, current);
+  return highlights.length > 0 ? `${PLAN_LABEL[next]} adds ${formatHighlights(highlights)}.` : null;
 }
 
 export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void }) {
@@ -70,7 +88,7 @@ export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void })
   if (!eligible) return null;
 
   const quote = quoteTopUp(selection.kind === 'pack' ? selection.amountUsd : Number(otherAmount));
-  const upgradePrompt = upgradeCreditsPerDollarPrompt(plan);
+  const prompt = upgradePrompt(plan);
 
   const buy = async () => {
     if (opening || !quote) return;
@@ -92,8 +110,7 @@ export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void })
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Credits you buy are added to your balance and don&rsquo;t change your plan or renewal
-          date. They don&rsquo;t expire, except where local law requires it, such as in Japan.
-          Purchases are non-refundable except where our{' '}
+          date. {purchasedCreditLifetimeLine('web')} Purchases are non-refundable except where our{' '}
           <button
             type="button"
             onClick={() => void openExternalUrl(`${WEB_APP_URL}/refund-policy`)}
@@ -106,9 +123,9 @@ export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void })
         </p>
       </div>
 
-      {upgradePrompt ? (
+      {prompt ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
-          <p className="text-sm text-foreground">{upgradePrompt}</p>
+          <p className="text-sm text-foreground">{prompt}</p>
           {onComparePlans ? (
             <Button variant="outline" size="sm" onClick={onComparePlans}>
               Compare plans

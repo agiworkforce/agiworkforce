@@ -16,10 +16,13 @@ const ANSWERS_THE_OUTCOME =
   /\bcopyControlLabel\s*\(|\b(copyStatus|linkCopyStatus|status)\s*===\s*'(copied|failed)'|\bif\s*\(await\s+copy(Link)?\s*\(/;
 const OFFERS_SHARE = /\bShare\.share\s*\(|\bshareFile\s*\(|\bhandleShare\b|\bhandleShowExport\b/;
 
-// The inline code-block button sits inside an assistant message that carries
-// the app's Share control, so it is the one copy affordance that does not
-// repeat it. Nothing else may join this list.
-const COPY_WITHOUT_OWN_SHARE = ['src/features/chat/components/CodeBlockCopyButton.tsx'];
+// The inline code-block button and the translation row's button sit inside an
+// assistant message that carries the app's Share control, so they are the copy
+// affordances that do not repeat it. Nothing else may join this list.
+const COPY_WITHOUT_OWN_SHARE = [
+  'src/features/chat/components/CodeBlockCopyButton.tsx',
+  'src/features/chat/components/cards/TranslationCard.tsx',
+];
 
 // The object-valued fields a message carries. Interpolating one of these into
 // a copy payload is what puts "[object Object]" on the clipboard.

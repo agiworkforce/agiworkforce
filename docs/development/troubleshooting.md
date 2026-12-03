@@ -2,16 +2,41 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-24
+Last updated: 2026-12-02
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
 
-This file does not restate the validation rules. Those are `AGENTS.md` section
-12, including the four things it warns bite: guards read the working tree rather
-than `HEAD`, the guard chain lists its failures only once every guard has run,
-`apps/web`'s `tsc --noEmit` needs a raised heap, and a loaded machine fails tests
-that pass alone.
+This file does not restate the validation rules; those are `AGENTS.md` section 12. It holds the traps behind them.
+
+## Validation traps
+
+**A guard failed beside others in `pnpm check:llm-operability`.**
+`scripts/run-guard-chain.mjs` runs four at a time (`AGI_GUARD_CONCURRENCY` to
+change it) and lists every failure at its end; a guard that fails beside others
+counts as green only if it then passes alone. Run the single guard to diagnose.
+
+**A guard needs more than it looks like.** Some run cargo or jest
+(`check:trust-boundaries` does both). Read a check's command in `package.json`
+before running it on a loaded machine.
+
+**`commitlint` rejects a subject that looks lowercase.** It rejects any capitalised
+token in the subject, filenames included; put those in the body.
+
+**A priority tier exits 1 having run nothing.** Tiers match a token against
+`apps/*/__tests__` paths, and a tier matching nothing fails. Only
+`priority-level-1` and `security` resolve.
+
+**`apps/web` tests behave differently from the root runner.** `apps/web` runs its
+own Vitest major. Run its tests through the package script or `pnpm exec vitest`
+inside `apps/web`, never the root binary; mixed runs break `.rejects`.
+
+**`apps/web`'s `tsc --noEmit` dies with SIGABRT.** It exhausts Node's default
+heap; run it with `NODE_OPTIONS=--max-old-space-size=8192`.
+
+**Tests time out that pass alone.** Long suites time out under concurrent browser
+or build work and report as assertion failures. Check `uptime` and rerun in
+isolation before chasing an intermittent red.
 
 ## Install and dependencies
 
@@ -107,6 +132,15 @@ tests under a route's own `__tests__` are not necessarily its whole test surface
 a cross-cutting contract may be asserted from a central suite. Grep for the route
 path across the repository before concluding a behaviour is untested.
 
+**A mocked module breaks after a new export.** A `vi.mock()` factory that omits a
+real export its subject imports fails `check:mock-exports`; add the export to the
+factory.
+
+**A database fake hides a production bug.** A fake must refuse what the real
+dependency refuses: the real transaction handle throws on a nested
+`.transaction()`, so a fake that passes the same handle into the callback hides
+nested-transaction bugs.
+
 ## Mobile
 
 **Every `className` stops applying after a dependency change.** A stale Metro
@@ -119,6 +153,12 @@ is discarded by the next one. `apps/mobile/README.md` has the commands.
 
 ## CI
 
+**A Vercel deploy prints "Building..." and then "Not authorized" after many minutes.** The
+deployment is blocked before building because the commit author's address is not verified on the
+deploying Vercel account (the API shows `readyState: BLOCKED`, `TEAM_ACCESS_REQUIRED`). Retrying
+does not help; verify that address in the account's settings, and never rewrite commit authorship
+to get past it. Read the deployment state from the API within a minute instead of waiting.
+
 **A job fails in about three seconds with no logs and an empty step list.** That
 is the platform refusing to run the job, not the job failing. Check the account's
 Actions billing state before reading the workflow.
@@ -130,3 +170,17 @@ result matters, check what the `scope` job classified before trusting the colour
 **A guard passes locally and fails in CI.** Guards read the working tree. An
 untracked or unstaged file can satisfy a guard locally that CI, which only has
 what was committed, will fail. Stage first, then run, then commit.
+
+**A lane passes in `pnpm remote:verify` and fails on GitHub, or the reverse.** First check
+whether the run had the same inputs. A pull request run tests your commit, while GitHub tests
+its merge into main. A secret used in `env` is empty in the sandbox, and the sandbox has
+8 GiB of RAM where GitHub's runner has 16. A lane killed with exit 137 or 134 ran out of
+memory. If the inputs match, the translation is wrong: read the lane's
+`~/.cache/agi-remote/runs/<run-id>/<lane>.log`, find the step that diverged, and fix
+`scripts/remote-ci/lanes.mjs` with a case in `lanes.test.mjs`. `docs/development/remote-jobs.md`
+lists every difference.
+
+**`pnpm remote:verify` sits at "waiting".** The E2B team is shared with the product, so the
+runner waits while the team's running sandboxes reach `AGI_REMOTE_TEAM_LIMIT` minus
+`AGI_REMOTE_RESERVE`. Check for strays with `pnpm remote:cleanup`, which kills only sandboxes
+tagged `agi-remote-ci`. Never lower the reserve to get past a busy product.

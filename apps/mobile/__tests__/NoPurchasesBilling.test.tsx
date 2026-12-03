@@ -405,6 +405,6 @@ describe('a build that sells nothing', () => {
       />,
     );
 
-    expect(screen.getByLabelText('Choose a standard model')).toBeTruthy();
+    expect(screen.getByLabelText('Choose an open model')).toBeTruthy();
   });
 });

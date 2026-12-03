@@ -6,6 +6,8 @@ import { create } from 'zustand';
 
 export type ResearchSource = MessageResearchSource;
 
+export type ResearchPanelView = 'sources' | 'report' | 'activity' | 'library';
+
 interface ResearchPanelState {
   panelOpen: boolean;
   messageId: string | null;
@@ -14,9 +16,17 @@ interface ResearchPanelState {
   query?: string;
   memories: ManagedMemoryCitations | null;
   conversationId: string | null;
+  view: ResearchPanelView;
+  researchMessageId: string | null;
 }
 
 interface ResearchPanelActions {
+  openResearchView: (
+    conversationId: string | null,
+    messageId: string,
+    view: Extract<ResearchPanelView, 'report' | 'activity'>,
+  ) => void;
+  setView: (view: ResearchPanelView) => void;
   openPanel: (
     conversationId: string | null,
     messageId: string,
@@ -53,14 +63,30 @@ export const useResearchPanelStore = create<ResearchPanelState & ResearchPanelAc
     query: undefined,
     memories: null,
     conversationId: null,
+    view: 'sources',
+    researchMessageId: null,
 
+    openResearchView: (conversationId, messageId, view) =>
+      set({ panelOpen: true, conversationId, researchMessageId: messageId, view }),
+    setView: (view) => set({ view }),
     openPanel: (conversationId, messageId, cited, more, query, memories = null) =>
-      set({ panelOpen: true, messageId, cited, more, query, memories, conversationId }),
+      set({
+        panelOpen: true,
+        messageId,
+        cited,
+        more,
+        query,
+        memories,
+        conversationId,
+        view: 'sources',
+      }),
     closePanel: () => set({ panelOpen: false }),
     togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
     setSources: (conversationId, messageId, cited, more, query, memories = null) =>
       set((state) =>
-        state.panelOpen ? state : { cited, more, query, memories, conversationId, messageId },
+        state.panelOpen && state.conversationId === conversationId
+          ? state
+          : { cited, more, query, memories, conversationId, messageId },
       ),
     sourcesFor: (conversationId) => {
       const state = get();

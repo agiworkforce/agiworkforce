@@ -3,6 +3,10 @@ import {
   AgentConversationResponseSchema,
   AgentFileListResponseSchema,
   AgentFileSchema,
+  AgentMemoryDeleteResultSchema,
+  AgentMemoryListResponseSchema,
+  AgentThreadResponseSchema,
+  CloudAgentRunListPageSchema,
   AgentShareResponseSchema,
   AgentUsageResponseSchema,
   AgentVersionListResponseSchema,
@@ -12,6 +16,10 @@ import {
   type AgentActivityResponse,
   type AgentCreateRequest,
   type AgentFile,
+  type AgentMemoryListResponse,
+  type AgentThreadResponse,
+  type AgentThreadSettingsUpdate,
+  type CloudAgentRun,
   type AgentShareRequest,
   type AgentShareResponse,
   type AgentStatus,
@@ -83,8 +91,15 @@ function agentPath(agentId: string, leaf = ''): string {
   return `${MANAGED_CLOUD_AGENTS_PATH}/${encodeURIComponent(agentId)}${leaf ? `/${leaf}` : ''}`;
 }
 
+export interface AgentRoster {
+  agents: ManagedCloudAgent[];
+  cloudComputerAvailable: boolean;
+}
+
 export interface AgentsApi {
   list(): Promise<ManagedCloudAgent[]>;
+  /** The list with what the account may give an agent, for the roster and the editor. */
+  roster(): Promise<AgentRoster>;
   get(agentId: string): Promise<ManagedCloudAgent>;
   create(input: AgentCreateRequest): Promise<ManagedCloudAgent>;
   importMarkdown(markdown: string): Promise<ManagedCloudAgent>;
@@ -103,6 +118,17 @@ export interface AgentsApi {
   addFile(agentId: string, file: File): Promise<AgentFile>;
   removeFile(agentId: string, fileId: string): Promise<void>;
   startConversation(agentId: string): Promise<string>;
+  createAssistant(): Promise<ManagedCloudAgent>;
+  openThread(agentId: string): Promise<AgentThreadResponse>;
+  updateThreadSettings(
+    agentId: string,
+    patch: AgentThreadSettingsUpdate,
+  ): Promise<AgentThreadResponse>;
+  runs(agentId: string, limit: number): Promise<CloudAgentRun[]>;
+  memory(agentId: string): Promise<AgentMemoryListResponse>;
+  deleteMemory(agentId: string, memoryId: string): Promise<void>;
+  deleteAllMemory(agentId: string): Promise<number>;
+  outputs(agentId: string): Promise<AgentFile[]>;
   exportHref(agentId: string): string;
   exportMarkdown(agentId: string): Promise<string>;
 }
@@ -110,6 +136,14 @@ export interface AgentsApi {
 export const agentsApi: AgentsApi = {
   list: async () =>
     (await sendJson(ManagedCloudAgentListResponseSchema, MANAGED_CLOUD_AGENTS_PATH, 'GET')).agents,
+  roster: async () => {
+    const body = await sendJson(
+      ManagedCloudAgentListResponseSchema,
+      MANAGED_CLOUD_AGENTS_PATH,
+      'GET',
+    );
+    return { agents: body.agents, cloudComputerAvailable: body.cloudComputerAvailable === true };
+  },
   get: async (agentId) =>
     (await sendJson(ManagedCloudAgentResponseSchema, agentPath(agentId), 'GET')).agent,
   create: async (input) =>
@@ -179,6 +213,41 @@ export const agentsApi: AgentsApi = {
         {},
       )
     ).conversationId,
+  createAssistant: async () =>
+    (
+      await sendJson(
+        ManagedCloudAgentResponseSchema,
+        `${MANAGED_CLOUD_AGENTS_PATH}/assistant`,
+        'POST',
+        {},
+      )
+    ).agent,
+  openThread: (agentId) =>
+    sendJson(AgentThreadResponseSchema, agentPath(agentId, 'thread'), 'POST', {}),
+  updateThreadSettings: (agentId, patch) =>
+    sendJson(AgentThreadResponseSchema, agentPath(agentId, 'thread'), 'PATCH', patch),
+  runs: async (agentId, limit) =>
+    (
+      await sendJson(
+        CloudAgentRunListPageSchema,
+        `${agentPath(agentId, 'runs')}?limit=${encodeURIComponent(String(limit))}`,
+        'GET',
+      )
+    ).runs,
+  memory: (agentId) => sendJson(AgentMemoryListResponseSchema, agentPath(agentId, 'memory'), 'GET'),
+  deleteMemory: async (agentId, memoryId) => {
+    await send(`${agentPath(agentId, 'memory')}?id=${encodeURIComponent(memoryId)}`, 'DELETE');
+  },
+  deleteAllMemory: async (agentId) =>
+    (
+      await sendJson(
+        AgentMemoryDeleteResultSchema,
+        `${agentPath(agentId, 'memory')}?all=true`,
+        'DELETE',
+      )
+    ).deleted,
+  outputs: async (agentId) =>
+    (await sendJson(AgentFileListResponseSchema, agentPath(agentId, 'outputs'), 'GET')).files,
   exportHref: (agentId) => agentPath(agentId, 'export'),
   exportMarkdown: async (agentId) => (await send(agentPath(agentId, 'export'), 'GET')).text(),
 };

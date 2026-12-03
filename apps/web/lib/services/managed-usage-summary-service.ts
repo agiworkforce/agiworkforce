@@ -2,17 +2,15 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
-  creditsFromMicrousd,
   isFreeBillingPlanTier,
   upliftedCap,
-  type ManagedUsageBonusCredits,
-  type ManagedUsageCredits,
-  type ManagedUsagePurchaseExpiry,
+  type ManagedUsageBucket,
+  type ManagedUsagePrepaidCredits,
   type ManagedUsageSummaryResponse,
   seatTypeField,
   wirePlanOf,
 } from '@agiworkforce/types';
-import { creditWindow, resolvePlanCreditAllowance } from '@/lib/billing/usage-credits';
+import { resolvePlanCreditAllowance } from '@/lib/billing/usage-credits';
 import { logger } from '@/lib/logger';
 import {
   getPlanFlagshipWeeklyUsageBudgetMicrousd,
@@ -44,14 +42,8 @@ import {
   usageAllowanceSubject,
 } from '@/lib/services/effective-subscription-service';
 
-export interface AccountUsageCredits extends ManagedUsageCredits {
-  bonus: ManagedUsageBonusCredits | null;
-  purchase_expiry: ManagedUsagePurchaseExpiry | null;
-}
-
-export interface AccountUsageSummary extends Omit<ManagedUsageSummaryResponse, 'credits'> {
-  credits?: AccountUsageCredits;
-}
+/** What /api/usage sends: percentages for the plan, and bought and given credits only. */
+export type AccountUsageSummary = Omit<ManagedUsageSummaryResponse, 'credits'>;
 
 async function readPrepaidCredits(
   db: DatabaseAdapter,
@@ -85,8 +77,12 @@ export async function getManagedUsageSummary(
     ? await getAccountOverageMicrousd(db, userId, balance.account_id)
     : 0;
   const planUsed = Math.max(0, (balance?.credits_used_microusd ?? 0) - overageUsed);
-  const periodStart = balance?.period_start ?? subscription?.current_period_start ?? null;
-  const periodEnd = balance?.period_end ?? subscription?.current_period_end ?? null;
+  const periodStart = balance?.account_id
+    ? balance.period_start
+    : (subscription?.current_period_start ?? null);
+  const periodEnd = balance?.account_id
+    ? balance.period_end
+    : (subscription?.current_period_end ?? null);
 
   const isFreePlan = isFreeBillingPlanTier(planTier.toLowerCase());
   const freeUsage = isFreePlan ? await getFreeTrialPublicUsage(db, userId) : null;
@@ -155,42 +151,12 @@ export async function getManagedUsageSummary(
     ROLLING_WEEKLY_WINDOW_HOURS,
   );
 
-  const planAllowance = resolvePlanCreditAllowance(
-    planTier,
-    allowanceSubject.catalogVersion,
-    allowanceSubject.revenueContext,
-  );
-  const credits: AccountUsageCredits | null = planAllowance
+  // Owner decision 2026-12-02: a plan's allowance is never sent in credits,
+  // only as the percentages above. Bought and given credits are the only
+  // credits a client receives.
+  const planAllowance = resolvePlanCreditAllowance(planTier, allowanceSubject.catalogVersion);
+  const prepaidCredits: ManagedUsagePrepaidCredits | null = planAllowance
     ? {
-        monthly: isUnallocated
-          ? { ...creditWindow(planAllowance.monthly, 0, usageResetAt), remaining: 0 }
-          : creditWindow(
-              planAllowance.monthly,
-              creditsFromMicrousd(freeUsage?.monthlyUsedMicrousd ?? planUsed),
-              usageResetAt,
-            ),
-        weekly: creditWindow(
-          upliftedCap(planAllowance.weekly, weeklyUplift) ?? planAllowance.weekly,
-          creditsFromMicrousd(freeUsage?.weeklyUsedMicrousd ?? weekly.usedMicrousd),
-          weeklyResetAt,
-        ),
-        five_hour:
-          planAllowance.fiveHour === Infinity
-            ? null
-            : creditWindow(
-                upliftedCap(planAllowance.fiveHour, sessionUplift) ?? planAllowance.fiveHour,
-                creditsFromMicrousd(freeUsage?.fiveHourUsedMicrousd ?? session.usedMicrousd),
-                sessionResetAt,
-              ),
-        flagship_weekly:
-          planAllowance.flagshipWeekly === null
-            ? null
-            : creditWindow(
-                upliftedCap(planAllowance.flagshipWeekly, weeklyUplift) ??
-                  planAllowance.flagshipWeekly,
-                creditsFromMicrousd(flagshipWeekly.usedMicrousd),
-                flagshipWeeklyResetAt,
-              ),
         purchased: {
           remaining: prepaid ? prepaid.purchasedCredits : null,
           overage_enabled: spendableCredits.overageEnabled,
@@ -207,6 +173,15 @@ export async function getManagedUsageSummary(
           : null,
       }
     : null;
+
+  const usageWindows: ManagedUsageBucket[] = [
+    ...(getPlanSessionUsageCapMicrousd(allowanceSubject) === null ? [] : ['session' as const]),
+    'weekly',
+    ...(planAllowance?.flagshipWeekly === null || flagshipWeeklyCapMicrousd <= 0
+      ? []
+      : ['weeklyFlagship' as const]),
+    'period',
+  ];
 
   const wirePlan = wirePlanOf(purchasedPlanTier);
   return {
@@ -235,7 +210,8 @@ export async function getManagedUsageSummary(
     credit_balance_cents: spendableCredits.availableCents,
     overage_enabled: spendableCredits.overageEnabled,
     ...(isFreePlan ? {} : { usage_allocation: isUnallocated ? 'pending' : 'provisioned' }),
-    ...(credits ? { credits } : {}),
+    ...(prepaidCredits ? { prepaid_credits: prepaidCredits } : {}),
+    usage_windows: usageWindows,
     ...(promotions ? { limit_promotions: promotions.state } : {}),
   };
 }

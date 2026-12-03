@@ -33,6 +33,7 @@ export {
   toStreamErrorClassification,
   parseContextOverflow,
   DATA_POLICY_NO_ENDPOINT_CODE,
+  INVALID_REQUEST_FIELD_CODE,
   SPENDING_CAP_PROVIDER_HINT,
   FREE_POOL_PROVIDER_HINT,
   FREE_TIER_ONLY_PROVIDER_HINT,
@@ -67,6 +68,7 @@ export {
   StreamIdleTimeoutError,
   EmptyStreamError,
   DEFAULT_STREAM_IDLE_TIMEOUT_MS,
+  LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   type WatchdogOptions,
   type WatchdogHooks,
 } from './watchdog';

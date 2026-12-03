@@ -168,7 +168,14 @@ export function createAccountMemoryClient(config: AccountMemoryClientConfig): Ac
         const next = selectNextCursor(cursor, page.cursor);
         const advanced = next !== cursor;
         cursor = next;
-        if (!page.hasMore || !advanced) return { memories, cursor, hasMore: false };
+        if (!page.hasMore || !advanced) {
+          return {
+            memories,
+            cursor,
+            hasMore: false,
+            ...(page.memoryEnabled === undefined ? {} : { memoryEnabled: page.memoryEnabled }),
+          };
+        }
       }
     },
 

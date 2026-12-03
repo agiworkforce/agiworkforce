@@ -60,6 +60,30 @@ describe('infrastructure accruals', () => {
     expect(counted?.metadata).toEqual({ bytes: 1024 });
   });
 
+  it('carries the chat a served or stored file belongs to onto its cost row', async () => {
+    recordEgressBytes({
+      userId: 'user_1',
+      bytes: 1024,
+      provider: 'object_storage',
+      sessionId: 'conversation-1',
+    });
+    recordGeneratedArtifactBytes({
+      userId: 'user_1',
+      bytes: 2048,
+      kind: 'image',
+      provider: 'openai',
+      sessionId: 'conversation-1',
+    });
+    recordGeneratedArtifactBytes({ userId: 'user_1', bytes: 2048, kind: 'image', provider: 'x' });
+    await vi.waitFor(() => expect(recorded).toHaveBeenCalledTimes(3));
+
+    expect(recorded.mock.calls.map((call) => (call[0] as { sessionId: unknown }).sessionId)).toEqual([
+      'conversation-1',
+      'conversation-1',
+      null,
+    ]);
+  });
+
   it('meters one unit per delivered notification', async () => {
     recordNotificationDeliveries({ userId: 'user_1', provider: 'web_push', deliveries: 3 });
     await vi.waitFor(() => expect(recorded).toHaveBeenCalledTimes(1));

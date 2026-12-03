@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitModule>()),
+  withRateLimit: vi.fn(async () => null),
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  requireCsrfToken: vi.fn(async () => null),
+}));
 
 const identity = vi.hoisted(() => ({ userId: 'operator_1' as string | null }));
 vi.mock('@clerk/nextjs/server', () => ({
@@ -21,7 +28,8 @@ vi.mock('@/lib/api-auth', async () => {
     }),
   };
 });
-vi.mock('@/lib/server/account-security/gate', () => ({
+vi.mock('@/lib/server/account-security/gate', async (importOriginal) => ({
+  ...(await importOriginal<GateModule>()),
   assertAccountSecurity: vi.fn(async () => undefined),
   isPasskeyRequiredError: vi.fn(() => false),
   PasskeyRequiredError: class PasskeyRequiredError extends Error {},
@@ -29,7 +37,9 @@ vi.mock('@/lib/server/account-security/gate', () => ({
 }));
 
 const securityEvents: Array<Record<string, unknown>> = [];
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<SecurityAuditModule>()),
+  recordAuditEvent: vi.fn(async () => undefined),
   logSecurityEvent: vi.fn(async (event: Record<string, unknown>) => {
     securityEvents.push(event);
   }),
@@ -69,6 +79,12 @@ vi.mock('@/features/plugins/server/directory/ingest', () => pluginIngest);
 import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
 import { NextRequest } from 'next/server';
 import { POST } from '../route';
+
+type LoggerModule = typeof import('@/lib/logger');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type CsrfModule = typeof import('@/lib/csrf');
+type GateModule = typeof import('@/lib/server/account-security/gate');
+type SecurityAuditModule = typeof import('@/lib/security-audit');
 
 const SUMMARY = {
   marketplacesFetched: 1,

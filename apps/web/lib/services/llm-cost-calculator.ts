@@ -33,6 +33,7 @@ export interface RoutePriceSheet {
   cacheReadPerMillion: number | null;
   cacheWritePerMillion: number | null;
   cacheWrite1hPerMillion: number | null;
+  cacheWrite12hPerMillion?: number | null;
   promoExpiresAt?: string | null;
   postPromoPrices?: RoutePostPromoPrices | null;
   inputTokenPricingTiers?: readonly RouteInputTokenPricingTier[];
@@ -44,6 +45,7 @@ interface RoutePostPromoPrices {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  cached_write_12h?: number;
 }
 
 interface RouteInputTokenPricingTier {
@@ -54,6 +56,7 @@ interface RouteInputTokenPricingTier {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  cacheWrite12hPerMillion?: number;
 }
 
 export interface RouteRegistryPricingLookup {
@@ -83,6 +86,8 @@ export interface TokenUsage {
   cacheReadInputTokens?: number;
   cacheCreationInputTokens?: number;
   cacheCreation1hInputTokens?: number;
+  /** The part of `cacheCreationInputTokens` written with a 12-hour lifetime (OpenAI). */
+  cacheCreation12hInputTokens?: number;
   /** The output tier that served the call, as the provider reported it. */
   speed?: 'standard' | 'fast';
 }
@@ -93,6 +98,8 @@ export interface ModelPricing {
   cachedInputCostPer1MTokens?: number;
   cachedWriteCostPer1MTokens?: number;
   cachedWrite1hCostPer1MTokens?: number;
+  /** The provider's 12-hour write rate; absent where the model declares none. */
+  cachedWrite12hCostPer1MTokens?: number;
   cacheTokensDisjointFromInput?: boolean;
   reasoningTokensDisjointFromOutput?: boolean;
 }
@@ -103,6 +110,7 @@ export type CacheRateInputs = Pick<
   | 'cachedInputCostPer1MTokens'
   | 'cachedWriteCostPer1MTokens'
   | 'cachedWrite1hCostPer1MTokens'
+  | 'cachedWrite12hCostPer1MTokens'
   | 'cacheTokensDisjointFromInput'
 >;
 
@@ -115,17 +123,24 @@ export function resolveCacheRates(pricing: CacheRateInputs): {
   read: number;
   write5m: number;
   write1h: number;
+  write12h: number;
 } {
   const input = pricing.inputCostPer1MTokens;
   const disjoint = pricing.cacheTokensDisjointFromInput === true;
+  const write5m =
+    pricing.cachedWriteCostPer1MTokens ??
+    (disjoint ? input * CACHE_WRITE_FALLBACK_MULTIPLIERS.write5m : input);
   return {
     read: pricing.cachedInputCostPer1MTokens ?? input,
-    write5m:
-      pricing.cachedWriteCostPer1MTokens ??
-      (disjoint ? input * CACHE_WRITE_FALLBACK_MULTIPLIERS.write5m : input),
+    write5m,
     write1h:
       pricing.cachedWrite1hCostPer1MTokens ??
       (disjoint ? input * CACHE_WRITE_FALLBACK_MULTIPLIERS.write1h : input),
+    // A 12-hour write is never priced as a one-hour write: the lifetimes belong
+    // to different providers and cost different multiples of the input rate. A
+    // model that declares no 12-hour rate bills those tokens at its standard
+    // write rate, the rate they were billed at before the count existed.
+    write12h: pricing.cachedWrite12hCostPer1MTokens ?? write5m,
   };
 }
 
@@ -217,6 +232,20 @@ export function normalizeRouteId(routeId: string): string {
   return `${provider}${routeId.slice(separator)}`;
 }
 
+/**
+ * Rounds a charge up to a whole unit without charging for floating-point
+ * noise. A price sum such as $0.80 + $0.40 is 1.2000000000000002 dollars in
+ * binary, so a bare ceil bills one extra unit for an exact amount, and one
+ * large call then costs more than the same tokens split across many calls.
+ * Anything within a millionth of a unit of a whole number is that number.
+ */
+const FLOAT_NOISE_UNITS = 1e-6;
+
+function ceilUnits(units: number): number {
+  const nearest = Math.round(units);
+  return Math.abs(units - nearest) < FLOAT_NOISE_UNITS ? nearest : Math.ceil(units);
+}
+
 export class LLMCostCalculator {
   private static resolveTierInputTokens(
     provider: string,
@@ -251,7 +280,7 @@ export class LLMCostCalculator {
     routeId?: string | null,
   ): number {
     const costCents = this.calculateCostDollars(provider, model, usage, now, routeId) * 100;
-    return costCents > 0 ? Math.max(1, Math.ceil(costCents)) : 0;
+    return costCents > 0 ? Math.max(1, ceilUnits(costCents)) : 0;
   }
 
   /**
@@ -356,7 +385,7 @@ export class LLMCostCalculator {
     now: Date = new Date(),
     routeId?: string | null,
   ): number {
-    return Math.ceil(this.calculateCostDollars(provider, model, usage, now, routeId) * 1_000_000);
+    return ceilUnits(this.calculateCostDollars(provider, model, usage, now, routeId) * 1_000_000);
   }
 
   static calculateCostDollars(
@@ -392,7 +421,12 @@ export class LLMCostCalculator {
         cacheCreationTokens,
         Math.max(0, usage.cacheCreation1hInputTokens ?? 0),
       );
-      const cacheCreation5mTokens = cacheCreationTokens - cacheCreation1hTokens;
+      const cacheCreation12hTokens = Math.min(
+        cacheCreationTokens - cacheCreation1hTokens,
+        Math.max(0, usage.cacheCreation12hInputTokens ?? 0),
+      );
+      const cacheCreation5mTokens =
+        cacheCreationTokens - cacheCreation1hTokens - cacheCreation12hTokens;
 
       const tierInputTokens = this.resolveTierInputTokens(
         provider,
@@ -409,6 +443,7 @@ export class LLMCostCalculator {
         read: cacheReadRate,
         write5m: cacheWrite5mRate,
         write1h: cacheWrite1hRate,
+        write12h: cacheWrite12hRate,
       } = resolveCacheRates(pricing);
 
       const billableInput = pricing.cacheTokensDisjointFromInput
@@ -419,7 +454,8 @@ export class LLMCostCalculator {
       const cacheReadCost = (cacheReadTokens / 1_000_000) * cacheReadRate;
       const cacheWriteCost =
         (cacheCreation5mTokens / 1_000_000) * cacheWrite5mRate +
-        (cacheCreation1hTokens / 1_000_000) * cacheWrite1hRate;
+        (cacheCreation1hTokens / 1_000_000) * cacheWrite1hRate +
+        (cacheCreation12hTokens / 1_000_000) * cacheWrite12hRate;
       const billableOutput =
         pricing.reasoningTokensDisjointFromOutput === true
           ? completionTokens + reasoningTokens
@@ -545,6 +581,9 @@ export class LLMCostCalculator {
           ...(tier.cacheWrite1hPerMillion === undefined
             ? {}
             : { cached_write_1h: tier.cacheWrite1hPerMillion }),
+          ...(tier.cacheWrite12hPerMillion === undefined
+            ? {}
+            : { cached_write_12h: tier.cacheWrite12hPerMillion }),
         })),
       },
       {
@@ -553,6 +592,7 @@ export class LLMCostCalculator {
         cached_input: postPromo?.cached_input ?? sheet.cacheReadPerMillion ?? undefined,
         cached_write: postPromo?.cached_write ?? sheet.cacheWritePerMillion ?? undefined,
         cached_write_1h: postPromo?.cached_write_1h ?? sheet.cacheWrite1hPerMillion ?? undefined,
+        cached_write_12h: postPromo?.cached_write_12h ?? sheet.cacheWrite12hPerMillion ?? undefined,
       },
       inputTokens,
     );
@@ -562,6 +602,7 @@ export class LLMCostCalculator {
       cachedInputCostPer1MTokens: effective.cached_input,
       cachedWriteCostPer1MTokens: effective.cached_write,
       cachedWrite1hCostPer1MTokens: effective.cached_write_1h,
+      cachedWrite12hCostPer1MTokens: effective.cached_write_12h,
       cacheTokensDisjointFromInput: isCacheTokensDisjointFromInput(
         sheet.provider ?? fallbackProviderId,
       ),
@@ -617,11 +658,9 @@ export class LLMCostCalculator {
         now,
         inputTokens,
       );
-      if (registryRoutePricing) {
-        return registryRoutePricing;
-      }
-
       const metadata = getModelMetadataById(resolvedModelId);
+      if (registryRoutePricing) return registryRoutePricing;
+
       if (metadata) {
         const effective = resolveEffectiveModelPricingForInputTokens(metadata, now, inputTokens);
         return {
@@ -630,6 +669,7 @@ export class LLMCostCalculator {
           cachedInputCostPer1MTokens: effective.cached_input,
           cachedWriteCostPer1MTokens: effective.cached_write,
           cachedWrite1hCostPer1MTokens: effective.cached_write_1h,
+          cachedWrite12hCostPer1MTokens: effective.cached_write_12h,
           cacheTokensDisjointFromInput: isCacheTokensDisjointFromInput(metadata.provider),
           reasoningTokensDisjointFromOutput: isReasoningTokensDisjointFromOutput(metadata.provider),
         };

@@ -10,15 +10,15 @@ import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution'
 import { getCorsHeaders } from '@/lib/cors';
 import { logger } from '@/lib/logger';
 import { toPublicUsagePercentage } from '@/lib/server/managed-usage-policy';
+import { unrecognizedPlanGatewayResponse } from '@/lib/billing/unrecognized-plan';
 import {
-  creditsFromCents,
   isFreeBillingPlanTier,
+  isUnrecognizedBillingPlanError,
   type ManagedUsageBalanceResponse,
   seatTypeField,
   wirePlanOf,
 } from '@agiworkforce/types';
 import { getFreeTrialPublicUsage } from '@/lib/services/free-trial-service';
-import { creditWindow, resolvePlanCreditAllowance } from '@/lib/billing/usage-credits';
 
 async function handleGetBalance(request: NextRequest) {
   if (request.method === 'OPTIONS') {
@@ -44,6 +44,16 @@ async function handleGetBalance(request: NextRequest) {
   const subscription = entitlement?.subscription ?? null;
   const balance = balanceResult.status === 'fulfilled' ? balanceResult.value : null;
 
+  if (
+    entitlementResult.status === 'rejected' &&
+    isUnrecognizedBillingPlanError(entitlementResult.reason)
+  ) {
+    const refusal = unrecognizedPlanGatewayResponse(entitlementResult.reason, { userId });
+    for (const [name, value] of Object.entries(getCorsHeaders(request))) {
+      refusal.headers.set(name, value);
+    }
+    return refusal;
+  }
   if (entitlementResult.status === 'rejected') {
     logger.error(
       { error: entitlementResult.reason, userId: userId },
@@ -54,16 +64,16 @@ async function handleGetBalance(request: NextRequest) {
     logger.error({ error: balanceResult.reason, userId: userId }, 'Failed to fetch balance');
   }
 
-  if (!entitlement || !subscription) {
+  if (!entitlement) {
     return NextResponse.json(
       {
         error: {
-          message: 'No active subscription found',
-          type: 'invalid_request_error',
-          code: 'subscription_required',
+          message: 'Your plan could not be read right now. Please try again shortly.',
+          type: 'server_error',
+          code: 'entitlement_unavailable',
         },
       },
-      { status: 403 },
+      { status: 503, headers: { ...getCorsHeaders(request), 'Retry-After': '5' } },
     );
   }
 
@@ -71,8 +81,8 @@ async function handleGetBalance(request: NextRequest) {
 
   const billingPeriodEnd =
     balance?.period_end ??
-    subscription.current_period_end?.toISOString?.() ??
-    subscription.current_period_end ??
+    subscription?.current_period_end?.toISOString?.() ??
+    subscription?.current_period_end ??
     null;
   const nextMonthReset = billingPeriodEnd ? new Date(billingPeriodEnd) : null;
   const secondsUntilMonthlyReset =
@@ -92,33 +102,27 @@ async function handleGetBalance(request: NextRequest) {
       ? Math.max(0, Math.floor((resetDate.getTime() - now.getTime()) / 1000))
       : 0;
 
-  // Never for Free: the allowance is an undisclosed company COGS ceiling, and
-  // stating it together with the spend against it publishes the ceiling twice.
-  // A Free caller gets the percentage, the reset and whether anything is left.
-  const planAllowance = isFreePlan
-    ? null
-    : resolvePlanCreditAllowance(
-        entitlement.plan,
-        entitlement.catalogVersion,
-        entitlement.revenueContext,
-      );
-  const monthlyCredits = planAllowance
-    ? allocated > 0
-      ? creditWindow(planAllowance.monthly, creditsFromCents(used), resetAt)
-      : { ...creditWindow(planAllowance.monthly, 0, resetAt), remaining: 0 }
-    : null;
+  // No plan states its allowance in credits (owner decision 2026-12-02): every
+  // caller gets the percentage, the reset and whether anything is left.
 
   const responseBody: ManagedUsageBalanceResponse = {
     object: 'credit_balance',
-    subscription: {
-      plan_tier: wirePlanOf(subscription.plan_tier).tier,
-      ...seatTypeField(wirePlanOf(subscription.plan_tier).seatType),
-      status: subscription.status,
-      current_period_end:
-        subscription.current_period_end instanceof Date
-          ? subscription.current_period_end.toISOString()
-          : (subscription.current_period_end ?? null),
-    },
+    subscription: subscription
+      ? {
+          plan_tier: wirePlanOf(subscription.plan_tier).tier,
+          ...seatTypeField(wirePlanOf(subscription.plan_tier).seatType),
+          status: subscription.status,
+          current_period_end:
+            subscription.current_period_end instanceof Date
+              ? subscription.current_period_end.toISOString()
+              : (subscription.current_period_end ?? null),
+        }
+      : {
+          plan_tier: wirePlanOf(entitlement.plan).tier,
+          ...seatTypeField(wirePlanOf(entitlement.plan).seatType),
+          status: 'active',
+          current_period_end: null,
+        },
     credits: {
       usage_percentage: isFreePlan ? null : toPublicUsagePercentage(used, allocated),
       usage_visible: !isFreePlan,
@@ -126,13 +130,6 @@ async function handleGetBalance(request: NextRequest) {
       seconds_until_reset: freeUsage ? secondsUntilReset : secondsUntilMonthlyReset,
       has_usage_remaining: freeUsage?.hasUsageRemaining ?? (allocated > 0 && remaining > 0),
       ...(isFreePlan ? {} : { usage_allocation: allocated > 0 ? 'provisioned' : 'pending' }),
-      ...(monthlyCredits
-        ? {
-            allowance_credits: monthlyCredits.allowance,
-            used_credits: monthlyCredits.used,
-            remaining_credits: monthlyCredits.remaining,
-          }
-        : {}),
     },
   };
 

@@ -56,6 +56,22 @@ function isUnder(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+/**
+ * An agent pinned at the top of the rail: the person's assistant and their
+ * recent agents. Built by the agents feature from the roster; this module only
+ * places it and decides which row is active.
+ */
+export interface AppNavAgentPin {
+  id: string;
+  label: string;
+  icon: SidebarIconComponent;
+  /** The thread when the person has one, otherwise the page that opens it. */
+  href: string;
+  /** The thread's path, so the row is active while that thread is open. */
+  threadPath: string | null;
+  indicator?: SidebarNavItem['indicator'];
+}
+
 export interface AppNavDestination {
   id: string;
   label: string;
@@ -78,6 +94,11 @@ export interface AppNavDestination {
    * without it has no way back to the product's main surface.
    */
   hideable?: boolean;
+  /**
+   * Listed under the rail's More row instead of directly. A destination the
+   * person is on, or pinned, is lifted out of More by the sidebar.
+   */
+  more?: boolean;
   feature?: WorkspaceFeature;
   requiresHealthSpace?: boolean;
 }
@@ -128,6 +149,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/sites',
     isActive: (pathname) => isUnder(pathname, '/chat/sites'),
     hideable: true,
+    more: true,
   },
   {
     id: 'health',
@@ -138,6 +160,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     isActive: (pathname) => isUnder(pathname, '/chat/health'),
     hideable: true,
     requiresHealthSpace: true,
+    more: true,
   },
   {
     id: 'study',
@@ -147,6 +170,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/study',
     isActive: (pathname) => isUnder(pathname, '/chat/study'),
     hideable: true,
+    more: true,
   },
   {
     id: 'schedules',
@@ -157,6 +181,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     isActive: (pathname) => isUnder(pathname, '/chat/schedules'),
     hideable: true,
     feature: 'schedules',
+    more: true,
   },
   {
     id: 'live-artifacts',
@@ -166,6 +191,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/live-artifacts',
     isActive: (pathname) => isUnder(pathname, '/chat/live-artifacts'),
     hideable: true,
+    more: true,
   },
   {
     id: 'agents',
@@ -189,6 +215,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     isActive: (pathname) => isUnder(pathname, '/admin'),
     hideable: true,
     adminOnly: true,
+    more: true,
   },
 ];
 
@@ -211,6 +238,8 @@ export function buildAppNavItems(options: {
   disabledFeatures?: readonly WorkspaceFeature[];
   healthSpaceAvailable?: boolean;
   translate?: (key: string, fallback: string) => string;
+  /** The agents pinned above the destinations, assistant first. */
+  agentPins?: readonly AppNavAgentPin[];
 }): SidebarNavItem[] {
   const {
     pathname,
@@ -220,8 +249,20 @@ export function buildAppNavItems(options: {
     disabledFeatures = [],
     healthSpaceAvailable = false,
     translate,
+    agentPins = [],
   } = options;
-  return APP_NAV_DESTINATIONS.filter((destination) => !destination.adminOnly || isAdmin)
+  const pinItems: SidebarNavItem[] = agentPins.map((pin) => ({
+    id: pin.id,
+    label: pin.label,
+    icon: pin.icon,
+    onClick: () => navigate(pin.href),
+    isActive: pin.threadPath === pathname || pin.href === pathname,
+    ...(pin.indicator ? { indicator: pin.indicator } : {}),
+  }));
+  const onAgentThread = pinItems.some((item) => item.isActive);
+  const destinations = APP_NAV_DESTINATIONS.filter(
+    (destination) => !destination.adminOnly || isAdmin,
+  )
     .filter((destination) => !destination.requiresHealthSpace || healthSpaceAvailable)
     .filter(
       (destination) => !destination.feature || !disabledFeatures.includes(destination.feature),
@@ -234,7 +275,10 @@ export function buildAppNavItems(options: {
         label: translate ? translate(destination.labelKey, destination.label) : destination.label,
         icon: destination.icon,
         onClick: () => navigate(href),
-        isActive: destination.isActive(pathname),
+        isActive:
+          destination.isActive(pathname) && !(onAgentThread && destination.id === 'chat-home'),
+        ...(destination.more ? { group: 'more' as const } : {}),
       };
     });
+  return [...pinItems, ...destinations];
 }

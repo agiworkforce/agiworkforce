@@ -149,13 +149,13 @@ async function registerSubscription(
  * that still holds that subscription would otherwise never be heard from again.
  */
 export async function syncExistingSubscription(): Promise<void> {
+  const publicKey = await fetchVapidPublicKey();
+  if (!publicKey) return;
+
   const registration = await registerNotificationWorker();
   if (!registration) return;
   if (!(await registration.pushManager.getSubscription())) return;
   if (wasDisabled()) return;
-
-  const publicKey = await fetchVapidPublicKey();
-  if (!publicKey) return;
 
   try {
     await registerSubscription(registration, publicKey);

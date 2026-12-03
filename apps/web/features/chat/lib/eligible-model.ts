@@ -26,6 +26,19 @@ export function pickStandardModel(
   return pick ? { id: pick.id, name: pick.name } : null;
 }
 
+/**
+ * The model the server named as able to answer now, if the picker offers it.
+ * The server checked that it fits the usage left; a local guess has not.
+ */
+export function serverAlternative(
+  options: readonly EligibleModel[],
+  alternativeModelId: string | undefined,
+): EligibleModel | null {
+  if (!alternativeModelId) return null;
+  const option = options.find((entry) => entry.id === alternativeModelId);
+  return option ? { id: option.id, name: option.name } : null;
+}
+
 export function pickFreePoolModel(
   entries: readonly ModelCatalogueEntry[],
   currentModelId: string,

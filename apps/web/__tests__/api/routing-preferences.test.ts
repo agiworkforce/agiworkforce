@@ -243,25 +243,27 @@ describe('PUT /api/me/routing-preferences', () => {
     expect(response.status).toBe(400);
   });
 
-  it('accepts an empty preferences object to clear the stored replacement', async () => {
+  it('keeps every stored field when the body is empty', async () => {
+    mockQuery.mockResolvedValueOnce([{ routing_preferences: { us_only: true } }]);
     const response = await PUT(buildPutRequest({}));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({});
+    expect(await response.json()).toEqual({ us_only: true });
     expect(mockExecute).toHaveBeenCalledWith(
       'update profiles set routing_preferences = $1::jsonb, updated_at = now() where id = $2',
-      ['{}', 'user-123'],
+      [JSON.stringify({ us_only: true }), 'user-123'],
     );
-    expect(mockQuery).not.toHaveBeenCalled();
   });
 
-  it('replaces preferences without merging omitted fields from the stored object', async () => {
+  it('merges a partial update into the stored object instead of replacing it', async () => {
+    mockQuery.mockResolvedValueOnce([
+      { routing_preferences: { us_only: true, geo_overlay: 'us', image_model: 'kept-model' } },
+    ]);
     const response = await PUT(buildPutRequest({ us_only: false }));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ us_only: false });
-    expect(mockExecute).toHaveBeenCalledWith(
-      'update profiles set routing_preferences = $1::jsonb, updated_at = now() where id = $2',
-      [JSON.stringify({ us_only: false }), 'user-123'],
-    );
-    expect(mockQuery).not.toHaveBeenCalled();
+    expect(await response.json()).toEqual({
+      us_only: false,
+      geo_overlay: 'us',
+      image_model: 'kept-model',
+    });
   });
 });

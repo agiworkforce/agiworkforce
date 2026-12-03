@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import React from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ChartArtifact } from '../ChartArtifact';
-import { chartSeriesPalette } from '../chart-spec';
+import { chartSeriesPalette, formatChartTick } from '../chart-spec';
 import type { Artifact } from '../../../lib/types';
 type ScanModule0 = typeof import('recharts');
 
@@ -104,18 +104,81 @@ describe('ChartArtifact drawing', () => {
     expect(within(canvas).getByText('Revenue')).toBeDefined();
     expect(within(canvas).getByText('cost')).toBeDefined();
     expect(within(canvas).getByText('Month')).toBeDefined();
-    expect(within(canvas).getByText('USD')).toBeDefined();
+    expect(within(canvas).queryByText('USD')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Revenue' })).toBeDefined();
+    expect(screen.getByTestId('chart-axis-title').textContent).toBe('USD');
   });
 
   it('exposes every plotted series value in its semantic data table', async () => {
     await drawn(twoSeries, false);
-    fireEvent.click(screen.getByText('View chart data'));
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
     const table = screen.getByRole('table', { name: 'Revenue data' });
     expect(
       within(table)
         .getAllByRole('row')
         .map((row) => row.textContent),
     ).toEqual(['MonthRevenuecost', 'Jan104', 'Feb209']);
+  });
+
+  it('draws round compact ticks, a horizontal axis title and rounded bars', async () => {
+    const container = await drawn(
+      JSON.stringify({
+        type: 'bar',
+        title: 'Top 5 most populous countries',
+        y_axis: { label: 'Population (millions)' },
+        data: [
+          { name: 'India', value: 1463.9 },
+          { name: 'China', value: 1416.1 },
+          { name: 'United States', value: 347.3 },
+          { name: 'Indonesia', value: 285.7 },
+          { name: 'Pakistan', value: 255.2 },
+        ],
+      }),
+      false,
+    );
+    const svg = container.querySelector('.recharts-wrapper svg');
+    if (!svg) throw new Error('Chart svg missing');
+
+    const ticks = Array.from(svg.querySelectorAll('.recharts-cartesian-axis-tick-value')).map(
+      (el) => el.textContent,
+    );
+    expect(ticks).toEqual([
+      'India',
+      'China',
+      'United States',
+      'Indonesia',
+      'Pakistan',
+      ...[0, 400, 800, 1200, 1600].map((value) => formatChartTick(value)),
+    ]);
+
+    expect(svg.querySelector('text[transform*="rotate"]')).toBeNull();
+    expect(within(svg as unknown as HTMLElement).queryByText('Population (millions)')).toBeNull();
+    expect(screen.getByTestId('chart-axis-title').textContent).toBe('Population (millions)');
+
+    const barPaths = Array.from(container.querySelectorAll('.recharts-bar-rectangle path'));
+    expect(barPaths).toHaveLength(5);
+    for (const path of barPaths) expect(path.getAttribute('d')).toMatch(/A/);
+  });
+
+  it('keeps every value tick distinct on a line that moves in a narrow band', async () => {
+    const container = await drawn(
+      JSON.stringify({
+        type: 'line',
+        data: [
+          { name: 'Mon', value: 12010 },
+          { name: 'Tue', value: 12040 },
+          { name: 'Wed', value: 12090 },
+        ],
+      }),
+      false,
+    );
+
+    const labels = new Set(['Mon', 'Tue', 'Wed']);
+    const valueTicks = Array.from(container.querySelectorAll('.recharts-cartesian-axis-tick-value'))
+      .map((el) => el.textContent ?? '')
+      .filter((text) => !labels.has(text));
+    expect(valueTicks.length).toBeGreaterThan(1);
+    expect(new Set(valueTicks).size).toBe(valueTicks.length);
   });
 
   it('plots the declared x axis of the typed chart contract, not a guessed key', async () => {
@@ -150,6 +213,35 @@ describe('ChartArtifact drawing', () => {
     );
 
     expect(container.querySelectorAll('.recharts-line').length).toBe(1);
+  });
+
+  it('marks each point of a small line series', async () => {
+    const container = await drawn(
+      JSON.stringify({
+        type: 'line',
+        data: [
+          { name: 'Jan', value: 1240 },
+          { name: 'Feb', value: 1310 },
+          { name: 'Mar', value: 1180 },
+          { name: 'Apr', value: 1620 },
+        ],
+      }),
+      false,
+    );
+
+    expect(container.querySelectorAll('.recharts-line-dot').length).toBe(4);
+  });
+
+  it('leaves a long line series unmarked', async () => {
+    const container = await drawn(
+      JSON.stringify({
+        type: 'line',
+        data: Array.from({ length: 40 }, (_, index) => ({ name: `d${index}`, value: index + 1 })),
+      }),
+      false,
+    );
+
+    expect(container.querySelectorAll('.recharts-line-dot').length).toBe(0);
   });
 
   it('draws one pie slice per row', async () => {

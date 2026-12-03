@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
@@ -12,15 +13,18 @@ const mocks = vi.hoisted(() => ({
   withRateLimit: vi.fn(async (..._args: unknown[]): Promise<Response | null> => null),
   logSecurityEvent: vi.fn(),
   start: vi.fn(),
+  list: vi.fn(),
 }));
 
 vi.mock('@/lib/auth-guards', () => ({
   requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...args),
 }));
-vi.mock('@/lib/csrf', () => ({
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: (...args: unknown[]) => mocks.requireCsrfToken(...args),
 }));
-vi.mock('@/lib/rate-limit', () => ({
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: (...args: unknown[]) => mocks.withRateLimit(...args),
 }));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
@@ -28,15 +32,24 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   getClientIp: () => '203.0.113.1',
   logSecurityEvent: (...args: unknown[]) => mocks.logSecurityEvent(...args),
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ name: 'owner-db' }) }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
+  getNeonDb: () => ({ name: 'owner-db' }),
+}));
 vi.mock('@/lib/services/product-update-notification-service', async (importOriginal) => ({
   ...(await importOriginal<ProductUpdateServiceModule>()),
   startProductUpdateAnnouncement: (...args: unknown[]) => mocks.start(...args),
+  listAnnounceableReleases: (...args: unknown[]) => mocks.list(...args),
 }));
 
 import { createError } from '@/lib/errors';
 import { RELEASES, releaseSlug } from '@/lib/changelog-entries';
-import { POST } from '../route';
+import { GET, POST } from '../route';
+
+type LoggerModule = typeof import('@/lib/logger');
+type CsrfModule = typeof import('@/lib/csrf');
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 
 type SecurityAuditModule = typeof import('@/lib/security-audit');
 type ProductUpdateServiceModule =
@@ -130,5 +143,20 @@ describe('the product update announcement route', () => {
 
     expect(response.status).toBe(400);
     expect(mocks.start).not.toHaveBeenCalled();
+  });
+});
+
+describe('the product update listing', () => {
+  it('lists the newest releases with whether each was announced, for an operator only', async () => {
+    const releases = [{ release: SLUG, date: 'x', headline: 'y', announcedAt: null }];
+    mocks.list.mockResolvedValue(releases);
+    const response = await GET(new NextRequest('http://localhost:3000/api/admin/product-updates'));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ releases });
+    expect(mocks.list).toHaveBeenCalledWith({ name: 'owner-db' }, expect.any(Number));
+
+    mocks.requirePlatformAdmin.mockRejectedValue(createError.notFound('Not found.'));
+    const refused = await GET(new NextRequest('http://localhost:3000/api/admin/product-updates'));
+    expect(refused.status).toBe(404);
   });
 });

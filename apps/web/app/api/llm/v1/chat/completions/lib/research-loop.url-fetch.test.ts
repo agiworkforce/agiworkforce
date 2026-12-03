@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 type ScanModule0 = typeof import('undici');
 type ScanModule1 = typeof import('@/lib/web-search/perplexity-search-cost');
+type SearchBudgetModule = typeof import('@/lib/web-search/search-budget');
 
 const dnsMocks = vi.hoisted(() => ({ lookup: vi.fn() }));
 const searchCostMocks = vi.hoisted(() => ({ settle: vi.fn(async () => undefined) }));
+const searchBudgetMocks = vi.hoisted(() => ({
+  reserve: vi.fn(async () => ({ outcome: 'admitted', admission: { kind: 'included' } })),
+}));
 vi.mock('undici', async (importOriginal) => {
   // pinnedPublicFetch calls undici's own fetch so its Agent and its fetch come
   // from one undici instance; the production runtime rejects a foreign Agent on
@@ -61,6 +65,10 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
 vi.mock('@/lib/web-search/perplexity-search-cost', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
   settlePerplexitySearchCall: searchCostMocks.settle,
+}));
+vi.mock('@/lib/web-search/search-budget', async (importOriginal) => ({
+  ...(await importOriginal<SearchBudgetModule>()),
+  reserveSearchCharge: searchBudgetMocks.reserve,
 }));
 import { buildToolLoopStream } from './tool-loop-anthropic';
 import { runResearchLoop, READY_MARKER } from './research-loop';
@@ -500,7 +508,7 @@ describe('research loop runtime web_search', () => {
           userId: 'user-1',
           billableCalls: 1,
           answered: true,
-          callOrdinal: 1,
+          callRef: expect.any(String),
         }),
       );
     } finally {
@@ -696,11 +704,10 @@ describe('research loop parallel tool calls', () => {
       expect(new Set(groups).size).toBe(1);
 
       expect(searchCostMocks.settle).toHaveBeenCalledTimes(QUERIES.length);
-      expect(
-        searchCostMocks.settle.mock.calls
-          .map((call) => (call as unknown as [{ callOrdinal: number }])[0].callOrdinal)
-          .sort(),
-      ).toEqual([1, 2, 3]);
+      const refs = searchCostMocks.settle.mock.calls.map(
+        (call) => (call as unknown as [{ callRef: string }])[0].callRef,
+      );
+      expect(new Set(refs).size).toBe(QUERIES.length);
       expect(researchStatuses(raw).at(-1)?.['searches']).toBe(QUERIES.length);
     } finally {
       vi.unstubAllGlobals();
@@ -732,6 +739,181 @@ describe('research loop parallel tool calls', () => {
         'https://gamma.example/',
       ]);
       expect(runningGroups(raw)).toEqual([undefined, undefined, undefined]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
+/**
+ * A research run cannot stop partway through to ask, so every model-issued tool
+ * call goes through the same gate chat uses and a call that would need a person
+ * is refused with a message the model can read, not run.
+ */
+describe('research loop tool-call gate', () => {
+  const PAGE_URL = 'https://example.com/';
+  const IMAGE_MESSAGE = {
+    role: 'user',
+    content: [
+      { type: 'text', text: 'research the attached screenshot' },
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
+    ],
+  };
+
+  function queueFetchRound(): void {
+    streamRequestMock
+      .mockResolvedValueOnce(planStream())
+      .mockResolvedValueOnce(
+        toolCallsTurn([{ id: 'call_f', name: 'url_fetch', args: { url: PAGE_URL } }]),
+      )
+      .mockResolvedValueOnce(notesTurn('Nothing fetched.'))
+      .mockResolvedValueOnce(sseStream([contentEvent('Report.'), finishEvent()]));
+  }
+
+  function pageFetch() {
+    return vi.fn(
+      async () =>
+        new Response(PAGE_HTML, { status: 200, headers: { 'content-type': 'text/html' } }),
+    );
+  }
+
+  function toolMessage(callIndex: number): { tool_call_id?: string; content: string } | undefined {
+    const request = streamRequestMock.mock.calls[callIndex]?.[2] as {
+      messages: Array<{ role: string; content: string; tool_call_id?: string }>;
+    };
+    return request.messages.find((message) => message.role === 'tool');
+  }
+
+  it('does not run a model url_fetch under Ask every time and hands the model the refusal', async () => {
+    queueFetchRound();
+    const fetchMock = pageFetch();
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const raw = await collectRaw(
+        runResearchLoop(
+          makeProcessed(),
+          { userId: 'user-1', token: 't' },
+          {
+            toolApprovalPolicy: 'ask_every_time',
+          },
+        ),
+      );
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(raw).toContain('"x_tool_result"');
+      expect(raw).toContain('this account asks before actions like this one');
+      expect(toolMessage(2)?.tool_call_id).toBe('call_f');
+      expect(toolMessage(2)?.content).toContain('was not run');
+      expect(toolMessage(2)?.content).not.toContain('illustrative examples');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('refuses url_fetch as egress from untrusted context when an attachment is in the run', async () => {
+    queueFetchRound();
+    const fetchMock = pageFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    const processed = makeProcessed();
+    processed.llmRequest.messages = [
+      IMAGE_MESSAGE,
+    ] as unknown as typeof processed.llmRequest.messages;
+
+    try {
+      await collectRaw(
+        runResearchLoop(
+          processed,
+          { userId: 'user-1', token: 't' },
+          {
+            toolApprovalPolicy: 'auto_approve_read_only',
+          },
+        ),
+      );
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(toolMessage(2)?.content).toContain('untrusted content is in this research');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('runs the same url_fetch under read-only approval when nothing untrusted is attached', async () => {
+    queueFetchRound();
+    const fetchMock = pageFetch();
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      await collectRaw(
+        runResearchLoop(
+          makeProcessed(),
+          { userId: 'user-1', token: 't' },
+          {
+            toolApprovalPolicy: 'auto_approve_read_only',
+          },
+        ),
+      );
+
+      expect((fetchMock.mock.calls[0] as unknown[] | undefined)?.[0]).toBe(PAGE_URL);
+      expect(toolMessage(2)?.content).toContain('illustrative examples');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('still runs a search the user approved on the plan, and refuses one the model made up', async () => {
+    streamRequestMock
+      .mockResolvedValueOnce(
+        toolCallsTurn([
+          { id: 'call_ok', name: 'web_search', args: { query: 'solid-state battery 2026' } },
+          { id: 'call_extra', name: 'web_search', args: { query: 'something nobody approved' } },
+        ]),
+      )
+      .mockResolvedValueOnce(notesTurn('One source found. [1]'))
+      .mockResolvedValueOnce(sseStream([contentEvent('Report. [1]'), finishEvent()]));
+    const fetchMock = vi.fn(async () =>
+      perplexityResponse([
+        { url: 'https://cells.example/roadmap', title: 'Roadmap', snippet: 'pilot lines in 2027' },
+      ]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'test-key');
+
+    try {
+      await collectRaw(
+        runResearchLoop(
+          makeGenericSearchProcessed([webSearchToolDef(), urlFetchToolDef()]),
+          { userId: 'user-1', token: 't' },
+          {
+            toolApprovalPolicy: 'ask_every_time',
+            approvedPlan: [
+              {
+                id: 'plan-1',
+                type: 'search',
+                description: 'solid-state battery 2026',
+                status: 'pending',
+              },
+            ],
+          },
+        ),
+      );
+
+      const searches = searchBackendCalls(fetchMock).map(
+        (call) => (call[1] as { body?: string }).body ?? '',
+      );
+      expect(searches).toHaveLength(1);
+      expect(searches[0]).toContain('solid-state battery 2026');
+      const request = streamRequestMock.mock.calls[1]?.[2] as {
+        messages: Array<{ role: string; content: string; tool_call_id?: string }>;
+      };
+      const results = new Map(
+        request.messages
+          .filter((message) => message.role === 'tool')
+          .map((message) => [message.tool_call_id, message.content] as const),
+      );
+      expect(results.get('call_ok')).toContain('https://cells.example/roadmap');
+      expect(results.get('call_extra')).toContain('was not run');
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();

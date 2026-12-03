@@ -243,7 +243,12 @@ export function trackMeteredCapability(event: MeteredCapabilityEvent): void {
     {
       name,
       surface: event.surface,
-      outcome: event.taskOutcome === 'undelivered' ? 'failed' : 'succeeded',
+      outcome:
+        event.taskOutcome === 'undelivered'
+          ? 'failed'
+          : event.taskOutcome === 'stopped'
+            ? 'cancelled'
+            : 'succeeded',
       properties: {
         capability: event.capability,
         ...(event.provider ? { provider: event.provider } : {}),

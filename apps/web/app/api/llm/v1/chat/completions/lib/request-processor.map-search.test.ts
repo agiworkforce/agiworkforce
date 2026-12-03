@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyMapSearchCardCapability, ChatCompletionRequestSchema } from './request-processor';
+import { parseChatRequest } from './__fixtures__/chat-request';
+import { applyMapSearchCardCapability } from './request-processor';
 
 function request(overrides: Record<string, unknown> = {}) {
-  return ChatCompletionRequestSchema.parse({
+  return parseChatRequest({
     model: 'fixture-model',
     messages: [{ role: 'user', content: 'Show coffee shops on a map.' }],
     stream: true,
@@ -33,10 +34,7 @@ describe('map search card capability', () => {
     expect(parsed.tools).toHaveLength(1);
     expect(parsed.tools?.[0]?.function.name).toBe('search_maps');
     expect(parsed.tools?.[0]?.function.description).not.toBe('untrusted');
-    expect(parsed.tool_choice).toEqual({
-      type: 'function',
-      function: { name: 'search_maps' },
-    });
+    expect(parsed.tool_choice).toBeUndefined();
   });
 
   it('offers the same card contract to a capable Mobile caller', () => {
@@ -51,10 +49,7 @@ describe('map search card capability', () => {
 
     expect(parsed.tools).toHaveLength(1);
     expect(parsed.tools?.[0]?.function.name).toBe('search_maps');
-    expect(parsed.tool_choice).toEqual({
-      type: 'function',
-      function: { name: 'search_maps' },
-    });
+    expect(parsed.tool_choice).toBeUndefined();
   });
 
   it('offers the display-only map card to a capable Chrome caller', () => {
@@ -71,10 +66,20 @@ describe('map search card capability', () => {
 
     expect(parsed.tools).toHaveLength(1);
     expect(parsed.tools?.[0]?.function.name).toBe('search_maps');
-    expect(parsed.tool_choice).toEqual({
-      type: 'function',
-      function: { name: 'search_maps' },
+    expect(parsed.tool_choice).toBeUndefined();
+  });
+
+  it('offers the same card contract to the Desktop app, which shows the web client', () => {
+    const parsed = request();
+
+    applyMapSearchCardCapability(parsed, {
+      surface: 'desktop',
+      toolsCapable: true,
+      placesSearchOffered: false,
+      userMessage: 'Show coffee shops on a map.',
     });
+
+    expect(parsed.tools?.[0]?.function.name).toBe('search_maps');
   });
 
   it('preserves an explicit caller tool choice', () => {
@@ -95,7 +100,7 @@ describe('map search card capability', () => {
     [
       'unsupported surface',
       {
-        surface: 'desktop' as const,
+        surface: 'cli' as const,
         toolsCapable: true,
         placesSearchOffered: false,
         userMessage: 'Show this on a map.',
@@ -184,9 +189,6 @@ describe('map search card capability', () => {
 
     expect(parsed.tools).toHaveLength(1);
     expect(parsed.tools?.[0]?.function.name).toBe('search_maps');
-    expect(parsed.tool_choice).toEqual({
-      type: 'function',
-      function: { name: 'search_maps' },
-    });
+    expect(parsed.tool_choice).toBeUndefined();
   });
 });

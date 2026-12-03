@@ -104,8 +104,8 @@ jest.mock('@/services/connectors', () => ({
   authorizeConnectorInApp: (...args: unknown[]) => mockAuthorizeInApp(...args),
 }));
 
+import { toolApprovalPolicyOption } from '@agiworkforce/types';
 import CloudConnectorsScreen from '../app/(app)/settings/cloud-connectors';
-import { useSettingsStore } from '@/stores/settingsStore';
 import { useCloudSettingsStore } from '@/stores/settings/cloudSettingsStore';
 
 function listing(id: string, name: string, publisher: string, overrides = {}) {
@@ -208,18 +208,16 @@ describe('Cloud Connectors screen, shipped-feature state', () => {
   });
 
   it('shows the approval policy where connectors are managed and opens its controls', async () => {
-    const originalPolicy = useSettingsStore.getState().toolApprovalPolicy;
     const screen = render(<CloudConnectorsScreen />);
 
-    try {
-      expect(screen.getByText('Choose when AGI asks before a connected tool acts.')).toBeTruthy();
-      act(() => useSettingsStore.getState().setToolApprovalPolicy('auto_approve_read_only'));
-      fireEvent.press(await screen.findByRole('button', { name: 'Action approvals. Auto' }));
-      expect(mockPush).toHaveBeenCalledWith('/(app)/settings/auto-approve');
-      await waitFor(() => expect(mockFetchDirectory).toHaveBeenCalledTimes(1));
-    } finally {
-      act(() => useSettingsStore.getState().setToolApprovalPolicy(originalPolicy));
-    }
+    expect(screen.getByText('Choose when AGI asks before a connected tool acts.')).toBeTruthy();
+    // In Cloud the account's saved default is the source, and the mocked account default is this one.
+    const accountDefault = toolApprovalPolicyOption('auto_approve_read_only').shortLabel;
+    fireEvent.press(
+      await screen.findByRole('button', { name: `Action approvals. ${accountDefault}` }),
+    );
+    expect(mockPush).toHaveBeenCalledWith('/(app)/settings/auto-approve');
+    await waitFor(() => expect(mockFetchDirectory).toHaveBeenCalledTimes(1));
   });
 
   it('turns connector discovery off and back on from its switch', async () => {

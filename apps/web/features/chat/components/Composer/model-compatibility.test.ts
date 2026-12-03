@@ -66,43 +66,6 @@ describe('estimateConversationTokens', () => {
 });
 
 describe('evaluateModelCompatibility', () => {
-  it('describes promotional route limits without naming the wrong provider', () => {
-    const experiential = Object.entries(getProviderOfferings()).find(
-      ([, offering]) => offering.provider === 'experientiallabs' && offering.category === 'chat',
-    );
-    expect(experiential).toBeDefined();
-
-    const result = evaluateModelCompatibility(
-      experiential![0],
-      request({ hasImages: true, historicalAttachments: true, needsTools: true }),
-    );
-    expect(result.findings).toEqual([
-      {
-        code: 'no_vision',
-        message:
-          'Earlier attachments will not be sent to this promotional free model. Use Free Auto if your next answer depends on them.',
-      },
-      { code: 'no_tools', message: 'Turn off tools to use this free model.' },
-    ]);
-  });
-
-  it('warns that a staged file blocks the Experiential Labs route, which still refuses it', () => {
-    const experiential = Object.entries(getProviderOfferings()).find(
-      ([, offering]) =>
-        offering.provider === 'experientiallabs' &&
-        offering.quotaProbeProtocol === 'chat' &&
-        !offering.quotaChatImageInput,
-    );
-    expect(experiential).toBeDefined();
-    const result = evaluateModelCompatibility(experiential![0], request({ hasAttachments: true }));
-    expect(result.findings).toEqual([
-      {
-        code: 'no_attachments',
-        message: 'This free model accepts text only. Remove attached files or use Free Auto.',
-      },
-    ]);
-  });
-
   it('says Free Auto answers what a text-only free quota model cannot read or run', () => {
     const textOnly = Object.entries(getProviderOfferings()).find(
       ([, offering]) =>

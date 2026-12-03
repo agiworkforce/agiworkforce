@@ -36,24 +36,24 @@
     "billing_disputes": [],
     "credit_transactions": [
       {
-        "amount_cents": 3545,
-        "amount_microusd": 35450000,
-        "credit_account_id": "<id 1>",
-        "description": "paid plan upgrade allocation",
-        "id": "<id 2>",
-        "metadata": {
-          "upgrade_allocation_key": "<id 3>:T0-10d:T0+20d:3545"
-        },
-        "transaction_type": "adjustment"
-      },
-      {
-        "amount_cents": 900,
-        "amount_microusd": 9000000,
+        "amount_cents": 1000,
+        "amount_microusd": 10000000,
         "credit_account_id": "<id 1>",
         "description": "initial credit allocation for billing period",
-        "id": "<id 4>",
+        "id": "<id 2>",
         "metadata": null,
         "transaction_type": "allocation"
+      },
+      {
+        "amount_cents": 4000,
+        "amount_microusd": 40000000,
+        "credit_account_id": "<id 1>",
+        "description": "paid plan upgrade allocation",
+        "id": "<id 3>",
+        "metadata": {
+          "upgrade_allocation_key": "<id 4>:T0-10d:T0+20d:4000"
+        },
+        "transaction_type": "adjustment"
       }
     ],
     "expiring_credit_purchases": [],
@@ -97,9 +97,9 @@
         "current_period_end": "T0+20d",
         "current_period_start": "T0-10d",
         "google_purchase_token": "play-ledger-replay-token-2",
-        "id": "<id 3>",
+        "id": "<id 4>",
         "last_stripe_event_at": null,
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "plan_tier": "max",
         "status": "active",
         "stripe_customer_id": null,
@@ -110,15 +110,15 @@
     "token_credits": [
       {
         "bonus_granted_cents": 0,
-        "credits_allocated_cents": 4445,
-        "credits_allocated_microusd": 44450000,
+        "credits_allocated_cents": 5000,
+        "credits_allocated_microusd": 50000000,
         "credits_used_cents": 0,
         "credits_used_microusd": 0,
         "id": "<id 1>",
         "period_end": "T0+20d",
         "period_start": "T0-10d",
-        "plan_catalog_version": 4,
-        "subscription_id": "<id 3>",
+        "plan_catalog_version": 5,
+        "subscription_id": "<id 4>",
         "top_up_allocated_cents": 0,
         "top_up_allocated_microusd": 0
       }

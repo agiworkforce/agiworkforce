@@ -9,6 +9,7 @@ import {
   type RateCardFeature,
 } from '@agiworkforce/types';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 import type { NormalizedBalanceEntry, NormalizedCostActivity } from '@/lib/server/payments/domain';
 import { logger } from '@/lib/logger';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
@@ -17,12 +18,14 @@ import { normalizeUsageAttribution, type UsageAttribution } from '@/lib/billing/
 import { normalizePromptStamps } from '@/lib/prompts/prompt-stamp';
 import { trackMeteredCapability } from '@/lib/server/product-analytics';
 import { DOWNLOAD_ALLOWANCE_EXEMPT_KEY } from '@/lib/services/infrastructure-cost';
+import type { FundingClass } from '@/lib/billing/funding-class';
 
 export const COGS_CAPABILITIES = [
   'chat',
   'image',
   'video',
   'transcription',
+  'voice',
   'embedding',
   'computer_use',
   'sandbox',
@@ -66,7 +69,11 @@ export const COGS_ADJUSTMENT_KINDS = [
 
 export const COGS_ADJUSTMENT_ATTRIBUTION_KINDS = ['subscription', 'top_up'] as const;
 
-export const COGS_TASK_OUTCOMES = ['delivered', 'undelivered'] as const;
+/**
+ * `stopped`: the user stopped the task and what it consumed was charged. It is
+ * neither delivered work nor cost AGI absorbed (`undelivered`).
+ */
+export const COGS_TASK_OUTCOMES = ['delivered', 'undelivered', 'stopped'] as const;
 
 export type CogsCapability = (typeof COGS_CAPABILITIES)[number];
 export type CogsUnitBasis = (typeof COGS_UNIT_BASES)[number];
@@ -116,6 +123,8 @@ export interface CostEventAttribution extends UsageAttribution {
   cacheHit?: boolean;
   /** What that cache hit did not spend, in microUSD. */
   avoidedCostMicrousd?: number | null;
+  /** Who funds the cost (0441). Left null by a writer that does not know. */
+  fundingClass?: FundingClass | null;
 }
 
 export interface ProviderCostEvent extends CostEventAttribution {
@@ -170,6 +179,10 @@ export interface CogsSummary {
   cacheSavingsCents: number;
   cacheWritePremiumCents: number;
   storeCommissionCents: number;
+  /** Provider cost of work nobody received: failed turns, failed searches, recovered turns that delivered nothing. */
+  absorbedProviderCostCents: number;
+  /** Charge above a hold that the ledger refused to collect; zero before 0430. */
+  uncollectedCents: number;
 }
 
 export const SANDBOX_COMPUTE_OPERATION = 'e2b_sandbox_compute';
@@ -179,6 +192,9 @@ const CAPABILITY_BY_OPERATION: Record<string, CogsCapability> = {
   image: 'image',
   video: 'video',
   transcription: 'transcription',
+  voice: 'voice',
+  voice_live_session: 'voice',
+  speech: 'voice',
   embeddings: 'embedding',
   embedding: 'embedding',
   computer_use: 'computer_use',
@@ -205,6 +221,7 @@ const UNIT_BASIS_BY_CAPABILITY: Record<CogsCapability, CogsUnitBasis> = {
   image: 'image',
   video: 'second',
   transcription: 'minute',
+  voice: 'minute',
   embedding: 'token',
   computer_use: 'request',
   sandbox: 'minute',
@@ -282,6 +299,11 @@ export function resolveCogsUnits(
         unitBasis,
         units: (numeric(usage['audioSeconds']) ?? numeric(usage['estimatedSeconds']) ?? 0) / 60,
       };
+    case 'voice':
+      return {
+        unitBasis,
+        units: (numeric(usage['billedSeconds']) ?? numeric(usage['sessionSeconds']) ?? 0) / 60,
+      };
     case 'computer_use':
     case 'tool':
     case 'vector':
@@ -329,6 +351,7 @@ interface ExtractedChatTokens {
   cacheReadTokens: number;
   cacheWriteTotalTokens: number;
   cacheWrite1hSubsetTokens: number;
+  cacheWrite12hSubsetTokens: number;
   speed?: 'fast';
 }
 
@@ -342,6 +365,8 @@ function extractChatTokens(usage: Record<string, unknown>): ExtractedChatTokens 
       numeric(usage['cacheWriteTokens']) ?? numeric(usage['cacheCreationInputTokens']) ?? 0,
     cacheWrite1hSubsetTokens:
       numeric(usage['cacheWrite1hTokens']) ?? numeric(usage['cacheCreation1hInputTokens']) ?? 0,
+    cacheWrite12hSubsetTokens:
+      numeric(usage['cacheWrite12hTokens']) ?? numeric(usage['cacheCreation12hInputTokens']) ?? 0,
     ...(usage['speed'] === 'fast' ? { speed: 'fast' as const } : {}),
   };
 }
@@ -353,6 +378,7 @@ function chatTokenUsageInput(tokens: ExtractedChatTokens): {
   cacheReadInputTokens: number;
   cacheCreationInputTokens: number;
   cacheCreation1hInputTokens: number;
+  cacheCreation12hInputTokens: number;
   speed?: 'fast';
 } {
   return {
@@ -362,6 +388,7 @@ function chatTokenUsageInput(tokens: ExtractedChatTokens): {
     cacheReadInputTokens: tokens.cacheReadTokens,
     cacheCreationInputTokens: tokens.cacheWriteTotalTokens,
     cacheCreation1hInputTokens: tokens.cacheWrite1hSubsetTokens,
+    cacheCreation12hInputTokens: tokens.cacheWrite12hSubsetTokens,
     ...(tokens.speed ? { speed: tokens.speed } : {}),
   };
 }
@@ -541,10 +568,10 @@ export async function recordProviderCostEvent(
        reconciliation_status, feature, route_id, surface,
        input_tokens, cached_tokens, output_tokens, reasoning_tokens,
        workload, project_id, session_id, prompt_ids, cache_hit, avoided_cost_microusd,
-       workspace_id
+       workspace_id, funding_class
      ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17,
                $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33,
-               $34::text[], $35, $36, $37)
+               $34::text[], $35, $36, $37, $38)
      on conflict (source_ref) do nothing`,
     [
       event.userId ?? null,
@@ -584,6 +611,7 @@ export async function recordProviderCostEvent(
       event.cacheHit === true,
       nonNegativeInt(event.avoidedCostMicrousd),
       event.workspaceId ?? null,
+      event.fundingClass ?? null,
     ],
   );
 
@@ -841,6 +869,50 @@ export function getServedRouteIdFromCostEventMetadata(
     : null;
 }
 
+/**
+ * A turn that finishes after lease recovery replaces the cost rows recovery
+ * estimated for it (0449, metadata.recoveryEstimate) with what it measured.
+ * The estimates are kept, zeroed and renamed ':superseded', so the canonical
+ * reference is free for the measured row and the turn is counted once.
+ */
+export async function supersedeRecoveryCostEstimates(input: {
+  userId: string;
+  sourceRefs: readonly string[];
+  db?: DatabaseAdapter;
+}): Promise<void> {
+  const db = input.db ?? getNeonDb();
+  try {
+    await db.execute(
+      `update public.provider_cost_events
+          set source_ref = source_ref || ':superseded',
+              provider_cost_cents = 0,
+              provider_estimated_cost_microusd = 0,
+              customer_canonical_microusd = 0,
+              updated_at = now(),
+              metadata = ${mergeJsonbObjectSql(
+                'metadata',
+                `jsonb_build_object(
+                'supersededBy', 'late_finalization',
+                'supersededEstimateMicrousd', provider_estimated_cost_microusd
+              )`,
+              )}
+        where user_id = $1
+          and source_ref = any($2::text[])
+          and metadata->>'recoveryEstimate' = 'true'`,
+      [input.userId, [...input.sourceRefs]],
+    );
+  } catch (error) {
+    logger.error(
+      {
+        event: 'cogs_recovery_estimate_not_superseded',
+        error: error instanceof Error ? error.message : String(error),
+        sourceRefs: input.sourceRefs,
+      },
+      'Recovery cost estimates could not be superseded; the measured row may be skipped',
+    );
+  }
+}
+
 export async function recordSettledProviderCost(
   input: CostEventAttribution & {
     userId: string;
@@ -850,6 +922,8 @@ export async function recordSettledProviderCost(
     model?: string | null;
     routeId?: string | null;
     actualCostCents: number;
+    /** What the customer was charged, when it is not the cost (Free pays nothing). */
+    billedCents?: number;
     sourceRef: string;
     taskOutcome?: CogsTaskOutcome;
     taskRef?: string | null;
@@ -917,7 +991,8 @@ export async function recordSettledProviderCost(
         unitBasis,
         units,
         providerCostCents: input.actualCostCents,
-        billedCents: input.taskOutcome === 'undelivered' ? 0 : input.actualCostCents,
+        billedCents:
+          input.billedCents ?? (input.taskOutcome === 'undelivered' ? 0 : input.actualCostCents),
         sourceRef: input.sourceRef,
         taskOutcome: input.taskOutcome ?? 'delivered',
         taskRef: input.taskRef ?? null,
@@ -935,6 +1010,7 @@ export async function recordSettledProviderCost(
         projectId: input.projectId ?? null,
         sessionId: input.sessionId ?? null,
         promptIds: input.promptIds ?? null,
+        fundingClass: input.fundingClass ?? null,
         inputTokens: input.inputTokens ?? chatTokens?.promptTokens ?? null,
         cachedTokens: input.cachedTokens ?? chatTokens?.cacheReadTokens ?? null,
         outputTokens: input.outputTokens ?? chatTokens?.completionTokens ?? null,
@@ -980,6 +1056,8 @@ interface CogsSummaryRow {
   cache_savings_cents: number | string | null;
   cache_write_premium_cents: number | string | null;
   store_commission_cents: number | string | null;
+  absorbed_provider_cost_cents?: number | string | null;
+  uncollected_cents?: number | string | null;
 }
 
 function numberFrom(value: number | string | null | undefined): number {
@@ -1014,7 +1092,62 @@ export async function summarizeCogs(
     cacheSavingsCents: numberFrom(row?.cache_savings_cents),
     cacheWritePremiumCents: numberFrom(row?.cache_write_premium_cents),
     storeCommissionCents: numberFrom(row?.store_commission_cents),
+    absorbedProviderCostCents: numberFrom(row?.absorbed_provider_cost_cents),
+    uncollectedCents: numberFrom(row?.uncollected_cents),
   };
+}
+
+export interface CogsFundingClassLine {
+  /** A funding class, or 'unclassified' for rows no writer attributed. */
+  fundingClass: FundingClass | 'unclassified';
+  providerCostCents: number;
+  providerEstimatedCostMicrousd: number;
+  billedCents: number;
+  customerCanonicalMicrousd: number;
+  /** As cogs_summary (0430): provider cost of undelivered rows. */
+  absorbedProviderCostCents: number;
+  absorbedProviderEstimatedCostMicrousd: number;
+  uncollectedCents: number;
+  events: number;
+}
+
+/**
+ * The period's cost of goods split by who funds it (0441), beside
+ * `summarizeCogs`. Free model calls are worth fractions of a cent, so the
+ * microUSD estimate is the column to read for them.
+ */
+export async function summarizeCogsByFundingClass(
+  periodStart: Date,
+  periodEnd: Date,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<CogsFundingClassLine[]> {
+  const rows = await db.query<{
+    funding_class: string;
+    provider_cost_cents: number | string | null;
+    provider_estimated_cost_microusd: number | string | null;
+    billed_cents: number | string | null;
+    customer_canonical_microusd: number | string | null;
+    absorbed_provider_cost_cents: number | string | null;
+    absorbed_provider_estimated_cost_microusd: number | string | null;
+    uncollected_cents: number | string | null;
+    events: number | string | null;
+  }>('select * from public.cogs_funding_class_breakdown($1, $2)', [
+    periodStart.toISOString(),
+    periodEnd.toISOString(),
+  ]);
+  return rows.map((row) => ({
+    fundingClass: row.funding_class as FundingClass | 'unclassified',
+    providerCostCents: numberFrom(row.provider_cost_cents),
+    providerEstimatedCostMicrousd: numberFrom(row.provider_estimated_cost_microusd),
+    billedCents: numberFrom(row.billed_cents),
+    customerCanonicalMicrousd: numberFrom(row.customer_canonical_microusd),
+    absorbedProviderCostCents: numberFrom(row.absorbed_provider_cost_cents),
+    absorbedProviderEstimatedCostMicrousd: numberFrom(
+      row.absorbed_provider_estimated_cost_microusd,
+    ),
+    uncollectedCents: numberFrom(row.uncollected_cents),
+    events: numberFrom(row.events),
+  }));
 }
 
 export const MANAGED_USAGE_COST_SOURCE_PREFIX = 'managed_usage:';
@@ -1228,6 +1361,9 @@ export interface TaskEconomics {
   undeliveredEvents: number;
   undeliveredCostCents: number;
   unattributedCostCents: number;
+  /** Tasks the user stopped, charged for what they consumed; not delivered work. */
+  stoppedTasks: number;
+  stoppedCostCents: number;
 }
 
 interface TaskEconomicsRow {
@@ -1238,6 +1374,8 @@ interface TaskEconomicsRow {
   undelivered_events: number | string | null;
   undelivered_cost_cents: number | string | null;
   unattributed_cost_cents: number | string | null;
+  stopped_tasks?: number | string | null;
+  stopped_cost_cents?: number | string | null;
 }
 
 export async function summarizeTaskEconomics(
@@ -1262,6 +1400,8 @@ export async function summarizeTaskEconomics(
     undeliveredEvents: numberFrom(row?.undelivered_events),
     undeliveredCostCents: numberFrom(row?.undelivered_cost_cents),
     unattributedCostCents: numberFrom(row?.unattributed_cost_cents),
+    stoppedTasks: numberFrom(row?.stopped_tasks),
+    stoppedCostCents: numberFrom(row?.stopped_cost_cents),
   };
 }
 
@@ -1373,6 +1513,13 @@ function utcMonthPeriod(now: Date): OrganizationSpendPeriod {
   };
 }
 
+/**
+ * The provider cost an organization's delivered usage carried this period: the
+ * figure its workspace policy cap and its contract overage are measured in. A
+ * provider failure AGI absorbs (an undelivered event, or one marked with
+ * metadata.absorbedReason) is AGI's cost, recorded in the cost of goods and
+ * never counted toward what the customer is capped at or billed for.
+ */
 export async function getOrganizationMonthToDateSpendCents(
   organizationId: string,
   db: DatabaseAdapter = getNeonDb(),
@@ -1383,8 +1530,97 @@ export async function getOrganizationMonthToDateSpendCents(
        from public.provider_cost_events event
       where event.organization_id = $1
         and event.occurred_at >= $2::timestamptz
-        and event.occurred_at < $3::timestamptz`,
+        and event.occurred_at < $3::timestamptz
+        and event.task_outcome is distinct from 'undelivered'
+        and not (coalesce(event.metadata, '{}'::jsonb) ? 'absorbedReason')`,
     [organizationId, period.start, period.end],
   );
   return numberFrom(row?.spend_cents);
+}
+
+interface OrganizationSpendOverviewRow {
+  organization_id: string;
+  organization_name: string | null;
+  billing_state: string;
+  ceiling_source: string | null;
+  ceiling_microusd: number | string | null;
+  settled_microusd: number | string | null;
+  held_microusd: number | string | null;
+  used_pct: number | string | null;
+  highest_alert_pct: number | null;
+  provider_cost_cents: number | string | null;
+  members_with_spend: number | string | null;
+}
+
+interface OrganizationMemberSpendRow {
+  user_id: string;
+  settled_microusd: number | string | null;
+  held_microusd: number | string | null;
+  request_count: number | string | null;
+}
+
+export interface OrganizationMemberSpend {
+  userId: string;
+  settledMicrousd: number;
+  heldMicrousd: number;
+  requestCount: number;
+}
+
+export interface OrganizationSpendSummary {
+  organizationId: string;
+  organizationName: string | null;
+  billingState: string;
+  ceilingSource: string | null;
+  /** The ceiling reservations are admitted against this month; null when nothing bounds the organization. */
+  ceilingMicrousd: number | null;
+  settledMicrousd: number;
+  heldMicrousd: number;
+  usedPct: number | null;
+  /** The highest alert threshold (80, 100) crossed this month, or null. */
+  highestAlertPct: number | null;
+  /** What the provider cost ledger recorded against the organization this month: what AGI paid. */
+  providerCostCents: number;
+  membersWithSpend: number;
+  topMembers: OrganizationMemberSpend[];
+}
+
+/**
+ * Each organization's managed usage this calendar month against its ceiling
+ * (0436, 0437): billed usage settled and held, the provider cost AGI paid for
+ * it, and the members who drove it, largest first.
+ */
+export async function summarizeOrganizationSpend(
+  options: { db?: DatabaseAdapter; membersPerOrganization?: number } = {},
+): Promise<OrganizationSpendSummary[]> {
+  const db = options.db ?? getNeonDb();
+  const rows = await db.query<OrganizationSpendOverviewRow>(
+    'select * from public.organization_spend_overview()',
+  );
+  return Promise.all(
+    rows.map(async (row) => {
+      const members = await db.query<OrganizationMemberSpendRow>(
+        'select * from public.organization_member_spend_microusd($1::uuid, null, $2::integer)',
+        [row.organization_id, options.membersPerOrganization ?? 10],
+      );
+      return {
+        organizationId: row.organization_id,
+        organizationName: row.organization_name,
+        billingState: row.billing_state,
+        ceilingSource: row.ceiling_source,
+        ceilingMicrousd: row.ceiling_microusd === null ? null : numberFrom(row.ceiling_microusd),
+        settledMicrousd: numberFrom(row.settled_microusd),
+        heldMicrousd: numberFrom(row.held_microusd),
+        usedPct: row.used_pct === null ? null : numberFrom(row.used_pct),
+        highestAlertPct: row.highest_alert_pct,
+        providerCostCents: numberFrom(row.provider_cost_cents),
+        membersWithSpend: numberFrom(row.members_with_spend),
+        topMembers: members.map((member) => ({
+          userId: member.user_id,
+          settledMicrousd: numberFrom(member.settled_microusd),
+          heldMicrousd: numberFrom(member.held_microusd),
+          requestCount: numberFrom(member.request_count),
+        })),
+      };
+    }),
+  );
 }

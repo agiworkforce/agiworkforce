@@ -83,6 +83,9 @@ pub struct ModelPickerState {
     /// one global fact, not per-row data; and `read_tier_cache()` touches the
     /// filesystem, so it must not run per render frame.
     pub tier: crate::tier_cache::UserTier,
+    /// The gateway stated a plan key the catalog does not name. Every Cloud
+    /// row is then locked and the title says so; the plan is not read as Free.
+    pub plan_unrecognised: bool,
 }
 
 impl Default for ModelPickerState {
@@ -100,6 +103,7 @@ impl Default for ModelPickerState {
             effort: Effort::Medium,
             rows: Vec::new(),
             tier: crate::tier_cache::UserTier::Free,
+            plan_unrecognised: false,
         }
     }
 }
@@ -116,7 +120,10 @@ impl ModelPickerState {
         // Free, the fail-closed default the tier cache itself uses for an
         // unknown tier, so a signed-out user sees Cloud rows marked, not
         // silently offered.
-        self.tier = crate::models::gateway_models::cached_user_tier()
+        let gateway_tier = crate::models::gateway_models::cached_user_tier();
+        self.plan_unrecognised = matches!(gateway_tier, Some(Err(_)));
+        self.tier = gateway_tier
+            .and_then(Result::ok)
             .or_else(|| crate::tier_cache::read_tier_cache().map(|cached| cached.tier))
             .unwrap_or(crate::tier_cache::UserTier::Free);
 
@@ -207,7 +214,8 @@ impl ModelPickerState {
         match row {
             PickerRow::ModelRow { provider_id, model } => {
                 provider_id.access_mode() == AccessMode::Cloud
-                    && !crate::model_catalog::can_access_model_for_tier(&model.id, &self.tier)
+                    && (self.plan_unrecognised
+                        || !crate::model_catalog::can_access_model_for_tier(&model.id, &self.tier))
             }
             _ => false,
         }
@@ -367,12 +375,16 @@ pub fn render(
     // ── outer border ──────────────────────────────────────────────────────────
     // Keep the title short. Long control hints clipped in 80-column terminals.
     let hint_span = Span::styled(" Models ", Style::default().add_modifier(Modifier::BOLD));
-    let badge = format!(
-        " {} ",
-        [AccessMode::Local, AccessMode::Byok, AccessMode::Cloud]
-            .map(AccessMode::trust_word)
-            .join(" · ")
-    );
+    let badge = if state.plan_unrecognised {
+        format!(" {} ", crate::tier_cache::PLAN_NOT_RECOGNISED)
+    } else {
+        format!(
+            " {} ",
+            [AccessMode::Local, AccessMode::Byok, AccessMode::Cloud]
+                .map(AccessMode::trust_word)
+                .join(" · ")
+        )
+    };
     let badge_span = Span::styled(
         badge,
         Style::default().fg(ui_muted()).add_modifier(Modifier::DIM),

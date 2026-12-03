@@ -194,7 +194,7 @@ export default function CopyrightNoticeQueuePanel() {
           <h2 id="content-notices-title" className="text-h5">
             Rights notices
           </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             Copyright, trademark and impersonation notices filed from public share pages. Unpublish
             removes the named public link; reject and counter-notice record the decision without
             removing anything.
@@ -223,7 +223,7 @@ export default function CopyrightNoticeQueuePanel() {
       {confirmDialog}
 
       {message ? (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           {message}
         </p>
       ) : null}
@@ -254,12 +254,12 @@ export default function CopyrightNoticeQueuePanel() {
             <li key={notice.id} className={`${CARD_CLASS} flex flex-col gap-3`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-mono text-sm text-foreground">{notice.reference}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {TYPE_LABEL[notice.noticeType]}, {STATUS_LABEL[notice.status]}, received{' '}
                   {formatDateTime(notice.createdAt)}
                 </span>
               </div>
-              <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+              <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
                 <dt className="text-muted-foreground">From</dt>
                 <dd className="text-foreground">
                   {notice.reporterName} ({notice.reporterEmail})
@@ -284,7 +284,7 @@ export default function CopyrightNoticeQueuePanel() {
               </dl>
               {notice.status === 'received' || notice.status === 'counter_notified' ? (
                 <div className="flex flex-col gap-2">
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                     Decision note
                     <textarea
                       rows={2}

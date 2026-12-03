@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { driveImageGenerationJob } from '@/app/api/media/image/lib/image-job-drain';
+import { runVoiceFundingCheckJob } from '@/app/api/voice/live/sessions/lib/voice-session-schedule';
 import { retryAccountProviderStep } from '@/lib/server/admin-account-actions';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
@@ -29,6 +30,7 @@ import {
   loadSchedulePreferences,
   notifyScheduleCompleted,
   scheduleNoticeKey,
+  scheduleNoticeUrl,
   scheduleQuietHoursType,
 } from '@/lib/services/schedule-notification-service';
 import { QuietHoursUnreadableError, quietHoursEndFor } from '@/lib/services/quiet-hours-service';
@@ -203,6 +205,7 @@ async function sendScheduleCompletionEmailJob(
     to: preferences.email_address,
     taskName: notice.taskName,
     status: notice.status,
+    scheduleUrl: scheduleNoticeUrl(notice.taskId, preferences.chatId ?? null),
     idempotencyKey: scheduleNoticeKey('schedule-email', notice),
     ...(notice.approvalSummary ? { approvalSummary: notice.approvalSummary } : {}),
   });
@@ -364,4 +367,5 @@ export const BACKGROUND_JOB_HANDLERS: JobHandlerRegistry = {
   'data-export.build-archive': buildDataExportArchiveVolume,
   'data-export.expire-archive': expireDataExportArchive,
   'email.data-export-ready': sendDataExportReadyEmailJob,
+  'voice.funding-check': runVoiceFundingCheckJob,
 };

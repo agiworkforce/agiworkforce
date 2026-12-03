@@ -284,4 +284,47 @@ describe('card placement around the prose', () => {
 
     expect(toJSON()).toBeNull();
   });
+  it('draws a plan that was not looked up as days of stops, with no failure notes', () => {
+    if (!itinerary.recognized || itinerary.kind !== 'itinerary.v1') throw new Error('fixture');
+    const plan: InteractiveCard = {
+      ...itinerary,
+      body: {
+        ...itinerary.body,
+        places: [
+          { status: 'unresolved', query: 'Austin', reason: 'not_looked_up' },
+          { status: 'unresolved', query: 'Dallas', reason: 'not_looked_up' },
+        ],
+        stops: itinerary.body.stops.map((stop, index) => ({
+          ...stop,
+          dayLabel: `Day ${index + 1}`,
+        })),
+        route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+      },
+    };
+    const screen = renderCards([plan]);
+
+    expect(screen.getAllByTestId('itinerary-day')).toHaveLength(2);
+    expect(screen.getByText('Day 2')).toBeTruthy();
+    expect(screen.queryByText('Not found on the map')).toBeNull();
+    expect(screen.queryByText(/No route/)).toBeNull();
+    expect(screen.getAllByText('Stops not checked against live place data.')).toHaveLength(1);
+  });
+
+  it('says nothing about checking when a provider was asked and found nothing', () => {
+    if (!itinerary.recognized || itinerary.kind !== 'itinerary.v1') throw new Error('fixture');
+    const plan: InteractiveCard = {
+      ...itinerary,
+      body: {
+        ...itinerary.body,
+        places: [
+          { status: 'unresolved', query: 'Austin', reason: 'no_match' },
+          { status: 'unresolved', query: 'Dallas', reason: 'no_match' },
+        ],
+        route: { status: 'unavailable', reason: 'unresolved_stops', unresolvedStopCount: 2 },
+      },
+    };
+    const screen = renderCards([plan]);
+
+    expect(screen.queryByTestId('itinerary-not-checked')).toBeNull();
+  });
 });

@@ -30,8 +30,8 @@ export const metadata = buildMetadata({
   robots: { index: false, follow: true },
 });
 
-const BASIC_SCHEDULES = BILLING_PLAN_PRODUCT_LIMITS.basic.maxScheduledTasks;
 const PRO_SCHEDULES = BILLING_PLAN_PRODUCT_LIMITS.pro.maxScheduledTasks;
+const MAX_SCHEDULES = BILLING_PLAN_PRODUCT_LIMITS.max.maxScheduledTasks;
 
 const HERO_TRANSCRIPT: TranscriptLine[] = [
   { kind: 'cmd', text: 'agi models status' },
@@ -162,7 +162,7 @@ const SCENARIOS: Scenario[] = [
       },
       {
         label: 'Plan tier',
-        value: `Run this on cloud instead and the gates change: Work needs ${BILLING_PLAN_PRICING.pro.label} or above, and scheduled tasks are capped per plan at ${BASIC_SCHEDULES} on ${BILLING_PLAN_PRICING.basic.label} and ${PRO_SCHEDULES} on ${BILLING_PLAN_PRICING.pro.label}.`,
+        value: `Run this on cloud instead and the gates change: Work needs ${BILLING_PLAN_PRICING.pro.label} or above, and scheduled tasks start on ${BILLING_PLAN_PRICING.pro.label}, capped at ${PRO_SCHEDULES} there and ${MAX_SCHEDULES} on ${BILLING_PLAN_PRICING.max.label}.`,
       },
     ],
     caveat:

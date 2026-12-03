@@ -131,8 +131,17 @@ describe('/business, enterprise admin controls are not underclaimed', () => {
     }
   });
 
-  it('agrees with /enterprise, which states the same controls as implemented', () => {
-    expect(collapsed('app/enterprise/page.tsx')).toMatch(/implemented and live/iu);
+  it('agrees with /enterprise, which states the same controls as built in', () => {
+    expect(collapsed('app/enterprise/page.tsx')).toMatch(/built into the product/iu);
+  });
+
+  it('claims no control is live or seen working, because no enterprise run is recorded', () => {
+    const enterprise = collapsed('app/enterprise/page.tsx');
+    expect(enterprise).not.toMatch(/implemented and live/iu);
+    expect(enterprise).toMatch(
+      /We have not yet seen these controls working end to end in production\./u,
+    );
+    expect(collapsed('app/waitlist/page.tsx')).not.toMatch(/controls are live/iu);
   });
 });
 
@@ -496,12 +505,7 @@ describe('/desktop and /web state connectors by the release switch', () => {
 });
 
 describe('a notify action lands on the form that takes the address', () => {
-  const NOTIFY_PAGES = [
-    'app/mobile/page.tsx',
-    'app/vscode-extension/page.tsx',
-    'app/chrome-extension/page.tsx',
-    'app/get-started/page.tsx',
-  ];
+  const NOTIFY_PAGES = ['app/mobile/page.tsx', 'app/get-started/page.tsx'];
 
   it('keeps the form on /download and names its anchor once, in the registry action itself', () => {
     const registry = collapsed('lib/surface-status.ts');
@@ -526,19 +530,6 @@ describe('a notify action lands on the form that takes the address', () => {
     );
   });
 
-  it('says what Get notified does wherever the closing section offers it first', () => {
-    for (const file of ['app/vscode-extension/page.tsx', 'app/chrome-extension/page.tsx']) {
-      expect(collapsed(file), file).toMatch(
-        /\$\{NOTIFY_CTA\.label\} takes you to the form on the download page, where you leave an email/u,
-      );
-    }
-    const chrome = collapsed('app/chrome-extension/page.tsx');
-    expect(chrome).toMatch(
-      /The extension itself is \$\{SURFACE_STATUS\.chrome\.toLowerCase\(\)\}\./u,
-    );
-    expect(chrome).not.toMatch(/no waitlist\.["`]\}? ctas=/u);
-  });
-
   it('points every Get notified control at that form rather than the top of /download', () => {
     for (const file of NOTIFY_PAGES) {
       const page = collapsed(file);
@@ -556,33 +547,41 @@ describe('a notify action lands on the form that takes the address', () => {
     expect(collapsed('app/agi-code/page.tsx')).toMatch(/surfaceCta\('vscode'\), \]\}/u);
   });
 
-  it('gives the notify-list surfaces a notify action first, not the Enterprise enquiry', () => {
-    for (const file of ['app/vscode-extension/page.tsx', 'app/chrome-extension/page.tsx']) {
-      const page = collapsed(file);
-      expect(page, file).toMatch(
-        /<Link href=\{NOTIFY_CTA\.href\} className="agi-fl-cta agi-fl-cta--primary">/u,
-      );
-      expect(page, file).toMatch(/ctas=\{\[ NOTIFY_CTA,/u);
-    }
-    expect(collapsed('app/vscode-extension/page.tsx')).not.toMatch(/Ask to be notified/u);
-  });
-
   it('never tells a reader to request a preview no control offers', () => {
     expect(collapsed('app/agi-code/page.tsx')).not.toMatch(/request the preview/iu);
   });
 });
 
-describe('unreleased surface pages take their status label from the registry', () => {
-  it('reads SURFACE_STATUS in the hero and the closing section', () => {
-    for (const [file, surface] of [
-      ['app/vscode-extension/page.tsx', 'vscode'],
-      ['app/chrome-extension/page.tsx', 'chrome'],
-    ] as const) {
-      const page = collapsed(file);
-      expect(page, file).toContain(`· {SURFACE_STATUS.${surface}}</p>`);
-      expect(page, file).toContain(`eyebrow={SURFACE_STATUS.${surface}}`);
-      expect(page, file).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
-    }
+describe('surface pages take their status label from the registry', () => {
+  it('reads VS Code status in the hero and the closing section', () => {
+    const vscode = collapsed('app/vscode-extension/page.tsx');
+    expect(vscode).toContain('· {SURFACE_STATUS.vscode}</p>');
+    expect(vscode).toContain('eyebrow={SURFACE_STATUS.vscode}');
+    expect(vscode).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
+  });
+
+  it('shows a visible Chrome heading with one registry-owned install action', () => {
+    const chrome = collapsed('app/chrome-extension/page.tsx');
+    expect(chrome).toContain("const chromeCta = surfaceCta('chrome');");
+    expect(chrome).toMatch(
+      /<h1 id="agi-fl-chrome-hero-title" className="agi-fl-h1"> \{PRODUCT_COPYRIGHT_NAME\} for Chrome <\/h1>/u,
+    );
+    expect(chrome.match(/href=\{chromeCta\.href\}/gu)).toHaveLength(1);
+    expect(chrome).toMatch(
+      /<Link href=\{chromeCta\.href\} className="agi-fl-cta agi-fl-cta--primary"> \{chromeCta\.label\}/u,
+    );
+    expect(chrome).not.toMatch(/See Desktop|Get Started|NOTIFY_CTA|Coming soon/u);
+  });
+
+  it('leads with an install, open and pin sequence when Chrome is available', () => {
+    const chrome = collapsed('app/chrome-extension/page.tsx');
+    expect(chrome).toContain("{isReleased('chrome') && (");
+    expect(chrome).toMatch(
+      /const INSTALL_STEPS = \[[^\]]*Install the extension[^\]]*Open the side panel[^\]]*Pin it for later/u,
+    );
+    const install = chrome.indexOf('aria-labelledby="agi-fl-chrome-install-title"');
+    expect(install).toBeGreaterThan(0);
+    expect(install).toBeLessThan(chrome.indexOf('aria-labelledby="agi-fl-chrome-arch-title"'));
   });
 
   it('heads no closing section with the launch-date label beside a registry status', () => {
@@ -897,10 +896,8 @@ describe('/about, the colophon names every face the page is set in', () => {
  * above: the flagship rewrite carried claims across that no code backs. Two
  * rules the cases below encode, both learned the expensive way.
  *
- * A pipeline is not a shelf. `release-desktop.yml` builds macOS, and no macOS
- * asset has ever been published; `apps/extension-vscode` is a complete
- * extension, and no VSIX has ever been published either. `gh release view
- * <tag> --json assets` is the only thing that settles an availability claim.
+ * Check availability against the channel users install from, whether it is a
+ * signed GitHub release or a public Marketplace listing.
  *
  * A value that exists is not a value a reader sees. `answeredByLabel` is
  * computed on every assistant turn, and it renders inside the More-actions
@@ -921,12 +918,6 @@ function canonicalSupportUrl(path: string): string {
 }
 
 describe('/byok, VS Code is named with the release state it actually has', () => {
-  it('reads VS Code as coming soon out of the shared surface table', () => {
-    const constants = fileText('lib/surface-status.ts');
-    expect(constants).toMatch(/vscode: COMING_SOON_LABEL/u);
-    expect(constants).toMatch(/COMING_SOON_LABEL = 'Coming soon'/u);
-  });
-
   it('takes each release state from the shared surface table on /byok and /help', () => {
     const page = collapsed('app/byok/page.tsx');
     const help = collapsed('app/help/page.tsx');
@@ -946,11 +937,11 @@ describe('/byok, VS Code is named with the release state it actually has', () =>
     );
   });
 
-  it('never titles the page as if VS Code took keys today', () => {
+  it('keeps Desktop out of the BYOK claim', () => {
     const page = collapsed('app/byok/page.tsx');
     expect(
       /bring your own keys to Desktop, CLI, and VS Code/u.test(page),
-      'page titles VS Code as a surface that accepts keys today, and no VSIX is published',
+      'page includes Desktop, which has no direct provider-key entry',
     ).toBe(false);
   });
 });
@@ -1210,23 +1201,13 @@ describe('/plugins, a declared pack is never given an install command', () => {
   });
 });
 
-describe('/vscode-extension and /solutions keep VS Code unpublished', () => {
-  it('has a complete extension in the tree, which is not the same as a published VSIX', () => {
-    expect(repoText('apps', 'extension-vscode', 'src', 'utils', 'api.ts')).toMatch(
-      /vscode\.SecretStorage/u,
-    );
-    expect(fileText('lib/surface-status.ts')).toMatch(/vscode: COMING_SOON_LABEL/u);
-  });
-
-  it('says plainly that no VSIX has been published', () => {
-    expect(collapsed('app/vscode-extension/page.tsx')).toMatch(/No VSIX has been published yet/u);
-  });
-
-  it('never presents the preview build as the shipped thing', () => {
-    expect(
-      /Here's what works today/u.test(collapsed('app/vscode-extension/page.tsx')),
-      'page still presents an unpublished preview as what works today',
-    ).toBe(false);
+describe('/vscode-extension and /solutions use the shared distribution status', () => {
+  it('offers the Marketplace preview and names the CLI setup command', () => {
+    const page = collapsed('app/vscode-extension/page.tsx');
+    expect(page).toContain("const vscodeCta = surfaceCta('vscode');");
+    expect(page).toMatch(/Install the preview from the Visual Studio Marketplace/u);
+    expect(page).toMatch(/run Install AGI CLI from the Command Palette/u);
+    expect(page).not.toMatch(/NOTIFY_CTA|will ship as a VSIX|No VSIX has been published/u);
   });
 
   it(`keeps the solutions index on the registry for the release state of ${PRODUCT_NAMES.code}`, () => {
@@ -1236,7 +1217,7 @@ describe('/vscode-extension and /solutions keep VS Code unpublished', () => {
     expect(page).not.toMatch(/released agi binary/iu);
     expect(
       /The agi binary and the VS Code extension that spawns it over stdio/u.test(page),
-      'solutions index still lists the unpublished extension as a route you can take today',
+      'solutions index should use the release table instead of hardcoded release claims',
     ).toBe(false);
   });
 });
@@ -1339,13 +1320,10 @@ describe('/changelog, desktop signing is a pipeline and is dated as one', () => 
 
 describe('/contact-sales, capacity matches the pool Enterprise is actually given', () => {
   it('reads Enterprise off the same shared managed pool as every other plan', () => {
-    expect(MANAGED_USAGE_LIMITS.enterprise).toEqual({
-      monthlyCredits: 0,
-      weeklyCredits: 0,
-      fiveHourCredits: 0,
-      dailyCredits: 0,
-      unlimited: true,
-    });
+    // 1287befb0f: Enterprise has a finite allowance, the Team Premium seat's,
+    // drawn from the same managed pool; nothing is reserved for it.
+    expect(MANAGED_USAGE_LIMITS.enterprise).toEqual(MANAGED_USAGE_LIMITS.team_premium);
+    expect(MANAGED_USAGE_LIMITS.enterprise.unlimited).not.toBe(true);
     expect(collapsed('app/faq/page.tsx')).toMatch(/What is NOT built: dedicated capacity/u);
   });
 

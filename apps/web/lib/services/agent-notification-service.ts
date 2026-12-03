@@ -1,14 +1,24 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import type { CloudCodeAgentStopReason } from '@agiworkforce/types';
 import {
+  AGI_WORK_MODE,
+  PRODUCT_NAMES,
+  productLinkPath,
+  type CloudCodeAgentStopReason,
+} from '@agiworkforce/types';
+import {
+  AGENT_THREAD_CARD_TITLE_MAX_CHARS,
+  DEFAULT_AGENT_THREAD_SETTINGS,
   codeSessionActivityNotice,
+  type AgentNotifyLevel,
+  type AgentThreadCard,
   type LocalCodeSessionActivity,
 } from '@agiworkforce/cloud-contracts';
 import { logger } from '@/lib/logger';
 import type { NotificationSeverity } from '@/features/notifications/lib/notification-target';
 import { recordNotification } from './notification-service';
+import { toolApprovalLabel } from '@/lib/tool-copy';
 import { sendPushToUser } from './push-notification-service';
 import { trackProductAnalyticsEvent } from '@/lib/server/product-analytics';
 
@@ -59,6 +69,10 @@ const FEED_SEVERITY: Record<AgentRunNotificationEvent, NotificationSeverity> = {
 
 const RESEARCH_MOBILE_ROUTE = '/(app)/reports';
 
+const RESEARCH_WORK_MODE = 'research';
+
+const CHAT_WORK_MODE = 'chat';
+
 async function loadAgentPushPreference(db: DatabaseAdapter, userId: string): Promise<boolean> {
   try {
     const [row] = await db.query<{ notifications: unknown }>(
@@ -95,16 +109,34 @@ export interface AgentRunNotice {
   event: AgentRunNotificationEvent;
   /** Qualified name of the tool the run is blocked on, when there is one. */
   toolName?: string | null;
+  workMode?: string;
+}
+
+function failedRunNotice(workMode: string | undefined): { title: string; body: string } {
+  if (workMode === AGI_WORK_MODE) {
+    return {
+      title: `${PRODUCT_NAMES.work} task failed`,
+      body: `Your ${PRODUCT_NAMES.work} task stopped before it finished.`,
+    };
+  }
+  if (workMode === RESEARCH_WORK_MODE) {
+    return { title: 'Research failed', body: 'Your research stopped before it finished.' };
+  }
+  return { title: 'Agent run failed', body: 'Your agent stopped before it finished.' };
 }
 
 function describeAgentRunEvent(notice: AgentRunNotice): { title: string; body: string } {
-  const tool = notice.toolName ? shortLabel(notice.toolName) : null;
+  // The notice carries the tool's id (execute_code); the person knows the
+  // label the approval card shows (Run code).
+  const tool = notice.toolName
+    ? shortLabel(toolApprovalLabel(notice.toolName) ?? notice.toolName)
+    : null;
   switch (notice.event) {
     case 'approval_required':
       return {
         title: 'Approval needed',
         body: tool
-          ? `Your agent needs approval to run “${tool}”.`
+          ? `Your agent is waiting for you to approve: ${tool}.`
           : 'Your agent is waiting for your approval.',
       };
     case 'input_required':
@@ -117,7 +149,7 @@ function describeAgentRunEvent(notice: AgentRunNotice): { title: string; body: s
     case 'completed':
       return { title: 'Agent run finished', body: 'Your agent finished its run.' };
     case 'failed':
-      return { title: 'Agent run failed', body: 'Your agent stopped before it finished.' };
+      return failedRunNotice(notice.workMode);
   }
 }
 
@@ -137,6 +169,168 @@ export function trackAgentRunOutcome(notice: Pick<AgentRunNotice, 'userId' | 'ev
   );
 }
 
+/**
+ * What a person is told about, in the words the notify level is set in: a run
+ * that needs them, a deliverable to look over, a failure, or a plain finish.
+ */
+export type AgentPushOutcome = 'needs_you' | 'ready_for_review' | 'failed' | 'done';
+
+const PUSH_OUTCOMES_BY_NOTIFY_LEVEL: Readonly<
+  Record<AgentNotifyLevel, ReadonlySet<AgentPushOutcome>>
+> = {
+  all: new Set<AgentPushOutcome>(['needs_you', 'ready_for_review', 'failed', 'done']),
+  needs_me: new Set<AgentPushOutcome>(['needs_you', 'ready_for_review', 'failed']),
+  off: new Set<AgentPushOutcome>(),
+};
+
+/** Whether a person at this notify level for an agent gets a push for this outcome. */
+export function agentPushWanted(level: AgentNotifyLevel, outcome: AgentPushOutcome): boolean {
+  return PUSH_OUTCOMES_BY_NOTIFY_LEVEL[level].has(outcome);
+}
+
+interface AgentRunContext {
+  agentId: string;
+  state: string;
+  title: string | null;
+  workMode: string;
+}
+
+async function loadAgentRunContext(
+  db: DatabaseAdapter,
+  notice: AgentRunNotice,
+): Promise<AgentRunContext | null> {
+  try {
+    const [row] = await db.query<{
+      agent_id: string | null;
+      state: string;
+      title: string | null;
+      work_mode: string;
+    }>(
+      `select runs.agent_id::text as agent_id, runs.state, runs.work_mode, conversation.title
+         from public.cloud_agent_runs as runs
+         left join public.web_conversations as conversation
+           on conversation.id = runs.conversation_id
+          and conversation.organization_id is not distinct from runs.organization_id
+          and conversation.deleted_at is null
+        where runs.id = $1 and runs.user_id = $2
+        limit 1`,
+      [notice.runId, notice.userId],
+    );
+    return row?.agent_id
+      ? { agentId: row.agent_id, state: row.state, title: row.title, workMode: row.work_mode }
+      : null;
+  } catch (error) {
+    logger.warn({ error, runId: notice.runId }, '[notifications] could not read the run’s agent');
+    return null;
+  }
+}
+
+function pushOutcomeOf(event: AgentRunNotificationEvent, runState: string): AgentPushOutcome {
+  if (event === 'approval_required' || event === 'input_required') return 'needs_you';
+  if (event === 'failed') return 'failed';
+  return runState === 'ready_for_review' ? 'ready_for_review' : 'done';
+}
+
+function threadCardFor(
+  notice: AgentRunNotice,
+  run: AgentRunContext,
+  copy: { title: string; body: string },
+  outcome: AgentPushOutcome,
+): AgentThreadCard {
+  const needsYou = outcome === 'needs_you';
+  const status = needsYou ? 'needs_input' : outcome === 'done' ? 'done' : outcome;
+  return {
+    kind: needsYou ? 'question' : 'result',
+    source: { type: 'run', runId: notice.runId },
+    title: run.title?.trim().slice(0, AGENT_THREAD_CARD_TITLE_MAX_CHARS) || copy.title,
+    summary: copy.body,
+    status,
+    link: productLinkPath('work', notice.runId),
+  };
+}
+
+interface AgentThreadReport {
+  agentId: string;
+  conversationId: string;
+  push: boolean;
+}
+
+/**
+ * Reports the event to the thread of the agent the run belongs to, and decides
+ * from that person's notify level whether it also earns a push. Null for a run
+ * no agent owns, an agent with no thread to report to, or a card that could not
+ * be written: the caller then notifies the way it did before agents.
+ *
+ * A background run gets a card. A chat turn waiting on the person does not: it
+ * is in the thread already, showing its own approval, and a card posted behind
+ * it would take the end of the thread while the turn is still streaming. It
+ * still gets the thread's link and the person's notify level.
+ *
+ * Needs-you events push every time they arrive, as they always did. A result
+ * pushes only when its card is new, so a replayed completion stays quiet.
+ */
+async function reportToAgentThread(
+  db: DatabaseAdapter,
+  notice: AgentRunNotice,
+  copy: { title: string; body: string },
+): Promise<AgentThreadReport | null> {
+  const run = await loadAgentRunContext(db, notice);
+  if (!run) return null;
+  const outcome = pushOutcomeOf(notice.event, run.state);
+  try {
+    // Loaded on use: the thread service reaches the run service through the
+    // agent-stop module, and this module is imported by the run service.
+    const { readAgentThread } = await import('./custom-agent-service');
+    let conversationId: string | undefined;
+    let fresh = true;
+    if (run.workMode !== CHAT_WORK_MODE) {
+      const { postAgentThreadCard } = await import('@/lib/agents/agent-thread-cards');
+      const posted = await postAgentThreadCard(db, {
+        agentId: run.agentId,
+        userId: notice.userId,
+        card: threadCardFor(notice, run, copy, outcome),
+      });
+      if (posted.status === 'no_thread') return null;
+      conversationId = posted.conversationId;
+      fresh = outcome === 'needs_you' || posted.status === 'posted';
+    }
+    const thread = await readAgentThread(db, run.agentId, notice.userId).catch((error: unknown) => {
+      logger.warn({ error, runId: notice.runId }, '[notifications] could not read the thread');
+      return null;
+    });
+    conversationId ??= thread?.conversationId;
+    if (!conversationId) return null;
+    const level = thread?.settings.notifyLevel ?? DEFAULT_AGENT_THREAD_SETTINGS.notifyLevel;
+    return {
+      agentId: run.agentId,
+      conversationId,
+      push: fresh && agentPushWanted(level, outcome),
+    };
+  } catch (error) {
+    logger.warn({ error, runId: notice.runId }, '[notifications] thread card was not posted');
+    return null;
+  }
+}
+
+/**
+ * `data` of a push about an agent run: the thread's conversation id, which the
+ * browser's service worker and the phone both open, and the agent id. No run
+ * id and no route: either would send a phone to the task list instead.
+ */
+function agentThreadPushData(
+  event: AgentRunNotificationEvent,
+  report: AgentThreadReport,
+): Record<string, string> {
+  return {
+    type: MOBILE_NOTIFICATION_TYPE[event],
+    priority: MOBILE_PRIORITY[event],
+    agentId: report.agentId,
+    conversationId: report.conversationId,
+    target: 'chat',
+    targetId: report.conversationId,
+  };
+}
+
 export async function notifyAgentRunEvent(
   db: DatabaseAdapter,
   notice: AgentRunNotice,
@@ -150,15 +344,18 @@ export async function notifyAgentRunEvent(
     const { title, body } = describeAgentRunEvent(notice);
     const terminal = isTerminalRunEvent(notice.event);
     trackAgentRunOutcome(notice);
+    const thread = await reportToAgentThread(db, notice, { title, body });
     await recordNotification(db, {
       userId: notice.userId,
       category: 'agent_run',
       severity: FEED_SEVERITY[notice.event],
       title,
       message: body,
-      target: { kind: 'work', id: notice.runId },
+      target: thread ? { kind: 'agent', id: thread.agentId } : { kind: 'work', id: notice.runId },
+      ...(thread ? { agentId: thread.agentId } : {}),
       dedupeKey: terminal ? `agent-run:${notice.runId}:${notice.event}` : null,
     });
+    if (thread && !thread.push) return none;
 
     const toExpo = await loadAgentPushPreference(db, notice.userId);
     const result = await sendPushToUser(
@@ -166,12 +363,14 @@ export async function notifyAgentRunEvent(
       {
         title,
         body,
-        data: {
-          type: MOBILE_NOTIFICATION_TYPE[notice.event],
-          priority: MOBILE_PRIORITY[notice.event],
-          route: MOBILE_RUN_ROUTE,
-          runId: notice.runId,
-        },
+        data: thread
+          ? agentThreadPushData(notice.event, thread)
+          : {
+              type: MOBILE_NOTIFICATION_TYPE[notice.event],
+              priority: MOBILE_PRIORITY[notice.event],
+              route: MOBILE_RUN_ROUTE,
+              runId: notice.runId,
+            },
       },
       { expo: toExpo, web: true },
     ).catch(() => null);

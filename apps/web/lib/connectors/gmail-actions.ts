@@ -30,9 +30,11 @@ const GMAIL_LABEL = 'Gmail';
 export const GMAIL_SEND_DRAFT_ACTION = 'send_draft';
 export const GMAIL_READ_ATTACHMENTS_ACTION = 'read_attachments';
 export const GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION = 'create_draft_with_attachments';
+export const GMAIL_SEND_COMPOSED_EMAIL_ACTION = 'send_composed_email';
 
 const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const GMAIL_COMPOSE_SCOPE = 'https://www.googleapis.com/auth/gmail.compose';
+const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
 const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_BYTES = 10_485_760;
@@ -60,6 +62,7 @@ const GMAIL_ACTIONS: ReadonlySet<string> = new Set([
   GMAIL_SEND_DRAFT_ACTION,
   GMAIL_READ_ATTACHMENTS_ACTION,
   GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION,
+  GMAIL_SEND_COMPOSED_EMAIL_ACTION,
 ]);
 
 export function isGmailActionTool(serverId: string, toolName: string): boolean {
@@ -161,6 +164,16 @@ const DraftWithAttachmentsArgs = z.object({
   files: z.array(z.string().trim().regex(FILE_REFERENCE_RE)).min(1).max(MAX_DRAFT_ATTACHMENTS),
 });
 const MessageArgs = z.object({ message_id: z.string().trim().min(1).max(200) });
+const ComposedEmailArgs = z.object({
+  to: z.array(Recipient).min(1).max(MAX_RECIPIENTS),
+  cc: z.array(Recipient).max(MAX_RECIPIENTS).optional(),
+  bcc: z.array(Recipient).max(MAX_RECIPIENTS).optional(),
+  subject: z
+    .string()
+    .max(MAX_SUBJECT_CHARS)
+    .transform((value) => value.replace(/[\r\n]+/g, ' ').trim()),
+  body: z.string().min(1).max(MAX_BODY_CHARS),
+});
 
 class GmailApiError extends Error {
   constructor(readonly status: number) {
@@ -295,6 +308,47 @@ function mimeDraft(
     ),
   ];
   return `${headers.join('\r\n')}\r\n\r\n${parts.join('\r\n')}\r\n--${boundary}--\r\n`;
+}
+
+function mimeTextMessage(input: z.infer<typeof ComposedEmailArgs>): string {
+  return [
+    `To: ${input.to.join(', ')}`,
+    ...(input.cc?.length ? [`Cc: ${input.cc.join(', ')}`] : []),
+    ...(input.bcc?.length ? [`Bcc: ${input.bcc.join(', ')}`] : []),
+    `Subject: ${encodedHeader(input.subject)}`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Lines(Buffer.from(input.body, 'utf8')),
+    '',
+  ].join('\r\n');
+}
+
+async function sendComposedEmail(
+  args: Record<string, unknown>,
+  token: { accessToken: string; tokenType: string },
+): Promise<GmailActionResult> {
+  const parsed = ComposedEmailArgs.safeParse(args);
+  if (!parsed.success) {
+    return {
+      content: `${GMAIL_SEND_COMPOSED_EMAIL_ACTION} needs one to ${MAX_RECIPIENTS} recipient addresses, a subject and a plain-text body.`,
+      isError: true,
+    };
+  }
+  const raw = Buffer.from(mimeTextMessage(parsed.data), 'utf8').toString('base64url');
+  const sent = (await gmailRequest(token.accessToken, token.tokenType, '/messages/send', {
+    method: 'POST',
+    body: JSON.stringify({ raw }),
+  })) as { id?: string; threadId?: string };
+  return {
+    content: JSON.stringify({
+      sent: true,
+      messageId: sent.id ?? null,
+      threadId: sent.threadId ?? null,
+    }),
+    isError: false,
+  };
 }
 
 async function loadOwnedFile(
@@ -497,15 +551,18 @@ export async function executeGmailAction(
   const token = { accessToken: access.accessToken, tokenType: access.tokenType };
   try {
     if (toolName === GMAIL_SEND_DRAFT_ACTION) return await sendDraft(args, token);
+    if (toolName === GMAIL_SEND_COMPOSED_EMAIL_ACTION) return await sendComposedEmail(args, token);
     if (toolName === GMAIL_CREATE_DRAFT_WITH_ATTACHMENTS_ACTION) {
       return await createDraftWithAttachments(userId, args, token, organizationId);
     }
     return await readAttachments(args, token);
   } catch (error) {
     if (error instanceof GmailApiError && error.status === INSUFFICIENT_SCOPE_STATUS) {
-      return toolName === GMAIL_READ_ATTACHMENTS_ACTION
-        ? { content: error.message, isError: true }
-        : authorizationRequired(toolName, 'insufficient_scope', [GMAIL_COMPOSE_SCOPE]);
+      if (toolName === GMAIL_READ_ATTACHMENTS_ACTION)
+        return { content: error.message, isError: true };
+      return authorizationRequired(toolName, 'insufficient_scope', [
+        toolName === GMAIL_SEND_COMPOSED_EMAIL_ACTION ? GMAIL_SEND_SCOPE : GMAIL_COMPOSE_SCOPE,
+      ]);
     }
     if (error instanceof GmailApiError && error.status === UNAUTHORIZED_STATUS) {
       return authorizationRequired(toolName, 'authorization_expired');

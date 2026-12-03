@@ -1,6 +1,10 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
+import {
+  ACCOUNT_MINIMUM_AGE,
+  PURCHASED_CREDIT_EXPIRY_RULES,
+  WEB_PURCHASED_CREDIT_EXPIRY_RULE,
+} from '@agiworkforce/types';
 import { Header } from '@shared/components/layout/Header';
 import { MarketingFooter } from '@/features/marketing/components/MarketingFooter';
 import { PolicyContents } from '@shared/components/legal/PolicyContents';
@@ -28,6 +32,10 @@ import {
   contactMailto,
 } from '@/lib/legal-constants';
 import { PolicyVersionsLink } from '@shared/components/legal/PolicyVersionsLink';
+
+function regionName(country: string): string {
+  return new Intl.DisplayNames('en-US', { type: 'region' }).of(country) ?? country;
+}
 
 export const metadata = buildMetadata({
   title: 'Terms of service',
@@ -431,10 +439,11 @@ export default function TermsPage() {
                     <strong>Cloud providers.</strong> To provide inference, we send prompts and
                     attached content to the provider serving the model you select and receive its
                     response; for routed models, the request passes through OpenRouter. On the Free
-                    plan, a chat on the default model goes to a provider AGI chooses, not one you
-                    pick: Alibaba Cloud Model Studio, on AGI&rsquo;s own key at its international
-                    endpoint in Singapore, or OpenAI. Which one answers depends on what is available
-                    for that turn, and the reply shows the model that answered. Those third parties
+                    plan, a chat on the default model goes to OpenAI. A Free account may also pick a
+                    model from Anthropic or Qwen; a chat on that Qwen model goes through OpenRouter
+                    to Alibaba Cloud, which processes it in its US East region. No model on the free
+                    models list is served while Alibaba Cloud Model Studio&rsquo;s own route is held
+                    under review. The reply shows the model that answered. Those third parties
                     handle that content under their applicable terms and data-use policies. Our
                     statement that AGI does not train AGI-owned models is not a promise about a
                     third party&rsquo;s handling. The current provider list is published at{' '}
@@ -459,26 +468,6 @@ export default function TermsPage() {
                       </li>
                     ))}
                   </ul>
-                  <Prose>
-                    <strong>Experiential Labs promotional routes.</strong> If you select a free
-                    Experiential Labs model, your prompt and the model response pass through
-                    Experiential Labs and its serving model provider. On the Experiential Labs Free
-                    organization plan, prompt and response capture is on by default. Its published
-                    policy says captured content is kept for up to 30 days and may be used to
-                    develop, evaluate and improve its services and hosted models. Its no-training
-                    routing setting restricts which upstream providers may serve a request; it does
-                    not turn off Experiential Labs&rsquo; own content capture. The provider&rsquo;s
-                    private mode requires an eligible paid or grandfathered organization. See our{' '}
-                    <PageLink href="/privacy" className="agi-ds-link">
-                      privacy policy
-                    </PageLink>{' '}
-                    and its{' '}
-                    <a href="https://platform.experientiallabs.ai/privacy" className="agi-ds-link">
-                      current platform privacy policy
-                    </a>
-                    . Do not select this route for content you cannot allow that provider to handle
-                    under those terms.
-                  </Prose>
                   <Prose>
                     <strong>Feedback.</strong> If you send us suggestions or feedback, we may use
                     them without restriction or obligation to you. You are not required to send
@@ -604,6 +593,22 @@ export default function TermsPage() {
                     ; an existing annual subscription keeps its price through the end of its current
                     term. Purchases made through an app store are also subject to that store&rsquo;s
                     terms, and refunds for them are handled by the store.
+                  </Prose>
+                  <Prose>
+                    <strong>Purchased credits.</strong> Credits you buy on the web expire{' '}
+                    {WEB_PURCHASED_CREDIT_EXPIRY_RULE.months} months after purchase
+                    {PURCHASED_CREDIT_EXPIRY_RULES.map(
+                      (rule) =>
+                        `, or ${rule.months} months after purchase when bought in ${regionName(rule.country)}`,
+                    ).join('')}
+                    . Credits you buy through the App Store or Google Play do not expire. Before
+                    credits bought on the web expire, you get a reminder{' '}
+                    {WEB_PURCHASED_CREDIT_EXPIRY_RULE.reminderDays} days ahead
+                    {PURCHASED_CREDIT_EXPIRY_RULES.map(
+                      (rule) =>
+                        `, or ${rule.reminderDays} days ahead for credits bought in ${regionName(rule.country)}`,
+                    ).join('')}
+                    . Expired credits can no longer be used.
                   </Prose>
                   <Prose>
                     <strong>If a payment fails.</strong> While a subscription payment is overdue,

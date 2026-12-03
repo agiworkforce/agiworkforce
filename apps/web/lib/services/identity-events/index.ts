@@ -41,6 +41,7 @@ export interface IdentitySecurityEventInput {
   organizationId?: string | null;
   surface?: string | null;
   deviceRef?: string | null;
+  notify?: boolean;
   outcome?: 'success' | 'failure';
   /** Merged into the audit detail so a call site keeps what only it knows. */
   detail?: AuditEventDetail;
@@ -65,15 +66,17 @@ export async function emitIdentitySecurityEvent(
     surface: input.surface ?? null,
   });
 
-  try {
-    await notifyIdentitySecurityEvent(db, {
-      userId: input.userId,
-      event: input.event,
-      subjectRef: input.noticeRef ?? input.subjectRef ?? randomUUID(),
-      context: input.context ?? null,
-    });
-  } catch (error) {
-    logger.warn({ error, event: input.event }, '[identity-events] notification failed');
+  if (input.notify !== false) {
+    try {
+      await notifyIdentitySecurityEvent(db, {
+        userId: input.userId,
+        event: input.event,
+        subjectRef: input.noticeRef ?? input.subjectRef ?? randomUUID(),
+        context: input.context ?? null,
+      });
+    } catch (error) {
+      logger.warn({ error, event: input.event }, '[identity-events] notification failed');
+    }
   }
 
   await recordAuditEvent({

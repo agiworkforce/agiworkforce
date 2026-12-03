@@ -3,8 +3,16 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { classifyError, SPENDING_CAP_PROVIDER_HINT } from '@agiworkforce/provider-runtime';
-import { getModelMetadataById, isExecutableImageModel } from '@agiworkforce/types';
+import {
+  chargeMicrousdForProviderCost,
+  getModelMetadataById,
+  isExecutableImageModel,
+} from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
+import {
+  admitManagedCloudRoute,
+  fixedModelRefusalMessage,
+} from '@/lib/server/managed-cloud-routing/admission';
 import { recordMediaSafety, withMediaAttemptSpan } from '@/lib/observability/media-telemetry';
 import { moderateGeneratedMedia, type GeneratedMediaModeration } from '@/lib/moderation';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
@@ -41,7 +49,6 @@ import { markGeneratedImage } from '@/lib/server/generated-media-provenance';
 import {
   describeImageFailure,
   describeImageFailureFromProviderMessage,
-  estimateImageCostMicrousd,
   generateImages,
   imageProviderCostMicrousd,
   ImageProviderHttpError,
@@ -51,6 +58,7 @@ import {
   sha256HexFromBytes,
   type GeneratedImage,
   type ImageEditContext,
+  type ImageGenerationResult,
 } from './image-generation-provider';
 import {
   isImageGenerationJobDrivable,
@@ -90,6 +98,9 @@ export function reservationForImageJob(
     estimatedCostCents: ledgerCentsFromMicrousd(job.estimatedCostMicrousd),
     provider: job.provider,
     model: job.model,
+    // The cost row joins back to the chat the image was made in; a job made
+    // outside a chat has no conversation to join to.
+    ...(job.conversationId ? { attribution: { sessionId: job.conversationId } } : {}),
   };
 }
 
@@ -114,13 +125,17 @@ async function recordUndeliveredImageCost(
   job: ImageGenerationJob,
   generatedCount: number,
   reason: string,
+  knownCostMicrousd?: number,
 ): Promise<void> {
-  const providerCostMicrousd = imageProviderCostMicrousd(
-    job.provider,
-    generatedCount,
-    job.plan.quality,
-    job.model,
-  );
+  const providerCostMicrousd =
+    knownCostMicrousd ??
+    imageProviderCostMicrousd(
+      job.provider,
+      generatedCount,
+      job.plan.quality,
+      job.model,
+      inputImageCount(job),
+    );
   await recordSettledProviderCost({
     userId: job.userId,
     provider: job.provider,
@@ -130,8 +145,14 @@ async function recordUndeliveredImageCost(
     sourceRef: `image_job:${job.id}:attempt:${job.attempts}`,
     taskOutcome: 'undelivered',
     taskRef: `image_job:${job.id}`,
+    ...(job.conversationId ? { sessionId: job.conversationId } : {}),
     usage: usageFor(job, { reason, outputCount: generatedCount }),
   });
+}
+
+/** The images an edit sends: its source and each reference. A generation sends none. */
+function inputImageCount(job: ImageGenerationJob): number {
+  return job.operation === 'generate' ? 0 : 1 + (job.plan.referenceAssetIds?.length ?? 0);
 }
 
 async function settleFailure(
@@ -418,6 +439,7 @@ async function screenGeneratedImages(
   for (const image of resolved) {
     const verdict = await moderateGeneratedMedia({
       userId: job.userId,
+      organizationId: job.organizationId,
       media: 'image',
       operation: job.operation,
       bytes: image.bytes,
@@ -605,6 +627,31 @@ async function executeImageGenerationJobAttempt(input: {
     return { job: failed, images: [], providerModel: null, provenance: [], failureKind: 'setup' };
   }
 
+  // Every attempt, the first and each retry, is admitted again on the job's
+  // route: a switch an operator closed or a rule the workspace wrote after the
+  // job was queued binds the next attempt, and nothing reaches the provider.
+  const admission = await admitManagedCloudRoute({
+    kind: 'fixed_model',
+    account: {
+      db: null,
+      userId: job.userId,
+      organizationId: job.organizationId,
+      conversationId: job.conversationId,
+    },
+    need: { modelKey: catalogModel.id, provider: job.provider },
+  });
+  if (admission.status === 'refused') {
+    const failed = await closeAttemptAsFailed({
+      db: input.db,
+      job,
+      claimToken,
+      publicError: fixedModelRefusalMessage(admission, catalogModel.id),
+      reason: 'route_not_admitted',
+      retryable: admission.reason === 'policy_unreadable',
+    });
+    return { job: failed, images: [], providerModel: null, provenance: [], failureKind: 'setup' };
+  }
+
   let edit: ImageEditContext | undefined;
   try {
     edit = await resolveEditContext({ db: input.db, job, inlineEdit: input.inlineEdit });
@@ -639,13 +686,14 @@ async function executeImageGenerationJobAttempt(input: {
     return { job: failed, images: [], providerModel: null, provenance: [], failureKind: 'setup' };
   }
 
-  let result: { images: GeneratedImage[]; model: string };
+  let result: ImageGenerationResult;
   try {
     result = await generateImages({
       provider: job.provider,
       prompt: job.prompt,
       aspectRatio: job.plan.aspectRatio,
       quality: job.plan.quality,
+      ...(job.plan.complexity ? { complexity: job.plan.complexity } : {}),
       style: job.plan.style,
       negativePrompt: job.plan.negativePrompt,
       n: job.imageCount,
@@ -731,7 +779,12 @@ async function executeImageGenerationJobAttempt(input: {
   const refusal = resolveFailures.length > 0 ? null : await screenGeneratedImages(job, resolved);
   if (refusal) {
     recordMediaSafety({ media: 'image', decision: 'blocked', reason: refusal.reason });
-    await recordUndeliveredImageCost(job, result.images.length, 'output_moderation');
+    await recordUndeliveredImageCost(
+      job,
+      result.images.length,
+      'output_moderation',
+      result.cost?.providerCostMicrousd,
+    );
     const failed = await closeAttemptAsFailed({
       db: input.db,
       job,
@@ -782,7 +835,12 @@ async function executeImageGenerationJobAttempt(input: {
       { userId: job.userId, jobId: job.id, failures: persistenceFailures },
       'Generated image persistence failed; the reservation is not settled against this attempt',
     );
-    await recordUndeliveredImageCost(job, result.images.length, 'image_persistence_failed');
+    await recordUndeliveredImageCost(
+      job,
+      result.images.length,
+      'image_persistence_failed',
+      result.cost?.providerCostMicrousd,
+    );
     const failed = await closeAttemptAsFailed({
       db: input.db,
       job,
@@ -801,25 +859,39 @@ async function executeImageGenerationJobAttempt(input: {
     };
   }
 
-  const actualCostMicrousd = estimateImageCostMicrousd(
-    job.provider,
-    persisted.images.length,
-    job.plan.quality,
-    job.model,
-  );
+  // Settled at what this call cost, not at the hold: the hold priced the
+  // dearest size the model offers, the settlement prices what was made.
+  const providerCostMicrousd =
+    result.cost?.providerCostMicrousd ??
+    imageProviderCostMicrousd(
+      job.provider,
+      persisted.images.length,
+      job.plan.quality,
+      job.model,
+      inputImageCount(job),
+    );
+  const actualCostMicrousd = chargeMicrousdForProviderCost(providerCostMicrousd);
   let billingSettlementStatus: 'succeeded' | 'pending' | 'terminal' | null = null;
   try {
     const settlement = await finalizeManagedUsageRequest({
       ...reservationForImageJob(input.db, job),
       outcome: 'completed',
       actualCostMicrousd,
-      providerCostMicrousd: imageProviderCostMicrousd(
-        job.provider,
-        persisted.images.length,
-        job.plan.quality,
-        job.model,
-      ),
-      usage: usageFor(job, { outputCount: persisted.images.length }),
+      providerCostMicrousd,
+      ...(result.cost?.basis === 'usage'
+        ? { providerReportedCostMicrousd: result.cost.providerCostMicrousd }
+        : {}),
+      usage: usageFor(job, {
+        outputCount: persisted.images.length,
+        costBasis: result.cost?.basis ?? 'estimate',
+        ...(result.cost?.usage
+          ? {
+              inputTokens: result.cost.usage.inputTextTokens + result.cost.usage.inputImageTokens,
+              inputImageTokens: result.cost.usage.inputImageTokens,
+              outputTokens: result.cost.usage.outputTokens,
+            }
+          : {}),
+      }),
     });
     billingSettlementStatus = settlement.settlementStatus;
   } catch (error) {

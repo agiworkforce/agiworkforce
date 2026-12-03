@@ -3,7 +3,6 @@ import {
   explicitWebSearchRequestSignals,
   hasExplicitWebSearchRequestOptOut as hasExplicitWebSearchOptOut,
   webSearchRequestText as requestText,
-  WEB_SEARCH_LONG_MESSAGE_CHARS as LONG_MESSAGE_CHARS,
 } from '@agiworkforce/search';
 import { isSelfContainedResponseRequest } from '@agiworkforce/routing';
 import {
@@ -13,16 +12,13 @@ import {
 } from '@agiworkforce/types';
 
 import { annotateActiveSpan } from '@/lib/observability/span';
-import {
-  forcedFunctionToolChoice,
-  isForcedToolChoiceFor,
-  modelAcceptsForcedToolChoice,
-} from '@/lib/required-tool-call';
+import { isForcedToolChoiceFor } from '@/lib/required-tool-call';
 
 import { WEB_SEARCH_TOOL, webSearchToolDef } from './web-search-tool';
+import { isPersonalDataQuestion } from './personal-data-intent';
 
 export type RequiredSearchSource =
-  'explicit_mode' | 'work_mode' | 'explicit_intent' | 'freshness' | 'research_task';
+  'explicit_mode' | 'work_mode' | 'explicit_intent' | 'research_task';
 
 export type WebSearchRequirement = {
   required: boolean;
@@ -183,37 +179,51 @@ function isTransformationRequest(value: string): boolean {
   return TRANSFORMATION_VERB.test(rest);
 }
 
+function isSelfContainedWorkRun(input: WebSearchRequirementInput): boolean {
+  const request = requestText(input.userMessage);
+  return (
+    isTransformationRequest(request) &&
+    !input.researchTask &&
+    explicitWebSearchRequestSignals(request).length === 0 &&
+    !detectFreshnessIntent(request, input.now)
+  );
+}
+
 function classifyWebSearchRequirement(input: WebSearchRequirementInput): WebSearchRequirement {
   if (input.webSearchEnabled === false) return NOT_REQUIRED;
   if (input.searchRequested === true) return { required: true, source: 'explicit_mode' };
   if (hasExplicitWebSearchOptOut(input.userMessage)) return NOT_REQUIRED;
-  if (input.agiWorkRun) return { required: true, source: 'work_mode' };
-  if (isSelfContainedResponseRequest(input.userMessage)) return NOT_REQUIRED;
-  const request = requestText(input.userMessage);
-  const hintsCount =
-    input.userMessage.length <= LONG_MESSAGE_CHARS && !isTransformationRequest(request);
-  const signals = explicitWebSearchRequestSignals(request);
+  // The user's own calendar, mail and files are not on the web. An explicit
+  // ask to search still searches.
   if (
-    signals.includes('search_verb') ||
-    signals.includes('sources') ||
-    (hintsCount && signals.includes('recency'))
+    isPersonalDataQuestion(requestText(input.userMessage)) &&
+    !explicitWebSearchRequestSignals(requestText(input.userMessage)).includes('search_verb')
   ) {
+    return NOT_REQUIRED;
+  }
+  // A Work run is usually research, so it searches by default. A run that only
+  // makes or reshapes something ("Make squares.csv and a chart of it") has
+  // nothing to look up; forcing a search there made the model search anyway
+  // and tell the user "I'll run a web search now, as you asked."
+  if (input.agiWorkRun && !isSelfContainedWorkRun(input)) {
+    return { required: true, source: 'work_mode' };
+  }
+  if (isSelfContainedResponseRequest(input.userMessage)) return NOT_REQUIRED;
+  const signals = explicitWebSearchRequestSignals(requestText(input.userMessage));
+  if (signals.includes('search_verb') || signals.includes('sources')) {
     return { required: true, source: 'explicit_intent' };
   }
   if (input.researchTask) return { required: true, source: 'research_task' };
-  if (hintsCount && detectFreshnessIntent(request, input.now)) {
-    return { required: true, source: 'freshness' };
-  }
   return NOT_REQUIRED;
 }
 
 /**
  * Is a search mandatory for this turn, and which signal made it so?
  *
- * Search stops being a suggestion the moment the user asked for one. A turn
- * that reaches the model with the tool merely offered is a turn the model is
- * free to answer from memory, which is what produced answers with no sources
- * on turns whose whole point was current information.
+ * Only the person makes a search mandatory: Search mode or `/search`, Deep
+ * Research, an AGI Work run, or an explicit ask to look something up or cite
+ * sources. Everything else leaves the tool offered and the model decides, as
+ * both leaders do; recency words and dates alone made ordinary chat search.
  */
 export function resolveWebSearchRequirement(
   input: WebSearchRequirementInput,
@@ -256,6 +266,7 @@ export function shouldOfferWebSearchForTurn(input: {
   return (
     input.webSearchEnabled === true &&
     input.userOptOut !== true &&
+    (input.requirement.required || !isPersonalDataQuestion(input.userMessage ?? '')) &&
     (input.requirement.required || !isSelfContainedResponseRequest(input.userMessage ?? '')) &&
     (input.surface !== 'web' || input.modelPolicy !== 'required_only' || input.requirement.required)
   );
@@ -357,15 +368,6 @@ export function replaceNativeWebSearchTool(
   return [...withoutNative, webSearchToolDef()];
 }
 
-/**
- * Anthropic and Google both document search triggering as the model's own
- * decision, steerable by the system prompt and capped by `max_uses`, with no
- * tool-choice equivalent for the server-side tool. Sending one anyway either
- * errors or is ignored, so those two shapes take the prompt path instead.
- */
-const TOOL_CHOICE_CAPABLE_SEARCH_TOOLS: ReadonlySet<AttachedSearchToolKind> =
-  new Set<AttachedSearchToolKind>(['generic-function', 'openai-hosted']);
-
 export const REQUIRED_SEARCH_SYSTEM_NUDGE =
   'This turn requires live web results. Call the web search tool before you answer, ' +
   'base the answer on what it returns, and cite the pages you used. Do not answer from ' +
@@ -392,11 +394,11 @@ export type RequiredSearchEnforcement = {
 const NO_ENFORCEMENT: RequiredSearchEnforcement = { mode: 'none', attachedTool: null };
 
 /**
- * How to make the first model step search: a tool choice where the provider
- * honours one, a system line where it does not.
+ * How to make the first model step search: a system line, never a forced
+ * tool choice. The model decides when to call the tool, as both leaders let
+ * it, and a forced first step cost a full round trip on every research turn.
  *
- * A caller-supplied `tool_choice` always wins. Forcing a tool the caller did
- * not ask for would silently override an API client's own contract.
+ * A caller-supplied `tool_choice` always wins.
  */
 export function resolveRequiredSearchEnforcement(input: {
   required: boolean;
@@ -411,18 +413,6 @@ export function resolveRequiredSearchEnforcement(input: {
 
   const attachedTool = classifyAttachedSearchTool(input.tools);
   if (attachedTool === null) return NO_ENFORCEMENT;
-
-  if (
-    TOOL_CHOICE_CAPABLE_SEARCH_TOOLS.has(attachedTool) &&
-    modelAcceptsForcedToolChoice(input.model)
-  ) {
-    return {
-      mode: 'tool-choice',
-      toolChoice: forcedFunctionToolChoice(WEB_SEARCH_TOOL),
-      attachedTool,
-    };
-  }
-
   return { mode: 'nudge', attachedTool };
 }
 

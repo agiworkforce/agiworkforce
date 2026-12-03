@@ -27,6 +27,10 @@ vi.mock('@/lib/server/neon-db', () => ({
 vi.mock('@/lib/server/identity-account', () => ({
   invalidateIdentityAccountCache: (subject: string, provider?: string) =>
     mocks.invalidate(subject, provider),
+  resolveAuthenticatedAccount: vi.fn(async (subject: string) => ({
+    outcome: 'resolved',
+    account: { accountId: subject, identityId: null, provider: 'clerk', subject },
+  })),
 }));
 vi.mock('@/lib/server/identity', () => ({
   getIdentityProvider: () => ({ name: 'clerk' }),

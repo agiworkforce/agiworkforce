@@ -359,6 +359,11 @@ pub struct AgentEventUsage {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cache_write_1h_tokens: Option<u32>,
+    /// Subset of `cache_write_tokens` written with OpenAI's 12-hour lifetime,
+    /// billed at its own rate; disjoint from `cache_write_1h_tokens`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cache_write_12h_tokens: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub reasoning_tokens: Option<u32>,
@@ -631,6 +636,12 @@ pub struct AgentEventSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub snippet: Option<String>,
+    /// The number the turn's source ledger showed the model this page under,
+    /// which is the number its `[n]` markers name. A replay of the journal has
+    /// no other record of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub position: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]
@@ -916,6 +927,7 @@ mod tests {
             cache_read_tokens: None,
             cache_write_tokens: None,
             cache_write_1h_tokens: None,
+            cache_write_12h_tokens: None,
             reasoning_tokens: None,
         })));
         assert_round_trips(&sample_envelope(AgentEvent::Usage(AgentEventUsage {
@@ -924,6 +936,7 @@ mod tests {
             cache_read_tokens: Some(90),
             cache_write_tokens: Some(30),
             cache_write_1h_tokens: Some(10),
+            cache_write_12h_tokens: Some(8),
             reasoning_tokens: Some(12),
         })));
     }
@@ -1065,6 +1078,7 @@ mod tests {
                     url: "https://example.com/release-notes".to_string(),
                     title: "Release notes".to_string(),
                     snippet: Some("Current product changes".to_string()),
+                    position: Some(1),
                 }],
             },
         )));

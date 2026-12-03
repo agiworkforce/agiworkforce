@@ -1,0 +1,113 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+
+const audit = vi.hoisted(() => ({ data: null as unknown }));
+
+vi.mock('../hooks/use-settings-queries', async (importOriginal) => ({
+  ...(await importOriginal<HooksUseSettingsQueriesModule>()),
+  useWorkspaceAudit: () => ({ data: audit.data, isLoading: false, error: null }),
+}));
+
+import { WorkspaceAuditSection } from './WorkspaceAuditSection';
+type HooksUseSettingsQueriesModule = typeof import('../hooks/use-settings-queries');
+
+const LONG_ACTOR = 'user_2abcdefghijklmnopqrstuvwxyz0123456789';
+
+function seed() {
+  audit.data = {
+    facets: { actions: [] },
+    nextCursor: null,
+    events: [
+      {
+        id: 'event-1',
+        organizationId: 'org-1',
+        actorUserId: LONG_ACTOR,
+        surface: 'web',
+        action: 'workspace.policy.update',
+        resourceType: 'policy',
+        resourceId: null,
+        outcome: 'success',
+        severity: 'info',
+        createdAt: '2026-11-25T10:00:00.000Z',
+      },
+    ],
+  };
+}
+
+function overrideWidths(scrollWidth: number, clientWidth: number) {
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(scrollWidth);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth);
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('WorkspaceAuditSection table', () => {
+  it('uses a fixed layout so long values truncate instead of widening the table', () => {
+    seed();
+    render(<WorkspaceAuditSection />);
+
+    expect(screen.getByRole('table').style.tableLayout).toBe('fixed');
+    expect(screen.getByText(LONG_ACTOR).style.textOverflow).toBe('ellipsis');
+  });
+
+  it('makes a truncated value focusable and shows the full value in a tooltip', async () => {
+    seed();
+    overrideWidths(300, 100);
+    render(<WorkspaceAuditSection />);
+
+    const cell = screen.getByText(LONG_ACTOR);
+    expect(cell.getAttribute('tabindex')).toBe('0');
+
+    act(() => cell.focus());
+    expect(document.activeElement).toBe(cell);
+    expect((await screen.findByRole('tooltip')).textContent).toBe(LONG_ACTOR);
+  });
+
+  it('keeps a long value reachable without any measurement', () => {
+    seed();
+    render(<WorkspaceAuditSection />);
+
+    expect(screen.getByText(LONG_ACTOR).getAttribute('tabindex')).toBe('0');
+    expect(screen.getByText('web').getAttribute('tabindex')).toBeNull();
+  });
+
+  it('becomes reachable when the cell shrinks after first paint, keeping the same element', () => {
+    seed();
+    let notify: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const widths = { scroll: 100, client: 100 };
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => widths.scroll);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => widths.client);
+    render(<WorkspaceAuditSection />);
+
+    const cell = screen.getByText('web');
+    expect(cell.getAttribute('tabindex')).toBeNull();
+
+    widths.scroll = 300;
+    act(() => notify?.());
+
+    expect(screen.getByText('web')).toBe(cell);
+    expect(cell.getAttribute('tabindex')).toBe('0');
+    vi.unstubAllGlobals();
+  });
+
+  it('adds no tab stop to a value that fits', () => {
+    seed();
+    overrideWidths(100, 100);
+    render(<WorkspaceAuditSection />);
+
+    expect(screen.getByText('web').getAttribute('tabindex')).toBeNull();
+  });
+});

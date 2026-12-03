@@ -20,6 +20,15 @@ export function isAccountWideUsageBlock(slot: PaywallSlot): boolean {
   return isAccountWideUsageFeature(slot.feature);
 }
 
+/**
+ * A block the person clears outside the chat (a billing page, support), so
+ * the composer stays open for the send that proves it cleared, and no model
+ * switch can answer it.
+ */
+export function blockRecoversOutsideChat(slot: PaywallSlot): boolean {
+  return slot.recoveryAction === 'manage_billing' || slot.recoveryAction === 'contact_support';
+}
+
 export function accountUsageBlockEqual(
   left: AccountUsageBlock | null,
   right: AccountUsageBlock | null,

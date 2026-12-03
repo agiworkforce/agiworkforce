@@ -26,7 +26,6 @@ pub struct AccountView {
     pub signed_in: bool,
     pub email: Option<String>,
     pub tier: Option<String>,
-    pub balance_credits: Option<f64>,
     pub purchased_credits: Option<f64>,
     pub cached: bool,
 }
@@ -37,9 +36,6 @@ impl From<AccountStatusResponse> for AccountView {
             signed_in: status.signed_in,
             email: status.email.filter(|_| status.signed_in),
             tier: status.tier.filter(|_| status.signed_in),
-            balance_credits: status
-                .balance_credits
-                .filter(|value| status.signed_in && value.is_finite()),
             purchased_credits: status
                 .purchased_credits
                 .filter(|value| status.signed_in && value.is_finite()),

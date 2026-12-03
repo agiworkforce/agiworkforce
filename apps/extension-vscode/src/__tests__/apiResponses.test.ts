@@ -76,3 +76,48 @@ describe('usage summary parsing', () => {
     ).toBe(false);
   });
 });
+
+describe('plan usage stays a percentage (owner decision 2026-12-02)', () => {
+  const legacyPlanCredits = {
+    plan_tier: 'pro',
+    subscription_status: 'active',
+    usage_percentage: 40,
+    usage_reset_at: '2026-10-01T00:00:00.000Z',
+    has_usage_remaining: true,
+    session_usage_percentage: 10,
+    session_reset_at: null,
+    weekly_usage_percentage: 20,
+    weekly_reset_at: null,
+    flagship_weekly_usage_percentage: 0,
+    flagship_weekly_reset_at: null,
+    credits: {
+      monthly: { allowance: 2_000, used: 800, remaining: 1_200, reset_at: null },
+      weekly: { allowance: 500, used: 100, remaining: 400, reset_at: null },
+      five_hour: { allowance: 50, used: 5, remaining: 45, reset_at: null },
+      flagship_weekly: null,
+      purchased: { remaining: 250, overage_enabled: true },
+    },
+  };
+
+  it('keeps no plan credit figure from an older server, only which windows the plan has', () => {
+    const tierInfo = parseTierInfoResponse(legacyPlanCredits);
+    expect(tierInfo).not.toHaveProperty('credits');
+    expect(tierInfo?.usageBuckets?.map((bucket) => bucket.bucket)).toEqual([
+      'session',
+      'weekly',
+      'period',
+    ]);
+    expect(JSON.stringify(tierInfo)).not.toMatch(/allowance|2000|1200/);
+  });
+
+  it('reads a server that sends no credits block at all', () => {
+    const { credits: _credits, ...withoutCredits } = legacyPlanCredits;
+    const tierInfo = parseTierInfoResponse(withoutCredits);
+    expect(tierInfo?.usageBuckets?.map((bucket) => bucket.bucket)).toEqual([
+      'session',
+      'weekly',
+      'weeklyFlagship',
+      'period',
+    ]);
+  });
+});

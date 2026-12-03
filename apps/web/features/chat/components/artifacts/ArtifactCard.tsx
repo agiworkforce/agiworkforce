@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import { artifactKindLabel } from '@agiworkforce/artifacts';
 import { summarizeGeneratedFileBundle } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
-import { formatBytes } from '@shared/utils/format';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SITE_VISIBILITY_LABELS } from '@features/sites/lib/site-format';
 import { usePublishedSite } from '@features/sites/stores/published-sites-store';
@@ -22,14 +21,11 @@ import {
 } from './ArtifactLabels';
 
 export const OPEN_ARTIFACT_LABEL = 'Open artifact';
-export const HIDE_ARTIFACT_LABEL = 'Hide artifact';
-export const ARTIFACT_OPEN_ACTION = 'Open';
-export const ARTIFACT_HIDE_ACTION = 'Hide';
 export const ARTIFACT_DOWNLOAD_ACTION = 'Download';
 export const PUBLISHED_LABEL = 'Published';
 const OPEN_SITE_LABEL = 'Open the published site for';
 const DETAIL_SEPARATOR = ' · ';
-const SIZE_DECIMALS = 1;
+const CLOUD_PRIVACY_MODE = 'managed';
 
 export const ARTIFACT_ICON_BUTTON_CLASS = cn(
   ACTION_BUTTON_SIZE,
@@ -77,30 +73,33 @@ function typeLine(artifact: ArtifactData): string {
           fallbackStatus: artifact.computeSession?.status,
         })
       : null;
+  const outsideCloud = summary?.privacyMode && summary.privacyMode !== CLOUD_PRIVACY_MODE;
   return [
     `${artifactKindLabel(artifact.type)}${DETAIL_SEPARATOR}${artifactExtensionLabel(artifact)}`,
-    artifact.generatedFile && artifact.generatedFile.byteCount > 0
-      ? formatBytes(artifact.generatedFile.byteCount, SIZE_DECIMALS)
-      : null,
-    summary?.privacyShortLabel,
+    outsideCloud ? summary?.privacyShortLabel : null,
   ]
     .filter(Boolean)
     .join(DETAIL_SEPARATOR);
 }
 
+const REVEALED_ACTION_CLASS =
+  'relative z-[var(--z-content-raised)] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none';
+
 /**
- * Claude's artifact card: what the reply made, named once, with Open (or Hide
- * when it is the one in the panel) and a download. The artifact itself runs
- * only in the panel.
+ * The leaders' file row: icon, name and one short type line. The whole row opens
+ * the file in the panel, which has its own close; download shows on hover and
+ * focus, and always on touch.
  */
 export function ArtifactCard({
   artifact,
   shownInPanel,
-  onToggle,
+  onOpen,
+  grouped = false,
 }: {
   artifact: ArtifactData;
   shownInPanel: boolean;
-  onToggle: () => void;
+  onOpen: (opener: HTMLElement) => void;
+  grouped?: boolean;
 }) {
   const title = artifactTitle(artifact);
   const subtitleId = useId();
@@ -118,22 +117,31 @@ export function ArtifactCard({
   return (
     <div
       className={cn(
-        'flex w-full min-w-0 items-center gap-3 rounded-xl border bg-[var(--chat-surface-elevated)] py-2 pe-2 ps-3 sm:max-w-md',
-        shownInPanel ? 'border-[var(--chat-text-muted)]' : 'border-[var(--chat-border-strong)]',
+        'group relative flex w-full min-w-0 items-center gap-3 py-2.5 pe-2 ps-3 transition-colors hover:bg-[var(--chat-surface-hover)] motion-reduce:transition-none',
+        grouped
+          ? 'rounded-none'
+          : 'rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] sm:max-w-md',
       )}
       data-testid="artifact-card"
       data-in-panel={shownInPanel ? 'true' : undefined}
     >
-      <span
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--chat-surface-hover)]"
-        aria-hidden="true"
-      >
-        <TypeIcon type={artifact.type} className="h-5 w-5 text-muted-foreground" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-medium leading-5 text-foreground" title={title}>
-          {title}
-        </span>
+      <button
+        type="button"
+        onClick={(event) => onOpen(event.currentTarget)}
+        className={cn(
+          'absolute inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+          grouped ? 'rounded-none' : 'rounded-2xl',
+        )}
+        aria-label={`${OPEN_ARTIFACT_LABEL}: ${title}`}
+        aria-describedby={subtitleId}
+        aria-current={shownInPanel ? 'true' : undefined}
+      />
+      <TypeIcon
+        type={artifact.type}
+        className="pointer-events-none h-5 w-5 shrink-0 text-muted-foreground"
+      />
+      <span className="pointer-events-none flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium leading-5 text-foreground">{title}</span>
         <span id={subtitleId} className="truncate text-xs leading-4 text-muted-foreground">
           {subtitle}
         </span>
@@ -141,7 +149,7 @@ export function ArtifactCard({
       {published && (
         <a
           href={published.sitePath}
-          className={ARTIFACT_ICON_BUTTON_CLASS}
+          className={cn(ARTIFACT_ICON_BUTTON_CLASS, REVEALED_ACTION_CLASS)}
           aria-label={`${OPEN_SITE_LABEL} ${title}`}
           title={`${PUBLISHED_LABEL}${DETAIL_SEPARATOR}${SITE_VISIBILITY_LABELS[published.visibility]}`}
         >
@@ -151,21 +159,11 @@ export function ArtifactCard({
       <button
         type="button"
         onClick={() => void download()}
-        className={ARTIFACT_ICON_BUTTON_CLASS}
+        className={cn(ARTIFACT_ICON_BUTTON_CLASS, REVEALED_ACTION_CLASS)}
         aria-label={`${ARTIFACT_DOWNLOAD_ACTION} ${title}`}
         title={ARTIFACT_DOWNLOAD_ACTION}
       >
         <Download className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        onClick={onToggle}
-        className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-[var(--chat-border-strong)] px-3 text-sm font-medium text-foreground transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:min-h-8"
-        aria-label={`${shownInPanel ? HIDE_ARTIFACT_LABEL : OPEN_ARTIFACT_LABEL}: ${title}`}
-        aria-describedby={subtitleId}
-        aria-expanded={shownInPanel}
-      >
-        {shownInPanel ? ARTIFACT_HIDE_ACTION : ARTIFACT_OPEN_ACTION}
       </button>
     </div>
   );

@@ -111,6 +111,7 @@ export {
   getModelPresentationLabel,
   isChatModelSelectable,
   parseDiscoveredChatModels,
+  UNAVAILABLE_MODEL_LABEL,
 } from './lib/modelInfo';
 export type { DiscoveredChatModel, DiscoveredChatModelRecord } from './lib/modelInfo';
 export {
@@ -154,9 +155,24 @@ export {
 } from './queue/sendQueue';
 export type { GetSendQueueOptions } from './queue/sendQueue';
 export { useFollowUpStore, resolveFollowUpState } from './queue/followUps';
-export type { FollowUp, FollowUpQueueMode, FollowUpState } from './queue/followUps';
+export type { AgentRedirect, FollowUp, FollowUpQueueMode, FollowUpState } from './queue/followUps';
 export { FollowUpQueue } from './components/FollowUpQueue';
 export type { FollowUpQueueProps } from './components/FollowUpQueue';
+export { AgentStatusPill, agentStatusText } from './components/agents/AgentStatusPill';
+export type { AgentStatus, AgentStatusPillProps } from './components/agents/AgentStatusPill';
+export { AgentHeaderControls } from './components/agents/AgentHeaderControls';
+export type { AgentHeaderControlsProps } from './components/agents/AgentHeaderControls';
+export { AgentThreadCard } from './components/agents/AgentThreadCard';
+export type { AgentThreadCardProps } from './components/agents/AgentThreadCard';
+export { AgentPanel, AGENT_PANEL_TABS } from './components/agents/AgentPanel';
+export type {
+  AgentPanelMemoryItem,
+  AgentPanelMemoryProps,
+  AgentPanelOutput,
+  AgentPanelProps,
+  AgentPanelSection,
+  AgentPanelTab,
+} from './components/agents/AgentPanel';
 export { TurnTodoPanel, useTurnTodoStore, readTodoWriteItems } from './components/TurnTodoPanel';
 export type { TurnTodo, TurnTodoStatus, TurnTodoPanelProps } from './components/TurnTodoPanel';
 export { InterruptedTurnNotice } from './components/InterruptedTurnNotice';
@@ -191,6 +207,15 @@ export { restoreHyphenatedLabels } from './components/markdown/checklistLabels';
 export { chartHoverText } from './components/artifact-components/chart-spec';
 export { richBlocksAsPlainText } from './components/markdown/richBlocks';
 export {
+  WritingLineageContext,
+  buildWritingLineage,
+  buildWritingLineageFromTurns,
+  isWritingRevisionRequest,
+  type WritingLineageMap,
+  type WritingTurn,
+} from './components/markdown/writingLineage';
+export { EmailSendContext, type EmailSendCapability } from './components/markdown/EmailSendContext';
+export {
   AnswerImageRendererContext,
   type AnswerImageRenderer,
 } from './components/markdown/AnswerImage';
@@ -198,6 +223,10 @@ export {
   StreamingMarkdownContent,
   type StreamingMarkdownContentProps,
 } from './components/markdown/StreamingMarkdownContent';
+export {
+  GeneratedFileLinksContext,
+  type GeneratedFileLink,
+} from './components/markdown/generatedFileLinks';
 export { StreamAnnouncer } from './components/markdown/StreamAnnouncer';
 export { MARKDOWN_SANITIZE_SCHEMA } from './components/markdown/markdownSanitizeSchema';
 export {
@@ -219,6 +248,8 @@ export {
   citationPublisherDomain,
   isRoutingRedirectUrl,
 } from './components/markdown/citationPublisher';
+export { FaviconImage } from './components/FaviconImage';
+export { WebImageStrip, webImageRowMatches } from './components/WebImageStrip';
 
 export {
   LocalByokHandoffDialog,
@@ -278,6 +309,7 @@ export {
   SPEECH_LEVEL_THRESHOLD,
   UTTERANCE_CANCEL_WINDOW_MS,
   voiceSessionReducer,
+  VOICE_MICROPHONE,
   VOICE_SESSION_EVENT,
   VOICE_SESSION_STATUS,
 } from './voice/voice-session-machine';
@@ -287,6 +319,7 @@ export type {
   SpeechWindowResult,
   SpeechWindowState,
   VoiceCallClock,
+  VoiceMicrophone,
   VoiceSessionEvent,
   VoiceSessionState,
   VoiceSessionStatus,
@@ -345,6 +378,8 @@ export {
   formatResetLabel,
   readMessagePaywall,
 } from './components/MessageLimitCard';
+export { ComposerNoticeBar } from './components/ComposerNoticeBar';
+export type { ComposerNoticeBarProps } from './components/ComposerNoticeBar';
 export { UsageWarningBanner } from './components/UsageWarningBanner';
 export type { UsageWarningBannerProps } from './components/UsageWarningBanner';
 export type { MessageLimitCardProps, MessagePaywallBlock } from './components/MessageLimitCard';
@@ -358,7 +393,10 @@ export type {
   RegenerateModelOption,
 } from './components/ActionBar';
 export { ConversationHeader } from './components/ConversationHeader';
-export type { ConversationHeaderProps } from './components/ConversationHeader';
+export type {
+  ConversationHeaderAgent,
+  ConversationHeaderProps,
+} from './components/ConversationHeader';
 export {
   ConversationStatsPanel,
   summarizeConversationUsage,
@@ -472,12 +510,16 @@ export { ToolTimeline } from './components/ToolTimeline';
 export type { ToolTimelineProps } from './components/ToolTimeline';
 export {
   AgentActivityTimeline,
+  WaitingActivityLabel,
   hasCanonicalToolActivity,
   hasOpenApprovalDecision,
   settledActivityStatus,
   buildAgentActivitySummary,
 } from './components/AgentActivityTimeline';
-export type { AgentActivityTimelineProps } from './components/AgentActivityTimeline';
+export type {
+  AgentActivityReasoning,
+  AgentActivityTimelineProps,
+} from './components/AgentActivityTimeline';
 export { agiWorkPlanSentence } from './lib/agi-work-progress';
 export { ToolCallCard, detectCodeBlock } from './components/ToolCallCard';
 export type { ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';
@@ -535,6 +577,8 @@ export {
   summarizeChart,
   toChartNumber,
 } from './components/artifact-components/chart-spec';
+export { ChartViewControls } from './components/artifact-components/ChartControls';
+export type { ChartView } from './components/artifact-components/ChartControls';
 export { ChartSpecView } from './components/artifact-components/ChartSpecView';
 export type { ChartSpecViewProps } from './components/artifact-components/ChartSpecView';
 export type {

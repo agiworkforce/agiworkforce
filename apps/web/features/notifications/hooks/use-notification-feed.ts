@@ -2,8 +2,23 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isBrowserUserActive, subscribeBrowserActivity } from '@agiworkforce/client-runtime';
+import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import type { NotificationFeedItem } from '../lib/notification-target';
 import { fetchNotificationFeed, markNotificationFeedRead } from '../lib/notification-feed-client';
+
+const CHAT_HREF = /^\/chat\/([^/?#]+)$/;
+
+function announceChatsWithNews(
+  items: readonly NotificationFeedItem[],
+  seen: ReadonlySet<string> | null,
+): void {
+  if (seen === null) return;
+  for (const item of items) {
+    if (seen.has(item.id) || item.read) continue;
+    const chatId = item.href ? CHAT_HREF.exec(item.href)?.[1] : undefined;
+    if (chatId) announceInFlightTurnSettled(decodeURIComponent(chatId));
+  }
+}
 
 export const NOTIFICATION_FEED_POLL_MS = 60_000;
 
@@ -25,6 +40,7 @@ export function useNotificationFeed(enabled: boolean): NotificationFeedState {
   const inFlight = useRef<AbortController | null>(null);
   const stateVersion = useRef(0);
   const mounted = useRef(true);
+  const seenIds = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -41,6 +57,8 @@ export function useNotificationFeed(enabled: boolean): NotificationFeedState {
     try {
       const feed = await fetchNotificationFeed(controller.signal);
       if (controller.signal.aborted) return;
+      announceChatsWithNews(feed.notifications, seenIds.current);
+      seenIds.current = new Set(feed.notifications.map((item) => item.id));
       stateVersion.current += 1;
       setNotifications(feed.notifications);
       setUnreadCount(feed.unreadCount);

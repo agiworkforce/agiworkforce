@@ -17,6 +17,8 @@ import {
   connectorCapabilitiesPath,
   connectorErrorMessage,
   connectorMcpPath,
+  TOOL_APPROVAL_NO_PARAMETERS,
+  toolApprovalParameterRows,
   type ConnectorCapabilityCatalog,
   type ConnectorMcpOperationRequest,
   type ConnectorMcpOperationResponse,
@@ -91,6 +93,7 @@ function permissionsForGrant(
 
 interface PendingApproval {
   name: string;
+  arguments: Record<string, unknown>;
   resolve: (approved: boolean) => void;
 }
 
@@ -195,6 +198,27 @@ function extractAppResource(value: unknown, expectedUri: string): AppResource {
   };
 }
 
+/** What the app asked the tool to do, in the same key and value rows the chat's approval card uses. */
+export function McpAppCallArguments({ args }: { args: Record<string, unknown> }) {
+  const rows = toolApprovalParameterRows(args);
+  if (rows.length === 0) {
+    return <p className="mt-2 text-sm text-muted-foreground">{TOOL_APPROVAL_NO_PARAMETERS}</p>;
+  }
+  return (
+    <dl
+      data-testid="mcp-app-call-arguments"
+      className="mt-2 grid max-h-40 grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-3 gap-y-1 overflow-auto text-sm"
+    >
+      {rows.map(({ key, value }) => (
+        <div key={key} className="contents">
+          <dt className="truncate font-mono text-muted-foreground">{key}</dt>
+          <dd className="break-words font-mono text-foreground">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function McpAppCard({ body }: { body: McpAppCardBody }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const bridgeRef = useRef<AppBridge | null>(null);
@@ -219,8 +243,8 @@ export function McpAppCard({ body }: { body: McpAppCardBody }) {
     const iframe = iframeRef.current;
     if (!iframe) return;
 
-    const requestApproval = (name: string): Promise<boolean> =>
-      new Promise((resolve) => setPendingApproval({ name, resolve }));
+    const requestApproval = (name: string, args: Record<string, unknown>): Promise<boolean> =>
+      new Promise((resolve) => setPendingApproval({ name, arguments: args, resolve }));
 
     const initialize = async () => {
       let payload: AppPayload | null = null;
@@ -281,16 +305,17 @@ export function McpAppCard({ body }: { body: McpAppCardBody }) {
         );
         bridgeRef.current = bridge;
         bridge.oncalltool = async (params) => {
+          const callArguments = params.arguments ?? {};
           const call = async (approved: boolean) =>
             mcpOperation(body.connectorId, {
               operation: 'callTool',
               name: params.name,
-              arguments: params.arguments ?? {},
+              arguments: callArguments,
               approved,
             });
           let response = await call(false);
           if (response.approvalRequired) {
-            const approved = await requestApproval(params.name);
+            const approved = await requestApproval(params.name, callArguments);
             if (!approved) {
               return {
                 isError: true,
@@ -472,6 +497,7 @@ export function McpAppCard({ body }: { body: McpAppCardBody }) {
           <p className="text-xs text-foreground">
             This App wants to run <span className="font-mono">{pendingApproval.name}</span>.
           </p>
+          <McpAppCallArguments args={pendingApproval.arguments} />
           <div className="mt-2 flex gap-2">
             <button
               type="button"

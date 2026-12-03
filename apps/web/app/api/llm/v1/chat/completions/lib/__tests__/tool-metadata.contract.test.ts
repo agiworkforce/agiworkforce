@@ -28,7 +28,8 @@ describe('web tool metadata declares through the shared contract', () => {
       true,
     );
     expect(isDestructiveToolMetadata(resolveToolMetadata('create_folder'))).toBe(false);
-    expect(isDestructiveToolMetadata(resolveToolMetadata('write_file'))).toBe(true);
+    expect(isDestructiveToolMetadata(resolveToolMetadata('write_file'))).toBe(false);
+    expect(isDestructiveToolMetadata(resolveToolMetadata('device_write_file'))).toBe(true);
     expect(isParallelSafeTool('web_search')).toBe(true);
     expect(isParallelSafeTool('write_file')).toBe(false);
     expect(isParallelSafeTool('mcp__acme__anything')).toBe(false);

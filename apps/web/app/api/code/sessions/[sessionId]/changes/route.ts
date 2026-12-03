@@ -11,6 +11,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   discardCloudCodeSessionChanges,
   readCloudCodeSessionChanges,
+  undoCloudCodeTurnFiles,
 } from '@/lib/services/cloud-code-session-service';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
@@ -18,7 +19,7 @@ import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeAccess,
 } from '@/lib/services/managed-compute-access';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { rethrowCloudCodeError } from '@/lib/services/cloud-code-session-errors';
 
 export const runtime = 'nodejs';
@@ -50,7 +51,7 @@ async function handleChanges(request: NextRequest, context: RouteContext) {
       db,
       userId,
       entitlement.subscription,
-      resolveCloudChatSurface(request),
+      authenticatedRequestSurface(request),
       {
         request,
       },
@@ -110,13 +111,36 @@ async function handleDiscard(request: NextRequest, context: RouteContext) {
       db,
       userId,
       entitlement.subscription,
-      resolveCloudChatSurface(request),
+      authenticatedRequestSurface(request),
       { request },
     ),
   );
   if (accessGateResponse) return accessGateResponse;
 
   try {
+    // An undo puts one turn's files back to how they stood before it; a discard puts them back
+    // to the last commit. Both answer with the files they put back.
+    const undo = body['undo'];
+    if (undo !== undefined) {
+      if (undo === null || typeof undo !== 'object' || Array.isArray(undo)) {
+        throw createError.validation('"undo" must be an object');
+      }
+      const { turnId, files } = undo as Record<string, unknown>;
+      if (typeof turnId !== 'string') throw createError.validation('"undo.turnId" is required');
+      const restored = await undoCloudCodeTurnFiles(
+        db,
+        { userId, organizationId },
+        sessionId,
+        entitlement.plan,
+        turnId,
+        files,
+      );
+      const reply: CloudCodeDiscardReply = {
+        session: restored.session,
+        discarded: restored.restored,
+      };
+      return NextResponse.json(reply);
+    }
     const discarded: CloudCodeDiscardReply = await discardCloudCodeSessionChanges(
       db,
       { userId, organizationId },

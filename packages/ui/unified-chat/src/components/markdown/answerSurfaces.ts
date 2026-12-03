@@ -56,6 +56,7 @@ export interface SliderSpec {
   min: number;
   max: number;
   value: number;
+  step: number;
   prefix: string;
 }
 
@@ -119,6 +120,7 @@ export type FormField =
       min: number;
       max: number;
       value: number;
+      step: number;
       unit: string;
       required: boolean;
     };
@@ -363,6 +365,14 @@ export function parseCarousel(source: string): CarouselSpec | null {
   return { title: fields.get('title') ?? 'Carousel', items };
 }
 
+function sliderStep(min: number, max: number, value: number): number {
+  const decimalPlaces = [min, max, value].map((bound) => {
+    const [mantissa, exponent = '0'] = String(bound).split('e');
+    return (mantissa?.split('.')[1]?.length ?? 0) - Number(exponent);
+  });
+  return Math.max(Number.MIN_VALUE, 10 ** -Math.max(0, ...decimalPlaces));
+}
+
 export function parseForm(source: string): FormSpec | null {
   if (source.length > STRUCTURED_SURFACE_SOURCE_CAP) return null;
   let title = 'Form';
@@ -422,7 +432,16 @@ export function parseForm(source: string): FormSpec | null {
         initial > max
       )
         return null;
-      fields.push({ kind, label, min, max, value: initial, unit, required });
+      fields.push({
+        kind,
+        label,
+        min,
+        max,
+        value: initial,
+        step: sliderStep(min, max, initial),
+        unit,
+        required,
+      });
     } else return null;
   }
   return fields.length > 0 ? { title, fields, submit, ...(send ? { send } : {}) } : null;
@@ -466,15 +485,17 @@ export function parseSlider(source: string): SliderSpec | null {
   const { fields } = fieldMap(source);
   const min = Number(fields.get('min') ?? '0');
   const max = Number(fields.get('max') ?? '');
-  const value = Number(fields.get('value') ?? fields.get('min') ?? '');
-  if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(value) || max <= min) {
+  const initial = Number(fields.get('value') ?? fields.get('min') ?? '');
+  if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(initial) || max <= min) {
     return null;
   }
+  const value = Math.min(max, Math.max(min, initial));
   return {
     label: fields.get('label') ?? 'Value',
     min,
     max,
-    value: Math.min(max, Math.max(min, value)),
+    value,
+    step: sliderStep(min, max, value),
     prefix: fields.get('prefix') ?? '',
   };
 }

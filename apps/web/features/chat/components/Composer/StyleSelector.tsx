@@ -187,16 +187,17 @@ export function StyleSelector() {
         ref={triggerRef}
         onClick={() => setOpen(!open)}
         className={cn(
-          'flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-all',
+          'flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-all sm:text-sm',
           isActive
             ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)] ring-1 ring-[var(--chat-accent-primary)]/30'
             : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
         )}
         aria-label="Response style"
+        title={isActive ? `Response style: ${activeLabel}` : 'Response style'}
         aria-expanded={open}
       >
         <Palette className="h-4 w-4" />
-        <span className="hidden sm:inline @max-[44rem]:hidden">
+        <span className="@max-md/composer:hidden">
           {!isActive ? t('composer.style', { defaultValue: 'Style' }) : activeLabel}
         </span>
       </button>
@@ -217,8 +218,8 @@ export function StyleSelector() {
       >
         <div>
           {/* Preset styles */}
-          <div className="mb-1.5 px-2 py-1 text-caption font-medium uppercase tracking-wider text-muted-foreground">
-            {t('composer.responseStyle', { defaultValue: 'Response Style' })}
+          <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
+            {t('composer.responseStyle', { defaultValue: 'Response style' })}
           </div>
           {STYLES.map((s) => {
             const Icon = s.icon;
@@ -249,8 +250,8 @@ export function StyleSelector() {
           {/* Divider */}
           <div className="my-2 border-t border-border/40" />
 
-          <div className="mb-1.5 px-2 py-1 text-caption font-medium uppercase tracking-wider text-muted-foreground">
-            Response Length
+          <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
+            Response length
           </div>
           <div
             className="mb-1 flex items-center gap-1 px-1"
@@ -280,8 +281,8 @@ export function StyleSelector() {
           <div className="my-2 border-t border-border/40" />
 
           {/* Custom styles section */}
-          <div className="mb-1.5 px-2 py-1 text-caption font-medium uppercase tracking-wider text-muted-foreground">
-            Custom Styles
+          <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
+            Custom styles
           </div>
 
           {customStyles.length > 0 && (

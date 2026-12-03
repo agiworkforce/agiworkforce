@@ -1,6 +1,7 @@
 import { createAnthropicAdapter } from '@agiworkforce/providers-anthropic';
 import { createOpenAICompatAdapter } from '@agiworkforce/providers-openai';
 import type { ModelInfo, Provider, ProviderAdapter } from '@agiworkforce/types';
+import { withNormalizedConversation } from './conversation-sequence';
 
 export type GatewayProtocol = 'openai_chat_completions' | 'anthropic_messages';
 
@@ -82,9 +83,19 @@ function resolveExtraHeaders(
   return headers;
 }
 
-export function createGatewayAdapter(
+export interface GatewayAdapterOptions {
+  /**
+   * Prompt caching for a gateway that speaks Anthropic's Messages dialect: its
+   * upstream caches only behind `cache_control` markers, which the Anthropic
+   * adapter places when this turns them on.
+   */
+  anthropicCache?: { enableCacheControl: boolean; cacheRetention: 'short' | 'long' | 'none' };
+}
+
+function createGatewayLeafAdapter(
   gateway: GatewayEndpointDefinition,
   env: GatewayEnvSource,
+  options: GatewayAdapterOptions = {},
 ): ProviderAdapter {
   const baseUrl = requireEnv(env, gateway.baseUrlEnv, gateway.id, 'a base URL');
   const apiKey = requireEnv(env, gateway.apiKeyEnv, gateway.id, 'an API key');
@@ -115,10 +126,19 @@ export function createGatewayAdapter(
         apiKey,
         baseUrl,
         ...(hasExtraHeaders ? { extraHeaders } : {}),
+        ...options.anthropicCache,
       });
     default: {
       const exhaustive: never = gateway.protocol;
       throw new Error(`Gateway "${gateway.id}" declares unknown protocol "${String(exhaustive)}"`);
     }
   }
+}
+
+export function createGatewayAdapter(
+  gateway: GatewayEndpointDefinition,
+  env: GatewayEnvSource,
+  options: GatewayAdapterOptions = {},
+): ProviderAdapter {
+  return withNormalizedConversation(createGatewayLeafAdapter(gateway, env, options));
 }

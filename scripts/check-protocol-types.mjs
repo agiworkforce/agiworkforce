@@ -232,9 +232,9 @@ export const USAGE_AGGREGATION_OWNER = path.join(
 
 export const CLI_USAGE_MIRRORS = [
   { rust: 'AccountUsage', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsageSummaryResponse' },
-  { rust: 'UsageCreditWindow', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsageCreditWindow' },
   { rust: 'PurchasedCredits', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsagePurchasedCredits' },
-  { rust: 'UsageCredits', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsageCredits' },
+  { rust: 'PrepaidCredits', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsagePrepaidCredits' },
+  { rust: 'LegacyCredits', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsageCredits' },
   { rust: 'UsageHistory', owner: USAGE_HISTORY_OWNER, type: 'AccountUsageHistoryResponse' },
   { rust: 'UsageHistoryTotals', owner: USAGE_HISTORY_OWNER, type: 'AccountUsageTotals' },
   { rust: 'UsageHistoryPeriod', owner: USAGE_HISTORY_OWNER, type: 'AccountUsagePeriodRow' },
@@ -333,9 +333,20 @@ export function tsUsageLimitCodes(source) {
     /const MANAGED_QUOTA_BLOCKS[\s\S]*?Object\.freeze\(\s*\{([\s\S]*?)\n\s*\}\s*,?\s*\);/,
   )?.[1];
   if (body === undefined) return null;
-  const blocks = [...body.matchAll(/^\s*(\w+): \{\s*kind: '(\w+)'/gm)];
+  // A block may be keyed by a code constant (`[SOME_CODE]: {`); resolve it to
+  // the string the same module declares, or report the codes as unreadable.
+  const blocks = [...body.matchAll(/^\s*(?:(\w+)|\[(\w+)\]): \{\s*kind: '(\w+)'/gm)];
   if (blocks.length === 0) return null;
-  return blocks.filter((block) => block[2] !== 'rate_limit').map((block) => block[1]);
+  const codes = [];
+  for (const [, literal, constant, kind] of blocks) {
+    let code = literal;
+    if (constant !== undefined) {
+      code = source.match(new RegExp(`export const ${constant} = '([^']+)'`))?.[1];
+      if (code === undefined) return null;
+    }
+    if (kind !== 'rate_limit') codes.push(code);
+  }
+  return codes;
 }
 
 export function rustStringPairs(source, name) {

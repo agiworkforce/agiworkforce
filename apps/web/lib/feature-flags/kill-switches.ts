@@ -12,6 +12,7 @@ import {
 export const CAPABILITY_FLAG_PREFIX = 'capability.';
 export const MODEL_FLAG_PREFIX = 'model.';
 export const PROVIDER_FLAG_PREFIX = 'provider.';
+export const ROUTE_FLAG_PREFIX = 'model_route.';
 export const TENANT_LOCKDOWN_FLAG_KEY = 'tenant.lockdown';
 
 // Surfaces a release can break that no platform capability names.
@@ -66,6 +67,10 @@ export function providerKillSwitchKey(providerId: string): string {
   return `${PROVIDER_FLAG_PREFIX}${slugify(providerId)}`;
 }
 
+export function routeKillSwitchKey(routeId: string): string {
+  return `${ROUTE_FLAG_PREFIX}${slugify(routeId)}`;
+}
+
 export const ALL_KILL_SWITCH_CAPABILITIES: readonly KillSwitchCapability[] = [
   ...ALL_PLATFORM_CAPABILITIES,
   ...EXTRA_KILL_SWITCH_CAPABILITIES,
@@ -117,7 +122,15 @@ export const KILL_SWITCH_PREFIXES: readonly string[] = [
   CAPABILITY_FLAG_PREFIX,
   MODEL_FLAG_PREFIX,
   PROVIDER_FLAG_PREFIX,
+  ROUTE_FLAG_PREFIX,
   TENANT_LOCKDOWN_FLAG_KEY,
+];
+
+/** The switches that stop inference: what may be served, and through what. */
+export const INFERENCE_KILL_SWITCH_PREFIXES: readonly string[] = [
+  MODEL_FLAG_PREFIX,
+  PROVIDER_FLAG_PREFIX,
+  ROUTE_FLAG_PREFIX,
 ];
 
 /**
@@ -162,7 +175,7 @@ export function clientVersionKillRule(
   };
 }
 
-export type KillSwitchScope = 'capability' | 'model' | 'provider' | 'tenant' | 'other';
+export type KillSwitchScope = 'capability' | 'model' | 'provider' | 'route' | 'tenant' | 'other';
 
 export interface ActiveKillSwitch {
   key: string;
@@ -181,6 +194,7 @@ function scopeOf(key: string): KillSwitchScope {
   if (key.startsWith(CAPABILITY_FLAG_PREFIX)) return 'capability';
   if (key.startsWith(MODEL_FLAG_PREFIX)) return 'model';
   if (key.startsWith(PROVIDER_FLAG_PREFIX)) return 'provider';
+  if (key.startsWith(ROUTE_FLAG_PREFIX)) return 'route';
   return 'other';
 }
 
@@ -188,7 +202,14 @@ function subjectOf(key: string, scope: KillSwitchScope): string {
   if (scope === 'capability') return key.slice(CAPABILITY_FLAG_PREFIX.length);
   if (scope === 'model') return key.slice(MODEL_FLAG_PREFIX.length);
   if (scope === 'provider') return key.slice(PROVIDER_FLAG_PREFIX.length);
+  if (scope === 'route') return key.slice(ROUTE_FLAG_PREFIX.length);
   return key;
+}
+
+/** What a kill switch key covers, read back from the key itself. */
+export function describeKillSwitchKey(key: string): { scope: KillSwitchScope; subject: string } {
+  const scope = scopeOf(key);
+  return { scope, subject: subjectOf(key, scope) };
 }
 
 function closingVersionRules(definition: FlagDefinition): ActiveKillSwitch['versionRules'] {

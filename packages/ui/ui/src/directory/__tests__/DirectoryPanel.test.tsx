@@ -1084,6 +1084,29 @@ describe('DirectoryPanel plugin groups', () => {
     expect(screen.queryByRole('button', { name: 'Reset filters' })).toBeNull();
   });
 
+  it('shows the section empty copy instead of the reset prompt when the adapter names one', async () => {
+    const adapter = pluginsAdapter();
+    render(
+      <DirectoryPanel
+        section="plugins"
+        adapter={{
+          ...adapter,
+          plugins: {
+            ...adapter.plugins!,
+            entries: [],
+            emptyCopy: 'No connectors connected yet.',
+            emptyHint: 'Choose All to browse the catalogue.',
+          },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Filter by/ }));
+    fireEvent.click(await screen.findByText('Web'));
+    expect(await screen.findByText('No connectors connected yet.')).toBeTruthy();
+    expect(screen.getByText('Choose All to browse the catalogue.')).toBeTruthy();
+    expect(screen.queryByText('Nothing matches these filters.')).toBeNull();
+  });
+
   it('clears the plugin filters from Clear filters', async () => {
     const queryEntries = vi.fn();
     render(<DirectoryPanel section="plugins" adapter={pluginsAdapter({ queryEntries })} />);

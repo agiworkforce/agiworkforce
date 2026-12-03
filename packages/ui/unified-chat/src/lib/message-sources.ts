@@ -1,11 +1,15 @@
 import type { AgentEventSource } from '@agiworkforce/types';
 import { normalizeSourceUrlKey } from '@agiworkforce/utils/source-url';
 
+import { forwardBoundary } from './forward-boundary';
+
 export interface MessageResearchSource extends AgentEventSource {
   favicon?: string;
   publishedDate?: string;
   retrievedAt?: string;
   citationIndex?: number;
+  /** The number the server showed the model this source under, when it stored one. */
+  position?: number;
 }
 
 export interface MessageSearchResult {
@@ -16,6 +20,7 @@ export interface MessageSearchResult {
   retrievedAt?: string;
   provenance?: { retrievedAt?: string };
   favicon?: string;
+  position?: number;
 }
 
 export interface MessageSearchResponse {
@@ -66,14 +71,233 @@ function isOpaque(text: string): boolean {
 export function displaySourceSnippet(value: unknown): string {
   if (typeof value !== 'string') return '';
   const text = value.replace(CONTROL_CHARACTERS, '').trim();
-  return text && !isOpaque(text) ? text : '';
+  return text && !isOpaque(text) ? plainSnippetText(text) : '';
+}
+
+const TABLE_RULE_CELL = /^:?-{2,}:?$/;
+const LINE_MARKER = /^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+)/;
+const EMPHASIS = /(?<![\w*])([*_])(?=\S)([^*_\n]*?\S)\1(?![\w*])/g;
+const INLINE_CODE = /`([^`]*)`/g;
+const SPACE = /\s/;
+const EMPHASIS_DELIMITERS = ['**', '__', '~~'] as const;
+
+/** A markdown table's rule row, such as `| --- | :-: |`, which carries no text. */
+function isTableRuleLine(line: string): boolean {
+  const row = line.trim();
+  const cells = (row.startsWith('|') ? row.slice(1) : row).split('|');
+  if (cells.length < 2) return false;
+  const last = cells.length - 1;
+  return cells.every((cell, index) => {
+    const text = cell.trim();
+    return (index === last && text === '') || TABLE_RULE_CELL.test(text);
+  });
+}
+
+/** A table row as words: the outer pipes dropped and each cell break shown as a dot. */
+function plainTableRow(line: string): string {
+  const opened = line.trimStart();
+  const withoutOpening = opened.startsWith('|') ? opened.slice(1) : line;
+  const closed = withoutOpening.trimEnd();
+  const cells = (closed.endsWith('|') ? closed.slice(0, -1) : withoutOpening).split('|');
+  const last = cells.length - 1;
+  return cells
+    .map((cell, index) => {
+      const fromLeft = index > 0 ? cell.trimStart() : cell;
+      return index < last ? fromLeft.trimEnd() : fromLeft;
+    })
+    .join(' \u00b7 ');
+}
+
+/**
+ * Replaces each `opener label](target)` with its label. Both searches only move
+ * forward and remember the answer, so text full of unclosed brackets is read once.
+ */
+function withoutBracketedLinks(text: string, opener: '![' | '[', minLabelLength: number): string {
+  let out = '';
+  let copied = 0;
+  let closeAt = -2;
+  let parenAt = -2;
+  let at = text.indexOf(opener);
+  while (at !== -1) {
+    const labelStart = at + opener.length;
+    if (closeAt !== -1 && closeAt < labelStart) closeAt = text.indexOf(']', labelStart);
+    if (closeAt === -1) break;
+    let resume = at + 1;
+    if (closeAt - labelStart >= minLabelLength && text[closeAt + 1] === '(') {
+      if (parenAt !== -1 && parenAt < closeAt + 2) parenAt = text.indexOf(')', closeAt + 2);
+      if (parenAt === -1) break;
+      out += text.slice(copied, at) + text.slice(labelStart, closeAt);
+      copied = parenAt + 1;
+      resume = copied;
+    }
+    at = text.indexOf(opener, resume);
+  }
+  return out + text.slice(copied);
+}
+
+/** Replaces `**bold**`, `__bold__` and `~~struck~~` with their words, as a pass over the text. */
+function withoutStrongAndStrike(text: string): string {
+  const spent = new Set<string>();
+  let out = '';
+  let copied = 0;
+  let at = 0;
+  while (at < text.length - 1) {
+    const delimiter = EMPHASIS_DELIMITERS.find((candidate) => text.startsWith(candidate, at));
+    const opens =
+      delimiter !== undefined &&
+      !spent.has(delimiter) &&
+      at + 2 < text.length &&
+      !SPACE.test(text[at + 2]!);
+    if (opens) {
+      let close = text.indexOf(delimiter, at + 3);
+      while (close !== -1 && SPACE.test(text[close - 1]!))
+        close = text.indexOf(delimiter, close + 1);
+      if (close === -1) {
+        spent.add(delimiter);
+      } else {
+        out += text.slice(copied, at) + text.slice(at + 2, close);
+        copied = close + 2;
+        at = copied;
+        continue;
+      }
+    }
+    at += 1;
+  }
+  return out + text.slice(copied);
+}
+
+/** Source text read from a page arrives as markdown; the panel shows it as plain words. */
+function plainSnippetText(text: string): string {
+  const lines = text
+    .split('\n')
+    .filter((line) => !isTableRuleLine(line))
+    .map((line) => {
+      const unmarked = line.replace(LINE_MARKER, '');
+      return (unmarked.includes('|') ? plainTableRow(unmarked) : unmarked).trim();
+    })
+    .join('\n');
+  return withoutStrongAndStrike(
+    withoutBracketedLinks(withoutBracketedLinks(lines, '![', 0), '[', 1).replace(INLINE_CODE, '$1'),
+  )
+    .replace(EMPHASIS, '$2')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
 }
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
-const MARKER = /(?<!\[)\[(\d{1,3})\](?![(:]|\[(?!\d{1,3}\]))/g;
+/** Where a citation can begin: the whole `[n]` marker, or only the opening of a link or autolink. */
+const CITING_REFERENCE_START =
+  /(?<!\[)\[(\d{1,3})\](?![(:]|\[(?!\d{1,3}\]))|\]\((https?:\/\/)(?=[^\s)])|<(https?:\/\/)(?=[^\s>])/g;
+
+type CitingReference = { readonly marker: string } | { readonly url: string };
+
+/**
+ * Every `[n]` marker, `](https://...)` link target and `<https://...>` autolink in `text`,
+ * in order. Only the fixed opening of a link is matched by pattern; its address and end are
+ * found by forward searches that are remembered, so a run of unclosed links is read once.
+ */
+function* citingReferences(text: string): Generator<CitingReference> {
+  const starts = new RegExp(CITING_REFERENCE_START.source, 'g');
+  const nextSpaceOrParen = forwardBoundary(text, /[\s)]/g);
+  const nextParen = forwardBoundary(text, /\)/g);
+  const nextSpaceOrAngle = forwardBoundary(text, /[\s>]/g);
+  for (let start = starts.exec(text); start !== null; start = starts.exec(text)) {
+    const [opening, marker, linkScheme] = start;
+    if (marker !== undefined) {
+      yield { marker };
+      continue;
+    }
+    const addressStart = start.index + (linkScheme !== undefined ? 2 : 1);
+    const addressEnd = (linkScheme !== undefined ? nextSpaceOrParen : nextSpaceOrAngle)(
+      start.index + opening.length,
+    );
+    if (linkScheme !== undefined) {
+      const close = nextParen(addressEnd);
+      if (close === text.length) continue;
+      starts.lastIndex = close + 1;
+    } else {
+      if (text[addressEnd] !== '>') continue;
+      starts.lastIndex = addressEnd + 1;
+    }
+    yield { url: text.slice(addressStart, addressEnd) };
+  }
+}
 
 function splitInlineCode(segment: string): string[] {
   return segment.split(/(`+[^`]*`+)/);
+}
+
+function storedPosition(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+/**
+ * The source a `[n]` marker names. In a list whose sources carry numbers, only
+ * the source numbered `n` answers, wherever it sits; a list with no numbers at
+ * all (a provider's own citations, a host's plain list) is read by position. An
+ * `n` that matches nothing names nothing, so the reader sees no chip rather
+ * than someone else's page.
+ */
+export function citationForMarker<T extends object>(
+  citations: readonly T[],
+  marker: number,
+): T | undefined {
+  if (citations.some((citation) => citationNumber(citation) !== undefined)) {
+    return citations.find((citation) => citationNumber(citation) === marker);
+  }
+  return citations[marker - 1];
+}
+
+function citationNumber(citation: object): number | undefined {
+  const value = (citation as { citationIndex?: unknown }).citationIndex;
+  return typeof value === 'number' ? value : undefined;
+}
+
+/** The highest `[n]` a list can answer: its top stored number, or its length. */
+export function highestCitationMarker(citations: readonly object[]): number {
+  let highest = 0;
+  for (const citation of citations) {
+    highest = Math.max(highest, citationNumber(citation) ?? 0);
+  }
+  return highest > 0 ? highest : citations.length;
+}
+
+/**
+ * Adds a frame's sources to a turn's list. A page already listed keeps its
+ * place and gains the number a later frame carries; a number, once set, never
+ * moves, because the model has already been shown it. Numbered sources are
+ * kept in number order, so a list cut to fit a stored row keeps the lowest.
+ */
+export function mergeNumberedSearchResults<T extends { url: string; position?: number }>(
+  existing: readonly T[],
+  incoming: readonly T[],
+): T[] {
+  const merged = [...existing];
+  const indexByKey = new Map(
+    merged.map((source, index) => [normalizeSourceUrlKey(source.url), index]),
+  );
+  for (const source of incoming) {
+    const key = normalizeSourceUrlKey(source.url);
+    const at = indexByKey.get(key);
+    if (at === undefined) {
+      indexByKey.set(key, merged.length);
+      merged.push(source);
+      continue;
+    }
+    const current = merged[at]!;
+    const position = storedPosition(source.position);
+    if (storedPosition(current.position) === undefined && position !== undefined) {
+      merged[at] = { ...current, position };
+    }
+  }
+  return merged
+    .map((source, arrival) => ({ source, arrival }))
+    .sort((left, right) => {
+      const a = storedPosition(left.source.position) ?? Number.POSITIVE_INFINITY;
+      const b = storedPosition(right.source.position) ?? Number.POSITIVE_INFINITY;
+      return a === b ? left.arrival - right.arrival : a - b;
+    })
+    .map(({ source }) => source);
 }
 
 function normalizeUrlKey(url: string | undefined): string | null {
@@ -87,15 +311,18 @@ export function collectMessageResearchSources(
 ): CollectedMessageSources {
   const collected: MessageResearchSource[] = [];
   let searchQuery: string | undefined;
+  let numbered = false;
 
   const searchResults = metadata?.searchResults;
   if (searchResults) {
     searchQuery = Array.isArray(searchResults) ? undefined : searchResults.query;
     const results = Array.isArray(searchResults) ? searchResults : (searchResults.results ?? []);
+    numbered = results.some((result) => storedPosition(result.position) !== undefined);
     results.forEach((result, index) => {
       if (!result.url) return;
       const snippet = displaySourceSnippet(result.snippet);
       const retrievedAt = result.retrievedAt ?? result.provenance?.retrievedAt;
+      const position = storedPosition(result.position);
       collected.push({
         url: result.url,
         title: result.title || '',
@@ -103,13 +330,21 @@ export function collectMessageResearchSources(
         favicon: result.favicon,
         ...(result.publishedDate ? { publishedDate: result.publishedDate } : {}),
         ...(retrievedAt ? { retrievedAt } : {}),
-        citationIndex: index + 1,
+        ...(numbered
+          ? position
+            ? { citationIndex: position, position }
+            : {}
+          : { citationIndex: index + 1 }),
       });
     });
     if (!Array.isArray(searchResults)) {
       (searchResults.sources ?? []).forEach((url) => {
         if (!url || collected.some((source) => source.url === url)) return;
-        collected.push({ url, title: '', citationIndex: collected.length + 1 });
+        collected.push({
+          url,
+          title: '',
+          ...(numbered ? {} : { citationIndex: collected.length + 1 }),
+        });
       });
     }
   }
@@ -135,7 +370,7 @@ export function collectMessageResearchSources(
       url: citation.url,
       title: citation.title,
       snippet: citation.cited_text,
-      citationIndex: collected.length + 1,
+      ...(numbered ? {} : { citationIndex: collected.length + 1 }),
     });
   }
 
@@ -150,17 +385,24 @@ export function collectMessageResearchSources(
           snippet: citation.cited_text,
           citationIndex: index + 1,
         }))
-      : collected.map(
-          (source, index) =>
-            dedupedByUrl.get(source.url) ?? { ...source, citationIndex: index + 1 },
-        );
+      : numbered
+        ? deduped.filter((source) => source.citationIndex !== undefined)
+        : collected.map(
+            (source, index) =>
+              dedupedByUrl.get(source.url) ?? { ...source, citationIndex: index + 1 },
+          );
 
   return { searchSources: deduped, searchQuery, citationsByMarker };
 }
 
+/**
+ * One entry per page, the first one seen. A list whose sources carry the
+ * number the model saw keeps those numbers, in number order, and an entry
+ * without one gets none; a list with no numbers is numbered in order.
+ */
 export function dedupeResearchSources<T extends MessageResearchSource>(
   sources: readonly T[],
-): Array<T & { citationIndex: number }> {
+): Array<T & { citationIndex?: number }> {
   const byKey = new Map<string, T>();
 
   for (const source of sources) {
@@ -177,10 +419,44 @@ export function dedupeResearchSources<T extends MessageResearchSource>(
     if (!existing.favicon && source.favicon) existing.favicon = source.favicon;
   }
 
-  return Array.from(byKey.values()).map((source, index) => ({
-    ...source,
-    citationIndex: index + 1,
-  }));
+  const unique = Array.from(byKey.values());
+  if (!unique.some((source) => storedPosition(source.position) !== undefined)) {
+    return unique.map((source, index) => ({ ...source, citationIndex: index + 1 }));
+  }
+  return mergeNumberedSearchResults<T>([], unique).map((source) => {
+    const { citationIndex: _unnumbered, ...rest } = source;
+    const position = storedPosition(source.position);
+    return (position ? { ...rest, citationIndex: position } : rest) as T;
+  });
+}
+
+function sourceHost(url: string | undefined): string | null {
+  try {
+    return url ? new URL(url).hostname.toLowerCase().replace(/^www\./, '') : null;
+  } catch {
+    return null;
+  }
+}
+
+function linkedSourceResolver<T extends MessageResearchSource>(
+  sources: readonly T[],
+): (url: string) => T | undefined {
+  const byKey = new Map<string, T>();
+  const byHost = new Map<string, T[]>();
+  for (const source of sources) {
+    const key = normalizeUrlKey(source.url);
+    if (key && !byKey.has(key)) byKey.set(key, source);
+    const host = sourceHost(source.url);
+    if (host) byHost.set(host, [...(byHost.get(host) ?? []), source]);
+  }
+  return (url) => {
+    const key = normalizeUrlKey(url);
+    const exact = key ? byKey.get(key) : undefined;
+    if (exact) return exact;
+    const host = sourceHost(url);
+    const sameHost = host ? byHost.get(host) : undefined;
+    return sameHost?.length === 1 ? sameHost[0] : undefined;
+  };
 }
 
 export function orderSourcesByCitation<T extends MessageResearchSource>(
@@ -188,13 +464,19 @@ export function orderSourcesByCitation<T extends MessageResearchSource>(
   citationsByMarker: readonly T[],
   dedupedSources: readonly T[],
 ): { cited: T[]; more: T[] } {
-  if (dedupedSources.length === 0 || citationsByMarker.length === 0) {
-    return { cited: [], more: [...dedupedSources] };
-  }
+  if (dedupedSources.length === 0) return { cited: [], more: [] };
 
+  const resolveLink = linkedSourceResolver(dedupedSources);
   const citedKeys = new Set<string>();
   const cited: T[] = [];
   let insideFence = false;
+  const cite = (source: T | undefined) => {
+    if (!source?.url) return;
+    const key = normalizeUrlKey(source.url);
+    if (!key || citedKeys.has(key)) return;
+    citedKeys.add(key);
+    cited.push(source);
+  };
 
   for (const line of content.split('\n')) {
     if (FENCE.test(line)) {
@@ -205,15 +487,13 @@ export function orderSourcesByCitation<T extends MessageResearchSource>(
 
     for (const part of splitInlineCode(line)) {
       if (part.startsWith('`')) continue;
-      for (const match of part.matchAll(MARKER)) {
-        const n = Number(match[1]);
-        if (!Number.isInteger(n) || n < 1 || n > citationsByMarker.length) continue;
-        const source = citationsByMarker[n - 1];
-        if (!source?.url) continue;
-        const key = normalizeUrlKey(source.url);
-        if (!key || citedKeys.has(key)) continue;
-        citedKeys.add(key);
-        cited.push(source);
+      for (const reference of citingReferences(part)) {
+        if ('marker' in reference) {
+          const n = Number(reference.marker);
+          if (Number.isInteger(n) && n >= 1) cite(citationForMarker(citationsByMarker, n));
+          continue;
+        }
+        if (reference.url) cite(resolveLink(reference.url));
       }
     }
   }
@@ -224,3 +504,57 @@ export function orderSourcesByCitation<T extends MessageResearchSource>(
   });
   return { cited, more };
 }
+
+/** Every `[n]` an answer cites outside code, in the order it first cites them. */
+function citedMarkerNumbers(content: string): number[] {
+  const numbers: number[] = [];
+  let insideFence = false;
+  for (const line of content.split('\n')) {
+    if (FENCE.test(line)) {
+      insideFence = !insideFence;
+      continue;
+    }
+    if (insideFence) continue;
+    for (const part of splitInlineCode(line)) {
+      if (part.startsWith('`')) continue;
+      for (const reference of citingReferences(part)) {
+        if (!('marker' in reference)) continue;
+        const n = Number(reference.marker);
+        if (Number.isInteger(n) && n >= 1 && !numbers.includes(n)) numbers.push(n);
+      }
+    }
+  }
+  return numbers;
+}
+
+/**
+ * A turn's numbered sources in the order a stored row should keep them: the
+ * ones the answer cites, then the rest, each in number order. A stored row is
+ * cut from the end to fit, and the number now travels with each source, so
+ * putting the cited ones first is what keeps every `[n]` in the answer
+ * resolvable after a reload. A list with no numbers is returned as it came.
+ */
+export function citedSourcesFirst<T extends { url: string; position?: number }>(
+  content: string,
+  sources: readonly T[],
+): T[] {
+  const ordered = mergeNumberedSearchResults<T>([], sources);
+  if (!ordered.some((source) => storedPosition(source.position) !== undefined)) return ordered;
+  const cited = new Set(citedMarkerNumbers(content));
+  const isCited = (source: T) => cited.has(storedPosition(source.position) ?? 0);
+  return [...ordered.filter(isCited), ...ordered.filter((source) => !isCited(source))];
+}
+
+export function citedSourceCount(
+  content: string,
+  citationsByMarker: readonly MessageResearchSource[],
+  dedupedSources: readonly MessageResearchSource[],
+): number {
+  return orderSourcesByCitation(content, citationsByMarker, dedupedSources).cited.length;
+}
+
+export {
+  SOURCE_FAVICON_DOMAIN_PARAM,
+  SOURCE_FAVICON_PATH,
+  sourceFaviconPathFor,
+} from '@agiworkforce/types';

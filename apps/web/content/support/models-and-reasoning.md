@@ -38,8 +38,8 @@ How reasoning is controlled depends on the model. Some have no reasoning
 control, some always reason, some expose an on/off **Extended thinking**
 switch, and some a set of effort levels. The control under the composer says
 which applies: "Always on for this model", "Extended thinking is off for this
-model", or an effort picker whose hint is "Higher effort thinks longer before it
-answers."
+model", or an effort slider whose description line says what the selected level
+does, such as "Reasoning and speed in balance."
 
 ## Switching mid-conversation
 

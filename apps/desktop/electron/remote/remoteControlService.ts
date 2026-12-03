@@ -17,6 +17,9 @@ import {
   parseDispatchTaskPendingSteps,
   parseDispatchTaskReplyError,
   PRODUCT_NAMES,
+  REMOTE_CONTROL_RELEASE_STATE,
+  remoteControlReleased,
+  type RemoteControlReleaseState,
 } from '@agiworkforce/types';
 import {
   RemoteCommandRefused,
@@ -423,8 +426,15 @@ export function reportDispatchTask(
   return { accepted: host?.reportDispatchTask(contents.id, report) ?? false };
 }
 
-export function remoteControlAvailable(): boolean {
-  return host !== null && typeof globalThis.WebSocket === 'function';
+/** False while Remote Control is Coming soon, so the device registry never advertises pairing. */
+export function remoteControlAvailable(
+  releaseState: RemoteControlReleaseState = REMOTE_CONTROL_RELEASE_STATE,
+): boolean {
+  return (
+    remoteControlReleased(releaseState) &&
+    host !== null &&
+    typeof globalThis.WebSocket === 'function'
+  );
 }
 
 export function remoteControlState(): RemoteControlState {

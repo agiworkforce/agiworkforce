@@ -187,6 +187,29 @@ export async function attachCloudAgentWorkflow(
   if (!rows[0]) throw new CloudAgentExecutionConflictError('Cloud agent run is not owned');
 }
 
+/**
+ * The turn is no longer this workflow's: the request-scoped transport is about
+ * to serve it. A workflow cancel does not stop a step that is already running,
+ * so the step reads this mark with its own run id and stops itself. Written
+ * before the request-scoped turn starts, so the two never both run on.
+ */
+export async function supersedeCloudAgentWorkflow(
+  db: DatabaseAdapter,
+  input: { userId: string; organizationId: string | null; runId: string; workflowRunId: string },
+): Promise<void> {
+  const workflowRunId = z.string().min(1).max(255).parse(input.workflowRunId);
+  const rows = await db.query<{ id: string }>(
+    `update public.cloud_agent_runs
+        set superseded_workflow_run_id = $3,
+            workflow_run_id = case when workflow_run_id = $3 then null else workflow_run_id end,
+            updated_at = now()
+      where id = $1 and user_id = $2 and organization_id is not distinct from $4::uuid
+      returning id`,
+    [input.runId, input.userId, workflowRunId, input.organizationId],
+  );
+  if (!rows[0]) throw new CloudAgentExecutionConflictError('Cloud agent run is not owned');
+}
+
 function claimFromOperation(operation: CloudAgentExecutionOperation): CloudAgentExecutionClaim {
   if (operation.status === 'completed' && operation.result) {
     return { disposition: 'completed', result: operation.result, usage: operation.usage };
@@ -558,6 +581,7 @@ interface CloudAgentExecutionUsageRow extends Record<string, unknown> {
   cache_read_tokens: number | string;
   cache_write_tokens: number | string;
   cache_write_1h_tokens: number | string;
+  cache_write_12h_tokens: number | string;
   reasoning_tokens: number | string;
   provider_usage_receipts: unknown;
   tool_spend_microusd: number | string;
@@ -570,6 +594,7 @@ const ProviderUsageObservationSchema = z
     cacheReadTokens: z.number().nonnegative(),
     cacheWriteTokens: z.number().nonnegative(),
     cacheWrite1hTokens: z.number().nonnegative(),
+    cacheWrite12hTokens: z.number().nonnegative().optional(),
     reasoningTokens: z.number().nonnegative(),
     provider: z.string().min(1).optional(),
     model: z.string().min(1).optional(),
@@ -595,6 +620,7 @@ const ProviderUsageReceiptSchema = z
     cacheReadTokens: z.number().nonnegative().default(0),
     cacheWriteTokens: z.number().nonnegative().default(0),
     cacheWrite1hTokens: z.number().nonnegative().default(0),
+    cacheWrite12hTokens: z.number().nonnegative().optional(),
     reasoningTokens: z.number().nonnegative().default(0),
     provider: z.string().min(1).optional(),
     model: z.string().min(1).optional(),
@@ -632,6 +658,9 @@ async function readCloudAgentUsage(
             coalesce(sum(case when jsonb_typeof(usage->'cacheWrite1hTokens') = 'number'
               then (usage->>'cacheWrite1hTokens')::bigint else 0 end), 0)::bigint
               as cache_write_1h_tokens,
+            coalesce(sum(case when jsonb_typeof(usage->'cacheWrite12hTokens') = 'number'
+              then (usage->>'cacheWrite12hTokens')::bigint else 0 end), 0)::bigint
+              as cache_write_12h_tokens,
             coalesce(sum(case when jsonb_typeof(usage->'reasoningTokens') = 'number'
               then (usage->>'reasoningTokens')::bigint else 0 end), 0)::bigint as reasoning_tokens,
             coalesce(jsonb_agg(usage order by created_at, operation_key), '[]'::jsonb)
@@ -647,6 +676,7 @@ async function readCloudAgentUsage(
       where run_id = $1 and user_id = $2
         and operation_kind = 'provider'
         and (status = 'completed' or (status = 'failed' and usage is not null))
+        and not coalesce((usage->>'absorbed')::boolean, false)
         and ($3::text is null or usage->>'billingIdempotencyKey' = $3)`,
     [input.runId, input.userId, input.billingIdempotencyKey],
   );
@@ -663,6 +693,9 @@ async function readCloudAgentUsage(
         cacheReadTokens: receipt.cacheReadTokens,
         cacheWriteTokens: receipt.cacheWriteTokens,
         cacheWrite1hTokens: receipt.cacheWrite1hTokens,
+        ...(receipt.cacheWrite12hTokens
+          ? { cacheWrite12hTokens: receipt.cacheWrite12hTokens }
+          : {}),
         reasoningTokens: receipt.reasoningTokens,
         ...(receipt.provider ? { provider: receipt.provider } : {}),
         ...(receipt.model ? { model: receipt.model } : {}),
@@ -694,12 +727,54 @@ async function readCloudAgentUsage(
     cacheReadTokens: counter.parse(row.cache_read_tokens),
     cacheWriteTokens: counter.parse(row.cache_write_tokens),
     cacheWrite1hTokens: counter.parse(row.cache_write_1h_tokens),
+    ...(counter.parse(row.cache_write_12h_tokens ?? 0) > 0
+      ? { cacheWrite12hTokens: counter.parse(row.cache_write_12h_tokens) }
+      : {}),
     reasoningTokens: counter.parse(row.reasoning_tokens),
     ...(providerCallObservations.length > 0 ? { providerCallObservations } : {}),
     ...(recordedCosts.length > 0
       ? { providerCostDollars: recordedCosts.reduce((total, cost) => total + cost, 0) }
       : {}),
   };
+}
+
+/**
+ * A provider attempt the run retried or rotated away from: its spend is booked
+ * as absorbed cost, so the run's billed usage no longer counts it.
+ */
+export async function markCloudAgentProviderOperationAbsorbed(
+  db: DatabaseAdapter,
+  input: { userId: string; runId: string; operationKey: string },
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await markCloudAgentProviderOperationAbsorbedLocked(tx, input);
+  });
+}
+
+/**
+ * The write itself, for a caller that already holds a transaction (the data
+ * layer refuses to nest one). It takes the row with for update first so it
+ * cannot interleave with the attempt's own completion write to the usage
+ * document.
+ */
+export async function markCloudAgentProviderOperationAbsorbedLocked(
+  tx: DatabaseAdapter,
+  input: { userId: string; runId: string; operationKey: string },
+): Promise<void> {
+  const operationKey = z.string().min(1).max(255).parse(input.operationKey);
+  await tx.query(
+    `select 1 from public.cloud_agent_execution_operations
+      where run_id = $1 and user_id = $2 and operation_key = $3
+      for update`,
+    [input.runId, input.userId, operationKey],
+  );
+  await tx.query(
+    `update public.cloud_agent_execution_operations
+        set usage = usage || '{"absorbed": true}'::jsonb, updated_at = now()
+      where run_id = $1 and user_id = $2 and operation_key = $3
+        and operation_kind = 'provider' and usage is not null`,
+    [input.runId, input.userId, operationKey],
+  );
 }
 
 export async function getCloudAgentExecutionUsage(

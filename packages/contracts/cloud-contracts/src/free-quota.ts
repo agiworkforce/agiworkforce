@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TOOL_CALL_NO_RESULT_TEXT, toolCallHistoryText } from '@agiworkforce/types';
 import { MAX_CHAT_ATTACHMENT_COUNT } from './chat-attachments';
 import {
   MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH,
@@ -16,7 +17,6 @@ export const FREE_QUOTA_EXHAUSTED_CODE = 'free_quota_exhausted';
 export const FREE_QUOTA_EXPIRED_CODE = 'free_quota_expired';
 export const FREE_ALLOWANCE_EXHAUSTED_CODE = 'free_allowance_exhausted';
 export const FREE_QUOTA_DAILY_LIMIT_CODE = 'free_quota_daily_limit';
-export const FREE_QUOTA_FALLBACK_REQUEST_KEY = 'x_free_quota_fallback' as const;
 
 export const FREE_LIMIT_REASONS = [
   'allowance_used',
@@ -38,30 +38,98 @@ export type FreeLimitReason = FreeLimit['reason'];
 export type FreeQuotaMessageContent =
   string | Array<{ type: 'text'; text: string } | { type: 'file'; file: { asset_id: string } }>;
 
+interface PromotionalToolCall {
+  id: string;
+  function: { name: string; arguments: string };
+}
+
 interface PromotionalRequestMessage {
   role: string;
   content: string | Array<{ type: string; text?: string }>;
+  tool_calls?: readonly PromotionalToolCall[];
+  tool_call_id?: string;
 }
 
 const OMITTED_ATTACHMENT_NOTE =
   '[An attachment in this earlier message is unavailable in this turn.]';
 
+function textOf(content: PromotionalRequestMessage['content']): string {
+  return typeof content === 'string'
+    ? content
+    : content
+        .filter((part) => part.type === 'text')
+        .map((part) => part.text ?? '')
+        .join('\n');
+}
+
+function withoutToolFields<T extends PromotionalRequestMessage>(message: T): T {
+  if (message.tool_calls === undefined && message.tool_call_id === undefined) return message;
+  const { tool_calls: _calls, tool_call_id: _callId, ...rest } = message;
+  return rest as T;
+}
+
+/**
+ * The free-quota protocol carries only system, person and assistant text, so a
+ * reply that called tools is told as text on the assistant's side: each call,
+ * its arguments and what it returned, ahead of the reply's own words.
+ */
+function toolCallRecords(
+  message: PromotionalRequestMessage,
+  results: ReadonlyMap<string, string>,
+): string[] {
+  return (message.tool_calls ?? []).map((call) =>
+    toolCallHistoryText(
+      call.function.name,
+      call.function.arguments,
+      results.get(call.id) ?? TOOL_CALL_NO_RESULT_TEXT,
+    ),
+  );
+}
+
 export function normalizePromotionalChatHistory<T extends PromotionalRequestMessage>(
   messages: T[],
 ): T[] {
   const currentUserIndex = messages.map((message) => message.role).lastIndexOf('user');
-  return messages.map((message, index) => {
-    if (typeof message.content === 'string' || index === currentUserIndex) return message;
-    const text = message.content
-      .filter((part) => part.type === 'text')
-      .map((part) => part.text ?? '')
-      .join('\n');
-    const omitted = message.content.some((part) => part.type !== 'text');
-    return {
-      ...message,
-      content: omitted ? [text, OMITTED_ATTACHMENT_NOTE].filter(Boolean).join('\n') : text,
-    } as T;
+  const results = new Map<string, string>();
+  for (const message of messages) {
+    if (message.role === 'tool' && message.tool_call_id) {
+      results.set(message.tool_call_id, textOf(message.content));
+    }
+  }
+
+  const normalized: T[] = [];
+  let pendingRecords: string[] = [];
+  messages.forEach((message, index) => {
+    if (message.role === 'tool') return;
+    if (message.role === 'assistant' && (message.tool_calls?.length ?? 0) > 0) {
+      const text = textOf(message.content).trim();
+      pendingRecords.push(...(text ? [text] : []), ...toolCallRecords(message, results));
+      return;
+    }
+
+    let next = withoutToolFields(message);
+    if (typeof next.content !== 'string' && index !== currentUserIndex) {
+      const text = textOf(next.content);
+      const omitted = next.content.some((part) => part.type !== 'text');
+      next = {
+        ...next,
+        content: omitted ? [text, OMITTED_ATTACHMENT_NOTE].filter(Boolean).join('\n') : text,
+      } as T;
+    }
+    if (pendingRecords.length > 0) {
+      if (next.role === 'assistant') {
+        next = { ...next, content: [...pendingRecords, textOf(next.content)].join('\n\n') } as T;
+      } else {
+        normalized.push({ role: 'assistant', content: pendingRecords.join('\n\n') } as T);
+      }
+      pendingRecords = [];
+    }
+    normalized.push(next);
   });
+  if (pendingRecords.length > 0) {
+    normalized.push({ role: 'assistant', content: pendingRecords.join('\n\n') } as T);
+  }
+  return normalized;
 }
 
 const FreeOfferingContentSchema = z.union([
@@ -207,6 +275,7 @@ export const FREE_QUOTA_UNAVAILABLE_REASONS = [
   'attestation_stale',
   'attestation_excludes_offering',
   'managed_route_shares_allowance',
+  'transport_held',
   'provider_withdrawn',
   'provider_refused',
 ] as const;
@@ -459,6 +528,24 @@ export function freeMediaAvailability(
   if (catalogue.mediaAvailability?.[category]) return catalogue.mediaAvailability[category];
   const models = catalogue.models.filter((model) => model.category === category);
   if (models.some((model) => model.status === 'ready')) return 'offered';
-  if (models.some((model) => model.status === 'unavailable')) return 'unknown';
+  // A row that is unavailable for a reason a retry cannot change, such as a
+  // model the product never integrated, is not on offer. Calling it unknown
+  // left Free users on "could not be checked, please retry" with no way on;
+  // not_offered opens the Upgrade path instead.
+  if (
+    models.some(
+      (model) =>
+        model.status === 'unavailable' &&
+        !PERMANENT_FREE_MEDIA_UNAVAILABLE_REASONS.has(model.unavailableReason ?? ''),
+    )
+  ) {
+    return 'unknown';
+  }
   return 'not_offered';
 }
+
+/** Unavailable reasons that hold until someone changes the product, not until a retry. */
+const PERMANENT_FREE_MEDIA_UNAVAILABLE_REASONS: ReadonlySet<string> = new Set([
+  'not_integrated',
+  'provider_withdrawn',
+]);

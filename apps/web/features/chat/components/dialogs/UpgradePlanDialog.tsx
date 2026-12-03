@@ -35,9 +35,8 @@ import {
   CHECKOUT_AVAILABILITY_LOADING_NOTICE,
   CHECKOUT_DISABLED_NOTICE,
   CHECKOUT_ENABLED,
-  checkoutUnavailableInRegionNotice,
+  checkoutUnavailableNotice,
   localizedFreePrice,
-  localizedIncludedTax,
   localizedPricePerMonth,
   planCheckoutReady,
   teamBillingInterval,
@@ -55,7 +54,6 @@ import {
   pricingUsageExplainer,
   teamPlanFeatures,
   teamSeatRows,
-  withIncludedTax,
   type BusinessPlanCard,
   type PlanCard,
   type PricingT,
@@ -64,6 +62,9 @@ import {
 
 export type UpgradeTarget = SelectablePaidPlan;
 export type UpgradeAction = 'checkout' | 'join-waitlist' | 'open-waitlist';
+export interface UpgradeContext {
+  reason?: string;
+}
 type UpgradeAccess = 'checking' | 'checkout' | 'waitlist';
 
 interface UpgradePlanDialogProps {
@@ -71,6 +72,7 @@ interface UpgradePlanDialogProps {
   onOpenChange: (open: boolean) => void;
   currentTier?: string;
   targetTier?: UpgradeTarget | null;
+  reason?: string | null;
   waitlistApplies?: boolean;
   onUpgrade: (plan: UpgradeTarget, action: UpgradeAction) => void;
 }
@@ -140,11 +142,7 @@ function buildPlanCard(
       id: plan,
       name,
       price: null,
-      priceSub: withIncludedTax(
-        t('perSeatPricingSub'),
-        localizedIncludedTax(plans, plan, interval),
-        t,
-      ),
+      priceSub: t('perSeatPricingSub'),
       billing: interval === 'yearly' ? t('billedYearly') : t('billedMonthly'),
       seats: teamSeatRows(t, plans, interval, undefined),
       body: planTierBody(plan, t),
@@ -158,9 +156,7 @@ function buildPlanCard(
     price: isFreeBillingPlanTier(plan)
       ? localizedFreePrice(plans, undefined)
       : localizedPricePerMonth(plans, plan, 'monthly', undefined),
-    priceSub: isFreeBillingPlanTier(plan)
-      ? t('perMonth')
-      : withIncludedTax(t('perMonth'), localizedIncludedTax(plans, plan, 'monthly'), t),
+    priceSub: t('perMonth'),
     billing: null,
     seats: [],
     body: planTierBody(plan, t),
@@ -179,7 +175,7 @@ function checkoutNotices(
   if (pricingStatus === 'loading') return [CHECKOUT_AVAILABILITY_LOADING_NOTICE];
   if (pricingStatus === 'error') return [CHECKOUT_AVAILABILITY_ERROR_NOTICE];
   return PAID_INDIVIDUAL_PLANS.filter((plan) => !planCheckoutReady(plans, plan, 'monthly')).map(
-    checkoutUnavailableInRegionNotice,
+    checkoutUnavailableNotice,
   );
 }
 
@@ -308,7 +304,7 @@ function PlanCardView(props: PlanCardViewProps) {
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-h4 text-foreground">{plan.name}</h3>
           {recommended ? (
-            <Badge variant="secondary" className="shrink-0 text-sm uppercase tracking-wide">
+            <Badge variant="secondary" className="shrink-0 text-sm">
               Recommended
             </Badge>
           ) : null}
@@ -367,6 +363,7 @@ export function UpgradePlanDialog({
   // "the user is on Free", or a paid subscriber is shown Free as their plan.
   currentTier: reportedTier,
   targetTier = null,
+  reason = null,
   waitlistApplies = false,
   onUpgrade,
 }: UpgradePlanDialogProps) {
@@ -465,7 +462,10 @@ export function UpgradePlanDialog({
               this row. Without the reserved gutter the × lands on top of the
               heading. Same reservation DialogHeader makes. */}
           <div className="mb-6 flex items-start justify-between pe-10">
-            <h2 className="text-h2 text-foreground">{title}</h2>
+            <div>
+              <h2 className="text-h2 text-foreground">{title}</h2>
+              {reason ? <p className="mt-2 text-sm text-muted-foreground">{reason}</p> : null}
+            </div>
           </div>
 
           {showAll ? (

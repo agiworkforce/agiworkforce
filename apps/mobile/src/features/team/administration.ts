@@ -152,12 +152,13 @@ export async function inviteWorkspaceMember(
   organizationId: string,
   email: string,
   role: InvitableRole,
+  headers: Record<string, string> = {},
 ): Promise<InvitationReceipt> {
-  const response = await api.post<unknown>('/api/settings/team/invitations', {
-    organizationId,
-    email,
-    role,
-  });
+  const response = await api.post<unknown>(
+    '/api/settings/team/invitations',
+    { organizationId, email, role },
+    { headers },
+  );
   return parseInvitationReceipt(response, email, false);
 }
 

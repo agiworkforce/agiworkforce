@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 import { parse } from 'yaml';
 
+import { CI_LANES, decideCiLane } from './production-deploy-scope.mjs';
+
 export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const REGISTRY_PATH = 'packages/ai/model-registry/generated/registry.json';
 export const CI_WORKFLOW = '.github/workflows/ci.yml';
@@ -99,11 +101,46 @@ function triggerFindings(workflowPath, workflow, file, reason) {
 }
 
 /** Commands that run on every start of the workflow: no job or step condition, no soft failure. */
-export function unconditionalCommands(workflow) {
+const LANE_CONDITION = /^needs\.scope\.outputs\.(\w+)_changed == 'true'$/;
+const TEST_MATRIX_CONDITION = "needs.scope.outputs.js_test_matrix != '[]'";
+const TEST_MATRIX = '${{ fromJSON(needs.scope.outputs.js_test_matrix) }}';
+
+function laneSelects(laneId, file) {
+  const lane = CI_LANES['ci.yml'].find((entry) => entry.id === laneId);
+  if (!lane) return false;
+  return ['pull_request', 'main'].every(
+    (mode) => decideCiLane(lane, 'ci.yml', { mode, baseline: '0'.repeat(40), files: [file] }).run,
+  );
+}
+
+function testLaneFor(file) {
+  if (file.startsWith('apps/web/')) return 'js_test_web';
+  if (file.startsWith('apps/mobile/')) return 'js_test_mobile';
+  return 'js_test_rest';
+}
+
+/**
+ * The commands ci.yml runs whenever `file` changes. A job counts when it has no
+ * condition, or when its only condition is a lane of the scope job
+ * (scripts/production-deploy-scope.mjs) and that lane is selected by a change
+ * to `file` on both a pull request and a push to main. Any other condition, a
+ * conditional step or a step allowed to fail does not count.
+ */
+export function commandsRunFor(workflow, file) {
   const commands = [];
   for (const job of Object.values(workflow?.jobs ?? {})) {
-    if (!job || typeof job !== 'object') continue;
-    if (job.if !== undefined || job['continue-on-error'] === true) continue;
+    if (!job || typeof job !== 'object' || job['continue-on-error'] === true) continue;
+    let runs = job.if === undefined;
+    const lane = typeof job.if === 'string' ? LANE_CONDITION.exec(job.if) : null;
+    if (lane && job.needs === 'scope') runs = laneSelects(lane[1], file);
+    if (
+      job.if === TEST_MATRIX_CONDITION &&
+      job.needs === 'scope' &&
+      job.strategy?.matrix?.include === TEST_MATRIX
+    ) {
+      runs = laneSelects(testLaneFor(file), file);
+    }
+    if (!runs) continue;
     for (const step of Array.isArray(job.steps) ? job.steps : []) {
       if (!step || typeof step.run !== 'string') continue;
       if (step.if !== undefined || step['continue-on-error'] === true) continue;
@@ -175,7 +212,6 @@ export function checkModelChangeSuites(repoRoot = REPO_ROOT) {
   const ci = readWorkflow(repoRoot, CI_WORKFLOW);
   const evals = readWorkflow(repoRoot, EVALS_WORKFLOW);
   const rootManifest = readJson(repoRoot, 'package.json');
-  const ciCommands = unconditionalCommands(ci);
 
   const adapters = routedAdapters(registry);
   if (adapters.size === 0) {
@@ -186,11 +222,6 @@ export function checkModelChangeSuites(repoRoot = REPO_ROOT) {
   if (!/\bturbo run test\b/.test(affected) || !/--affected\b/.test(affected)) {
     errors.push(
       `package.json: test:affected is "${affected}", which no longer runs each changed package's own test suite`,
-    );
-  }
-  if (!ciCommands.some((command) => AFFECTED_TESTS_COMMAND.test(command))) {
-    errors.push(
-      `${CI_WORKFLOW}: no unconditional step runs \`pnpm test:affected\`, so an adapter change runs no adapter suite`,
     );
   }
 
@@ -218,6 +249,14 @@ export function checkModelChangeSuites(repoRoot = REPO_ROOT) {
     }
     const representative = `${suite.dir}/src/index.ts`;
     errors.push(...triggerFindings(CI_WORKFLOW, ci, representative, `${adapter} serves ${owners}`));
+    if (
+      !commandsRunFor(ci, representative).some((command) => AFFECTED_TESTS_COMMAND.test(command))
+    ) {
+      errors.push(
+        `${CI_WORKFLOW}: no step that runs for a change to ${representative} runs \`pnpm test:affected\`, ` +
+          `so a change to ${adapter} runs no adapter suite`,
+      );
+    }
     if (suite.pkg) {
       errors.push(
         ...triggerFindings(EVALS_WORKFLOW, evals, representative, `${adapter} serves ${owners}`),
@@ -231,12 +270,14 @@ export function checkModelChangeSuites(repoRoot = REPO_ROOT) {
       continue;
     }
     errors.push(...triggerFindings(CI_WORKFLOW, ci, source, 'it changes what Auto resolves'));
-  }
-  for (const replay of ROUTING_REPLAYS) {
-    if (!ciCommands.some((command) => replay.command.test(command))) {
-      errors.push(
-        `${CI_WORKFLOW}: no unconditional step runs ${replay.label}, so a routing change can merge unsimulated`,
-      );
+    const commands = commandsRunFor(ci, source);
+    for (const replay of ROUTING_REPLAYS) {
+      if (!commands.some((command) => replay.command.test(command))) {
+        errors.push(
+          `${CI_WORKFLOW}: no step that runs for a change to ${source} runs ${replay.label}, ` +
+            'so a routing change can merge unsimulated',
+        );
+      }
     }
   }
 

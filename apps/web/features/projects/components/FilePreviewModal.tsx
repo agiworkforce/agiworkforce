@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isTextAttachmentMeta, type ProjectKnowledgeFile } from '@agiworkforce/types';
 import { FileTextPreview, MarkdownContent, useFileTextPreview } from '@agiworkforce/unified-chat';
-import { Spinner, useDialogKeyboard } from '@agiworkforce/ui';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, Spinner } from '@agiworkforce/ui';
 import { toast } from 'sonner';
 import {
   PptxFilePreview,
   isPptxFile,
 } from '@features/chat/components/artifacts/presentation/PptxFilePreview';
+import { formatFileSize } from '../lib/format-file-size';
 
 interface Props {
   file: ProjectKnowledgeFile | null;
@@ -226,18 +227,6 @@ function ExtractedTextPreview({ storageUri }: { storageUri: string }) {
 }
 
 export function FilePreviewModal({ file, onClose, page }: Props) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useDialogKeyboard({ open: file !== null, onClose, panelRef: dialogRef });
-
-  useEffect(() => {
-    if (!file) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [file]);
-
   if (!file) return null;
 
   const isImage = file.mimeType.startsWith('image/');
@@ -250,11 +239,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
     !isPptx &&
     (isTextAttachmentMeta(file.fileName, file.mimeType) || ext in EXT_LANG);
 
-  const formatSize = (bytes: number) => {
-    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${bytes} B`;
-  };
+  const formatSize = formatFileSize;
 
   async function handleDownload() {
     try {
@@ -275,38 +260,21 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
   }
 
   return (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Preview: ${file.fileName}`}
-      data-testid="file-preview-modal"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 'var(--z-modal)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0,0,0,0.7)',
-        padding: 'var(--space-4)',
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
+    <Dialog open onOpenChange={(next) => !next && onClose()}>
+      <DialogContent
+        data-design="agi"
+        data-testid="file-preview-modal"
+        className="agi-modal-scope flex flex-col gap-0 overflow-hidden p-0 shadow-none backdrop-blur-none"
+        disableAnimation
+        hideCloseButton
+        overlayProps={{ className: 'backdrop-blur-none' }}
         style={{
-          position: 'relative',
-          width: '100%',
+          width: 'calc(100% - 2 * var(--space-4))',
           maxWidth: 800,
-          maxHeight: '90vh',
+          maxHeight: 'min(90dvh, calc(100dvh - 2 * var(--space-4)))',
           background: 'var(--agi-bg-3)',
           border: '1px solid var(--agi-rule-strong)',
           borderRadius: 'var(--corner-panel)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
         }}
       >
         {/* Header */}
@@ -321,7 +289,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
           }}
         >
           <div style={{ minWidth: 0, flex: 1 }}>
-            <p
+            <DialogTitle
               style={{
                 fontSize: 14,
                 fontWeight: 600,
@@ -333,11 +301,14 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
                 maxWidth: 560,
               }}
             >
+              <span className="sr-only">Preview: </span>
               {file.fileName}
-            </p>
-            <p style={{ fontSize: 12, color: 'var(--agi-ink-2)', margin: 'var(--space-1) 0 0' }}>
+            </DialogTitle>
+            <DialogDescription
+              style={{ fontSize: 12, color: 'var(--agi-ink-2)', margin: 'var(--space-1) 0 0' }}
+            >
               {file.mimeType} &middot; {formatSize(file.byteCount)}
-            </p>
+            </DialogDescription>
           </div>
           <div
             style={{
@@ -350,6 +321,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
           >
             <button
               type="button"
+              className="pointer-coarse:min-h-11"
               aria-label={`Download ${file.fileName}`}
               onClick={() => void handleDownload()}
               style={{
@@ -366,6 +338,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
             </button>
             <button
               type="button"
+              className="pointer-coarse:min-h-11"
               aria-label="Close preview"
               onClick={onClose}
               style={{
@@ -451,7 +424,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

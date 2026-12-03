@@ -4,13 +4,33 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bot } from 'lucide-react';
 import { AgentTaskStateSchema, type CloudAgentRun } from '@agiworkforce/cloud-contracts';
-import { TERMINAL_AGENT_TASK_STATES, agentTaskStateLabel } from '@agiworkforce/types';
+import {
+  TERMINAL_AGENT_TASK_STATES,
+  agentTaskStateLabel,
+  billingPlanCapabilityUpgradeMessage,
+  canUseBillingPlanCapability,
+  normalizeBillingPlanTier,
+} from '@agiworkforce/types';
+import { useCapability, useCapabilityDecision } from '@agiworkforce/unified-chat';
+import { Button } from '@agiworkforce/ui';
+import {
+  agiWorkLowestPlan,
+  agiWorkNeedsPlan,
+  agiWorkUpgradeReason,
+} from '@features/chat/lib/agiwork-access';
+import type {
+  UpgradeContext,
+  UpgradeTarget,
+} from '@/features/chat/components/dialogs/UpgradePlanDialog';
 import { getAuthToken } from '@shared/lib/get-auth-token';
+import { isBillingPolicyReady } from '@shared/stores/billing-policy';
+import { useBillingStore } from '@shared/stores/web-auth-store';
 import { toUserMessage } from '@/lib/user-error-message';
 
 export interface ProjectWorkPanelProps {
   projectId: string;
   projectName: string;
+  onUpgradeRequest?: (targetTier?: UpgradeTarget | null, context?: UpgradeContext) => void;
 }
 
 function stateColour(state: CloudAgentRun['state']): string {
@@ -40,8 +60,19 @@ interface WorkState {
  * through the conversation the run belongs to, so the list follows a chat that
  * is moved between projects instead of going stale.
  */
-export function ProjectWorkPanel({ projectId, projectName }: ProjectWorkPanelProps) {
+export function ProjectWorkPanel({
+  projectId,
+  projectName,
+  onUpgradeRequest,
+}: ProjectWorkPanelProps) {
   const router = useRouter();
+  const policyReady = useBillingStore(isBillingPolicyReady);
+  const tier = useBillingStore((s) => normalizeBillingPlanTier(s.subscription?.tier));
+  const workCapability = useCapability('canUseAgiWork');
+  const workDecision = useCapabilityDecision('canUseAgiWork');
+  const workGranted =
+    workCapability && (workDecision !== null || canUseBillingPlanCapability(tier, 'agi_work'));
+  const needsPlan = agiWorkNeedsPlan({ policyReady, granted: workGranted, tier });
   const [state, setState] = useState<WorkState>({ runs: [], loaded: false, error: null });
 
   useEffect(() => {
@@ -86,6 +117,47 @@ export function ProjectWorkPanel({ projectId, projectName }: ProjectWorkPanelPro
     );
   }
 
+  if (needsPlan && state.runs.length === 0) {
+    return (
+      <div
+        data-testid="project-work-plan"
+        style={{ textAlign: 'center', padding: 'var(--space-7) var(--space-4)' }}
+      >
+        <p
+          style={{
+            fontSize: 14,
+            fontWeight: 600,
+            color: 'var(--agi-ink)',
+            margin: '0 0 var(--space-2)',
+          }}
+        >
+          Work is not on your plan
+        </p>
+        <p
+          style={{
+            fontSize: 13,
+            color: 'var(--agi-ink-2)',
+            margin: '0 auto var(--space-4)',
+            maxWidth: 400,
+            lineHeight: 1.55,
+          }}
+        >
+          {billingPlanCapabilityUpgradeMessage('agi_work')}
+        </p>
+        {onUpgradeRequest && (
+          <Button
+            type="button"
+            onClick={() =>
+              onUpgradeRequest(agiWorkLowestPlan(), { reason: agiWorkUpgradeReason() })
+            }
+          >
+            Upgrade
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   if (state.error) {
     return (
       <p role="alert" style={{ color: 'var(--agi-ink-2)', fontSize: 13, textAlign: 'center' }}>
@@ -116,7 +188,7 @@ export function ProjectWorkPanel({ projectId, projectName }: ProjectWorkPanelPro
             lineHeight: 1.55,
           }}
         >
-          Switch a chat in {projectName} to Work and its runs will be listed here.
+          Tasks in {projectName} show up here.
         </p>
       </div>
     );

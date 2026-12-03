@@ -4,7 +4,7 @@ title: Crisis and self-harm resources
 path: /acceptable-use
 category: safety
 tags: crisis, suicide, self-harm, self harm, eating disorder, helpline, hotline, crisis line, 988, tele manas, 14416, emergency, mental health, someone in danger, safety
-updated: 2026-11-16
+updated: 2026-11-28
 description: Who to contact in an emergency and how AGI responds to a message about self-harm.
 scope: public
 ---
@@ -43,13 +43,20 @@ Very little, and you should know that before you rely on it.
   no person at AGI.
 - AGI adds no crisis banner or pop-up to a chat, and the only crisis note it
   adds is in the phone refusal described below.
-- In Managed Cloud and with your own provider key, the model you picked answers
-  under its provider's own safety rules. What it says, and whether it mentions
-  a helpline, differs from one model to another.
+- In Managed Cloud, AGI's chat instructions tell the model to respond to how
+  you are, to give no method, means or dose, and to say that a crisis line or
+  your local emergency number can help now. The model also answers under its
+  provider's own safety rules, so what it says differs from one model to
+  another.
+- With your own provider key, the model you picked answers under its
+  provider's own safety rules. What it says, and whether it mentions a
+  helpline, differs from one model to another.
 - In Local mode in the AGI Mobile app, a small model runs on your phone, and AGI
   does not add an instruction about self-harm to what it sends that model. What
   it says depends on how the model was trained, and a small model can get this
   wrong.
+
+## The Reduce sensitive content setting
 
 One setting touches this subject. **Reduce sensitive content**, in Settings under
 Safety, is off unless you turn it on. When it is on, AGI refuses a short list of

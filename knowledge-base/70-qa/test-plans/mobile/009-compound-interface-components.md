@@ -74,7 +74,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** a Cloud account; an action that asks for approval
 - **Steps:**
   1. Open Settings and tap "Capabilities", then the "Action approvals" row.
-  2. Read the three choices: "Ask before every action", "Run read-only actions without asking", "Skip approvals".
+  2. Read the three choices: "Ask before every action", "Run read-only actions without asking", "Run actions without asking".
   3. In a Cloud chat, ask the assistant to do an action that needs approval.
   4. In the approval card, compare the choices "Allow once", "Allow for this chat", "Always allow" and "Deny" with Expected (once versus always).
 

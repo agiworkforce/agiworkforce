@@ -150,6 +150,25 @@ describe('MediaGenerationPlaceholder · what it says while the turn runs', () =>
     expect(screen.getByTestId('media-generation-placeholder').textContent).not.toContain('%');
   });
 
+  it.each([
+    ['sending', 'Sending your request'],
+    ['generating', 'Waiting for the image model'],
+    ['saving', 'Saving your image'],
+  ] as const)(
+    'names the %s stage of an image, with no percentage it was not given',
+    (stage, text) => {
+      render(<MediaGenerationPlaceholder category="image" frame="image-card" stage={stage} />);
+      expect(screen.getByTestId('media-generation-stage')).toHaveTextContent(text);
+      expect(screen.queryByRole('progressbar')).toBeNull();
+      expect(screen.getByTestId('media-generation-placeholder').textContent).not.toContain('%');
+    },
+  );
+
+  it('names no stage when none is known', () => {
+    render(<MediaGenerationPlaceholder category="image" frame="image-card" />);
+    expect(screen.queryByTestId('media-generation-stage')).toBeNull();
+  });
+
   it('reserves the shape of the media that is coming', () => {
     const { rerender } = render(<MediaGenerationPlaceholder category="image" frame="image-card" />);
     const frame = () => screen.getByTestId('media-generation-frame').getAttribute('style') ?? '';

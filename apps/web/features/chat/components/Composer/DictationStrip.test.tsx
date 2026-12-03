@@ -225,3 +225,24 @@ describe('DictationStrip · error', () => {
     expect(spies.onCancel).toHaveBeenCalledOnce();
   });
 });
+
+describe('DictationStrip while the microphone has not answered', () => {
+  it('says it is waiting and offers no Stop or Send', () => {
+    render(
+      <DictationStrip
+        status="recording"
+        waitingForMicrophone
+        bars={[]}
+        error={null}
+        reducedMotion={false}
+        onCancel={vi.fn()}
+        onStop={vi.fn()}
+        onSend={vi.fn()}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Waiting for the microphone…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /stop/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /discard recording/i })).toBeEnabled();
+  });
+});

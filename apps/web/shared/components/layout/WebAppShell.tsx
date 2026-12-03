@@ -50,6 +50,7 @@ import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { buildAppNavItems } from '@shared/components/layout/app-nav-items';
+import { useNavOverflow } from '@shared/components/layout/use-nav-overflow';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import {
   conversationDeleteConfirm,
@@ -93,7 +94,8 @@ import {
   KEYBOARD_SHORTCUT_DOCS,
   useKeyboardShortcuts,
 } from '@/features/chat/hooks/use-keyboard-shortcuts';
-import { onAppCommand } from '@shared/lib/app-commands';
+import { onAppCommand, upgradeDialogArgsFrom } from '@shared/lib/app-commands';
+import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
 import { resolveAccountIdentity, type AccountIdentity } from './account-identity';
 import { AccountFooter, AccountFooterProvider } from './AccountFooter';
 
@@ -239,7 +241,11 @@ export function WebAppShell({
       stopFeedback();
     };
   }, [openAfterMobileNavClose]);
-  useEffect(() => onAppCommand('open-upgrade', () => openUpgradeDialog()), [openUpgradeDialog]);
+  useEffect(
+    () =>
+      onAppCommand('open-upgrade', (detail) => openUpgradeDialog(...upgradeDialogArgsFrom(detail))),
+    [openUpgradeDialog],
+  );
 
   // ---- Conversations (recents). useConversations auto-fetches, auth-gated. ----
   const {
@@ -464,8 +470,10 @@ export function WebAppShell({
   });
 
   const hiddenNavIds = useSettingsStore((state) => state.hiddenNavIds) ?? EMPTY_NAV_IDS;
+  const navOverflow = useNavOverflow();
   const healthSpaceAvailable = useHealthSpaceAvailable();
   const { t } = useTranslation('common');
+  const agentPins = useAgentNavPins();
 
   const sidebarNavItems = useMemo<SidebarNavItem[]>(
     () =>
@@ -477,8 +485,18 @@ export function WebAppShell({
         disabledFeatures,
         healthSpaceAvailable,
         translate: (key, fallback) => t(key, { defaultValue: fallback }),
+        agentPins,
       }),
-    [disabledFeatures, healthSpaceAvailable, hiddenNavIds, isWorkspaceAdmin, pathname, router, t],
+    [
+      agentPins,
+      disabledFeatures,
+      healthSpaceAvailable,
+      hiddenNavIds,
+      isWorkspaceAdmin,
+      pathname,
+      router,
+      t,
+    ],
   );
 
   // ---- Account footer ----
@@ -510,7 +528,7 @@ export function WebAppShell({
     <AccountMenuItems
       email={accountUser?.email}
       onManageWorkspace={() => openShellSettings('team')}
-      onOpenSettings={() => openShellSettings('general')}
+      onOpenSettings={openShellSettings}
       onOpenHelp={() => router.push(helpHrefForPath(pathname))}
       onOpenFeedback={() => openAfterMobileNavClose(() => setFeedbackOpen(true))}
       onOpenKeyboardShortcuts={handleShowShortcuts}
@@ -576,6 +594,7 @@ export function WebAppShell({
     mode: 'cloud' as const,
     headerSlot: <SidebarBrandRow />,
     navItems: sidebarNavItems,
+    ...navOverflow,
     footerSlot,
     collapsedFooterSlot,
     getSessionHref: (session: SidebarSession) => conversationHref(session.id),
@@ -709,7 +728,7 @@ export function WebAppShell({
               {...sharedSidebarProps}
               collapsed={false}
               width={MOBILE_NAV_DRAWER_WIDTH}
-              className="max-w-full"
+              className="h-full max-w-full"
               onToggleCollapse={() => setMobileNavOpen(false)}
             />
           </SheetContent>

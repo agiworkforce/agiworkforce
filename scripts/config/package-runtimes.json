@@ -77,7 +77,8 @@
       "./release-ledger": "universal"
     },
     "packages/ai/search": {
-      ".": "universal"
+      ".": "universal",
+      "./search-language": "universal"
     },
     "packages/client/client-runtime": {
       ".": "universal",
@@ -135,7 +136,8 @@
       "./live-voices": "universal",
       "./models.json": "asset",
       "./product-routes": "universal",
-      "./protocol": "universal"
+      "./protocol": "universal",
+      "./synthetic-catalog": "universal"
     },
     "packages/guardian/core": {
       ".": "universal",
@@ -235,6 +237,7 @@
     "packages/ui/design-tokens": {
       ".": "universal",
       "./chat.css": "asset",
+      "./chrome-side-panel.webp": "asset",
       "./foundation.css": "asset",
       "./tailwind.css": "asset"
     },
@@ -282,6 +285,7 @@
       "./assistant-fence-edits": "universal",
       "./continue-generation": "universal",
       "./continuation-seam": "universal",
+      "./thinking-duration": "universal",
       "./shiki-highlighter": "universal",
       "./agi-work-progress": "universal",
       "./task-display": "universal",
@@ -311,6 +315,7 @@
       "./streaming-table-hold": "universal",
       "./place-facts": "universal",
       "./message-sources": "universal",
+      "./turn-evidence": "universal",
       "./text-direction": "universal",
       "./answer-document": "universal",
       "./highlight-languages": "universal",
@@ -342,7 +347,8 @@
       "./research-plan": "universal",
       "./deck-model": "universal",
       "./workbook-number-formats": "universal",
-      "./workbook-cell-formats": "universal"
+      "./workbook-cell-formats": "universal",
+      "./chart-domain": "universal"
     }
   }
 }

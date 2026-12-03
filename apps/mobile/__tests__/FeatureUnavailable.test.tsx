@@ -82,6 +82,15 @@ describe('FeatureUnavailable', () => {
     expect(getByText(/available on a higher plan/)).toBeTruthy();
   });
 
+  it('says a feature is coming soon, not blocked, and keeps the neutral icon surface', () => {
+    const { getByText, getByLabelText } = render(
+      <FeatureUnavailable feature="Remote" reason="coming_soon" />,
+    );
+    expect(getByLabelText('unavailable-coming_soon')).toBeTruthy();
+    expect(getByText('Remote is coming soon')).toBeTruthy();
+    expect(getByText(/turn on here when it launches/)).toBeTruthy();
+  });
+
   it('names a policy block as an administrator decision', () => {
     const { getByText } = render(<FeatureUnavailable feature="Remote" reason="policy" />);
     expect(getByText('Remote is turned off for this workspace')).toBeTruthy();
@@ -90,12 +99,18 @@ describe('FeatureUnavailable', () => {
 
   it('marks each blocked reason distinctly so two of them never read the same', () => {
     const seen = new Set<string>();
-    for (const reason of ['unsupported', 'permission', 'entitlement', 'policy'] as const) {
+    for (const reason of [
+      'unsupported',
+      'coming_soon',
+      'permission',
+      'entitlement',
+      'policy',
+    ] as const) {
       const { getByLabelText } = render(<FeatureUnavailable feature="Remote" reason={reason} />);
       expect(getByLabelText(`unavailable-${reason}`)).toBeTruthy();
       seen.add(reason);
     }
-    expect(seen.size).toBe(4);
+    expect(seen.size).toBe(5);
   });
 
   it('replaces to the chat tab when there is no history to go back to', () => {

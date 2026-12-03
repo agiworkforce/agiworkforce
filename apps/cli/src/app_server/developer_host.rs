@@ -67,7 +67,6 @@ use agiworkforce_protocol::protocol::{
 use agiworkforce_protocol::task_state::AgentTaskState;
 use agiworkforce_protocol::user_input::UserInput;
 use agiworkforce_protocol::workspace_files::*;
-#[cfg(unix)]
 use agiworkforce_protocol::workspace_terminal::*;
 #[cfg(unix)]
 use agiworkforce_protocol::worktree_apply::*;
@@ -1957,7 +1956,9 @@ impl CliDeveloperSessionHost {
             });
         }
 
-        let account_tier = crate::tier_cache::managed_auto_routing_tier().await;
+        let account_tier = crate::tier_cache::managed_auto_routing_tier()
+            .await
+            .map_err(invalid_request)?;
         self.resolve_auto_thread_model(
             requested,
             DeveloperRoutingTaskType::Coding,
@@ -2045,7 +2046,9 @@ impl CliDeveloperSessionHost {
             .unwrap_or_else(|| {
                 crate::routing::profile::auto_selection(DeveloperRoutingProfile::Auto)
             });
-        let account_tier = crate::tier_cache::managed_auto_routing_tier().await;
+        let account_tier = crate::tier_cache::managed_auto_routing_tier()
+            .await
+            .map_err(invalid_request)?;
         let resolved = resolve_auto_with_trust(
             selection,
             DeveloperRoutingTaskType::Coding,
@@ -4147,7 +4150,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             .is_some_and(agiworkforce_model_registry::is_auto_routing_selection)
             || session.lock().await.managed_auto_routing().is_some();
         let account_tier = if routes_automatically {
-            crate::tier_cache::managed_auto_routing_tier().await
+            crate::tier_cache::managed_auto_routing_tier()
+                .await
+                .map_err(invalid_request)?
         } else {
             "free"
         };
@@ -4606,6 +4611,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                                             url: source.url.clone(),
                                             title: source.title.clone(),
                                             snippet: source.snippet.clone(),
+                                            position: None,
                                         })
                                         .collect(),
                                 }),

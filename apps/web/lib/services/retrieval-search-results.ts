@@ -57,6 +57,10 @@ function snippetFor(hit: SearchHit): string {
   return `${start > 0 ? '…' : ''}${snippet}${start + SEARCH_SNIPPET_CHARS < text.length ? '…' : ''}`;
 }
 
+export function hitMatchesQueryText(hit: SearchHit): boolean {
+  return hit.lexicalRank !== null;
+}
+
 /** One result per source, carrying the best passage the index found for it. */
 export function toSearchDocumentResults(hits: readonly SearchHit[]): SearchDocumentResult[] {
   const seen = new Set<string>();

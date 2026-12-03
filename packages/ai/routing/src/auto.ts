@@ -8,17 +8,36 @@ import {
 } from '@agiworkforce/model-registry';
 import {
   evaluateCapabilityAdmission,
+  requireBillingPlanTier,
+  type BillingPlanTier,
   type CapabilityRequirement,
   type EffectiveCapabilityDocument,
 } from '@agiworkforce/types';
 import { effectiveModelPricing } from './pricing';
-import { evaluateModelAccess, type ModelAccessPolicy } from './model-policy';
+import { isPickOnlySlot } from './pick-only-slots';
+import {
+  evaluateRouteAccess,
+  type ModelAccessDecision,
+  type RouteAccessPolicy,
+  type RouteDimensions,
+} from './model-policy';
 import {
   effectiveRouteHealth,
   type RouteHealthSnapshot,
   type RoutingRuntimeState,
 } from './runtime-state';
-import { residencyRejection, routeKeepsCache, strictResidencyRejection } from './route-ranking';
+import {
+  NOT_RUN_IN_REGION_REASON,
+  inferenceRegionRejection,
+  legalExclusionRejection,
+  unconstrainedGatewayRejection,
+  residencyRejection,
+  routeKeepsCache,
+  strictResidencyRejection,
+  type ResidencyAdmissionPolicyView,
+  type RouteUpstreamPinView,
+  type TransportInferenceLocation,
+} from './route-ranking';
 import { routingStageEnabled } from './routing-stages';
 import type { TaskFamily } from './task-family';
 import {
@@ -44,12 +63,21 @@ export type ModelCapabilityName = RegistryCapabilityName;
 interface RegistryModel {
   identity: { key: string; provider: string; providerModelId: string; developer?: string | null };
   lifecycle: { availability: string; deprecated: boolean; deprecationDate?: string | null };
-  /**
-   * Regions this model may be processed in, projected from its serving
-   * provider's governance record. `null` records an unverified fact, which is
-   * why a pinned workspace refuses it and the home region does not.
-   */
-  residencyRegions?: readonly string[] | null;
+}
+
+export type RouteQualificationStatus = 'qualified' | 'restricted' | 'unreviewed' | 'disabled';
+
+/**
+ * Whether managed traffic may use a route on privacy, legal, security and
+ * operational grounds, compiled as the strictest of the route's own finding
+ * and every operator it can reach. Separate from `commercialStatus`, which is
+ * commercial terms only.
+ */
+export interface RouteQualification {
+  status: RouteQualificationStatus;
+  reasons: readonly string[];
+  reviewedOn: string | null;
+  source: string | null;
 }
 
 export type RouteCacheClass =
@@ -69,7 +97,7 @@ export type RouteCommercialStatus =
 
 export type RouteDataRetention = 'zero_retention' | 'provider_default' | 'conditional' | 'unknown';
 
-interface RegistryRoutePricing {
+export interface RegistryRoutePricing {
   currency: string;
   unit: string;
   inputPerMillion?: number;
@@ -77,6 +105,22 @@ interface RegistryRoutePricing {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  promoExpiresAt?: string;
+  postPromoPrices?: { input?: number; output?: number; cached_input?: number };
+}
+
+/**
+ * Managed traffic never lands on a route that costs AGI more than the credits
+ * the turn is charged, which are the model's canonical list price. Compared at
+ * a configured reference turn with a realistic cached share, because a route
+ * that bills cached input at the full rate looks harmless on list input alone.
+ * A route may serve above the credit price only when named here on purpose.
+ */
+export interface ManagedRouteCostGuardPolicy {
+  referenceInputTokens: number;
+  referenceOutputTokens: number;
+  cachedShareOfInput: number;
+  allowAboveCreditPriceRoutes: readonly string[];
 }
 
 interface RegistryRoute {
@@ -92,6 +136,14 @@ interface RegistryRoute {
   commercialStatus: RouteCommercialStatus;
   dataRetention: RouteDataRetention;
   pricing: RegistryRoutePricing;
+  upstreamPin?: RouteUpstreamPinView;
+  qualification?: RouteQualification;
+  developer?: string | null;
+  operator?: string | null;
+  gateway?: string | null;
+  downstream?: RouteDimensions['downstream'];
+  processingLocations?: readonly string[] | null;
+  storageLocations?: readonly string[] | null;
 }
 
 interface RegistryHarnessFeature {
@@ -140,6 +192,8 @@ interface AutoPolicy {
   slotBackups?: Record<string, readonly string[]>;
   jurisdictionFallbackSlots?: Record<string, readonly string[]>;
   taskFamilies?: Record<string, TaskFamilyPolicyEntry>;
+  managedRouteCostGuard: ManagedRouteCostGuardPolicy;
+  residencyAdmission?: ResidencyAdmissionPolicyView;
 }
 
 interface AutoSlotPolicy {
@@ -155,12 +209,31 @@ export interface RoutingRegistryView {
   runtimeProfiles: Record<string, RegistryRuntimeProfile>;
   capabilities: Record<string, RegistryCapabilities>;
   limits: Record<string, { contextTokens?: number }>;
-  governance?: Record<string, { residencyRegions?: readonly string[] | null }>;
+  governance?: Record<
+    string,
+    {
+      residencyRegions?: readonly string[] | null;
+      inferenceLocation?: TransportInferenceLocation;
+      operatorJurisdiction?: { country: string };
+    }
+  >;
   developers?: Record<string, { jurisdiction?: string | null }>;
+  /** Each model's canonical list price, which is what managed credits charge. */
+  pricing?: Record<string, RegistryRoutePricing>;
   policies: { auto: AutoPolicy };
 }
 
 const registry = modelRegistry as unknown as RoutingRegistryView;
+
+export interface SwitchedOffSubjects {
+  modelKeys: ReadonlySet<string>;
+  providers: ReadonlySet<string>;
+  routeIds: ReadonlySet<string>;
+  /** Mandatory restrictions by route dimension: the route's developer, any operator it reaches, its gateway. */
+  developers?: ReadonlySet<string>;
+  operators?: ReadonlySet<string>;
+  gateways?: ReadonlySet<string>;
+}
 
 export interface AutoRoutingRequest {
   selection?: string | null;
@@ -239,6 +312,14 @@ export interface AutoRoutingRequest {
    */
   allowedDeveloperJurisdictions?: ReadonlySet<string>;
   retiredModelKeys?: ReadonlySet<string>;
+  /**
+   * What an operator has switched off for this request's subject, as the
+   * caller's flag store answered. A model the user named is refused like any
+   * other, and a provider here is the transport a route dispatches through.
+   * Caller-supplied, like `excludedRouteHosts`, so the conformance fixture and
+   * the Rust resolver are unaffected.
+   */
+  switchedOff?: SwitchedOffSubjects;
   /**
    * The residency region this request must be processed in, such as `us`.
    *
@@ -333,7 +414,7 @@ export interface AutoRoutingRequest {
    * with no policy, personal scope, or a policy read that deliberately failed
    * open must not lose access to every model.
    */
-  organizationPolicy?: ModelAccessPolicy | null;
+  organizationPolicy?: RouteAccessPolicy | null;
   /**
    * The trust modes the governing workspace permits. A caller that passes a
    * mode outside this list is refused here rather than served, so the router
@@ -645,34 +726,27 @@ function applySlotPreference(
   return [...promoted, ...orderedSlots.filter((slotId) => !promotedSet.has(slotId))];
 }
 
+type RoutingTier = 'free' | 'basic' | 'pro' | 'max' | 'enterprise' | 'byok';
+
 // Basic is a priced plan with its own slots: folded into free it would lose
 // every model its subscription buys, now that free holds only zero-priced slots.
-function normalizeTier(
-  tier: string | null | undefined,
-): 'free' | 'basic' | 'pro' | 'max' | 'enterprise' | 'byok' {
-  switch ((tier ?? '').toLowerCase()) {
-    case 'pro':
-    case 'team':
-      return 'pro';
-    case 'basic':
-    case 'hobby':
-      return 'basic';
-    case 'max':
-    case 'max_15x':
-    case 'max-15x':
-    case 'max15x':
-    case 'max+':
-    case 'max_plus':
-    case 'max-plus':
-    case 'team_premium':
-      return 'max';
-    case 'enterprise':
-      return 'enterprise';
-    case 'byok':
-      return 'byok';
-    default:
-      return 'free';
-  }
+// Every plan is listed, so a new plan is a compile error rather than a fall to Free.
+const ROUTING_TIER_BY_PLAN: Readonly<Record<BillingPlanTier, RoutingTier>> = Object.freeze({
+  'local-only': 'free',
+  byok: 'byok',
+  free: 'free',
+  basic: 'basic',
+  pro: 'pro',
+  team: 'pro',
+  max: 'max',
+  max_15x: 'max',
+  team_premium: 'max',
+  enterprise: 'enterprise',
+});
+
+/** The routing tier of a plan key, read through the one plan parser; an unknown key throws. */
+function normalizeTier(tier: string | null | undefined): RoutingTier {
+  return ROUTING_TIER_BY_PLAN[requireBillingPlanTier(tier)];
 }
 
 const tierGatedSlotsByModelKey = ((): Map<string, string[]> => {
@@ -695,6 +769,21 @@ function tierAdmissionRejection(modelKey: string, tier: string): string | null {
   return `routing slot ${gatedSlots.join(', ')} for model ${modelKey} is not allowed for tier ${tier}`;
 }
 
+/**
+ * True when every slot this tier allows for the model is pick-only: the tier
+ * reaches it only because someone picked it, so Auto must not keep a
+ * conversation on it. A model no allowed slot carries is not judged here.
+ */
+function admittedOnlyByPickOnlySlots(modelKey: string, allowedSlots: ReadonlySet<string>): boolean {
+  let pickOnly = false;
+  for (const slotId of allowedSlots) {
+    if (registry.policies.auto.slots[slotId]?.modelKey !== modelKey) continue;
+    if (!isPickOnlySlot(slotId)) return false;
+    pickOnly = true;
+  }
+  return pickOnly;
+}
+
 function clampProfile(
   requested: RoutingProfile,
   maximum: RoutingProfile,
@@ -714,6 +803,8 @@ const CONDITIONAL_DATA_RETENTION: RouteDataRetention = 'conditional';
 const ZERO_DATA_RETENTION_ON_REQUEST_FEATURE = 'zeroDataRetentionOnRequest';
 const IMPLEMENTED_FEATURE = 'implemented';
 const TOKENS_PER_PRICED_MILLION = 1_000_000;
+/** Float slack only: a route priced exactly at list must never be refused by rounding. */
+const ROUTE_COST_COMPARISON_EPSILON = 1e-9;
 const CENTS_PER_USD = 100;
 
 /**
@@ -1039,6 +1130,187 @@ function routeHasCredential(route: RegistryRoute, request: AutoRoutingRequest): 
   return availableProviderIds.has(route.provider);
 }
 
+function routePricesAt(pricing: RegistryRoutePricing, nowMs: number) {
+  const promoEnded =
+    pricing.promoExpiresAt !== undefined &&
+    pricing.postPromoPrices !== undefined &&
+    Date.parse(pricing.promoExpiresAt) <= nowMs;
+  const post = promoEnded ? pricing.postPromoPrices : undefined;
+  return {
+    input: post?.input ?? pricing.inputPerMillion ?? 0,
+    output: post?.output ?? pricing.outputPerMillion ?? 0,
+    cacheRead: post?.cached_input ?? pricing.cacheReadPerMillion,
+  };
+}
+
+function referenceTurnUsd(
+  prices: { input: number; output: number; cacheRead: number | undefined },
+  guard: ManagedRouteCostGuardPolicy,
+): number {
+  const cached = guard.referenceInputTokens * guard.cachedShareOfInput;
+  const uncached = guard.referenceInputTokens - cached;
+  // A price sheet with no cache-read rate bills cached input at the full rate.
+  const cacheRead = prices.cacheRead ?? prices.input;
+  return (
+    (uncached * prices.input + cached * cacheRead + guard.referenceOutputTokens * prices.output) /
+    TOKENS_PER_PRICED_MILLION
+  );
+}
+
+/**
+ * The comparison itself, over price sheets only, so it can be checked against
+ * prices nobody is editing. `canonical` null means the model has no list price,
+ * so a route cannot be shown to be covered and is refused.
+ */
+export function routePriceExceedsCreditPrice(input: {
+  routePricing: RegistryRoutePricing;
+  canonicalPricing: RegistryRoutePricing | null;
+  guard: ManagedRouteCostGuardPolicy;
+  nowMs: number;
+}): boolean {
+  if (!input.canonicalPricing) return true;
+  const creditUsd = referenceTurnUsd(
+    routePricesAt(input.canonicalPricing, input.nowMs),
+    input.guard,
+  );
+  const routeUsd = referenceTurnUsd(routePricesAt(input.routePricing, input.nowMs), input.guard);
+  return routeUsd > creditUsd * (1 + ROUTE_COST_COMPARISON_EPSILON);
+}
+
+/**
+ * True when serving `routeId` costs more than the credits a managed turn on its
+ * model is charged, unless the policy names the route as allowed to.
+ */
+export function routeCostsAboveCreditPrice(routeId: string, now: Date = new Date()): boolean {
+  const route = registry.routes[routeId];
+  if (!route) return false;
+  const guard = registry.policies.auto.managedRouteCostGuard;
+  if (guard.allowAboveCreditPriceRoutes.includes(routeId)) return false;
+  return routePriceExceedsCreditPrice({
+    routePricing: route.pricing,
+    canonicalPricing: registry.pricing?.[route.modelKey] ?? null,
+    guard,
+    nowMs: now.getTime(),
+  });
+}
+
+const EXCLUDED_TRANSPORT_REASON = 'dispatches through an excluded transport';
+const QUALIFIED_ROUTE_STATUS: RouteQualificationStatus = 'qualified';
+
+function isRegionRefusal(reason: string): boolean {
+  return reason.endsWith(EXCLUDED_TRANSPORT_REASON) || reason.includes(NOT_RUN_IN_REGION_REASON);
+}
+
+function refusedOnlyForRegion(reasons: readonly string[]): boolean {
+  return reasons.length > 0 && reasons.every(isRegionRefusal);
+}
+
+function dimensionsOf(route: RegistryRoute): RouteDimensions {
+  return {
+    developer: route.developer ?? null,
+    operator: route.operator ?? null,
+    gateway: route.gateway ?? null,
+    downstream: route.downstream ?? null,
+    processingLocations: route.processingLocations ?? null,
+    storageLocations: route.storageLocations ?? null,
+  };
+}
+
+/** A route's compiled developer, operator, gateway, downstream and locations; null for an unknown id. */
+export function routeDimensionsOf(routeId: string): RouteDimensions | null {
+  const route = registry.routes[routeId];
+  return route ? dimensionsOf(route) : null;
+}
+
+export interface RouteRestrictionVocabulary {
+  developers: ReadonlySet<string>;
+  operators: ReadonlySet<string>;
+  gateways: ReadonlySet<string>;
+  locations: ReadonlySet<string>;
+}
+
+let vocabulary: RouteRestrictionVocabulary | null = null;
+
+/**
+ * Every id an inference restriction may name, read from the registry, so a
+ * saved restriction can only name a developer, operator, gateway or location
+ * the routes actually carry. An unknown id in a block list would silently
+ * block nothing.
+ */
+export function routeRestrictionVocabulary(): RouteRestrictionVocabulary {
+  if (vocabulary) return vocabulary;
+  const developers = new Set(Object.keys(registry.developers ?? {}));
+  const operators = new Set<string>();
+  const gateways = new Set<string>();
+  const locations = new Set<string>();
+  for (const [id, entry] of Object.entries(registry.governance ?? {})) {
+    if ((entry as { kind?: string }).kind === 'gateway') gateways.add(id);
+    else operators.add(id);
+    for (const place of entry.residencyRegions ?? []) locations.add(place);
+    for (const place of entry.inferenceLocation?.regions ?? []) locations.add(place);
+  }
+  for (const route of Object.values(registry.routes)) {
+    if (route.developer) developers.add(route.developer);
+    if (route.operator) operators.add(route.operator);
+    if (route.gateway) gateways.add(route.gateway);
+    for (const operator of route.downstream?.operators ?? []) operators.add(operator);
+    for (const place of route.processingLocations ?? []) locations.add(place);
+    for (const place of route.storageLocations ?? []) locations.add(place);
+  }
+  vocabulary = { developers, operators, gateways, locations };
+  return vocabulary;
+}
+
+/**
+ * Why the workspace's route policy, and nothing else, refuses this request:
+ * the decision for the route the request would take with the policy lifted,
+ * or null when the policy is not what stands in the way.
+ *
+ * This is how an explicit pick a restriction forbids is refused with the
+ * blocking dimension rather than as a generic missing route, and never
+ * substituted. Pure, like the resolver.
+ */
+export function routeAccessRefusalFor(request: AutoRoutingRequest): ModelAccessDecision | null {
+  const policy = request.organizationPolicy;
+  if (!policy) return null;
+  const ungoverned = resolveAutoRoute({ ...request, organizationPolicy: null });
+  if (ungoverned.status !== 'selected') return null;
+  const vendor = registry.models[ungoverned.modelKey]?.identity.provider ?? null;
+  const decision = evaluateRouteAccess(policy, {
+    provider: vendor,
+    transportProvider: ungoverned.provider,
+    modelId: ungoverned.modelKey,
+    route: routeDimensionsOf(ungoverned.routeId),
+  });
+  return decision.allowed ? null : decision;
+}
+
+/**
+ * The developer, operator (the route's own and every pinned downstream one)
+ * or gateway an operator has switched off, if this route reaches one. A route
+ * whose downstream is unconstrained may reach any operator, so an operator
+ * switch refuses it.
+ */
+function switchedOffRouteDimension(
+  route: RegistryRoute,
+  switchedOff: SwitchedOffSubjects | undefined,
+): string | null {
+  if (!switchedOff) return null;
+  if (route.developer && switchedOff.developers?.has(route.developer)) return route.developer;
+  if (route.gateway && switchedOff.gateways?.has(route.gateway)) return route.gateway;
+  const operators = switchedOff.operators;
+  if (!operators || operators.size === 0) return null;
+  const reached = route.gateway
+    ? route.downstream?.mode === 'pinned'
+      ? route.downstream.operators
+      : null
+    : route.operator
+      ? [route.operator]
+      : null;
+  if (!reached) return 'an unknown operator';
+  return reached.find((operator) => operators.has(operator)) ?? null;
+}
+
 function routeAdmissionRejections(
   routeId: string,
   route: RegistryRoute,
@@ -1047,11 +1319,23 @@ function routeAdmissionRejections(
   vendor: string,
 ): string[] {
   const reasons: string[] = [];
-  if (request.excludedRouteHosts?.has(route.provider)) {
-    reasons.push(`route ${routeId} dispatches through an excluded transport`);
+  if (request.switchedOff?.routeIds.has(routeId)) {
+    reasons.push(`route ${routeId} is switched off`);
   }
+  if (request.switchedOff?.providers.has(route.provider)) {
+    reasons.push(`route ${routeId} dispatches through ${route.provider}, which is switched off`);
+  }
+  const switchedOffDimension = switchedOffRouteDimension(route, request.switchedOff);
+  if (switchedOffDimension) {
+    reasons.push(`route ${routeId} reaches ${switchedOffDimension}, which is switched off`);
+  }
+  if (request.excludedRouteHosts?.has(route.provider)) {
+    reasons.push(`route ${routeId} ${EXCLUDED_TRANSPORT_REASON}`);
+  }
+  // A route is judged by where its own transport runs. A model has no location
+  // of its own: an independently hosted model never inherits the developer's
+  // direct-API residency.
   const transportRegions = registry.governance?.[route.provider]?.residencyRegions;
-  const modelRegions = registry.models[route.modelKey]?.residencyRegions;
   const homeRejection = residencyRejection({
     routeId,
     subject: 'route',
@@ -1059,23 +1343,71 @@ function routeAdmissionRejections(
     published: transportRegions,
   });
   if (homeRejection) reasons.push(homeRejection);
-  for (const subject of ['route', 'model'] as const) {
-    const pinnedRejection = strictResidencyRejection({
+  const pinnedRejection = strictResidencyRejection({
+    routeId,
+    subject: 'route',
+    region: request.residencyRegion,
+    published: transportRegions,
+  });
+  if (pinnedRejection) reasons.push(pinnedRejection);
+  if (request.trustMode === MANAGED_TRUST_MODE) {
+    const qualification = route.qualification;
+    if (qualification && qualification.status !== QUALIFIED_ROUTE_STATUS) {
+      reasons.push(
+        `route ${routeId} is ${qualification.status} for managed traffic (${qualification.reasons.join(', ')})`,
+      );
+    }
+    const policy = registry.policies.auto.residencyAdmission;
+    const governance = registry.governance?.[route.provider];
+    const harnessSendsPin = (feature: string) =>
+      registry.harnesses[route.harnessId]?.features[feature]?.implementation ===
+      IMPLEMENTED_FEATURE;
+    const legalRejection = legalExclusionRejection({
       routeId,
-      subject,
-      region: request.residencyRegion,
-      published: subject === 'route' ? transportRegions : modelRegions,
+      policy,
+      location: governance?.inferenceLocation,
+      operatorCountry: governance?.operatorJurisdiction?.country,
+      pin: route.upstreamPin,
+      harnessSendsPin,
     });
-    if (pinnedRejection) reasons.push(pinnedRejection);
+    if (legalRejection) reasons.push(legalRejection);
+    const gatewayRejection = unconstrainedGatewayRejection({
+      routeId,
+      transport: route.provider,
+      policy,
+      location: governance?.inferenceLocation,
+      pin: route.upstreamPin,
+      harnessSendsPin,
+    });
+    if (gatewayRejection) reasons.push(gatewayRejection);
+    // An account's policy names a region through residencyRegion; the home
+    // region is governed only when the registry lists it, which it does not.
+    const namedRegion = request.residencyRegion;
+    const governed = namedRegion
+      ? policy && { ...policy, enforcedRegions: [...policy.enforcedRegions, namedRegion] }
+      : policy;
+    for (const region of new Set([request.region, namedRegion].filter(Boolean))) {
+      const regionRejection = inferenceRegionRejection({
+        routeId,
+        transport: route.provider,
+        region,
+        policy: region === namedRegion ? governed : policy,
+        location: governance?.inferenceLocation,
+        pin: route.upstreamPin,
+        harnessSendsPin,
+      });
+      if (regionRejection) reasons.push(regionRejection);
+    }
   }
   if (request.organizationPolicy) {
-    // Both provider identities: the VENDOR that owns the model and the
-    // TRANSPORT this route dispatches through. The evaluator decides what each
-    // identity may do, and a block on either one refuses.
-    const decision = evaluateModelAccess(request.organizationPolicy, {
+    // Both provider identities, the VENDOR that owns the model and the
+    // TRANSPORT this route dispatches through, plus the route's own developer,
+    // operator, gateway, downstream and locations. One evaluator decides.
+    const decision = evaluateRouteAccess(request.organizationPolicy, {
       provider: vendor,
       transportProvider: route.provider,
       modelId: route.modelKey,
+      route: dimensionsOf(route),
     });
     if (!decision.allowed) {
       reasons.push(`route ${routeId} is refused by workspace model policy: ${decision.code}`);
@@ -1092,6 +1424,9 @@ function routeAdmissionRejections(
   }
   if (!route.selectable || route.availability !== 'live') {
     reasons.push(`route ${routeId} is not selectable`);
+  }
+  if (request.trustMode === MANAGED_TRUST_MODE && routeCostsAboveCreditPrice(routeId)) {
+    reasons.push(`route ${routeId} costs more than the credits a managed turn is charged`);
   }
   if (request.allowedHarnessIds && !request.allowedHarnessIds.includes(route.harnessId)) {
     reasons.push(`harness ${route.harnessId} is not executable on the calling runtime`);
@@ -1322,6 +1657,54 @@ function slotRouteCost(
   return { routeId: chosen.routeId, cents };
 }
 
+/**
+ * Why one route may not serve this request, judged by the same admission rules
+ * the resolver applies, without ranking or choosing. Empty means admitted.
+ *
+ * For a hop that is already chosen, such as a failover attempt, which must be
+ * re-admitted against the turn's own request rather than trusted because an
+ * earlier plan held it. It judges the route and its model's identity, not the
+ * plan tier, which the caller checks for the account, nor the user's own
+ * US-only preference, which applies when the turn is routed.
+ */
+export function explainRouteAdmission(
+  routeId: string,
+  request: AutoRoutingRequest,
+): readonly string[] {
+  const route = registry.routes[routeId];
+  if (!route) return [`unknown route ${routeId}`];
+  const model = registry.models[route.modelKey];
+  if (!model) return [`unknown model: ${route.modelKey}`];
+  const trustModeAdmission = trustModeRejection(request, route.modelKey);
+  if (trustModeAdmission) return trustModeAdmission.reasons;
+  const runtimeAdmission = applyRuntimeProfile(request, route.modelKey);
+  if ('unavailable' in runtimeAdmission) return runtimeAdmission.unavailable.reasons;
+  request = runtimeAdmission.request;
+  const task = registry.policies.auto.tasks[request.taskType];
+  if (!task) return [`unknown routing task: ${request.taskType}`];
+  const reasons: string[] = [];
+  if (!route.trustModes.includes(request.trustMode)) {
+    reasons.push(`route ${routeId} has no ${request.trustMode} trust mode`);
+  }
+  if (request.switchedOff?.modelKeys.has(route.modelKey)) {
+    reasons.push(`model ${route.modelKey} is switched off`);
+  }
+  if (
+    request.retiredModelKeys?.has(route.modelKey) ||
+    deprecationDatePassed(model.lifecycle.deprecationDate, Date.now())
+  ) {
+    reasons.push(`model ${route.modelKey} passed its deprecation date`);
+  }
+  if (request.noTrainingOnly && !providerKeepsInputsOutOfTraining(model.identity.provider)) {
+    reasons.push(`provider ${model.identity.provider} may train on inputs`);
+  }
+  if (!developerJurisdictionAllowed(route.modelKey, request.allowedDeveloperJurisdictions)) {
+    reasons.push(`model ${route.modelKey} was developed outside this region's allowed countries`);
+  }
+  reasons.push(...routeAdmissionRejections(routeId, route, task, request, model.identity.provider));
+  return reasons;
+}
+
 /** The country the company that built `modelKey` is headquartered in, from the catalog. */
 export function modelDeveloperJurisdiction(modelKey: string): string | null {
   const developer = registry.models[modelKey]?.identity.developer;
@@ -1354,7 +1737,16 @@ function evaluateEligibility(
     reasons.push(`model ${modelKey} availability is ${model.lifecycle.availability}`);
   }
   if (model.lifecycle.deprecated) reasons.push(`model ${modelKey} is deprecated`);
-  if (request.retiredModelKeys?.has(modelKey)) {
+  if (request.switchedOff?.modelKeys.has(modelKey)) {
+    reasons.push(`model ${modelKey} is switched off`);
+  }
+  // The date itself retires the model, whether or not the catalog has flagged
+  // the row yet and whether or not the caller passed a list: a surface that
+  // forgot the list must not be able to route a model past its date.
+  if (
+    request.retiredModelKeys?.has(modelKey) ||
+    deprecationDatePassed(model.lifecycle.deprecationDate, Date.now())
+  ) {
     reasons.push(`model ${modelKey} passed its deprecation date`);
   }
   const tier = normalizeTier(request.subscriptionTier);
@@ -1707,15 +2099,18 @@ function trustModeRejection(
   };
 }
 
+function deprecationDatePassed(deprecationDate: string | null | undefined, nowMs: number): boolean {
+  if (!deprecationDate) return false;
+  const cutoffMs = Date.parse(deprecationDate);
+  return Number.isFinite(cutoffMs) && cutoffMs <= nowMs;
+}
+
 export function modelsPastDeprecationDate(now: Date = new Date()): ReadonlySet<string> {
   const nowMs = now.getTime();
   return new Set(
-    Object.entries(registry.models).flatMap(([modelKey, model]) => {
-      const deprecationDate = model.lifecycle.deprecationDate;
-      if (!deprecationDate) return [];
-      const cutoffMs = Date.parse(deprecationDate);
-      return Number.isFinite(cutoffMs) && cutoffMs <= nowMs ? [modelKey] : [];
-    }),
+    Object.entries(registry.models).flatMap(([modelKey, model]) =>
+      deprecationDatePassed(model.lifecycle.deprecationDate, nowMs) ? [modelKey] : [],
+    ),
   );
 }
 
@@ -1838,9 +2233,14 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
 
     return {
       status: 'unavailable',
-      code: developerJurisdictionAllowed(requestedSelection, request.allowedDeveloperJurisdictions)
-        ? 'explicit_model_ineligible'
-        : 'model_not_available_in_region',
+      // A model whose every route is refused only because its transport sits
+      // outside the request's data region is a region answer, not a model the
+      // plan lacks: saying the latter sent people to change plan or model.
+      code:
+        developerJurisdictionAllowed(requestedSelection, request.allowedDeveloperJurisdictions) &&
+        !refusedOnlyForRegion(eligibility.reasons)
+          ? 'explicit_model_ineligible'
+          : 'model_not_available_in_region',
       requestedSelection,
       requestedProfile: null,
       effectiveProfile: null,
@@ -1883,6 +2283,7 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
   if (
     request.currentModelKey &&
     policy.continuity.preferCurrentModelWhenEligible &&
+    !admittedOnlyByPickOnlySlots(request.currentModelKey, allowedSlots) &&
     familyKeepsCurrentModel(request.currentModelKey) &&
     (!policy.continuity.reevaluateOnTaskChange ||
       request.previousTaskType === request.taskType ||

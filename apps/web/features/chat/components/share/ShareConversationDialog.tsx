@@ -24,10 +24,10 @@ import {
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
 import { TEMPORARY_CHAT_SHARE_REFUSAL } from '@/lib/temporary-chat-policy';
 
-const EXPIRY_OPTIONS: ReadonlyArray<{ days: ShareExpiryDays; label: string; detail: string }> = [
-  { days: 1, label: '1 day', detail: 'Best for a quick review' },
+const EXPIRY_OPTIONS: ReadonlyArray<{ days: ShareExpiryDays; label: string; detail?: string }> = [
+  { days: 1, label: '1 day' },
   { days: 7, label: '7 days', detail: 'Recommended' },
-  { days: 30, label: '30 days', detail: 'For longer collaboration' },
+  { days: 30, label: '30 days' },
 ];
 
 export interface ShareConversationDialogProps {
@@ -252,7 +252,7 @@ function ShareConversationDialogImpl({
       {confirming ? confirmDialog : null}
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent ref={contentRef} className="max-w-lg">
-          <DialogHeader>
+          <DialogHeader className="text-start">
             <DialogTitle className="flex items-center gap-2">
               {activeShare ? (
                 <Check className="h-5 w-5 text-success-text" />
@@ -260,12 +260,12 @@ function ShareConversationDialogImpl({
                 <Globe2 className="h-5 w-5" />
               )}
               {inventoryIncomplete
-                ? 'Conversation links'
+                ? 'Chat links'
                 : activeShare
                   ? activeShare.audience === 'organization'
                     ? 'Shared with your workspace'
                     : 'Public link ready'
-                  : 'Share conversation'}
+                  : 'Share chat'}
             </DialogTitle>
             <DialogDescription>
               {inventoryIncomplete
@@ -274,7 +274,7 @@ function ShareConversationDialogImpl({
                   ? activeShare.audience === 'organization'
                     ? `Everyone in your workspace can read this ${activeShare.messageCount}-message snapshot until ${formatExpiry(activeShare.expiresAt)}. Nobody else can, link or not.`
                     : `Anyone with this link can read this ${activeShare.messageCount}-message snapshot until ${formatExpiry(activeShare.expiresAt)}.`
-                  : 'Create a read-only snapshot. New messages and future edits will not be added to it.'}
+                  : 'Shares a read-only copy of the chat as it is now. Later messages aren’t added.'}
               {activeShare && !inventoryIncomplete
                 ? ' Messages added after it was shared stay private until you update the link, which keeps the same address.'
                 : null}
@@ -374,7 +374,9 @@ function ShareConversationDialogImpl({
                       <span className="block text-sm font-medium text-foreground">
                         {option.label}
                       </span>
-                      <span className="block text-xs text-muted-foreground">{option.detail}</span>
+                      {option.detail ? (
+                        <span className="block text-xs text-muted-foreground">{option.detail}</span>
+                      ) : null}
                     </span>
                     <input
                       type="radio"

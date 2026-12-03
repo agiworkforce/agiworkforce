@@ -6,7 +6,6 @@ import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getNeonDb } from '@/lib/server/neon-db';
 import type { SubscriptionRow } from '@/lib/server/neon-types';
 import { SubscriptionService } from '@/lib/services/subscription-service';
-import { revenueContextOfSubscription } from '@/lib/billing/revenue-context';
 import {
   isSeatBearingBillingPlan,
   provisionSeatMemberCreditAccounts,
@@ -28,6 +27,11 @@ type SubRow = Pick<
   | 'current_period_end'
   | 'status'
   | 'plan_catalog_version'
+  | 'cancel_at_period_end'
+  | 'stripe_customer_id'
+  | 'stripe_subscription_id'
+  | 'apple_original_transaction_id'
+  | 'google_purchase_token'
 >;
 
 /**
@@ -44,7 +48,8 @@ type SubRow = Pick<
  */
 const PAGE_SQL = `
   select id, user_id, plan_tier, stripe_price_id, current_period_start, current_period_end, status,
-         plan_catalog_version
+         plan_catalog_version, cancel_at_period_end, stripe_customer_id, stripe_subscription_id,
+         apple_original_transaction_id, google_purchase_token
     from subscriptions
    where status = any($1)
      and ($2::timestamptz is null or (current_period_start, id) < ($2::timestamptz, $3::uuid))
@@ -88,12 +93,13 @@ export async function GET(request: NextRequest) {
       for (const subscription of page) {
         considered++;
         try {
+          const period = SubscriptionService.resolvePeriod(subscription);
           const accountId = await SubscriptionService.allocateCreditsForPeriod(
             subscription.user_id,
             subscription.id,
             subscription.plan_tier || 'free',
-            new Date(subscription.current_period_start),
-            new Date(subscription.current_period_end),
+            period.start,
+            period.end,
             {
               db,
               stripePriceId: subscription.stripe_price_id,
@@ -105,10 +111,9 @@ export async function GET(request: NextRequest) {
             seatCount += await provisionSeatMemberCreditAccounts(db, {
               ownerUserId: subscription.user_id,
               subscriptionId: subscription.id,
-              periodStart: new Date(subscription.current_period_start),
-              periodEnd: new Date(subscription.current_period_end),
+              periodStart: period.start,
+              periodEnd: period.end,
               catalogVersion: subscription.plan_catalog_version ?? null,
-              revenueContext: revenueContextOfSubscription(subscription),
             });
           }
         } catch (error) {

@@ -446,7 +446,7 @@ describe('live preview through the artifact sandbox', () => {
 
   it('frames the shared renderer origin, never a document of its own', () => {
     expect(frame().getAttribute('src')).toBe(`${SANDBOX}/`);
-    expect(frame().getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
+    expect(frame().getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-forms');
     expect(frame().hasAttribute('srcdoc')).toBe(false);
     expect(live.panelEl.querySelector('[aria-pressed="true"]')?.textContent).toBe('Preview');
   });
@@ -490,6 +490,38 @@ describe('live preview through the artifact sandbox', () => {
       .click();
     expect(live.panelEl.querySelector('iframe')).toBeNull();
     expect(live.panelEl.querySelector('code')?.textContent).toBe(HTML_ARTIFACT);
+  });
+
+  it('says the page hit an error, keeps the page, and sends Fix through the chat', () => {
+    const requestFix = vi.fn(() => true);
+    live.close();
+    live = createArtifactOutputs({
+      fileAccess: access,
+      conversationId: () => CONVERSATION_ID,
+      webConversationUrl: () => null,
+      openUrl,
+      writeClipboard,
+      saveFile,
+      sandboxOrigin: SANDBOX,
+      requestFix,
+    });
+    document.body.replaceChildren(live.panelEl);
+    const msg = finished();
+    live.sync([msg]);
+    live.open(live.viewFor(msg).artifacts[0]!.id);
+    const status = live.panelEl.querySelector<HTMLElement>('.sp-artifact-panel__runtime-error')!;
+    expect(status.hidden).toBe(true);
+
+    fromSandbox({ type: 'runtime-error', message: 'boom', line: 9, count: 1, html: '<p>x</p>' });
+    expect(status.hidden).toBe(true);
+    fromSandbox({ type: 'runtime-error', message: 'boom', line: 9, count: 1 });
+
+    expect(status.hidden).toBe(false);
+    expect(status.textContent).toContain('This page hit an error: boom');
+    expect(live.panelEl.querySelector('iframe')).not.toBeNull();
+    status.querySelector('button')!.click();
+    expect(requestFix).toHaveBeenCalledWith(expect.stringContaining('> boom'));
+    expect(status.hidden).toBe(true);
   });
 
   it('falls back to the source when the renderer never answers', () => {

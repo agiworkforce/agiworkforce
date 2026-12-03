@@ -222,6 +222,31 @@ describe('tool-loop web_search integration', () => {
     },
   );
 
+  it('lets a summary of a named web source search instead of refusing it', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        toolCallStream('web_search', { query: 'Eiffel Tower Wikipedia' }, 'named-source-search'),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('The Eiffel Tower is a lattice tower. [1]'));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      perplexitySearchResponse(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+    try {
+      const userMessage = "Summarize Wikipedia's article on the Eiffel Tower";
+      const processed = makeProcessed([webSearchToolDef()]);
+      processed.chatRequest.messages = [{ role: 'user', content: userMessage }];
+      processed.llmRequest.messages = [{ role: 'user', content: userMessage }];
+      const output = await collect(runToolLoop(processed, { approvalMode: 'auto' }));
+      expect(output).not.toContain('No web search was performed');
+      expect(fetchMock).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('executes a model-emitted web_search call end-to-end and emits sources in the web_search shape', async () => {
     factoryMocks.streamRequest
       .mockResolvedValueOnce(
@@ -282,6 +307,7 @@ describe('tool-loop web_search integration', () => {
             url: 'https://news.example/today',
             title: 'Today in the news',
             snippet: 'A summary of the top stories.',
+            position: 1,
           },
         ],
       });
@@ -296,6 +322,8 @@ describe('tool-loop web_search integration', () => {
       expect(JSON.parse(init!.body as string)).toEqual({
         query: 'today news',
         max_results: WEB_SEARCH_MAX_RESULTS,
+        // The user asked in English, so the search runs in English.
+        search_language_filter: ['en'],
       });
       expect((init!.headers as Record<string, string>)['Authorization']).toBe(
         'Bearer pplx-test-key',
@@ -307,6 +335,94 @@ describe('tool-loop web_search integration', () => {
       const toolMsg = secondRequest.messages.find((m) => m.role === 'tool');
       expect(toolMsg?.tool_call_id).toBe('call_web_search_1');
       expect(toolMsg?.content).toContain('Today in the news');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('asks the search backend for the focused result count the turn allows', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        toolCallStream('web_search', { query: 'latest python release' }, 'call_focused_1'),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('Python 3.14 is the latest release. [1]'));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      perplexitySearchResponse(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const processed = makeProcessed([webSearchToolDef()]);
+      processed.chatRequest = {
+        model: 'test-model',
+        messages: [{ role: 'user', content: 'What is the latest stable Python release?' }],
+        stream: true,
+        web_search: true,
+      } as never;
+      processed.resolvedTaskType = 'research';
+      processed.webAllowance = {
+        nativeSearches: 8,
+        functionSearches: 8,
+        pageFetches: 12,
+        hostedSearchContext: 'medium',
+        searchPath: 'function',
+        resultsPerSearch: 2,
+      };
+      await collect(runToolLoop(processed, { approvalMode: 'auto' }));
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [, init] = fetchMock.mock.calls[0]!;
+      expect(JSON.parse(init!.body as string)).toEqual({
+        query: 'latest python release',
+        max_results: 2,
+        // The user asked in English, so the search runs in English.
+        search_language_filter: ['en'],
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('lets a comparison ask one search for more results within the ceiling', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        toolCallStream(
+          'web_search',
+          { query: 'open source vector databases compared', max_results: 4 },
+          'call_breadth_1',
+        ),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('Here is the comparison. [1]'));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      perplexitySearchResponse(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const processed = makeProcessed([webSearchToolDef()]);
+      processed.chatRequest = {
+        model: 'test-model',
+        messages: [{ role: 'user', content: 'Compare the open source vector databases.' }],
+        stream: true,
+        web_search: true,
+      } as never;
+      processed.resolvedTaskType = 'research';
+      processed.webAllowance = {
+        nativeSearches: 8,
+        functionSearches: 8,
+        pageFetches: 12,
+        hostedSearchContext: 'medium',
+        searchPath: 'function',
+        resultsPerSearch: 2,
+      };
+      await collect(runToolLoop(processed, { approvalMode: 'auto' }));
+
+      const [, init] = fetchMock.mock.calls[0]!;
+      expect(JSON.parse(init!.body as string)).toMatchObject({ max_results: 4 });
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
@@ -403,7 +519,72 @@ describe('tool-loop web_search integration', () => {
       expect(JSON.parse(init!.body as string)).toEqual({
         query: 'today news',
         max_results: 5,
+        // The user asked in English, so the search runs in English.
+        search_language_filter: ['en'],
       });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('journals each source under the number the model was shown, across the searches of a turn', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(toolCallStream('web_search', { query: 'first' }, 'call_numbered_1'))
+      .mockResolvedValueOnce(toolCallStream('web_search', { query: 'second' }, 'call_numbered_2'))
+      .mockResolvedValueOnce(finalAnswerStream('Both agree. [1] [3]'));
+
+    const batches = [
+      ['https://news.example/a', 'https://news.example/b'],
+      ['https://news.example/b', 'https://news.example/c'],
+    ];
+    let batch = 0;
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            results: (batches[batch++] ?? []).map((url) => ({
+              title: `Page ${url.slice(-1)}`,
+              url,
+              snippet: 's',
+            })),
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const output = await collect(
+        runToolLoop(makeProcessed([webSearchToolDef()]), { approvalMode: 'auto' }),
+      );
+
+      const journalled = agentEvents(output).flatMap((entry) =>
+        entry.event.type === 'source-list'
+          ? entry.event.sources.map((source) => [source.url, source.position] as const)
+          : [],
+      );
+      expect(journalled).toEqual([
+        ['https://news.example/a', 1],
+        ['https://news.example/b', 2],
+        ['https://news.example/b', 2],
+        ['https://news.example/c', 3],
+      ]);
+
+      const wire = new Map<string, number>();
+      for (const line of output.split('\n')) {
+        if (!line.startsWith('data: {') || !line.includes('x_search_results')) continue;
+        const payload = JSON.parse(line.slice('data: '.length)) as {
+          choices: Array<{
+            delta: { x_search_results?: { content?: Array<{ url: string; position: number }> } };
+          }>;
+        };
+        for (const result of payload.choices[0]?.delta.x_search_results?.content ?? []) {
+          wire.set(result.url, result.position);
+        }
+      }
+      expect(Object.fromEntries(journalled)).toEqual(Object.fromEntries(wire));
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();

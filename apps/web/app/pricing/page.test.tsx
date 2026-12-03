@@ -12,6 +12,8 @@ import {
   getMinimumRequiredTier,
   getModelMetadataById,
   getPlanContextWindowTokens,
+  getPublishedMonthlyPriceCents,
+  getPublishedMonthlyPriceUsd,
   type BillingPlanCapability,
   type BillingPlanTier,
   PRIVACY_MODE_DISPLAY,
@@ -383,6 +385,10 @@ function mockPricingFetch(
   });
 }
 
+function usd(amount: number): string {
+  return `$${amount}`;
+}
+
 describe('PricingPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -422,7 +428,7 @@ describe('PricingPage', () => {
     expect(screen.getAllByText('Max').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Ultra').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Team').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('$7').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('$8').length).toBeGreaterThan(0);
     expect(within(planCard('Max')).getByText('$100')).toBeVisible();
     expect(within(planCard('Ultra')).getByText('$200')).toBeVisible();
     expect(screen.queryByRole('group', { name: /capacity/i })).toBeNull();
@@ -667,7 +673,7 @@ describe('PricingPage', () => {
             plans: {
               basic: {
                 monthly: {
-                  amountMinor: 700,
+                  amountMinor: 800,
                   currency: 'usd',
                   localized: false,
                   checkoutReady: true,
@@ -836,7 +842,7 @@ describe('PricingPage', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('lets an account that can only join the waitlist join a plan its region cannot buy yet', async () => {
+  it('lets an account that can only join the waitlist join a plan checkout cannot sell yet', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
     const joined = { joinedPlans: ['pro'], upgradeGateEnabled: true, accessGranted: false };
     waitlistMocks.status = joined;
@@ -845,21 +851,21 @@ describe('PricingPage', () => {
       ok: true,
       json: async () => ({
         country: 'IN',
-        requestedCurrency: 'inr',
+        requestedCurrency: 'usd',
         plans: {
           basic: {
             monthly: {
-              amountMinor: 39_900,
-              currency: 'inr',
-              localized: true,
+              amountMinor: getPublishedMonthlyPriceCents('basic'),
+              currency: 'usd',
+              localized: false,
               checkoutReady: false,
             },
           },
           pro: {
             monthly: {
-              amountMinor: 199_900,
-              currency: 'inr',
-              localized: true,
+              amountMinor: getPublishedMonthlyPriceCents('pro'),
+              currency: 'usd',
+              localized: false,
               checkoutReady: false,
             },
           },
@@ -872,12 +878,16 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    await waitFor(() => expect(screen.getAllByText('₹399').length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('basic'))).length).toBeGreaterThan(
+        0,
+      ),
+    );
     const join = screen.getByRole('button', { name: 'Join the Basic waitlist' });
     const enterCode = screen.getByRole('button', { name: 'Enter access code for Premium' });
     await waitFor(() => expect(join).toBeEnabled());
     expect(enterCode).toBeEnabled();
-    expect(screen.queryByText(/not available in your region/)).toBeNull();
+    expect(screen.queryByText(/checkout is not available yet/)).toBeNull();
     fireEvent.click(join);
 
     expect(await screen.findByTestId('waitlist-dialog')).toHaveAttribute(
@@ -1096,7 +1106,7 @@ describe('PricingPage', () => {
           max_15x: {},
           team: {
             monthly: { amountMinor: 2_500, currency: 'usd', localized: false, checkoutReady: true },
-            // Present but not checkout-ready (e.g. STRIPE_PRICE_TEAM_YEARLY_USD unset).
+            // Present but not checkout-ready (no Stripe price carries agi_team_yearly yet).
             yearly: {
               amountMinor: 24_000,
               currency: 'usd',
@@ -1157,6 +1167,8 @@ describe('PricingPage', () => {
         sandboxes: string;
         training?: string;
         proFeatures?: boolean;
+        /** Deep Research and image generation, which start at Basic (owner decision 2026-12-01). */
+        researchAndImages?: boolean;
         video?: boolean;
         teamAdmin?: boolean;
         enterpriseControls?: boolean;
@@ -1185,10 +1197,11 @@ describe('PricingPage', () => {
         [CAPABILITY.skills]: INCLUDED,
         [CAPABILITY.connectors]:
           plan === 'free' ? NOT_INCLUDED : connectorsPending ? COMING_SOON_LABEL : INCLUDED,
-        [CAPABILITY.remote_control]: included(plan !== 'free'),
+        // Remote Control ships as Coming soon (decision E31) on every plan that would include it.
+        [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
         [CAPABILITY.agi_work]: included(facts.proFeatures),
-        [CAPABILITY.deep_research]: included(facts.proFeatures),
-        [CAPABILITY.image_generation]: included(facts.proFeatures),
+        [CAPABILITY.deep_research]: included(facts.researchAndImages ?? facts.proFeatures),
+        [CAPABILITY.image_generation]: included(facts.researchAndImages ?? facts.proFeatures),
         [CAPABILITY.video_generation]: included(facts.video),
         [CAPABILITY.managed_api]: included(facts.proFeatures),
         [CAPABILITY.developer_surfaces]:
@@ -1211,28 +1224,28 @@ describe('PricingPage', () => {
       chats: '1',
       scheduledTasks: NOT_INCLUDED,
       sandboxes: '2 at once, 60 min each',
-      training: 'Not by AGI. Free model providers may.',
     });
     column('basic', {
       usage: INCLUDED,
       projects: 'noSetLimit',
-      storage: '4 GB',
+      storage: '5 GB',
       downloads: '1 GB',
       attachment: '25 MB',
       customMcp: '5',
       chats: '1',
-      scheduledTasks: '3',
+      scheduledTasks: NOT_INCLUDED,
       sandboxes: '5 at once, 24 h each',
+      researchAndImages: true,
     });
     column('pro', {
-      usage: '5x more usage than Basic',
+      usage: INCLUDED,
       projects: 'noSetLimit',
       storage: '20 GB',
       downloads: '3 GB',
       attachment: '25 MB',
       customMcp: '25',
-      chats: '3',
-      scheduledTasks: '5',
+      chats: '4',
+      scheduledTasks: '10',
       sandboxes: '10 at once, 24 h each',
       proFeatures: true,
     });
@@ -1243,8 +1256,8 @@ describe('PricingPage', () => {
       downloads: '15 GB',
       attachment: '25 MB',
       customMcp: 'noSetLimit',
-      chats: '5',
-      scheduledTasks: '15',
+      chats: '20',
+      scheduledTasks: '50',
       sandboxes: '20 at once, 24 h each',
       proFeatures: true,
     });
@@ -1255,8 +1268,8 @@ describe('PricingPage', () => {
       downloads: '30 GB',
       attachment: '25 MB',
       customMcp: 'noSetLimit',
-      chats: '10',
-      scheduledTasks: '25',
+      chats: '40',
+      scheduledTasks: '50',
       sandboxes: '20 at once, 24 h each',
       proFeatures: true,
       video: true,
@@ -1270,7 +1283,7 @@ describe('PricingPage', () => {
       downloads: '3.3 GB',
       attachment: '25 MB',
       customMcp: '25',
-      chats: '3',
+      chats: '4',
       scheduledTasks: '10',
       sandboxes: '10 at once, 24 h each',
       proFeatures: true,
@@ -1316,7 +1329,11 @@ describe('PricingPage', () => {
   it('labels the chat and connector rows with what has shipped', () => {
     render(<PricingPage />);
 
-    expect(comparisonRow(`${CLOUD} chat on the web`).label).toBe(
+    // The label follows the release state (web, then each extension as it ships).
+    expect(planCapabilityLabel('managed_chat')).toMatch(
+      new RegExp(`^${CLOUD} chat on the web`, 'u'),
+    );
+    expect(comparisonRow(planCapabilityLabel('managed_chat')).label).toBe(
       planCapabilityLabel('managed_chat'),
     );
     expect(comparisonRows().map((row) => row.label)).not.toContain(
@@ -1350,7 +1367,7 @@ describe('PricingPage', () => {
 
     expect(comparisonRow('Deep Research').cells).toEqual({
       Free: NOT_INCLUDED,
-      Basic: NOT_INCLUDED,
+      Basic: INCLUDED,
       Premium: INCLUDED,
       Max: INCLUDED,
       Ultra: INCLUDED,
@@ -1378,7 +1395,7 @@ describe('PricingPage', () => {
       expect(header.querySelector('.agi-compare-plan-price')?.textContent?.trim()).not.toBe('');
     }
     expect(comparisonPlanHeader('Free')).toHaveTextContent('$0perMonth');
-    expect(comparisonPlanHeader('Basic')).toHaveTextContent('$7perMonth');
+    expect(comparisonPlanHeader('Basic')).toHaveTextContent('$8perMonth');
     expect(comparisonPlanHeader('Premium')).toHaveTextContent('$20perMonth');
     expect(comparisonPlanHeader('Max')).toHaveTextContent('$100perMonth');
     expect(comparisonPlanHeader('Ultra')).toHaveTextContent('$200perMonth');
@@ -1534,11 +1551,11 @@ describe('PricingPage', () => {
       );
     }
 
-    it('marks Free and Basic as not including either kind and offers no preview', () => {
+    it('marks Free as not including either kind, Basic as including images, and offers no preview', () => {
       render(<PricingPage />);
 
       expect(mediaCells('Free')).toEqual([NOT_INCLUDED, NOT_INCLUDED]);
-      expect(mediaCells('Basic')).toEqual([NOT_INCLUDED, NOT_INCLUDED]);
+      expect(mediaCells('Basic')).toEqual([INCLUDED, NOT_INCLUDED]);
       expect(mediaCells('Premium')).toEqual([INCLUDED, NOT_INCLUDED]);
       expect(mediaCells('Ultra')).toEqual([INCLUDED, INCLUDED]);
       showBusinessPlans();
@@ -1563,7 +1580,7 @@ describe('PricingPage', () => {
     expect(cardOf('Basic').queryByText(/than Free/)).toBeNull();
     expect(comparisonRow('compareRowManagedUsage').cells['Basic']).toBe(INCLUDED);
     expect(screen.queryByText(/more usage per session than Free/)).toBeNull();
-    expect(cardOf('Premium').getByText('cardExpandedUsage')).toBeVisible();
+    expect(cardOf('Premium').queryByText('cardExpandedUsage')).toBeNull();
     expect(cardOf('Max').getByText('cardExtendedUsage')).toBeVisible();
     expect(cardOf('Ultra').getByText('cardHighestUsage')).toBeVisible();
     expect(screen.getAllByText('5x more usage than Premium').length).toBeGreaterThan(0);
@@ -1577,49 +1594,26 @@ describe('PricingPage', () => {
     expect(screen.queryByText(/credits per 5 hours|planCreditWindows/)).toBeNull();
   });
 
-  it('renders trusted regional prices without exposing India pricing to other regions', async () => {
+  it('shows a buyer in any country the USD base price, never a converted or tax-inclusive one', async () => {
+    const entry = (plan: 'basic' | 'pro' | 'max' | 'max_15x') => ({
+      monthly: {
+        amountMinor: getPublishedMonthlyPriceCents(plan),
+        currency: 'usd',
+        localized: false,
+        taxIncluded: false,
+        checkoutReady: true,
+      },
+    });
     vi.mocked(global.fetch).mockResolvedValueOnce({
       ok: true,
       json: async () => ({
         country: 'IN',
-        requestedCurrency: 'inr',
+        requestedCurrency: 'usd',
         plans: {
-          basic: {
-            monthly: {
-              amountMinor: 39_900,
-              currency: 'inr',
-              localized: true,
-              taxIncluded: true,
-              checkoutReady: true,
-            },
-          },
-          pro: {
-            monthly: {
-              amountMinor: 199_900,
-              currency: 'inr',
-              localized: true,
-              taxIncluded: true,
-              checkoutReady: true,
-            },
-          },
-          max: {
-            monthly: {
-              amountMinor: 999_900,
-              currency: 'inr',
-              localized: true,
-              taxIncluded: true,
-              checkoutReady: true,
-            },
-          },
-          max_15x: {
-            monthly: {
-              amountMinor: 1_999_900,
-              currency: 'inr',
-              localized: true,
-              taxIncluded: true,
-              checkoutReady: true,
-            },
-          },
+          basic: entry('basic'),
+          pro: entry('pro'),
+          max: entry('max'),
+          max_15x: entry('max_15x'),
           team: {},
         },
       }),
@@ -1627,14 +1621,15 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    await waitFor(() => expect(screen.getAllByText('₹399').length).toBeGreaterThan(0));
-    expect(screen.getAllByText('₹1,999').length).toBeGreaterThan(0);
-    // One Max capacity is mounted at a time, so the 20x rupee price is only
-    // assertable after switching the selector.
-    expect(screen.getAllByText('₹9,999').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('₹19,999').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/taxIncluded/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: /INR/i })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('basic'))).length).toBeGreaterThan(
+        0,
+      ),
+    );
+    expect(screen.getAllByText(usd(getPublishedMonthlyPriceUsd('pro'))).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/₹/)).toBeNull();
+    expect(screen.queryByText(/taxIncluded/)).toBeNull();
+    expect(screen.getAllByText(/pricingFootnote/).length).toBeGreaterThan(0);
   });
 
   it('sends an active paid subscriber to the order screen instead of charging from the card', async () => {
@@ -1831,7 +1826,7 @@ describe('PricingPage', () => {
         plans: {
           basic: {
             monthly: {
-              amountMinor: 700,
+              amountMinor: 800,
               currency: 'usd',
               localized: false,
               checkoutReady: false,
@@ -1883,7 +1878,7 @@ describe('PricingPage', () => {
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'basicCta' })).toBeDisabled());
     expect(screen.getByRole('button', { name: 'proCta' })).toBeEnabled();
-    const notice = screen.getByText('Basic checkout is not available in your region yet.');
+    const notice = screen.getByText('Basic checkout is not available yet.');
     expect(planCard('Basic')).toContainElement(notice);
     expect(notice.closest('.agi-tier-cta-group')).toContainElement(
       screen.getByRole('button', { name: 'basicCta' }),
@@ -2057,10 +2052,10 @@ describe('PricingPage', () => {
       );
     });
 
-    it('offers no Premium seat count where the Team seat is priced in another currency', async () => {
+    it('offers no Premium seat count where the two seat prices disagree on currency', async () => {
       mockSeatTypePrices(
         {
-          monthly: { amountMinor: 199_900, currency: 'inr', localized: true, checkoutReady: true },
+          monthly: { amountMinor: 2_300, currency: 'eur', localized: true, checkoutReady: true },
         },
         PREMIUM_PRICES,
       );

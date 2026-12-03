@@ -68,8 +68,9 @@ beforeEach(() => {
     [TEAM_PREMIUM_PRICE]: { tier: 'team', interval: 'monthly' },
   });
   mocks.getPricePoint.mockImplementation((priceId: string) => {
-    if (priceId === TEAM_STANDARD_PRICE) return { plan: 'team' };
-    if (priceId === TEAM_PREMIUM_PRICE) return { plan: 'team_premium' };
+    if (priceId === TEAM_STANDARD_PRICE) return { plan: 'team', current: true };
+    if (priceId === TEAM_PREMIUM_PRICE) return { plan: 'team_premium', current: true };
+    if (priceId === PRO_YEARLY_PRICE) return { plan: 'pro', interval: 'yearly', current: false };
     return null;
   });
 });
@@ -80,8 +81,9 @@ describe('expectedUnitAmount', () => {
     expect(expectedUnitAmount('max', 'monthly', 'usd')).toBe(MAX_MONTHLY_CENTS);
   });
 
-  it('has no opinion on a currency the catalogue does not publish', () => {
+  it('has no opinion on a currency the catalogue does not publish, rupees included', () => {
     expect(expectedUnitAmount('pro', 'monthly', 'eur')).toBeNull();
+    expect(expectedUnitAmount('pro', 'monthly', 'inr')).toBeNull();
   });
 
   it('has no opinion where the plan publishes no price for that interval', () => {
@@ -494,3 +496,20 @@ describe('requeueSubscriptionsForReview', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/pricing');
+
+describe('retired prices', () => {
+  it('reports a subscription on an earlier price as a gap, not a price drift', () => {
+    const result = compareBilledPrice({
+      storedPlanTier: 'pro',
+      storedInterval: 'yearly',
+      priceId: PRO_YEARLY_PRICE,
+      unitAmount: 20_000,
+      currency: 'usd',
+      recurring: { interval: 'year', intervalCount: 1 },
+    });
+
+    expect(result.fields).toEqual([]);
+    expect(result.gaps).toEqual(['retired_price']);
+    expect(result.stripePlanTier).toBe('pro');
+  });
+});

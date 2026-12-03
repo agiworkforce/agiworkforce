@@ -89,7 +89,7 @@
  },
  {
   "page": "SYS-model-catalog-and-routing",
-  "fact": "tierMaximumProfiles and tierAllowedSlots each have six keys (free, basic, pro, max, enterprise, byok); max_15x, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic.",
+  "fact": "tierMaximumProfiles and tierAllowedSlots each have six keys (free, basic, pro, max, enterprise, byok); max_15x, team and team_premium rely on normalizeTier. Free's allowed slots are free_workhorse, free_workhorse_fast, fast_anthropic, fast_qwen.",
   "basis": "code",
   "evidence": [
    "packages/ai/model-registry/catalog/routing-policies.json auto.tierMaximumProfiles, auto.tierAllowedSlots",
@@ -1022,14 +1022,13 @@
  },
  {
   "page": "SYS-execution-boundaries",
-  "fact": "evaluateProviderEgress refuses a provider call that carries a secret, uses a platform key under an own-key conversation, or uses an unapproved or boundary-leaving fallback; every decision produces an audit event. Its only direct product caller is buildProviderEgressGateResponse in managed-compute-gate.ts, which three product files use (artifact completion, experiential-free completions route, free-quota turn).",
+  "fact": "evaluateProviderEgress refuses a provider call that carries a secret, uses a platform key under an own-key conversation, or uses an unapproved or boundary-leaving fallback; every decision produces an audit event. Its only direct product caller is buildProviderEgressGateResponse in managed-compute-gate.ts, which two product files use (artifact completion, free-quota turn).",
   "basis": "code",
   "evidence": [
    "apps/web/lib/server/trust-boundary-crossing.ts:86-152",
    "apps/web/lib/managed-compute-gate.ts:14",
    "apps/web/lib/managed-compute-gate.ts:325",
    "apps/web/app/api/artifacts/runtime/artifact-completion.ts",
-   "apps/web/app/api/models/experiential-free/completions/route.ts",
    "apps/web/lib/server/free-quota-turn.ts"
   ]
  },
@@ -7382,7 +7381,7 @@
   "fact": "Per owner instruction, nothing is deployed unless the owner says so in that message, and no Fly or relay deploy happens until told.",
   "basis": "requirement",
   "evidence": [
-   "owner memory files deploy-and-release.md and no-fly-until-told.md (not in repo)"
+   "docs/decisions/2026-11-28-recorded-founder-instructions.md (R-01, R-02)"
   ]
  },
  {

@@ -98,9 +98,9 @@ function quoted(label: string | null | undefined, fallback: string): string {
  */
 export function conversationDeleteConfirm(title: string | null | undefined) {
   return {
-    title: 'Delete conversation?',
-    description: `${quoted(title, 'This conversation')} and every message in it will be removed from your chats. This cannot be undone. Images and videos generated here stay in your library.`,
-    confirmLabel: 'Delete conversation',
+    title: 'Delete chat?',
+    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Images and videos made here stay in your library.`,
+    confirmLabel: 'Delete chat',
   } satisfies DestructiveConfirmCopy;
 }
 
@@ -113,7 +113,7 @@ export function conversationDeleteConfirm(title: string | null | undefined) {
 export function projectDeleteConfirm(name: string | null | undefined) {
   return {
     title: 'Delete project?',
-    description: `${quoted(name, 'This project')} and its instructions will be removed from your workspace, and the files you added as project sources will be deleted. Conversations in this project will be moved to “All Chats”. This cannot be undone.`,
+    description: `${quoted(name, 'This project')} and its instructions will be removed from your workspace, and the files you added as project sources will be deleted. Chats in this project will move to “All Chats”. This can’t be undone.`,
     confirmLabel: 'Delete project',
   } satisfies DestructiveConfirmCopy;
 }

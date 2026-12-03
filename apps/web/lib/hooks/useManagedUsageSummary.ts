@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isBrowserUserActive, subscribeBrowserActivity } from '@agiworkforce/client-runtime';
 import { toUserMessage } from '@/lib/user-error-message';
-import type {
-  ManagedUsageBucketReading,
-  ManagedUsageCreditWindow,
-  ManagedUsageSummaryResponse,
+import type { ManagedUsageBucketReading, ManagedUsageSummaryResponse } from '@agiworkforce/types';
+import {
+  normalizeUsagePercentage,
+  parseManagedUsageSummaryResponse,
+  usageWindowsOfSummary,
 } from '@agiworkforce/types';
-import { normalizeUsagePercentage, parseManagedUsageSummaryResponse } from '@agiworkforce/types';
 
 export interface ManagedUsageSummaryState {
   usage: ManagedUsageSummaryResponse | null;
@@ -61,11 +61,13 @@ function publish(next: Partial<SharedUsageState>): void {
 
 /**
  * Concurrent callers join the request already in flight rather than starting
- * another. A background revalidation never clears a reading the user can see:
+ * another, unless the caller asked because something just changed: that caller
+ * waits for the read in flight, which may predate the change, and reads again.
+ * A background revalidation never clears a reading the user can see:
  * it marks the data stale instead, so a flaky poll cannot blank the meter.
  */
 function loadUsage(background: boolean): Promise<void> {
-  if (inFlight) return inFlight;
+  if (inFlight) return background ? inFlight : inFlight.then(() => loadUsage(false));
   if (!background) publish({ loading: true, error: null });
 
   inFlight = (async () => {
@@ -123,20 +125,21 @@ export function __resetManagedUsageSummaryForTest(): void {
   shared = { usage: null, loading: false, error: null, lastUpdatedAt: null, stale: false };
 }
 
-export function useManagedUsageSummary(): ManagedUsageSummaryState {
+export function useManagedUsageSummary(enabled = true): ManagedUsageSummaryState {
   const [snapshot, setSnapshot] = useState<SharedUsageState>(shared);
 
   useEffect(() => {
+    if (!enabled) return;
     const notify = () => setSnapshot(shared);
     subscribers.add(notify);
     startRevalidating();
-    if (shared.usage === null && inFlight === null && isBrowserUserActive()) void loadUsage(false);
+    if (shared.usage === null && inFlight === null) void loadUsage(false);
     else notify();
     return () => {
       subscribers.delete(notify);
       if (subscribers.size === 0) stopRevalidating();
     };
-  }, []);
+  }, [enabled]);
 
   const refresh = useCallback(() => loadUsage(false), []);
 
@@ -160,52 +163,45 @@ export function getWorstUsagePercent(usage: ManagedUsageSummaryResponse | null):
   );
 }
 
-export function spendableCreditsNow(usage: ManagedUsageSummaryResponse | null): number | null {
-  const credits = usage?.credits;
-  if (!credits) return null;
-  const planRemaining = Math.min(
-    credits.five_hour?.remaining ?? Infinity,
-    credits.weekly.remaining,
-    credits.monthly.remaining,
-  );
-  return planRemaining + (credits.bonus?.remaining ?? 0) + (credits.purchased.remaining ?? 0);
-}
-
+/**
+ * Each plan window as a share left and its reset, for the windows the plan
+ * has. A plan's allowance is never read in credits (owner decision 2026-12-02).
+ */
 export function readManagedUsageBuckets(
   usage: ManagedUsageSummaryResponse | null,
 ): ManagedUsageBucketReading[] {
   if (!usage) return [];
-  const credits = usage.credits;
-  const inCredits = (window: ManagedUsageCreditWindow | null | undefined) =>
-    window ? { allowanceCredits: window.allowance, usedCredits: window.used } : {};
+  const windows = usageWindowsOfSummary(usage);
+  const has = (bucket: ManagedUsageBucketReading['bucket']) => !windows || windows.includes(bucket);
   return [
-    ...(credits?.five_hour === null
-      ? []
-      : [
+    ...(has('session')
+      ? [
           {
             bucket: 'session' as const,
             percentRemaining: 100 - normalizeUsagePercentage(usage.session_usage_percentage),
             resetAt: usage.session_reset_at ?? null,
-            ...inCredits(credits?.five_hour),
           },
-        ]),
+        ]
+      : []),
     {
       bucket: 'weekly',
       percentRemaining: 100 - normalizeUsagePercentage(usage.weekly_usage_percentage),
       resetAt: usage.weekly_reset_at ?? null,
-      ...inCredits(credits?.weekly),
     },
-    {
-      bucket: 'weeklyFlagship',
-      percentRemaining: 100 - normalizeUsagePercentage(usage.flagship_weekly_usage_percentage),
-      resetAt: usage.flagship_weekly_reset_at ?? null,
-      ...inCredits(credits?.flagship_weekly),
-    },
+    ...(has('weeklyFlagship')
+      ? [
+          {
+            bucket: 'weeklyFlagship' as const,
+            percentRemaining:
+              100 - normalizeUsagePercentage(usage.flagship_weekly_usage_percentage),
+            resetAt: usage.flagship_weekly_reset_at ?? null,
+          },
+        ]
+      : []),
     {
       bucket: 'period',
       percentRemaining: 100 - normalizeUsagePercentage(usage.usage_percentage),
       resetAt: usage.usage_reset_at ?? null,
-      ...inCredits(credits?.monthly),
     },
   ];
 }

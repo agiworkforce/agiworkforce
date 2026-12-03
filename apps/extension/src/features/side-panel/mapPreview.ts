@@ -3,11 +3,7 @@ import {
   parseMapTileConfig,
   type MapTileConfig,
 } from '@agiworkforce/cloud-contracts';
-import {
-  MAP_SEARCH_MIN_ZOOM,
-  type MapSearchCardBody,
-  type MapSearchView,
-} from '@agiworkforce/types';
+import type { MapSearchCardBody, MapSearchView } from '@agiworkforce/types';
 import { renderIcon, Loader2 } from '../../assets/icons';
 import { t } from '../../i18n';
 import { el } from './dom';
@@ -16,9 +12,6 @@ import { loadImageDataUrl, type AnswerFileAccess } from './generatedFiles';
 const TILE_SIZE = 256;
 const FRAME_WIDTH = 420;
 const FRAME_HEIGHT = 200;
-const FIT_WIDTH = 260;
-const FIT_HEIGHT = 140;
-const FIT_MAX_ZOOM = 15;
 const MAX_LATITUDE = 85.05112878;
 
 let configRequest: Promise<MapTileConfig | null> | null = null;
@@ -75,28 +68,6 @@ export interface MapPreviewRequest {
   unavailableText: string;
   view: Pick<MapSearchView, 'latitude' | 'longitude' | 'zoom'>;
   points: readonly MapPreviewPoint[];
-}
-
-export function fittedMapView(
-  points: readonly MapPreviewPoint[],
-): MapPreviewRequest['view'] | null {
-  if (points.length === 0) return null;
-  const latitudes = points.map((point) => point.latitude);
-  const longitudes = points.map((point) => point.longitude);
-  const latitude = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
-  const longitude = (Math.min(...longitudes) + Math.max(...longitudes)) / 2;
-  for (let zoom = FIT_MAX_ZOOM; zoom > MAP_SEARCH_MIN_ZOOM; zoom -= 1) {
-    const projected = points.map((point) => project(point.latitude, point.longitude, zoom));
-    const xs = projected.map((point) => point.x);
-    const ys = projected.map((point) => point.y);
-    if (
-      Math.max(...xs) - Math.min(...xs) <= FIT_WIDTH &&
-      Math.max(...ys) - Math.min(...ys) <= FIT_HEIGHT
-    ) {
-      return { latitude, longitude, zoom };
-    }
-  }
-  return { latitude, longitude, zoom: MAP_SEARCH_MIN_ZOOM };
 }
 
 async function drawMap(

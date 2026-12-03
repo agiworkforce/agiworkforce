@@ -7,19 +7,35 @@ type ScanModule2 = typeof import('@/lib/user-connector-tools');
 type ScanModule3 = typeof import('@agiworkforce/routing');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule5 = typeof import('@/lib/services/llm-cost-calculator');
+type OriginalModule5 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop-anthropic');
+type OriginalModule4 = typeof import('@/lib/e2b/runtime');
+type OriginalModule3 = typeof import('@/lib/server/generated-file-persist');
+type OriginalModule2 = typeof import('@/lib/services/spend-limit-service');
+type OriginalModule1 = typeof import('@/lib/services/provider-adapter-service');
 
 vi.mock('server-only', () => ({}));
+type OrganizationPolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
+// Admission reads a workspace member's inference restrictions on the owner
+// connection, which this file does not wire; route access has its own suite
+// (admission.route-access.test.ts), so here the member carries none.
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OrganizationPolicyGateModule>()),
+  readMemberInferenceRestrictions: async () => null,
+}));
 
 const mockBuildToolLoopStream = vi.fn();
-vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop-anthropic', () => ({
+vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop-anthropic', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule5>()),
   buildToolLoopStream: (...args: unknown[]) => mockBuildToolLoopStream(...args),
   buildServingRouteId: vi.fn(() => 'route-id'),
 }));
-vi.mock('@/lib/e2b/runtime', () => ({
+vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule4>()),
   getE2BExecutor: vi.fn(async () => null),
   pauseE2BSession: vi.fn(),
 }));
-vi.mock('@/lib/server/generated-file-persist', () => ({
+vi.mock('@/lib/server/generated-file-persist', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
   persistGeneratedFileBytes: vi.fn(),
 }));
 
@@ -62,6 +78,17 @@ vi.mock('@agiworkforce/routing', async (importOriginal) => {
     resolveAutoRoute: vi.fn(),
   };
 });
+// 6048b47b6d made the pre-turn spend gate refuse a turn whose organization
+// spend state cannot be read; these tests cover tools, so spend is within limit.
+vi.mock('@/lib/services/spend-limit-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
+  evaluateSpendLimit: vi.fn(async () => ({
+    allowed: true,
+    code: 'allowed',
+    reason: 'Within the workspace spend limit.',
+    state: null,
+  })),
+}));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: vi.fn() },
 }));
@@ -101,7 +128,8 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
     calculateCostDollars: vi.fn(() => 0.02),
   },
 }));
-vi.mock('@/lib/services/provider-adapter-service', () => ({
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   buildServerProviderAdapter: vi.fn(),
   toGenericUpstreamError: vi.fn(),
   buildProtocolRouteAdapter: vi.fn(),

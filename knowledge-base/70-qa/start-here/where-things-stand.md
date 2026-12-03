@@ -2,58 +2,59 @@
 id: 'DOC-70-qa-start-here-where-things-stand'
 type: 'qa-method'
 title: 'Where things stand'
-last_reviewed: '2026-11-24'
-revision: 'f51d16e747'
+last_reviewed: '2026-11-28'
+revision: '16bb58ce3b'
 ---
 
-# Where things stand (2026-11-24, evening)
+# Where things stand (2026-11-28)
 
-Every line says which build it refers to.
+Every line says which build it refers to. This is the single entry point: what has been seen working lives in one tracked record, and a tool says which rows a change has put in doubt.
 
-| Name used below | What it is                                                                                                                                                  |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Main**        | `~/Desktop/agiworkforce`, branch `main`. On 2026-11-24 it received the six fixes below, five small branches from the other agent, this knowledge base and the updated agent contract. This is the current code and what a tester should build |
-| **Old base**    | Commit `22649ece43`, where main was on the morning of 2026-11-24, before a large change from the other agent landed (about 660 files, commit `f51d16e747`) |
-| **Fix branch**  | The old base plus six fix commits. It was merged into main on 2026-11-24 and no longer exists separately. Results below that name it were seen on that branch, before the merge |
+## Read these, in this order
 
-Production is older than all of these. Nothing below has been deployed.
+1. [results/web/verifications.csv](../results/web/verifications.csv): the verification record for the Web app, 637 rows. Columns and rules: [README](../README.md#verification-record).
+2. `node knowledge-base/70-qa/tools/stale-verifications.mjs`: lists the rows whose evidence a later change may have invalidated, the smoke pack to rerun first, and the rows that cannot be judged. Self-test: `node --test knowledge-base/70-qa/tools/stale-verifications.test.mjs`.
+3. The parity gap ledger, `evidence/web/2026-11-26-parity-sol/GAPS-LEDGER.md`: local to the machine that ran the side-by-side passes (the evidence folder is not tracked). It keeps the gap text and screenshots; its status column is superseded by `verifications.csv`.
+4. [results/web/coverage.md](../results/web/coverage.md): the 51 screens and states, as checked by hand on 24 to 26 November.
+5. Open defects of the product: `audit/registers/known-flaws.md`, Web section. Eight rows were added on 2026-11-27 for blocker and major problems seen in the browser that had no row.
 
-## What a person has seen
+## Counts per status (Web, 637 rows)
 
-**Web basics.** 19 basic capabilities, each as a Free and as a Subscribed user: 1 pass, 30 partial, 2 fail, 5 blocked.
+| Status                | Rows | Meaning                                                                                   |
+| --------------------- | ---- | ----------------------------------------------------------------------------------------- |
+| `verified`            | 480  | Seen working. 133 passed on 2026-11-28 (rechecks E to K, 44 of them new `R28:` rows) and 91 on 2026-11-27, read against `16bb58ce3b` |
+| `not_fixed`           | 14   | Seen failing and not fixed, not reproduced and left open, or (B128, B133) waiting for a prompt version that is not released |
+| `environment_blocked` | 47   | Cannot be checked on the local kit (human check at sign-up, no GitHub App, no real inbox, fake microphone) |
+| `needs_setup`         | 43   | Needs an account, plan or usage level the test browser did not have, or was never retested |
+| `owner_decision`      | 27   | The code is as designed or the answer is a product choice for the owner                   |
+| `failed_recheck`      | 14   | Fixed in code, then failed or only partly passed when rechecked on 2026-11-27 or 2026-11-28 |
+| `parity`              | 10   | A difference from the leaders that is a design choice, not a defect                       |
+| `fixed_unverified`    | 2    | Fixed; the lead's own test run is still to come (two rows)                                |
 
-- First run (26 checks): old base. Rerun of 12 Free checks: fix branch.
-- **None of these runs was on today's main.** Main has changed since (about 660 files, then the merges of 2026-11-24). The results are a guide to what to look at, not the state of main.
-- Not tested: the public sign-up form, voice with a real microphone, connecting an outside app, a cloud coding pull request.
-- Scorecard: `../results/basics/scorecards/web.csv`. Every problem seen: `../defects/web-problems-seen-in-browser.csv` (237 lines).
+Regenerate with `node knowledge-base/70-qa/tools/stale-verifications.mjs --counts`. Rows that were `cannot_tell` in the reconciliation (33) were placed by their evidence text and say so in `limits`.
 
-**Other apps' basics.** Desktop 0 of 14, Mobile 0 of 56, VS Code 0 of 24, Chrome 0 of 14, CLI 9 of 108 (6 partial, 3 fail).
+## Which build the evidence is from
 
-**The full plans.** 7,200 items the code audit calls built across six apps; 149 have a passing result from a real run recorded in the project's ledger (Web 141, others 8).
+- The rechecks of 2026-11-27 (86 rows; two were left to the lead's test run) were taken on a build made from the `qa/web` working tree at 21:12 on top of `16bb58ce3b`. That tree held fixes not yet committed, so those rows carry `16bb58ce3b` as their commit. After the lead commits the tree, run `stale-verifications.mjs --restamp 16bb58ce3b <new commit>`; until then the tool shows them fresh although part of their code is not in any commit.
+- The rechecks of 2026-11-28 (rounds E to K, builds from 01:40 to 06:39 the same morning, 108 earlier rows and 51 new `R28:` rows; 4 more new rows come from rounds C and D) were also taken on `qa/web` working-tree builds on top of `16bb58ce3b`; each row's `conditions` names its build time, account and round. The same re-stamp applies. Rounds C and D (23:16 build) are dated 2026-11-27.
+- Older rows carry the latest fix commit as a lower bound, or no commit. Without a commit the tool guesses a base from `last_checked` and says so.
+- 207 verified rows have no `depends_on`: nothing can invalidate them, so the tool lists them as `unscoped`, never as fresh. Fill `depends_on` when their fix files are known.
 
-## Six fixes, now on main
+## What a person has not yet seen
 
-All six were merged into main on 2026-11-24. They were checked in a browser on the fix branch, before the merge. None has been checked on main.
+- The sign-up form, email verification and code autofill (human check needs a real inbox), connecting an outside app (OAuth needs HTTPS locally), cloud coding sessions (no GitHub App locally), voice with a real microphone.
+- Lapsed-plan notice, the five-hour limit refusal, the terms-updated toast (needs an account on an older terms version) and a locked-model pill at 390 wide: no account in that state. Free-plan paths were checked in round E on the new account `agi-web-e5a`; the second Free pass (round F2) has no results file.
+- Still failing after the rechecks of 2026-11-28 (`failed_recheck`): B22 (new chat inherits the last model on Free), B86 (sidebar meter does not visibly move after images), B157 and B160 (title not renewed after editing the first message), B210 and B217 (partial on Free, Work not available there), B228 (CSP error from the Cloudflare frame), G27 (fast fling not tested), G40 (exact prompt gives no thought lines), `R28:C2-live-thinking-row`, `R28:C10-planned-step-line-stays`, `R28:header-names-running-step` (opening Thinking runs 1 to 2 minutes before a step is named), `R28:usage-banner-load-time`, `R28:free-word-file-refusal`. B128 and B133 stay `not_fixed` until the prompt version is released.
+- Not run (`needs_setup`): the terms toast rows B151, B168, B192, B213, B215; B84; B138 and B232 (need a real network cut or a cloud task); `R28:usage-banner-dismiss-persists` (banner not shown at 4% use); `R28:shared-page-signed-out`; and the A and B ones (Free-only, lapsed plan, GitHub App, paused image rounds).
+- Timing caveat: the Browser pane paints nothing while it is hidden, so a splash or skeleton that lasted 15 to 50 seconds after a reload, a slow progress counter or a frozen timer seen in rounds G to K is not a product result unless a screenshot taken in front shows it too; the notes of those rows say when the pane was hidden.
+- Image generation rounds are paused until a GPT image family slot can be pinned.
 
-| Fix                                                            | Seen in a browser on the fix branch?                                                                                                                                                         |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A workspace member can chat in a project shared with them      | Yes, works. The move-to-project action needed a second try; the message to a member whose access was removed is wrong                                                                        |
-| A deleted or un-shared schedule's public link stops working    | Yes, works. The delete dialog does not say the link will stop                                                                                                                                |
-| Scheduled runs no longer stop at 40 seconds                    | **No.** A long run passed 40 seconds and failed at 53 with "The model took too long to respond": one model step sent nothing for 25 seconds and the run stopped without trying another model |
-| Idle sign-out is off unless the person picks a limit           | Yes, works. No warning before sign-out, and it lands on the home page, not a sign-in page that says why                                                                                      |
-| Slack link page names the Slack account and needs a ticked box | Not seen. The local server had no Slack settings                                                                                                                                             |
-| Checking image progress no longer uses up the image limit      | Not seen. Only the phone app polls for image progress                                                                                                                                        |
+## Other apps
 
-Checks on the fix branch before the merge: type check, lint and the tests of the changed files passed; 19 of the 20 guards run passed. After the merge the push check ran the repository's guard chain, lint and type check on main; see the commit history for that day.
-
-## What the code reading says
-
-- Each feature page ([20-features](../../20-features/README.md)) gives the state of the code per app, read on 2026-11-24 at main, beside the older ledger status.
-- Root causes of 15 major Web problems, each with a fix design: `../defects/root-causes/`. Not fixed.
-- All gaps: [80-gaps](../../80-gaps/README.md).
+Desktop 0 of 14 basics, Mobile 0 of 56, VS Code 0 of 24, Chrome 0 of 14, CLI 9 of 108 (6 partial, 3 fail), from the runs of 2026-11-24 on an older base. The 7,200 plan items and the code reading for each feature page ([20-features](../../20-features/README.md)) are unchanged. All gaps: [80-gaps](../../80-gaps/README.md).
 
 ## Waiting on the owner
 
 - Three decisions: [rules.md](rules.md), last section.
 - Open product choices: [10-requirements/open-product-choices.md](../../10-requirements/open-product-choices.md).
-- Two of the six fixes set a default where a decision is still open: members can now chat in a project shared with them, and idle sign-out is off unless the person picks a limit. Say so if either should be different.
+- The 27 `owner_decision` rows in `verifications.csv`.

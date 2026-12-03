@@ -3,6 +3,7 @@ import { Breadcrumb } from '@/features/marketing/components/system';
 import { DocsCodeBlock } from '@/features/docs/components/DocsCodeBlock';
 import { DocsShell } from '@/features/docs/components/DocsShell';
 import { DOCS_HOME_PATH } from '@/features/docs/lib/docs-nav';
+import { docsShellNavigation } from '@/features/docs/site/docs-site';
 import { SELF_HOSTED_KEY_PROVIDERS } from '@/lib/byok-providers';
 import { BYOK_SURFACES } from '@/lib/marketing-constants';
 import { buildMetadata } from '@/lib/seo/metadata';
@@ -45,7 +46,7 @@ function SectionHeading({ section }: { section: (typeof SECTIONS)[number] }) {
 
 export default function ByokEnvDocsPage() {
   return (
-    <DocsShell toc={SECTIONS}>
+    <DocsShell toc={SECTIONS} navigation={docsShellNavigation()}>
       <article className="break-words">
         <Breadcrumb
           items={[{ label: 'Documentation', href: DOCS_HOME_PATH }, { label: 'Provider keys' }]}

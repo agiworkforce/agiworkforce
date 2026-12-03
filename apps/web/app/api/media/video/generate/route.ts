@@ -50,6 +50,7 @@ import {
   type ModelMetadata,
   billingPlanCapabilityWireTiers,
   wirePlanOf,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { parseManagedMediaIdempotencyKey } from '@agiworkforce/utils';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
@@ -59,9 +60,9 @@ import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
   buildSpendLimitGateResponse,
-  buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -74,6 +75,8 @@ import { sideCallTrainingOptOut } from '@/lib/server/side-call-training-policy';
 import { isVideoStorageConfigured } from '@/lib/server/media-storage';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 import { isVideoProviderReleaseEnabled } from '@/lib/server/video-provider-release-policy';
+import { resolveUserMediaModelPreferences } from '@/lib/services/user-routing-preferences';
+import { screenImageRequest } from '@/lib/moderation/image-request-classifier';
 import {
   hasServerProviderKey,
   resolveServerProviderCredentials,
@@ -156,6 +159,8 @@ interface VideoGenerationResponse {
   estimated_duration_secs: number;
   video_url?: string;
   error?: string;
+  /** One line when the saved video model could not run and Automatic was used. */
+  model_notice?: string;
 }
 
 type VideoCatalogModel = ModelMetadata;
@@ -410,6 +415,33 @@ function resolveVideoModel(
     throw createError.serviceUnavailable(`No live ${provider} video model is configured`);
   }
   return { provider, model };
+}
+
+/**
+ * The account's saved video model when it can run here: a live executable
+ * video model whose provider is configured and released, and that keeps
+ * inputs out of training when the account asked for that. Null means
+ * Automatic, with `notice` set when a saved choice was set aside.
+ */
+function savedVideoModel(
+  savedModelId: string | null,
+  trainingOptOut: boolean,
+): { choice: { provider: VideoProvider; model: ModelMetadata } | null; notice?: string } {
+  if (!savedModelId) return { choice: null };
+  const model = getModelMetadataById(savedModelId);
+  const provider = model && isExecutableVideoModel(model) ? wireVideoProvider(model) : null;
+  if (
+    model &&
+    provider &&
+    isModelLive(model) &&
+    videoProviderConfigured(provider) &&
+    isVideoProviderReleaseEnabled(provider) &&
+    (!trainingOptOut || modelKeepsInputsOutOfTraining(model.id))
+  ) {
+    return { choice: { provider, model } };
+  }
+  const name = model?.name ?? 'Your saved video model';
+  return { choice: null, notice: `${name} isn't available for this video, so Automatic was used.` };
 }
 
 function noTrainingVideoModel(): { provider: VideoProvider; model: ModelMetadata } | null {
@@ -921,7 +953,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
       provider: 'managed-media',
       model: 'video-generation',
       feature: 'media_video_generation',
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     },
     {
       ...getCorsHeaders(request),
@@ -938,29 +970,10 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
   const entitlement = await resolveEntitlementBundle((await callerScope()).db, userId);
   const subscription = entitlement.subscription;
 
-  if (!subscription) {
-    return NextResponse.json(
-      {
-        error: {
-          message: 'No active subscription found. Please subscribe to use video generation.',
-          type: 'invalid_request_error',
-          code: 'subscription_required',
-          required_plans: billingPlanCapabilityWireTiers('video_generation'),
-        },
-      },
-      {
-        status: 403,
-        headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
-      },
-    );
-  }
-
-  const subscriptionAccess = await evaluateManagedComputeSubscriptionAccess(
-    (await callerScope()).db,
-    userId,
-    subscription,
-  );
-  if (!subscriptionAccess.allowed) {
+  const subscriptionAccess = subscription
+    ? await evaluateManagedComputeSubscriptionAccess((await callerScope()).db, userId, subscription)
+    : null;
+  if (subscription && subscriptionAccess && !subscriptionAccess.allowed) {
     return NextResponse.json(
       {
         error: {
@@ -1006,7 +1019,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
       workspaceId: (await callerScope()).organizationId ?? null,
       role: null,
       plan: userTier,
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     }),
     'canUseVideoGeneration',
     'Video generation',
@@ -1156,7 +1169,52 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     );
   }
 
-  let { provider, model } = resolveVideoModel(requestedProvider, requestedModelId);
+  // The semantic half of the floor, as for images: a bare name of a real
+  // person is not something the rules above can recognise. Fails closed.
+  const screened = await screenImageRequest({
+    userId,
+    organizationId,
+    db: scopedDb,
+    prompt,
+    operation: 'video',
+    media: 'video',
+    conversationId,
+  });
+  if (!screened.allowed) {
+    recordMediaSafety({
+      media: 'video',
+      decision: 'blocked',
+      reason: screened.reason === 'policy' ? 'prompt_moderation' : 'moderation_unavailable',
+    });
+    return NextResponse.json(
+      {
+        error: {
+          message: screened.refusal,
+          type: screened.reason === 'policy' ? 'invalid_request_error' : 'server_error',
+          code:
+            screened.reason === 'policy' ? 'content_policy_violation' : 'content_check_unavailable',
+        },
+      },
+      {
+        status: screened.reason === 'policy' ? 422 : 503,
+        headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
+      },
+    );
+  }
+
+  // Explicit pick, then the account's saved video model, then Automatic (the slot).
+  let modelNotice: string | undefined;
+  let saved: { provider: VideoProvider; model: ModelMetadata } | null = null;
+  if (!requestedModelId && !requestedProvider) {
+    const savedModelId = (await resolveUserMediaModelPreferences(scopedDb, userId)).videoModel;
+    const resolved = savedVideoModel(
+      savedModelId,
+      savedModelId ? await sideCallTrainingOptOut(scopedDb, userId) : false,
+    );
+    saved = resolved.choice;
+    modelNotice = resolved.notice;
+  }
+  let { provider, model } = saved ?? resolveVideoModel(requestedProvider, requestedModelId);
   if (
     !modelKeepsInputsOutOfTraining(model.id) &&
     (await sideCallTrainingOptOut(scopedDb, userId))
@@ -1178,7 +1236,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
 
   // Checked on the RESOLVED model: a provider default must not be a way past a
   // rule the workspace administrator wrote.
-  const modelPolicyResponse = await buildModelPolicyGateResponse(
+  const modelPolicyResponse = await buildManagedRouteGateResponse(
     userId,
     request,
     { provider: String(provider), modelId: model.id },
@@ -1292,6 +1350,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
     provider,
     model: model.id,
     estimated_duration_secs: estimatedDuration,
+    ...(modelNotice ? { model_notice: modelNotice } : {}),
   };
 
   logger.info(
@@ -1448,7 +1507,9 @@ async function submitVideoCandidate(
       model: model.id,
       estimatedCostCents,
       planTier: input.planTier,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(model.id),
+      // The same unit a chat turn on a video model counts against (turnQuotaFeature).
+      quotaFeature: 'video',
       leaseSeconds: 3600,
     });
   } catch (error) {

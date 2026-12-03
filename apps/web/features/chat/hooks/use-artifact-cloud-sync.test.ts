@@ -117,6 +117,89 @@ describe('useArtifactCloudSync', () => {
     vi.useRealTimers();
   });
 
+  it('answers a burst of visibility and online events with one pull inside the minimum gap', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('visible');
+    pullArtifactCloudChanges.mockResolvedValue('1');
+
+    const { unmount } = renderHook(() => useArtifactCloudSync());
+    await vi.waitFor(() => expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(1));
+
+    for (let tick = 0; tick < 6; tick += 1) {
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('online'));
+        await vi.advanceTimersByTimeAsync(2_000);
+      });
+    }
+    expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(2);
+
+    unmount();
+    visibility.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('makes one pull per interval over minutes of idle time and none while hidden', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('visible');
+    pullArtifactCloudChanges.mockResolvedValue('1');
+
+    const { unmount } = renderHook(() => useArtifactCloudSync());
+    await vi.waitFor(() => expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+    });
+    expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(11);
+    expect(pushArtifactCloudChanges).toHaveBeenCalledTimes(11);
+
+    visibility.mockReturnValue('hidden');
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+    });
+    expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(12);
+
+    unmount();
+    visibility.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('carries the advanced cursor into the next pull when the server changed', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('visible');
+    pullArtifactCloudChanges.mockResolvedValueOnce('12').mockResolvedValue('13');
+
+    const { unmount } = renderHook(() => useArtifactCloudSync());
+    await vi.waitFor(() => expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+
+    expect(pullArtifactCloudChanges).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ cursor: '12' }),
+    );
+    expect(pullArtifactCloudChanges).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ cursor: '13' }),
+    );
+
+    unmount();
+    visibility.mockRestore();
+    vi.useRealTimers();
+  });
+
   it('surfaces a failed pull as retrying instead of silently claiming sync', async () => {
     pullArtifactCloudChanges.mockRejectedValueOnce(new Error('network unavailable'));
 

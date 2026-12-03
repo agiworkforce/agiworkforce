@@ -36,6 +36,7 @@
     "release:android:beta:submit": "bash scripts/release/submit-android.sh --profile beta",
     "release:android:prod": "bash scripts/release/android-prod.sh",
     "release:android:prod:submit": "bash scripts/release/submit-android.sh --profile production",
+    "release:android:smoke": "bash scripts/release/android-smoke.sh",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
     "vendor:provider-marks": "node scripts/vendor-provider-marks.mjs",
     "check:provider-marks": "node scripts/vendor-provider-marks.mjs --check",

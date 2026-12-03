@@ -1,14 +1,32 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import {
+  startTransition,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
+import { flushSync } from 'react-dom';
+import dynamic from 'next/dynamic';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
+import { isStudySessionActive } from '@/features/study/lib/study-session';
 import { useConversationStudySession } from '@/features/study/hooks/use-conversation-study-session';
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
+import {
+  adoptConversationUrl,
+  conversationIdFromPath,
+  openNewChatUrl,
+} from '@/features/chat/lib/conversation-path';
 import { useWindowEdgeOffset } from '@/features/chat/hooks/use-window-edge-offset';
+import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { isKeepableChatMessage } from '@/lib/chat-kept-messages';
-import { clientProvisionalTitle } from '@/lib/chat-title';
+import { clientProvisionalTitle, serverProvisionalTitle } from '@/lib/chat-title';
 import { readPersistedRouteLane, readRouteLane } from '@agiworkforce/cloud-contracts';
 import { putActiveLeafMessageId } from '@/features/chat/lib/activeLeafSelection';
 import {
@@ -58,7 +76,7 @@ import {
   useSessionSnapshot,
   type IdentitySessionSnapshot,
 } from '@/lib/identity/useSessionSnapshot';
-import { useRouter, useParams, useSearchParams, usePathname } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import {
   ToolApprovalProvider,
   ToolInputProvider,
@@ -83,7 +101,13 @@ import {
   readManagedUsageBuckets,
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
-import { paywallLimitHeadline, selectUsageWarning } from '@agiworkforce/types';
+import { selectWithoutPicking } from '@features/chat/lib/last-picked-model';
+import {
+  extraUsageCreditsOf,
+  isAutoModeModelId,
+  paywallLimitHeadline,
+  selectUsageWarning,
+} from '@agiworkforce/types';
 import {
   UsageWarningBanner,
   isVoiceSessionActive,
@@ -118,6 +142,11 @@ import {
 } from '@shared/stores/web-chat-store';
 import { useStyleStore } from '@features/chat/stores/style-store';
 import {
+  blockRecoversOutsideChat,
+  isAccountWideUsageBlock,
+} from '@features/chat/stores/account-usage-block';
+import { PERSONAL_GRANT_SUPPORT_PATH } from '@features/billing/lib/subscription-owner-presentation';
+import {
   ProjectSourcesPanel,
   ProjectSourcesToggleButton,
 } from '@features/projects/components/ProjectSourcesPanel';
@@ -129,6 +158,7 @@ import {
 import { uploadProjectKnowledgeFile } from '@features/projects/services/project-knowledge-upload';
 import { useLocalPersonalContextPrefetch } from '@features/chat/lib/local-personal-context';
 import { conversationHoldsLocalTurns } from '@features/chat/lib/local-turn';
+import { mailScopeConversationId } from '@features/chat/lib/mail-scope-conversation';
 import { CHATS_AND_TASKS_ROUTE } from '@features/chat/components/ChatsAndTasksList';
 import {
   EMPTY_VARIANT_INFO,
@@ -172,14 +202,19 @@ import {
   getDefaultAutoRoutingProfile,
   summarizeSendPreview,
   type BillingPlanTier,
-  type CloudWorkMode,
+  CLOUD_WORK_MODE_AUTO,
+  type CloudWorkModeRequest,
   type ProviderMode,
   type SendPreviewPresentation,
   canUseBillingPlanCapability,
   hasSelfServeUpgradePath,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
-import { accountInitial, normalizeDisplayName } from '@agiworkforce/utils/display-name';
+import {
+  accountInitial,
+  emailDisplayName,
+  normalizeDisplayName,
+} from '@agiworkforce/utils/display-name';
 import {
   Menu,
   Share2,
@@ -249,11 +284,14 @@ import {
 } from '@shared/components/layout/account-identity';
 import { GlobalSearchDialog } from '../components/dialogs/GlobalSearchDialog';
 import { ComposerFeedbackDialog } from '../components/Composer/ComposerFeedbackDialog';
+import { ComposerFooter } from '../components/Composer/ComposerFooter';
+import { liveVoiceTurnMetadata } from '../lib/live-voice-turn-record';
 import { KeyboardShortcutsDialog } from '../components/dialogs/KeyboardShortcutsDialog';
 import { EnhancedExportDialog } from '../components/dialogs/EnhancedExportDialog';
 import { printConversation } from '../lib/print-conversation';
 import { copyConversationMarkdown } from '../lib/conversation-markdown';
 import { ChatMessageList } from '../components/messages/ChatMessageList';
+import { ConversationMailSendScope } from '../hooks/useMailSendCapability';
 import {
   MessageInlineEditProvider,
   type MessageInlineEditController,
@@ -269,17 +307,26 @@ import {
 } from '../components/Composer/ChatComposerNew';
 import { GreetingBanner } from '../components/GreetingBanner/GreetingBanner';
 import { HomeActiveTasks } from '../components/HomeActiveTasks';
-import { AgiWorkIntroDialog } from '../components/AgiWorkIntroDialog';
 import { NewChatConnectorSuggestions } from '../components/NewChat/NewChatConnectorSuggestions';
 import { useNewChatDefaultModel } from '../hooks/use-new-chat-default-model';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { APP_NAV_DESTINATIONS, buildAppNavItems } from '@shared/components/layout/app-nav-items';
+import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
+import {
+  useAgentForThread,
+  useAgentTurnPresence,
+} from '@/features/agents/stores/agent-roster-store';
+import {
+  AgentThreadHeader,
+  AgentThreadPanelToggle,
+} from '@/features/agents/components/AgentThreadHeader';
+import { AgentThreadIntro } from '@/features/agents/components/AgentThreadIntro';
+import { useNavOverflow } from '@shared/components/layout/use-nav-overflow';
 import { CODE_ROUTES } from '@/features/code/code-surface';
 import { VoiceModeSurface, VOICE_SURFACE_VARIANT } from '../components/Voice/VoiceModeSurface';
 import {
   exitVoiceSession,
-  keepVoiceSessionAcrossNavigation,
   releaseVoiceSessionOnPageExit,
   type VoiceTranscriptTurn,
 } from '@features/chat/hooks/use-voice-session';
@@ -338,6 +385,7 @@ import {
 import { OutputsPopoverButton } from '../components/work-session/OutputsPopover';
 import { hasWorkSession, taskDockRunKey } from '../components/work-session/taskDockSummary';
 import { ArtifactsPanel, ArtifactsToggleButton } from '../components/artifacts/ArtifactsPanel';
+import { ArtifactPanelMemory } from '../components/artifacts/ArtifactPanelMemory';
 import { ResearchPanel, ResearchToggleButton } from '../components/research/ResearchPanel';
 import { useResearchPanelStore } from '../stores/research-panel-store';
 import {
@@ -381,6 +429,8 @@ import { replayMcpContext } from '../lib/mcp-context-summary';
 import {
   approvedResearchSteps,
   completedResearchSteps,
+  messagesAfterCount,
+  researchReplayConfirmation,
   researchResumeSources,
 } from '../utils/research-plan';
 import {
@@ -405,12 +455,9 @@ import {
 import type { Conversation, Message, MessageMetadata } from '@shared/stores/web-chat-store';
 import type { ChatSession } from '@shared/types';
 import { describeModelSubstitution, type ModelSubstitution } from '@shared/stores/model-store';
-import { FreePlanTrainingNotice } from '../components/FreePlanTrainingNotice';
-import { FreeModelPromotionNotice } from '../components/FreeModelPromotionNotice';
 import { useFreeModelPromotion } from '../hooks/use-free-model-promotion';
 import { UnavailableModelNotice } from '../components/UnavailableModelNotice';
 import { LocalByokHandoffDialog, type ChatMessage } from '@agiworkforce/unified-chat';
-import { countWebSearchSources, type WebChatMessageMetadata } from '../types/message-metadata';
 import { useFreeTrialStore } from '../stores/freeTrialStore';
 import { cn } from '@shared/lib/utils';
 import {
@@ -429,6 +476,7 @@ import { takeStagedLibraryAttachments } from '@features/library/lib/library-chat
 import {
   useMediaGeneration,
   cancelImageGenerations,
+  IMAGE_CONTENT_POLICY_CODE,
   IMAGE_GENERATION_CANCELLED_CODE,
   MediaGenerationApiError,
   type GeneratedImageResult,
@@ -440,12 +488,14 @@ import { classifyTaskLocally, requestsSeparateImageResources } from '@agiworkfor
 import { routeVisualRequest } from '@features/chat/components/artifacts/structuredVisualArtifact';
 import { explicitlyRequestsArtifact } from '@features/chat/lib/visual-intent';
 import {
+  IMAGE_MODEL_AUTOMATIC,
   IMAGE_MODELS,
   resolveImageGenerationRequestOptions,
   type ImageAspectRatio,
   type ImageEditRequest,
   type ImageRevisionRequest,
 } from '../lib/imageGenerationOptions';
+import { changesImageInConversation } from '../lib/imageEditIntent';
 import { resolveMediaPaywallSlot, runMediaPaywallRecovery } from '../lib/mediaPaywallRecovery';
 import { normalizeRequiredTier, paywallRecoveryLabel } from '../components/InlinePaywallCard';
 import { useDocumentTitleSync } from '../components/DocumentTitleSync';
@@ -456,12 +506,16 @@ import {
   type ImageTranscriptRecovery,
 } from '../stores/image-transcript-recovery-store';
 import { toUserMessage } from '@/lib/user-error-message';
-import { onAppCommand } from '@shared/lib/app-commands';
+import { onAppCommand, upgradeDialogArgsFrom } from '@shared/lib/app-commands';
 import { subscribeNewProject } from '@shared/lib/new-project-command';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { requestUsageResetReminder } from '@/features/chat/lib/usage-reset-reminder';
 import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-chat-defaults';
 import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-selection';
+import {
+  IN_FLIGHT_TURN_SETTLED_EVENT,
+  type InFlightTurnSettledDetail,
+} from '@/lib/hooks/inFlightTurnRecovery';
 
 // A fresh [] each render changes the identity every time and defeats the
 // memoization below, which is what the exhaustive-deps warning was pointing at.
@@ -471,8 +525,8 @@ const IMAGE_DONE_TITLE = 'Your image is ready';
 const VIDEO_DONE_TITLE = 'Your video is ready';
 
 type SendMeta = {
-  /** Composer work mode at send time ('chat' | 'agiwork'). */
-  workMode?: CloudWorkMode;
+  /** 'agiwork' when the person asked for a task; 'auto' lets the server decide. */
+  workMode?: CloudWorkModeRequest;
   /** Project scoping the send; threads into createConversation → project_id. */
   projectId?: string | null;
   webSearchEnabled?: boolean;
@@ -491,6 +545,8 @@ type SendMeta = {
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
   artifactInstruction?: string;
+  /** Model-only note naming files the draft refused; never part of the message text. */
+  attachmentRefusalNote?: string;
   /** Exact server-catalog skill name. */
   skillName?: string;
   mcpContext?: McpContextSelection;
@@ -503,6 +559,11 @@ type SendMeta = {
   /** Exact promotional media offering selected for this generation turn. */
   modelOverrideId?: string;
   queuedFollowUp?: boolean;
+};
+
+type ReplacingTurn = {
+  onTurnCommitted: (replacedOnServer: boolean) => void;
+  replacesMessageIds: string[];
 };
 
 type AttachmentUploadAttempt = ComposerAttachmentUploadAttempt & {
@@ -557,14 +618,15 @@ const AUTO_TITLE_PLACEHOLDERS: ReadonlySet<string> = new Set([
 
 /**
  * Read schedule for the server's two-stage title (see
- * app/api/chat/conversations/[id]/messages/route.ts): the stage-1 truncation is
- * already committed by the time a turn's second message renders, and the
- * LLM-written title replaces it in the background a beat later. Read once
- * immediately, then twice more across the window that second write lands in.
+ * app/api/chat/conversations/[id]/messages/route.ts): the server commits the
+ * stage-1 truncation before it dispatches the turn to the model, and the
+ * LLM-written title replaces it in the background a beat later. The reads start
+ * when the turn is sent, not when the answer ends, and span the window both
+ * writes land in.
  */
 const SERVER_TITLE_READ_DELAYS_MS = [0, 1200, 3000] as const;
 
-const OPEN_CONVERSATION_REFRESH_MIN_GAP_MS = 2_000;
+const OPEN_CONVERSATION_REFRESH_MIN_GAP_MS = 30_000;
 
 function failedImageRetryRequest(
   metadata: MessageMetadata | undefined,
@@ -704,7 +766,7 @@ export function resolveChatAccountDisplay(
 } {
   // Shared normalisation (see @agiworkforce/utils/display-name): the identity
   // provider's stored casing is not a presentation decision.
-  const rawName = user?.name?.trim() || user?.email?.trim().split('@')[0]?.trim();
+  const rawName = user?.name?.trim() || emailDisplayName(user?.email);
   const displayName = rawName ? normalizeDisplayName(rawName) : undefined;
 
   // Billing readiness and identity readiness are two different fetches, and a
@@ -1092,6 +1154,11 @@ function findHighlightableMessageElement(messageId: string): HTMLElement | null 
   );
 }
 
+const AgentThreadPanel = dynamic(
+  () => import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
+  { ssr: false },
+);
+
 interface WebChatPageProps {
   compact?: boolean;
   /**
@@ -1128,17 +1195,21 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     };
   }, []);
   const router = useRouter();
-  const params = useParams();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const sendPagePathRef = useRef(pathname);
-  sendPagePathRef.current = pathname;
   const surfaceRootHref = compact ? QUICK_ASK_PATH : NEW_CHAT_PATH;
   const surfaceConversationHref = useCallback(
     (conversationId: string) => `${surfaceRootHref}/${conversationId}`,
     [surfaceRootHref],
   );
-  const urlConversationId = params?.['sessionId'] as string | undefined;
+  const [conversationLeftForNewChat, leaveConversationForNewChat] = useOptimistic<string | null>(
+    null,
+  );
+  const routeConversationId = conversationIdFromPath(pathname, surfaceRootHref);
+  const urlConversationId =
+    routeConversationId === conversationLeftForNewChat ? undefined : routeConversationId;
+  sendPagePathRef.current = conversationLeftForNewChat ? surfaceRootHref : pathname;
   const highlightMessageId = searchParams?.get('highlightMessage') ?? null;
   useSearchJumpHighlight(highlightMessageId, searchParams?.get('highlightQuery') ?? null);
   const openSearchParam = searchParams?.get('search') ?? null;
@@ -1174,6 +1245,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     setResearchOpen: setResearchPanelOpen,
   });
   const [projectSourcesOpen, setProjectSourcesOpen] = useState(false);
+  const [agentPanelOpen, setAgentPanelOpen] = useState(false);
   const [activeSecondaryPanel, setActiveSecondaryPanel] = useState<SecondaryPanel | null>(null);
   const previousSecondaryPanels = useRef<SecondaryPanelFlags>(CLOSED_SECONDARY_PANELS);
   const secondaryPanelFlags = useMemo<SecondaryPanelFlags>(
@@ -1182,8 +1254,15 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       research: researchPanelOpen,
       artifacts: artifactPanelOpen,
       sources: projectSourcesOpen,
+      agent: agentPanelOpen,
     }),
-    [artifactPanelOpen, projectSourcesOpen, researchPanelOpen, workSessionPanelOpen],
+    [
+      agentPanelOpen,
+      artifactPanelOpen,
+      projectSourcesOpen,
+      researchPanelOpen,
+      workSessionPanelOpen,
+    ],
   );
 
   useEffect(() => {
@@ -1202,8 +1281,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       _sharedArtifactStore.getState().setPanelOpen(false);
     }
     if (next !== 'sources' && projectSourcesOpen) setProjectSourcesOpen(false);
+    if (next !== 'agent' && agentPanelOpen) setAgentPanelOpen(false);
   }, [
     activeSecondaryPanel,
+    agentPanelOpen,
     artifactPanelOpen,
     projectSourcesOpen,
     researchPanelOpen,
@@ -1226,6 +1307,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       if (!isOpen && panel === 'artifacts') _sharedArtifactStore.getState().togglePanel();
       else if (artifactPanelOpen) _sharedArtifactStore.getState().setPanelOpen(false);
       setProjectSourcesOpen(!isOpen && panel === 'sources');
+      setAgentPanelOpen(!isOpen && panel === 'agent');
     },
     [
       activeSecondaryPanel,
@@ -1268,6 +1350,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const { ready: freeModelPromotionReady, promotion: freeModelPromotion } =
     useFreeModelPromotion(isWebsiteFreeTrial);
   const selectableOnFree = (modelId: string): boolean =>
+    isAutoModeModelId(modelId) ||
     Boolean(freeQuotaSelection(modelId)) ||
     FREE_TRIAL_MODELS.includes(modelId) ||
     modelId === freeModelPromotion?.modelId;
@@ -1296,6 +1379,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     // Free users may pick any model in the free tool set; only snap back to the
     // default when they're on something outside the set.
     if (
+      !isAutoModeModelId(selectedModelId) &&
       !freeQuotaSelection(selectedModelId) &&
       !FREE_TRIAL_MODELS.includes(selectedModelId) &&
       selectedModelId !== freeModelPromotion?.modelId
@@ -1344,10 +1428,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const sendReplacingMessagesRef = useRef<
     | ((
         rollbackIds: string[],
-        // `send` receives an early-commit callback it must
-        // invoke once the replacement turn is durable, so the replaced turn's
-        // server rows are dropped then -- not at stream end.
-        send: (onTurnCommitted: () => void) => Promise<boolean>,
+        send: (replacing: ReplacingTurn) => Promise<boolean>,
       ) => Promise<boolean>)
     | null
   >(null);
@@ -1394,6 +1475,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // causes, so without this it would start a second read pass mid-flight.
   const autoTitledConversationsRef = useRef<Set<string>>(new Set());
   const manualTitleEditsRef = useRef<Map<string, number>>(new Map());
+  const provisionalTitlesRef = useRef<Map<string, string>>(new Map());
 
   const [composerClearSignal, setComposerClearSignal] = useState(0);
   const [restoredAttachments, setRestoredAttachments] = useState<File[] | null>(null);
@@ -1537,10 +1619,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   }, []);
 
   useEffect(() => {
-    if (urlConversationId) return;
+    if (routeConversationId) return;
     const staged = takeStagedLibraryAttachments();
     if (staged) setRestoredAttachments(staged);
-  }, [urlConversationId]);
+  }, [routeConversationId]);
   const [isUserTyping, setIsUserTyping] = useState(false);
   const [bareChatSessionId, setBareChatSessionId] = useState<string | null>(null);
   const [pendingByokHandoff, setPendingByokHandoff] = useState<PendingByokHandoff | null>(null);
@@ -1725,6 +1807,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
    * A's Stop button in B's composer.
    */
   const displayedConversationId = urlConversationId ?? bareChatSessionId;
+  const threadAgent = useAgentForThread(compact ? null : displayedConversationId);
+  useEffect(() => {
+    if (!threadAgent && agentPanelOpen) setAgentPanelOpen(false);
+  }, [agentPanelOpen, threadAgent]);
   const liveAttachmentUploadAttempt =
     attachmentUploadAttempts.find(
       (attempt) => attempt.ownerConversationId === displayedConversationId,
@@ -1765,6 +1851,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     steerActiveTurn,
   } = useChatStreamRuntime();
   const isStreaming = useChatStore(selectIsConversationStreaming(displayedConversationId));
+  useAgentTurnPresence(threadAgent?.id ?? null, isStreaming);
   const isLoading = useChatStore(selectIsConversationLoading(displayedConversationId));
 
   // Shared with WebAppShell's account menu (useUpgradePlanFlow) so the
@@ -1778,9 +1865,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     openSettings,
   });
   useEffect(
-    () => onAppCommand('open-upgrade', () => handleOpenUpgradeDialog()),
+    () =>
+      onAppCommand('open-upgrade', (detail) =>
+        handleOpenUpgradeDialog(...upgradeDialogArgsFrom(detail)),
+      ),
     [handleOpenUpgradeDialog],
   );
+
+  const openSupport = useCallback(() => router.push(PERSONAL_GRANT_SUPPORT_PATH), [router]);
 
   const handlePaywallRecovery = useCallback(
     (_messageId: string, requiredTier: string, recoveryAction: MediaPaywallRecoveryAction) => {
@@ -1789,10 +1881,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         {
           openSettings,
           openUpgrade: handleOpenUpgradeDialog,
+          openSupport,
         },
       );
     },
-    [handleOpenUpgradeDialog, openSettings],
+    [handleOpenUpgradeDialog, openSettings, openSupport],
   );
 
   /*
@@ -1811,6 +1904,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     const recoveryAction = accountUsageBlock.recoveryAction ?? 'upgrade';
     return {
       reason: accountUsageBlock.reason || paywallLimitHeadline(accountUsageBlock.feature),
+      ...(blockRecoversOutsideChat(accountUsageBlock) ? { allowsRetry: true } : {}),
       ...(resetAt ? { resetAt } : {}),
       ...(resetAt && !isDesktopHost()
         ? { onRemindAtReset: () => requestUsageResetReminder(resetAt) }
@@ -1827,11 +1921,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             onRecover: () =>
               runMediaPaywallRecovery(
                 { recoveryAction, requiredTier },
-                { openSettings, openUpgrade: handleOpenUpgradeDialog },
+                { openSettings, openUpgrade: handleOpenUpgradeDialog, openSupport },
               ),
           }),
     };
-  }, [accountUsageBlock, handleOpenUpgradeDialog, openSettings, subscription?.tier]);
+  }, [accountUsageBlock, handleOpenUpgradeDialog, openSettings, openSupport, subscription?.tier]);
 
   const { usage: managedUsageSummary, refresh: refreshManagedUsageSummary } =
     useManagedUsageSummary();
@@ -1850,21 +1944,44 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         ? null
         : selectUsageWarning(readManagedUsageBuckets(managedUsageSummary), Date.now(), {
             planTier: managedUsageSummary?.plan_tier ?? null,
+            extraUsageCredits: extraUsageCreditsOf(managedUsageSummary),
           }),
     [managedUsageSummary, promotedModelActive],
   );
-  const [usageWarningDismissed, setUsageWarningDismissed] = useState(false);
-  const liveUsageWarning = usageWarningDismissed || composerUsageBlock ? null : usageWarning;
-  const usageBanner = (
-    <UsageWarningBanner
-      warning={liveUsageWarning}
-      {...(isFreeBillingPlanTier(managedUsageSummary?.plan_tier)
-        ? { upgradeLabel: 'Upgrade' }
-        : {})}
-      onUpgrade={() => handleOpenUpgradeDialog()}
-      onDismiss={() => setUsageWarningDismissed(true)}
-    />
+  const usageWarningDismissals = useUsageWarningDismissals(userId);
+  const liveUsageWarning =
+    composerUsageBlock || (usageWarning && usageWarningDismissals.isDismissed(usageWarning))
+      ? null
+      : usageWarning;
+  const usageBannerUpgradeLabel = isFreeBillingPlanTier(managedUsageSummary?.plan_tier)
+    ? 'Upgrade'
+    : undefined;
+  const renderUsageBanner = useCallback(
+    (attached: boolean) => (
+      <UsageWarningBanner
+        warning={liveUsageWarning}
+        attached={attached}
+        {...(usageBannerUpgradeLabel ? { upgradeLabel: usageBannerUpgradeLabel } : {})}
+        onUpgrade={() => handleOpenUpgradeDialog()}
+        onDismiss={() => {
+          if (liveUsageWarning) {
+            usageWarningDismissals.dismiss(
+              liveUsageWarning,
+              readManagedUsageBuckets(managedUsageSummary),
+            );
+          }
+        }}
+      />
+    ),
+    [
+      handleOpenUpgradeDialog,
+      liveUsageWarning,
+      managedUsageSummary,
+      usageBannerUpgradeLabel,
+      usageWarningDismissals,
+    ],
   );
+  const usageBanner = useMemo(() => renderUsageBanner(false), [renderUsageBanner]);
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
   const unavailableModelNotice = (
     <UnavailableModelNotice
@@ -1906,7 +2023,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const workModeByConversation = useChatStore((s) => s.workModeByConversation);
   const isAgiWorkConversation = useChatStore(selectIsAgiWorkConversation(displayedConversationId));
   const globalThinkingEnabled = useThinkingStore((s) => s.enabled);
-  const globalThinkingEffort = useThinkingStore((s) => s.effort);
+  const globalThinkingEffort = useThinkingStore((s) => s.effort) ?? undefined;
   const conversationThinking = useThinkingStore(
     (s) => s.byConversation?.[displayedConversationId ?? PENDING_CONVERSATION_KEY],
   );
@@ -2107,19 +2224,20 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   // A saved conversation owns its model. Restore that validated value when a
   // chat is opened instead of silently continuing with whichever global
-  // default happened to be selected in the previous chat. The identity+model
-  // key prevents the Free-tier correction effect from fighting this on every
-  // render after a downgrade.
+  // default happened to be selected in the previous chat. The identity key
+  // prevents the Free-tier correction effect from fighting this on every
+  // render after a downgrade, and keeps a refresh that carries a model another
+  // tab picked from rewriting this tab's composer.
   useEffect(() => {
     const persistedModel = displayedConversation?.model;
     if (!displayedConversationId || !persistedModel) {
       setModelSubstitution(null);
       return;
     }
-    const hydrationKey = `${displayedConversationId}:${persistedModel}`;
+    const hydrationKey = displayedConversationId;
     if (hydratedConversationModelRef.current === hydrationKey) return;
     hydratedConversationModelRef.current = hydrationKey;
-    setSelectedModelId(resolveSelectableModelId(persistedModel));
+    selectWithoutPicking(() => setSelectedModelId(resolveSelectableModelId(persistedModel)));
     setModelSubstitution(describeModelSubstitution(persistedModel));
   }, [displayedConversation?.model, displayedConversationId, setSelectedModelId]);
   useNewChatDefaultModel(displayedConversationId ?? null);
@@ -2174,7 +2292,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const usageBlockCatalogue = useModelCatalogue(accountUsageBlock !== null);
   const usageBlockAlternative = useMemo(
     () =>
-      accountUsageBlock && accountUsageBlock.recoveryAction !== 'manage_billing'
+      accountUsageBlock && !blockRecoversOutsideChat(accountUsageBlock)
         ? pickFreePoolModel(usageBlockCatalogue.entries, activeModelId)
         : null,
     [accountUsageBlock, usageBlockCatalogue.entries, activeModelId],
@@ -2206,14 +2324,18 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // a disclosure/expiry dialog, and only the dialog's explicit confirmation
   // creates a public snapshot.
   const activeConversationTitle = displayedConversation?.title;
-  useDocumentTitleSync(displayedConversationId);
   const temporaryChatActive = displayedConversation
     ? Boolean(displayedConversation.isTemporary)
     : resolveNewChatTemporary(pendingTemporaryChat, newChatsTemporary, activeProjectId);
+  useDocumentTitleSync(displayedConversationId, temporaryChatActive);
   const studySession = useConversationStudySession(
     temporaryChatActive ? null : (displayedConversationId ?? null),
   );
   const studyModeIndicator = <StudyModeIndicator {...studySession} />;
+  const studyPlaceholder =
+    studySession.session && isStudySessionActive(studySession.session)
+      ? `Ask about ${studySession.session.topic}, or say where to start`
+      : undefined;
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [instructionsDialogOpen, setInstructionsDialogOpen] = useState(false);
   const hasMessages = displayedMessages.length > 0;
@@ -2235,6 +2357,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const isLongRunningTaskType =
     composerToggles?.researchEnabled === true ||
     composerToggles?.workMode === 'agiwork' ||
+    isAgiWorkConversation ||
     hasPendingMediaJob;
   const isTurnActive = isStreaming || hasPendingMediaJob;
 
@@ -2328,6 +2451,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   useEffect(() => {
     if (!authLoaded || !activeConversationId) return;
+    const reread = (event: Event) => {
+      const detail = (event as CustomEvent<InFlightTurnSettledDetail>).detail;
+      if (detail?.conversationId !== activeConversationId) return;
+      void refreshOpenConversation(activeConversationId);
+    };
+    window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+    return () => window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+  }, [activeConversationId, authLoaded, refreshOpenConversation]);
+
+  useEffect(() => {
+    if (!authLoaded || !activeConversationId) return;
     let lastRefreshAt = 0;
     const refresh = () => {
       if (document.visibilityState !== 'visible') return;
@@ -2344,6 +2478,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     };
   }, [activeConversationId, authLoaded, refreshOpenConversation]);
 
+  useEffect(() => {
+    if (!urlConversationId) {
+      openedConversationRefreshRef.current = null;
+      return;
+    }
+    if (!authLoaded || urlConversationId !== activeConversationId) return;
+    if (openedConversationRefreshRef.current === urlConversationId) return;
+    openedConversationRefreshRef.current = urlConversationId;
+    void refreshOpenConversation(urlConversationId);
+  }, [activeConversationId, authLoaded, refreshOpenConversation, urlConversationId]);
+
   const handleScheduleTurn = useCallback(
     (prompt: string) => router.push(scheduleFromPromptHref(prompt)),
     [router],
@@ -2352,6 +2497,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // On mount: if URL has a conversation ID, load it. Otherwise keep /chat as
   // the empty new-chat surface and create persistence only when the user sends.
   const routeInitializedRef = useRef(false);
+  const openedConversationRefreshRef = useRef<string | null>(null);
   useEffect(() => {
     if (!authLoaded) return;
     if (routeInitializedRef.current && !urlConversationId) return;
@@ -2359,12 +2505,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
     if (urlConversationId) {
       if (urlConversationId !== activeConversationId) {
+        openedConversationRefreshRef.current = urlConversationId;
         const localState = useChatStore.getState();
         const knownLocally =
           localState.streamingConversationIds.includes(urlConversationId) ||
           (localState.messagesByConversation[urlConversationId]?.length ?? 0) > 0;
         if (knownLocally) {
           setActiveConversation(urlConversationId);
+          void refreshOpenConversation(urlConversationId);
         } else {
           void loadConversation(urlConversationId).then((ok) => {
             if (!ok) {
@@ -2394,6 +2542,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     authLoaded,
     getConversationLoadError,
     loadConversation,
+    refreshOpenConversation,
     router,
     setActiveConversation,
     surfaceConversationHref,
@@ -2436,8 +2585,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       if (localModelSelection === null && (!session || !session.isCurrent())) return false;
       const generation = sendPageGenerationRef.current;
       const pagePath = sendPagePathRef.current;
+      const sendPagePaths = new Set([pagePath]);
       const shouldActivate = () =>
-        sendPageGenerationRef.current === generation && sendPagePathRef.current === pagePath;
+        sendPageGenerationRef.current === generation && sendPagePaths.has(sendPagePathRef.current);
       let handedOff = false;
       const authority =
         localModelSelection !== null
@@ -2666,17 +2816,34 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 isTemporary: temporaryIntent,
                 authority,
                 shouldActivate,
+                deferActivation: true,
               });
               authority?.assertCurrent();
               if (!c) return null;
               resolvedFreshConvId = c.id;
               if (shouldActivate()) {
-                adoptPendingComposerToggles(c.id);
-                if (!urlConversationId) setBareChatSessionId(c.id);
+                // One commit: the messages move to the saved id in the same
+                // render that makes it the displayed id, so the transcript never
+                // shows an empty or loading state between the two.
+                flushSync(() => {
+                  useChatStore.getState().renameConversationId(clientConvId ?? c.id, c.id);
+                  const provisionalTitle = serverProvisionalTitle(content);
+                  if (provisionalTitle) {
+                    provisionalTitlesRef.current.set(c.id, provisionalTitle);
+                    useChatStore.getState().updateConversation(c.id, { title: provisionalTitle });
+                  }
+                  if (clientConvId) {
+                    useThinkingStore.getState().adoptConversationPreference(clientConvId, c.id);
+                  }
+                  adoptPendingComposerToggles(c.id);
+                  if (!urlConversationId) setBareChatSessionId(c.id);
+                });
+                // The address changes without a route change, so the page, the
+                // transcript and the composer stay the same mounted nodes.
+                const savedHref = surfaceConversationHref(c.id);
+                sendPagePaths.add(savedHref);
+                adoptConversationUrl(savedHref);
               }
-              // Keep the conversation bookmarkable after the first message and
-              // preserve whichever chat surface created it.
-              if (shouldActivate()) router.replace(surfaceConversationHref(c.id));
               return c.id;
             }
           : undefined;
@@ -2723,11 +2890,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           );
         }
 
-        // `onTurnCommitted` fires as soon as the replacement user turn is
-        // durable (its row saved), not at stream end, so the edit/regenerate
-        // flow drops the replaced turn's server rows then; otherwise a reload
-        // mid-stream shows a duplicated user message plus the stale answer.
-        const doSend = (replacementTurnCommitted?: () => void) => {
+        // A replacement turn names the rows it replaces, and the server removes
+        // them in the write that saves the new question, so a reload never
+        // shows both. A turn the server does not save is removed by the client
+        // once `onTurnCommitted` reports it durable.
+        const doSend = (replacing?: ReplacingTurn) => {
           authority?.assertCurrent();
           handedOff = true;
           if (authority) prestreamAuthoritiesRef.current.delete(authority);
@@ -2738,9 +2905,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             assistantMessageId: options.assistantMessageId,
             conversationId: convId,
             ensureConversationId,
-            onTurnCommitted: () => {
+            ...(replacing ? { replacesMessageIds: replacing.replacesMessageIds } : {}),
+            onTurnCommitted: (replacedOnServer) => {
               if (authority && !authority.isCurrent()) return;
-              replacementTurnCommitted?.();
+              replacing?.onTurnCommitted(replacedOnServer);
               options.onTurnCommitted?.();
               releaseSendGuard();
             },
@@ -2759,6 +2927,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             styleMode: options.meta?.styleMode,
             styleInstruction: options.meta?.styleInstruction,
             artifactInstruction: options.meta?.artifactInstruction,
+            attachmentRefusalNote: options.meta?.attachmentRefusalNote,
             skillName: options.meta?.skillName,
             mcpContext: options.meta?.mcpContext,
             disabledConnectorIds: options.meta?.disabledConnectorIds,
@@ -2851,7 +3020,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       cloudModelId,
       localModelSelection,
       activeProjectId,
-      router,
       setChatError,
       claimSendWindow,
       failAttachmentUploadAttempt,
@@ -2997,6 +3165,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       projectHandoffInFlightRef.current = handoff.id;
       let committed = false;
+      if (handoff.meta.workMode === AGI_WORK_MODE) {
+        useChatStore.getState().setComposerToggles({ workMode: AGI_WORK_MODE }, null);
+      }
       void sendContent(handoff.content, {
         userMessageId: handoff.userMessageId,
         assistantMessageId: handoff.assistantMessageId,
@@ -3077,14 +3248,34 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           })
         : null;
       const cancelled = apiError?.code === IMAGE_GENERATION_CANCELLED_CODE;
-      const content = paywall ? '' : cancelled ? raw : `Image generation failed: ${raw}`;
+      const previousMetadata = readMessageMetadata(conversationId, msgId);
+      const accountWideBlock = paywall !== null && isAccountWideUsageBlock(paywall);
+      if (paywall && accountWideBlock) {
+        setAccountUsageBlock(paywall);
+        void refreshManagedUsageSummary();
+      }
+      const keepsPicture = accountWideBlock && Boolean(previousMetadata?.imageUrl);
+      const storedPaywall = keepsPicture ? null : paywall;
+      // A policy refusal is the assistant's answer, not a failed job: it reads as
+      // a plain reply with no image card and no Try again, as the leaders show it.
+      const refused = apiError?.code === IMAGE_CONTENT_POLICY_CODE;
+      const content =
+        storedPaywall || keepsPicture
+          ? ''
+          : cancelled || refused
+            ? raw
+            : `Image generation failed: ${raw}`;
       const metadata: MessageMetadata = {
-        ...imageGenerationFailureMetadata(readMessageMetadata(conversationId, msgId), {
-          ...(paywall ? { paywall } : {}),
+        ...imageGenerationFailureMetadata(previousMetadata, {
+          ...(storedPaywall ? { paywall: storedPaywall } : {}),
           ...(apiError?.resetAt ? { retryAt: apiError.resetAt } : {}),
           ...(apiError?.jobId ? { jobId: apiError.jobId } : {}),
         }),
-        errorCode: paywall || cancelled ? undefined : IMAGE_GENERATION_FAILED_CODE,
+        ...(refused ? { toolType: undefined } : {}),
+        errorCode:
+          storedPaywall || keepsPicture || cancelled || refused
+            ? undefined
+            : IMAGE_GENERATION_FAILED_CODE,
       };
       updateMessage(
         msgId,
@@ -3097,7 +3288,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       );
       return { content, metadata };
     },
-    [updateMessage, readMessageMetadata, subscriptionTier, managedUsageSummary],
+    [
+      updateMessage,
+      readMessageMetadata,
+      subscriptionTier,
+      managedUsageSummary,
+      setAccountUsageBlock,
+      refreshManagedUsageSummary,
+    ],
   );
 
   /**
@@ -3158,6 +3356,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 imageGenPrompt: turn.prompt,
                 imageGenAspect: turn.requestedAspect,
                 ...(turn.requestedModel ? { imageGenModel: turn.requestedModel } : {}),
+                imageStage: 'sending',
               },
             },
             turn.conversationId,
@@ -3169,6 +3368,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             authority,
             cancelScope: turn.conversationId,
             conversationId: turn.conversationId,
+            onStage: (imageStage) =>
+              updateOwnMessage(turn.assistantMessageId, {
+                metadata: {
+                  toolType: 'image-generation',
+                  imageGenPrompt: turn.prompt,
+                  imageGenAspect: turn.requestedAspect,
+                  ...(turn.requestedModel ? { imageGenModel: turn.requestedModel } : {}),
+                  imageStage,
+                },
+              }),
           });
           return generatedImage.imageUrl;
         },
@@ -3178,6 +3387,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             isStreaming: false,
             metadata: resultMetadata(imageUrl),
           });
+          setAccountUsageBlock(null);
+          void refreshManagedUsageSummary();
         },
         persistResult: async (imageUrl) => {
           requireImageMessagePersistence(
@@ -3266,7 +3477,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       addMessage,
       applyImageError,
       generateImage,
+      refreshManagedUsageSummary,
       removeImageTranscriptRecovery,
+      setAccountUsageBlock,
       setImageTranscriptRecovery,
       updateMessage,
     ],
@@ -3322,6 +3535,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             if (!authority.isCurrent()) return;
             if (fresh) {
               convId = fresh.id;
+              adoptPendingComposerToggles(fresh.id);
               if (!urlConversationId) setBareChatSessionId(fresh.id);
               router.replace(surfaceConversationHref(fresh.id));
             }
@@ -3381,6 +3595,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       displayedConversationId,
       surfaceConversationHref,
       urlConversationId,
+      adoptPendingComposerToggles,
       createConversation,
       activeModelId,
       activeProjectId,
@@ -3465,6 +3680,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             imageRetryAt: undefined,
             imageJobId: undefined,
             errorCode: undefined,
+            paywall: undefined,
             ...((generatedImage?.model ?? requestedModel)
               ? { imageGenModel: generatedImage?.model ?? requestedModel }
               : {}),
@@ -3513,6 +3729,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               },
               ownerConversationId,
             );
+            setAccountUsageBlock(null);
+            void refreshManagedUsageSummary();
           },
           persistResult: async (imageUrl) => {
             requireImageMessagePersistence(
@@ -3605,8 +3823,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       displayedConversationId,
       captureSessionSnapshot,
       readMessageMetadata,
+      refreshManagedUsageSummary,
       releaseImageTranscriptMutation,
       removeImageTranscriptRecovery,
+      setAccountUsageBlock,
       setImageTranscriptRecovery,
       tryAcquireImageTranscriptMutation,
     ],
@@ -3934,6 +4154,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             if (!authority.isCurrent()) return;
             if (fresh) {
               convId = fresh.id;
+              adoptPendingComposerToggles(fresh.id);
               if (!urlConversationId) setBareChatSessionId(fresh.id);
               router.replace(surfaceConversationHref(fresh.id));
             }
@@ -4205,6 +4426,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       displayedConversationId,
       surfaceConversationHref,
       urlConversationId,
+      adoptPendingComposerToggles,
       createConversation,
       activeModelId,
       activeProjectId,
@@ -4441,15 +4663,18 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         } else if (
           !requestsSeparateImageResources(content) &&
           !conversationHoldsLocalTurns(displayedMessages) &&
+          !changesImageInConversation(content, displayedMessages) &&
           (getProviderModeForModel(targetModelId) === 'ManagedGateway' ||
             getProviderModeForModel(targetModelId) === 'ManagedNative') &&
-          !freeQuotaSelection(targetModelId)
+          !freeQuotaSelection(targetModelId) &&
+          IMAGE_MODELS.length > 0
         ) {
-          const defaultImageModel = IMAGE_MODELS[0];
-          if (defaultImageModel) {
-            handleGenerateImage(content, { aspectRatio: 'auto', modelId: defaultImageModel.id });
-            return;
-          }
+          // No model is named: the server runs the account's Settings choice,
+          // otherwise Automatic. An edit of a picture already in this chat is
+          // not intercepted: the chat turn's edit tool sends that picture as
+          // the source, where this text-to-image path would redraw it.
+          handleGenerateImage(content, { aspectRatio: 'auto', modelId: IMAGE_MODEL_AUTOMATIC });
+          return;
         }
       }
 
@@ -4775,12 +5000,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     // Global "New chat" starts unscoped. Project-scoped new chats go through
     // the sidebar project row (/chat?projectId=...) or the composer picker.
     setActiveProject(null);
-    router.push(surfaceRootHref);
+    startTransition(() => {
+      leaveConversationForNewChat(routeConversationId ?? null);
+      openNewChatUrl(surfaceRootHref);
+    });
   }, [
     displayedConversationId,
     keepCopiesAsRows,
+    leaveConversationForNewChat,
     liveAttachmentUploadAttempt,
-    router,
+    routeConversationId,
     setActiveConversation,
     setActiveProject,
     surfaceRootHref,
@@ -4820,7 +5049,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       confirmDestructive({
         ...conversationDeleteConfirm(conversation?.title),
         onConfirm: async () => {
-          const deleted = await deleteConversation(id);
+          const deleted = await runSessionRowAction('delete', () => deleteConversation(id));
           if (!deleted) return;
           if (id === displayedConversationId) {
             setBareChatSessionId(null);
@@ -4859,7 +5088,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const handleMoveToProjectSession = useCallback(
     (sessionId: string, projectId: string) => {
-      void updateConversation(sessionId, { projectId });
+      void runSessionRowAction('moveToProject', () => updateConversation(sessionId, { projectId }));
     },
     [updateConversation],
   );
@@ -5015,24 +5244,36 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const composerProjectPicker = useMemo(
     () => ({
       projects: storeProjects.map((p) => ({ id: p.id, name: p.name })),
-      activeProjectId,
+      activeProjectId: conversationProjectId ?? activeProjectId,
       onSelectProject: setActiveProject,
       onCreateProject: handleComposerCreateProject,
     }),
-    [storeProjects, activeProjectId, setActiveProject, handleComposerCreateProject],
+    [
+      storeProjects,
+      conversationProjectId,
+      activeProjectId,
+      setActiveProject,
+      handleComposerCreateProject,
+    ],
   );
 
-  const firstAnswerStreaming = displayedMessages[1]?.isStreaming === true;
   useEffect(() => {
-    if (!displayedConversationId || displayedMessages.length !== 2) return;
-    if (firstAnswerStreaming) return;
+    if (!displayedConversationId) return;
+    // The first exchange: the first user message and one reply after it. A
+    // voice call may open with the assistant's greeting, so the user's first
+    // message is not always the first row.
+    const firstUserIndex = displayedMessages.findIndex((message) => message.role === 'user');
+    if (firstUserIndex < 0 || displayedMessages.length !== firstUserIndex + 2) return;
     const conversationId = displayedConversationId;
     if (autoTitledConversationsRef.current.has(conversationId)) return;
     const convo = conversations.find((c) => c.id === conversationId);
-    if (!convo || !AUTO_TITLE_PLACEHOLDERS.has(convo.title)) return;
-    const firstUser = displayedMessages[0];
-    if (!firstUser || firstUser.role !== 'user') return;
-    const placeholderTitle = convo.title;
+    const provisionalTitle = provisionalTitlesRef.current.get(conversationId);
+    if (!convo || (!AUTO_TITLE_PLACEHOLDERS.has(convo.title) && convo.title !== provisionalTitle)) {
+      return;
+    }
+    const firstUser = displayedMessages[firstUserIndex];
+    if (!firstUser) return;
+    const placeholderTitle = convo.title === provisionalTitle ? NEW_CHAT_TITLE : convo.title;
     const titleStaysOnDevice =
       Boolean(convo.isTemporary) ||
       localModelSelection !== null ||
@@ -5077,7 +5318,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     displayedMessages.length,
-    firstAnswerStreaming,
     displayedConversationId,
     conversations,
     localModelSelection,
@@ -5213,11 +5453,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const sendReplacingMessages = useCallback(
     async (
       rollbackIds: string[],
-      send: (onTurnCommitted: () => void) => Promise<boolean>,
+      send: (replacing: ReplacingTurn) => Promise<boolean>,
     ): Promise<boolean> => {
       const conversationId = displayedConversationId;
       if (!conversationId || rollbackIds.length === 0) {
-        return send(() => {});
+        return send({ onTurnCommitted: () => {}, replacesMessageIds: [] });
       }
       const mutationIds = [...new Set(rollbackIds)];
       if (!tryAcquireImageTranscriptMutation(mutationIds)) {
@@ -5245,7 +5485,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             deleteServer: () => deleteReplacedServerRows(),
           },
           mutationIds,
-          () => send(deleteReplacedServerRows),
+          () =>
+            send({
+              onTurnCommitted: (replacedOnServer) => {
+                if (replacedOnServer) serverRowsDeleted = true;
+                deleteReplacedServerRows();
+              },
+              replacesMessageIds: mutationIds,
+            }),
         );
         await serverDeletePromise;
         if (serverRowsDeleted) removeImageTranscriptRecoveriesForMessages(mutationIds);
@@ -5366,7 +5613,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     (id: string) => {
       const convo = conversations.find((c) => c.id === id);
       if (!convo) return;
-      void updateConversation(id, { pinned: !convo.isPinned });
+      void runSessionRowAction(convo.isPinned ? 'unpin' : 'pin', () =>
+        updateConversation(id, { pinned: !convo.isPinned }),
+      );
     },
     [conversations, updateConversation],
   );
@@ -5383,9 +5632,22 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           updateConversation(id, pinned === undefined ? { archived } : { archived, pinned }),
         () => openSettings('archived'),
         convo.isPinned ?? false,
-      );
+      ).then((succeeded) => {
+        if (!succeeded || convo.isArchived || id !== displayedConversationId) return;
+        setBareChatSessionId(null);
+        setActiveConversation(null);
+        router.push(surfaceRootHref);
+      });
     },
-    [conversations, openSettings, updateConversation],
+    [
+      conversations,
+      displayedConversationId,
+      openSettings,
+      router,
+      setActiveConversation,
+      surfaceRootHref,
+      updateConversation,
+    ],
   );
 
   const handleShareSession = useCallback(
@@ -5567,6 +5829,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
       const replayOptions = {
         ...replayToSendOptions(replayDecision.replay),
+        workMode: replayDecision.replay?.workMode ?? CLOUD_WORK_MODE_AUTO,
         ...freeModelHandoffReplay(planned.message.metadata),
         ...(mcpReplay.mcpContext ? { mcpContext: mcpReplay.mcpContext } : {}),
       };
@@ -5591,13 +5854,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         return;
       }
 
-      void sendReplacingMessages(planned.plan.rollbackIds, (onTurnCommitted) =>
+      void sendReplacingMessages(planned.plan.rollbackIds, (replacing) =>
         sendMessage(next, {
           model: activeModelId,
           conversationId,
           attachments: planned.message.attachments,
           ...replayOptions,
-          onTurnCommitted,
+          ...replacing,
         }),
       );
     },
@@ -5768,6 +6031,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
       const replayOptions = {
         ...replayToSendOptions(replayDecision.replay),
+        workMode: replayDecision.replay?.workMode ?? CLOUD_WORK_MODE_AUTO,
         ...freeModelHandoffReplay(userMsg.metadata),
         ...(mcpReplay.mcpContext ? { mcpContext: mcpReplay.mcpContext } : {}),
       };
@@ -5814,13 +6078,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
 
       const replaceTurn = () =>
-        sendReplacingMessages(plan.rollbackIds, (onTurnCommitted) =>
+        sendReplacingMessages(plan.rollbackIds, (replacing) =>
           sendMessage(userMsg.content, {
             model: targetModelId,
             conversationId: displayedConversationId,
             attachments: userMsg.attachments,
             ...replayOptions,
-            onTurnCommitted,
+            ...replacing,
           }),
         );
       const discarded = userRetryIndex >= 0 ? plan.rollbackIds.length - 1 : 0;
@@ -5903,6 +6167,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   }, [lastAssistantMessage, handleRegenerateMessage]);
 
   const canUseVoice = useCapability('canUseVoice');
+  const canUseAgiWorkHome = useCapability('canUseAgiWork');
   const voiceProviderMode = getProviderModeForModel(activeModelId);
   const voiceManaged =
     localModelSelection === null &&
@@ -5995,36 +6260,46 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         return;
       }
 
-      setRetryingResearchMessageId(id);
-      try {
-        await sendReplacingMessages(plan.rollbackIds, (onTurnCommitted) =>
-          sendMessage(userMsg.content, {
-            model: activeModelId,
-            conversationId: displayedConversationId,
-            attachments: userMsg.attachments,
-            research: true,
-            researchResume: {
-              sources: researchResumeSources(
-                research.sourcesForRetry,
-                assistantMsg?.metadata?.searchResults,
-              ),
-              steps: completedResearchSteps(research.steps),
-              // Steps the failed run never reached are already approved, so the
-              // retry resumes them instead of asking for the same plan twice.
-              approvedSteps: approvedResearchSteps(research.steps),
-              ...(research.runConfig ? { deliverable: research.runConfig.deliverable } : {}),
-              ...(guidance ? { guidance } : {}),
-            },
-            ...(research.runConfig ? { researchSources: research.runConfig.sources } : {}),
-            onTurnCommitted,
-          }),
-        );
-      } finally {
-        setRetryingResearchMessageId(null);
+      const run = async () => {
+        setRetryingResearchMessageId(id);
+        try {
+          await sendReplacingMessages(plan.rollbackIds, (replacing) =>
+            sendMessage(userMsg.content, {
+              model: activeModelId,
+              conversationId: displayedConversationId,
+              attachments: userMsg.attachments,
+              research: true,
+              researchResume: {
+                sources: researchResumeSources(
+                  research.sourcesForRetry,
+                  assistantMsg?.metadata?.searchResults,
+                ),
+                steps: completedResearchSteps(research.steps),
+                // Steps the failed run never reached are already approved, so the
+                // retry resumes them instead of asking for the same plan twice.
+                approvedSteps: approvedResearchSteps(research.steps),
+                ...(research.runConfig ? { deliverable: research.runConfig.deliverable } : {}),
+                ...(guidance ? { guidance } : {}),
+              },
+              ...(research.runConfig ? { researchSources: research.runConfig.sources } : {}),
+              ...replacing,
+            }),
+          );
+        } finally {
+          setRetryingResearchMessageId(null);
+        }
+      };
+
+      const confirmation = researchReplayConfirmation(displayedMessages, id);
+      if (confirmation) {
+        confirmDestructive({ ...confirmation, destructive: true, onConfirm: run });
+        return;
       }
+      await run();
     },
     [
       activeModelId,
+      confirmDestructive,
       displayedConversation,
       displayedConversationId,
       displayedMessages,
@@ -6169,9 +6444,44 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     };
   }, [conversationProject, conversationTitle]);
 
+  const runOfferedResearch = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (!displayedConversationId || isStreaming) return false;
+      const index = displayedMessages.findIndex((message) => message.id === id);
+      const askedOf = displayedMessages
+        .slice(0, Math.max(0, index))
+        .reverse()
+        .find((message) => message.role === 'user');
+      const offered = displayedMessages[index];
+      if (!askedOf || !offered) return false;
+      updateMessage(
+        id,
+        { metadata: { ...offered.metadata, researchOffer: false } },
+        displayedConversationId,
+      );
+      await sendMessage(askedOf.content, {
+        model: activeModelId,
+        conversationId: displayedConversationId,
+        research: true,
+      });
+      return true;
+    },
+    [
+      activeModelId,
+      displayedConversationId,
+      displayedMessages,
+      isStreaming,
+      sendMessage,
+      updateMessage,
+    ],
+  );
+
+  const latestDisplayedMessageId = displayedMessages[displayedMessages.length - 1]?.id ?? null;
   const researchRunControls = useMemo<ResearchRunControls>(
     () => ({
       act: handleResearchRunAction,
+      latestMessageId: latestDisplayedMessageId,
+      runOffered: runOfferedResearch,
       connectorOptions: Array.from(researchConnectedIds)
         .map((id) => ({
           connectorId: researchToolConnectorIds[id] ?? id,
@@ -6185,6 +6495,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     }),
     [
       handleResearchRunAction,
+      latestDisplayedMessageId,
+      runOfferedResearch,
       researchConnectedIds,
       researchConnectorKinds,
       researchConnectorNames,
@@ -6222,9 +6534,57 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       if (decision === 'cancel') {
         setResearchState(
           id,
-          { ...research, phase: 'interrupted', label: 'Research plan cancelled' },
+          { ...research, phase: 'interrupted', label: 'Plan cancelled' },
           displayedConversationId,
         );
+        return;
+      }
+
+      if (messagesAfterCount(displayedMessages, id) > 0) return;
+
+      if (decision === 'skip-questions' || (decision === 'answer' && !options?.answers)) {
+        const { clarify: _skipped, ...withoutQuestions } = research;
+        setResearchState(id, withoutQuestions, displayedConversationId);
+        return;
+      }
+
+      if (decision === 'answer') {
+        const replan = planRegenerateRollback(displayedMessages, id);
+        const askedOf = replan ? displayedMessages[replan.userIndex] : undefined;
+        if (!replan || !askedOf) return;
+        if (isTrialExhausted) {
+          handleOpenUpgradeDialog();
+          return;
+        }
+        const replanRefusal = resolveRegenerateBoundaryRefusal({
+          conversation: displayedConversation,
+          messages: displayedMessages,
+          targetModelId: activeModelId,
+        });
+        if (replanRefusal) {
+          setChatError(replanRefusal, displayedConversationId);
+          return;
+        }
+        setRetryingResearchMessageId(id);
+        try {
+          await sendReplacingMessages(replan.rollbackIds, (replacing) =>
+            sendMessage(askedOf.content, {
+              model: activeModelId,
+              conversationId: displayedConversationId,
+              attachments: askedOf.attachments,
+              research: true,
+              researchResume: {
+                sources: [],
+                steps: [],
+                approvedSteps: [],
+                guidance: options?.answers ?? '',
+              },
+              ...replacing,
+            }),
+          );
+        } finally {
+          setRetryingResearchMessageId(null);
+        }
         return;
       }
 
@@ -6252,7 +6612,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       setRetryingResearchMessageId(id);
       try {
-        await sendReplacingMessages(plan.rollbackIds, (onTurnCommitted) =>
+        await sendReplacingMessages(plan.rollbackIds, (replacing) =>
           sendMessage(userMsg.content, {
             model: activeModelId,
             conversationId: displayedConversationId,
@@ -6279,7 +6639,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                   },
                 }
               : {}),
-            onTurnCommitted,
+            ...replacing,
           }),
         );
       } finally {
@@ -6393,7 +6753,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
       setRetryingResearchMessageId(id);
       try {
-        await sendReplacingMessages(plan.rollbackIds, (onTurnCommitted) =>
+        await sendReplacingMessages(plan.rollbackIds, (replacing) =>
           sendMessage(userMsg.content, {
             model: activeModelId,
             conversationId: displayedConversationId,
@@ -6401,7 +6761,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             workMode: 'agiwork',
             agiWorkGoal: review.goal,
             agiWorkPlan: decision.steps,
-            onTurnCommitted,
+            ...replacing,
           }),
         );
       } finally {
@@ -6673,12 +7033,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const emptyStateExtras =
     !compact && !voiceModeActive ? (
       <>
-        {composerToggles?.workMode === AGI_WORK_MODE && (
-          <>
-            <HomeActiveTasks />
-            <AgiWorkIntroDialog />
-          </>
-        )}
+        {canUseAgiWorkHome && <HomeActiveTasks />}
         <NewChatConnectorSuggestions
           show={
             !isConversationSidebarPending && conversations.length === 0 && !conversationListError
@@ -6707,8 +7062,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       bindConversation(created.id);
       adoptPendingComposerToggles(created.id);
       if (!urlConversationId) setBareChatSessionId(created.id);
-      keepVoiceSessionAcrossNavigation();
-      router.replace(surfaceConversationHref(created.id));
+      adoptConversationUrl(surfaceConversationHref(created.id));
       return created.id;
     },
     [
@@ -6719,30 +7073,44 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       activeProjectId,
       adoptPendingComposerToggles,
       urlConversationId,
-      router,
       surfaceConversationHref,
     ],
   );
 
   const handleVoiceDiscardConversation = useCallback(
     (conversationId: string) => {
-      void deleteConversation(conversationId).then((deleted) => {
-        if (!deleted) return;
-        setBareChatSessionId(null);
-        setActiveConversation(null);
-        router.replace(surfaceRootHref);
-      });
+      setBareChatSessionId(null);
+      setActiveConversation(null);
+      adoptConversationUrl(surfaceRootHref);
+      void deleteConversation(conversationId);
     },
-    [deleteConversation, setActiveConversation, router, surfaceRootHref],
+    [deleteConversation, setActiveConversation, surfaceRootHref],
   );
 
   const handleVoiceTranscript = useCallback(
     (conversationId: string, turn: VoiceTranscriptTurn, authority: RequestAuthority) => {
       if (!authority.isCurrent()) return;
+      // A caption is speech the transcript does not keep: an acknowledgement
+      // while the backend works, or the spoken form of a typed turn's answer.
+      // Words that streamed in before the turn was known to be one leave again.
+      if (turn.kind === 'caption') {
+        if (voiceTranscriptIdsRef.current.delete(turn.turnId)) {
+          deleteMessage(turn.turnId, conversationId);
+        }
+        return;
+      }
+      const written = turn.final && turn.work?.answer ? turn.work.answer : turn.text;
+      const metadata =
+        turn.final && turn.work ? liveVoiceTurnMetadata(turn.work, turn.text) : undefined;
+      const hasMetadata = metadata !== undefined && Object.keys(metadata).length > 0;
       if (voiceTranscriptIdsRef.current.has(turn.turnId)) {
         updateMessage(
           turn.turnId,
-          { content: turn.text, isStreaming: !turn.final },
+          {
+            content: written,
+            isStreaming: !turn.final,
+            ...(hasMetadata ? { metadata } : {}),
+          },
           conversationId,
         );
       } else {
@@ -6751,9 +7119,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           {
             id: turn.turnId,
             role: turn.role,
-            content: turn.text,
+            content: written,
             createdAt: new Date().toISOString(),
             isStreaming: !turn.final,
+            ...(hasMetadata ? { metadata } : {}),
           },
           conversationId,
         );
@@ -6766,7 +7135,8 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           body: JSON.stringify({
             id: turn.turnId,
             role: turn.role,
-            content: turn.text,
+            content: written,
+            ...(hasMetadata ? { metadata } : {}),
             skipLlm: true,
           }),
         })
@@ -6781,7 +7151,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           });
         });
     },
-    [addMessage, updateMessage],
+    [addMessage, deleteMessage, updateMessage],
   );
 
   const voiceActivity = useMemo(() => {
@@ -6838,9 +7208,39 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       ? { choice: routingProfile, onChange: setRoutingProfile }
       : undefined;
 
+  // The reply a typed voice turn waits for: the newest chat answer, never a
+  // transcript turn the call itself wrote, and never a failed turn.
+  const latestChatReply = displayedMessages.findLast(
+    (message) =>
+      message.role === 'assistant' &&
+      Boolean(message.id) &&
+      !voiceTranscriptIdsRef.current.has(message.id),
+  );
+  const voiceLatestReply =
+    latestChatReply?.id && !latestChatReply.metadata?.errorCode
+      ? {
+          id: latestChatReply.id,
+          text: typeof latestChatReply.content === 'string' ? latestChatReply.content : '',
+          streaming: Boolean(latestChatReply.isStreaming),
+        }
+      : null;
   const voiceSurfaceProps = {
     managed: voiceManaged,
     turnActive: isLoading || isStreaming,
+    latestReply: voiceLatestReply,
+    modelSelector: (
+      <ComposerFooter
+        conversationId={displayedConversationId}
+        inline
+        className="min-w-0 shrink"
+        showModelSelector
+        showStyleSelector={false}
+        lockModelSelector={false}
+        onUpgradeRequest={handleOpenUpgradeDialog}
+        onModelChange={handleConversationModelChange}
+        fastModeDisabledByWorkspace={fastModeDisabledByWorkspace}
+      />
+    ),
     conversationId: displayedConversationId ?? null,
     onSend: handleVoiceSend,
     onStartWorkTask: handleVoiceStartWorkTask,
@@ -6882,8 +7282,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   };
   const needsProviderConfiguration =
     lastChatMessage?.metadata?.['errorCode'] === 'provider_not_configured';
+  const accountBlockOwnsTurn =
+    lastChatMessage?.role === 'user' && (isTrialExhausted || Boolean(cloudUsageBlock));
   const turnErrorNoticeElement =
-    turnErrorNotice && lastChatMessage ? (
+    turnErrorNotice && lastChatMessage && !accountBlockOwnsTurn ? (
       <TranscriptNotice
         role="alert"
         tone="danger"
@@ -6936,17 +7338,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       />
     ) : null;
 
-  // Count distinct research sources across all messages for the toggle badge.
-  // Metadata may contain a flat result list or a legacy SearchResponse object.
-  const researchSourceCount = useMemo(() => {
-    let count = 0;
-    for (const m of chatMessages) {
-      const meta = m.metadata as WebChatMessageMetadata | undefined;
-      count += countWebSearchSources(meta?.searchResults);
-    }
-    return count;
-  }, [chatMessages]);
-
   const loadingConversationIds = useChatStore((s) => s.loadingConversationIds);
   const streamingConversationIds = useChatStore((s) => s.streamingConversationIds);
   const runningConversationIds = useMemo(
@@ -6990,7 +7381,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // The rail itself is defined ONCE in `app-nav-items.ts` and shared with
   // WebAppShell. Add or reorder destinations there.
   const hiddenNavIds = useSettingsStore((state) => state.hiddenNavIds) ?? EMPTY_NAV_IDS;
+  const navOverflow = useNavOverflow();
   const healthSpaceAvailable = useHealthSpaceAvailable();
+  const agentPins = useAgentNavPins(!compact);
 
   const sidebarNavItems = useMemo<SidebarNavItem[]>(
     () =>
@@ -7002,8 +7395,18 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         disabledFeatures,
         healthSpaceAvailable,
         translate: (key, fallback) => t(`common:${key}`, { defaultValue: fallback }),
+        agentPins,
       }),
-    [disabledFeatures, healthSpaceAvailable, hiddenNavIds, isWorkspaceAdmin, pathname, router, t],
+    [
+      agentPins,
+      disabledFeatures,
+      healthSpaceAvailable,
+      hiddenNavIds,
+      isWorkspaceAdmin,
+      pathname,
+      router,
+      t,
+    ],
   );
 
   const handleLogout = useCallback(async () => {
@@ -7027,13 +7430,31 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const accountMenuItems = (
     <AccountMenuItems
       email={isAccountLoading ? null : user?.email}
-      onManageWorkspace={() => openSettings('team')}
-      onOpenSettings={() => openSettings('general')}
-      onOpenHelp={() => router.push('/help')}
-      onOpenFeedback={() => setFeedbackOpen(true)}
-      onOpenKeyboardShortcuts={() => setKeyboardShortcutsOpen(true)}
+      onManageWorkspace={() => {
+        setMobileNavOpen(false);
+        openSettings('team');
+      }}
+      onOpenSettings={(section) => {
+        setMobileNavOpen(false);
+        openSettings(section);
+      }}
+      onOpenHelp={() => {
+        setMobileNavOpen(false);
+        router.push('/help');
+      }}
+      onOpenFeedback={() => {
+        setMobileNavOpen(false);
+        setFeedbackOpen(true);
+      }}
+      onOpenKeyboardShortcuts={() => {
+        setMobileNavOpen(false);
+        setKeyboardShortcutsOpen(true);
+      }}
       showUpgrade={hasSelfServeUpgradePath(subscriptionTier)}
-      onUpgrade={() => handleOpenUpgradeDialog()}
+      onUpgrade={() => {
+        setMobileNavOpen(false);
+        handleOpenUpgradeDialog();
+      }}
       onLogout={() => void handleLogout()}
     />
   );
@@ -7041,7 +7462,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // footerSlot: web-specific account menu + free-plan nudge.
   const sidebarFooterSlot = (
     <div className="w-full">
-      {showFreeUpgrade && <SidebarFreePlanNudge onUpgrade={() => handleOpenUpgradeDialog()} />}
+      {showFreeUpgrade && (
+        <SidebarFreePlanNudge
+          onUpgrade={() => {
+            setMobileNavOpen(false);
+            handleOpenUpgradeDialog();
+          }}
+        />
+      )}
       {/* Account dropdown */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -7159,6 +7587,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     onOpenAllChats: handleSidebarOpenAllChats,
     allChatsHref: CHATS_AND_TASKS_ROUTE,
     navItems: sidebarNavItems,
+    ...navOverflow,
     footerSlot: sidebarFooterSlot,
     collapsedFooterSlot: sidebarCollapsedFooterSlot,
     getSessionHref: (session: SidebarSession) => conversationHref(session.id),
@@ -7252,7 +7681,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               {...sharedSidebarProps}
               collapsed={false}
               width={MOBILE_NAV_DRAWER_WIDTH}
-              className="max-w-full"
+              className="h-full max-w-full"
               onToggleCollapse={() => setMobileNavOpen(false)}
             />
           </SheetContent>
@@ -7377,11 +7806,20 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                       : t('chat:header.temporaryChatUnpersonalized')}
                   </button>
                 )}
+                {!voiceModeActive && threadAgent ? (
+                  <AgentThreadHeader
+                    agent={threadAgent}
+                    panelOpen={agentPanelOpen}
+                    onTogglePanel={() => toggleSecondaryPanel('agent')}
+                  />
+                ) : null}
                 {!voiceModeActive &&
+                  !threadAgent &&
                   !temporaryChatActive &&
                   !hasMessages &&
                   isConversationTranscriptPending && <ConversationTitlePlaceholder />}
                 {!voiceModeActive &&
+                  !threadAgent &&
                   hasMessages &&
                   activeConversationTitle &&
                   activeConversationTitle !== NEW_CHAT_TITLE &&
@@ -7406,7 +7844,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                       // the DOM and the result would look complete.
                       onPrint={() => void printConversation()}
                       onExport={() => setExportDialogOpen(true)}
-                      onShare={() => setShareDialogOpen(true)}
+                      onShare={temporaryChatActive ? undefined : () => setShareDialogOpen(true)}
                       onEditInstructions={
                         temporaryChatActive ? undefined : () => setInstructionsDialogOpen(true)
                       }
@@ -7426,13 +7864,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                       onCopyMarkdown={
                         displayedMessages.length > 0
                           ? () => {
-                              void copyConversationMarkdown(
+                              copyConversationMarkdown(
                                 activeConversationTitle,
                                 displayedMessages.map((message) => ({
                                   role: message.role,
                                   content:
                                     typeof message.content === 'string' ? message.content : '',
                                 })),
+                              ).then(
+                                () => toast.success('Copied to clipboard'),
+                                () => toast.error('Could not copy to clipboard'),
                               );
                             }
                           : undefined
@@ -7448,10 +7889,24 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               in the title menu; they keep their own state and labels, so
               nothing is lost but the width.
             */}
-              <div className="flex shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:hidden">
+              {/* Voice keeps its own approvals and sources inline, so the panel
+                  toggles mean nothing there; only Share stays, as in ChatGPT. */}
+              <div
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:hidden',
+                  voiceModeActive && 'hidden',
+                )}
+              >
                 {hasMessages && (
                   <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
                 )}
+                {threadAgent ? (
+                  <AgentThreadPanelToggle
+                    agent={threadAgent}
+                    open={agentPanelOpen}
+                    onToggle={() => toggleSecondaryPanel('agent')}
+                  />
+                ) : null}
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -7476,10 +7931,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         agiWork={isAgiWorkConversation}
                       />
                     )}
-                    <ResearchToggleButton
-                      count={researchSourceCount}
-                      onToggle={() => toggleSecondaryPanel('research')}
-                    />
+                    <ResearchToggleButton onToggle={() => toggleSecondaryPanel('research')} />
                     {conversationProject ? (
                       <ProjectSourcesToggleButton
                         open={projectSourcesOpen}
@@ -7492,10 +7944,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               </div>
 
               <div className="hidden shrink-0 items-center gap-1.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 @min-[40rem]:flex">
-                {hasMessages && (
+                {hasMessages && !voiceModeActive && (
                   <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
                 )}
-                {hasMessages && (
+                {!voiceModeActive && threadAgent ? (
+                  <AgentThreadPanelToggle
+                    agent={threadAgent}
+                    open={agentPanelOpen}
+                    onToggle={() => toggleSecondaryPanel('agent')}
+                  />
+                ) : null}
+                {hasMessages && !temporaryChatActive && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -7507,7 +7966,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     <span className="hidden text-xs @min-[52rem]:inline">{t('common:share')}</span>
                   </Button>
                 )}
-                {hasMessages && showWorkSession && (
+                {!voiceModeActive && hasMessages && showWorkSession && (
                   <WorkSessionToggleButton
                     messages={displayedMessages}
                     open={workSessionPanelOpen}
@@ -7515,22 +7974,23 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     agiWork={isAgiWorkConversation}
                   />
                 )}
-                <ResearchToggleButton
-                  count={researchSourceCount}
-                  onToggle={() => toggleSecondaryPanel('research')}
-                />
-                {conversationProject ? (
+                {!voiceModeActive && (
+                  <ResearchToggleButton onToggle={() => toggleSecondaryPanel('research')} />
+                )}
+                {!voiceModeActive && conversationProject ? (
                   <ProjectSourcesToggleButton
                     open={projectSourcesOpen}
                     onToggle={() => toggleSecondaryPanel('sources')}
                   />
                 ) : null}
-                <OutputsPopoverButton
-                  messages={displayedMessages}
-                  fallback={
-                    <ArtifactsToggleButton onToggle={() => toggleSecondaryPanel('artifacts')} />
-                  }
-                />
+                {!voiceModeActive && (
+                  <OutputsPopoverButton
+                    messages={displayedMessages}
+                    fallback={
+                      <ArtifactsToggleButton onToggle={() => toggleSecondaryPanel('artifacts')} />
+                    }
+                  />
+                )}
                 {isWebsiteFreeTrial && (
                   <button
                     type="button"
@@ -7627,90 +8087,38 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               </div>
             )}
 
-            {/* Message list */}
-            {isConversationTranscriptPending ? (
-              <div className="min-h-0 flex-1 overflow-hidden">
-                <ChatLoadingState className="w-full" />
-              </div>
-            ) : isEmptyChat ? (
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-                {/* Empty state: greeting banner + centered composer. */}
-                <div
-                  className={cn(
-                    'flex min-h-full w-full flex-col items-center justify-center-safe gap-6',
-                    !voiceModeActive &&
-                      'max-md:pb-[env(safe-area-inset-bottom,0px)] max-md:[&>*]:mt-auto',
-                  )}
-                >
-                  {!compact && !voiceModeActive && (
+            {/* One column for the empty home, the loading state and the transcript.
+                The composer is a single node in it, so the first message does not
+                remount it and the transcript above it. */}
+            <div
+              className={cn(
+                'flex min-h-0 flex-1 flex-col',
+                isEmptyChat &&
+                  'items-center gap-6 overflow-y-auto overscroll-contain [scrollbar-width:thin]',
+                // Voice keeps ChatGPT's order: captions, the orb, then the
+                // composer on the bottom edge, never a block floating mid-screen.
+                isEmptyChat && (voiceModeActive ? 'justify-end pb-4' : 'justify-center-safe'),
+                isEmptyChat &&
+                  !voiceModeActive &&
+                  'max-md:pb-[env(safe-area-inset-bottom,0px)] max-md:[&>*]:mt-auto',
+              )}
+            >
+              {isConversationTranscriptPending ? (
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <ChatLoadingState className="w-full" />
+                </div>
+              ) : isEmptyChat ? (
+                !compact && !voiceModeActive ? (
+                  threadAgent ? (
+                    <AgentThreadIntro agent={threadAgent} onStarter={setComposerPrefill} />
+                  ) : (
                     <GreetingBanner
                       showWorkspace
                       agiWork={composerToggles?.workMode === AGI_WORK_MODE}
                     />
-                  )}
-                  <div className="mx-auto w-full max-w-3xl px-gutter-compact">
-                    {isNarrowViewport && (
-                      <div className="mb-3 empty:hidden">{emptyStateExtras}</div>
-                    )}
-                    {usageBanner}
-                    {unavailableModelNotice}
-                    <FreePlanTrainingNotice />
-                    <FreeModelPromotionNotice />
-                    <AgiWorkAutonomyNotice
-                      active={composerToggles?.workMode === AGI_WORK_MODE}
-                      onReviewApprovals={handleReviewApprovals}
-                    />
-                    {studyModeIndicator}
-                    {voiceModeActive ? (
-                      <VoiceModeSurface
-                        variant={VOICE_SURFACE_VARIANT.empty}
-                        {...voiceSurfaceProps}
-                      />
-                    ) : (
-                      <ChatComposerNew
-                        onSend={handleComposerSend}
-                        onEnterVoiceMode={voiceManaged ? enterVoiceSession : undefined}
-                        conversationId={displayedConversationId}
-                        onStop={handleStopGeneration}
-                        onSteerQueuedMessage={handleSteerQueuedMessage}
-                        isLoading={isLoading}
-                        awaitingApproval={Boolean(awaitingYouConversationId)}
-                        isGenerating={isStreaming || imageTurnActive}
-                        placeholder={t('chat:placeholderEmpty')}
-                        prefillText={composerPrefill}
-                        onPrefillConsumed={handleComposerPrefillConsumed}
-                        draftReplacement={draftConflict.replacement}
-                        onDraftReplacementApplied={draftConflict.consumeReplacement}
-                        onTypingChange={handleTypingChange}
-                        clearSignal={composerClearSignal}
-                        droppedFiles={restoredAttachments}
-                        onDroppedFilesConsumed={handleRestoredAttachmentsConsumed}
-                        attachmentUploadAttempt={attachmentUploadAttempt}
-                        onRetryAttachmentUpload={handleRetryAttachmentUpload}
-                        onRemoveAttachmentUpload={handleRemoveAttachmentUpload}
-                        emptyState
-                        sendPreviewPresentation={sendPreviewPresentation}
-                        onUpgradeRequest={handleOpenUpgradeDialog}
-                        fastModeDisabledByWorkspace={fastModeDisabledByWorkspace}
-                        onModelChange={handleConversationModelChange}
-                        onGenerateImage={handleGenerateImage}
-                        onGenerateVideo={handleGenerateVideo}
-                        projectPicker={composerProjectPicker}
-                        chatSlashActions={chatSlashActions}
-                        onSetTemporaryChat={handleSetTemporaryChat}
-                        freeTrial={{
-                          enabled: isWebsiteFreeTrial,
-                          limitReached: freeUsageLimitReached,
-                        }}
-                        {...(cloudUsageBlock ? { usageBlock: cloudUsageBlock } : {})}
-                      />
-                    )}
-                    {!isNarrowViewport && emptyStateExtras}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <>
+                  )
+                ) : null
+              ) : (
                 <div
                   className={cn(
                     'min-h-0 flex-1 overflow-hidden',
@@ -7726,48 +8134,60 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                           <ResearchRunControlsProvider value={researchRunControls}>
                             <AnswerUiFollowUpProvider value={sendAnswerUiFollowUp}>
                               <ProjectAnswerSaveProvider value={projectAnswerSave}>
-                                <ChatMessageList
-                                  messages={chatMessages}
-                                  transcriptPatch={chatMessageProjection.patch}
-                                  currentTier={currentTier}
-                                  conversationId={displayedConversationId}
-                                  isLoading={isLoading && !isStreaming}
-                                  isUserTyping={isUserTyping}
-                                  onRegenerate={handleRegenerateMessage}
-                                  onScheduleTurn={handleScheduleTurn}
-                                  onRetryResearch={handleRetryResearch}
-                                  onResearchPlanDecision={handleResearchPlanDecision}
-                                  onAgiWorkPlanDecision={handleAgiWorkPlanDecision}
-                                  retryingResearchMessageId={retryingResearchMessageId}
-                                  onContinue={handleContinueMessage}
-                                  onEdit={handleEditMessage}
-                                  onFenceEdit={handleFenceEdit}
-                                  onDelete={handleDeleteMessage}
-                                  onDeleteVariant={handleDeleteVariant}
-                                  countVariantFollowers={countVariantFollowers}
-                                  onReact={handleReactMessage}
-                                  onPin={handlePinMessage}
-                                  branchGroupsByMessageId={branchGroupsByMessageId}
-                                  branchingMessageId={branchingMessageId}
-                                  onBranch={createBranch}
-                                  onSwitchBranch={switchBranch}
-                                  variantInfoByMessageId={variantInfoByMessageId}
-                                  onSelectVariant={handleSelectVariant}
-                                  activeLeafId={activeLeafId}
-                                  variantAnchorMessageId={variantAnchorMessageId}
-                                  isConversationStreaming={isStreaming}
-                                  onRegenerateImage={handleRegenerateImageInPlace}
-                                  onResumeVideo={handleResumeVideo}
-                                  onRetryVideo={handleRetryVideo}
-                                  onSendMessage={setComposerPrefill}
-                                  onSubmitPrompt={handleSubmitPrompt}
-                                  onPaywallUpgrade={handlePaywallRecovery}
-                                  onPaywallDismiss={handlePaywallDismiss}
-                                  onRegenerateWithModel={handleRegenerateWithModel}
-                                  regenerateModelOptions={regenerateModelOptions}
-                                  turnErrorActive={turnErrorNotice !== null}
-                                  temporaryChat={temporaryChatActive}
-                                />
+                                <ConversationMailSendScope
+                                  conversationId={mailScopeConversationId({
+                                    conversationId: displayedConversationId ?? null,
+                                    keptOnDevice:
+                                      temporaryChatActive ||
+                                      localModelSelection !== null ||
+                                      conversationHoldsLocalTurns(displayedMessages),
+                                    savedOnServer:
+                                      Boolean(urlConversationId) || displayedConversation !== null,
+                                  })}
+                                >
+                                  <ChatMessageList
+                                    messages={chatMessages}
+                                    transcriptPatch={chatMessageProjection.patch}
+                                    currentTier={currentTier}
+                                    conversationId={displayedConversationId}
+                                    isLoading={isLoading && !isStreaming}
+                                    isUserTyping={isUserTyping}
+                                    onRegenerate={handleRegenerateMessage}
+                                    onScheduleTurn={handleScheduleTurn}
+                                    onRetryResearch={handleRetryResearch}
+                                    onResearchPlanDecision={handleResearchPlanDecision}
+                                    onAgiWorkPlanDecision={handleAgiWorkPlanDecision}
+                                    retryingResearchMessageId={retryingResearchMessageId}
+                                    onContinue={handleContinueMessage}
+                                    onEdit={handleEditMessage}
+                                    onFenceEdit={handleFenceEdit}
+                                    onDelete={handleDeleteMessage}
+                                    onDeleteVariant={handleDeleteVariant}
+                                    countVariantFollowers={countVariantFollowers}
+                                    onReact={handleReactMessage}
+                                    onPin={handlePinMessage}
+                                    branchGroupsByMessageId={branchGroupsByMessageId}
+                                    branchingMessageId={branchingMessageId}
+                                    onBranch={createBranch}
+                                    onSwitchBranch={switchBranch}
+                                    variantInfoByMessageId={variantInfoByMessageId}
+                                    onSelectVariant={handleSelectVariant}
+                                    activeLeafId={activeLeafId}
+                                    variantAnchorMessageId={variantAnchorMessageId}
+                                    isConversationStreaming={isStreaming}
+                                    onRegenerateImage={handleRegenerateImageInPlace}
+                                    onResumeVideo={handleResumeVideo}
+                                    onRetryVideo={handleRetryVideo}
+                                    onSendMessage={setComposerPrefill}
+                                    onSubmitPrompt={handleSubmitPrompt}
+                                    onPaywallUpgrade={handlePaywallRecovery}
+                                    onPaywallDismiss={handlePaywallDismiss}
+                                    onRegenerateWithModel={handleRegenerateWithModel}
+                                    regenerateModelOptions={regenerateModelOptions}
+                                    turnErrorActive={turnErrorNotice !== null}
+                                    temporaryChat={temporaryChatActive}
+                                  />
+                                </ConversationMailSendScope>
                               </ProjectAnswerSaveProvider>
                             </AnswerUiFollowUpProvider>
                           </ResearchRunControlsProvider>
@@ -7776,22 +8196,32 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     </ToolInputProvider>
                   </ToolApprovalProvider>
                 </div>
-
-                <div className="shrink-0 pb-4 max-md:pb-[env(safe-area-inset-bottom,0px)]">
+              )}
+              {!isConversationTranscriptPending && (
+                <div
+                  className={
+                    isEmptyChat
+                      ? 'w-full'
+                      : 'shrink-0 pb-4 max-md:pb-[env(safe-area-inset-bottom,0px)]'
+                  }
+                >
                   <div className="mx-auto w-full max-w-3xl px-gutter-compact">
-                    {usageBanner}
+                    {isEmptyChat && isNarrowViewport && (
+                      <div className="mb-3 empty:hidden">{emptyStateExtras}</div>
+                    )}
                     {unavailableModelNotice}
-                    <FreePlanTrainingNotice />
-                    <FreeModelPromotionNotice />
                     <AgiWorkAutonomyNotice
-                      active={composerToggles?.workMode === AGI_WORK_MODE}
+                      active={composerToggles?.workMode === AGI_WORK_MODE || isAgiWorkConversation}
                       onReviewApprovals={handleReviewApprovals}
                     />
                     {studyModeIndicator}
-                    {turnErrorNoticeElement}
+                    {!isEmptyChat && turnErrorNoticeElement}
+                    {usageBanner}
                     {voiceModeActive ? (
                       <VoiceModeSurface
-                        variant={VOICE_SURFACE_VARIANT.chat}
+                        variant={
+                          isEmptyChat ? VOICE_SURFACE_VARIANT.empty : VOICE_SURFACE_VARIANT.chat
+                        }
                         {...voiceSurfaceProps}
                       />
                     ) : (
@@ -7800,12 +8230,21 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         onEnterVoiceMode={voiceManaged ? enterVoiceSession : undefined}
                         conversationId={displayedConversationId}
                         onStop={handleStopGeneration}
+                        showMistakesReminder={
+                          !isEmptyChat && displayedMessages.some((m) => m.role === 'user')
+                        }
                         onSteerQueuedMessage={handleSteerQueuedMessage}
+                        {...(threadAgent ? { agentRedirect: { agentName: threadAgent.name } } : {})}
                         isLoading={isLoading}
                         awaitingApproval={Boolean(awaitingYouConversationId)}
                         isGenerating={isStreaming || imageTurnActive}
-                        placeholder={t('chat:placeholder')}
-                        onEditLastMessage={editLastUserMessage}
+                        placeholder={
+                          studyPlaceholder ??
+                          (threadAgent
+                            ? `Message ${threadAgent.name}`
+                            : t(isEmptyChat ? 'chat:placeholderEmpty' : 'chat:placeholder'))
+                        }
+                        onEditLastMessage={isEmptyChat ? undefined : editLastUserMessage}
                         prefillText={composerPrefill}
                         onPrefillConsumed={handleComposerPrefillConsumed}
                         draftReplacement={draftConflict.replacement}
@@ -7817,6 +8256,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         attachmentUploadAttempt={attachmentUploadAttempt}
                         onRetryAttachmentUpload={handleRetryAttachmentUpload}
                         onRemoveAttachmentUpload={handleRemoveAttachmentUpload}
+                        emptyState={isEmptyChat}
                         sendPreviewPresentation={sendPreviewPresentation}
                         onUpgradeRequest={handleOpenUpgradeDialog}
                         fastModeDisabledByWorkspace={fastModeDisabledByWorkspace}
@@ -7831,13 +8271,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                           limitReached: freeUsageLimitReached,
                         }}
                         {...(cloudUsageBlock ? { usageBlock: cloudUsageBlock } : {})}
-                        suppressAutoFocus={Boolean(highlightMessageId)}
+                        suppressAutoFocus={!isEmptyChat && Boolean(highlightMessageId)}
                       />
                     )}
+                    {isEmptyChat && !isNarrowViewport && emptyStateExtras}
                   </div>
                 </div>
-              </>
-            )}
+              )}
+            </div>
           </ChatConversationBoundary>
         </div>
         {!compact && showWorkSession && activeSecondaryPanel === 'work' && (
@@ -7890,9 +8331,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             />
           </PanelWindowPortal>
         )}
+        {!compact && <ArtifactPanelMemory />}
         {!compact && activeSecondaryPanel === 'artifacts' && (
           <ArtifactsPanel onRequestEdits={handleArtifactEditRequest} />
         )}
+        {!compact && activeSecondaryPanel === 'agent' && threadAgent ? (
+          <AgentThreadPanel agentId={threadAgent.id} onClose={() => setAgentPanelOpen(false)} />
+        ) : null}
         {!compact && activeSecondaryPanel === 'sources' && conversationProject ? (
           <ProjectSourcesPanel
             projectId={conversationProject.id}
@@ -7915,7 +8360,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       {upgradeDialogs}
       <ShareConversationDialog
         key={displayedConversationId ?? 'empty-conversation'}
-        open={shareDialogOpen}
+        open={shareDialogOpen && !temporaryChatActive}
         onOpenChange={setShareDialogOpen}
         conversationTitle={activeConversationTitle}
         conversationId={displayedConversationId}

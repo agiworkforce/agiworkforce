@@ -294,8 +294,9 @@
       "sessionExpired": "Ihre Sitzung ist abgelaufen, bevor diese Antwort fertig war. Melden Sie sich erneut an und versuchen Sie es dann noch einmal.",
       "accountLimit": "Sie haben ein Nutzungslimit Ihres Kontos erreicht. Öffnen Sie „Nutzung“, um zu sehen, wann es zurückgesetzt wird, und versuchen Sie es dann erneut.",
       "sharedFreeAllowance": "Das kostenlose Modell hat das Kontingent aufgebraucht, das sich alle Nutzer des Free-Tarifs teilen. Es handelt sich also nicht um ein Limit Ihres Kontos. Es wird nach dem Zeitplan des Anbieters zurückgesetzt. Versuchen Sie es später erneut oder verwenden Sie Ihren eigenen Anbieterschlüssel.",
-      "interrupted": "Die Antwort wurde mittendrin abgebrochen. Der bereits empfangene Teil bleibt oben erhalten. Versuchen Sie es erneut, um eine vollständige Antwort zu erhalten.",
-      "emptyResponse": "Das Modell hat für diesen Schritt keine Antwort geliefert. Versuchen Sie es erneut oder formulieren Sie Ihre Nachricht um."
+      "interrupted": "Die Antwort wurde unterbrochen; der empfangene Teil bleibt erhalten.",
+      "emptyResponse": "Das Modell hat für diesen Schritt keine Antwort geliefert. Versuchen Sie es erneut oder formulieren Sie Ihre Nachricht um.",
+      "timeBudget": "Diese Antwort brauchte mehr Zeit, als ein Durchlauf zulässt, und wurde beendet, bevor sie geschrieben war. Versuchen Sie es erneut, um sie neu zu starten."
     },
     "rateLimitWait": "Dieses Modell erhält gerade zu viele Anfragen. Versuchen Sie es in {{wait}} erneut oder wechseln Sie zu einem anderen Modell, falls Ihr Tarif eines enthält.",
     "incomplete": "Dieser Schritt wurde nicht abgeschlossen. Es kam keine Antwort.",
@@ -319,7 +320,8 @@
       "accountLimit": "Sie haben ein Nutzungslimit Ihres Kontos erreicht.",
       "interrupted": "die Antwort wurde mittendrin abgebrochen; der empfangene Teil bleibt oben erhalten.",
       "sharedFreeAllowance": "das kostenlose Modell hat das Kontingent aufgebraucht, das sich alle Nutzer des Free-Tarifs teilen. Das ist kein Limit Ihres Kontos.",
-      "emptyResponse": "es wurde keine Antwort zurückgegeben."
+      "emptyResponse": "es wurde keine Antwort zurückgegeben.",
+      "timeBudget": "diese Antwort brauchte mehr Zeit, als ein Durchlauf zulässt, und wurde beendet, bevor sie geschrieben war."
     },
     "wait": {
       "seconds_one": "etwa {{count}} Sekunde",

@@ -74,11 +74,13 @@ export function accumulateToolCallDelta(acc: ToolCallAccumulator, delta: StreamD
 
   const st = delta.x_tool_status;
   if (st?.name) {
-    let key = acc.nameToKey.get(st.name);
-    if (!key) {
-      key = `name:${st.name}`;
-      acc.nameToKey.set(st.name, key);
-    }
+    // Parallel calls of one tool share a name, so a status that names its call
+    // is keyed by the call, the key its result and agent events use too.
+    const callId = st.tool_call_id || st.tool_use_id;
+    let key = callId ? (acc.idToKey.get(callId) ?? `id:${callId}`) : acc.nameToKey.get(st.name);
+    if (!key) key = `name:${st.name}`;
+    if (callId) acc.idToKey.set(callId, key);
+    acc.nameToKey.set(st.name, key);
     const t = ensure(acc, key, { name: st.name });
     t.name = st.name;
     t.status = normalizeToolStatus(st.status);
@@ -162,6 +164,7 @@ export function accumulateToolCallDelta(acc: ToolCallAccumulator, delta: StreamD
               ...(typeof r['page_age'] === 'string' && r['page_age']
                 ? { publishedDate: r['page_age'] }
                 : {}),
+              ...(typeof r['position'] === 'number' ? { position: r['position'] } : {}),
             };
           });
         if (results.length > 0) t.searchResults = results;

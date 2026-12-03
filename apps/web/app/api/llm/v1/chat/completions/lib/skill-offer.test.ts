@@ -1,7 +1,7 @@
-import { skillCatalogEntryLength, type Skill } from '@agiworkforce/skills';
+import { SKILL_INDEX_CHARACTER_BUDGET, type Skill } from '@agiworkforce/skills';
 import { describe, expect, it } from 'vitest';
 
-import { ALWAYS_LISTED_SKILL_CHARACTER_BUDGET, selectOfferedSkills } from './skill-offer';
+import { selectSkillIndex, skillNeedsPaidFileFormat, skillsForPlanFormats } from './skill-offer';
 
 function skill(name: string, description: string, overrides: Partial<Skill> = {}): Skill {
   return {
@@ -18,8 +18,9 @@ function skill(name: string, description: string, overrides: Partial<Skill> = {}
 }
 
 const BUILT_IN = [
-  skill('design-review', 'Review interface polish before a release.'),
   skill('sales-forecast', 'Model quarterly pipeline revenue.'),
+  skill('Zeta-notes', 'Keep zeta notes.'),
+  skill('design-review', 'Review interface polish before a release.'),
 ];
 const PERSONAL = skill('weekly-digest', 'Summarize my week.', { source: 'personal' });
 const PLUGIN = skill('plugin-review', 'Review plugin output.', {
@@ -29,43 +30,71 @@ const PLUGIN = skill('plugin-review', 'Review plugin output.', {
 
 const names = (skills: readonly Skill[]) => skills.map((entry) => entry.name);
 
-describe('selectOfferedSkills', () => {
-  it('offers nothing when the person has no skills of their own and nothing matches', () => {
-    expect(selectOfferedSkills(BUILT_IN, 'What time does the museum close?')).toEqual([]);
+describe('selectSkillIndex', () => {
+  it('lists every skill: personal, then plugin, then built-in, each in code-point name order', () => {
+    expect(names(selectSkillIndex([...BUILT_IN, PLUGIN, PERSONAL]).listed)).toEqual([
+      'weekly-digest',
+      'plugin-review',
+      'Zeta-notes',
+      'design-review',
+      'sales-forecast',
+    ]);
   });
 
-  it('lists personal and plugin skills on every turn, personal first', () => {
-    expect(
-      names(selectOfferedSkills([...BUILT_IN, PLUGIN, PERSONAL], 'What time does it close?')),
-    ).toEqual(['weekly-digest', 'plugin-review']);
+  it('gives the same bytes whatever order the catalog arrives in', () => {
+    const forward = selectSkillIndex([...BUILT_IN, PLUGIN, PERSONAL]).text;
+    const reversed = selectSkillIndex([PERSONAL, PLUGIN, ...BUILT_IN].reverse()).text;
+    expect(reversed).toBe(forward);
+    expect(forward.startsWith('<skill_index>')).toBe(true);
   });
 
-  it('adds relevance-matched built-in skills after the always-listed ones', () => {
-    expect(
-      names(
-        selectOfferedSkills(
-          [...BUILT_IN, PERSONAL],
-          'Review the interface polish for this release.',
-        ),
-      ),
-    ).toEqual(['weekly-digest', 'design-review']);
+  it('offers nothing for an empty catalog', () => {
+    expect(selectSkillIndex([])).toEqual({ text: '', listed: [] });
   });
 
-  it('never lists the same skill twice when an always-listed skill also matches', () => {
-    expect(
-      names(selectOfferedSkills([PLUGIN], 'Review the plugin output for plugin-review.')),
-    ).toEqual(['plugin-review']);
-  });
-
-  it('keeps the always-listed set inside its budget and lets the rest compete on relevance', () => {
-    const description = 'x'.repeat(1_000);
-    const many = Array.from({ length: 12 }, (_, index) =>
-      skill(`own-${index}`, `${description} ${index}`, { source: 'personal' }),
+  it('stays inside its budget and says the rest are reachable with action=list', () => {
+    const many = Array.from({ length: 400 }, (_, index) =>
+      skill(`skill-${String(index).padStart(3, '0')}`, `${'plan the work '.repeat(12)}${index}.`),
     );
-    const offered = selectOfferedSkills(many, 'unrelated question');
-    const spent = offered.reduce((sum, entry) => sum + skillCatalogEntryLength(entry), 0);
-    expect(spent).toBeLessThanOrEqual(ALWAYS_LISTED_SKILL_CHARACTER_BUDGET);
-    expect(offered.length).toBeLessThan(many.length);
-    expect(names(offered)[0]).toBe('own-0');
+    const index = selectSkillIndex(many);
+    expect(index.listed.length).toBeLessThan(many.length);
+    expect(index.text).toContain('action=list');
+    const lines = index.text.split('\n').filter((line) => line.startsWith('- '));
+    expect(lines.reduce((sum, line) => sum + line.length + 1, 0)).toBeLessThanOrEqual(
+      SKILL_INDEX_CHARACTER_BUDGET,
+    );
+    expect(index.listed[0]?.name).toBe('skill-000');
+  });
+});
+
+describe('skillsForPlanFormats', () => {
+  const withFormats = (name: string, formats: string[]) =>
+    skill(name, `Make ${name}.`, { metadata: { formats } as Skill['metadata'] });
+  const OFFICE = [
+    withFormats('document-creation', ['docx']),
+    withFormats('presentation-creation', ['pptx']),
+    withFormats('spreadsheet-creation', ['xlsx', 'csv']),
+    withFormats('pdf-creation', ['pdf']),
+  ];
+  const TEXT_ONLY = withFormats('csv-cleanup', ['csv']);
+  const catalog = [...BUILT_IN, TEXT_ONLY, ...OFFICE];
+
+  it('leaves the Word, Excel, PowerPoint and PDF skills out of a text-files-only catalog', () => {
+    const offered = names(skillsForPlanFormats(catalog, true));
+    for (const entry of OFFICE) expect(offered).not.toContain(entry.name);
+    expect(offered).toEqual(expect.arrayContaining([...names(BUILT_IN), 'csv-cleanup']));
+    expect(selectSkillIndex(skillsForPlanFormats(catalog, true)).text).not.toContain(
+      'document-creation',
+    );
+  });
+
+  it('keeps every skill for a plan that makes Office files', () => {
+    expect(names(skillsForPlanFormats(catalog, false))).toEqual(names(catalog));
+  });
+
+  it('flags a skill by the formats it declares', () => {
+    expect(OFFICE.every(skillNeedsPaidFileFormat)).toBe(true);
+    expect(skillNeedsPaidFileFormat(TEXT_ONLY)).toBe(false);
+    expect(skillNeedsPaidFileFormat(BUILT_IN[0] as Skill)).toBe(false);
   });
 });

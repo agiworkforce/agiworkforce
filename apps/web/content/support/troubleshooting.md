@@ -4,7 +4,7 @@ title: Troubleshooting: when something does not work
 path: /support
 category: troubleshooting
 tags: troubleshooting, not working, error, failed, broken, stuck, unsupported browser, supported browsers, javascript, cannot send, no response, offline, retry, unavailable, contact support, search failed, search unavailable, cli login, agi login, device code, extension
-updated: 2026-11-16
+updated: 2026-11-30
 description: What to check when a page, chat, message, file, tool, model, voice, search, the CLI or an extension does not work.
 scope: public
 ---
@@ -52,8 +52,9 @@ files. Convert, split, or paste the contents as text.
 
 {{AVAILABILITY.connectors}} The connector steps below need a connected connector.
 
-Under the website's Skip approvals default, eligible tools run automatically.
-A session may still wait for a destructive or unknown action, a saved Ask choice,
+Under the website's Run actions without asking default, eligible tools run automatically.
+A session still waits before a send or post, a change in a connected app, a tool AGI
+does not know, spending money, a delete that cannot be undone, a saved Ask choice,
 or a workspace restriction. Check the approval prompt, the connector's
 **Recent calls** log, and its per-tool permissions: a tool set to
 **Never run this tool** is refused by your own setting.
@@ -121,8 +122,15 @@ can read is refused, with the command that fixes it.
 
 ## An extension will not connect
 
-The Chrome extension is {{STATUS.chrome}} and the VS Code extension is {{STATUS.vscode}}.
-Until one is released there is no public build to connect, so use the web app.
+The Chrome extension is {{STATUS.chrome}}.
+If you need to install the Chrome extension, open the
+[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose
+**Add to Chrome**.
+
+The VS Code extension is {{STATUS.vscode}}. To install it, open the
+[VS Code extension page](https://agiworkforce.com/vscode-extension) and choose
+**Install for VS Code**. If AGI Code cannot find the CLI, run **Install AGI CLI**
+from the Command Palette.
 
 ## Still stuck
 

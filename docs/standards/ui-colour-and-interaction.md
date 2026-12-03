@@ -1,0 +1,87 @@
+# UI colour tokens and interaction primitives
+
+Status: Current
+Owner: Design system maintainers
+Last updated: 2026-12-01
+
+Applies to `apps/web/**`, `packages/ui/**` and any surface that loads
+`packages/ui/design-tokens/src/chat.css`.
+
+## A colour token names a role, not a hue
+
+Every accent and status colour has up to three roles, and one value cannot
+serve them all. On 2026-08-30 a single token filled all three in six separate
+families; each theme failed whichever role it was not tuned for, and the
+measurements were not close: 2.10:1 for destructive text in dark, 1.04:1 for
+a "deletion is not recoverable" warning painted with the colour meant to sit
+_on_ red.
+
+| role    | token shape      | question it answers                             |
+| ------- | ---------------- | ----------------------------------------------- |
+| fill    | `--x`            | what colour is the solid background             |
+| text    | `--x-text`       | what colour is this word on the page background |
+| on-fill | `--x-on-primary` | what colour is the label drawn on that fill     |
+
+Before using a token, ask which background it renders against. **A token's name
+is not evidence of that background**, `--chat-accent-primary-contrast` is
+white, which passes on the secondary accent at 4.63:1 and fails on the primary
+at 3.11:1, so the same token is right in three call sites and wrong in eight.
+Check the element's actual background, including inline-style ternaries that a
+class-string search will not find.
+
+Do not dilute a text token with an opacity modifier. `--muted-foreground` and
+`--chat-accent-primary-text` are already the de-emphasised value; `/70` on
+either drops it under 4.5:1. If something needs less weight, change size or
+font-weight.
+
+`apps/web/shared/components/__tests__/theme-contrast.test.ts` computes these
+ratios from the stylesheet. Add a case there when you add a token.
+
+## Colours that do not follow the theme
+
+A few surfaces are light or white in both themes on purpose, and the `raw-bw`
+rule cannot tell that from a forgotten dark mode. They have tokens, declared
+once in `foundation.css` next to `--scrim` and never re-tuned for dark. Use
+them as `bg-[var(--plate-fill)]` and `text-[color:var(--plate-on-fill)]`; never
+write `bg-white`, `text-black` or a grey from the palette for these.
+
+| token                     | use it for                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `--scrim`                 | the dimming layer behind a modal, lightbox or viewer (`bg-[var(--scrim)]`)                      |
+| `--scrim-on-fill`         | a label or control drawn on the scrim, or on media shown under it                               |
+| `--plate-fill`            | a plate that stays light: a site logo or favicon, a canvas for content the theme did not author |
+| `--plate-on-fill`         | text on that plate, such as the ink of a spreadsheet drawn the way its file was saved           |
+| `--plate-on-fill-inverse` | text on a cell or area the file itself filled dark, where the ink must flip                     |
+| `--plate-rule`            | the grid or divider lines on the plate                                                          |
+
+Do not use a plate to avoid theming your own UI: if the surface belongs to the
+product, it takes the normal role tokens. A plate is for content whose colours
+come from somewhere else (a site's mark, a file's styling, an artifact's HTML).
+`theme-contrast.test.ts` checks the plate and scrim-label tokens in both themes, so add
+a case there when you add one.
+
+## Use the primitives that exist
+
+Hand-rolling these produced real defects, so they are not stylistic
+preferences:
+
+- `useConfirmAction`: anything a user cannot undo. See AGENTS.md §9.
+- `useMenuKeyboard`: any `role="menu"` panel. `role="menu"` promises arrow
+  navigation, Escape, and focus returning to the trigger; a panel that only
+  closes on outside-click is claiming a contract it does not honour.
+- `Spinner`: loading affordances. A bare `animate-spin` div announces nothing
+  to a screen reader and ignores `prefers-reduced-motion`.
+
+## Two things a component test cannot see
+
+**A jsdom pass is not a browser pass for anything involving event order.** The
+menu keyboard fix passed its unit test while broken in Chrome: the sidebar's
+own arrow-key handler consumed the event first, which jsdom has no equivalent
+of. Behaviour that competes with other listeners needs a spec under
+`apps/web/e2e/`.
+
+**Live sweeps only measure the states the account's data produces.** Empty,
+error and loading states are invisible to them, the sidebar's empty-state CTA
+was under the 24px target minimum for as long as the QA account had
+conversations. Cover those at component level, where the state is
+deterministic.

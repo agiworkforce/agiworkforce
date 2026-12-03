@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { readFileSync } from 'node:fs';
 import { MessageBubble } from './MessageBubble';
 import { useArtifactsStore } from '../../stores/artifacts-store';
@@ -15,6 +16,10 @@ import {
   applyAssistantFenceEdit,
   type AssistantFenceEdit,
 } from '@agiworkforce/unified-chat/assistant-fence-edits';
+
+beforeEach(() => {
+  useSettingsStore.setState({ showModelName: true });
+});
 
 vi.mock('mermaid', () => ({
   default: {

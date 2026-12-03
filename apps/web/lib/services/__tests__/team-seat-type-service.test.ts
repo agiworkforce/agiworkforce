@@ -62,6 +62,16 @@ type Service = typeof import('../team-seat-type-service');
 
 async function loadService(): Promise<Service> {
   vi.resetModules();
+  const { catalogStripePrice, installStripeCatalogPrices, retiredStripePrice } =
+    await import('@/test/stripe-catalog-prices');
+  installStripeCatalogPrices([
+    catalogStripePrice('agi_team_monthly', STANDARD_PRICE),
+    catalogStripePrice('agi_team_premium_monthly', PREMIUM_PRICE),
+    retiredStripePrice('price_team_inr', 'team', 'monthly', {
+      currency: 'inr',
+      unit_amount: 249_900,
+    }),
+  ]);
   return import('../team-seat-type-service');
 }
 
@@ -249,8 +259,6 @@ const PREMIUM_TARGET = { seat_type: 'premium', premium_paid_through: null };
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.events.length = 0;
-  vi.stubEnv('STRIPE_PRICE_TEAM_MONTHLY_USD', STANDARD_PRICE);
-  vi.stubEnv('STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD', PREMIUM_PRICE);
   vi.stubEnv('AGI_BILLING_WAITLIST_OPEN', '');
   grantPermissions('owner');
   mocks.persistSeats.mockImplementation(async () => {
@@ -744,7 +752,7 @@ describe('moving a member to a Premium seat', () => {
     expect(world.writes).toEqual([]);
   });
 
-  it('does not sell a dollar Premium seat onto a subscription billed in rupees', async () => {
+  it('does not sell a dollar Premium seat onto a subscription still billed in rupees', async () => {
     const { changeMemberSeatType } = await loadService();
     const world = fakeDatabases({
       requesterRole: 'owner',
@@ -1004,8 +1012,7 @@ describe('repeating and reversing a seat change', () => {
 });
 
 describe('the seat type summary', () => {
-  it('shows no seat types to a team billed in a currency that has no Premium price', async () => {
-    vi.stubEnv('STRIPE_PRICE_TEAM_MONTHLY_INR', 'price_team_inr');
+  it('shows no seat types to a team still on an earlier rupee price', async () => {
     mocks.resolveOwnerBundle.mockResolvedValue({
       subscription: ownerSubscriptionRow({ stripe_price_id: 'price_team_inr' }),
     });

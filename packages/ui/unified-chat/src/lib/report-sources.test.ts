@@ -3,7 +3,35 @@ import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingCitationOnlyBlock,
   stripTrailingSourceList,
+  withoutDuplicateSourceList,
 } from './report-sources';
+
+describe('withoutDuplicateSourceList', () => {
+  const answer = [
+    'Capacity reached 43.6 GW at the end of 2025 [1].',
+    '',
+    '**Sources**',
+    '1. EIA, Today in Energy: https://www.eia.gov/todayinenergy/detail.php?id=67925',
+  ].join('\n');
+
+  it('keeps the source list the user asked for in the answer', () => {
+    expect(withoutDuplicateSourceList(answer, { hasSources: true, sourceListAsked: true })).toBe(
+      answer,
+    );
+  });
+
+  it('drops an unasked list that repeats the sources shown under the turn', () => {
+    expect(withoutDuplicateSourceList(answer, { hasSources: true, sourceListAsked: false })).toBe(
+      'Capacity reached 43.6 GW at the end of 2025 [1].',
+    );
+  });
+
+  it('leaves a turn without sources alone', () => {
+    expect(withoutDuplicateSourceList(answer, { hasSources: false, sourceListAsked: false })).toBe(
+      answer,
+    );
+  });
+});
 
 describe('stripTrailingSourceList', () => {
   it('drops a bracketed source list rendered under a bold Sources line', () => {
@@ -148,6 +176,19 @@ describe('reconcileCitationMarkersFromSourceList', () => {
     '- [1] https://www.democracynow.org/2026/9/10/headlines',
     '- [2] https://nypost.com/2026/09/10/',
   ].join('\n');
+
+  it('moves a marker that ends a lead-in before a colon like any other marker', () => {
+    const report = [
+      'Both sources list the same built-ins [2]:',
+      '',
+      'Sources:',
+      '- [1] https://www.democracynow.org/2026/9/10/headlines',
+      '- [2] https://nypost.com/2026/09/10/',
+    ].join('\n');
+    const out = reconcileCitationMarkersFromSourceList(report, delivered);
+    expect(out.canLinkNumericCitations).toBe(true);
+    expect(out.markdown).toContain('built-ins [3]:');
+  });
 
   it('moves a marker onto the delivered position of the url the model meant', () => {
     const out = reconcileCitationMarkersFromSourceList(answer, delivered).markdown;

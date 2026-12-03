@@ -58,6 +58,12 @@ export const RUN_GUIDANCE_HEADING = 'More details from me for this task';
 
 export interface AgentLoopOptions {
   maxSteps?: number;
+  /**
+   * Pages already handed to the user for this request, shared by the caller
+   * across browser tasks it starts for the same request. Without it the set
+   * lasts one run.
+   */
+  handedBackPages?: Set<string>;
   /** Marks where a click or typing landed so the user can see it on the page. */
   onActionPoint?: (point: { x: number; y: number }) => void;
   onBeforeAction?: (
@@ -1473,6 +1479,13 @@ const TAKEN_OVER_SKIP =
 const TAKEOVER_UNAVAILABLE =
   'Nobody is watching this run, so the page cannot be handed over. Stop and say what the user must do.';
 
+// Pages already handed to the user in this run. Asking again on the same page
+// after they handed it back only repeats the question.
+const handedBackReasonsByRun = new WeakMap<AgentLoopOptions, Set<string>>();
+
+export const HANDBACK_ALREADY_ASKED =
+  'You already asked the user to do this and they handed the page back. Do not ask again. Read the page: if the step is not done, the user chose not to do it, so finish and say it was left undone.';
+
 async function handToUser(
   tabId: number,
   args: Record<string, unknown>,
@@ -1489,14 +1502,49 @@ async function handToUser(
     typeof args['reason'] === 'string' && args['reason'].trim()
       ? args['reason'].trim().slice(0, 300)
       : 'AGI needs you to use this page.';
+  const asked = options.handedBackPages ?? handedBackReasonsByRun.get(options) ?? new Set<string>();
+  if (!options.handedBackPages) handedBackReasonsByRun.set(options, asked);
+  // Keyed by the page: a sign-in that moves on to another page may need the
+  // user again, but a second hand-back on the same page is the same request.
+  const pageKey = (await runOwnedOperation(options, () => getTabUrl(tabId))) ?? reason;
+  if (asked.has(pageKey)) return { handedBack: false, result: HANDBACK_ALREADY_ASKED };
   await options.requestTakeover(reason);
   await assertRunOwnership(options);
+  asked.add(pageKey);
   return {
     handedBack: true,
     result:
-      'The user handed the page back. It may have changed, for example after signing in.\n\n' +
+      'The user handed the page back. It may have changed, for example after signing in. Check whether the step you asked for is done; if it is not, the user chose not to do it, so do not ask again.\n\n' +
       `${DOM_SUMMARY_HEADING}:\n${await readGuardedPageContent(tabId, options)}`,
   };
+}
+
+// Actions the user declined in this run, keyed by tool and exact target. A
+// declined action is refused again without a second prompt, so one Skip ends it.
+const declinedActionsByRun = new WeakMap<AgentLoopOptions, Set<string>>();
+
+export const USER_DECLINED_ACTION =
+  'Action skipped: the user declined it or did not answer. Do not try it again or reach the same result another way in this task. Continue with steps that do not need it, or finish and say what was left undone.';
+export const ALREADY_DECLINED_ACTION =
+  'Action skipped: the user already declined it in this task, so it was not asked again and nothing was done. Do not retry it; continue with other steps or finish and say what was left undone.';
+
+function declinedActionKey(
+  toolName: string,
+  args: Record<string, unknown>,
+  targets: ActionTargetSignatures,
+): string {
+  // Declining to type something means not typing that text on this page, whichever
+  // element the next attempt points at.
+  if (toolName === 'type' && typeof args['text'] === 'string')
+    return JSON.stringify([toolName, targets.documentUrl ?? null, args['text']]);
+  const target = [
+    targets.documentUrl,
+    targets.targetSignature,
+    targets.sourceSignature,
+    targets.destinationSignature,
+    targets.navigationUrl,
+  ];
+  return JSON.stringify([toolName, target.some(Boolean) ? target : args]);
 }
 
 async function dispatchToolCall(
@@ -1656,6 +1704,29 @@ async function dispatchToolCall(
   }
 
   if (options.onBeforeAction) {
+    const declined = declinedActionsByRun.get(options) ?? new Set<string>();
+    declinedActionsByRun.set(options, declined);
+    const declinedKey = declinedActionKey(toolName, args, approvedTargets);
+    if (!options.unattended && declined.has(declinedKey)) {
+      const actionOutcome = await settle(
+        { claim: 'refused', reason: ALREADY_DECLINED_ACTION },
+        null,
+      );
+      await assertRunOwnership(options);
+      options.onProgress?.({
+        kind: 'tool_result',
+        stepNumber,
+        toolName,
+        toolResult: ALREADY_DECLINED_ACTION,
+        actionOutcome,
+      });
+      return {
+        role: 'tool',
+        content: ALREADY_DECLINED_ACTION,
+        tool_call_id: toolCall.id,
+        name: toolName,
+      };
+    }
     let allowed: boolean;
     try {
       allowed = await new Promise<boolean>((resolve, reject) => {
@@ -1712,9 +1783,10 @@ async function dispatchToolCall(
       allowed = false;
     }
     if (!allowed) {
+      if (!options.unattended) declined.add(declinedKey);
       const skippedResult = options.unattended
         ? 'This step requires approval or site access. It was not executed in unattended mode. Report it and continue independent work.'
-        : 'Action skipped, no approval received (timeout or user denied).';
+        : USER_DECLINED_ACTION;
       const actionOutcome = await settle({ claim: 'refused', reason: skippedResult }, null);
       await assertRunOwnership(options);
       options.onProgress?.({

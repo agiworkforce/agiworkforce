@@ -1,5 +1,5 @@
 {
-  "placeholder": "Message…",
+  "placeholder": "Ask AGI",
   "thinking": "Thinking...",
   "searching": "Searching...",
   "writing": "Writing...",
@@ -57,8 +57,8 @@
   "compactMode": "Compact Mode",
   "compactModeEnabled": "Compact mode enabled",
   "compactModeDisabled": "Compact mode disabled",
-  "placeholderEmpty": "How can I help you today?",
-  "shareConversation": "Share conversation",
+  "placeholderEmpty": "Ask AGI",
+  "shareConversation": "Share chat",
   "openNavigation": "Open navigation",
   "openPanels": "Panels",
   "artifactPublish": {
@@ -90,7 +90,7 @@
     "agiWork": "Work",
     "archive": "Archive",
     "archivedCount": "Archived ({{count}})",
-    "budgetUsed": "{{percent}}% of token budget used",
+    "budgetUsed": "{{percent}}% of your usage limit used",
     "chats": "Chats",
     "closeSearch": "Close search",
     "cloud": "Cloud",
@@ -118,6 +118,10 @@
     "newChatInProject": "New chat in project",
     "newChatInProjectNamed": "New chat in {{name}}",
     "newProject": "New project",
+    "navMore": "More",
+    "navMoreUpdates": "Updates",
+    "pinNavItem": "Pin {{label}}",
+    "unpinNavItem": "Unpin {{label}}",
     "noArchivedConversations": "No archived conversations",
     "noConversations": "No conversations yet",
     "noConversationsFound": "No conversations found",
@@ -172,7 +176,6 @@
     "projectOrFolder": "Project or folder",
     "queueHint": "Queue message · will send after the current response finishes",
     "queueMessage": "Add message to queue",
-    "reply": "Reply…",
     "searchProjects": "Search projects",
     "selectModelToStart": "Select a model to start",
     "send": "Send",
@@ -195,7 +198,7 @@
     "modeAgiWorkTitle": "Work: multi-step tasks with tools, files, and reviewable deliverables",
     "style": "Style",
     "styleCustom": "Custom",
-    "responseStyle": "Response Style",
+    "responseStyle": "Response style",
     "styles": {
       "default": "Default",
       "concise": "Concise",
@@ -245,9 +248,9 @@
     "newConversation": "New Conversation",
     "renameConversation": "Rename conversation",
     "saveTitle": "Save title",
-    "shareConversation": "Share conversation",
+    "shareConversation": "Share chat",
     "temporaryChat": "Temporary chat",
-    "temporaryChatRetentionNote": "Won't be saved to your history and skips memory for this turn.",
+    "temporaryChatRetentionNote": "Not saved to your history, search or memory.",
     "temporaryChatPersonalized": "Personalized",
     "temporaryChatUnpersonalized": "Unpersonalized",
     "temporaryChatPersonalizationHint": "Personalized uses your profile, instructions and response style.",
@@ -342,6 +345,12 @@
     "sources_other": "{{count}} sources",
     "intermediateSteps_one": "{{count}} intermediate step",
     "intermediateSteps_other": "{{count}} intermediate steps",
+    "createdFiles_one": "created a file",
+    "createdFiles_other": "created {{count}} files",
+    "sharedFiles_one": "shared a file",
+    "sharedFiles_other": "shared {{count}} files",
+    "moreSteps_one": "{{count}} more step",
+    "moreSteps_other": "{{count}} more steps",
     "conversations_one": "{{count}} conversation",
     "conversations_other": "{{count}} conversations",
     "tools_one": "{{count}} tool",
@@ -526,7 +535,8 @@
   },
   "streaming": {
     "reconnecting": "Reconnecting…",
-    "stopping": "Stopping the Cloud task…"
+    "stopping": "Stopping…",
+    "stoppingTask": "Stopping the {{product}} task…"
   },
   "toolSummary": {
     "searchedWeb": "searched the web",
@@ -550,5 +560,16 @@
     "paused": "Paused",
     "callTime": "Call time {{time}}",
     "voiceSettings": "Voice settings"
+  },
+  "effort": {
+    "description": {
+      "none": "No extra reasoning; fastest replies.",
+      "minimal": "Very little reasoning; fast replies.",
+      "low": "Some reasoning; quick replies.",
+      "medium": "Reasoning and speed in balance.",
+      "high": "More reasoning; slower, counts for more usage.",
+      "xhigh": "Much more reasoning; slower, counts for much more usage.",
+      "max": "The most reasoning; slowest, counts for the most usage."
+    }
   }
 }

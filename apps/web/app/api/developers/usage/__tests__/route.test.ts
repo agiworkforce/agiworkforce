@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
 vi.mock('server-only', () => ({}));
-
 const mocks = vi.hoisted(() => ({
   getUserScopedDb: vi.fn(),
   withRateLimit: vi.fn(),

@@ -23,7 +23,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -89,7 +89,7 @@ async function handleCodeRun(request: NextRequest, context: RouteContext) {
   );
   if (!conversation) throw createError.notFound('Conversation not found');
 
-  const surface = resolveCloudChatSurface(request);
+  const surface = authenticatedRequestSurface(request);
   const entitlement = await resolveEntitlementBundle(db, userId);
   await assertCapabilityAvailable(
     buildFlagSubject(request, {

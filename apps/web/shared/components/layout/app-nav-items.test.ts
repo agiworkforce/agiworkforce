@@ -245,3 +245,56 @@ describe('app rail · Live artifacts', () => {
     expect(ids).not.toContain('live-artifacts');
   });
 });
+
+describe('app rail · main list and More', () => {
+  it('lists Chat, Projects, Library and Agents directly and everything else under More', () => {
+    const items = buildAppNavItems({
+      pathname: '/chat',
+      navigate: vi.fn(),
+      healthSpaceAvailable: true,
+    });
+    const direct = items.filter((item) => item.group !== 'more').map((item) => item.id);
+    const more = items.filter((item) => item.group === 'more').map((item) => item.id);
+    expect(direct).toEqual(['chat-home', 'projects', 'library', 'agents']);
+    expect(more).toEqual(['sites', 'health', 'study', 'schedules', 'live-artifacts']);
+  });
+
+  it('puts the admin destination under More too', () => {
+    const items = buildAppNavItems({ pathname: '/chat', navigate: vi.fn(), isAdmin: true });
+    expect(items.find((item) => item.id === 'admin')?.group).toBe('more');
+  });
+});
+
+describe('app rail · pinned agents', () => {
+  const pin = {
+    id: 'agent:assistant',
+    label: 'Assistant',
+    icon: () => null,
+    href: '/chat/thread-1',
+    threadPath: '/chat/thread-1',
+    indicator: { label: 'Working', tone: 'info' as const },
+  };
+
+  it('puts the agents first with their status, and opens the thread', () => {
+    const navigate = vi.fn();
+    const items = buildAppNavItems({ pathname: '/chat', navigate, agentPins: [pin] });
+    expect(items[0]).toMatchObject({
+      id: 'agent:assistant',
+      label: 'Assistant',
+      isActive: false,
+      indicator: { label: 'Working', tone: 'info' },
+    });
+    items[0]?.onClick();
+    expect(navigate).toHaveBeenCalledWith('/chat/thread-1');
+  });
+
+  it('marks the agent row active on its thread instead of Chat', () => {
+    const items = buildAppNavItems({
+      pathname: '/chat/thread-1',
+      navigate: vi.fn(),
+      agentPins: [pin],
+    });
+    expect(items.find((item) => item.id === 'agent:assistant')?.isActive).toBe(true);
+    expect(items.find((item) => item.id === 'chat-home')?.isActive).toBe(false);
+  });
+});

@@ -1,4 +1,8 @@
 import {
+  isLiveVoiceWebSearchDone,
+  LIVE_VOICE_STANDBY_COPY,
+  LiveVoiceIdleWatch,
+  liveVoiceBackendAnswerOf,
   LiveVoiceBackendUsageMeter,
   liveVoiceSourcesOf,
   LiveVoiceToolBridge,
@@ -29,6 +33,10 @@ import {
   prepareVoiceAttachment,
   type ImageDownscaler,
 } from '@features/chat/lib/voice-attachments';
+import {
+  typedReplyCommentary,
+  type LiveVoiceTurnWork,
+} from '@features/chat/lib/live-voice-turn-record';
 
 export interface LiveVoiceToolOutcome {
   callId: string;
@@ -59,7 +67,9 @@ const TASK_STOPPED_INSTRUCTION =
   'The user stopped the task that was running. Do not report its result, and tell the user it was stopped only if they ask.';
 
 export const LIVE_SESSION_MESSAGE = {
-  microphoneDenied: 'Microphone access was denied. Allow the microphone to use voice mode.',
+  microphoneDenied:
+    'Microphone access was denied. Allow the microphone for this site in your browser settings, then try again.',
+  microphoneInUse: 'The microphone is being used by another app. Close it, then try again.',
   microphoneUnavailable: 'No microphone is available in this browser.',
   unsupported: 'This browser cannot open a voice connection.',
   connectionFailed: 'The voice connection could not be established.',
@@ -67,6 +77,7 @@ export const LIVE_SESSION_MESSAGE = {
   reconnecting: 'The voice connection dropped. Reconnecting.',
   reconnectFailed: 'The voice connection could not be restored.',
   sessionEnded: 'The voice session ended.',
+  idleEnded: LIVE_VOICE_STANDBY_COPY.idleEnded,
   sessionRejected: 'The voice session could not be started.',
   usageExhausted:
     'Voice ran out of included minutes on this plan, so the session ended. Nothing was lost from the conversation.',
@@ -102,11 +113,22 @@ function stillWorkingOn(label: string): string {
 
 export type LiveTranscriptRole = 'user' | 'assistant';
 
+/**
+ * How a transcript turn is kept. A record turn goes to the conversation; a
+ * caption is shown live and not saved: speech while the backend is still
+ * working ("one moment"), or the spoken form of a typed turn whose written
+ * answer the chat already holds.
+ */
+export type LiveTranscriptKind = 'record' | 'caption';
+
 export interface LiveTranscriptTurn {
   turnId: string;
   role: LiveTranscriptRole;
   text: string;
   final: boolean;
+  kind?: LiveTranscriptKind;
+  /** On a final assistant record: what the backend wrote and used for it. */
+  work?: LiveVoiceTurnWork;
 }
 
 /** How long the session's voice minutes cover it before the host must extend. */
@@ -181,8 +203,10 @@ export interface LiveVoiceSessionCallbacks {
   onProviderError?: (error: LiveVoiceProviderError) => void;
   /** The browser refused to start the assistant's audio without a user gesture. */
   onPlaybackBlocked?: () => void;
-  /** Every web source the delegated backend has cited so far in this session. */
-  onSources?: (sources: readonly LiveVoiceSource[]) => void;
+  /** The call moved to or from standby, where it waits for speech at the lower rate. */
+  onStandby?: (standby: boolean) => void;
+  /** The call stayed in standby past its idle limit; the host ends it. */
+  onIdleEnded?: () => void;
 }
 
 export interface LiveVoiceSettings {
@@ -199,6 +223,8 @@ export interface LiveVoiceSessionOptions {
   language?: string | null;
   pace?: number;
   reasoning?: LiveVoiceReasoning;
+  /** The model picked in the voice composer; the server decides whether it can be the delegate. */
+  backendModel?: string | null;
   isMuted?: () => boolean;
   callbacks: LiveVoiceSessionCallbacks;
 }
@@ -208,7 +234,15 @@ interface CreateSessionResponse {
   sdp: string;
   settlement: LiveSessionSettlement;
   voiceSessionId?: string | null;
-  settings?: { voice: string; language: string | null; pace: number };
+  settings?: {
+    voice: string;
+    language: string | null;
+    pace: number;
+    /** The backend the session delegates searches, tools and thinking to. */
+    backendModel?: string;
+    /** Seconds in standby, with no speech, before the tab ends the call. */
+    idleEndSeconds?: number;
+  };
   tools?: LiveVoiceToolDescriptor[];
 }
 
@@ -298,6 +332,9 @@ function microphoneError(error: unknown): LiveVoiceSessionError {
       'microphone_unavailable',
     );
   }
+  if (name === 'NotReadableError' || name === 'AbortError') {
+    return new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneInUse, 'microphone_in_use');
+  }
   return new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.connectionFailed, 'microphone_failed');
 }
 
@@ -364,7 +401,25 @@ export class LiveVoiceSession {
   private disposed = false;
   private clientEventSeq = 0;
   private userTurn: { id: string; text: string; lastDeltaAt: number } | null = null;
-  private assistantTurn: { id: string; text: string; lastDeltaAt: number } | null = null;
+  private assistantTurn: {
+    id: string;
+    text: string;
+    lastDeltaAt: number;
+    kind: LiveTranscriptKind;
+    /** The spoken form of a typed turn, whose written answer the chat holds. */
+    typed: boolean;
+    /** Backend work was running at some point while this turn was spoken. */
+    duringWork: boolean;
+  } | null = null;
+  private turnWork: { answer: string | null; searches: number; tools: string[] } = {
+    answer: null,
+    searches: 0,
+    tools: [],
+  };
+  private readonly turnSources = new Map<string, LiveVoiceSource>();
+  private captionNextReply = false;
+  private currentBackendModel: string | null;
+  private readonly idleWatch: LiveVoiceIdleWatch;
   private overlapTimer: number | null = null;
   private idleTimer: number | null = null;
   private readonly pendingDelegations = new Map<string, LiveVoiceToolActivity>();
@@ -378,7 +433,6 @@ export class LiveVoiceSession {
   private pendingMuted: boolean | null = null;
   private inboundBytes = 0;
   private readonly backendMeter = new LiveVoiceBackendUsageMeter();
-  private readonly sources = new Map<string, LiveVoiceSource>();
   private readonly progressTimers = new Map<string, number>();
   private lastCommentaryAt = Number.NEGATIVE_INFINITY;
   private readonly notedApprovals = new Set<string>();
@@ -404,6 +458,12 @@ export class LiveVoiceSession {
     this.settlement = created.settlement;
     this.callbacks = callbacks;
     this.appliedLanguage = created.settings?.language ?? null;
+    this.currentBackendModel = created.settings?.backendModel ?? null;
+    this.idleWatch = new LiveVoiceIdleWatch({
+      idleEndSeconds: created.settings?.idleEndSeconds,
+      onStandby: (standby) => this.callbacks.onStandby?.(standby),
+      onIdleEnded: () => this.callbacks.onIdleEnded?.(),
+    });
     this.appliedPace = created.settings?.pace ?? NATURAL_PACE;
     for (const tool of created.tools ?? []) this.toolDescriptors.set(tool.id, tool);
     this.toolBridge = new LiveVoiceToolBridge({
@@ -421,7 +481,10 @@ export class LiveVoiceSession {
         this.callbacks.onToolApprovals?.(approvals);
         this.publishToolActivity();
       },
-      onToolCompleted: (name) => this.completedTools.push(name),
+      onToolCompleted: (name) => {
+        this.completedTools.push(name);
+        this.turnWork.tools.push(name);
+      },
       onToolResult: (result) =>
         this.callbacks.onToolResult?.({
           callId: result.callId,
@@ -536,6 +599,7 @@ export class LiveVoiceSession {
           language: options.language ?? null,
           ...(options.pace === undefined ? {} : { pace: options.pace }),
           ...(options.reasoning ? { reasoning: options.reasoning } : {}),
+          ...(options.backendModel ? { backendModel: options.backendModel } : {}),
           surface: isDesktopHost() ? 'desktop' : 'web',
           ...(options.callbacks.onStartWorkTask
             ? { clientHandoffs: [LIVE_VOICE_WORK_TASK_TOOL] }
@@ -625,14 +689,13 @@ export class LiveVoiceSession {
     return this.backendMeter.report();
   }
 
-  private collectSources(event: unknown): void {
-    let added = false;
+  private collectTurnWork(event: unknown): void {
+    const answer = liveVoiceBackendAnswerOf(event);
+    if (answer) this.turnWork.answer = answer;
+    if (isLiveVoiceWebSearchDone(event)) this.turnWork.searches += 1;
     for (const source of liveVoiceSourcesOf(event)) {
-      if (this.sources.has(source.url)) continue;
-      this.sources.set(source.url, source);
-      added = true;
+      if (!this.turnSources.has(source.url)) this.turnSources.set(source.url, source);
     }
-    if (added) this.callbacks.onSources?.([...this.sources.values()]);
   }
 
   startPlayback(): void {
@@ -739,6 +802,48 @@ export class LiveVoiceSession {
     return 'shared';
   }
 
+  /**
+   * Has the live model say a typed turn's answer aloud. The typed turn ran as
+   * a chat turn, admitted and billed as one, so GPT-Live only paraphrases the
+   * verified answer (client delegation's session.commentary.append); its
+   * speech becomes the caption, not a second answer in the transcript.
+   */
+  speakTypedReply(question: string, answer: string): boolean {
+    if (!this.started || this.disposed || this.closing) return false;
+    if (this.channel.readyState !== 'open') return false;
+    const content = typedReplyCommentary(question, answer);
+    if (!content) return false;
+    if (this.assistantTurn) this.finalizeAssistant();
+    this.captionNextReply = true;
+    this.send({ type: 'session.commentary.append', delegation_id: null, content });
+    return true;
+  }
+
+  /** The backend this call's searches, tools and thinking run on now. */
+  get backendModel(): string | null {
+    return this.currentBackendModel;
+  }
+
+  /**
+   * Asks the server to move the call's delegated work to another model from
+   * its next turn. Resolves to the model in use afterwards, which is the old
+   * one when the server could not move it.
+   */
+  async switchBackend(modelId: string, reasoning?: LiveVoiceReasoning): Promise<string | null> {
+    if (this.disposed || this.closing) return this.currentBackendModel;
+    const response = await this.authority
+      .fetch(`${LIVE_SESSION_ENDPOINT}/${encodeURIComponent(this.sessionId)}/backend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ backendModel: modelId, ...(reasoning ? { reasoning } : {}) }),
+      })
+      .catch(() => null);
+    if (!response?.ok) return this.currentBackendModel;
+    const body = (await response.json().catch(() => null)) as { backendModel?: unknown } | null;
+    if (typeof body?.backendModel === 'string') this.currentBackendModel = body.backendModel;
+    return this.currentBackendModel;
+  }
+
   decideToolApproval(callId: string, decision: LiveVoiceToolDecision): Promise<void> {
     return this.toolBridge.decide(callId, decision);
   }
@@ -816,6 +921,7 @@ export class LiveVoiceSession {
     this.releaseSetup = null;
     this.toolBridge.dispose();
     this.stopTimers();
+    this.idleWatch.dispose();
     this.microphone.getTracks().forEach((track) => track.stop());
     this.channel.close();
     this.peer.close();
@@ -1018,13 +1124,19 @@ export class LiveVoiceSession {
         const delegation = parsed['delegation'] as
           { id?: string; tool?: string; type?: string } | undefined;
         if (delegation?.id) this.beginDelegation(delegation.id, delegation.tool ?? delegation.type);
+        // Speech already under way when the work starts may be only its
+        // acknowledgement; it is shown as a caption until the turn ends.
+        if (this.assistantTurn) {
+          this.assistantTurn.duringWork = true;
+          this.assistantTurn.kind = 'caption';
+        }
         this.publishToolActivity();
         return;
       }
       case 'response.event': {
         const nested = parsed['event'] as { type?: string; item?: { type?: string } } | undefined;
         this.backendMeter.observe(nested);
-        this.collectSources(nested);
+        this.collectTurnWork(nested);
         const delegationId = parsed['delegation_id'];
         const toolId = liveVoiceFunctionCallOf(nested)?.name ?? nested?.item?.type;
         if (typeof delegationId === 'string' && toolId) this.nameDelegation(delegationId, toolId);
@@ -1051,6 +1163,10 @@ export class LiveVoiceSession {
         });
         return;
       }
+      case 'session.paused':
+      case 'session.resumed':
+        this.idleWatch.observe(parsed.type);
+        return;
       case 'session.usage.updated': {
         const usage = parsed['usage'] as { seconds?: number } | undefined;
         if (typeof usage?.seconds === 'number') {
@@ -1204,6 +1320,7 @@ export class LiveVoiceSession {
     if (this.assistantTurn && now - this.assistantTurn.lastDeltaAt > OVERLAP_GRACE_MS) {
       this.finalizeAssistant();
     }
+    this.captionNextReply = false;
     this.userTurn ??= { id: this.nextTurnId(), text: '', lastDeltaAt: now };
     this.userTurn.text += delta;
     this.userTurn.lastDeltaAt = now;
@@ -1220,7 +1337,19 @@ export class LiveVoiceSession {
     if (!delta) return;
     const now = Date.now();
     if (this.userTurn && now - this.userTurn.lastDeltaAt > OVERLAP_GRACE_MS) this.finalizeUser();
-    this.assistantTurn ??= { id: this.nextTurnId(), text: '', lastDeltaAt: now };
+    if (!this.assistantTurn) {
+      const typed = this.captionNextReply;
+      const duringWork = this.pendingDelegations.size > 0;
+      this.captionNextReply = false;
+      this.assistantTurn = {
+        id: this.nextTurnId(),
+        text: '',
+        lastDeltaAt: now,
+        kind: typed || duringWork ? 'caption' : 'record',
+        typed,
+        duringWork,
+      };
+    }
     this.assistantTurn.text += delta;
     this.assistantTurn.lastDeltaAt = now;
     this.callbacks.onTranscript({
@@ -1228,6 +1357,7 @@ export class LiveVoiceSession {
       role: 'assistant',
       text: this.assistantTurn.text,
       final: false,
+      kind: this.assistantTurn.kind,
     });
     this.scheduleOverlapSettle();
     this.scheduleAssistantIdle();
@@ -1275,16 +1405,38 @@ export class LiveVoiceSession {
     this.assistantTurn = null;
     if (!turn || !turn.text.trim()) return;
     this.lastDeliveredTurnId = turn.id;
+    // GPT-Live starts saying the answer before the backend's response ends,
+    // so the kind is settled here: a turn that has the backend's written answer
+    // is the answer; speech during work without one was the acknowledgement.
+    const kind: LiveTranscriptKind = turn.typed
+      ? 'caption'
+      : this.turnWork.answer !== null || !turn.duringWork
+        ? 'record'
+        : 'caption';
     const delivered: LiveTranscriptTurn = {
       turnId: turn.id,
       role: 'assistant',
       text: turn.text,
       final: true,
+      kind,
+      ...(kind === 'record' ? { work: this.takeTurnWork() } : {}),
     };
     this.callbacks.onTranscript(delivered);
     if (!checkSpokenSuccessClaim(turn.text, this.completedTools).verified) {
       this.callbacks.onUnverifiedClaim?.(delivered);
     }
+  }
+
+  private takeTurnWork(): LiveVoiceTurnWork {
+    const work: LiveVoiceTurnWork = {
+      answer: this.turnWork.answer,
+      sources: [...this.turnSources.values()],
+      searches: this.turnWork.searches,
+      tools: [...this.turnWork.tools],
+    };
+    this.turnWork = { answer: null, searches: 0, tools: [] };
+    this.turnSources.clear();
+    return work;
   }
 
   private finalizeTurns(): void {

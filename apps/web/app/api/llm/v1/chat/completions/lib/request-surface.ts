@@ -35,6 +35,21 @@ export function resolveAuthenticatedSurface(
     : resolveCloudChatSurface(request, credential.surfaceClass, credential.boundSurface);
 }
 
+const authenticatedSurfaces = new WeakMap<Request, CloudChatSurface>();
+
+export function bindAuthenticatedSurface(request: Request, surface: CloudChatSurface): void {
+  authenticatedSurfaces.set(request, surface);
+}
+
+/**
+ * The surface the request's credential proved when it was authenticated, for
+ * code that holds the request but not the credential. A request nothing has
+ * authenticated is `unknown`, never the surface its headers claim.
+ */
+export function authenticatedRequestSurface(request: Request): CloudChatSurface {
+  return authenticatedSurfaces.get(request) ?? 'unknown';
+}
+
 export function managedCloudSurfaceRefusal(
   planTier: string | null | undefined,
   surface: CloudChatSurface,

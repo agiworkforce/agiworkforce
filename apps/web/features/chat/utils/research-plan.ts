@@ -1,4 +1,9 @@
-import { isResearchStep, type AgentEventSource, type ResearchStep } from '@agiworkforce/types';
+import {
+  isResearchStep,
+  type AgentEventSource,
+  type ClarifyQuestion,
+  type ResearchStep,
+} from '@agiworkforce/types';
 import type { Message } from '@shared/stores/web-chat-store';
 import type { WebSearchResults } from '../types/message-metadata';
 
@@ -39,11 +44,98 @@ export function parseResearchPlanEvent(payload: unknown): ResearchStep[] | null 
     if (typeof wire['note'] === 'string' && wire['note'].trim()) {
       step.note = wire['note'].slice(0, 300);
     }
+    if (typeof wire['query'] === 'string' && wire['query'].trim()) {
+      step.query = wire['query'].slice(0, 500);
+    }
     steps.push(step);
     if (steps.length >= 50) break;
   }
 
   return steps.length > 0 ? steps : null;
+}
+
+export const RESEARCH_PLAN_AUTOSTART_SECONDS = 45;
+export const RESEARCH_QUESTIONS_AUTOSKIP_SECONDS = 45;
+
+const MAX_CLARIFY_QUESTIONS = 3;
+const MAX_CLARIFY_OPTIONS = 4;
+const MAX_PLAN_TITLE_CHARS = 120;
+
+function readClarifyQuestion(raw: unknown): ClarifyQuestion | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const wire = raw as Record<string, unknown>;
+  const options = Array.isArray(wire['options'])
+    ? wire['options']
+        .filter(
+          (option): option is { id: string; label: string; description?: unknown } =>
+            Boolean(option) &&
+            typeof option === 'object' &&
+            typeof (option as { id?: unknown }).id === 'string' &&
+            typeof (option as { label?: unknown }).label === 'string',
+        )
+        .slice(0, MAX_CLARIFY_OPTIONS)
+        .map((option) => ({
+          id: option.id,
+          label: option.label,
+          description: typeof option.description === 'string' ? option.description : '',
+        }))
+    : [];
+  const isOther = wire['isOther'] !== false;
+  if (
+    typeof wire['id'] !== 'string' ||
+    typeof wire['question'] !== 'string' ||
+    (options.length < 2 && !(options.length === 0 && isOther))
+  ) {
+    return null;
+  }
+  return {
+    id: wire['id'],
+    header: typeof wire['header'] === 'string' ? wire['header'] : '',
+    question: wire['question'],
+    options,
+    multiSelect: wire['multiSelect'] === true,
+    isOther,
+    isSecret: false,
+  };
+}
+
+export function parseResearchPlanClarify(payload: unknown): ClarifyQuestion[] {
+  const raw = (payload as { clarify?: unknown } | null)?.clarify;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(readClarifyQuestion)
+    .filter((question): question is ClarifyQuestion => question !== null)
+    .slice(0, MAX_CLARIFY_QUESTIONS);
+}
+
+export function parseResearchPlanTitle(payload: unknown): string | undefined {
+  const raw = (payload as { title?: unknown } | null)?.title;
+  if (typeof raw !== 'string') return undefined;
+  const title = raw.trim().slice(0, MAX_PLAN_TITLE_CHARS);
+  return title || undefined;
+}
+
+export interface ClarifyDraftAnswer {
+  optionIds: string[];
+  otherText: string;
+}
+
+export function clarifyAnswersGuidance(
+  questions: readonly ClarifyQuestion[],
+  answers: Readonly<Record<string, ClarifyDraftAnswer>>,
+): string {
+  return questions
+    .flatMap((question) => {
+      const answer = answers[question.id];
+      const text = answer?.otherText.trim()
+        ? answer.otherText.trim()
+        : question.options
+            .filter((option) => answer?.optionIds.includes(option.id))
+            .map((option) => option.label)
+            .join(', ');
+      return text ? [`Q: ${question.question}\nA: ${text}`] : [];
+    })
+    .join('\n\n');
 }
 
 export function completedResearchSteps(steps: ResearchStep[] | undefined): ResearchStep[] {
@@ -108,6 +200,76 @@ export function researchResumeSources(
 /** The plan steps a paused run is offering: what pressing Start commits to. */
 export function approvedResearchSteps(steps: ResearchStep[] | undefined): ResearchStep[] {
   return (steps ?? []).filter((step) => step.status === 'pending' && step.type === 'search');
+}
+
+export function messagesAfterCount(messages: readonly { id: string }[], messageId: string): number {
+  const index = messages.findIndex((message) => message.id === messageId);
+  return index < 0 ? 0 : messages.length - index - 1;
+}
+
+export interface ResearchReplayConfirmation {
+  title: string;
+  description: string;
+  confirmLabel: string;
+}
+
+export function researchReplayConfirmation(
+  messages: readonly { id: string }[],
+  messageId: string,
+): ResearchReplayConfirmation | null {
+  const later = messagesAfterCount(messages, messageId);
+  if (later === 0) return null;
+  return {
+    title: 'Run this research again here?',
+    description:
+      later === 1
+        ? 'This removes the message after it in this chat. It cannot be recovered.'
+        : `This removes the ${later} messages after it in this chat. They cannot be recovered.`,
+    confirmLabel: 'Remove and run',
+  };
+}
+
+const TRANSCRIPT_SUMMARY_MAX_CHARS = 280;
+
+export function researchTranscriptSummary(report: string): string {
+  const paragraph = report
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .find((block) => block.length > 0 && !/^(#|[-*]\s|\d+\.\s|\||```)/.test(block));
+  if (!paragraph) return '';
+  const plain = paragraph
+    .replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, '')
+    .replace(/[*_`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (plain.length <= TRANSCRIPT_SUMMARY_MAX_CHARS) return plain;
+  const cut = plain.slice(0, TRANSCRIPT_SUMMARY_MAX_CHARS);
+  const sentenceEnd = cut.lastIndexOf('. ');
+  return sentenceEnd > 80 ? cut.slice(0, sentenceEnd + 1) : `${cut.trimEnd()}…`;
+}
+
+export const RESEARCH_STOPPED_STEP_NOTE = 'Stopped before it ran';
+
+export function stoppedResearchSteps(
+  steps: ResearchStep[] | undefined,
+  note: string,
+): ResearchStep[] | undefined {
+  if (!steps) return steps;
+  return steps.map((step) =>
+    step.status === 'running' || step.status === 'pending'
+      ? { ...step, status: 'dropped', note: step.note ?? note }
+      : step,
+  );
+}
+
+export function elapsedAtStop(
+  research: { startedAt?: string; elapsedMs?: number },
+  nowMs: number,
+): number | undefined {
+  const started = research.startedAt ? Date.parse(research.startedAt) : NaN;
+  const live = Number.isFinite(started) ? Math.max(0, nowMs - started) : 0;
+  const elapsed = Math.max(research.elapsedMs ?? 0, live);
+  return elapsed > 0 ? elapsed : research.elapsedMs;
 }
 
 /** A paused run streams its plan and no prose; the plan is the turn's output, not an empty reply. */

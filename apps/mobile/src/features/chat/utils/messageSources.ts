@@ -14,6 +14,10 @@ import { readAgentActivityState } from './agentActivityState';
 export interface MessageSource extends AgentEventSource {
   publishedDate?: string;
   retrievedAt?: string;
+  /** The number the server showed the model this source under, when it stored one. */
+  position?: number;
+  /** The `[n]` this source answers to; set only on a numbered turn. */
+  citationIndex?: number;
 }
 
 export interface NativeCitation {
@@ -48,6 +52,9 @@ function plainSource(source: MessageResearchSource): MessageSource {
     ...(source.snippet ? { snippet: source.snippet } : {}),
     ...(source.publishedDate ? { publishedDate: source.publishedDate } : {}),
     ...(source.retrievedAt ? { retrievedAt: source.retrievedAt } : {}),
+    ...(source.position !== undefined
+      ? { position: source.position, citationIndex: source.position }
+      : {}),
   };
 }
 

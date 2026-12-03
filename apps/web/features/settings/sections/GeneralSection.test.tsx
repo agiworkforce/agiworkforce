@@ -7,6 +7,7 @@ import { saveDisplayName, savePreferenceNamespace } from '@/app/settings/_lib/pr
 import { GeneralSection } from './GeneralSection';
 import { COMPOSER_FOLLOW_UP_INVERT_SHORTCUT, formatShortcutKeys } from '@agiworkforce/unified-chat';
 import { safePlatform } from '@shared/utils/browser-utils';
+import { getEffortLadder, getModels } from '@agiworkforce/types';
 
 type SettingsStoreModule = typeof import('@shared/stores/web-settings-store');
 
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   settings: {
     followUpBehavior: 'queue' as 'queue' | 'steer',
   },
+  selectedModelId: 'auto',
   tts: {
     isSupported: false,
     voices: [] as Array<{ voiceURI: string; name: string; lang: string }>,
@@ -48,7 +50,11 @@ vi.mock('@/app/settings/_lib/preferences-client', async (importOriginal) => ({
 
 vi.mock('@shared/stores/model-store', () => ({
   useModelStore: (selector: (state: unknown) => unknown) =>
-    selector({ selectedModelId: 'auto', setSelectedModel: vi.fn(), availableModels: [] }),
+    selector({
+      selectedModelId: mocks.selectedModelId,
+      setSelectedModel: vi.fn(),
+      availableModels: [],
+    }),
 }));
 
 vi.mock('@shared/stores/thinking-store', () => ({
@@ -90,6 +96,10 @@ vi.mock('@/features/settings/components/LanguageSelector', () => ({
 
 vi.mock('@/features/settings/components/CustomCommandsSettings', () => ({
   CustomCommandsSettings: () => null,
+}));
+
+vi.mock('@/features/settings/components/MediaModelPreferenceRow', () => ({
+  MediaModelPreferenceRow: () => null,
 }));
 
 vi.mock('@/features/chat/components/dialogs/KeyboardShortcutsDialog', () => ({
@@ -145,6 +155,15 @@ describe('GeneralSection switches', () => {
     expect(control.className).toContain(
       'data-[state=unchecked]:border-[color:var(--switch-off-edge)]',
     );
+  });
+
+  it('offers "Show model name under responses", off, beside the image and video model rows', () => {
+    render(<GeneralSection />);
+
+    const control = screen.getByRole('switch', { name: 'Show model name under responses' });
+    expect(control).toHaveAttribute('aria-checked', 'false');
+    const row = control.closest('div');
+    expect(row?.textContent).toContain('Show model name under responses');
   });
 
   it('leaves the appearance controls to the Appearance page', () => {
@@ -308,5 +327,48 @@ describe('GeneralSection composer captions', () => {
     expect(view).toHaveAttribute('href', '/legal/open-source');
     expect(view).toHaveAttribute('target', '_blank');
     expect(screen.getByText('Third-party notices for bundled dependencies.')).toBeVisible();
+  });
+
+  it('draws Save profile as the ink primary action, not the accent', async () => {
+    render(<GeneralSection />);
+    const save = screen.getByRole('button', { name: 'Save profile' });
+    expect(save.className).toContain('bg-[var(--action-primary)]');
+    expect(save.className).toContain('text-[var(--action-primary-foreground)]');
+    expect(save.className).not.toContain('chat-accent-primary');
+  });
+});
+
+describe('GeneralSection reasoning effort', () => {
+  beforeEach(() => {
+    mocks.fetchPreferences.mockReset();
+    mocks.fetchPreferences.mockResolvedValue({});
+    mocks.selectedModelId = 'auto';
+  });
+
+  function effortOptions(): string[] {
+    const select = screen.getByRole('combobox', { name: 'Reasoning effort' });
+    return within(select)
+      .getAllByRole('option')
+      .map((option) => option.textContent ?? '');
+  }
+
+  it('names the off stop "none", as the composer and the API do, never "Off"', () => {
+    render(<GeneralSection />);
+
+    expect(effortOptions()).toEqual(['none', 'low', 'medium', 'high', 'xhigh', 'max']);
+  });
+
+  it('lists the stops of the picked model ladder, with none first, and no others', () => {
+    const defaults = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+    const model = getModels().find((candidate) => {
+      const levels = getEffortLadder(candidate.id, null).levels;
+      return levels.length > 0 && levels.join() !== defaults.join();
+    });
+    if (!model) throw new Error('the catalog has no model whose ladder differs from the default');
+    mocks.selectedModelId = model.id;
+    render(<GeneralSection />);
+
+    const levels = getEffortLadder(model.id, null).levels;
+    expect(effortOptions()).toEqual(levels.includes('none') ? [...levels] : ['none', ...levels]);
   });
 });

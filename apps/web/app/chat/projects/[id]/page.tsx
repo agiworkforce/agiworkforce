@@ -18,6 +18,7 @@ import { MoreHorizontal, Settings2, Share2, Pin, PinOff, X } from 'lucide-react'
 import { toast } from 'sonner';
 import { ProjectHeader, useChatProjectStore as useProjectStore } from '@agiworkforce/unified-chat';
 import {
+  CLOUD_WORK_MODE_AUTO,
   SYNCED_APP_SURFACES,
   summarizeProjectHeader,
   type ProjectRecord,
@@ -43,8 +44,13 @@ import {
 } from '@/features/projects/lib/project-chat-handoff';
 import { SchedulesEntitlementLoading, SchedulesPage } from '@/features/schedules';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
+import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
+import type {
+  UpgradeContext,
+  UpgradeTarget,
+} from '@/features/chat/components/dialogs/UpgradePlanDialog';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useBillingStore } from '@/shared/stores/web-auth-store';
 
@@ -243,10 +249,9 @@ export default function ProjectDetailPage() {
           attachments,
           skillId,
           meta: {
-            // The composer already downgrades `workMode` for a plan without AGI
-            // Work, so it is passed through; the project scope is where the user
-            // is, so `projectId` is always this project.
-            ...(meta ?? { workMode: 'chat', projectId: project.id }),
+            // The composer sends 'auto' unless the person asked for a task, so
+            // the server decides; `projectId` is always this project.
+            ...(meta ?? { workMode: CLOUD_WORK_MODE_AUTO, projectId: project.id }),
             projectId: project.id,
           },
         });
@@ -263,7 +268,11 @@ export default function ProjectDetailPage() {
   );
 
   const handleUpgradeRequest = useCallback(
-    () => openUpgrade((href) => upgradeRouter.push(href)),
+    (targetTier?: UpgradeTarget | null, context?: UpgradeContext) =>
+      openUpgrade((href) => upgradeRouter.push(href), {
+        ...(targetTier ? { targetTier } : {}),
+        ...(context?.reason ? { reason: context.reason } : {}),
+      }),
     [upgradeRouter],
   );
 
@@ -1136,7 +1145,7 @@ export default function ProjectDetailPage() {
                 onClick={() => (t === tab ? undefined : confirmNavigation(() => setTab(t)))}
                 data-testid={`project-detail-tab-${t}`}
                 style={{
-                  padding: 'var(--space-3) var(--space-4)',
+                  padding: 'var(--space-3) clamp(var(--space-2), 2vw, var(--space-4))',
                   flexShrink: 0,
                   background: 'transparent',
                   border: 'none',
@@ -1315,13 +1324,17 @@ export default function ProjectDetailPage() {
             ) : tab === 'artifacts' ? (
               <ProjectArtifactsPanel projectId={project.id} projectName={project.name} />
             ) : tab === 'work' ? (
-              <ProjectWorkPanel projectId={project.id} projectName={project.name} />
+              <ProjectWorkPanel
+                projectId={project.id}
+                projectName={project.name}
+                onUpgradeRequest={handleUpgradeRequest}
+              />
             ) : tab === 'sources' ? (
               <>
                 <ProjectStudio
                   onCreate={({ prompt, officeCreationEnabled }) =>
                     handleProjectSend(prompt, undefined, undefined, {
-                      workMode: 'chat',
+                      workMode: CLOUD_WORK_MODE_AUTO,
                       projectId: project.id,
                       ...(officeCreationEnabled ? { officeCreationEnabled: true } : {}),
                     })
@@ -1344,11 +1357,7 @@ export default function ProjectDetailPage() {
               <SchedulesPage
                 scope={{ projectId: project.id, projectName: project.name }}
                 subscriptionTier={subscriptionTier}
-                onOpenChat={(schedule) =>
-                  router.push(
-                    `/chat?projectId=${encodeURIComponent(project.id)}&starterPrompt=${encodeURIComponent(schedule.prompt ?? schedule.name)}`,
-                  )
-                }
+                onOpenChat={(conversationId) => router.push(conversationHref(conversationId))}
               />
             )}
           </div>

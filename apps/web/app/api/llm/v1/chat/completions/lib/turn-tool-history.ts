@@ -14,7 +14,7 @@ import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
  * The resume already carries the checkpoint's trusted messages, and a tool
  * result is only in them once that call actually ran, so they are the honest
  * record of what the turn has spent. Only the current turn counts: everything
- * up to and including the last user message belongs to earlier turns.
+ * up to and including the message that opened it belongs to earlier turns.
  */
 export interface TurnMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -23,13 +23,19 @@ export interface TurnMessage {
   tool_call_id?: string;
 }
 
+export interface DeliveredSource {
+  url: string;
+  /** The number the model was shown it under, when the result printed one. */
+  position?: number;
+}
+
 export interface TurnToolHistory {
   /** Web search calls whose result is already in the transcript. */
   searchCalls: number;
   /** URL fetches whose result is already in the transcript. */
   fetchCalls: number;
-  /** Every source URL already delivered, in the order it was delivered. */
-  deliveredUrls: string[];
+  /** Every source already delivered, in the order its result is in the transcript. */
+  deliveredSources: DeliveredSource[];
 }
 
 /**
@@ -40,6 +46,34 @@ export interface TurnToolHistory {
 const SEARCH_RESULT_URL_LINE = /^[ \t]+(https?:\/\/\S+)[ \t]*$/gm;
 /** A fetched page announces itself once, before the page's own content. */
 const FETCHED_PAGE_URL = /(?:^|\n)Fetched (https?:\/\/\S+)/;
+/**
+ * The numbers a result printed. Calls run side by side and claim numbers as
+ * they finish, so the transcript's order is not the numbering order: a resumed
+ * request has to read the numbers back rather than count them again.
+ */
+const SEARCH_RESULT_NUMBER_LINE = /^(\d+)\. /;
+const FETCHED_PAGE_NUMBER = /^Source \[(\d+)\]\n/;
+
+function printedNumber(match: RegExpExecArray | null): number | undefined {
+  const value = Number(match?.[1]);
+  return Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+function searchResultSources(content: string): DeliveredSource[] {
+  return [...content.matchAll(SEARCH_RESULT_URL_LINE)].map((match) => {
+    const lineStart = content.lastIndexOf('\n', (match.index ?? 0) - 1);
+    const titleLine = content.slice(content.lastIndexOf('\n', lineStart - 1) + 1, lineStart);
+    const position = printedNumber(SEARCH_RESULT_NUMBER_LINE.exec(titleLine));
+    return { url: match[1] as string, ...(position !== undefined ? { position } : {}) };
+  });
+}
+
+function fetchedPageSources(content: string): DeliveredSource[] {
+  const url = FETCHED_PAGE_URL.exec(content)?.[1];
+  if (url === undefined) return [];
+  const position = printedNumber(FETCHED_PAGE_NUMBER.exec(content));
+  return [{ url, ...(position !== undefined ? { position } : {}) }];
+}
 
 function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
   const names = new Map<string, string>();
@@ -56,12 +90,51 @@ function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
   return names;
 }
 
+/**
+ * A person message after a tool result belongs to that tool round: the app
+ * puts screen captures, caller observations and guidance there as user turns.
+ * Only one that follows assistant text (or nothing) opens a turn.
+ */
+function continuesToolRound(messages: readonly { role: string }[], index: number): boolean {
+  for (let before = index - 1; before >= 0; before -= 1) {
+    const role = messages[before]?.role;
+    if (role === 'tool') return true;
+    if (role !== 'user' && role !== 'system') return false;
+  }
+  return false;
+}
+
+/**
+ * Where the current turn starts: just after the person's latest message.
+ * Everything up to and including it, earlier turns' tool calls and results
+ * among them, is history the turn reads but did not produce.
+ */
+export function currentTurnStart(messages: readonly { role: string }[]): number {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === 'user' && !continuesToolRound(messages, index)) return index + 1;
+  }
+  return 0;
+}
+
+/**
+ * The messages that belong to earlier turns, taken once when a request starts
+ * and held by identity: a request appends, inserts and replaces messages of
+ * its own turn as it runs, and none of that may move an earlier turn's
+ * message into the current one.
+ */
+export function earlierTurnMessages<T extends { role: string }>(
+  messages: readonly T[],
+): ReadonlySet<T> {
+  return new Set(messages.slice(0, currentTurnStart(messages)));
+}
+
+/** The messages that are not in `earlier`. */
+export function currentTurnMessages<T>(messages: readonly T[], earlier: ReadonlySet<T>): T[] {
+  return messages.filter((message) => !earlier.has(message));
+}
+
 function currentTurn(messages: readonly TurnMessage[]): TurnMessage[] {
-  let start = 0;
-  messages.forEach((message, index) => {
-    if (message.role === 'user') start = index + 1;
-  });
-  return messages.slice(start);
+  return messages.slice(currentTurnStart(messages));
 }
 
 export function readTurnToolHistory(
@@ -71,7 +144,7 @@ export function readTurnToolHistory(
 ): TurnToolHistory {
   const turn = currentTurn(messages);
   const names = toolCallNames(turn);
-  const history: TurnToolHistory = { searchCalls: 0, fetchCalls: 0, deliveredUrls: [] };
+  const history: TurnToolHistory = { searchCalls: 0, fetchCalls: 0, deliveredSources: [] };
   const seen = new Set<string>();
 
   for (const message of turn) {
@@ -83,16 +156,14 @@ export function readTurnToolHistory(
     if (!search && !fetch) continue;
     if (search) history.searchCalls += 1;
     else history.fetchCalls += 1;
-    const urls = search
-      ? [...message.content.matchAll(SEARCH_RESULT_URL_LINE)].map(([, url]) => url as string)
-      : [FETCHED_PAGE_URL.exec(message.content)?.[1]].filter(
-          (url): url is string => url !== undefined,
-        );
-    for (const url of urls) {
-      const key = normalizeSourceUrlKey(url);
+    const sources = search
+      ? searchResultSources(message.content)
+      : fetchedPageSources(message.content);
+    for (const source of sources) {
+      const key = normalizeSourceUrlKey(source.url);
       if (seen.has(key)) continue;
       seen.add(key);
-      history.deliveredUrls.push(url);
+      history.deliveredSources.push(source);
     }
   }
 

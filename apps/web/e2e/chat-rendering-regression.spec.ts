@@ -2,17 +2,20 @@ import { test, expect, type Page } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { STOCK_QUOTE_CHART_PATH } from '@agiworkforce/cloud-contracts';
 import {
   QA_EMAIL_SOURCE,
   QA_WRITING_SOURCES,
   QA_CODE_SOURCES,
   QA_DIAGRAMS,
+  QA_STOCK_WEEK,
 } from '../test/fixtures/chat-rendering';
 import { LUNA_QA_MATH_EXPRESSIONS, LUNA_QA_MATH_MARKDOWN } from '../test/fixtures/luna-math';
 
 const EVIDENCE_DIR = process.env['QA_RENDER_EVIDENCE_DIR'];
 if (EVIDENCE_DIR) mkdirSync(EVIDENCE_DIR, { recursive: true });
 const WIDTHS = [1440, 1024, 390, 320];
+const MIN_DIAGRAM_LABEL_PX = 12 - 0.01;
 test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });
 
 async function openFixture(page: Page, id: string) {
@@ -44,7 +47,15 @@ async function evidence(page: Page, name: string) {
   await page.screenshot({ path: path.join(EVIDENCE_DIR, `${name}.png`), fullPage: true });
 }
 
+// Measured once the layout settles: a chart's ResponsiveContainer redraws on the ResizeObserver
+// callback after a viewport change, so the first frame still holds the previous width.
 async function assertNoPageOverflow(page: Page) {
+  await expect(async () => {
+    await expectNoPageOverflowNow(page);
+  }).toPass({ timeout: 5_000 });
+}
+
+async function expectNoPageOverflowNow(page: Page) {
   const dimensions = await page.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     viewport: window.innerWidth,
@@ -272,11 +283,15 @@ test('email Copy and Edit act on real text and Save survives reload', async ({ p
   const card = page.locator('[data-rich-block="email"]');
   await expect(card).toBeVisible();
   await expect(card.getByRole('button', { name: /^Send/i })).toHaveCount(0);
-  await expect(card.getByLabel('To', { exact: true })).toHaveCount(0);
+  // The To row is always shown so a drafted email can be addressed; Edit opens the body itself.
+  await expect(card.getByLabel('To', { exact: true })).toHaveValue('');
+  const body = card.getByRole('textbox', { name: 'Message', exact: true });
+  await expect(body).toHaveCount(0);
   await card.getByRole('button', { name: 'Edit email', exact: true }).click();
-  await expect(card.getByLabel('To', { exact: true })).toBeVisible();
+  await expect(body).toBeVisible();
+  await expect(body).toHaveValue(/Our fictional Northstar launch is ready for Friday\./);
   await card.getByRole('button', { name: 'Edit email', exact: true }).click();
-  await expect(card.getByLabel('To', { exact: true })).toHaveCount(0);
+  await expect(body).toHaveCount(0);
   await card.getByRole('button', { name: 'Copy email' }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied.replace(/\r\n/g, '\n')).toBe(QA_EMAIL_SOURCE);
@@ -396,6 +411,75 @@ test('project form validates, applies locally and supports keyboard controls', a
   await evidence(page, 'functional-form-320');
 });
 
+test('fractional sliders change by keyboard and expose the formatted value', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, 'sliders');
+  const adjustment = page.getByRole('slider', { name: 'Adjustment', exact: true });
+  await expect(adjustment).toHaveValue('0.25');
+  await expect(adjustment).toHaveAttribute('aria-valuetext', '$0.25');
+  await adjustment.press('ArrowRight');
+  await expect(adjustment).toHaveValue('0.26');
+  await expect(adjustment).toHaveAttribute('aria-valuetext', '$0.26');
+  await expect(page.getByText('$0.26', { exact: true })).toBeVisible();
+  await adjustment.press('Home');
+  await expect(adjustment).toHaveValue('-0.5');
+  await adjustment.press('End');
+  await expect(adjustment).toHaveValue('1.5');
+
+  const form = page.getByRole('form', { name: 'Estimate', exact: true });
+  const amount = form.getByRole('slider', { name: 'Amount', exact: true });
+  await amount.press('ArrowRight');
+  await expect(amount).toHaveAttribute('aria-valuetext', '0.26 USD');
+  await form.getByRole('button', { name: 'Apply', exact: true }).press('Enter');
+  await expect(form.getByRole('status', { name: 'Applied values' })).toContainText('0.26 USD');
+  await assertNoPageOverflow(page);
+  await evidence(page, 'fractional-sliders-320');
+});
+
+test('stock chart range and point data are keyboard accessible at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  const ranges: string[] = [];
+  await page.route(
+    (url) => url.pathname === STOCK_QUOTE_CHART_PATH,
+    async (route) => {
+      const url = new URL(route.request().url());
+      ranges.push(url.searchParams.get('range') ?? '');
+      await route.fulfill({ json: { chart: QA_STOCK_WEEK } });
+    },
+  );
+  await openFixture(page, 'stock');
+  const rangePicker = page.getByRole('tablist', { name: 'Chart range', exact: true });
+  const day = rangePicker.getByRole('tab', { name: '1D', exact: true });
+  const week = rangePicker.getByRole('tab', { name: '5D', exact: true });
+  await day.focus();
+  await page.keyboard.press('End');
+  await expect(rangePicker.getByRole('tab', { name: '5Y', exact: true })).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(day).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(week).toBeFocused();
+  await expect(day).toHaveAttribute('aria-selected', 'true');
+  expect(ranges).toEqual([]);
+
+  await page.keyboard.press('Enter');
+  await expect(week).toHaveAttribute('aria-selected', 'true');
+  const panel = page.getByRole('tabpanel', { name: '5D', exact: true });
+  await expect(panel.getByRole('img', { name: /5D price chart/ })).toBeVisible();
+  expect(ranges).toEqual(['5D']);
+
+  const table = panel.getByRole('table', { name: 'TEST 5D prices', exact: true });
+  await expect(table).toHaveCount(0);
+  const disclosure = panel.locator('summary').filter({ hasText: 'View chart data' });
+  await disclosure.focus();
+  await page.keyboard.press('Enter');
+  await expect(table).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Date and time' })).toBeVisible();
+  await expect(table.getByRole('cell', { name: '$142.25' })).toBeVisible();
+  await expect(table.getByRole('row')).toHaveCount(QA_STOCK_WEEK.points.length + 1);
+  await assertNoPageOverflow(page);
+  await evidence(page, 'stock-chart-keyboard-320');
+});
+
 test('cards and carousel use DOM navigation and expandable details', async ({ page }) => {
   await openFixture(page, 'cards');
   await expect(page.locator('[data-answer-surface="stats"]')).toBeVisible();
@@ -452,13 +536,21 @@ test('three diagrams stay separate and source controls preserve diagram text', a
       const diagrams = page.locator('.mermaid-diagram');
       await expect(diagrams).toHaveCount(3);
       const drawing = await diagrams.evaluateAll((elements) => {
+        // Chromium serialises a color-mix() result as color(srgb r g b) with 0-1 channels.
         const color = (value: string) => {
-          const match = /^rgba?\(([^)]+)\)$/.exec(value);
-          if (!match) throw new Error(`Unreadable diagram color: ${value}`);
-          const parts = match[1]!.split(/[\s,]+/).map(Number);
+          const legacy = /^rgba?\(([^)]+)\)$/.exec(value);
+          const srgb = /^color\(srgb ([^)]+)\)$/.exec(value);
+          if (!legacy && !srgb) throw new Error(`Unreadable diagram color: ${value}`);
+          const parts = (legacy ?? srgb)![1]!
+            .split(/[\s,/]+/)
+            .filter(Boolean)
+            .map(Number);
+          if (parts.length < 3 || parts.some((part) => Number.isNaN(part)))
+            throw new Error(`Unreadable diagram color: ${value}`);
           if (parts.length > 3 && parts[3] !== 1)
             throw new Error(`Translucent diagram color: ${value}`);
-          return parts.slice(0, 3);
+          const scale = srgb ? 255 : 1;
+          return parts.slice(0, 3).map((part) => part * scale);
         };
         const luminance = (value: string) =>
           color(value)
@@ -503,7 +595,10 @@ test('three diagrams stay separate and source controls preserve diagram text', a
       for (const diagram of drawing) {
         expect(diagram.insidePre).toBe(false);
         expect(diagram.labelPixels.length).toBeGreaterThanOrEqual(4);
-        for (const pixels of diagram.labelPixels) expect(pixels).toBeGreaterThanOrEqual(13.5);
+        // A diagram shrinks to its column until its labels would fall under 12px, then scrolls
+        // sideways (3a5a8db020); the floor allows only sub-pixel rounding.
+        for (const pixels of diagram.labelPixels)
+          expect(pixels).toBeGreaterThanOrEqual(MIN_DIAGRAM_LABEL_PX);
       }
       expect(drawing[2]!.timeline.length).toBeGreaterThan(0);
       for (const ratio of drawing[2]!.timeline) expect(ratio).toBeGreaterThanOrEqual(4.5);
@@ -581,25 +676,42 @@ test('four images remain ordered independent resources through partial failure a
   await evidence(page, 'gallery-partial-failure-320');
 });
 
-test('ten code blocks retain exact independent Copy', async ({ page }) => {
+test('ten code examples keep exact Copy, and the complete HTML page runs as an artifact', async ({
+  page,
+}) => {
   await openFixture(page, 'code');
+  // A complete HTML page is offered as a running artifact, as the leading apps do; every other
+  // example stays a code block with its own exact Copy.
+  const isPage = ([language, source]: readonly [string, string]) =>
+    language === 'html' && /<!doctype html/i.test(source) && /<body[\s>]/i.test(source);
+  const snippets = QA_CODE_SOURCES.filter((entry) => !isPage(entry));
+  expect(snippets).toHaveLength(QA_CODE_SOURCES.length - 1);
   const blocks = page.locator('.code-block-container');
-  await expect(blocks).toHaveCount(10);
-  for (let index = 0; index < 10; index++) {
+  await expect(blocks).toHaveCount(snippets.length);
+  for (const [index, [, source]] of snippets.entries()) {
     await blocks.nth(index).getByRole('button', { name: 'Copy code', exact: true }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      QA_CODE_SOURCES[index]![1],
-    );
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
   }
+  const artifact = page.getByTestId('inline-interactive-artifact');
+  await expect(artifact).toHaveCount(1);
+  const frame = artifact.locator('iframe');
+  await expect(frame).toBeVisible();
+  const outer = artifact.frameLocator('iframe');
+  const rendered = (await frame.getAttribute('src'))
+    ? outer.frameLocator('iframe.artifact-frame')
+    : outer;
+  await expect(rendered.getByRole('heading', { name: 'Hello, team!' })).toBeVisible();
 });
 
 test('calculator preview computes real results and stays isolated from its parent', async ({
   page,
 }) => {
   await openFixture(page, 'calculator');
-  const preview = page.locator('iframe[title="HTML preview"]');
+  const artifact = page.getByTestId('inline-interactive-artifact');
+  await expect(artifact).toHaveCount(1);
+  const preview = artifact.locator('iframe');
   await expect(preview).toBeVisible();
-  const outer = page.frameLocator('iframe[title="HTML preview"]');
+  const outer = artifact.frameLocator('iframe');
   const frame = (await preview.getAttribute('src'))
     ? outer.frameLocator('iframe.artifact-frame')
     : outer;

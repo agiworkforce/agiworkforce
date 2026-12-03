@@ -45,7 +45,9 @@ The hand-off idea has no single feature. In code it appears as three things. (a)
 - **Chrome extension** pulls the conversations scope with an alarm-driven sweep and keeps a local cursor. It checks a local cloud-mirroring switch first. [code] (apps/extension/src/features/cloud-bridge/conversationSync.ts:62-65, 131). How it pushes is [unknown]: it was not traced.
 - **Web and Electron desktop**: the public Desktop shows the hosted web app (AGENTS.md section 5). The web app's own chat uses the conversation routes. The only `chat/sync` caller found in `apps/web/features` is artifact sync. [inferred] (apps/web/features/chat/services/artifact-cloud-sync.ts)
 
-### Remote Control (implementation status: code present; deployed relay not live)
+### Remote Control (implementation status: code present; deployed relay not live; shipped as Coming soon)
+
+The release state is `REMOTE_CONTROL_RELEASE_STATE` in `packages/contracts/types/src/remote-control-release.ts`, default `coming_soon` (decision E31). While it is not released, the pairing routes below refuse with 403 `remote_control_coming_soon` before any relay call, and every client entry point says Coming soon.
 
 1. **Pairing**. A host asks the web app for a pairing: api:POST /api/pair/initiate. The route checks CSRF, a rate limit (`device-link`), then `remoteControlStandingRefusal` (workspace policy, plan, kill switch). It calls the relay (`POST /pairings`) with an internal bearer secret. It returns a code, expiry, relay URLs and one role token. Default life is 300 seconds, allowed range 30 to 900. [code] (apps/web/app/api/pair/initiate/route.ts:20-25, 47-70, 100-175)
 2. **Claim**. The phone calls api:POST /api/pair/claim with the code. The web app proves the account and tells the relay which account to mint for. The relay refuses a different account (403, `pairing_belongs_to_another_account`). [code] (apps/web/app/api/pair/claim/route.ts:30-47, 146)

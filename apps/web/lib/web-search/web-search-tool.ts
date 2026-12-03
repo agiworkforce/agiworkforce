@@ -21,8 +21,10 @@ import {
   type WebSearchProviderOutcome,
   type WebSearchProviderRequest,
 } from '@/lib/web-search/search-provider';
+import { classifySearchRefusal } from '@/lib/web-search/search-budget';
 import { sourceDeliveryLabel, type SearchSource } from '@agiworkforce/types';
 import { webHostnameOf } from '@agiworkforce/cloud-contracts';
+import { resolveSearchLanguage, urlDeclaredLanguage } from '@agiworkforce/search';
 import {
   researchDomainAllowed,
   type ResearchDomainPolicy,
@@ -67,23 +69,37 @@ export function webSearchToolDef(): {
     function: {
       name: WEB_SEARCH_TOOL,
       description:
-        'Search the web for current information. Use for recent events, facts you are ' +
-        'not confident about, or anything that may have changed since your training data. ' +
-        'Writing, rewriting, formatting, calculations and rendering text, components or artifacts ' +
-        'from the conversation need no search. Search for these only when the user also asks ' +
-        'for external facts or sources; words such as current chat, render, visual or gallery ' +
-        'do not by themselves require external information. ' +
-        `Returns up to ${WEB_SEARCH_MAX_RESULTS} web results with titles, URLs, and snippets, ` +
-        'follow up with url_fetch on a specific result if you need the full page content. ' +
-        'Search ONCE first and read the results; only search again if that pass genuinely ' +
-        'did not answer the question, and then with a different, more specific query. ' +
-        'Do not fan out multiple searches for one ordinary question.',
+        'Search the web for facts you do not reliably know: recent events, current prices, ' +
+        'rates, timetables or availability someone will act on, the current version or holder ' +
+        'of something, a specific product, place or organization you do not know well, or ' +
+        'anything the user asks you to look up, check or source. Do not search for a plan, ' +
+        'itinerary, rough estimate, explanation, comparison of well-known options or writing ' +
+        'you can give from what you know. Plan the few searches the answer needs; when a ' +
+        'result names the page that holds a key fact but its snippet does not state it, open ' +
+        'that page with url_fetch instead of searching again. ' +
+        `Returns up to ${WEB_SEARCH_MAX_RESULTS} web results with titles, URLs, and snippets.`,
       parameters: {
         type: 'object',
         properties: {
           query: {
             type: 'string',
             description: 'The search query.',
+          },
+          max_results: {
+            type: 'integer',
+            minimum: 1,
+            maximum: WEB_SEARCH_MAX_RESULTS,
+            description:
+              'How many results to return. Leave it out for one focused search on a single ' +
+              'fact; ask for more only when the question needs breadth, such as a comparison, ' +
+              'research, or sources that may disagree.',
+          },
+          language: {
+            type: 'string',
+            description:
+              'Leave it out: the search runs in the language the user writes in. Set it, as an ' +
+              'ISO 639-1 code such as de, only when the user asks for sources in another ' +
+              'language.',
           },
         },
         required: ['query'],
@@ -116,6 +132,8 @@ export type WebSearchOutcome =
       providerId: string;
       retrievedAt: string;
       queryTruncated?: boolean;
+      /** The language the results were asked for, when the call named one. */
+      language?: string;
       billableCalls: number;
     }
   | {
@@ -137,8 +155,15 @@ export interface WebSearchOverrides {
   apiKey?: string;
   timeoutMs?: number;
   maxResults?: number;
+  /** Results to return when the call does not ask for a number; capped by `maxResults`. */
+  defaultResults?: number;
   domainPolicy?: ResearchDomainPolicy | null;
   signal?: AbortSignal;
+  /**
+   * The user's message for the turn. The search runs in the language it is
+   * written in, or one it names for the sources, whatever the call passed.
+   */
+  userMessage?: string;
 }
 
 const PROVIDER_DOMAIN_FILTER_LIMIT = 20;
@@ -305,6 +330,7 @@ async function perplexitySearch(
             query: request.query,
             max_results: request.maxResults,
             ...(request.domainFilter?.length ? { search_domain_filter: request.domainFilter } : {}),
+            ...(request.language ? { search_language_filter: [request.language] } : {}),
           }),
         });
       } catch (fetchErr) {
@@ -425,12 +451,27 @@ export async function executeWebSearch(
   );
   if (providers.length === 0) return err('not_configured', notConfiguredMessage());
 
+  const resultCeiling = Math.min(
+    overrides.maxResults ?? WEB_SEARCH_MAX_RESULTS,
+    WEB_SEARCH_MAX_RESULTS,
+  );
+  const requestedResults = args['max_results'];
   const maxResults = Math.max(
     1,
-    Math.min(overrides.maxResults ?? WEB_SEARCH_MAX_RESULTS, WEB_SEARCH_MAX_RESULTS),
+    Math.min(
+      typeof requestedResults === 'number' && Number.isInteger(requestedResults)
+        ? requestedResults
+        : (overrides.defaultResults ?? resultCeiling),
+      resultCeiling,
+    ),
   );
 
   const domainFilter = providerDomainFilter(overrides.domainPolicy);
+  const language =
+    resolveSearchLanguage({
+      userMessage: overrides.userMessage ?? '',
+      modelLanguage: args['language'],
+    }).language ?? undefined;
   let lastFailure: Extract<WebSearchOutcome, { ok: false }> | null = null;
   let billableCalls = 0;
   for (const provider of providers) {
@@ -438,6 +479,7 @@ export async function executeWebSearch(
       query,
       maxResults,
       ...(domainFilter ? { domainFilter } : {}),
+      ...(language ? { language } : {}),
       ...(overrides.apiKey !== undefined ? { apiKey: overrides.apiKey } : {}),
       ...(overrides.fetchImpl ? { fetchImpl: overrides.fetchImpl } : {}),
       ...(overrides.timeoutMs !== undefined ? { timeoutMs: overrides.timeoutMs } : {}),
@@ -462,6 +504,12 @@ export async function executeWebSearch(
       retrievedAt: new Date().toISOString(),
       results: outcome.items
         .filter((item) => researchDomainAllowed(overrides.domainPolicy, item.url))
+        // The backend's language filter reads the page text; an edition whose
+        // own address names another language is dropped here as well.
+        .filter((item) => {
+          const declared = language ? urlDeclaredLanguage(item.url) : null;
+          return declared === null || declared === language;
+        })
         .map((item) => ({
           url: item.url,
           title: item.title,
@@ -469,6 +517,7 @@ export async function executeWebSearch(
           ...(item.publishedAt ? { date: item.publishedAt } : {}),
         })),
       ...(queryTruncated ? { queryTruncated: true } : {}),
+      ...(language ? { language } : {}),
       billableCalls,
     };
   }
@@ -500,9 +549,32 @@ const UNTRUSTED_WEB_RESULTS_SENTINEL =
  * turn that searches twice the model's `[2]` names two different pages and the
  * marker the reader clicks opens the wrong one.
  */
+/** Where one call sits in the turn's search allowance. */
+export interface WebSearchCallBudget {
+  used: number;
+  limit: number;
+}
+
+/**
+ * The model is told how much of the turn's allowance it has spent, so it plans
+ * its searches and stops on the last one instead of spending a step on a call
+ * the budget refuses.
+ */
+function webSearchBudgetLine(budget: WebSearchCallBudget | undefined): string {
+  if (!budget || budget.limit <= 0) return '';
+  if (budget.used >= budget.limit) {
+    return (
+      `\n\n(Search ${budget.used} of ${budget.limit}: that was this turn's last search. Answer ` +
+      'from the results you have, or open one with url_fetch if a key fact needs its page.)'
+    );
+  }
+  return `\n\n(Search ${budget.used} of ${budget.limit} this turn.)`;
+}
+
 export function formatWebSearchResultForModel(
   outcome: WebSearchOutcome,
   citationNumberFor?: (url: string) => number | undefined,
+  budget?: WebSearchCallBudget,
 ): string {
   if (!outcome.ok) {
     return webSearchFailureForModel(outcome);
@@ -546,15 +618,19 @@ export function formatWebSearchResultForModel(
     UNTRUSTED_WEB_RESULTS_SENTINEL,
   );
 
-  return `Search results for "${outcome.query.replaceAll('<', '&lt;')}"${deliveryNote}${truncationNote}${droppedNote}\n\n${fenced}`;
+  return `Search results for "${outcome.query.replaceAll('<', '&lt;')}"${deliveryNote}${truncationNote}${droppedNote}\n\n${fenced}${webSearchBudgetLine(budget)}`;
 }
 
-export function searchPlanBoundExhaustedMessage(limit: number, windowDays: number): string {
+/**
+ * The plan's search count is used. `limitMessage` already says what the plan
+ * includes and when searches start again, so the model repeats that time
+ * rather than inventing one or pointing only at an upgrade.
+ */
+export function searchPlanBoundExhaustedMessage(limitMessage: string): string {
   return (
-    `Web search is unavailable on this account right now: it has used its ${limit} ` +
-    `included searches in the last ${windowDays} days. No further searches will run. ` +
+    `Web search did not run: ${limitMessage.trim()} No further searches will run. ` +
     'Answer now from what you already know, say plainly which parts you could not ' +
-    'confirm, and tell the user their plan includes no more searches this period.'
+    'confirm, and tell the user when web search is available again.'
   );
 }
 
@@ -565,6 +641,44 @@ export function searchUnaffordableMessage(): string {
     'Answer now from what you already know, say plainly which parts you could not ' +
     'confirm, and tell the user their credit balance is what stopped the search.'
   );
+}
+
+/**
+ * A search refused by a usage limit rather than by the balance. The limit's own
+ * wording comes from the ledger refusal, so the model names the real cause.
+ */
+export function searchLimitReachedMessage(limitMessage: string): string {
+  return (
+    `Web search did not run: ${limitMessage.trim()} No further searches will run. ` +
+    'Answer now from what you already know, say plainly which parts you could not ' +
+    'confirm, and tell the user this usage limit is what stopped the search.'
+  );
+}
+
+/**
+ * A search that could not be admitted for a reason that is not the account's:
+ * billing could not be reached, or the hold could not be placed. Nothing about
+ * credits is known, so the model must not claim any.
+ */
+export function searchTemporarilyUnavailableMessage(): string {
+  return (
+    'Web search is temporarily unavailable, so this search did not run. It is not ' +
+    'a problem with the account or its credits. Answer from the results you already ' +
+    'have and what you know, say plainly which parts you could not confirm, and do ' +
+    'not tell the user they are out of credits or searches.'
+  );
+}
+
+/** What the model is told when a search admission is refused, by the refusal's real cause. */
+export function searchRefusalMessage(error: unknown): string {
+  switch (classifySearchRefusal(error)) {
+    case 'credits':
+      return searchUnaffordableMessage();
+    case 'limit':
+      return searchLimitReachedMessage((error as Error).message);
+    case 'unavailable':
+      return searchTemporarilyUnavailableMessage();
+  }
 }
 
 export function webSearchBudgetExhaustedMessage(limit: number): string {

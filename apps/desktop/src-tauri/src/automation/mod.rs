@@ -3,6 +3,8 @@ pub mod audit;
 pub mod browser;
 pub mod computer_use;
 pub mod input;
+#[cfg(test)]
+mod integration_fixture;
 #[cfg(all(test, windows))]
 mod integration_tests;
 #[cfg(target_os = "macos")]

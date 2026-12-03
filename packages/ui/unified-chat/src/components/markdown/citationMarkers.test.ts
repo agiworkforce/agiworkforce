@@ -8,6 +8,7 @@ import {
   deliveredCitationSpans,
   findCitationIndexForUrl,
   insertCitationMarkers,
+  collapseRepeatedSoleSource,
   isCitationOnlyLinkText,
   linkifyCitationMarkers,
   readCitationSpans,
@@ -51,6 +52,25 @@ describe('linkifyCitationMarkers', () => {
   it('does not touch a footnote definition line', () => {
     const out = linkifyCitationMarkers('Body text.\n[1]: https://example.com', 3);
     expect(out).toBe('Body text.\n[1]: https://example.com');
+  });
+
+  it('links a marker that ends a lead-in sentence before a colon', () => {
+    const out = linkifyCitationMarkers(
+      'Python also ships frozendict and sentinel built-ins [3]:',
+      3,
+    );
+    expect(out).toBe(
+      `Python also ships frozendict and sentinel built-ins [&#91;3&#93;](${citationHref(3)}):`,
+    );
+  });
+
+  it('still leaves an indented or bulleted footnote definition alone', () => {
+    expect(linkifyCitationMarkers('- [2]: https://example.com', 3)).toBe(
+      '- [2]: https://example.com',
+    );
+    expect(linkifyCitationMarkers('  [2]: https://example.com', 3)).toBe(
+      '  [2]: https://example.com',
+    );
   });
 
   it('leaves a marker inside a fenced code block untouched', () => {
@@ -156,6 +176,11 @@ describe('isCitationOnlyLinkText', () => {
 
   it('collapses a link whose text is the href spelled out', () => {
     expect(isCitationOnlyLinkText('https://frame.work/', BARE_DOMAIN_HREF)).toBe(true);
+  });
+
+  it('keeps a full address spelled out, because the address is the answer', () => {
+    expect(isCitationOnlyLinkText('https://whatwg.org/faq', 'https://whatwg.org/faq')).toBe(false);
+    expect(isCitationOnlyLinkText('whatwg.org/faq', 'https://whatwg.org/faq')).toBe(false);
   });
 
   it('collapses a link with no visible text at all', () => {
@@ -287,6 +312,10 @@ describe('deliveredCitationSpans', () => {
 });
 
 describe('withoutCitationMarkers', () => {
+  it('drops a marker that ends a lead-in before a colon', () => {
+    expect(withoutCitationMarkers('Built-ins [3]: frozendict.')).toBe('Built-ins : frozendict.');
+  });
+
   it('drops marker runs from prose and keeps code, links and footnotes as written', () => {
     expect(
       withoutCitationMarkers(
@@ -328,5 +357,52 @@ describe('long crafted link text and hrefs', () => {
     const sources = [{ url: 'https://blog.google/innovation-and-ai/' }];
     expect(findCitationIndexForUrl('https://blog.google///', sources)).toBe(1);
     expect(isCitationOnlyLinkText('https://frame.work///', 'https://frame.work')).toBe(true);
+  });
+});
+
+describe('collapseRepeatedSoleSource', () => {
+  const keyOf = (href: string) => (href.startsWith('https://') ? 'wikipedia' : null);
+
+  it('keeps only the last chip when every citation names one source', () => {
+    const answer =
+      '- Plants make sugar. ([wikipedia](https://en.wikipedia.org/wiki/P))\n- Light drives it. ([wikipedia](https://en.wikipedia.org/wiki/P))\n- Oxygen is released. ([wikipedia](https://en.wikipedia.org/wiki/P))';
+    expect(collapseRepeatedSoleSource(answer, keyOf)).toBe(
+      '- Plants make sugar.\n- Light drives it.\n- Oxygen is released. ([wikipedia](https://en.wikipedia.org/wiki/P))',
+    );
+  });
+
+  it('leaves an answer with two different sources alone', () => {
+    const answer = 'A [x](https://a.example/1) B [y](https://b.example/2)';
+    let call = 0;
+    expect(collapseRepeatedSoleSource(answer, () => (call++ === 0 ? 'a' : 'b'))).toBe(answer);
+  });
+
+  it('leaves a single citation alone', () => {
+    const answer = 'A ([wikipedia](https://en.wikipedia.org/wiki/P))';
+    expect(collapseRepeatedSoleSource(answer, keyOf)).toBe(answer);
+  });
+});
+
+describe('collapseRepeatedSoleSource on hostile answers', () => {
+  const keyOf = (href: string) => (href.startsWith('https://') ? 'wikipedia' : null);
+  const link = '[w](https://en.wikipedia.org/wiki/P)';
+
+  it('still finds wrapped and bare links among unclosed brackets', () => {
+    const noise = `${'['.repeat(500)}](${'[a]('.repeat(200)}`;
+    const answer = `${noise}\nA ( ${link} ) B (${link}) C ${link}\n${noise}`;
+    expect(collapseRepeatedSoleSource(answer, keyOf)).toBe(`${noise}\nA B C ${link}\n${noise}`);
+  });
+
+  it.each([
+    ['brackets that never close', '['.repeat(300_000)],
+    ['labels that never close before a line break', '[a\n'.repeat(100_000)],
+    ['links with no address', '[a]('.repeat(100_000)],
+    ['links whose address never ends', '[a](b'.repeat(100_000)],
+    ['openers made of spaces', `${' ('.repeat(100_000)}[a](b`],
+    ['trailing spaces after links', `${'[a](https://x.example/p)'}${' '.repeat(200_000)}x`],
+  ])('reads %s in linear time', (_name, answer) => {
+    const started = performance.now();
+    collapseRepeatedSoleSource(answer, keyOf);
+    expect(performance.now() - started).toBeLessThan(2000);
   });
 });

@@ -25,7 +25,11 @@ async function initializeFrenchHost() {
       fr: {
         chat: {
           newChat: 'Nouvelle discussion',
-          sidebar: { chats: 'Discussions', noConversations: 'Aucune conversation' },
+          sidebar: {
+            chats: 'Discussions',
+            noConversations: 'Aucune conversation',
+            newChatAction: 'Nouvelle discussion',
+          },
           composer: {
             sendWithShortcut: 'Envoyer le message ({{shortcut}})',
             stopCurrentResponse: 'Arrêter la réponse en cours',
@@ -64,7 +68,7 @@ describe('shared UI i18n', () => {
     render(<Sidebar {...sidebarProps} />);
 
     expect(screen.getByText('Nouvelle discussion')).toBeTruthy();
-    expect(screen.getByText('Rechercher')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Rechercher' })).toBeTruthy();
     expect(screen.getByText('Aucune conversation')).toBeTruthy();
     expect(screen.queryByText('New Chat')).toBeNull();
   });

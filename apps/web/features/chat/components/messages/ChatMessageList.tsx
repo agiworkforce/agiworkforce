@@ -21,9 +21,19 @@ import {
   type RowComponentProps,
 } from 'react-window';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
+import {
+  WritingLineageContext,
+  buildWritingLineageFromTurns,
+  type WritingTurn,
+} from '@agiworkforce/unified-chat';
 import type { AssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence';
-import { settledActivityStatus } from '@agiworkforce/unified-chat';
-import { hasUnavailableWebSearch, type AgentActivityState } from '@agiworkforce/client-runtime';
+import { hasUnavailableWebSearch } from '@agiworkforce/client-runtime';
+import {
+  buildStreamAnnouncement,
+  NO_RESPONSE_MESSAGE,
+  readAgentActivityStatus,
+  RESPONSE_STOPPED_MESSAGE,
+} from './stream-announcement';
 import {
   formatUsageResetIn,
   getPlanMaxScheduledTasks,
@@ -36,6 +46,7 @@ import {
   type ScheduleFromTurn,
 } from '@/features/schedules/components/schedule-from-turn';
 import { isAccountWideUsageBlock } from '@features/chat/stores/account-usage-block';
+import { useChatStore } from '@shared/stores/web-chat-store';
 import type { MessageMetadata, MessageToolEntry } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import type { VariantInfo, VariantInfoByMessageId } from '@/features/chat/lib/messageThread';
@@ -43,7 +54,7 @@ import type { WebChatMessageMetadata } from '../../types/message-metadata';
 import type { ImageRevisionRequest } from '@features/chat/lib/imageGenerationOptions';
 import { MessageBubble, type RegenerateModelOption } from './MessageBubble';
 import { openModelPicker } from '@features/chat/lib/model-picker-trigger';
-import { pickStandardModel } from '@features/chat/lib/eligible-model';
+import { pickStandardModel, serverAlternative } from '@features/chat/lib/eligible-model';
 import { hasCompatibleFreeErrorRecoveryModel } from '../../lib/free-error-model-recovery';
 import type { ResearchPlanDecision, ResearchPlanOptions } from '../research/ResearchActivity';
 import type { AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
@@ -69,6 +80,7 @@ import { GreetingBanner } from '../GreetingBanner/GreetingBanner';
 import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { useSoftKeyboardInset } from '../Composer/soft-keyboard-inset';
 import { TranscriptNotice } from './TranscriptNotice';
+import { useVoiceModeActive } from '@/features/chat/stores/voice-session-store';
 import { ArrowRight, ChevronDown, RefreshCw, ShieldAlert, Square } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { useTTS } from '@/lib/hooks/useTTS';
@@ -76,6 +88,7 @@ import { currentReadAloudMessage, messageReadAloudUnavailable } from '@/lib/read
 import {
   isMessageContinuable,
   hasStreamError,
+  hasVisibleContent,
   getStreamErrorMessage,
 } from '../../lib/continue-generation';
 import {
@@ -84,8 +97,18 @@ import {
   isStoppedTurn,
   withTurnErrorReference,
   type IncompleteTurnCause,
+  turnFailureRowReason,
+  turnRowOwnsFailure,
 } from '../../lib/turn-error-notice';
 import { translateUi } from '@agiworkforce/ui/translate';
+import {
+  conversationSwitched,
+  latestTurnMinHeight,
+  nextTranscriptScroll,
+  questionJustAsked,
+  userScrollKeepsPin,
+} from '../../lib/transcriptPin';
+import { suggestedConnectorsFor } from '@/lib/web-search/personal-data-intent';
 
 const STREAM_ERROR_CONNECTION_DETAIL = 'the connection to the model was interrupted.';
 
@@ -117,11 +140,17 @@ const STREAM_ERROR_REASON_BY_CAUSE: Readonly<Record<IncompleteTurnCause, string>
   interrupted: 'the response stopped part way through; the part that arrived is kept above.',
   sharedFreeAllowance:
     'the free model has used up the allowance everyone on the Free plan shares, which is not a limit on your account.',
+  timeBudget: 'this answer needed more time than one run allows and stopped before it was written.',
   emptyResponse: 'no response was returned.',
 };
 
 function isPlainReason(reason: string): boolean {
   return !RAW_PAYLOAD_MARKERS.some((marker) => reason.includes(marker));
+}
+
+function isMediaGenerationTurn(message: ChatMessage): boolean {
+  const toolType = message.metadata?.['toolType'];
+  return toolType === 'image-generation' || toolType === 'video-generation';
 }
 
 function streamErrorCode(message: ChatMessage): string | undefined {
@@ -294,6 +323,29 @@ export function firstChangedGroupIndex(previous: MessageGroup[], next: MessageGr
   return previous.length > next.length ? shared : -1;
 }
 
+/**
+ * For each reply to a question about the user's own schedule, mail or files,
+ * the connectors that would answer it. The card under the reply offers the
+ * ones the user has not connected.
+ */
+export function connectorSuggestionsForTranscript(
+  messages: readonly ChatMessage[],
+): Readonly<Record<string, readonly string[]>> {
+  const suggestions: Record<string, readonly string[]> = {};
+  let question = '';
+  for (const message of messages) {
+    if (message.role === 'user') {
+      question = typeof message.content === 'string' ? message.content : '';
+      continue;
+    }
+    if (message.role !== 'assistant' || question.length === 0) continue;
+    const ids = suggestedConnectorsFor(question);
+    if (ids.length > 0) suggestions[message.id] = ids;
+    question = '';
+  }
+  return suggestions;
+}
+
 export function groupMessages(messages: ChatMessage[]): MessageGroup[] {
   if (messages.length === 0) return [];
 
@@ -414,6 +466,7 @@ interface MessageGroupRowProps {
   onBranch?: (messageId: string) => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfoByMessageId?: VariantInfoByMessageId;
+  connectorSuggestionsByMessageId?: Readonly<Record<string, readonly string[]>>;
   onSelectVariant?: (messageId: string) => void;
   isConversationStreaming: boolean;
   onPaywallUpgrade?: (
@@ -466,6 +519,7 @@ interface MessageRowProps {
   onBranch?: (messageId: string) => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfo?: VariantInfo;
+  connectorSuggestions?: readonly string[];
   onSelectVariant?: (messageId: string) => void;
   isConversationStreaming: boolean;
   onPaywallUpgrade?: (
@@ -559,6 +613,7 @@ function renderedMetadataEqual(
     prev?.videoProvider === next?.videoProvider &&
     prev?.videoModel === next?.videoModel &&
     prev?.videoProgress === next?.videoProgress &&
+    prev?.imageStage === next?.imageStage &&
     prev?.videoError === next?.videoError &&
     prev?.model === next?.model &&
     prev?.tokensUsed === next?.tokensUsed &&
@@ -666,6 +721,7 @@ const MessageRow = memo(function MessageRow({
   onBranch,
   onSwitchBranch,
   variantInfo,
+  connectorSuggestions,
   onSelectVariant,
   isConversationStreaming,
   onPaywallUpgrade,
@@ -709,9 +765,16 @@ const MessageRow = memo(function MessageRow({
   const paywallAlternative = useMemo(
     () =>
       paywall?.suggestStandardModel && onRegenerateWithModel && regenerateModelOptions
-        ? pickStandardModel(regenerateModelOptions, meta?.model)
+        ? (serverAlternative(regenerateModelOptions, paywall.alternativeModelId) ??
+          pickStandardModel(regenerateModelOptions, meta?.model))
         : null,
-    [paywall?.suggestStandardModel, onRegenerateWithModel, regenerateModelOptions, meta?.model],
+    [
+      paywall?.suggestStandardModel,
+      paywall?.alternativeModelId,
+      onRegenerateWithModel,
+      regenerateModelOptions,
+      meta?.model,
+    ],
   );
   const handlePaywallSwitchModel = useCallback(
     (modelId: string) => onRegenerateWithModel?.(message.id, modelId),
@@ -770,108 +833,117 @@ const MessageRow = memo(function MessageRow({
   // other conversation, which is the whole defect. Per-turn refusals, the ones
   // a different request can answer, keep their card on the turn that caused
   // them.
-  if (paywall && isAccountWideUsageBlock(paywall)) return null;
-  if (paywall) {
-    // The card takes the turn's place in the transcript, so it takes the
-    // transcript's column too. Rendered bare it spanned the full surface.
-    // 206px past the message and composer edges on either side.
-    return (
-      <div className="message-row">
-        <div className="message-inner">
-          <div className="min-w-0 flex-1">
-            <InlinePaywallCard
-              feature={normalizePaywallFeature(paywall.feature)}
-              currentTier={currentTier}
-              requiredTier={requiredTier}
-              reason={paywall.reason}
-              showUpgradeCta={paywall.showUpgradeCta ?? true}
-              suggestStandardModel={paywall.suggestStandardModel ?? false}
-              resetLabel={paywallResetLabel(paywall)}
-              recoveryAction={paywall.recoveryAction ?? 'upgrade'}
-              {...(freeCapacityRecovery ? { freeCapacity: freeCapacityRecovery } : {})}
-              {...(freeLimitRecovery ? { freeLimit: freeLimitRecovery } : {})}
-              {...(paywallAlternative
-                ? { alternativeModel: paywallAlternative, onSwitchModel: handlePaywallSwitchModel }
-                : {})}
-              onUpgrade={handlePaywallUpgrade}
-              onDismiss={handlePaywallDismiss}
-            />
-          </div>
+  // A limit that stopped a turn after it produced work keeps the answer and
+  // sits under it; only a turn that never ran gives its place to the card.
+  const keepsPartialAnswer = paywall?.keepsPartialAnswer === true;
+  if (paywall && !keepsPartialAnswer && isAccountWideUsageBlock(paywall)) return null;
+  const paywallCard = paywall ? (
+    // The card takes the transcript's column. Rendered bare it spanned the
+    // full surface, 206px past the message and composer edges on either side.
+    <div className="message-row">
+      <div className="message-inner">
+        <div className="min-w-0 flex-1">
+          <InlinePaywallCard
+            feature={normalizePaywallFeature(paywall.feature)}
+            currentTier={currentTier}
+            requiredTier={requiredTier}
+            reason={paywall.reason}
+            showUpgradeCta={paywall.showUpgradeCta ?? true}
+            suggestStandardModel={paywall.suggestStandardModel ?? false}
+            resetLabel={paywallResetLabel(paywall)}
+            recoveryAction={paywall.recoveryAction ?? 'upgrade'}
+            {...(freeCapacityRecovery ? { freeCapacity: freeCapacityRecovery } : {})}
+            {...(freeLimitRecovery ? { freeLimit: freeLimitRecovery } : {})}
+            {...(paywallAlternative
+              ? { alternativeModel: paywallAlternative, onSwitchModel: handlePaywallSwitchModel }
+              : {})}
+            onUpgrade={handlePaywallUpgrade}
+            onDismiss={handlePaywallDismiss}
+          />
         </div>
       </div>
-    );
-  }
+    </div>
+  ) : null;
+  if (paywallCard && !keepsPartialAnswer) return paywallCard;
 
   const displayRole = message.role === 'system' ? 'assistant' : message.role;
+  const partialAnswerCard =
+    paywallCard && keepsPartialAnswer && paywall && !isAccountWideUsageBlock(paywall)
+      ? paywallCard
+      : null;
 
   return (
-    <MessageBubble
-      message={{
-        id: message.id,
-        role: displayRole,
-        content: message.content,
-        timestamp,
-        isStreaming: message.isStreaming,
-        attachments,
-        metadata: message.metadata as Parameters<typeof MessageBubble>[0]['message']['metadata'],
-      }}
-      onFollowUp={displayRole === 'assistant' ? onSubmitPrompt : undefined}
-      onRegenerate={
-        onRegenerate &&
-        (displayRole === 'assistant'
-          ? message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE
-          : !isResendBlocked)
-          ? handleRegenerate
-          : undefined
-      }
-      onRetryResearch={
-        onRetryResearch && displayRole === 'assistant' && message.metadata?.['research']
-          ? onRetryResearch
-          : undefined
-      }
-      onResearchPlanDecision={
-        onResearchPlanDecision && displayRole === 'assistant' && message.metadata?.['research']
-          ? onResearchPlanDecision
-          : undefined
-      }
-      onAgiWorkPlanDecision={
-        onAgiWorkPlanDecision && displayRole === 'assistant' && message.metadata?.['agiWorkPlan']
-          ? onAgiWorkPlanDecision
-          : undefined
-      }
-      isRetryingResearch={retryingResearchMessageId === message.id}
-      onEdit={onEdit && displayRole === 'user' ? handleEdit : undefined}
-      onDelete={onDelete ? handleDelete : undefined}
-      onDeleteVariant={onDeleteVariant}
-      countVariantFollowers={countVariantFollowers}
-      onReact={onReact && displayRole === 'assistant' ? onReact : undefined}
-      onPin={onPin}
-      onFenceEdit={onFenceEdit}
-      onBranch={onBranch ? handleBranch : undefined}
-      isBranching={isBranching}
-      branchNavigation={branchNavigation}
-      variantInfo={variantInfo}
-      onSelectVariant={onSelectVariant}
-      isConversationStreaming={isConversationStreaming}
-      onRegenerateImage={onRegenerateImage ? handleRegenerateImage : undefined}
-      onResumeVideo={onResumeVideo}
-      onRetryVideo={onRetryVideo}
-      onReadAloud={displayRole === 'assistant' ? onReadAloud : undefined}
-      readAloudUnavailableReason={messageReadAloudUnavailable(message)}
-      isReadingAloud={speakingMessageId === message.id}
-      isReadAloudSupported={isReadAloudSupported}
-      isLatestTurn={displayRole === 'assistant' && Boolean(isLastMessage)}
-      {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureReason
-        ? { turnFailureReason: lastTurnFailureReason }
-        : {})}
-      {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureActions
-        ? { turnFailureActions: lastTurnFailureActions }
-        : {})}
-      onRegenerateWithModel={
-        onRegenerateWithModel && displayRole === 'assistant' ? onRegenerateWithModel : undefined
-      }
-      regenerateModelOptions={regenerateModelOptions}
-    />
+    <>
+      <MessageBubble
+        message={{
+          id: message.id,
+          role: displayRole,
+          content: message.content,
+          timestamp,
+          isStreaming: message.isStreaming,
+          attachments,
+          metadata: message.metadata as Parameters<typeof MessageBubble>[0]['message']['metadata'],
+        }}
+        onFollowUp={displayRole === 'assistant' ? onSubmitPrompt : undefined}
+        onRegenerate={
+          onRegenerate &&
+          (displayRole === 'assistant'
+            ? message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE
+            : !isResendBlocked)
+            ? handleRegenerate
+            : undefined
+        }
+        onRetryResearch={
+          onRetryResearch && displayRole === 'assistant' && message.metadata?.['research']
+            ? onRetryResearch
+            : undefined
+        }
+        onResearchPlanDecision={
+          onResearchPlanDecision && displayRole === 'assistant' && message.metadata?.['research']
+            ? onResearchPlanDecision
+            : undefined
+        }
+        onAgiWorkPlanDecision={
+          onAgiWorkPlanDecision && displayRole === 'assistant' && message.metadata?.['agiWorkPlan']
+            ? onAgiWorkPlanDecision
+            : undefined
+        }
+        isRetryingResearch={retryingResearchMessageId === message.id}
+        onEdit={onEdit && displayRole === 'user' ? handleEdit : undefined}
+        onDelete={onDelete ? handleDelete : undefined}
+        onDeleteVariant={onDeleteVariant}
+        countVariantFollowers={countVariantFollowers}
+        onReact={onReact && displayRole === 'assistant' ? onReact : undefined}
+        onPin={onPin}
+        onFenceEdit={onFenceEdit}
+        onBranch={onBranch ? handleBranch : undefined}
+        isBranching={isBranching}
+        branchNavigation={branchNavigation}
+        variantInfo={variantInfo}
+        {...(connectorSuggestions ? { connectorSuggestions } : {})}
+        onSelectVariant={onSelectVariant}
+        isConversationStreaming={isConversationStreaming}
+        onRegenerateImage={onRegenerateImage ? handleRegenerateImage : undefined}
+        onResumeVideo={onResumeVideo}
+        onRetryVideo={onRetryVideo}
+        onReadAloud={displayRole === 'assistant' ? onReadAloud : undefined}
+        readAloudUnavailableReason={messageReadAloudUnavailable(message)}
+        isReadingAloud={speakingMessageId === message.id}
+        isReadAloudSupported={isReadAloudSupported}
+        isLatestTurn={displayRole === 'assistant' && Boolean(isLastMessage)}
+        {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureReason
+          ? { turnFailureReason: lastTurnFailureReason }
+          : {})}
+        {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureActions
+          ? { turnFailureActions: lastTurnFailureActions }
+          : {})}
+        onRegenerateWithModel={
+          onRegenerateWithModel && displayRole === 'assistant' ? onRegenerateWithModel : undefined
+        }
+        regenerateModelOptions={regenerateModelOptions}
+      />
+      {partialAnswerCard}
+    </>
   );
 }, messageRowPropsEqual);
 
@@ -914,6 +986,7 @@ const MessageGroupRow = memo(
     onBranch,
     onSwitchBranch,
     variantInfoByMessageId,
+    connectorSuggestionsByMessageId,
     onSelectVariant,
     isConversationStreaming,
     onPaywallUpgrade,
@@ -962,6 +1035,7 @@ const MessageGroupRow = memo(
             onBranch={onBranch}
             onSwitchBranch={onSwitchBranch}
             variantInfo={variantInfoByMessageId?.[message.id]}
+            connectorSuggestions={connectorSuggestionsByMessageId?.[message.id]}
             onSelectVariant={onSelectVariant}
             isConversationStreaming={isConversationStreaming}
             onPaywallUpgrade={onPaywallUpgrade}
@@ -1006,6 +1080,7 @@ const MessageGroupRow = memo(
       // its content is unchanged, so comparing by reference is enough here and
       // still catches the regenerate that turns 1/1 into 2/2.
       prev.variantInfoByMessageId === next.variantInfoByMessageId &&
+      prev.connectorSuggestionsByMessageId === next.connectorSuggestionsByMessageId &&
       prev.onSelectVariant === next.onSelectVariant &&
       prev.isConversationStreaming === next.isConversationStreaming &&
       prev.onPaywallUpgrade === next.onPaywallUpgrade &&
@@ -1028,7 +1103,7 @@ MessageGroupRow.displayName = 'MessageGroupRow';
 interface VirtualizedTranscriptRowData {
   groups: MessageGroup[];
   groupProps: Omit<MessageGroupRowProps, 'group' | 'isLastGroup'>;
-  topSpacerHeight: number;
+  latestTurnMinHeight: number;
   footer: React.ReactNode;
 }
 
@@ -1051,51 +1126,65 @@ function transcriptRowPropsEqual(
   if (prev.index !== next.index) return false;
   if (!shallowEqualRecord(prev.style, next.style)) return false;
   if (!shallowEqualRecord(prev.ariaAttributes, next.ariaAttributes)) return false;
-  if (prev.topSpacerHeight !== next.topSpacerHeight) return false;
+  const wasLastGroup = prev.index === prev.groups.length - 1;
+  const isLastGroup = next.index === next.groups.length - 1;
+  if (
+    (wasLastGroup || isLastGroup) &&
+    (wasLastGroup !== isLastGroup || prev.latestTurnMinHeight !== next.latestTurnMinHeight)
+  ) {
+    return false;
+  }
   if (prev.footer !== next.footer) return false;
   if (prev.groupProps !== next.groupProps) return false;
 
-  return groupContentEqual(prev.groups[next.index - 1], next.groups[next.index - 1]);
+  return groupContentEqual(prev.groups[next.index], next.groups[next.index]);
 }
 
+const ROW_TRANSLATE_Y_PATTERN = /^translateY\((-?\d+(?:\.\d+)?)px\)$/;
+
+function rowStyleWithoutTransform(style: React.CSSProperties): React.CSSProperties {
+  const match =
+    typeof style.transform === 'string' ? ROW_TRANSLATE_Y_PATTERN.exec(style.transform) : null;
+  if (!match) return style;
+  const { transform: _transform, ...rest } = style;
+  return { ...rest, top: Number(match[1]) };
+}
+
+// react-window marks each row as a listitem with its position, for a List whose
+// container is role=list. This one is role=log, where listitem has no list
+// parent (axe aria-required-parent, critical), and the count would include the
+// footer row, so the rows stay plain.
 const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
   index,
-  style,
-  ariaAttributes,
+  style: positionedStyle,
   groups,
   groupProps,
-  topSpacerHeight,
+  latestTurnMinHeight,
   footer,
 }: RowComponentProps<VirtualizedTranscriptRowData>) {
-  if (index === 0) {
-    return (
-      <div
-        {...ariaAttributes}
-        role="presentation"
-        style={{ ...style, height: topSpacerHeight }}
-        data-testid="transcript-top-spacer"
-      />
-    );
-  }
-
-  const groupIndex = index - 1;
+  const style = rowStyleWithoutTransform(positionedStyle);
+  const groupIndex = index;
   const group = groups[groupIndex];
 
   if (!group) {
     return (
-      <div {...ariaAttributes} style={style} className="min-w-0 pb-24" data-testid="transcript-end">
+      <div style={style} className="min-w-0 pb-24" data-testid="transcript-end">
         {footer}
       </div>
     );
   }
 
+  const isLastGroup = groupIndex === groups.length - 1;
   return (
-    <div {...ariaAttributes} style={style} className="min-w-0">
-      <MessageGroupRow
-        group={group}
-        isLastGroup={groupIndex === groups.length - 1}
-        {...groupProps}
-      />
+    <div
+      style={
+        isLastGroup && latestTurnMinHeight > 0
+          ? { ...style, minHeight: latestTurnMinHeight }
+          : style
+      }
+      className="min-w-0"
+    >
+      <MessageGroupRow group={group} isLastGroup={isLastGroup} {...groupProps} />
     </div>
   );
 }, transcriptRowPropsEqual);
@@ -1133,41 +1222,6 @@ const TRANSCRIPT_SCROLL_KEYS = new Set([
   'End',
   ' ',
 ]);
-
-function readAgentActivityStatus(message: ChatMessage | undefined | null): unknown {
-  const activity = message?.metadata?.['agentActivity'];
-  if (!activity || typeof activity !== 'object' || !('status' in activity)) return undefined;
-  const state = activity as Pick<AgentActivityState, 'entries' | 'status'>;
-  return Array.isArray(state.entries) ? settledActivityStatus(state) : state.status;
-}
-
-export function buildStreamAnnouncement(message: ChatMessage | undefined): string {
-  // Reached when a turn ends without ever producing an assistant message - a
-  // rate limit, a rejected request, a dropped connection. Announcing the
-  // default here told a screen-reader user the response was complete when
-  // nothing had been written at all.
-  if (!message || message.role !== 'assistant') return 'No response was generated';
-  const activityStatus = readAgentActivityStatus(message);
-  if (activityStatus === 'awaiting-approval') {
-    return 'Response paused, waiting for your approval';
-  }
-  if (activityStatus === 'paused') return 'Response paused';
-  if (activityStatus === 'cancelled') {
-    return message.content.trim()
-      ? 'Response cancelled. Partial response saved.'
-      : 'Response cancelled';
-  }
-  if (activityStatus === 'failed' || message.error) {
-    return 'Response failed';
-  }
-  if (activityStatus === 'partial') {
-    return 'Response finished with errors';
-  }
-  if (message.metadata?.['finishReason'] === 'stopped') {
-    return 'Response cancelled. Partial response saved.';
-  }
-  return 'Response complete';
-}
 
 function subscribeToPrintScope(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
@@ -1235,6 +1289,11 @@ const ChatMessageListComponent = ({
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
 
   const [userScrolledUp, setUserScrolledUp] = useState(false);
+  const [pinnedQuestionId, setPinnedQuestionId] = useState<string | null>(null);
+  const questionPinnedRef = useRef(false);
+  const pinnedScrollTopRef = useRef(0);
+  const pinConversationRef = useRef<string | null>(conversationId ?? null);
+  const previousMessageCountRef = useRef(-1);
 
   const scrolledConversationRef = useRef<string | null>(conversationId);
   const scrolledLeafRef = useRef<string | null>(activeLeafId);
@@ -1258,15 +1317,48 @@ const ChatMessageListComponent = ({
     [messages, transcriptPatch],
   );
 
+  // Recomputed as the transcript streams, but handed down with the same
+  // identity while its content is unchanged, so memoized rows stay put.
+  const connectorSuggestionsRef = useRef<{
+    key: string;
+    map: Readonly<Record<string, readonly string[]>>;
+  }>({ key: '{}', map: {} });
+  const connectorSuggestionsByMessageId = useMemo(() => {
+    const map = connectorSuggestionsForTranscript(messages);
+    const key = JSON.stringify(map);
+    if (key !== connectorSuggestionsRef.current.key) connectorSuggestionsRef.current = { key, map };
+    return connectorSuggestionsRef.current.map;
+  }, [messages]);
+
   // Only a different transcript invalidates every measurement. A re-order
   // inside one transcript invalidates the rows it rewrote, and those alone: see
   // firstChangedGroupIndex and the effect that seeds them below.
-  const virtualizationKey = conversationId ?? groups[0]?.firstId ?? 'empty-transcript';
+  const firstGroupId = groups[0]?.firstId;
+  const transcriptIdentityRef = useRef({
+    conversationId,
+    firstGroupId,
+    key: conversationId ?? firstGroupId ?? 'empty-transcript',
+  });
+  if (
+    transcriptIdentityRef.current.conversationId !== conversationId ||
+    transcriptIdentityRef.current.firstGroupId !== firstGroupId
+  ) {
+    const renamedTranscript =
+      firstGroupId !== undefined && transcriptIdentityRef.current.firstGroupId === firstGroupId;
+    transcriptIdentityRef.current = {
+      conversationId,
+      firstGroupId,
+      key: renamedTranscript
+        ? transcriptIdentityRef.current.key
+        : (conversationId ?? firstGroupId ?? 'empty-transcript'),
+    };
+  }
+  const virtualizationKey = transcriptIdentityRef.current.key;
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: DEFAULT_TRANSCRIPT_ROW_HEIGHT,
     key: virtualizationKey,
   });
-  const virtualRowCount = groups.length + 2;
+  const virtualRowCount = groups.length + 1;
   const printingTranscript = useSyncExternalStore(
     subscribeToPrintScope,
     readTranscriptPrintScope,
@@ -1284,8 +1376,7 @@ const ChatMessageListComponent = ({
     renderedGroupsRef.current = groups;
     renderedRowCountRef.current = virtualRowCount;
     if (changedIndex >= 0) {
-      // Row 0 is the top spacer, so group n renders at row n + 1.
-      const from = changedIndex + 1;
+      const from = changedIndex;
       const through = Math.max(previousRowCount, virtualRowCount);
       const pending = pendingRowInvalidationRef.current;
       // Several renders can land between two effects, so the widest range wins.
@@ -1306,14 +1397,36 @@ const ChatMessageListComponent = ({
   const softKeyboardInset = useSoftKeyboardInset();
   const estimatedContentHeight = useMemo(() => {
     let height = 0;
-    for (let index = 1; index < virtualRowCount; index += 1) {
+    for (let index = 0; index < virtualRowCount; index += 1) {
       height += dynamicRowHeight.getRowHeight(index) ?? DEFAULT_TRANSCRIPT_ROW_HEIGHT;
     }
     return height;
   }, [dynamicRowHeight, virtualRowCount]);
-  const topSpacerHeight = Math.max(1, viewportHeight - estimatedContentHeight);
 
   const lastMessage = useMemo(() => messages[messages.length - 1], [messages]);
+  const writingLineageRef = useRef<{
+    turns: readonly WritingTurn[];
+    lineage: ReturnType<typeof buildWritingLineageFromTurns>;
+  } | null>(null);
+  const writingLineage = (() => {
+    const settled = isConversationStreaming ? messages.slice(0, -1) : messages;
+    const turns: WritingTurn[] = settled
+      .filter((message) => message.role === 'assistant' || message.role === 'user')
+      .map((message) => ({ role: message.role, content: message.content }));
+    const previous = writingLineageRef.current;
+    if (
+      previous &&
+      previous.turns.length === turns.length &&
+      previous.turns.every(
+        (turn, index) => turn.role === turns[index]?.role && turn.content === turns[index]?.content,
+      )
+    ) {
+      return previous.lineage;
+    }
+    const lineage = buildWritingLineageFromTurns(turns);
+    writingLineageRef.current = { turns, lineage };
+    return lineage;
+  })();
   const lastUserMessage = useMemo(
     () => messages.findLast((message) => message.role === 'user'),
     [messages],
@@ -1326,6 +1439,29 @@ const ChatMessageListComponent = ({
     }
     return null;
   }, [messages]);
+
+  const pinnedQuestionRowIndex = useMemo(() => {
+    if (!pinnedQuestionId || pinnedQuestionId !== lastUserMessageId) return -1;
+    const groupIndex = groups.findIndex((group) =>
+      group.messages.some((message) => message.id === pinnedQuestionId),
+    );
+    return groupIndex;
+  }, [groups, lastUserMessageId, pinnedQuestionId]);
+  const latestTurnReserve = useMemo(
+    () =>
+      pinnedQuestionRowIndex < 0
+        ? 0
+        : latestTurnMinHeight({
+            viewportHeight,
+            questionRowHeight:
+              dynamicRowHeight.getRowHeight(pinnedQuestionRowIndex) ??
+              DEFAULT_TRANSCRIPT_ROW_HEIGHT,
+            footerRowHeight:
+              dynamicRowHeight.getRowHeight(virtualRowCount - 1) ?? DEFAULT_TRANSCRIPT_ROW_HEIGHT,
+            questionIsLastRow: pinnedQuestionRowIndex === virtualRowCount - 2,
+          }),
+    [dynamicRowHeight, pinnedQuestionRowIndex, viewportHeight, virtualRowCount],
+  );
 
   const resendBlockedKey = useMemo(
     () =>
@@ -1364,6 +1500,14 @@ const ChatMessageListComponent = ({
    * its own, but checks explicitly rather than relying on that.
    */
   const showStoppedNotice = Boolean(onRegenerate && !isGenerating && isStoppedTurn(lastMessage));
+  const voiceModeActive = useVoiceModeActive();
+  // A stop before the first word leaves nothing to keep, so the notice is the only way back.
+  const stoppedNoticeOffersRetry = Boolean(
+    lastMessage &&
+    (voiceModeActive ||
+      isMediaGenerationTurn(lastMessage) ||
+      !hasVisibleContent(lastMessage.content)),
+  );
 
   /**
    * Mid-stream provider failure (additive `x_stream_error`, see
@@ -1400,6 +1544,12 @@ const ChatMessageListComponent = ({
     !showStoppedNotice &&
     !showStreamErrorNotice &&
     isRefusalFinish(lastMessage),
+  );
+
+  // A turn that failed on a thrown error gets the same one row as a mid-stream
+  // failure: its reason beside Retry, and nothing above the composer.
+  const showTurnFailureRow = Boolean(
+    onRegenerate && !isGenerating && !showStreamErrorNotice && turnRowOwnsFailure(lastMessage),
   );
 
   // A turn that failed, was refused, stopped short, or is offering Continue
@@ -1480,10 +1630,16 @@ const ChatMessageListComponent = ({
       : undefined;
   }, [lastMessage]);
 
-  const { suggestions: generatedFollowUps, pending: followUpsPending } = useGeneratedFollowUps({
+  const {
+    suggestions: generatedFollowUps,
+    pending: followUpsPending,
+    revealed: followUpsRevealed,
+  } = useGeneratedFollowUps({
     conversationId,
     messageId: lastMessage?.id,
-    enabled: showFollowUps && !temporaryChat,
+    enabled: showFollowUps,
+    generate: !temporaryChat,
+    typing: isUserTyping,
     cached: cachedFollowUps,
   });
   const searchUnavailable = useMemo(() => {
@@ -1622,15 +1778,36 @@ const ChatMessageListComponent = ({
     [scrollToBottom, requestScrollToBottom],
   );
 
+  const pinQuestionToTop = useCallback((rowIndex: number): boolean => {
+    const listApi = listApiRef.current;
+    const element = listApi?.element;
+    if (!listApi || !element || rowIndex < 0) return false;
+    listApi.scrollToRow({ align: 'start', behavior: 'auto', index: rowIndex });
+    pinnedScrollTopRef.current = element.scrollTop;
+    if (element.scrollHeight - element.scrollTop - element.clientHeight > SCROLL_THRESHOLD_PX) {
+      setUserScrolledUp(true);
+    }
+    return true;
+  }, []);
+
   const previousSoftKeyboardInsetRef = useRef(softKeyboardInset);
   useLayoutEffect(() => {
     if (previousSoftKeyboardInsetRef.current === softKeyboardInset) return;
     previousSoftKeyboardInsetRef.current = softKeyboardInset;
-    if (!userScrolledUp) scrollToBottomFast('auto');
-  }, [scrollToBottomFast, softKeyboardInset, userScrolledUp]);
+    if (userScrolledUp) return;
+    if (questionPinnedRef.current && pinQuestionToTop(pinnedQuestionRowIndex)) return;
+    scrollToBottomFast('auto');
+  }, [
+    pinQuestionToTop,
+    pinnedQuestionRowIndex,
+    scrollToBottomFast,
+    softKeyboardInset,
+    userScrolledUp,
+  ]);
 
   const followBottom = useCallback(
     (behavior: ScrollBehavior) => {
+      questionPinnedRef.current = false;
       setUserScrolledUp(false);
       requestScrollToBottom(behavior);
     },
@@ -1664,6 +1841,17 @@ const ChatMessageListComponent = ({
     userScrollIntentRef.current = false;
     if (anchoringRef.current && !userInitiated && !atBottom) return;
     if (anchoringRef.current) stopAnchoring();
+    if (
+      userInitiated &&
+      !userScrollKeepsPin({
+        scrollTop: el.scrollTop,
+        pinnedScrollTop: pinnedScrollTopRef.current,
+        atBottom,
+        thresholdPx: SCROLL_THRESHOLD_PX,
+      })
+    ) {
+      questionPinnedRef.current = false;
+    }
     setUserScrolledUp(!atBottom);
   }, [stopAnchoring]);
 
@@ -1677,8 +1865,30 @@ const ChatMessageListComponent = ({
     scrolledLeafRef.current = activeLeafId;
     const previousLastUserMessageId = lastUserMessageIdRef.current;
     lastUserMessageIdRef.current = lastUserMessageId;
-    const isFreshUserTurn =
-      previousLastUserMessageId !== null && previousLastUserMessageId !== lastUserMessageId;
+    const previousConversationId = pinConversationRef.current;
+    pinConversationRef.current = conversationId ?? null;
+    const previousMessageCount = previousMessageCountRef.current;
+    previousMessageCountRef.current = messages.length;
+    if (
+      conversationSwitched({
+        previousConversationId,
+        conversationId: pinConversationRef.current,
+        previousQuestionId: previousLastUserMessageId,
+        questionId: lastUserMessageId,
+      })
+    ) {
+      questionPinnedRef.current = false;
+    }
+    const isFreshUserTurn = questionJustAsked({
+      previousConversationId,
+      conversationId: pinConversationRef.current,
+      previousQuestionId: previousLastUserMessageId,
+      questionId: lastUserMessageId,
+      previousMessageCount,
+      messageCount: messages.length,
+      answerInFlight: isGenerating,
+      awaitingAnswer: lastMessage?.role === 'user' || isStreamingNow,
+    });
     if (leafChanged && !isStreamingNow && variantAnchorMessageId) {
       const anchorGroupIndex = groups.findIndex((group) =>
         group.messages.some((message) => message.id === variantAnchorMessageId),
@@ -1687,16 +1897,23 @@ const ChatMessageListComponent = ({
         listApiRef.current?.scrollToRow({
           align: 'start',
           behavior: prefersReducedMotion ? 'auto' : 'smooth',
-          // Row 0 is the top spacer, so a group at index n renders at row n + 1.
-          index: anchorGroupIndex + 1,
+          index: anchorGroupIndex,
         });
         return;
       }
     }
-    if (userScrolledUp) {
-      if (!isFreshUserTurn) return;
-      setUserScrolledUp(false);
+    if (isFreshUserTurn && lastUserMessageId) {
+      questionPinnedRef.current = true;
+      if (pinnedQuestionId !== lastUserMessageId) setPinnedQuestionId(lastUserMessageId);
     }
+    const scroll = nextTranscriptScroll({
+      freshUserTurn: isFreshUserTurn,
+      questionPinned: questionPinnedRef.current,
+      userScrolledUp,
+    });
+    if (scroll === 'stay') return;
+    if (userScrolledUp) setUserScrolledUp(false);
+    if (scroll === 'pin-question' && pinQuestionToTop(pinnedQuestionRowIndex)) return;
     const behavior: ScrollBehavior =
       messages.length === 1 || isStreamingNow || prefersReducedMotion ? 'auto' : 'smooth';
     if (behavior === 'auto') {
@@ -1714,11 +1931,15 @@ const ChatMessageListComponent = ({
     lastMessageFingerprint,
     isLoading,
     isStreamingNow,
+    isGenerating,
     prefersReducedMotion,
     userScrolledUp,
     scrollToBottomFast,
     requestScrollToBottom,
     conversationId,
+    pinnedQuestionId,
+    pinnedQuestionRowIndex,
+    pinQuestionToTop,
   ]);
 
   const measuredLayoutRef = useRef({
@@ -1738,26 +1959,46 @@ const ChatMessageListComponent = ({
       previous.contentHeight !== estimatedContentHeight ||
       previous.viewportHeight !== viewportHeight;
     if (!layoutChanged || previous.messageCount !== messages.length || userScrolledUp) return;
+    if (questionPinnedRef.current && pinQuestionToTop(pinnedQuestionRowIndex)) return;
     scrollToBottomFast('auto');
-  }, [estimatedContentHeight, messages.length, scrollToBottomFast, userScrolledUp, viewportHeight]);
+  }, [
+    estimatedContentHeight,
+    messages.length,
+    pinQuestionToTop,
+    pinnedQuestionRowIndex,
+    scrollToBottomFast,
+    userScrolledUp,
+    viewportHeight,
+  ]);
 
   const awaitingApproval =
     isGenerating && readAgentActivityStatus(lastMessage) === 'awaiting-approval';
   const [streamAnnouncement, setStreamAnnouncement] = useState('');
-  const announcedPhaseRef = useRef('');
+  const announcedPhaseRef = useRef<string | null>(null);
 
   useEffect(() => {
     const phase = !isGenerating ? 'settled' : awaitingApproval ? 'awaiting' : 'generating';
     if (announcedPhaseRef.current === phase) return;
+    const opening = announcedPhaseRef.current === null;
     announcedPhaseRef.current = phase;
+    if (opening && phase === 'settled' && lastMessage?.role !== 'assistant') return;
     setStreamAnnouncement(
       phase === 'settled'
-        ? buildStreamAnnouncement(lastMessage)
+        ? useChatStore.getState().accountUsageBlock
+          ? ''
+          : buildStreamAnnouncement(lastMessage)
         : phase === 'awaiting'
           ? 'Response paused, waiting for your approval'
           : 'Generating response',
     );
   }, [isGenerating, awaitingApproval, lastMessage]);
+
+  useEffect(() => {
+    if (isGenerating || lastMessage?.role !== 'assistant') return;
+    setStreamAnnouncement((current) =>
+      current === NO_RESPONSE_MESSAGE ? buildStreamAnnouncement(lastMessage) : current,
+    );
+  }, [isGenerating, lastMessage]);
 
   const handleRegenerate = useCallback((id: string) => onRegenerate?.(id), [onRegenerate]);
 
@@ -1813,12 +2054,13 @@ const ChatMessageListComponent = ({
   // the turn and these two links sit beside it, so the transcript never shows a
   // status row and a reason line saying the same thing.
   const lastTurnFailureReason = useMemo<string | undefined>(() => {
-    if (!showStreamErrorNotice || !lastMessage) return undefined;
-    return streamErrorReason(lastMessage);
-  }, [showStreamErrorNotice, lastMessage]);
+    if (!lastMessage) return undefined;
+    if (showStreamErrorNotice) return streamErrorReason(lastMessage);
+    return showTurnFailureRow ? turnFailureRowReason(lastMessage) : undefined;
+  }, [showStreamErrorNotice, showTurnFailureRow, lastMessage]);
 
   const lastTurnFailureActions = useMemo<React.ReactNode>(() => {
-    if (!showStreamErrorNotice || !lastMessage) return null;
+    if ((!showStreamErrorNotice && !showTurnFailureRow) || !lastMessage) return null;
     return (
       <>
         {streamErrorNeedsModelSwitch(lastMessage) &&
@@ -1848,6 +2090,7 @@ const ChatMessageListComponent = ({
     );
   }, [
     showStreamErrorNotice,
+    showTurnFailureRow,
     lastMessage,
     lastUserMessage,
     currentTier,
@@ -1875,6 +2118,7 @@ const ChatMessageListComponent = ({
       onBranch,
       onSwitchBranch,
       variantInfoByMessageId,
+      connectorSuggestionsByMessageId,
       onSelectVariant,
       isConversationStreaming,
       onPaywallUpgrade: handlePaywallUpgrade,
@@ -1919,6 +2163,7 @@ const ChatMessageListComponent = ({
       onRetryVideo,
       onSwitchBranch,
       variantInfoByMessageId,
+      connectorSuggestionsByMessageId,
       onSelectVariant,
       isConversationStreaming,
       speakingMessageId,
@@ -1954,12 +2199,16 @@ const ChatMessageListComponent = ({
             <TranscriptNotice
               tone="neutral"
               icon={Square}
-              message="Response stopped."
-              action={{
-                label: 'Try again',
-                icon: RefreshCw,
-                onClick: () => onRegenerate?.(lastMessage.id),
-              }}
+              message={RESPONSE_STOPPED_MESSAGE}
+              {...(stoppedNoticeOffersRetry
+                ? {
+                    action: {
+                      label: 'Try again',
+                      icon: RefreshCw,
+                      onClick: () => onRegenerate?.(lastMessage.id),
+                    },
+                  }
+                : {})}
             />
           </div>
         )}
@@ -2010,7 +2259,7 @@ const ChatMessageListComponent = ({
           )}
         </AnimatePresence>
 
-        {showFollowUps && lastMessage && !followUpsPending && (
+        {showFollowUps && followUpsRevealed && lastMessage && !followUpsPending && (
           <div
             className="mx-auto w-full max-w-3xl px-gutter-compact"
             data-testid="follow-up-suggestions-shell"
@@ -2023,6 +2272,8 @@ const ChatMessageListComponent = ({
               isUserTyping={isUserTyping}
               messageCount={messages.length}
               suggestions={generatedFollowUps}
+              keywordFallback={enableFollowUpSuggestions}
+              searched={lastTurnSearched}
               searchUnavailable={searchUnavailable}
             />
           </div>
@@ -2034,6 +2285,7 @@ const ChatMessageListComponent = ({
       lastMessage,
       onContinue,
       showStoppedNotice,
+      stoppedNoticeOffersRetry,
       onRegenerate,
       showRefusalNotice,
       conversationId,
@@ -2047,7 +2299,10 @@ const ChatMessageListComponent = ({
       messages.length,
       generatedFollowUps,
       followUpsPending,
+      followUpsRevealed,
       searchUnavailable,
+      enableFollowUpSuggestions,
+      lastTurnSearched,
     ],
   );
 
@@ -2055,10 +2310,10 @@ const ChatMessageListComponent = ({
     () => ({
       groups,
       groupProps,
-      topSpacerHeight,
+      latestTurnMinHeight: latestTurnReserve,
       footer: transcriptFooter,
     }),
-    [groups, groupProps, topSpacerHeight, transcriptFooter],
+    [groups, groupProps, latestTurnReserve, transcriptFooter],
   );
 
   if (messages.length === 0 && !isLoading) {
@@ -2073,85 +2328,87 @@ const ChatMessageListComponent = ({
   }
 
   return (
-    <SaveAsSkillProvider value={saveAsSkill}>
-      <ScheduleFromTurnProvider value={scheduleFromTurn}>
-        <div
-          className={cn('relative flex h-full flex-col', className)}
-          data-testid="chat-message-list"
-          data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}
-          style={{
-            height: softKeyboardInset > 0 ? `calc(100% - ${softKeyboardInset}px)` : '100%',
-          }}
-        >
-          {/* The only live region on this surface: one short phrase per
+    <WritingLineageContext.Provider value={writingLineage}>
+      <SaveAsSkillProvider value={saveAsSkill}>
+        <ScheduleFromTurnProvider value={scheduleFromTurn}>
+          <div
+            className={cn('relative flex h-full flex-col', className)}
+            data-testid="chat-message-list"
+            data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}
+            style={{
+              height: softKeyboardInset > 0 ? `calc(100% - ${softKeyboardInset}px)` : '100%',
+            }}
+          >
+            {/* The only live region on this surface: one short phrase per
           generation state change. The answer itself is read once, by the
           streaming announcer in the bubble. */}
-          <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-            {streamAnnouncement}
-          </p>
-          {searchOpen && (
-            <MessageSearch
-              query={searchQuery}
-              onQueryChange={setSearchQuery}
-              totalMatches={searchMatches.length}
-              currentMatchIndex={currentMatchIndex}
-              onNext={handleSearchNext}
-              onPrev={handleSearchPrev}
-              onClose={closeSearch}
+            <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+              {streamAnnouncement}
+            </p>
+            {searchOpen && (
+              <MessageSearch
+                query={searchQuery}
+                onQueryChange={setSearchQuery}
+                totalMatches={searchMatches.length}
+                currentMatchIndex={currentMatchIndex}
+                onNext={handleSearchNext}
+                onPrev={handleSearchPrev}
+                onClose={closeSearch}
+              />
+            )}
+            <List
+              listRef={listApiRef}
+              rowComponent={VirtualizedTranscriptRow as unknown as TranscriptRowComponent}
+              rowCount={virtualRowCount}
+              rowHeight={dynamicRowHeight}
+              rowProps={rowProps}
+              defaultHeight={DEFAULT_TRANSCRIPT_VIEWPORT_HEIGHT}
+              overscanCount={printingTranscript ? virtualRowCount : 6}
+              onResize={({ height }) => setViewportHeight(height)}
+              role="log"
+              aria-live="off"
+              aria-busy={isGenerating}
+              aria-label="Chat messages"
+              onScroll={handleScroll}
+              onWheel={markUserScrollIntent}
+              onTouchMove={markUserScrollIntent}
+              onKeyDown={handleTranscriptKeyDown}
+              className="h-full [scrollbar-width:thin]"
+              // react-window's List bounds only the y axis, unlike its Grid sibling.
+              // Horizontal scroll belongs to the code block or table that needs it.
+              // `contain` keeps a transcript fling from chaining into the shell scroll
+              // container behind it, and kills the rubber band that showed the page
+              // background under the transcript on touch.
+              style={{
+                height: '100%',
+                overflowX: 'hidden',
+                overscrollBehaviorY: 'contain',
+              }}
             />
-          )}
-          <List
-            listRef={listApiRef}
-            rowComponent={VirtualizedTranscriptRow as unknown as TranscriptRowComponent}
-            rowCount={virtualRowCount}
-            rowHeight={dynamicRowHeight}
-            rowProps={rowProps}
-            defaultHeight={DEFAULT_TRANSCRIPT_VIEWPORT_HEIGHT}
-            overscanCount={printingTranscript ? virtualRowCount : 6}
-            onResize={({ height }) => setViewportHeight(height)}
-            role="log"
-            aria-live="off"
-            aria-busy={isGenerating}
-            aria-label="Chat messages"
-            onScroll={handleScroll}
-            onWheel={markUserScrollIntent}
-            onTouchMove={markUserScrollIntent}
-            onKeyDown={handleTranscriptKeyDown}
-            className="h-full [scrollbar-width:thin]"
-            // react-window's List bounds only the y axis, unlike its Grid sibling.
-            // Horizontal scroll belongs to the code block or table that needs it.
-            // `contain` keeps a transcript fling from chaining into the shell scroll
-            // container behind it, and kills the rubber band that showed the page
-            // background under the transcript on touch.
-            style={{
-              height: '100%',
-              overflowX: 'hidden',
-              overscrollBehaviorY: 'contain',
-            }}
-          />
 
-          {/* Scroll-to-bottom FAB · shown when user has scrolled up. Its screen
+            {/* Scroll-to-bottom FAB · shown when user has scrolled up. Its screen
           position is fixed regardless of scroll offset, so the fade behind it
           is load-bearing: without it the circle sits directly on top of
           whatever transcript line happens to be there. */}
-          <AnimatePresence>
-            {userScrolledUp && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-24 items-end justify-center">
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-[var(--chat-bg)] via-[var(--chat-bg)]/85 to-transparent"
-                  aria-hidden="true"
-                />
-                <div className="pointer-events-auto relative mb-3">
-                  <ScrollToBottomButton
-                    onClick={() => followBottom(prefersReducedMotion ? 'auto' : 'smooth')}
+            <AnimatePresence>
+              {userScrolledUp && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-24 items-end justify-center">
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-[var(--chat-bg)] via-[var(--chat-bg)]/85 to-transparent"
+                    aria-hidden="true"
                   />
+                  <div className="pointer-events-auto relative mb-3">
+                    <ScrollToBottomButton
+                      onClick={() => followBottom(prefersReducedMotion ? 'auto' : 'smooth')}
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
-          </AnimatePresence>
-        </div>
-      </ScheduleFromTurnProvider>
-    </SaveAsSkillProvider>
+              )}
+            </AnimatePresence>
+          </div>
+        </ScheduleFromTurnProvider>
+      </SaveAsSkillProvider>
+    </WritingLineageContext.Provider>
   );
 };
 

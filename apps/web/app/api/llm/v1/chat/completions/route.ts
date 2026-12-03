@@ -1,8 +1,9 @@
 import { withCloudAgentRunCancellation } from '@/lib/services/cloud-agent-run-cancellation';
 import 'server-only';
+import { addResearchOfferHeader } from '@/lib/research-offer';
 import { agentAllowsConnector } from '@/lib/agents/agent-turn-config';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withAdmittedRateLimitHeaders } from '@/lib/rate-limit-headers';
 import { logger } from '@/lib/logger';
@@ -14,24 +15,14 @@ import {
   withCorsRoute,
 } from '@/lib/cors';
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
+import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
-import {
-  freeQuotaFallbackReplay,
-  serveFreeQuotaFallback,
-  serveFreeQuotaFirst,
-} from '@/lib/services/free-lane/free-quota-fallback';
-import {
-  observeFreeLaneAttemptFailure,
-  recordCredentialCooldownOutcome,
-  recordCredentialOutcome,
-  recordRouteOutcome,
-} from '@/lib/services/free-lane/runtime-state-service';
-import { resolveFailoverBreakerView } from './lib/route-breaker';
-import { buildServingRouteId } from './lib/tool-loop-anthropic';
-import { routeOutcomeClassForCategory, type ResilienceScope } from '@agiworkforce/routing';
+import { addWorkModeHeaders } from './lib/turn-work-mode';
+import { observeFreeLaneAttemptFailure } from '@/lib/services/free-lane/runtime-state-service';
+import { recordResilienceObservation, resolveFailoverBreakerView } from './lib/route-breaker';
 import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
@@ -64,6 +55,7 @@ import { classifyToolLoopInputs, withoutAnswerUiTool } from './lib/tool-loop-rou
 import { createObservedProviderUsage } from '@/lib/services/managed-usage-accounting-service';
 import {
   firstTokenDeadlineMs,
+  firstTokenDeadlinesFor,
   hasFirstTokenBudgetLeft,
   markFirstProviderChunk,
   startProviderStreamWithinTurnDeadlines,
@@ -80,7 +72,10 @@ import {
   PROVIDER_STREAM_DEADLINE_MS,
   nestedDeadlineMs,
 } from '@/lib/deadline-policy';
-import { startCloudAgentWorkflowExecution } from '@/lib/workflows/start-cloud-agent-workflow';
+import {
+  handOverStalledCloudAgentWorkflow,
+  startCloudAgentWorkflowExecution,
+} from '@/lib/workflows/start-cloud-agent-workflow';
 import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
 import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
 import {
@@ -118,7 +113,11 @@ import {
 } from './lib/connector-tool-permissions';
 import { managedConversationGrantScope } from './lib/connector-tool-session-grants';
 import { admitConversationTurn } from './lib/conversation-turn-admission';
-import { hostedToolRunsUnasked, loadTurnToolPermissions } from './lib/tool-approval-policy';
+import {
+  hostedToolRunsUnasked,
+  loadTurnToolPermissions,
+  turnToolApprovalPolicy,
+} from './lib/tool-approval-policy';
 import { DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
@@ -128,6 +127,7 @@ import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability'
 import {
   ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
 } from '@/lib/services/managed-usage-request-service';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
@@ -146,11 +146,19 @@ import type {
   CloudAgentRun,
   CloudAgentWorkMode,
 } from '@agiworkforce/cloud-contracts';
-import { getVerifiedBearerUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
+import { getVerifiedBearerUserScopedDb } from '@/lib/server/rls-db';
 import { runWithPhaseTimer, timePhase } from '@/lib/observability/phase-timer';
 import { annotateActiveSpan, withSpan } from '@/lib/observability/span';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
 import { CHAT_TURN_PHASE, CHAT_TURN_SPAN } from './lib/turn-phases';
+import {
+  createTurnTiming,
+  currentTurnTiming,
+  markTurnTiming,
+  runWithTurnTiming,
+  TURN_TIMING_SEGMENT,
+} from './lib/turn-timing';
+import { createTurnTimingReporter, type TurnTimingReporter } from './lib/turn-timing-report';
 import type { CloudChatSurface } from '@/lib/free-chat-surface-policy';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { recordManagedAutoMemoryTurn } from '@/lib/services/managed-auto-memory-service';
@@ -248,6 +256,8 @@ function resolveAgentOriginSurface(surface: CloudChatSurface): CloudAgentOriginS
 }
 
 const CONVERSATION_RUN_CONFLICT_STATUS = 409;
+
+const REATTACHING_CHAT_SURFACES: ReadonlySet<string> = new Set(['web', 'mobile', 'desktop']);
 
 async function conversationRunConflictResponse(
   userId: string,
@@ -360,33 +370,6 @@ function addAgentRunHeaders(headers: Record<string, string>, run: CloudAgentRun)
     `/api/llm/v1/chat/completions/runs/${encodeURIComponent(run.id)}`;
 }
 
-function recordResilienceObservation(observation: {
-  scope: ResilienceScope;
-  provider: string;
-  model: string;
-  routeId: string | null;
-  category: string;
-}): void {
-  const outcomeClass = routeOutcomeClassForCategory(observation.category);
-  if (!outcomeClass) return;
-  const outcome = { class: outcomeClass };
-  const persist =
-    observation.scope === 'provider'
-      ? recordCredentialOutcome(observation.provider, outcome)
-      : observation.scope === 'credential'
-        ? recordCredentialCooldownOutcome(observation.provider, outcome)
-        : recordRouteOutcome(
-            observation.routeId ?? buildServingRouteId(observation.provider, observation.model),
-            outcome,
-          );
-  void persist.catch((error: unknown) => {
-    logger.warn(
-      { error, observation },
-      'Managed failover: resilience observation was not recorded',
-    );
-  });
-}
-
 /**
  * The request-scoped turn body, entered only once a concurrency slot
  * has been admitted by `handleChatCompletions` below. Split out so the slot's
@@ -396,9 +379,9 @@ function recordResilienceObservation(observation: {
 async function dispatchChatCompletions(
   request: NextRequest,
   authResult: AuthGateSuccess,
-  freeQuotaFirst?: (scopedDb: Promise<UserScopedDb>) => Promise<Response | null>,
 ): Promise<NextResponse | Response> {
   const { userId, token, subscription } = authResult;
+  markTurnTiming(TURN_TIMING_SEGMENT.turnSlot);
 
   // Free-tier (no subscription or plan_tier === 'free') users are on the economy
   // free-trial path. Allow them through the managed-compute gate regardless of the
@@ -452,11 +435,7 @@ async function dispatchChatCompletions(
   if (policyGateResponse) return policyGateResponse;
   if (spendGateResponse) return spendGateResponse;
   if (!workspaceControls.ok) return workspaceControls.response;
-
-  if (freeQuotaFirst) {
-    const answered = await freeQuotaFirst(scopedDbPromise);
-    if (answered) return answered;
-  }
+  markTurnTiming(TURN_TIMING_SEGMENT.gates);
 
   // 2. Parse body, validate, run classifier, resolve model, quota gate, reserve credits
   const processResult = await timePhase(CHAT_TURN_PHASE.processRequest, () =>
@@ -466,6 +445,7 @@ async function dispatchChatCompletions(
     }),
   );
   if (!processResult.ok) return processResult.response;
+  markTurnTiming(TURN_TIMING_SEGMENT.prepare);
 
   const processed = processResult;
   const requestDb = (await scopedDbPromise).db;
@@ -476,9 +456,15 @@ async function dispatchChatCompletions(
     [OBSERVABILITY_ATTRIBUTE.providerName]: processed.provider,
     [OBSERVABILITY_ATTRIBUTE.requestModel]: processed.chatRequest.model,
   });
+  currentTurnTiming()?.identify({
+    turnId: processed.requestId,
+    provider: processed.provider,
+    model: processed.chatRequest.model,
+  });
 
   // Read once, before any attempt: the rotation path consults it synchronously.
   const breakers = await resolveFailoverBreakerView(processed);
+  markTurnTiming(TURN_TIMING_SEGMENT.failoverView);
 
   const secretHandling = await timePhase(CHAT_TURN_PHASE.secretGate, () =>
     applySecretHandlingToRequest(userId, request, processed),
@@ -523,6 +509,7 @@ async function dispatchChatCompletions(
     }
   }
 
+  markTurnTiming(TURN_TIMING_SEGMENT.secretGate);
   // Persist the external-side-effect boundary before any provider/tool loop
   // starts. A crash after this point is recovered customer-favorably by 0056;
   // a concurrent retry cannot acquire a second lease.
@@ -533,14 +520,7 @@ async function dispatchChatCompletions(
         markManagedUsageProviderStarted(managedUsageToMark),
       );
     } catch (error) {
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managedError = managedUsageFailure(error, { phase: 'provider_start_mark', userId });
       await refundFailedReservation(userId, processed, 'request_failure', managedError.code);
       return NextResponse.json(
         {
@@ -556,6 +536,7 @@ async function dispatchChatCompletions(
     }
   }
 
+  markTurnTiming(TURN_TIMING_SEGMENT.providerStartMark);
   // 3. Dispatch to provider
   if (processed.chatRequest.stream) {
     // Deep Research path: bounded multi-turn research loop (plan -> search
@@ -568,8 +549,11 @@ async function dispatchChatCompletions(
       const startedRun = await beginCloudAgentRun(userId, processed, 'research', requestDb);
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
-      const researchToolApprovalPolicy =
-        processed.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY;
+      const researchToolApprovalPolicy = turnToolApprovalPolicy(
+        processed.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY,
+        processed.agentTurn,
+        'attended',
+      );
       const researchConnectors = scopeResearchConnectors(
         processed,
         await timePhase(CHAT_TURN_PHASE.toolPermissions, () =>
@@ -654,13 +638,22 @@ async function dispatchChatCompletions(
               },
             }),
           );
-          const live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
+          let live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
             claimLiveDurableStream(workflow.readable),
           );
-          if (!live) {
-            await workflow.cancel().catch(() => undefined);
-            throw new DurableStreamStalledError(false);
+          if (
+            !live &&
+            !(await handOverStalledCloudAgentWorkflow(runDb, {
+              userId,
+              organizationId: processed.organizationId ?? null,
+              runId: run.id,
+              workflow,
+            }))
+          ) {
+            // The durable research run could not be told to stop; follow it.
+            live = await claimLiveDurableStream(workflow.readable);
           }
+          if (!live) throw new DurableStreamStalledError(false);
           const durableResearchHeaders: Record<string, string> = {
             ...SSE_RESPONSE_HEADERS,
             'X-AGI-Research-Loop': 'active',
@@ -776,10 +769,15 @@ async function dispatchChatCompletions(
       }
       addFallbackReasonHeader(researchHeaders, processed);
       addModelEscalationHeaders(researchHeaders, processed);
+      addAppliedEffortHeaders(researchHeaders, {
+        appliedEffort: processed.llmRequest.effort ?? null,
+        requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
+      });
       addSecretRedactionNoticeHeader(researchHeaders, processed);
       addAttachmentTruncationHeader(researchHeaders, processed);
       addProjectSourcesHeader(researchHeaders, processed);
       addRouteLaneHeader(researchHeaders, processed);
+      addWorkModeHeaders(researchHeaders, processed);
 
       // The loop is silent for whole search rounds; without the heartbeat
       // intermediaries idle-time out mid-run.
@@ -829,8 +827,12 @@ async function dispatchChatCompletions(
             toolApprovalPolicy: DEFAULT_TOOL_APPROVAL_POLICY,
           };
     const { connectorPermissions } = turnToolPermissions;
-    const toolApprovalPolicy =
-      processed.toolApprovalPolicy ?? turnToolPermissions.toolApprovalPolicy;
+    // The person is in the chat, so an agent with no level of its own runs at theirs.
+    const toolApprovalPolicy = turnToolApprovalPolicy(
+      processed.toolApprovalPolicy ?? turnToolPermissions.toolApprovalPolicy,
+      processed.agentTurn,
+      'attended',
+    );
     // Per-conversation connector opt-out: connectors the client switched off
     // for THIS turn only, layered on top of the user's standing allow/ask/deny
     // verdicts. Neither replaces the other -- a connector can be off for one
@@ -894,6 +896,7 @@ async function dispatchChatCompletions(
     if (!loopInputs.shouldRun && !isAgiWorkTurn) {
       processed.llmRequest.tools = withoutAnswerUiTool(processed.llmRequest.tools);
     }
+    markTurnTiming(TURN_TIMING_SEGMENT.tools);
 
     if (loopInputs.shouldRun || isAgiWorkTurn) {
       const startedRun = await timePhase(CHAT_TURN_PHASE.agentRunStart, () =>
@@ -901,6 +904,7 @@ async function dispatchChatCompletions(
       );
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
+      markTurnTiming(TURN_TIMING_SEGMENT.runStart);
 
       const baseAgentHeaders = (): Record<string, string> => {
         const headers: Record<string, string> = {
@@ -919,10 +923,16 @@ async function dispatchChatCompletions(
         }
         addFallbackReasonHeader(headers, processed);
         addModelEscalationHeaders(headers, processed);
+        addAppliedEffortHeaders(headers, {
+          appliedEffort: processed.llmRequest.effort ?? null,
+          requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
+        });
         addSecretRedactionNoticeHeader(headers, processed);
         addAttachmentTruncationHeader(headers, processed);
         addProjectSourcesHeader(headers, processed);
         addRouteLaneHeader(headers, processed);
+        addWorkModeHeaders(headers, processed);
+        addResearchOfferHeader(headers, processed);
         // Name the connectors whose tools did not fit under this plan's
         // ceiling so the client can surface it. Header-encoded because this is
         // decided before the first SSE frame and applies to the whole turn.
@@ -962,21 +972,35 @@ async function dispatchChatCompletions(
               connectorPermissions: turnConnectorPermissions,
             }),
           );
-          const live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
+          markTurnTiming(TURN_TIMING_SEGMENT.durableStart);
+          let live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
             durableBudgetApplies
               ? claimDurableStreamWithinBudget(workflow.readable, durableFirstEventBudgetMs)
               : claimLiveDurableStream(workflow.readable),
           );
+          markTurnTiming(TURN_TIMING_SEGMENT.durableOpen);
           if (!live) {
-            // Correctness: the inline turn below must not start until this
-            // cancel is issued, or the same turn runs twice and settles twice.
-            if (durableBudgetApplies) {
-              await timePhase(CHAT_TURN_PHASE.durableBudgetFallback, () =>
-                workflow.cancel().catch(() => undefined),
-              );
-            } else {
-              await workflow.cancel().catch(() => undefined);
+            // Correctness: the inline turn below must not start until the
+            // durable run is told the turn is no longer its own, or the same
+            // turn runs twice and settles twice. A workflow cancel does not
+            // stop a step that is already running; the supersede mark does.
+            const handOver = () =>
+              handOverStalledCloudAgentWorkflow(runDb, {
+                userId,
+                organizationId: processed.organizationId ?? null,
+                runId: run.id,
+                workflow,
+              });
+            const handedOver = durableBudgetApplies
+              ? await timePhase(CHAT_TURN_PHASE.durableBudgetFallback, handOver)
+              : await handOver();
+            if (!handedOver) {
+              // The durable step may still be running and cannot be told to
+              // stop, so the turn is followed there rather than run twice.
+              live = await claimLiveDurableStream(workflow.readable);
             }
+          }
+          if (!live) {
             throw new DurableStreamStalledError(durableBudgetApplies);
           }
           const durableHeaders = baseAgentHeaders();
@@ -1047,7 +1071,20 @@ async function dispatchChatCompletions(
       // the serving view for settlement/attribution.
       let toolLoopServing: ProcessedRequest = processed;
       const toolLoopCancellation = new AbortController();
-      const toolLoopSignal = AbortSignal.any([request.signal, toolLoopCancellation.signal]);
+      // A page that reloads or closes does not end the turn: the journal replays
+      // it and the next page re-attaches. Only a recorded cancel stops it.
+      const readerCanReattach = REATTACHING_CHAT_SURFACES.has(processed.chatSurface);
+      const toolLoopSignal = readerCanReattach
+        ? toolLoopCancellation.signal
+        : AbortSignal.any([request.signal, toolLoopCancellation.signal]);
+      let releaseTurnLifetime: () => void = () => undefined;
+      if (readerCanReattach) {
+        after(
+          new Promise<void>((resolve) => {
+            releaseTurnLifetime = resolve;
+          }),
+        );
+      }
       const toolLoopFailover = createFailoverPlan(processed, {
         signal: toolLoopSignal,
         isProviderDispatchable: (candidate) => Boolean(ADAPTER_PROVIDERS[candidate]),
@@ -1225,8 +1262,15 @@ async function dispatchChatCompletions(
             userId,
             processed,
             outcome,
-          }),
+          }).finally(releaseTurnLifetime),
         preserveAwaitingInputOnCancel: () => approvalCheckpointSaved,
+        ...(readerCanReattach
+          ? {
+              survivesReaderDisconnect: (drain: Promise<void>) => {
+                void drain.finally(releaseTurnLifetime);
+              },
+            }
+          : {}),
       });
 
       const streamHeaders = baseAgentHeaders();
@@ -1261,6 +1305,10 @@ async function dispatchChatCompletions(
       });
       let attemptProcessed: ProcessedRequest = processed;
       let attemptAdapterProvider = adapterProvider;
+      const turnFirstTokenDeadlines = firstTokenDeadlinesFor(
+        processed.llmRequest.model,
+        processed.llmRequest.effort,
+      );
       for (;;) {
         let chunks: AsyncIterable<StreamChunk>;
         try {
@@ -1273,7 +1321,11 @@ async function dispatchChatCompletions(
               request.signal,
               attemptAdapterProvider.mapError,
               {
-                firstTokenMs: firstTokenDeadlineMs(Date.now() - streamStartedAt),
+                firstTokenMs: firstTokenDeadlineMs(
+                  Date.now() - streamStartedAt,
+                  turnFirstTokenDeadlines,
+                ),
+                firstTokenDeadlines: turnFirstTokenDeadlines,
                 streamMs: nestedDeadlineMs(
                   PROVIDER_STREAM_DEADLINE_MS,
                   CHAT_TOOL_LOOP_BUDGET_MS,
@@ -1283,7 +1335,10 @@ async function dispatchChatCompletions(
             ),
           );
         } catch (error) {
-          const budgetLeft = hasFirstTokenBudgetLeft(Date.now() - streamStartedAt);
+          const budgetLeft = hasFirstTokenBudgetLeft(
+            Date.now() - streamStartedAt,
+            turnFirstTokenDeadlines,
+          );
           if (!budgetLeft) {
             logger.warn(
               {
@@ -1373,6 +1428,10 @@ async function dispatchChatCompletions(
     let attemptProcessed: ProcessedRequest = processed;
     let attemptAdapterProvider = nonStreamAdapterProvider;
     const nonStreamStartedAt = Date.now();
+    const nonStreamFirstTokenDeadlines = firstTokenDeadlinesFor(
+      processed.llmRequest.model,
+      processed.llmRequest.effort,
+    );
     for (;;) {
       let llmResponse;
       try {
@@ -1388,7 +1447,7 @@ async function dispatchChatCompletions(
               attemptAdapterProvider.wireMode,
             ),
           {
-            firstTokenMs: firstTokenDeadlineMs(elapsedMs),
+            firstTokenMs: firstTokenDeadlineMs(elapsedMs, nonStreamFirstTokenDeadlines),
             streamMs: nestedDeadlineMs(
               PROVIDER_STREAM_DEADLINE_MS,
               CHAT_TOOL_LOOP_BUDGET_MS,
@@ -1461,13 +1520,19 @@ async function dispatchChatCompletions(
  * rather than having to remember it.
  */
 async function handleChatCompletions(request: NextRequest): Promise<NextResponse | Response> {
+  const turnTiming = createTurnTiming();
   return runWithPhaseTimer((timer) =>
-    withSpan(CHAT_TURN_SPAN, { kind: 'server', domain: 'model' }, async (span) => {
-      try {
-        return await admitAndDispatchTurn(request);
-      } finally {
-        span.setAttributes(timer.attributes());
-      }
+    runWithTurnTiming(turnTiming, () => {
+      const timingReporter: TurnTimingReporter = createTurnTimingReporter(turnTiming, () =>
+        timer.attributes(),
+      );
+      return withSpan(CHAT_TURN_SPAN, { kind: 'server', domain: 'model' }, async (span) => {
+        try {
+          return timingReporter.finish(await admitAndDispatchTurn(request));
+        } finally {
+          span.setAttributes(timer.attributes());
+        }
+      });
     }),
   );
 }
@@ -1475,39 +1540,14 @@ async function handleChatCompletions(request: NextRequest): Promise<NextResponse
 async function admitAndDispatchTurn(request: NextRequest): Promise<NextResponse | Response> {
   // 1. Auth + rate-limit + CSRF + subscription gate
   const authResult = await timePhase(CHAT_TURN_PHASE.authGate, () => runAuthGate(request));
+  markTurnTiming(TURN_TIMING_SEGMENT.auth);
   if (!authResult.ok) return authResult.response;
 
-  const { userId, token } = authResult;
-  const replay = freeQuotaFallbackReplay(request, {
-    planTier: authResult.subscription.plan_tier,
-    viaApiKey: Boolean(authResult.apiKeyId),
-  });
+  const { userId } = authResult;
   const response = await timePhase(CHAT_TURN_PHASE.turnSlot, () =>
-    withManagedTurnSlot({ userId, planTier: authResult.subscription.plan_tier }, async () => {
-      if (!replay) return dispatchChatCompletions(request, authResult);
-      const quotaLane = { answered: false, tried: null as string | null };
-      const dispatched = await dispatchChatCompletions(request, authResult, async (scopedDb) => {
-        const first = await serveFreeQuotaFirst({
-          request,
-          replay: replay.clone(),
-          userId,
-          scopedDb: () => scopedDb,
-        });
-        quotaLane.answered = first.response !== null;
-        quotaLane.tried = first.tried;
-        return first.response;
-      });
-      if (quotaLane.answered) return dispatched;
-      const fallback = await serveFreeQuotaFallback({
-        request,
-        replay,
-        refusal: dispatched,
-        userId,
-        scopedDb: () => getVerifiedBearerUserScopedDb(request, { userId, token }),
-        tried: quotaLane.tried,
-      });
-      return fallback ?? dispatched;
-    }),
+    withManagedTurnSlot({ userId, planTier: authResult.subscription.plan_tier }, () =>
+      dispatchChatCompletions(request, authResult),
+    ),
   );
   if (authResult.termsNotice) attachHeaders(response, authResult.termsNotice);
   if (authResult.billingNotice) attachHeaders(response, authResult.billingNotice);

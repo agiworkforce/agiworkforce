@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
+import { BILLING_PERIOD_NOT_RENEWED_CODE, MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 import { BLOCK_APPEAL_PATH } from '@/lib/security-audit';
 
 vi.mock('@/lib/services/usage-limit-promotion-service', async (importOriginal) => ({
@@ -21,6 +21,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@/lib/services/cogs-ledger-service', () => ({
   recordSettledProviderCost: (...args: unknown[]) => recordSettledProviderCost(...args),
+  supersedeRecoveryCostEstimates: vi.fn(async () => undefined),
   getOrganizationMonthToDateSpendCents: vi.fn(async () => 0),
 }));
 
@@ -51,7 +52,9 @@ import {
   USAGE_HREF,
   createManagedUsageErrorBody,
   finalizeManagedUsageRequest,
+  recordAbsorbedManagedUsage,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageProviderStep,
@@ -70,9 +73,9 @@ function fakeDb(rows: Record<string, unknown>[]): DatabaseAdapter {
   } as unknown as DatabaseAdapter;
 }
 
-const PRO_FIVE_HOUR_MICROUSD = 50 * MICROUSD_PER_CREDIT;
+const PRO_FIVE_HOUR_MICROUSD = 250 * MICROUSD_PER_CREDIT;
 const PRO_WEEKLY_MICROUSD = 500 * MICROUSD_PER_CREDIT;
-const PRO_FLAGSHIP_WEEKLY_MICROUSD = 150 * MICROUSD_PER_CREDIT;
+const PRO_FLAGSHIP_WEEKLY_MICROUSD = 250 * MICROUSD_PER_CREDIT;
 
 describe('managed usage request service', () => {
   it('serializes one shared public error envelope while callers choose the error type', () => {
@@ -383,6 +386,86 @@ describe('managed usage request service', () => {
     },
   );
 
+  // Owner rule of 2026-12-01: past the proprietary share an explicit pick runs
+  // on usage credits that are on and cover it; otherwise one line says when the
+  // share resets and that open models still work.
+  it.each([
+    [
+      'stripe',
+      true,
+      0,
+      "You've used this week's share for proprietary models and your usage credits don't cover this message; it resets in 6 days. Open models still work, or buy more credits.",
+    ],
+    [
+      'stripe',
+      false,
+      5_000_000,
+      "You've used this week's share for proprietary models; it resets in 6 days. Open models still work, or turn on usage credits in Settings > Billing.",
+    ],
+    [
+      'stripe',
+      false,
+      0,
+      "You've used this week's share for proprietary models; it resets in 6 days. Open models still work.",
+    ],
+    [
+      'manual',
+      true,
+      0,
+      "You've used this week's share for proprietary models and your usage credits don't cover this message; it resets in 6 days. Open models still work, or ask whoever manages your plan to add credits.",
+    ],
+    [
+      'manual',
+      false,
+      5_000_000,
+      "You've used this week's share for proprietary models; it resets in 6 days. Open models still work, or ask whoever manages your plan to turn on your usage credits.",
+    ],
+  ] as const)(
+    'refuses a %s-billed pick past the proprietary share in one line (credits on: %s)',
+    async (billing, overageEnabled, availableMicrousd, message) => {
+      const oldestAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const db = {
+        query: vi.fn(async (sql: string) =>
+          sql.includes('subscription.overage_enabled')
+            ? [
+                {
+                  ...(billing === 'stripe' ? STRIPE_BILLED : MANUALLY_BILLED),
+                  overage_enabled: overageEnabled,
+                  available_microusd: availableMicrousd,
+                },
+              ]
+            : sql.includes('min(created_at)')
+              ? [{ used_microusd: 1, oldest_at: oldestAt }]
+              : [
+                  {
+                    reservation_decision: 'flagship_weekly_limit',
+                    request_status: 'declined',
+                    lease_token: null,
+                    estimated_cost_microusd: 70000,
+                  },
+                ],
+        ),
+        execute: vi.fn(),
+      } as unknown as DatabaseAdapter;
+
+      const error = await reserveManagedUsageRequest({
+        db,
+        userId: 'user_1',
+        idempotencyKey: 'external-client:turn_share',
+        requestHash: 'f'.repeat(64),
+        provider: 'anthropic',
+        model: 'fixture-model',
+        estimatedCostCents: 7,
+        leaseToken: 'lease-share',
+        planTier: 'max',
+        isFlagship: true,
+      }).catch((caught) => caught);
+
+      expect(error).toMatchObject({ status: 429, code: 'flagship_weekly_limit_reached', message });
+      expect(String(error.message)).not.toContain('\n');
+    },
+  );
+
   it.each([
     [
       'stripe',
@@ -521,6 +604,160 @@ describe('managed usage request service', () => {
       expect.objectContaining({ error: failure, code: '42501', statement: expect.any(String) }),
       expect.stringContaining('usage query failed'),
     );
+  });
+
+  const reserveInput = (db: DatabaseAdapter) => ({
+    db,
+    userId: 'user_1',
+    idempotencyKey: 'agi.chat.web.send.turn_12345',
+    requestHash: 'a'.repeat(64),
+    provider: 'anthropic',
+    model: 'fixture-model',
+    estimatedCostCents: 7,
+    leaseToken: 'lease-1',
+    planTier: 'pro',
+    isFlagship: true,
+  });
+  const acquired = {
+    reservation_decision: 'acquired',
+    request_status: 'reserved',
+    lease_token: 'lease-1',
+    estimated_cost_microusd: 70000,
+    settlement_status: 'succeeded',
+    error_code: null,
+  };
+  const reserveCalls = (db: DatabaseAdapter) =>
+    vi
+      .mocked(db.query)
+      .mock.calls.filter(([sql]) =>
+        String(sql).includes('reserve_managed_usage_request_with_limits_microusd'),
+      );
+
+  it('runs a reservation that lost a deadlock once more, since the database rolled it back', async () => {
+    const deadlock = Object.assign(new Error('deadlock detected'), { code: '40P01' });
+    const db = fakeDb([]);
+    let attempts = 0;
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (!sql.includes('reserve_managed_usage_request_with_limits_microusd')) return [];
+      attempts += 1;
+      if (attempts === 1) throw deadlock;
+      return [acquired];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).resolves.toMatchObject({
+      leaseToken: 'lease-1',
+    });
+    expect(reserveCalls(db)).toHaveLength(2);
+  });
+
+  it('refuses after one retry when the reservation keeps losing serialization conflicts', async () => {
+    const conflict = Object.assign(new Error('could not serialize access'), { code: '40001' });
+    const db = fakeDb([]);
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (sql.includes('reserve_managed_usage_request_with_limits_microusd')) throw conflict;
+      return [];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).rejects.toMatchObject({
+      status: 503,
+      code: 'billing_unavailable',
+    });
+    expect(reserveCalls(db)).toHaveLength(2);
+    expect(loggerError).toHaveBeenCalledWith(
+      expect.objectContaining({ code: '40001', attempt: 2 }),
+      expect.stringContaining('usage query failed'),
+    );
+  });
+
+  it('does not retry other database failures', async () => {
+    const failure = Object.assign(new Error('permission denied'), { code: '42501' });
+    const db = fakeDb([]);
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (sql.includes('reserve_managed_usage_request_with_limits_microusd')) throw failure;
+      return [];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).rejects.toMatchObject({
+      code: 'billing_unavailable',
+    });
+    expect(reserveCalls(db)).toHaveLength(1);
+  });
+
+  it('logs and refuses, without retrying, a hold the settlement could not book', async () => {
+    loggerError.mockClear();
+    const db = fakeDb([]);
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (!sql.includes('reserve_managed_usage_request_with_limits_microusd')) return [];
+      return [
+        {
+          reservation_decision: 'unavailable',
+          request_status: 'reserving',
+          lease_token: null,
+          estimated_cost_microusd: 70000,
+          settlement_status: 'pending',
+          error_code: '40P01',
+        },
+      ];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).rejects.toMatchObject({
+      status: 503,
+      code: 'billing_unavailable',
+    });
+    expect(reserveCalls(db)).toHaveLength(1);
+    expect(loggerError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operation: 'reservation',
+        decision: 'unavailable',
+        errorCode: '40P01',
+        requestStatus: 'reserving',
+        settlementStatus: 'pending',
+      }),
+      expect.stringContaining('hold was not booked'),
+    );
+  });
+
+  it('still answers a weekly limit as the weekly limit, not as billing unavailable', async () => {
+    const db = fakeDb([]);
+    vi.mocked(db.query).mockImplementation(async (sql) => {
+      if (!sql.includes('reserve_managed_usage_request_with_limits_microusd')) return [];
+      return [
+        {
+          reservation_decision: 'weekly_limit',
+          request_status: 'declined',
+          lease_token: null,
+          estimated_cost_microusd: 70000,
+          settlement_status: null,
+          error_code: 'ROLLING_WEEKLY_LIMIT_REACHED',
+        },
+      ];
+    });
+
+    await expect(reserveManagedUsageRequest(reserveInput(db))).rejects.toMatchObject({
+      status: 429,
+      code: 'rolling_weekly_limit_reached',
+    });
+  });
+
+  it('logs the class and code of an unexpected failure before answering billing unavailable', () => {
+    loggerError.mockClear();
+    const failure = Object.assign(new TypeError('boom'), { code: 'ECONNRESET' });
+
+    const answer = managedUsageFailure(failure, { phase: 'provider_start_mark', userId: 'user_1' });
+
+    expect(answer).toBeInstanceOf(ManagedUsageRequestError);
+    expect(answer).toMatchObject({ status: 503, code: 'billing_unavailable' });
+    expect(loggerError).toHaveBeenCalledWith(
+      {
+        phase: 'provider_start_mark',
+        userId: 'user_1',
+        errorClass: 'TypeError',
+        code: 'ECONNRESET',
+      },
+      expect.stringContaining('unexpected billing failure'),
+    );
+    const known = new ManagedUsageRequestError('limit', 429, 'rolling_weekly_limit_reached');
+    expect(managedUsageFailure(known, { phase: 'usage_reservation' })).toBe(known);
   });
 
   it('marks provider start and finalizes actual usage with the same identity', async () => {
@@ -710,6 +947,77 @@ describe('managed usage request service', () => {
 
     expect(error).toBeInstanceOf(ManagedUsageRequestError);
     expect(error).toMatchObject({ status: 429, code: 'rolling_weekly_limit_reached' });
+  });
+
+  it.each([
+    [
+      'organization_spend_cap',
+      'ORGANIZATION_SPEND_CEILING_REACHED',
+      'organization_spend_cap_reached',
+    ],
+    ['declined', 'ORGANIZATION_SPEND_CEILING_REACHED', 'organization_spend_cap_reached'],
+    ['declined', 'ORGANIZATION_ACTIVATION_LIMIT_REACHED', 'organization_activation_limit_reached'],
+    ['declined', 'ORGANIZATION_BILLING_RESTRICTED', 'organization_billing_restricted'],
+  ])(
+    'answers a %s step with error %s, first or replayed, with the organization refusal',
+    async (decision, errorCode, code) => {
+      const db = fakeDb([
+        {
+          extension_decision: decision,
+          request_status: 'provider_started',
+          estimated_cost_microusd: 70000,
+          settlement_status: null,
+          error_code: errorCode,
+        },
+      ]);
+
+      const error = await reserveManagedUsageProviderStep({
+        reservation: {
+          db,
+          userId: 'user_1',
+          idempotencyKey: 'external-client:turn_123',
+          requestHash: 'f'.repeat(64),
+          leaseToken: 'lease-6',
+          estimatedCostCents: 7,
+        },
+        operationKey: 'provider:3',
+        estimatedCostCents: 5,
+        planTier: 'enterprise',
+        isFlagship: false,
+      }).catch((caught) => caught);
+
+      expect(error).toBeInstanceOf(ManagedUsageRequestError);
+      expect(error).toMatchObject({ status: 402, code });
+    },
+  );
+
+  it('still answers a plan decline that is not the organization as out of credits', async () => {
+    const db = fakeDb([
+      {
+        extension_decision: 'declined',
+        request_status: 'provider_started',
+        estimated_cost_microusd: 70000,
+        settlement_status: 'terminal',
+        error_code: 'INSUFFICIENT_CREDITS',
+      },
+    ]);
+
+    const error = await reserveManagedUsageProviderStep({
+      reservation: {
+        db,
+        userId: 'user_1',
+        idempotencyKey: 'external-client:turn_123',
+        requestHash: 'f'.repeat(64),
+        leaseToken: 'lease-6',
+        estimatedCostCents: 7,
+      },
+      operationKey: 'provider:3',
+      estimatedCostCents: 5,
+      planTier: 'pro',
+      isFlagship: false,
+    }).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 402, code: 'insufficient_credits' });
   });
 
   it('emits one valid seven-argument finalization function call', async () => {
@@ -930,6 +1238,51 @@ describe('managed usage settlement feeds the COGS ledger', () => {
       },
       db,
     );
+  });
+
+  it('charges only what a late turn cost beyond the spend recovery already settled', async () => {
+    settleCreditsDurably.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'outcome_unknown',
+        operation_result: 'already_finalized',
+        settlement_status: 'succeeded',
+        actual_cost_microusd: 250_000,
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_late_partial',
+      requestHash: 'c'.repeat(64),
+      leaseToken: 'lease-late',
+      estimatedCostCents: 40,
+      provider: 'anthropic',
+      model: 'fixture-model',
+      outcome: 'completed',
+      actualCostMicrousd: 310_000,
+    });
+
+    expect(settleCreditsDurably).toHaveBeenCalledWith(
+      expect.objectContaining({ amountMicrousd: 60_000 }),
+      db,
+    );
+
+    settleCreditsDurably.mockClear();
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_late_covered',
+      requestHash: 'c'.repeat(64),
+      leaseToken: 'lease-late',
+      estimatedCostCents: 40,
+      provider: 'anthropic',
+      model: 'fixture-model',
+      outcome: 'completed',
+      actualCostMicrousd: 240_000,
+    });
+    expect(settleCreditsDurably).not.toHaveBeenCalled();
   });
 
   it('leaves a recovered failure and a zero-cost recovery unsettled', async () => {
@@ -1160,6 +1513,175 @@ describe('managed usage settlement feeds the COGS ledger', () => {
     );
   });
 
+  it('records a stopped turn that was charged as stopped, not delivered (E2E-66)', async () => {
+    recordSettledProviderCost.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'completed',
+        operation_result: 'finalized',
+        settlement_status: 'succeeded',
+        actual_cost_microusd: 60_000,
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_stopped',
+      requestHash: 'e'.repeat(64),
+      leaseToken: 'lease-1',
+      estimatedCostCents: 20,
+      provider: 'openai',
+      model: 'fixture-chat-model',
+      outcome: 'completed',
+      actualCostMicrousd: 60_000,
+      stopped: true,
+    });
+
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({ taskOutcome: 'stopped', customerCanonicalMicrousd: 60_000 }),
+    );
+  });
+
+  it('records what a failed turn still cost the company as absorbed, charging the user nothing', async () => {
+    recordSettledProviderCost.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'released',
+        operation_result: 'finalized',
+        settlement_status: 'succeeded',
+        actual_cost_microusd: 0,
+      },
+    ]);
+    const finalized = vi.mocked(db.query).getMockImplementation();
+    vi.mocked(db.query).mockImplementation(async (sql: string, params?: unknown[]) =>
+      sql.includes('book_managed_usage_absorbed_cost_microusd')
+        ? [{ operation_result: 'booked', granted_microusd: 31_250 }]
+        : (finalized?.(sql, params) ?? []),
+    );
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_failed',
+      requestHash: 'f'.repeat(64),
+      leaseToken: 'lease-1',
+      estimatedCostCents: 20,
+      provider: 'openai',
+      model: 'fixture-chat-model',
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      absorbedProviderCostMicrousd: 31_250,
+      absorbedReason: 'provider_failed_after_output',
+    });
+
+    expect(recordSettledProviderCost).toHaveBeenCalledTimes(1);
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerEstimatedCostMicrousd: 31_250,
+        customerCanonicalMicrousd: 0,
+        taskOutcome: 'undelivered',
+        sourceRef: `absorbed_managed_usage:user_1:agi.chat.web.turn_failed:${'f'.repeat(64)}`,
+        usage: expect.objectContaining({ absorbedReason: 'provider_failed_after_output' }),
+      }),
+    );
+  });
+
+  it('books absorbed spend against the turn cap and records only what the cap granted', async () => {
+    recordSettledProviderCost.mockClear();
+    const query = vi.fn(async () => [
+      { operation_result: 'capped', granted_microusd: 4_000, cap_microusd: 50_000 },
+    ]);
+    const booking = await recordAbsorbedManagedUsage({
+      reservation: {
+        db: { query } as unknown as DatabaseAdapter,
+        userId: 'user_1',
+        idempotencyKey: 'agi.chat.web.turn_retried',
+        requestHash: 'a'.repeat(64),
+        provider: 'openai',
+        model: 'fixture-chat-model',
+      },
+      attemptRef: 'provider:1:1',
+      reason: 'attempt_retried',
+      providerCostMicrousd: 10_000,
+    });
+
+    expect(booking).toEqual({
+      grantedMicrousd: 4_000,
+      beyondCapMicrousd: 6_000,
+      outcome: 'capped',
+    });
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerEstimatedCostMicrousd: 4_000,
+        customerCanonicalMicrousd: 0,
+        taskOutcome: 'undelivered',
+        sourceRef: `absorbed_managed_usage:user_1:agi.chat.web.turn_retried:${'a'.repeat(64)}:provider:1:1`,
+        usage: expect.objectContaining({
+          absorbedReason: 'attempt_retried',
+          absorbedBeyondCapMicrousd: 6_000,
+        }),
+      }),
+    );
+  });
+
+  it('writes no second row for an attempt already booked', async () => {
+    recordSettledProviderCost.mockClear();
+    const query = vi.fn(async () => [{ operation_result: 'already_booked', granted_microusd: 0 }]);
+    await recordAbsorbedManagedUsage({
+      reservation: {
+        db: { query } as unknown as DatabaseAdapter,
+        userId: 'user_1',
+        idempotencyKey: 'agi.chat.web.turn_retried',
+        requestHash: 'a'.repeat(64),
+      },
+      attemptRef: 'provider:1:1',
+      reason: 'attempt_retried',
+      providerCostMicrousd: 10_000,
+    });
+    expect(recordSettledProviderCost).not.toHaveBeenCalled();
+  });
+
+  it('records the hold as the charge and the rest as uncollected when settlement above the hold is refused', async () => {
+    recordSettledProviderCost.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'completed',
+        operation_result: 'finalized',
+        settlement_status: 'terminal',
+        actual_cost_microusd: 260_000,
+        error_code: 'BILLING_PERIOD_LIMIT_REACHED',
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_over',
+      requestHash: 'a'.repeat(64),
+      leaseToken: 'lease-1',
+      estimatedCostMicrousd: 200_000,
+      estimatedCostCents: 20,
+      provider: 'openai',
+      model: 'fixture-chat-model',
+      outcome: 'completed',
+      actualCostMicrousd: 260_000,
+      providerCostMicrousd: 180_000,
+    });
+
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerEstimatedCostMicrousd: 180_000,
+        customerCanonicalMicrousd: 200_000,
+        taskOutcome: 'delivered',
+        usage: expect.objectContaining({
+          uncollectedMicrousd: 60_000,
+          uncollectedReason: 'settlement_refused_above_hold',
+        }),
+      }),
+    );
+  });
+
   it('does not bill the ledger for a released reservation', async () => {
     recordSettledProviderCost.mockClear();
     const db = fakeDb([
@@ -1283,6 +1805,26 @@ describe('resolveManagedQuotaRecovery', () => {
         billedByStripe: true,
       }),
     ).toEqual({ action: 'view_usage', href: USAGE_HREF });
+  });
+
+  it('sends a lapsed plan billed by Stripe to Manage billing', () => {
+    expect(
+      resolveManagedQuotaRecovery({
+        code: BILLING_PERIOD_NOT_RENEWED_CODE,
+        planTier: 'pro',
+        billedByStripe: true,
+      }),
+    ).toEqual({ action: 'manage_billing', href: TOP_UP_HREF });
+  });
+
+  it('sends a lapsed plan with no Stripe subscription to Contact support', () => {
+    expect(
+      resolveManagedQuotaRecovery({
+        code: BILLING_PERIOD_NOT_RENEWED_CODE,
+        planTier: 'max_15x',
+        billedByStripe: false,
+      }),
+    ).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
   });
 
   it('returns null for a code the catalog does not classify', () => {

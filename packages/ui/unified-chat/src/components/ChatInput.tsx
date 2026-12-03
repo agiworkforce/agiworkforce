@@ -192,6 +192,8 @@ export interface ChatInputProps {
   /** Cmd/Ctrl+Shift+Enter: the next follow-up steers if it would queue, or queues if it would steer. */
   onFollowUpInvert?: () => void;
   hasMessages: boolean;
+  /** Rendered as the top section of the input card, sharing its border and radius. */
+  notice?: ReactNode;
   className?: string;
   disabled?: boolean;
   disabledMessage?: string;
@@ -235,6 +237,7 @@ export function ChatInput({
   canSteerFollowUps = false,
   onFollowUpInvert,
   hasMessages,
+  notice,
   className,
   disabled = false,
   disabledMessage,
@@ -1089,8 +1092,8 @@ export function ChatInput({
       : noModelSelected
         ? t('composer.selectModelToStart', 'Select a model to start')
         : hasMessages
-          ? t('composer.reply', 'Reply…')
-          : t('placeholderEmpty', 'How can I help you today?');
+          ? t('placeholder', 'Ask AGI')
+          : t('placeholderEmpty', 'Ask AGI');
 
   return (
     <div className={cn('relative mx-auto w-full max-w-3xl px-gutter-compact pb-2', className)}>
@@ -1162,6 +1165,7 @@ export function ChatInput({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
+        {notice}
         {sendBlockedReason && (
           <div
             role="status"

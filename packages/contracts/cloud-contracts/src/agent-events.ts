@@ -93,6 +93,7 @@ const UsageSchema = z.object({
   cacheReadTokens: OptionalNonNegativeIntegerSchema,
   cacheWriteTokens: OptionalNonNegativeIntegerSchema,
   cacheWrite1hTokens: OptionalNonNegativeIntegerSchema,
+  cacheWrite12hTokens: OptionalNonNegativeIntegerSchema,
   reasoningTokens: OptionalNonNegativeIntegerSchema,
 });
 
@@ -152,6 +153,7 @@ const SourceSchema = z.object({
   url: z.url(),
   title: z.string(),
   snippet: z.string().optional(),
+  position: z.number().int().positive().optional(),
 });
 
 const SourceListSchema = z.object({

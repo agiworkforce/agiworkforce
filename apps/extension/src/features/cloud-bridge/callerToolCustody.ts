@@ -114,9 +114,12 @@ interface CustodyStore {
 }
 
 export class CallerToolCustodyError extends Error {
-  constructor(message: string) {
+  /** The user declined what the task needed, such as site access; not a fault. */
+  readonly declinedByUser: boolean;
+  constructor(message: string, options: { declinedByUser?: boolean } = {}) {
     super(message);
     this.name = 'CallerToolCustodyError';
+    this.declinedByUser = options.declinedByUser === true;
   }
 }
 

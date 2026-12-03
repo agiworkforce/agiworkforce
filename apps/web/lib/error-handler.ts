@@ -5,7 +5,8 @@ import {
   ATTR_URL_PATH,
 } from '@opentelemetry/semantic-conventions';
 import { REQUEST_ID_HEADER, isWellFormedRequestId } from '@agiworkforce/cloud-contracts';
-import { DenialErrorCode, ErrorCode } from '@agiworkforce/types';
+import { DenialErrorCode, ErrorCode, isUnrecognizedBillingPlanError } from '@agiworkforce/types';
+import { unrecognizedPlanAppError } from './billing/unrecognized-plan';
 import { AppError, createError } from './errors';
 import {
   API_CONTRACT_VERSION,
@@ -88,7 +89,11 @@ function safeErrorMessage(error: AppError): string {
   return GENERIC_MESSAGES[error.statusCode] ?? 'Request failed';
 }
 
-export function handleError(error: unknown, requestId?: string): NextResponse {
+export function handleError(caught: unknown, requestId?: string): NextResponse {
+  // An unrecognised stored plan is a refusal the reader can act on, never a 500.
+  const error = isUnrecognizedBillingPlanError(caught)
+    ? unrecognizedPlanAppError(caught, requestId ? { requestId } : {})
+    : caught;
   if (error instanceof AppError) {
     logger.error(
       {

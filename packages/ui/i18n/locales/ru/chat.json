@@ -1,5 +1,5 @@
 {
-  "placeholder": "Написать AGI...",
+  "placeholder": "Спросите AGI",
   "thinking": "Думаю...",
   "searching": "Ищу...",
   "writing": "Пишу...",
@@ -57,7 +57,7 @@
   "compactMode": "Компактный режим",
   "compactModeEnabled": "Компактный режим включён",
   "compactModeDisabled": "Компактный режим отключён",
-  "placeholderEmpty": "Чем я могу помочь сегодня?",
+  "placeholderEmpty": "Спросите AGI",
   "shareConversation": "Поделиться беседой",
   "openNavigation": "Открыть навигацию",
   "openPanels": "Панели",
@@ -117,6 +117,10 @@
     "newChatInProject": "Новый чат в проекте",
     "newChatInProjectNamed": "Новый чат в {{name}}",
     "newProject": "Новый проект",
+    "navMore": "Ещё",
+    "navMoreUpdates": "Обновления",
+    "pinNavItem": "Закрепить {{label}}",
+    "unpinNavItem": "Открепить {{label}}",
     "noArchivedConversations": "Нет архивных чатов",
     "noConversations": "Чатов пока нет",
     "noConversationsFound": "Чаты не найдены",
@@ -172,7 +176,6 @@
     "projectOrFolder": "Проект или папка",
     "queueHint": "Сообщение в очереди · будет отправлено после завершения текущего ответа",
     "queueMessage": "Добавить сообщение в очередь",
-    "reply": "Ответить…",
     "searchProjects": "Поиск проектов",
     "selectModelToStart": "Выберите модель, чтобы начать",
     "send": "Отправить",
@@ -354,6 +357,18 @@
     "intermediateSteps_few": "{{count}} промежуточных шага",
     "intermediateSteps_many": "{{count}} промежуточных шагов",
     "intermediateSteps_other": "{{count}} промежуточного шага",
+    "createdFiles_one": "создал файл",
+    "createdFiles_few": "создал {{count}} файла",
+    "createdFiles_many": "создал {{count}} файлов",
+    "createdFiles_other": "создал {{count}} файла",
+    "sharedFiles_one": "поделился файлом",
+    "sharedFiles_few": "поделился {{count}} файлами",
+    "sharedFiles_many": "поделился {{count}} файлами",
+    "sharedFiles_other": "поделился {{count}} файлами",
+    "moreSteps_one": "ещё {{count}} шаг",
+    "moreSteps_few": "ещё {{count}} шага",
+    "moreSteps_many": "ещё {{count}} шагов",
+    "moreSteps_other": "ещё {{count}} шага",
     "conversations_one": "{{count}} разговор",
     "conversations_few": "{{count}} разговора",
     "conversations_many": "{{count}} разговоров",
@@ -664,7 +679,8 @@
   },
   "streaming": {
     "reconnecting": "Переподключение…",
-    "stopping": "Остановка облачной задачи…"
+    "stopping": "Остановка…",
+    "stoppingTask": "Остановка задачи {{product}}…"
   },
   "toolSummary": {
     "list": "{{items}} и {{last}}",
@@ -688,5 +704,16 @@
     "paused": "На паузе",
     "callTime": "Длительность звонка {{time}}",
     "voiceSettings": "Настройки голоса"
+  },
+  "effort": {
+    "description": {
+      "none": "Без дополнительных рассуждений; быстрее всего.",
+      "minimal": "Очень мало рассуждений; быстрые ответы.",
+      "low": "Немного рассуждений; быстрые ответы.",
+      "medium": "Баланс рассуждений и скорости.",
+      "high": "Больше рассуждений; медленнее, больше использования.",
+      "xhigh": "Намного больше рассуждений; медленнее.",
+      "max": "Максимум рассуждений; медленнее всего."
+    }
   }
 }

@@ -6668,7 +6668,7 @@
                 "Attachment text is returned fenced as untrusted data. [code] (gmail-actions.ts:418-479)"
               ],
               "settings": [
-                "Tool approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals'. New web accounts default to 'Skip approvals', but sends and drafts still ask. [code] (packages/contracts/types/src/tool-approval-policy.ts:11-13, 45-75)",
+                "Tool approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking'. New web accounts default to 'Run actions without asking', but sends and drafts still ask. [code] (packages/contracts/types/src/tool-approval-policy.ts:11-13, 45-75)",
                 "Per-tool Allow/Ask/Deny and 'Always allow' (refused for critical tools). [code] (connector-tool-permissions.ts:40-100)",
                 "Per-chat switch-off of a connector (disabled_connector_ids). [code] (apps/web/app/api/llm/v1/chat/completions/route.ts:826-830)",
                 "Mobile: 'Action approvals' summary row on the Connectors screen. [code] (index.tsx:840-846)"
@@ -6741,7 +6741,7 @@
               "acceptance_criteria": [
                 "With Gmail released, configured and connected on a paid plan in Cloud mode, 'find the last email from X' runs search_threads and the answer matches the real mailbox.",
                 "Asking for a draft shows an approval prompt naming the action; after Allow, the draft appears in Gmail Drafts with the right recipient, subject and body, and nothing is sent.",
-                "Asking to send always shows an approval prompt, even with 'Skip approvals' and even after 'Always allow' was set on other tools; refusing it sends nothing and the assistant does not claim the mail was sent.",
+                "Asking to send always shows an approval prompt, even with 'Run actions without asking' and even after 'Always allow' was set on other tools; refusing it sends nothing and the assistant does not claim the mail was sent.",
                 "With an expired or revoked grant, the chat shows a Reconnect card and the assistant does not claim success.",
                 "With no Gmail connected, no Gmail tool runs and the assistant does not invent mail.",
                 "A draft with a file the user did not own is refused with 'is not a file in this account.'",
@@ -7119,7 +7119,7 @@
                 {
                   "name": "Send always asks",
                   "steps": [
-                    "Set the policy to 'Skip approvals' and set Always allow on search_threads.",
+                    "Set the policy to 'Run actions without asking' and set Always allow on search_threads.",
                     "Ask to send a draft."
                   ],
                   "expected": "send_draft still shows an approval prompt."
@@ -7902,7 +7902,7 @@
             },
             "current_implementation": {
               "working": [
-                "Three tools declared as reads of private data that return untrusted content, with no egress path, so they run without asking under 'Run read-only actions without asking' and 'Skip approvals'. [code] (tool-metadata.ts:746-768; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; doc: docs/development/connectors-setup.md)",
+                "Three tools declared as reads of private data that return untrusted content, with no egress path, so they run without asking under 'Run read-only actions without asking' and 'Run actions without asking'. [code] (tool-metadata.ts:746-768; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; doc: docs/development/connectors-setup.md)",
                 "Scope ceiling admits contacts.readonly and directory.readonly; the contacts write scope is not admitted. [code] (connector-scopes.ts:50-53)"
               ],
               "incomplete": [
@@ -12734,7 +12734,7 @@
               ],
               "proposed": [
                 "[proposed] Advance tool.url_fetch_description version 2 to canary with an eval quality signal, then to stable, so the model knows it can read PDF and Office files.",
-                "[proposed] Show remaining Free searches next to the search toggle, without breaking the rule that Free usage screens show only Upgrade (see owner memory: Free usage = Upgrade only) [needs owner decision]."
+                "[proposed] Show remaining Free searches next to the search toggle, without breaking the rule that Free usage screens show only Upgrade (see R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md) [needs owner decision]."
               ]
             },
             "implementation_map": [
@@ -14951,7 +14951,7 @@
                   "source": "doc: knowledge-base/data/area-briefs/057-tool-catalog-and-invocation-experience.md S57.09"
                 },
                 {
-                  "statement": "Artifacts follow the Claude-style product direction on all apps (owner memory: product-direction).",
+                  "statement": "Artifacts follow the Claude-style product direction on all apps (R-11 in docs/decisions/2026-11-28-recorded-founder-instructions.md).",
                   "source": "doc: AGENTS.md section 10 and docs/product/competitive-guidance.md (not read)"
                 }
               ],
@@ -15362,7 +15362,7 @@
                 "CLI: generate_image tool saves files (apps/cli/src/features/exec/tools/mod.rs:1272-1340)."
               ],
               "prerequisites": [
-                "A plan with image generation: the tiers are pro, max, max_15x, team, team_premium and enterprise in code (packages/contracts/types/src/billing-catalog.ts:341, :356). The UI plan names differ (owner memory: renamed), so read the catalog.",
+                "A plan with image generation: the tiers are pro, max, max_15x, team, team_premium and enterprise in code (packages/contracts/types/src/billing-catalog.ts:341, :356). The UI plan names differ (R-06 in docs/decisions/2026-11-28-recorded-founder-instructions.md), so read the catalog.",
                 "Image storage configured on the server (apps/web/app/api/media/image/lib/image-chat-tools.ts:113).",
                 "Surface is web, desktop, mobile or chrome in the server table (image-chat-tools.ts:47-52).",
                 "CLI: Managed session only (apps/cli/src/features/exec/tools/mod.rs:1282-1289).",
@@ -16330,7 +16330,7 @@
               ],
               "screens_and_controls": [
                 "Approval card with 'Allow', 'Allow once', 'Always allow', 'Allow for this chat', 'Deny' labels for gated calls (packages/contracts/types/src/tool-approval-policy.ts:23-31).",
-                "Settings 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (tool-approval-policy.ts:51-72).",
+                "Settings 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (tool-approval-policy.ts:51-72).",
                 "CLI approval overlay titled 'Tool Approval' (apps/cli/src/tui/widgets/approval_overlay.rs:568)."
               ],
               "journey": [
@@ -25356,7 +25356,7 @@
                 "After Allow for this chat on a reviewed tool, the next call in that chat runs without a card; in another chat it asks.",
                 "Always allow is not offered for a critical tool; PUT allow for a critical tool returns 422.",
                 "After Reset or DELETE the next call asks.",
-                "A per-tool Deny blocks the call even under Skip approvals.",
+                "A per-tool Deny blocks the call even under Run actions without asking.",
                 "History shows the decision with tool name and time within one page load.",
                 "A workspace Ask or Deny wins over a member allow."
               ],
@@ -26304,11 +26304,11 @@
               "ask_every_time",
               "auto_approve_read_only",
               "autonomous",
-              "Skip approvals",
+              "Run actions without asking",
               "Plan mode",
               "Bypass permissions"
             ],
-            "summary": "One setting decides how tools run: ask before every action, run read-only actions without asking, or skip approvals. Web and Mobile cloud accounts start on Skip approvals unless a value was saved; the safe default only applies on errors or when the workspace forbids skipping. The CLI, VS Code and Chrome have their own mode lists.",
+            "summary": "One setting decides how tools run: ask before every action, run read-only actions without asking, or skip approvals. Web and Mobile cloud accounts start on Run actions without asking unless a value was saved; the safe default only applies on errors or when the workspace forbids skipping. The CLI, VS Code and Chrome have their own mode lists.",
             "purpose": {
               "what_it_does": "Stores an account-wide default policy and applies it in the tool gate, together with per-tool saved rules, workspace limits and a safety escalation (apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:68-128, packages/contracts/types/src/tool-approval-policy.ts:3-8).",
               "why_it_exists": "People want to choose between safety and speed; the two leading assistants offer similar modes (doc: AGENTS.md section 10 says compare ChatGPT and Claude).",
@@ -26320,7 +26320,7 @@
               ],
               "use_cases": [
                 "Choose 'Run read-only actions without asking' so searches run unasked and writes still ask.",
-                "Choose 'Skip approvals' for a trusted private workspace.",
+                "Choose 'Run actions without asking' for a trusted private workspace.",
                 "CLI: press Shift+Tab to enter Plan mode for read-only exploration.",
                 "VS Code: set the mode to Plan, Ask, Auto or Bypass."
               ]
@@ -26338,8 +26338,8 @@
                 "Signed in for the account default on Web and Mobile cloud; the CLI and Chrome store theirs locally."
               ],
               "screens_and_controls": [
-                "Labels from the shared table: 'Ask before every action' (short 'Ask'), 'Run read-only actions without asking' ('Auto'), 'Skip approvals' ('Skip') (tool-approval-policy.ts:50-75).",
-                "Skip approvals is shown unavailable with 'Your workspace does not allow skipping approvals.' (ToolApprovalDefaultsPanel.tsx:20, :155)."
+                "Labels from the shared table: 'Ask before every action' (short 'Ask'), 'Run read-only actions without asking' ('Auto'), 'Run actions without asking' ('Skip') (tool-approval-policy.ts:50-75).",
+                "Run actions without asking is shown unavailable with 'Your workspace does not allow skipping approvals.' (ToolApprovalDefaultsPanel.tsx:20, :155)."
               ],
               "journey": [
                 "1. Open the setting.",
@@ -26359,16 +26359,16 @@
             "current_implementation": {
               "working": [
                 "Gate: ordered ranks; a saved Deny wins, then a saved Allow, then a saved Ask, then the account policy for read-only tools, then ask in manual mode (tool-call-gate.ts:68-128).",
-                "Ask every time: nothing is auto-approved. Read-only policy: only declared, reversible read tools without an egress path are auto-approved; device and browser command tools never are. Skip approvals: everything except destructive or unknown tools (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; test apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts:190).",
-                "A workspace that does not permit Skip approvals turns a stored Skip back into Ask every time, not into the read-only policy (tool-approval-policy.ts:93-100; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:48-62).",
+                "Ask every time: nothing is auto-approved. Read-only policy: only declared, reversible read tools without an egress path are auto-approved; device and browser command tools never are. Run actions without asking: everything except destructive or unknown tools (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; test apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts:190).",
+                "A workspace that does not permit Run actions without asking turns a stored Skip back into Ask every time, not into the read-only policy (tool-approval-policy.ts:93-100; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:48-62).",
                 "A read of the policy that fails falls back to Ask every time (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:66).",
-                "Lethal-trifecta escalation: untrusted content plus a private source plus an egress call asks even under Skip approvals, and denies if unattended and cannot pause (tool-call-gate.ts:78-110, :130-136).",
+                "Lethal-trifecta escalation: untrusted content plus a private source plus an egress call asks even under Run actions without asking, and denies if unattended and cannot pause (tool-call-gate.ts:78-110, :130-136).",
                 "CLI Plan mode is a real read-only profile; Default, Auto (edits allowed), Bypass and headless modes map to profiles (apps/cli/src/permissions.rs:303-340).",
                 "VS Code carries four developer modes; Chrome four browser modes (developer-session.ts:25, askBeforeActing.ts:5)."
               ],
               "incomplete": [
                 "No global read-only mode that refuses write, send and execute tools exists on Web: the 'read-only' policy only skips asking for reads, and per-connector 'Write and delete tools' = Deny is a manual preset (tool-metadata.ts:1083, ToolPermissionsPanel.tsx:57). CLI Plan mode is the real one; VS Code 'Plan' is plan-then-approve (webviewContent.ts:66).",
-                "The default is inconsistent: Web and Mobile cloud use Skip approvals when nothing is saved (apps/web/shared/types/toolApprovalPolicy.ts:29, :45; apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:181) while the shared constant is Ask every time (tool-approval-policy.ts:11) and Mobile tags Ask as 'Recommended' (auto-approve.tsx:28)."
+                "The default is inconsistent: Web and Mobile cloud use Run actions without asking when nothing is saved (apps/web/shared/types/toolApprovalPolicy.ts:29, :45; apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:181) while the shared constant is Ask every time (tool-approval-policy.ts:11) and Mobile tags Ask as 'Recommended' (auto-approve.tsx:28)."
               ],
               "disconnected_or_disabled": [
                 "Mobile Local mode stores a policy on the phone (toolApprovalPolicyOwner.ts:86; apps/mobile/stores/settingsStore.ts:122) but no reader outside settings code was found by search; the composer control is hidden in Local (ComposerApprovalModeControl.tsx:26)."
@@ -26408,13 +26408,13 @@
               "acceptance_criteria": [
                 "Under Ask every time a read tool asks.",
                 "Under the read-only policy a declared read tool runs unasked and a write asks.",
-                "Under Skip approvals a destructive or undeclared tool still asks.",
+                "Under Run actions without asking a destructive or undeclared tool still asks.",
                 "A per-tool Deny blocks the tool under every policy.",
                 "With the workspace key false, a stored Skip behaves as Ask every time.",
                 "CLI Plan mode refuses a file write."
               ],
               "inferred": [
-                "A new account should start on one documented default; today web shows Skip approvals as 'Default' [inferred from ToolApprovalDefaultsPanel.tsx:118-130]."
+                "A new account should start on one documented default; today web shows Run actions without asking as 'Default' [inferred from ToolApprovalDefaultsPanel.tsx:118-130]."
               ],
               "proposed": [
                 "[proposed] Align default, label 'Recommended' and shared constant.",
@@ -26642,7 +26642,7 @@
                 },
                 {
                   "path": "apps/web/features/settings/components/ToolApprovalDefaultsPanel.test.tsx",
-                  "covers": "Skip approvals shown for an unconfigured website account; saving read-only and autonomous; restore on save failure; unavailable when workspace forbids."
+                  "covers": "Run actions without asking shown for an unconfigured website account; saving read-only and autonomous; restore on save failure; unavailable when workspace forbids."
                 },
                 {
                   "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
@@ -26684,7 +26684,7 @@
                     "Use an account with no saved preference",
                     "Open Tool approvals"
                   ],
-                  "expected": "Skip approvals is marked Default on web; Mobile shows it selected after load but tags Ask as Recommended."
+                  "expected": "Run actions without asking is marked Default on web; Mobile shows it selected after load but tags Ask as Recommended."
                 },
                 {
                   "name": "Read-only policy",
@@ -26714,7 +26714,7 @@
                 {
                   "name": "Trifecta",
                   "steps": [
-                    "Under Skip approvals read untrusted web content then call a send tool"
+                    "Under Run actions without asking read untrusted web content then call a send tool"
                   ],
                   "expected": "A high-risk approval appears."
                 }
@@ -47194,7 +47194,7 @@
                 },
                 {
                   "statement": "Free usage screens show only Upgrade, never meters (owner decision); credits shown on the routine card are for paid routines.",
-                  "source": "doc: owner memory file free-usage-upgrade-only (not opened here; cited from the session memory index)"
+                  "source": "doc: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md (not opened here; cited fromdex)"
                 }
               ],
               "acceptance_criteria": [
@@ -60268,7 +60268,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web Code page, cloud environment: the composer control labelled 'Approval mode' (apps/web/features/code/code-surface.ts:170) opens a menu titled 'Mode' (code-surface.ts:242). Rows: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (packages/contracts/types/src/tool-approval-policy.ts) and 'Plan' (code-surface.ts:243). The Plan row is shown only when the page can take a turn mode (apps/web/features/code/components/CodeComposer.tsx:1457-1468).",
+                "Web Code page, cloud environment: the composer control labelled 'Approval mode' (apps/web/features/code/code-surface.ts:170) opens a menu titled 'Mode' (code-surface.ts:242). Rows: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts) and 'Plan' (code-surface.ts:243). The Plan row is shown only when the page can take a turn mode (apps/web/features/code/components/CodeComposer.tsx:1457-1468).",
                 "Web Code page, local environment (desktop only, needs the Electron host): a chip labelled 'Agent mode: <label>' with a menu of Plan, Ask, Auto and 'Bypass permissions' (apps/web/features/code/components/LocalTurnControls.tsx:57-110, packages/contracts/local-runtime/src/developer-session.ts:54-59). The composer also shows a lock hint 'Permissions: <label>' (apps/web/features/code/local-code.ts:359 area; CodeComposer.tsx:2117-2130).",
                 "Desktop: the same hosted web page inside the Electron window [inferred from doc: AGENTS.md section 5 'The public Desktop shows the hosted web app'].",
                 "Mobile: a pill in the chat composer labelled 'Tool approvals: <policy>' opening a sheet 'Tool approvals' (apps/mobile/src/features/chat/components/ComposerApprovalModeControl.tsx:15-45). It is mounted in apps/mobile/app/(app)/chat/[id].tsx and apps/mobile/app/(app)/(tabs)/chat.tsx. No mode control was found in the mobile code-session view (apps/mobile/src/features/companion/components/CodeSessionView.tsx).",
@@ -60279,7 +60279,7 @@
                 "Cloud web: signed-in account; cloud Code sessions also need the managed environment switched on (apps/web/lib/e2b/gate.ts:16, per the brief).",
                 "Local session: the desktop app with a folder opened and the AGI CLI runtime available (apps/web/features/code/hooks/use-local-session.ts; apps/desktop/electron/runtime/developerSessionService.ts).",
                 "Mobile control: signed in and not in Local app mode; it renders nothing otherwise (ComposerApprovalModeControl.tsx:23, apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:67,123).",
-                "Skip approvals is hidden on mobile when the workspace forbids it (ComposerApprovalModeControl.tsx:27-29)."
+                "Run actions without asking is hidden on mobile when the workspace forbids it (ComposerApprovalModeControl.tsx:27-29)."
               ],
               "screens_and_controls": [
                 "Cloud 'Approval mode' button with a spinner while the saved default loads or saves (CodeComposer.tsx:1416-1434) and a radio menu with a digit badge on each row (CodeComposer.tsx:1450-1468).",
@@ -60369,7 +60369,7 @@
                 "Cloud web: with no saved policy the 'Approval mode' control shows 'Skip'; choosing 'Ask before every action' persists it and survives a reload.",
                 "Cloud web: in Plan mode no file-edit tool is offered to the model and an edit attempt is refused with the plan-mode text.",
                 "Cloud web: with 'Ask before every action' even a read-only tool call produces an approval request.",
-                "Cloud web: when the workspace forbids autonomy, a stored 'Skip approvals' behaves as ask-every-time on the server.",
+                "Cloud web: when the workspace forbids autonomy, a stored 'Run actions without asking' behaves as ask-every-time on the server.",
                 "Local session: choosing Bypass requires a confirmation at the computer; the Ctrl/Cmd+Shift+M shortcut never lands on Bypass.",
                 "Local approval card offers 'Always allow' only when a command prefix is proposed; 'Deny and stop' ends the turn.",
                 "CLI: in plan permission mode a mutating tool call is refused with 'plan_mode_unapproved' until the plan is approved.",
@@ -60615,7 +60615,7 @@
             },
             "access_and_usage": {
               "account": "Cloud policy and mobile control need a signed-in account. Local sessions on the desktop need the desktop host; sign-in for local model use is a separate question and is not decided by this feature [inferred].",
-              "permissions": "A workspace can forbid 'Skip approvals' with allowAutonomousToolApprovals; forbidden autonomy resolves to ask-every-time (tool-approval-policy.ts; loadToolApprovalPolicy). Phone turns cannot name Bypass (developer-session.ts:46-52).",
+              "permissions": "A workspace can forbid 'Run actions without asking' with allowAutonomousToolApprovals; forbidden autonomy resolves to ask-every-time (tool-approval-policy.ts; loadToolApprovalPolicy). Phone turns cannot name Bypass (developer-session.ts:46-52).",
               "subscription": "The mode control itself has no plan check in the code read. Cloud Code sessions are gated elsewhere (apps/web/lib/e2b/gate.ts:16). Local sessions with the account's models need the plan capability developer_surfaces, available to pro, max, max_15x, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts, PRO_TIERS; apps/web/features/code/local-code.ts:703-710).",
               "limits_and_metering": "none found in the code for the mode control itself; the turn it governs is metered by the managed usage system (SYS-subscriptions-entitlements-and-usage).",
               "flags": "Cloud sessions depend on AGI_E2B_EXECUTION and E2B_API_KEY (names only, per the brief and apps/web/lib/e2b/gate.ts:16-30).",
@@ -60760,7 +60760,7 @@
                   "name": "Workspace forbids autonomy",
                   "steps": [
                     "Set allowAutonomousToolApprovals false on the workspace policy.",
-                    "As a member with 'Skip approvals' stored, run a cloud turn that edits a file."
+                    "As a member with 'Run actions without asking' stored, run a cloud turn that edits a file."
                   ],
                   "expected": "The edit waits for approval."
                 },
@@ -60818,7 +60818,7 @@
                 "work_needed": "Refresh the brief's code references."
               },
               {
-                "gap": "Cloud default is 'Skip approvals' when nothing is stored, which differs from the contract default of ask-every-time.",
+                "gap": "Cloud default is 'Run actions without asking' when nothing is stored, which differs from the contract default of ask-every-time.",
                 "affects": "New cloud accounts",
                 "evidence": "tool-approval-policy.ts:11,13; apps/web/shared/types/toolApprovalPolicy.ts",
                 "work_needed": "Confirm with the owner that this difference is intended and document it."
@@ -121447,7 +121447,7 @@
                 "2. The app fetches the usage summary.",
                 "3. Meters and reset times are shown.",
                 "4. If the read fails, the app says it is unavailable.",
-                "5. On a Free plan the web shows 'Upgrade for higher capacity' and an Upgrade button instead of meters."
+                "5. On a Free plan the web shows 'Upgrade for more models and features' and an Upgrade button instead of meters."
               ],
               "feedback_and_outputs": [
                 "Percent used, credit balances, reset time.",
@@ -121462,7 +121462,7 @@
               "working": [
                 "Web hook shares one reading across components, polls every 300 seconds while the user is active, and keeps the last reading with a stale flag on a failed background poll (apps/web/lib/hooks/useManagedUsageSummary.ts:22, 53-82).",
                 "Web shows an error 'Could not load usage' only on a foreground failure (useManagedUsageSummary.ts:74, 80).",
-                "Web Usage section hides meters for Free plans and shows 'Upgrade for higher capacity' with an Upgrade button (UsageSection.tsx:1224, 1279, 1313-1328).",
+                "Web Usage section hides meters for Free plans and shows 'Upgrade for more models and features' with an Upgrade button (UsageSection.tsx:1224, 1279, 1313-1328).",
                 "Web unknown readings display 'Unavailable' with an aria label saying usage unavailable (UsageSection.tsx:321-327).",
                 "Mobile fetches /api/usage and projects session, weekly, flagship weekly and period percentages and credits (apps/mobile/services/usage.ts:45-60, 89-91).",
                 "Mobile usage screen shows per-card errors and 'Unavailable' with a retry hint (apps/mobile/src/features/settings/cloud-usage/index.tsx:352-356, 377, 398).",
@@ -121492,7 +121492,7 @@
               "acceptance_criteria": [
                 "The percent shown equals the server /api/usage value for the same account.",
                 "A failed read shows 'Unavailable' or an error and never shows 0% used.",
-                "A Free plan on web shows 'Upgrade for higher capacity' and no meters.",
+                "A Free plan on web shows 'Upgrade for more models and features' and no meters.",
                 "A background poll failure keeps the last reading and marks it stale.",
                 "The CLI usage command on an own-key session says why usage is not shown.",
                 "After a plan change the web plan label updates on the next focus."
@@ -121701,7 +121701,7 @@
                     "Sign in on a Free plan.",
                     "Open web Settings, Usage."
                   ],
-                  "expected": "'Upgrade for higher capacity' and an Upgrade button; no meters."
+                  "expected": "'Upgrade for more models and features' and an Upgrade button; no meters."
                 },
                 {
                   "name": "CLI own key",
@@ -131196,7 +131196,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web: Pricing page, usage comparison line on each plan card and row 'Cloud usage' in the table (apps/web/app/pricing/page.tsx:793; apps/web/features/billing/lib/plan-card-copy.ts:107)",
-                "Web: Settings > Usage; card heading 'Plan usage limits' on paid plans, 'Upgrade for higher capacity' with an Upgrade button on Free (apps/web/features/settings/sections/UsageSection.tsx:1313,1224)",
+                "Web: Settings > Usage; card heading 'Plan usage limits' on paid plans, 'Upgrade for more models and features' with an Upgrade button on Free (apps/web/features/settings/sections/UsageSection.tsx:1313,1224)",
                 "Desktop (public Electron app): same web pages",
                 "Mobile: plans screen usage line; Settings > Subscription > 'Usage' row (apps/mobile/src/features/settings/plans/index.tsx:62; apps/mobile/src/features/settings/cloud-billing/index.tsx:392)",
                 "CLI: commands 'usage' and 'plans' (apps/cli/src/lib.rs:1057-1060; apps/cli/src/usage_summary.rs:564)",
@@ -131490,7 +131490,7 @@
               },
               {
                 "state": "Free plan on web",
-                "behaviour": "No meters, only 'Upgrade for higher capacity'",
+                "behaviour": "No meters, only 'Upgrade for more models and features'",
                 "evidence": "apps/web/features/settings/sections/UsageSection.tsx:1313-1330"
               },
               {
@@ -134246,7 +134246,7 @@
                 "Referral friend trial of 7 days applies to Pro checkout for a referred user (apps/web/lib/services/referral-service.ts:223-236; referral-program.ts:9).",
                 "Promotion code check on an upgrade of an existing Stripe subscription, bound to the signed preview (apps/web/app/api/upgrade/route.ts:256-292).",
                 "Bonus credits: grant, 90-day expiry, daily expiry job, shown in Usage (apps/web/lib/services/bonus-credit-service.ts:7,66-90; vercel.json /api/cron/expire-bonus-credits; UsageSection.tsx:421-431).",
-                "Purchased lots expire only where local law requires, via a daily job (vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).",
+                "Purchased lots bought on the web expire 12 months after purchase (6 months in Japan), with a reminder 30 days ahead (7 in Japan); store packs never expire; a daily job expires due lots (packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE, PURCHASED_CREDIT_EXPIRY_RULES; vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).",
                 "Operator goodwill grants (apps/web/app/api/operator/route.ts:173) and usage-limit promotions behind the flag billing.usage_promotions (apps/web/lib/feature-flags/usage-promotions.ts:4; migration 0390)."
               ],
               "incomplete": [
@@ -134312,7 +134312,7 @@
               ],
               "proposed": [
                 "[proposed] Add one place that grants a code-granted trial, with an audit event, so the expiry job has a producer in the repository.",
-                "[proposed] Reconcile the commercial document (purchases older than 12 months excluded) with the interface copy (purchased credits do not expire except where local law requires).",
+                "[proposed] Change the web Usage page's credit balance copy, which still says purchased credits don't expire, to the 12-month web rule (UsageSection.tsx).",
                 "[proposed] Show the overage switch state in the CLI and VS Code usage summary."
               ]
             },
@@ -134393,7 +134393,7 @@
                 "kind": "service",
                 "name": "purchased-credit-expiry-service",
                 "path": "apps/web/lib/services/purchased-credit-expiry-service.ts",
-                "role": "Expires purchase lots where local law requires"
+                "role": "Expires web purchase lots after 12 months (6 in Japan) and sends the reminders"
               },
               {
                 "kind": "service",
@@ -134790,10 +134790,10 @@
                 "work_needed": "Confirm the applied state with the migration status command; update the headers."
               },
               {
-                "gap": "Documentation and interface disagree on purchase expiry (12 months vs no expiry except local law)",
-                "affects": "All apps showing purchased credits",
-                "evidence": "docs/product/commercial.md:236 vs UsageSection.tsx:410-413 and TopUpPanel.tsx:122-124",
-                "work_needed": "Check the code of the carry function and fix the document or the copy."
+                "gap": "The web Usage page still says purchased credits don't expire, while web packs expire after 12 months",
+                "affects": "Web Usage page",
+                "evidence": "apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE",
+                "work_needed": "Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do."
               },
               {
                 "gap": "Tauri desktop has no overage switch or promotion box",
@@ -135047,7 +135047,7 @@
                 "The Tauri desktop settings has its own UsageDashboard built from local stores (apps/desktop/src/features/settings/UsageDashboard.tsx:1-20). It is retained internal code, not the public Desktop (doc: AGENTS.md section 5). No read of /api/usage was found in that file."
               ],
               "not_available": [
-                "Free plan on web and mobile: the Usage page shows only 'Upgrade for higher capacity' and an Upgrade button, no plan line or dates (apps/web/features/settings/sections/UsageSection.tsx:1313, 1319-1329; apps/mobile/src/features/settings/cloud-usage/index.tsx:969-1021).",
+                "Free plan on web and mobile: the Usage page shows only 'Upgrade for more models and features' and an Upgrade button, no plan line or dates (apps/web/features/settings/sections/UsageSection.tsx:1313, 1319-1329; apps/mobile/src/features/settings/cloud-usage/index.tsx:969-1021).",
                 "Workspace contract-priced plans on web: the Usage page says allowances are set by the contract and links to 'View workspace usage' (apps/web/features/settings/sections/UsageSection.tsx:1330-1339).",
                 "Local and own-key modes have no AGI plan to show on CLI (apps/cli/src/usage_summary.rs:343-357) or mobile Usage (apps/mobile/src/features/settings/cloud-usage/index.tsx:1038)."
               ]
@@ -135399,7 +135399,7 @@
                     "Sign in as a Free account in Cloud mode.",
                     "Open Settings, Usage."
                   ],
-                  "expected": "Only 'Upgrade for higher capacity' (or the Free info text when purchases are off)."
+                  "expected": "Only 'Upgrade for more models and features' (or the Free info text when purchases are off)."
                 },
                 {
                   "name": "Lapsed period",
@@ -137941,7 +137941,7 @@
                   "what": "Bonus grants and purchased credit lots",
                   "where_stored": "Server database lots read by prepaid_credit_lots_microusd; exact table names not opened.",
                   "synced": "Server is the source. Apps read it.",
-                  "retained_or_deleted": "Bonus lots expire 90 days after grant and the daily sweep takes back lapsed amounts (apps/web/lib/services/bonus-credit-service.ts:7, 125-160). Purchased credits may expire where local law requires (apps/web/features/settings/sections/UsageSection.tsx:402)."
+                  "retained_or_deleted": "Bonus lots expire 90 days after grant and the daily sweep takes back lapsed amounts (apps/web/lib/services/bonus-credit-service.ts:7, 125-160). Purchased credits bought on the web expire 12 months after purchase, 6 in Japan; store packs do not expire (packages/contracts/types/src/billing-topups.ts)."
                 }
               ],
               "models_and_providers": "No model or provider reads this. Credits are an account balance. Spend is priced per model by the rate card elsewhere (see SYS-model-catalog-and-routing)."
@@ -138118,7 +138118,7 @@
                 "work_needed": "Correct the brief or add the display."
               },
               {
-                "gap": "Draft says purchased credits have an expiry date of their own. Code says they usually do not expire, with expiring amounts only where local law requires.",
+                "gap": "Draft says purchased credits have an expiry date of their own. Code agrees for web packs (12 months, 6 in Japan); store packs do not expire.",
                 "affects": "Testers",
                 "evidence": "apps/web/features/settings/sections/UsageSection.tsx:398-404",
                 "work_needed": "Correct wording."

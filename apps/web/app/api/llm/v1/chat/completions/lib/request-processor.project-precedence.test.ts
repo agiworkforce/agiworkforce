@@ -107,6 +107,16 @@ vi.mock('@/lib/services/project-context-service', async (importOriginal) => {
 
 import { CreditService } from '@/lib/services/credit-service';
 import { processRequest } from './request-processor';
+import {
+  CHAT_SYSTEM_PROMPT_PINNED_VERSION,
+  chatSystemPromptSections,
+} from '@/lib/prompts/chat-system-prompt';
+
+const PINNED_IDENTITY = (() => {
+  const identity = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION)['identity'];
+  if (!identity) throw new Error('The pinned chat prompt has no identity section');
+  return identity;
+})();
 import type { AuthGateSuccess } from './auth-gate';
 
 const PROJECT_INSTRUCTION = 'Always answer in British English and cite the contract number.';
@@ -262,7 +272,7 @@ describe("a workspace's project instruction outranks the account's own preferenc
     });
 
     const observed = observedLayers(joined, [
-      { layer: 'system', needle: 'You are AGI Workforce' },
+      { layer: 'system', needle: PINNED_IDENTITY },
       { layer: 'project', needle: PROJECT_INSTRUCTION },
       { layer: 'personalized', needle: 'Preferred name: Ada' },
       { layer: 'developer', needle: '<name>design-review</name>' },
@@ -365,7 +375,7 @@ describe('an open study session instructs the turn', () => {
     const joined = await assembledSystemText('study-open');
 
     const observed = observedLayers(joined, [
-      { layer: 'system', needle: 'You are AGI Workforce' },
+      { layer: 'system', needle: PINNED_IDENTITY },
       { layer: 'developer', needle: composeStudyInstruction(STUDY) },
       { layer: 'project', needle: PROJECT_INSTRUCTION },
       { layer: 'personalized', needle: 'Preferred name: Ada' },

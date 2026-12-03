@@ -1,18 +1,38 @@
+/** The minimum lifetime of a cache write; the 12-hour lifetime is written at a higher rate. */
+export type ResponsesPromptCacheTtl = '30m' | '12h';
+
+export interface ResponsesPromptCacheBreakpoint {
+  mode: 'explicit';
+  ttl?: ResponsesPromptCacheTtl;
+}
+
+/**
+ * `explicit` writes only at the marked breakpoints, so a request that marks
+ * none writes nothing to the cache.
+ */
+export interface ResponsesPromptCacheOptions {
+  mode?: 'implicit' | 'explicit';
+  ttl?: ResponsesPromptCacheTtl;
+}
+
 export interface ResponsesInputTextContent {
   type: 'input_text';
   text: string;
+  prompt_cache_breakpoint?: ResponsesPromptCacheBreakpoint;
 }
 
 export interface ResponsesInputImageContent {
   type: 'input_image';
   image_url: string;
   detail?: 'auto' | 'low' | 'high' | 'original';
+  prompt_cache_breakpoint?: ResponsesPromptCacheBreakpoint;
 }
 
 export interface ResponsesInputFileContent {
   type: 'input_file';
   filename: string;
   file_data: string;
+  prompt_cache_breakpoint?: ResponsesPromptCacheBreakpoint;
 }
 
 export type ResponsesInputContent =
@@ -37,8 +57,20 @@ export interface ResponsesFunctionCallOutputItem {
   output: string;
 }
 
+/**
+ * Changes the reasoning effort from this point of the input on while the
+ * request-level `reasoning.effort`, part of the cached prefix, stays as it was.
+ */
+export interface ResponsesConfigurationUpdateItem {
+  type: 'configuration_update';
+  reasoning: { effort: NonNullable<ResponsesReasoningConfig['effort']> };
+}
+
 export type ResponsesInputItem =
-  ResponsesInputMessage | ResponsesFunctionCallItem | ResponsesFunctionCallOutputItem;
+  | ResponsesInputMessage
+  | ResponsesFunctionCallItem
+  | ResponsesFunctionCallOutputItem
+  | ResponsesConfigurationUpdateItem;
 
 export interface ResponsesFunctionTool {
   type: 'function';
@@ -84,6 +116,7 @@ export interface ResponsesCreateParams {
   user?: string;
   include?: Array<'web_search_call.action.sources'>;
   prompt_cache_key?: string;
+  prompt_cache_options?: ResponsesPromptCacheOptions;
   text?: {
     format:
       | { type: 'json_object' }
@@ -128,11 +161,14 @@ export interface ResponseOutputRefusalContent {
   refusal: string;
 }
 
+export type ResponseOutputMessagePhase = 'commentary' | 'final_answer';
+
 export interface ResponseOutputMessageItem {
   type: 'message';
   id: string;
   role: string;
   status?: string;
+  phase?: ResponseOutputMessagePhase | null;
   content?: Array<ResponseOutputTextContent | ResponseOutputRefusalContent>;
 }
 
@@ -272,7 +308,12 @@ export interface ResponseCompletedEvent extends BaseEvent {
       input_tokens?: number;
       output_tokens?: number;
       total_tokens?: number;
-      input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number };
+      input_tokens_details?: {
+        cached_tokens?: number;
+        cache_write_tokens?: number;
+        /** The writes by lifetime; the counts do not overlap and sum to `cache_write_tokens`. */
+        cache_write_tokens_details?: { ttl_30m_tokens?: number; ttl_12h_tokens?: number };
+      };
       output_tokens_details?: { reasoning_tokens?: number };
     };
     incomplete_details?: { reason?: string };

@@ -867,7 +867,9 @@ fn format_duration_ms(ms: i64) -> String {
     let total_secs = abs_ms / 1000;
     let hours = total_secs / 3600;
     let mins = (total_secs % 3600) / 60;
-    let duration = if hours > 0 {
+    let duration = if hours >= 24 {
+        format!("{}d {}h", hours / 24, hours % 24)
+    } else if hours > 0 {
         format!("{}h {}m", hours, mins)
     } else if mins > 0 {
         format!("{}m", mins)
@@ -1547,6 +1549,20 @@ mod tests {
         assert!(display.contains("ago"), "should say ago: {}", display);
         assert!(results[0].has_refresh_token);
         assert!(results[0].permissions_secure);
+    }
+
+    #[test]
+    fn a_duration_of_more_than_a_day_reads_in_days_and_hours() {
+        let hours = 3_600_000i64;
+        assert_eq!(
+            format_duration_ms(158 * hours + 46 * 60_000),
+            "expires in 6d 14h"
+        );
+        assert_eq!(format_duration_ms(-(25 * hours)), "expired 1d 1h ago");
+        assert_eq!(
+            format_duration_ms(23 * hours + 5 * 60_000),
+            "expires in 23h 5m"
+        );
     }
 
     #[test]

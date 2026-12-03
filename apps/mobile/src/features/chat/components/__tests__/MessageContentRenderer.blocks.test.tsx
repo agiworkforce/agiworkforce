@@ -152,7 +152,7 @@ describe('raw HTML blocks', () => {
   it('keeps a script shown as code inside a fence', () => {
     renderMarkdown(['```html', '<script>', 'alert(1)', '</script>', '```'].join('\n'));
 
-    expect(screen.getByLabelText('html code block').props.accessibilityValue).toEqual({
+    expect(screen.getByLabelText('HTML code block').props.accessibilityValue).toEqual({
       text: '<script>\nalert(1)\n</script>',
     });
   });
@@ -348,7 +348,7 @@ describe('chart fences', () => {
     const open = ['```mermaid', 'pie title Pets', '"Dogs" : 3', '"Cats" : 2'].join('\n');
     renderMarkdown(open, { highlightCode: false });
     expect(mockCharts).toHaveLength(0);
-    expect(screen.getByText('mermaid')).toBeTruthy();
+    expect(screen.getByText('Mermaid')).toBeTruthy();
 
     renderMarkdown(`${open}\n\`\`\``, { highlightCode: false });
     expect(mockCharts).toEqual([expect.objectContaining({ kind: 'pie' })]);
@@ -372,7 +372,7 @@ describe('tables with more cells than headers', () => {
     renderMarkdown(['| A | B |', '| --- | --- |', '| 1 | 2 | 3 |'].join('\n'));
 
     expect(screen.getByTestId('markdown-table')).toBeTruthy();
-    expect(screen.queryByLabelText('markdown code block')).toBeNull();
+    expect(screen.queryByLabelText('Markdown code block')).toBeNull();
     expect(screen.queryByText('3')).toBeNull();
   });
 
@@ -432,7 +432,7 @@ describe('reference links', () => {
         '[later]: https://example.com/l',
       ].join('\n'),
     );
-    expect(screen.getByLabelText('text code block').props.accessibilityValue).toEqual({
+    expect(screen.getByLabelText('Plain text code block').props.accessibilityValue).toEqual({
       text: '[docs]: https://example.com/docs',
     });
     expect(JSON.stringify(view.toJSON())).toContain('[later]: ');
@@ -519,7 +519,7 @@ describe('answer badges', () => {
     expect(tree).not.toContain('[[Done]]');
     expect(tree).toContain('Done');
     expect(screen.getByTestId('markdown-answer-badge')).toBeTruthy();
-    expect(screen.getByLabelText('text code block').props.accessibilityValue).toEqual({
+    expect(screen.getByLabelText('Plain text code block').props.accessibilityValue).toEqual({
       text: '[[raw]]',
     });
   });
@@ -723,7 +723,7 @@ describe('paragraphs over several lines', () => {
     ]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
-    expect(screen.getByLabelText('js code block')).toBeTruthy();
+    expect(screen.getByLabelText('JavaScript code block')).toBeTruthy();
     expect(screen.getAllByTestId('markdown-table')).toHaveLength(1);
   });
 
@@ -785,7 +785,7 @@ describe('study fences', () => {
     renderMarkdown(['```markdown', '# Notes', '```'].join('\n'));
 
     expect(screen.queryByTestId('study-document')).toBeNull();
-    expect(screen.getByText('markdown')).toBeTruthy();
+    expect(screen.getByText('Markdown')).toBeTruthy();
   });
 });
 

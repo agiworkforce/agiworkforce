@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   getUser: vi.fn(),
   registerSecondFactor: vi.fn(),
+  openTotpSecret: vi.fn(),
   rememberEnrollment: vi.fn(),
   readSessionFactorAge: vi.fn(),
   recordAuditEvent: vi.fn(),
@@ -76,6 +77,10 @@ vi.mock('@/lib/server/identity', () => ({
   }),
   getRequestIdentity: vi.fn(),
   verifyIdentitySessionToken: vi.fn(),
+}));
+vi.mock('@/lib/crypto/totp-envelope', () => ({
+  openTotpSecret: mocks.openTotpSecret,
+  sealTotpSecret: vi.fn(),
 }));
 vi.mock('@/lib/mfa-policy-gate', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule4>()),
@@ -281,6 +286,39 @@ describe('GET /api/auth/step-up', () => {
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
   });
 });
+
+describe.each(['GET', 'POST'] as const)(
+  '%s /api/auth/step-up for a legacy authenticator the provider will not register yet',
+  (method) => {
+    beforeEach(() => {
+      mocks.getUser.mockResolvedValue(providerUser(false));
+      mocks.query.mockResolvedValue([{ totp_secret_enc: 'sealed-legacy-secret' }]);
+      mocks.openTotpSecret.mockReturnValue('fixture-decrypted-totp-secret');
+      mocks.registerSecondFactor.mockRejectedValue(new Error('Provider refused the factor'));
+      // A fresh password sign-in is exactly what a silent fallback would accept.
+      mocks.readSessionFactorAge.mockResolvedValue({
+        firstFactorMinutes: 0,
+        secondFactorMinutes: null,
+      });
+    });
+
+    it('asks the person to retry instead of falling back to the password', async () => {
+      const response =
+        method === 'GET'
+          ? await GET(request('GET'))
+          : await POST(request('POST', { action: 'email.change' }));
+
+      expect(response.status).toBe(503);
+      const body = (await response.json()) as Record<string, unknown>;
+      expect(JSON.stringify(body)).toContain('Try again in a few minutes');
+      expect(body['token']).toBeUndefined();
+      expect(body['level']).toBeUndefined();
+      expect(mocks.registerSecondFactor).toHaveBeenCalledOnce();
+      expect(mocks.readSessionFactorAge).not.toHaveBeenCalled();
+      expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+    });
+  },
+);
 
 describe.each(['GET', 'POST'] as const)('%s /api/auth/step-up admission failures', (method) => {
   const call = () =>

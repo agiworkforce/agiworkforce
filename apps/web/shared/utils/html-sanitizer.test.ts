@@ -6,7 +6,6 @@ import {
   sanitizeArtifact,
   sanitizeHtmlForSandbox,
   buildSandboxSrcDoc,
-  stripMetaRefreshFromSandboxHtml,
   hasXSSRisk,
 } from './html-sanitizer';
 
@@ -130,6 +129,24 @@ describe('sanitizeHtmlForSandbox, preserves scripts and handlers', () => {
   });
 });
 
+describe('buildSandboxSrcDoc, keeps the ids the artifact script reads', () => {
+  // The W06 re-run dashboards: `$('reset')` and `$('head')` came back null and
+  // the script stopped before anything rendered.
+  it('keeps ids that are also document or form property names', () => {
+    const ids = ['reset', 'head', 'title', 'submit', 'forms', 'images'];
+    const input = `<!doctype html><html><head><title>Ops</title></head><body>${ids
+      .map((id) => `<button id="${id}" name="${id}">x</button>`)
+      .join(
+        '',
+      )}<script>document.getElementById('reset').addEventListener('click', () => {});</script></body></html>`;
+    const doc = new DOMParser().parseFromString(buildSandboxSrcDoc(input), 'text/html');
+    for (const id of ids) {
+      expect(doc.getElementById(id), id).not.toBeNull();
+      expect(doc.getElementsByName(id).length, id).toBe(1);
+    }
+  });
+});
+
 describe('sanitizeHtmlForSandbox, strips sandbox-escape vectors', () => {
   it('strips <base href> (URL hijacking)', () => {
     const input = '<base href="https://evil.com/"><p>Hello</p>';
@@ -215,58 +232,75 @@ describe('sanitizeHtmlForSandbox, strips sandbox-escape vectors', () => {
   });
 });
 
-describe('stripMetaRefreshFromSandboxHtml', () => {
-  it('removes meta refresh from plain string', () => {
-    const input = '<meta http-equiv="refresh" content="0;url=https://evil.com">';
-    expect(hasMetaRefresh(stripMetaRefreshFromSandboxHtml(input))).toBe(false);
-  });
+function refreshPragmas(html: string): number {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  let count = [...doc.querySelectorAll('meta[http-equiv]')].filter(
+    (meta) => meta.getAttribute('http-equiv')?.trim().toLowerCase() === 'refresh',
+  ).length;
+  for (const frame of doc.querySelectorAll('iframe[srcdoc]')) {
+    count += refreshPragmas(frame.getAttribute('srcdoc') ?? '');
+  }
+  return count;
+}
 
-  it('is case-insensitive for HTTP-EQUIV', () => {
-    const input = '<META HTTP-EQUIV="Refresh" CONTENT="5">';
-    expect(hasMetaRefresh(stripMetaRefreshFromSandboxHtml(input))).toBe(false);
-  });
+function parsedBody(html: string): Document {
+  return new DOMParser().parseFromString(html, 'text/html');
+}
 
-  it('does not remove other meta tags', () => {
-    const input = '<meta charset="UTF-8"><meta name="description" content="hello">';
-    const result = stripMetaRefreshFromSandboxHtml(input);
-    expect(result).toContain('charset');
-    expect(result).toContain('description');
-  });
-
-  it('is a no-op on content with no meta refresh', () => {
-    const input = '<p>Hello <strong>world</strong></p>';
-    expect(stripMetaRefreshFromSandboxHtml(input)).toBe(input);
+describe('meta refresh in sandbox output', () => {
+  it.each([
+    '<meta http-equiv="refresh" content="0;url=https://evil.com">',
+    "<META HTTP-EQUIV='Refresh' CONTENT=5>",
+    '<meta http-equiv=refresh content=0>',
+    '<meta content="0;url=x" http-equiv = "refresh">',
+    '<meta\nhttp-equiv\t=\n"refresh">',
+    '<meta <meta http-equiv=refresh>after',
+    'a<meta http-equiv=refresh>b<META HTTP-EQUIV=REFRESH>c',
+  ])('leaves no refresh pragma for %j', (input) => {
+    expect(refreshPragmas(buildSandboxSrcDoc(input))).toBe(0);
   });
 
   it.each([
-    ['<meta http-equiv="refresh" content="0;url=https://evil.com">', ''],
-    ["<META HTTP-EQUIV='Refresh' CONTENT=5>", ''],
-    ['<meta http-equiv=refresh content=0>', ''],
-    ['<meta content="0;url=x" http-equiv = "refresh">', ''],
-    ['<meta\nhttp-equiv\t=\n"refresh">', ''],
-    ['<metadata http-equiv=refresh>', ''],
-    ['<meta http-equiv="refreshing">', ''],
-    ['<meta name="x" content="http-equiv=refresh">', ''],
-    ['<meta <meta http-equiv=refresh>after', 'after'],
-    ['a<meta http-equiv=refresh>b<META HTTP-EQUIV=REFRESH>c', 'abc'],
-    ['<meta name="x"><meta http-equiv="refresh" content="1">', '<meta name="x">'],
-    ['<div title="<meta http-equiv=refresh>">x</div>', '<div title="">x</div>'],
-    ['<meta http-equiv="refresh"', '<meta http-equiv="refresh"'],
-    ['<meta http-equiv="Content-Security-Policy" content="refresh">', null],
-    ['<meta data-x=">" http-equiv="refresh">', null],
-    ['<meta http-equiv="re fresh">', null],
-  ])('strips exactly the meta refresh tags in %j', (input, expected) => {
-    expect(stripMetaRefreshFromSandboxHtml(input)).toBe(expected ?? input);
+    '<iframe srcdoc="<meta http-equiv=refresh content=0;url=https://e>"></iframe>',
+    `<iframe srcdoc='<meta http-equiv="refresh" content="0;url=https://e">'></iframe>`,
+    '<iframe srcdoc="&lt;meta http-equiv=&quot;Refresh&quot; content=&quot;1&quot;&gt;"></iframe>',
+    `<iframe srcdoc='<iframe srcdoc="&lt;meta http-equiv=refresh content=0&gt;"></iframe>'></iframe>`,
+  ])('removes the refresh pragma from a nested srcdoc in %j', (input) => {
+    const out = buildSandboxSrcDoc(input);
+    expect(refreshPragmas(out)).toBe(0);
+    expect(parsedBody(out).querySelector('iframe[srcdoc]')).not.toBeNull();
   });
 
-  it('strips in linear time when one tag holds many meta openers', () => {
-    const input = `<div title="${'<meta http-equiv '.repeat(40_000)}">x</div>`;
-    const started = performance.now();
-    const result = stripMetaRefreshFromSandboxHtml(input);
-    const ms = performance.now() - started;
-    expect(result).toBe(input);
-    expect(ms).toBeLessThan(2000);
-  }, 30_000);
+  it('never turns text inside attribute values into elements', () => {
+    const input =
+      '<a title="<meta http-equiv=refresh ">one</a>' +
+      '<a title="><base href=//e/><iframe sandbox=allow-same-origin src=//e>">two</a>';
+    const doc = parsedBody(buildSandboxSrcDoc(input));
+
+    expect(doc.querySelector('base')).toBeNull();
+    expect(doc.querySelector('iframe')).toBeNull();
+    expect(doc.querySelector('body meta')).toBeNull();
+    expect([...doc.querySelectorAll('a')].map((a) => a.getAttribute('title'))).toEqual([
+      '<meta http-equiv=refresh',
+      '><base href=//e/><iframe sandbox=allow-same-origin src=//e>',
+    ]);
+  });
+
+  it('keeps markup-bearing text in an ordinary artifact as written', () => {
+    const input =
+      '<div title="<meta http-equiv=refresh>">x</div>' +
+      '<script>const tag = "<meta http-equiv=refresh content=0>";</script>' +
+      '<meta http-equiv="Content-Security-Policy" content="refresh">';
+    const doc = parsedBody(buildSandboxSrcDoc(input));
+
+    expect(doc.querySelector('div')?.getAttribute('title')).toBe('<meta http-equiv=refresh>');
+    expect(doc.querySelector('body script')?.textContent).toBe(
+      'const tag = "<meta http-equiv=refresh content=0>";',
+    );
+    expect(buildSandboxSrcDoc('<p>Hello <strong>world</strong></p>')).toContain(
+      '<p>Hello <strong>world</strong></p>',
+    );
+  });
 });
 
 describe('hasXSSRisk', () => {

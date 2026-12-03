@@ -228,6 +228,24 @@ describe('GET /api/me, evaluated rollout flags', () => {
     expect(body.feature_flags).not.toHaveProperty('rollout.mobile.beta.new_composer');
   });
 
+  it.each(['chrome', 'vscode', 'cli'] as const)(
+    'evaluates %s as itself rather than as the web app',
+    async (surface) => {
+      flagMocks.getActiveFlagDefinitions.mockResolvedValue([
+        ringFlag(`rollout.${surface}.beta.new_composer`, surface),
+        ringFlag('rollout.web.beta.new_composer', 'web'),
+      ]);
+
+      const response = await GET(
+        new NextRequest(`http://localhost:3000/api/me?surface=${surface}&channel=beta`),
+      );
+      const body = await response.json();
+
+      expect(body.feature_flags[`rollout.${surface}.beta.new_composer`]).toBe(true);
+      expect(body.feature_flags).not.toHaveProperty('rollout.web.beta.new_composer');
+    },
+  );
+
   it('hands a client on an unnamed channel none of the staged rings', async () => {
     flagMocks.getActiveFlagDefinitions.mockResolvedValue([
       ringFlag('rollout.desktop.beta.new_composer', 'desktop'),

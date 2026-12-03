@@ -39,7 +39,11 @@ export {
   isSelfContainedResponseRequest,
   requestsNonImageOutput,
 } from './output-intent';
-export type { ImageToolIntent, ResponseOutputIntent } from './output-intent';
+export type {
+  ImageToolIntent,
+  ImageToolIntentContext,
+  ResponseOutputIntent,
+} from './output-intent';
 export {
   ANSWER_DEPTHS,
   ANSWER_FORMATS,
@@ -59,6 +63,10 @@ export {
   canaryBucket,
   canaryRoutingEnabled,
   developerJurisdictionAllowed,
+  explainRouteAdmission,
+  routeAccessRefusalFor,
+  routeRestrictionVocabulary,
+  routeDimensionsOf,
   listProfileModelOrder,
   modelDeveloperJurisdiction,
   modelsPastDeprecationDate,
@@ -67,6 +75,8 @@ export {
   observedRoutePenalty,
   previewAutoRoute,
   resolveAutoRoute,
+  routeCostsAboveCreditPrice,
+  routePriceExceedsCreditPrice,
   resolveTierMaximumProfile,
   runtimeProfileImplementsTask,
   shadowMirroringEnabled,
@@ -90,6 +100,16 @@ export type {
   RoutePreviewScoreFactors,
 } from './auto';
 export { getAutoCapabilityEnvelope } from './auto-capability-envelope';
+export {
+  resolveByokAvailability,
+  resolveLocalAvailability,
+  resolveManagedAvailability,
+  resolveModelAvailability,
+  type ModeAvailability,
+  type ModelAvailabilityAnswer,
+  type ModelAvailabilityInput,
+  type ModelAvailabilityReason,
+} from './model-availability';
 export { resolveFreeAutoRoute } from './free-auto';
 export type {
   FreeAutoCandidate,
@@ -253,6 +273,8 @@ export type {
   RoutingTrustMode,
   SelectedAutoRoute,
   ShadowMirror,
+  SwitchedOffSubjects,
+  RouteRestrictionVocabulary,
   UnavailableAutoRoute,
 } from './auto';
 export {
@@ -265,14 +287,22 @@ export { tokenizerDriftFactor } from './pricing';
 export {
   canonicalProvider,
   evaluateModelAccess,
+  evaluateRouteAccess,
+  inferenceRestrictsAnything,
   MODEL_POLICY_UNAVAILABLE,
   policyRestrictsAnything,
+  squashRegistryId,
 } from './model-policy';
 export type {
+  InferenceRouteRestrictions,
   ModelAccessAsk,
   ModelAccessCode,
   ModelAccessDecision,
   ModelAccessPolicy,
+  RouteAccessAsk,
+  RouteAccessDimension,
+  RouteAccessPolicy,
+  RouteDimensions,
 } from './model-policy';
 export { assessModelSwitchCache, priorTurnsHoldCache } from './model-switch-cache';
 export type { ModelSwitchCacheAssessment, ModelSwitchCacheInput } from './model-switch-cache';
@@ -330,6 +360,9 @@ export type {
   RoutingProfileWeights,
 } from './profiles';
 export { speedFirstSlots } from './speed-first-slots';
+export { isPickOnlySlot } from './pick-only-slots';
+export { detectWorkTask } from './work-task';
+export type { WorkTaskReason } from './work-task';
 export type {
   ClassifierResult,
   ConversationContext,

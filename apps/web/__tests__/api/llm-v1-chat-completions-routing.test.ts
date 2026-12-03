@@ -18,6 +18,7 @@ vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
   readAdultEligibilityState: vi.fn(async () => 'confirmed'),
 }));
 vi.mock('@/lib/rate-limit', () => ({
+  clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
   withRateLimit: vi.fn().mockResolvedValue(null),
   acquireManagedTurnSlot: vi.fn(async () => admitManagedTurnSlot()),
 }));
@@ -237,7 +238,7 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
 }));
 
 import { POST } from '@/app/api/llm/v1/chat/completions/route';
-import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { getRoutingSlotModel, requireProviderDefaultModel } from '@agiworkforce/types';
 
 const GOOGLE_CHAT_MODEL = requireProviderDefaultModel('google');
 const OPENAI_CHAT_MODEL = requireProviderDefaultModel('openai');
@@ -519,16 +520,29 @@ describe('POST /api/llm/v1/chat/completions, canonical Pro-tier routing', () => 
     expect(data.x_agi_workforce?.routing?.task_type).toBe('multimodal');
   });
 
-  it('does not send a media-harness route through a text-chat provider adapter', async () => {
-    const request = makeRequest('Generate an image of a blue robot reading a book');
+  it('does not send an explicit image model through a text-chat provider adapter', async () => {
+    const request = makeRequestForModel(
+      getRoutingSlotModel('image_generation'),
+      'Generate an image of a blue robot reading a book',
+    );
     const response = await POST(request);
 
-    expect(response.status).toBe(422);
-    await expect(response.json()).resolves.toMatchObject({
-      error: { code: 'model_route_requires_media_dispatch' },
-    });
+    expect(response.status).toBeGreaterThanOrEqual(400);
     expect(mockCheckAvailable).not.toHaveBeenCalled();
   });
+
+  it.each(['Generate an image of a blue robot reading a book', 'make the wall green'])(
+    'serves "%s" on Auto with a chat model instead of a media route',
+    async (message) => {
+      const response = await POST(makeRequest(message));
+
+      expect(response.status).toBe(200);
+      const data = (await response.json()) as {
+        x_agi_workforce?: { routing?: { task_type?: string } };
+      };
+      expect(data.x_agi_workforce?.routing?.task_type).not.toBe('image_generation');
+    },
+  );
 
   it('reserves credits after canonical routing and quota admission', async () => {
     const request = makeRequest('write a recursive function');

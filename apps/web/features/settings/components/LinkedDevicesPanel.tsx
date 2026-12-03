@@ -8,6 +8,7 @@ import type {
   DeviceSurface,
 } from '@agiworkforce/cloud-contracts';
 import { DEVICE_NAME_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import { remoteControlReleased } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -111,9 +112,9 @@ function describeState(device: LinkedDevice): string {
 
 function describeCapabilities(device: LinkedDevice): string | null {
   if (!device.capabilities) return null;
-  const available = CAPABILITY_LABELS.filter(([key]) => device.capabilities?.[key]).map(
-    ([, label]) => label,
-  );
+  const available = CAPABILITY_LABELS.filter(
+    ([key]) => device.capabilities?.[key] && (key !== 'remoteControl' || remoteControlReleased()),
+  ).map(([, label]) => label);
   return available.length > 0 ? `Can use ${available.join(', ')}` : 'No local capabilities';
 }
 

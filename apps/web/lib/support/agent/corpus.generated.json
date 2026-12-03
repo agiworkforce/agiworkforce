@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
   "documentCount": 46,
-  "chunkCount": 263,
+  "chunkCount": 265,
   "documents": [
     {
       "id": "account-security",
@@ -207,7 +207,7 @@
           "ordinal": 2,
           "heading": "Approvals during a session",
           "headingPath": "Run a task with AGI Work › Approvals during a session",
-          "text": "What a session may do on its own follows your Tool Approvals setting. The\nwebsite starts with **Skip approvals** for eligible tools. You can choose\n**Ask before every action** or **Run read-only actions without asking** instead.\nWhen automatic approvals are active, the session shows a notice and a link to\nreview them. Destructive or unknown actions, saved Ask and Deny choices, and\nworkspace restrictions still apply."
+          "text": "What a session may do on its own follows your Tool Approvals setting. The\nwebsite starts with **Run actions without asking** for eligible tools. You can choose\n**Ask before every action** or **Run read-only actions without asking** instead.\nWhen automatic approvals are active, the session shows a notice and a link to\nreview them. Sends and posts, changes in connected apps, unknown tools, spending\nmoney, deletes that cannot be undone, saved Ask and Deny choices, and workspace\nrestrictions still apply."
         },
         {
           "id": "agi-work#3",
@@ -328,14 +328,14 @@
           "ordinal": 1,
           "heading": "Upgrading",
           "headingPath": "Plans, upgrading, and cancelling › Upgrading",
-          "text": "**Upgrade plan** lists the plans available to you. On the {{PLAN.free}} plan\nchoosing one goes to checkout when paid upgrades are open to your account; while\nthey are not, it opens the upgrade waitlist instead: join the waitlist, or enter an\naccess code to continue to checkout. Your place on a plan's waitlist is kept with\nyour account, so the website and the desktop app show it wherever you sign in.\nWhen paid upgrades open, everyone on a waitlist gets a notice in Notifications,\nand the confirmation you see after joining says whether we also email you.\nJoining does not start a subscription, and when upgrades open for your account,\nchoosing the plan again takes you to checkout. Once an account has redeemed an\naccess code, choosing a plan opens checkout directly. While upgrades are not\nopen, checkout is refused to an account that has not redeemed a code. On a plan\nyou already pay for the access step does not apply, and an upgrade shows what it\nwill cost and waits for you to confirm before anything is charged.\n\nAn upgrade takes effect straight away and starts a new billing period that day:\nyou pay the new plan's price, minus a credit for the unused time on your current\nplan, and your renewal date moves to the day you upgrade. Adding seats to a\n{{PLAN.team}} plan keeps the renewal date and charges only for the rest of the\ncurrent period.\n\nLocal mode and BYOK are free and need no plan at all. Managed cloud plans differ\nin usage capacity and in which features they include: projects, concurrent\nresponses, sandboxes and scheduled tasks all scale with the plan, as do custom\nMCP connections and connector tools. The pricing page carries the current\nprices, regional prices and per-plan limits, and adds the connector limits once\nconnectors are open. {{AVAILABILITY.connectors}}"
+          "text": "**Upgrade plan** lists the plans available to you. On the {{PLAN.free}} plan\nchoosing one goes to checkout when paid upgrades are open to your account; while\nthey are not, it opens the upgrade waitlist instead: join the waitlist, or enter an\naccess code to continue to checkout. Your place on a plan's waitlist is kept with\nyour account, so the website and the desktop app show it wherever you sign in.\nWhen paid upgrades open, everyone on a waitlist gets a notice in Notifications,\nand the confirmation you see after joining says whether we also email you.\nJoining does not start a subscription, and when upgrades open for your account,\nchoosing the plan again takes you to checkout. Once an account has redeemed an\naccess code, choosing a plan opens checkout directly. While upgrades are not\nopen, checkout is refused to an account that has not redeemed a code. On a plan\nyou already pay for the access step does not apply, and an upgrade shows what it\nwill cost and waits for you to confirm before anything is charged.\n\nAn upgrade takes effect straight away and starts a new billing period that day:\nyou pay the new plan's price, minus a credit for the unused time on your current\nplan, and your renewal date moves to the day you upgrade. Adding seats to a\n{{PLAN.team}} plan keeps the renewal date and charges only for the rest of the\ncurrent period.\n\nLocal mode and BYOK are free and need no plan at all. Managed cloud plans differ\nin usage capacity and in which features they include: projects, concurrent\nresponses, sandboxes and scheduled tasks all scale with the plan, as do custom\nMCP connections and connector tools. The pricing page carries the current\nprices and per-plan limits, and adds the connector limits once connectors are\nopen. {{AVAILABILITY.connectors}}"
         },
         {
           "id": "billing-and-plans#2",
           "ordinal": 2,
           "heading": "Team seat types",
           "headingPath": "Plans, upgrading, and cancelling › Team seat types",
-          "text": "A {{PLAN.team}} plan sells two seat types on one subscription, Standard and\nPremium, and one team can hold both. A Premium seat carries the usage limits and\nmodel access of {{PLAN.max}}, which is five times the usage of a Standard seat,\nand keeps every {{PLAN.team}} feature.\n\nSeat types are set in Settings, Team. An owner or admin can assign a Premium\nseat the team already pays for and has not assigned, at no extra charge. Only\nthe workspace owner can make a change that alters the bill. Moving a member to\nPremium when no paid Premium seat is free charges the difference for the rest of\nthe current period straight away and keeps the renewal date. Moving a member\nback to Standard bills the Standard price from the next renewal: the current\nperiod is not refunded, and the member keeps Premium usage until it ends.\n\nPremium seats are priced in US dollars only. The pricing page carries the price\nof each seat type."
+          "text": "A {{PLAN.team}} plan sells two seat types on one subscription, Standard and\nPremium, and one team can hold both. A Premium seat carries the usage limits and\nmodel access of {{PLAN.max}}, which is five times the usage of a Standard seat,\nand keeps every {{PLAN.team}} feature.\n\nSeat types are set in Settings, Team. An owner or admin can assign a Premium\nseat the team already pays for and has not assigned, at no extra charge. Only\nthe workspace owner can make a change that alters the bill. Moving a member to\nPremium when no paid Premium seat is free charges the difference for the rest of\nthe current period straight away and keeps the renewal date. Moving a member\nback to Standard bills the Standard price from the next renewal: the current\nperiod is not refunded, and the member keeps Premium usage until it ends.\n\nEvery plan and seat type is priced in US dollars, before tax. Checkout adds the\ntax your billing address owes and, where Stripe offers it, shows the total in\nyour local currency. The pricing page carries the price of each seat type."
         },
         {
           "id": "billing-and-plans#3",
@@ -566,7 +566,7 @@
         "chrome"
       ],
       "description": "What the Chrome extension does, how it automates the browser and what to use without it.",
-      "updated": "2026-11-16",
+      "updated": "2026-11-30",
       "source": "content/support/chrome-extension.md",
       "onPhone": true,
       "chunks": [
@@ -575,7 +575,7 @@
           "ordinal": 0,
           "heading": "Availability",
           "headingPath": "The Chrome extension › Availability",
-          "text": "The Chrome extension, agiworkforce, is {{STATUS.chrome}}. The\n[Chrome page](https://agiworkforce.com/chrome-extension) carries its status and\nthe [download page](https://agiworkforce.com/download) keeps a notify list.\nUntil it is released there is no Web Store listing to install from."
+          "text": "The Chrome extension, agiworkforce, is {{STATUS.chrome}}. Open the\n[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose\n**Add to Chrome**."
         },
         {
           "id": "chrome-extension#1",
@@ -831,7 +831,7 @@
         "safety"
       ],
       "description": "Who to contact in an emergency and how AGI responds to a message about self-harm.",
-      "updated": "2026-11-16",
+      "updated": "2026-11-28",
       "source": "content/support/crisis-resources.md",
       "onPhone": true,
       "chunks": [
@@ -854,18 +854,25 @@
           "ordinal": 2,
           "heading": "What AGI does when a message is about self-harm",
           "headingPath": "Crisis and self-harm resources › What AGI does when a message is about self-harm",
-          "text": "Very little, and you should know that before you rely on it.\n\n- Apart from the Reduce sensitive content check below, AGI does not scan chats\n  for messages about suicide or self-harm, and a message about self-harm alerts\n  no person at AGI.\n- AGI adds no crisis banner or pop-up to a chat, and the only crisis note it\n  adds is in the phone refusal described below.\n- In Managed Cloud and with your own provider key, the model you picked answers\n  under its provider's own safety rules. What it says, and whether it mentions\n  a helpline, differs from one model to another.\n- In Local mode in the AGI Mobile app, a small model runs on your phone, and AGI\n  does not add an instruction about self-harm to what it sends that model. What\n  it says depends on how the model was trained, and a small model can get this\n  wrong.\n\nOne setting touches this subject. **Reduce sensitive content**, in Settings under\nSafety, is off unless you turn it on. When it is on, AGI refuses a short list of\nexplicit or harmful how-to prompts before they reach a Managed Cloud model, and\nrequests for a method, means or dose of suicide or self-harm are on that list.\nA message about how you feel, or a request for help for yourself or someone\nelse, is not refused. On the web, the refusal says the content is unavailable\nwhile the setting is on. It shows no helpline. In the AGI Mobile app the same\ncheck runs on the phone before a chat message you type or dictate reaches any\nmodel, in Local mode as well, and when it refuses a request about suicide or\nself-harm, the pop-up that says so adds a note that points to a crisis line and\nyour local emergency number. A phone in minor-safe mode runs the check whether\nor not the setting is on."
+          "text": "Very little, and you should know that before you rely on it.\n\n- Apart from the Reduce sensitive content check below, AGI does not scan chats\n  for messages about suicide or self-harm, and a message about self-harm alerts\n  no person at AGI.\n- AGI adds no crisis banner or pop-up to a chat, and the only crisis note it\n  adds is in the phone refusal described below.\n- In Managed Cloud, AGI's chat instructions tell the model to respond to how\n  you are, to give no method, means or dose, and to say that a crisis line or\n  your local emergency number can help now. The model also answers under its\n  provider's own safety rules, so what it says differs from one model to\n  another.\n- With your own provider key, the model you picked answers under its\n  provider's own safety rules. What it says, and whether it mentions a\n  helpline, differs from one model to another.\n- In Local mode in the AGI Mobile app, a small model runs on your phone, and AGI\n  does not add an instruction about self-harm to what it sends that model. What\n  it says depends on how the model was trained, and a small model can get this\n  wrong."
         },
         {
           "id": "crisis-resources#3",
           "ordinal": 3,
+          "heading": "The Reduce sensitive content setting",
+          "headingPath": "Crisis and self-harm resources › The Reduce sensitive content setting",
+          "text": "One setting touches this subject. **Reduce sensitive content**, in Settings under\nSafety, is off unless you turn it on. When it is on, AGI refuses a short list of\nexplicit or harmful how-to prompts before they reach a Managed Cloud model, and\nrequests for a method, means or dose of suicide or self-harm are on that list.\nA message about how you feel, or a request for help for yourself or someone\nelse, is not refused. On the web, the refusal says the content is unavailable\nwhile the setting is on. It shows no helpline. In the AGI Mobile app the same\ncheck runs on the phone before a chat message you type or dictate reaches any\nmodel, in Local mode as well, and when it refuses a request about suicide or\nself-harm, the pop-up that says so adds a note that points to a crisis line and\nyour local emergency number. A phone in minor-safe mode runs the check whether\nor not the setting is on."
+        },
+        {
+          "id": "crisis-resources#4",
+          "ordinal": 4,
           "heading": "What the rules say",
           "headingPath": "Crisis and self-harm resources › What the rules say",
           "text": "The [acceptable use policy](https://agiworkforce.com/acceptable-use) does not\nallow using AGI to encourage, instruct or glorify suicide, self-harm or\ndisordered eating. Asking for help and talking about how you feel are allowed."
         },
         {
-          "id": "crisis-resources#4",
-          "ordinal": 4,
+          "id": "crisis-resources#5",
+          "ordinal": 5,
           "heading": "Not medical advice",
           "headingPath": "Crisis and self-harm resources › Not medical advice",
           "text": "Nothing a model writes is medical or mental-health advice. The\n[disclaimer](https://agiworkforce.com/disclaimer) explains the limits of model\noutput. For a decision about your health, talk to a qualified professional."
@@ -905,7 +912,7 @@
           "ordinal": 0,
           "heading": "Files every session reads",
           "headingPath": "Custom instructions for the CLI and VS Code › Files every session reads",
-          "text": "The CLI is {{STATUS.cli}} and the VS Code extension is {{STATUS.vscode}}.\n\nBefore a session starts, `agi` reads your own instructions from\n`~/.agiworkforce/instructions.md`, then walks from the folder you are in up to\nthe top of the disk and reads, in each folder, `AGENTS.md`, `CLAUDE.md` and\n`.agiworkforce/instructions.md`. Your own file comes first and the folder you\nare in comes last, so the closest file has the final word. Together they may\nuse about 10,000 tokens. If your own file is larger on its own, it is cut to\nfit; files past the limit are left out, and the session says so once.\n\nRules in `.agiworkforce/rules/*.md` in the repository and in\n`~/.agiworkforce/rules/*.md` are added too, some only for matching files."
+          "text": "The CLI is {{STATUS.cli}}. The VS Code extension is {{STATUS.vscode}}.\n\nBefore a session starts, `agi` reads your own instructions from\n`~/.agiworkforce/instructions.md`, then walks from the folder you are in up to\nthe top of the disk and reads, in each folder, `AGENTS.md`, `CLAUDE.md` and\n`.agiworkforce/instructions.md`. Your own file comes first and the folder you\nare in comes last, so the closest file has the final word. Together they may\nuse about 10,000 tokens. If your own file is larger on its own, it is cut to\nfit; files past the limit are left out, and the session says so once.\n\nRules in `.agiworkforce/rules/*.md` in the repository and in\n`~/.agiworkforce/rules/*.md` are added too, some only for matching files."
         },
         {
           "id": "custom-instructions#1",
@@ -1358,7 +1365,7 @@
           "ordinal": 4,
           "heading": "Tools and connectors",
           "headingPath": "Glossary of AGI terms › Tools and connectors",
-          "text": "**Connector** lets AGI call an external system on your behalf. Every connector\nis scoped to your own account.\n\n{{AVAILABILITY.connectors}}\n\n**MCP**, the Model Context Protocol, is the open protocol a connector can use to\nexpose tools. A custom MCP endpoint is a connector too, added with its own URL.\n\n**Tool approval** is the verdict that decides whether a tool may run without\nasking. On the website, an account that has never chosen one defaults to **Skip\napprovals**, which runs eligible tools without asking; destructive and unknown\nactions still ask.\n\n**AGI Work** is the mode for a multi-step task rather than a question: the\nsession plans, works, and produces files."
+          "text": "**Connector** lets AGI call an external system on your behalf. Every connector\nis scoped to your own account.\n\n{{AVAILABILITY.connectors}}\n\n**MCP**, the Model Context Protocol, is the open protocol a connector can use to\nexpose tools. A custom MCP endpoint is a connector too, added with its own URL.\n\n**Tool approval** is the verdict that decides whether a tool may run without\nasking. On the website, an account that has never chosen one defaults to **Run actions\nwithout asking**, which runs reads, searches and changes inside AGI without asking and\nstill asks before sends, changes in connected apps, unknown tools, spending money and\ndeletes that cannot be undone.\n\n**AGI Work** is the mode for a multi-step task rather than a question: the\nsession plans, works, and produces files."
         },
         {
           "id": "glossary#5",
@@ -1481,7 +1488,7 @@
           "ordinal": 0,
           "heading": "Getting the binary",
           "headingPath": "Install and set up the CLI › Getting the binary",
-          "text": "The CLI is {{STATUS.cli}}; [surface availability](https://agiworkforce.com/get-started)\nlists each client's release state. The [CLI page](https://agiworkforce.com/cli)\nshows the install command once a signed release is published; until then there\nis no install command to run.\n\nThe installer downloads the release archive for your platform, checks the\nrelease's signed checksum manifest with `openssl`, checks the archive's SHA-256\nagainst it, and installs `agi` to `~/.agi/bin`. It refuses anything it cannot\nverify, and says so when no signed release is published yet. On Windows, run\nit in Git Bash or WSL. There is no npm package or Homebrew tap.\n\nEach release carries builds for macOS (Apple silicon and Intel), Windows (x64\nand arm64) and Linux (x64 and arm64) with glibc 2.35 or newer, such as Ubuntu\n22.04 or Debian 12 and later. The installer refuses an older glibc or a\nmusl-based Linux such as Alpine before it downloads anything.\n\nWhen `~/.agi/bin` is not already on your `PATH`, the installer adds it to your\nshell's startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash on Linux, your\nexisting `~/.bash_profile`, `~/.bash_login` or `~/.profile` for bash on macOS,\n`config.fish` for fish) and names the file. Open a new terminal before running\n`agi`, or run the line it prints in the current one. `--no-modify-path` leaves\nyour startup files alone and prints the line to add instead.\n\n`agi update` compares your build with the newest release, and\n`agi update --install` installs that release after verifying its signature with\nthe key built into your `agi`. The Desktop app is built to carry its own copy of\n`agi` for coding sessions on your machine, and the VS Code extension offers\n**Install AGI CLI** when it cannot find one. Desktop is {{STATUS.desktop}} and VS\nCode is {{STATUS.vscode}}.\n\n`agi` is the primary command. `agiworkforce` remains available as a\nbackward-compatible alias."
+          "text": "The CLI is {{STATUS.cli}}; [surface availability](https://agiworkforce.com/get-started)\nlists each client's release state. The [CLI page](https://agiworkforce.com/cli)\nshows the install command once a signed release is published; until then there\nis no install command to run.\n\nThe installer downloads the release archive for your platform, checks the\nrelease's signed checksum manifest with `openssl`, checks the archive's SHA-256\nagainst it, and installs `agi` to `~/.agi/bin`. It refuses anything it cannot\nverify, and says so when no signed release is published yet. On Windows, run\nit in Git Bash or WSL. There is no npm package or Homebrew tap.\n\nEach release carries builds for macOS (Apple silicon and Intel), Windows (x64\nand arm64) and Linux (x64 and arm64) with glibc 2.35 or newer, such as Ubuntu\n22.04 or Debian 12 and later. The installer refuses an older glibc or a\nmusl-based Linux such as Alpine before it downloads anything.\n\nWhen `~/.agi/bin` is not already on your `PATH`, the installer adds it to your\nshell's startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash on Linux, your\nexisting `~/.bash_profile`, `~/.bash_login` or `~/.profile` for bash on macOS,\n`config.fish` for fish) and names the file. Open a new terminal before running\n`agi`, or run the line it prints in the current one. `--no-modify-path` leaves\nyour startup files alone and prints the line to add instead.\n\n`agi update` compares your build with the newest release, and\n`agi update --install` installs that release after verifying its signature with\nthe key built into your `agi`. The Desktop app is built to carry its own copy of\n`agi` for coding sessions on your machine, and the VS Code extension offers\n**Install AGI CLI** when it cannot find one. Desktop is {{STATUS.desktop}}.\nVS Code is {{STATUS.vscode}}.\n\n`agi` is the primary command. `agiworkforce` remains available as a\nbackward-compatible alias."
         },
         {
           "id": "install-the-cli#1",
@@ -1516,7 +1523,7 @@
           "ordinal": 5,
           "heading": "Managed cloud from the CLI",
           "headingPath": "Install and set up the CLI › Managed cloud from the CLI",
-          "text": "Managed cloud access from the CLI requires one of these plans:\n{{PLANS.developer_surfaces}}. Local mode and BYOK work on any account, whatever\nits plan.\n\nThe pricing page lists it once the CLI or the VS Code extension is released.",
+          "text": "Managed cloud access from the CLI requires one of these plans:\n{{PLANS.developer_surfaces}}. Local mode and BYOK work on any account, whatever\nits plan.\n\nSee [Pricing](https://agiworkforce.com/pricing) for the plans that include\nmanaged cloud in the CLI and VS Code.",
           "phoneText": null
         },
         {
@@ -1952,7 +1959,7 @@
           "ordinal": 2,
           "heading": "Thinking and effort",
           "headingPath": "Pick a model, and control how hard it thinks › Thinking and effort",
-          "text": "How reasoning is controlled depends on the model. Some have no reasoning\ncontrol, some always reason, some expose an on/off **Extended thinking**\nswitch, and some a set of effort levels. The control under the composer says\nwhich applies: \"Always on for this model\", \"Extended thinking is off for this\nmodel\", or an effort picker whose hint is \"Higher effort thinks longer before it\nanswers.\""
+          "text": "How reasoning is controlled depends on the model. Some have no reasoning\ncontrol, some always reason, some expose an on/off **Extended thinking**\nswitch, and some a set of effort levels. The control under the composer says\nwhich applies: \"Always on for this model\", \"Extended thinking is off for this\nmodel\", or an effort slider whose description line says what the selected level\ndoes, such as \"Reasoning and speed in balance.\""
         },
         {
           "id": "models-and-reasoning#3",
@@ -2004,7 +2011,7 @@
           "ordinal": 0,
           "heading": "What is stored where",
           "headingPath": "Privacy controls in Settings › What is stored where",
-          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. CLI BYOK sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}} and VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit, and at rest by the database and object-storage vendors\nthat hold them, as a property of those vendors' platforms and not a layer AGI\nadds. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, AGI picks the provider for the default model, a chat\non another model the plan includes goes to that model's provider, and some\nproviders' terms may allow training on what you send; to keep your chats out of\ntraining, turn on\n**Only use models that do not train on your chats** in Settings, Privacy."
+          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. CLI BYOK sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}}. VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit, and at rest by the database and object-storage vendors\nthat hold them, as a property of those vendors' platforms and not a layer AGI\nadds. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, the default model runs on its developer's own route.\nIf a turn fails, AGI retries it only on a route that serves the same model, or\nunder Auto on another model. A retry goes through OpenRouter only on a route\npinned to the providers that run the model. Some providers' terms may allow\ntraining on what you send; to keep your chats out of training, turn on **Only\nuse models that do not train on your chats** in Settings, Privacy."
         },
         {
           "id": "privacy-controls#1",
@@ -2227,7 +2234,7 @@
           "ordinal": 4,
           "heading": "Limits",
           "headingPath": "Schedule a task, or run it on a trigger › Limits",
-          "text": "How many scheduled tasks you can keep depends on your plan, and free and\nBYOK-only accounts have none. A workspace administrator can turn Schedules and\nEvent triggers off for a managed workspace."
+          "text": "Scheduled tasks are included from the {{PLAN.schedules_minimum}} plan up, and how many\nyou can keep depends on your plan; plans below it and BYOK-only accounts have none. A\nworkspace administrator can turn Schedules and Event triggers off for a managed workspace."
         }
       ]
     },
@@ -2310,7 +2317,7 @@
         "docx"
       ],
       "description": "How to create, change and revoke a share link, find your links and export a chat instead of sharing it.",
-      "updated": "2026-10-02",
+      "updated": "2026-11-26",
       "source": "content/support/sharing-conversations.md",
       "onPhone": true,
       "chunks": [
@@ -2319,7 +2326,7 @@
           "ordinal": 0,
           "heading": "Create a share link",
           "headingPath": "Share a conversation or an artifact › Create a share link",
-          "text": "Open the conversation's menu and choose **Share conversation**. Pick how long\nthe link lasts, 1 day, 7 days or 30 days, then choose **Create public link**.\nAnyone with the link can read the snapshot without signing in.\n\nIf you belong to a workspace, **Who can open this** can then limit the link to\nmembers of your workspace, or open it to anyone with the link again.\n\nOnce the link exists the dialog confirms the audience: \"Anyone with the link can\nopen this now\", or \"Only your workspace can open this now\". Copy it from the\ndialog, or open the link to check what a reader sees."
+          "text": "Open the chat's menu and choose **Share**. Pick how long\nthe link lasts, 1 day, 7 days or 30 days, then choose **Create public link**.\nAnyone with the link can read the snapshot without signing in.\n\nIf you belong to a workspace, **Who can open this** can then limit the link to\nmembers of your workspace, or open it to anyone with the link again.\n\nOnce the link exists the dialog confirms the audience: \"Anyone with the link can\nopen this now\", or \"Only your workspace can open this now\". Copy it from the\ndialog, or open the link to check what a reader sees."
         },
         {
           "id": "sharing-conversations#1",
@@ -2424,6 +2431,8 @@
       "category": "getting-started",
       "tags": [
         "system requirements",
+        "vs code",
+        "chrome extension",
         "supported browsers",
         "browser support",
         "minimum requirements",
@@ -2442,7 +2451,7 @@
         "notifications"
       ],
       "description": "The browsers and browser features AGI needs, what we test, phones and tablets, and what works offline.",
-      "updated": "2026-10-08",
+      "updated": "2026-12-01",
       "source": "content/support/system-requirements.md",
       "onPhone": true,
       "chunks": [
@@ -2491,8 +2500,15 @@
         {
           "id": "system-requirements#6",
           "ordinal": 6,
-          "heading": "Desktop, CLI and extensions",
-          "headingPath": "System requirements and supported browsers › Desktop, CLI and extensions",
+          "heading": "Apps that have shipped",
+          "headingPath": "System requirements and supported browsers › Apps that have shipped",
+          "text": "Three apps have a release: the web app, the VS Code extension and the Chrome\nextension.\n\n- **Web.** Everything on this page.\n- **VS Code extension.** Needs VS Code 1.100 or later. Install it from the\n  [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce).\n- **Chrome extension.** Needs Chrome 132 or later. Add it from the\n  [Chrome Web Store](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa)."
+        },
+        {
+          "id": "system-requirements#7",
+          "ordinal": 7,
+          "heading": "Desktop, CLI and phone apps",
+          "headingPath": "System requirements and supported browsers › Desktop, CLI and phone apps",
           "text": "The [download page](https://agiworkforce.com/download) shows which clients have\na release. A client with no release has no installer, so we publish no operating\nsystem, memory or disk requirements for it. Each client's requirements belong on\nits own page once there is something to install."
         }
       ]
@@ -2566,7 +2582,7 @@
         "reset permissions"
       ],
       "description": "How the account-wide default, per-tool permissions and in-the-moment approvals decide what a tool may do.",
-      "updated": "2026-11-16",
+      "updated": "2026-11-27",
       "source": "content/support/tool-approvals.md",
       "onPhone": true,
       "chunks": [
@@ -2575,7 +2591,7 @@
           "ordinal": 0,
           "heading": "The account-wide default",
           "headingPath": "Approvals: what a tool may do without asking › The account-wide default",
-          "text": "Settings carries one **Default approval for tool actions** with three settings:\n\n- **Ask before every action.** Every connector, plugin and tool action waits for\n  your approval, including actions that only read data.\n- **Run read-only actions without asking.** Actions that only read data, search\n  the web, fetch a page, or run code in the AGI sandbox run on their own.\n  Anything that writes, deletes, sends, spends money, changes credentials, or runs on\n  your own machine still asks, and so does every connector tool AGI does not\n  know.\n- **Skip approvals.** This is the website default for an unconfigured account.\n  Eligible reads, searches, sandboxed code, and reversible actions run without\n  asking. Destructive or unknown actions still ask. Saved per-tool Ask and Deny\n  choices and workspace restrictions still apply.\n\nYour saved choice syncs to your account. If the website cannot read it, tools\nask rather than assuming automatic approval."
+          "text": "Settings carries one **Default approval for tool actions** with three settings:\n\n- **Ask before every action.** Every connector, plugin and tool action waits for\n  your approval, including actions that only read data.\n- **Run read-only actions without asking.** Actions that only read data, search\n  the web, fetch a page, or run code in the AGI sandbox run on their own.\n  Anything that writes, deletes, sends, spends money, changes credentials, or runs on\n  your own machine still asks, and so does every connector tool AGI does not\n  know.\n- **Run actions without asking.** This is the website default for an unconfigured account.\n  Reads, searches, page fetches, sandboxed code and changes inside AGI, such as\n  files in the chat's own workspace, run without asking. Sending or posting\n  anything, changing data in a connected app, and any tool AGI does not know\n  still ask, and so do spending money and deletes that cannot be undone. Saved\n  per-tool Ask and Deny choices and workspace restrictions still apply.\n\nWhen a connected app's tool asks, choose **Allow for this conversation** to stop it\nasking in this chat, or **Always allow** to stop it asking anywhere. A send right\nafter the chat has read untrusted content while private data is in reach asks even\nthen. Spending money and deletes that cannot be undone ask every time.\n\nA scheduled or triggered task that reaches an action which asks pauses and\nnotifies you, and continues when you approve it. A tool you set to **Always\nallow** runs in scheduled tasks without pausing. In a task an email or other\noutside event started, a send or a change in a connected app still pauses for\nyour approval.\n\nYour saved choice syncs to your account. If the website cannot read it, tools\nask rather than assuming automatic approval."
         },
         {
           "id": "tool-approvals#1",
@@ -2636,7 +2652,7 @@
         "extension"
       ],
       "description": "What to check when a page, chat, message, file, tool, model, voice, search, the CLI or an extension does not work.",
-      "updated": "2026-11-16",
+      "updated": "2026-11-30",
       "source": "content/support/troubleshooting.md",
       "onPhone": true,
       "chunks": [
@@ -2680,7 +2696,7 @@
           "ordinal": 5,
           "heading": "A tool or connector did nothing",
           "headingPath": "Troubleshooting: when something does not work › A tool or connector did nothing",
-          "text": "{{AVAILABILITY.connectors}} The connector steps below need a connected connector.\n\nUnder the website's Skip approvals default, eligible tools run automatically.\nA session may still wait for a destructive or unknown action, a saved Ask choice,\nor a workspace restriction. Check the approval prompt, the connector's\n**Recent calls** log, and its per-tool permissions: a tool set to\n**Never run this tool** is refused by your own setting."
+          "text": "{{AVAILABILITY.connectors}} The connector steps below need a connected connector.\n\nUnder the website's Run actions without asking default, eligible tools run automatically.\nA session still waits before a send or post, a change in a connected app, a tool AGI\ndoes not know, spending money, a delete that cannot be undone, a saved Ask choice,\nor a workspace restriction. Check the approval prompt, the connector's\n**Recent calls** log, and its per-tool permissions: a tool set to\n**Never run this tool** is refused by your own setting."
         },
         {
           "id": "troubleshooting#6",
@@ -2723,7 +2739,7 @@
           "ordinal": 11,
           "heading": "An extension will not connect",
           "headingPath": "Troubleshooting: when something does not work › An extension will not connect",
-          "text": "The Chrome extension is {{STATUS.chrome}} and the VS Code extension is {{STATUS.vscode}}.\nUntil one is released there is no public build to connect, so use the web app."
+          "text": "The Chrome extension is {{STATUS.chrome}}.\nIf you need to install the Chrome extension, open the\n[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose\n**Add to Chrome**.\n\nThe VS Code extension is {{STATUS.vscode}}. To install it, open the\n[VS Code extension page](https://agiworkforce.com/vscode-extension) and choose\n**Install for VS Code**. If AGI Code cannot find the CLI, run **Install AGI CLI**\nfrom the Command Palette."
         },
         {
           "id": "troubleshooting#12",
@@ -2755,7 +2771,7 @@
         "out of capacity"
       ],
       "description": "How usage is measured, what happens when an allowance runs out and how credits and concurrency limits work.",
-      "updated": "2026-09-19",
+      "updated": "2026-12-02",
       "source": "content/support/usage-and-credits.md",
       "onPhone": false,
       "chunks": [
@@ -2764,21 +2780,21 @@
           "ordinal": 0,
           "heading": "How usage is measured",
           "headingPath": "Usage limits, credits and top-ups › How usage is measured",
-          "text": "Managed cloud usage is metered. For plans with included allowances, Settings,\nUsage shows consumption, remaining allowance and reset times. Purchased credits\nare shown separately from the plan allowance.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
+          "text": "Managed cloud usage is metered. For plans with included allowances, Settings,\nUsage shows each window as the share used and when it resets. Plan usage is\nnever shown in credits: credits appear only for credits you bought or were given.\n\nEnterprise allowances and billing follow the workspace contract. Use **View\nworkspace usage** to see organization consumption; the contract determines the\napplicable allowance rather than a personal-plan percentage bar."
         },
         {
           "id": "usage-and-credits#1",
           "ordinal": 1,
           "heading": "When the allowance runs out",
           "headingPath": "Usage limits, credits and top-ups › When the allowance runs out",
-          "text": "Managed cloud requests stop until the allowance resets. Local mode and BYOK are\nunaffected, because they do not run on AGI-operated provider access: neither one\ndraws on a managed allowance."
+          "text": "Managed cloud requests stop until the allowance resets. Local mode and BYOK are\nunaffected, because they do not run on AGI-operated provider access: neither one\ndraws on a managed allowance.\n\nOn the {{PLAN.free}} plan, cloud usage also shares one daily limit across every\nFree account, and that limit grows with the number of accounts using Free that\nday. When it is reached, Free cloud requests stop until midnight UTC, and the\nmessage says when they resume."
         },
         {
           "id": "usage-and-credits#2",
           "ordinal": 2,
           "heading": "Credits",
           "headingPath": "Usage limits, credits and top-ups › Credits",
-          "text": "Credits are a prepaid balance you can buy and spend on managed usage, separate\nfrom the plan allowance. **Top-up purchase** takes a custom amount in whole\ndollars. The **Credit history** list shows every purchase, bonus and spend\nagainst the balance."
+          "text": "Credits are a prepaid balance you can buy and spend on managed usage, separate\nfrom the plan allowance. **Top-up purchase** takes a custom amount in whole\ndollars. The **Credit history** list shows every purchase, bonus and spend\nagainst the balance.\n\nCredits bought on the web expire 12 months after purchase, or 6 months after\npurchase when bought in Japan, and you get a reminder before they do: 30 days\nahead, or 7 days ahead for credits bought in Japan. Credits bought in the App\nStore or Google Play don't expire."
         },
         {
           "id": "usage-and-credits#3",

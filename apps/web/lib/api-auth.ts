@@ -35,8 +35,10 @@ import {
   bindSurfaceFromClaims,
   bindTemplateSurfaceFromClaims,
   carriesSurfaceClaim,
+  resolveCloudChatSurface,
   type BoundSurface,
 } from '@/lib/free-chat-surface-policy';
+import { bindAuthenticatedSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { verifyNativeSessionToken } from '@/lib/server/native-session-token';
 import { noteSessionSighting } from '@/lib/server/session-sightings';
 import { SURFACE_TOKEN_HEADER } from '@agiworkforce/types';
@@ -450,6 +452,7 @@ export async function getClerkAuthUser(
           options.mfaEnrollment,
         );
         await assertIpAllowList(result.userId, request);
+        bindAuthenticatedSurface(request, 'api');
         return {
           userId: result.userId,
           apiKeyId: result.apiKeyId,
@@ -482,6 +485,10 @@ export async function getClerkAuthUser(
           request,
         );
       }
+      bindAuthenticatedSurface(
+        request,
+        resolveCloudChatSurface(request, auth.surfaceClass, auth.boundSurface ?? null),
+      );
       return organizationScope ? { ...auth, organizationScope } : auth;
     }
 
@@ -518,6 +525,7 @@ export async function getCookieSessionAuthUser(
     );
     await assertIpAllowList(userId, request);
     noteSessionSighting(userId, account.subject, sessionId, request);
+    bindAuthenticatedSurface(request, resolveCloudChatSurface(request, undefined, 'web'));
     return organizationScope ? { ...auth, organizationScope } : auth;
   }
 

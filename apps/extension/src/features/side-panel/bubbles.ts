@@ -19,6 +19,7 @@ import {
   explainAutoRouteReason,
   getModelMetadataById,
   interactiveCardRendersBeforeProse,
+  orderInteractiveCards,
   resolveInteractiveCardRenderer,
   toolApprovalStakes,
   TERMINAL_AGENT_TASK_STATES,
@@ -244,7 +245,7 @@ function interactiveCardRegistry(
   return {
     'clarify.v1': ({ card, body, ctx }) => buildClarifyCard(card, body, ctx),
     'image.v1': ({ card, body }) => buildImageCard(card, body, access),
-    'itinerary.v1': ({ body }) => buildItineraryCard(body, access),
+    'itinerary.v1': ({ body }) => buildItineraryCard(body),
     'map-search.v1': ({ body, ctx }) => buildMapSearchCard(body, ctx, access),
     'product-comparison.v1': ({ body }) => buildProductComparisonCard(body),
   };
@@ -274,8 +275,10 @@ function buildInteractiveCardStack(
   leading: boolean,
 ): HTMLElement | null {
   if (message.role !== 'assistant') return null;
-  const selected = (message.interactiveCards ?? []).filter(
-    (card) => interactiveCardRendersBeforeProse(card.kind) === leading,
+  const selected = orderInteractiveCards(
+    (message.interactiveCards ?? []).filter(
+      (card) => interactiveCardRendersBeforeProse(card.kind) === leading,
+    ),
   );
   if (selected.length === 0) return null;
   const respond = options.onRespondToCard;

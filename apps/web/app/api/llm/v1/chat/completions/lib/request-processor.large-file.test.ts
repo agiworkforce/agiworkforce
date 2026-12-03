@@ -26,6 +26,11 @@ const mocks = vi.hoisted(() => ({
   storage: { current: null as unknown },
 }));
 
+// A research turn is counted against the plan's runs in the key-value store,
+// which these tests do not run; the count itself is tested on its own.
+vi.mock('@/lib/server/deep-research-count', () => ({
+  admitDeepResearchRun: async () => ({ release: async () => undefined }),
+}));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({
@@ -304,6 +309,10 @@ beforeEach(() => {
   vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(true);
 });
 
+// Every production resume route passes resumedCheckpoint, which keeps the
+// server's saved system messages out of platform moderation (approve/route.ts).
+const RESUMED_CHECKPOINT = { resumedCheckpoint: {} };
+
 describe('processRequest with a large attached file', () => {
   it('gives the turn a ledger, the large-file card and text, and the file tools', async () => {
     assets.set(LARGE_ID, {
@@ -463,7 +472,7 @@ describe('processRequest with a large attached file', () => {
       }),
     });
 
-    const resumed = await processRequest(replay, auth());
+    const resumed = await processRequest(replay, auth(), RESUMED_CHECKPOINT);
 
     expect(resumed.ok).toBe(true);
     if (!resumed.ok) return;
@@ -548,7 +557,7 @@ describe('processRequest with a large attached file', () => {
         }),
       });
 
-      const resumed = await processRequest(replay, auth());
+      const resumed = await processRequest(replay, auth(), RESUMED_CHECKPOINT);
 
       expect(resumed.ok).toBe(true);
       if (!resumed.ok) return;

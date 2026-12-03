@@ -243,6 +243,20 @@ describe('draft survives a composer remount · textarea arm', () => {
   });
 });
 
+describe('a draft typed in a chat before New chat', () => {
+  it('stays with that chat when the composer moves to the new chat', async () => {
+    const view = render(
+      <ChatComposerNew onSend={vi.fn()} conversationId="conv-1" clearSignal={0} />,
+    );
+    typeInTextarea(DRAFT);
+
+    view.rerender(<ChatComposerNew onSend={vi.fn()} conversationId={null} clearSignal={1} />);
+
+    expect(textarea().value).toBe('');
+    await waitFor(() => expect(draftFor('conv-1')).toBe(DRAFT));
+  });
+});
+
 /**
  * A send that 500s on the message save never reaches a model, and the composer
  * had already cleared. Reading the draft only on mount lost that text twice

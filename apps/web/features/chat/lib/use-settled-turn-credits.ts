@@ -10,7 +10,7 @@ const NOT_FOUND_STATUS = 404;
 export type SettledTurnCredits =
   | { status: 'loading' }
   | { status: 'pending' }
-  | { status: 'settled'; credits: number }
+  | { status: 'settled'; credits: number; funding?: 'plan' | 'credits'; planSharePercent?: number }
   | { status: 'unmetered' }
   | { status: 'unavailable' };
 
@@ -49,7 +49,14 @@ export function useSettledTurnCredits(requestId: string | undefined): SettledTur
           const turn = parseManagedUsageTurnCost(await response.json());
           if (!turn) throw new Error('unrecognised turn cost');
           if (turn.status === 'settled' && turn.credits !== null) {
-            setState({ status: 'settled', credits: turn.credits });
+            setState({
+              status: 'settled',
+              credits: turn.credits,
+              ...(turn.funding ? { funding: turn.funding } : {}),
+              ...(turn.planSharePercent === undefined
+                ? {}
+                : { planSharePercent: turn.planSharePercent }),
+            });
             return;
           }
           setState({ status: 'pending' });

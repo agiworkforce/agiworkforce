@@ -1,13 +1,26 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { getModelMetadataById, getRoutingSlotModel } from '@agiworkforce/types';
+import {
+  canAccessModelForSubscriptionTier,
+  getModelMetadataById,
+  getRoutingSlotModel,
+  isFlagshipModel,
+  isModelLive,
+  listChatModels,
+} from '@agiworkforce/types';
+import {
+  buildManagedComputeGateResponse,
+  buildModelPolicyGateResponse,
+  buildOrganizationPolicyGateResponse,
+} from '@/lib/managed-compute-gate';
 import {
   describeDelegationTools,
   resolveLiveVoiceDelegationTools,
 } from '@/lib/voice/live-voice-tools';
 import { WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
 import { NO_TRAINING_VOICE_MESSAGE } from '@/lib/server/provider-training-opt-out';
+type VoiceSessionScheduleModule = typeof import('./lib/voice-session-schedule');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CorsModule = typeof import('@/lib/cors');
@@ -22,12 +35,23 @@ type ScanModule0 = typeof import('@/lib/server/provider-training-opt-out');
 type ScanModule1 = typeof import('@/lib/services/entitlement-resolution');
 type ScanModule2 = typeof import('./lib/voice-session-budget');
 type ScanModule3 = typeof import('@/lib/voice/free-voice-allowance');
-type ScanModule4 = typeof import('./lib/voice-session-settlement');
+type ScanModule4 = typeof import('./lib/voice-session-reconcile');
 
 const LIVE_MODEL = getModelMetadataById(getRoutingSlotModel('voice_live'))!;
 const BACKEND_MODEL = getModelMetadataById(getRoutingSlotModel('voice_live_backend'))!;
 
 const mocks = vi.hoisted(() => ({
+  admit: vi.fn(
+    async (..._args: unknown[]) => ({ admitted: true, limit: 3 }) as Record<string, unknown>,
+  ),
+  releaseAdmission: vi.fn(async (..._args: unknown[]) => undefined),
+  scheduleCheck: vi.fn(async (..._args: unknown[]) => undefined),
+  scheduleFinish: vi.fn(async (..._args: unknown[]) => undefined),
+  endProvider: vi.fn(async (..._args: unknown[]) => ({
+    result: 'closed',
+    usageSeconds: 0,
+    reason: null,
+  })),
   reserve: vi.fn(),
   finalize: vi.fn(),
   providerStarted: vi.fn(),
@@ -55,6 +79,12 @@ vi.mock('@/lib/server/provider-training-opt-out', async (importOriginal) => {
 });
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/voice/free-voice-program', () => ({
+  // The Free program's voice admission runs against Postgres in
+  // free-usage-program.live.test.ts; these cases cover the allowance itself.
+  assertFreeVoiceAdmitted: vi.fn(async () => undefined),
+  recordFreeVoiceSpend: vi.fn(async () => null),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -105,6 +135,15 @@ vi.mock('@/lib/cors', async () => ({
   getCorsHeaders: vi.fn(() => ({})),
   getSecurityHeaders: vi.fn(() => ({})),
 }));
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', async () => {
+  // The route gate adds managed admission to the model policy; its own test covers that half.
+  const gate = await import('@/lib/managed-compute-gate');
+  return {
+    buildManagedRouteGateResponse: (
+      ...args: Parameters<typeof gate.buildModelPolicyGateResponse>
+    ) => gate.buildModelPolicyGateResponse(...args),
+  };
+});
 vi.mock('@/lib/managed-compute-gate', async () => ({
   ...(await vi.importActual<ManagedComputeGateModule>('@/lib/managed-compute-gate')),
 
@@ -142,13 +181,27 @@ vi.mock('./lib/voice-session-budget', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   assessVoiceBudget: (...args: unknown[]) => mocks.assess(...args),
 }));
+vi.mock('./lib/voice-session-admission', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  admitLiveVoiceSession: (...args: unknown[]) => mocks.admit(...args),
+  releaseLiveVoiceAdmission: (...args: unknown[]) => mocks.releaseAdmission(...args),
+}));
+vi.mock('./lib/voice-session-schedule', async (importOriginal) => ({
+  ...(await importOriginal<VoiceSessionScheduleModule>()),
+  scheduleVoiceFundingCheck: (...args: unknown[]) => mocks.scheduleCheck(...args),
+  scheduleVoiceSessionFinish: (...args: unknown[]) => mocks.scheduleFinish(...args),
+}));
+vi.mock('@/lib/voice/live-voice-provider-session', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  endProviderLiveSession: (...args: unknown[]) => mocks.endProvider(...args),
+}));
 vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
   freeVoiceAllowanceSeconds: (planTier: string | null) => mocks.freeAllowanceSeconds(planTier),
   grantFreeVoiceSeconds: (...args: unknown[]) => mocks.grantFree(...args),
   settleFreeVoiceSeconds: (...args: unknown[]) => mocks.settleFree(...args),
 }));
-vi.mock('./lib/voice-session-settlement', async (importOriginal) => ({
+vi.mock('./lib/voice-session-reconcile', async (importOriginal) => ({
   ...(await importOriginal<ScanModule4>()),
   settleAbandonedVoiceSessions: (...args: unknown[]) => mocks.sweep(...args),
 }));
@@ -279,6 +332,10 @@ describe('POST /api/voice/live/sessions', () => {
     expect(body.sessionId).toBe('live_1');
     expect(body.sdp).toBe('answer');
     expect(body.settlement).toEqual({ ceilingSeconds: LIVE_VOICE_BLOCK_SECONDS });
+    // The live model is open or unlisted, but the session delegates to a proprietary backend model,
+    // so it draws on the proprietary share (5d8777da90).
+    expect(isFlagshipModel(LIVE_MODEL.id)).toBe(false);
+    expect(isFlagshipModel(BACKEND_MODEL.id)).toBe(true);
     const [reserved] = reservedCalls();
     expect(reserved).toMatchObject({
       userId: 'user-1',
@@ -286,7 +343,7 @@ describe('POST /api/voice/live/sessions', () => {
       estimatedCostMicrousd: PAID_BLOCK,
       leaseSeconds: LIVE_VOICE_LEASE_SECONDS,
       planTier: 'pro',
-      isFlagship: false,
+      isFlagship: true,
       quotaFeature: 'voice_live',
       conversationId: CONVERSATION_ID,
     });
@@ -297,6 +354,10 @@ describe('POST /api/voice/live/sessions', () => {
     ).db.query.mock.calls.find(([sql]) => sql.includes('insert into public.voice_sessions'));
     expect(reserved).toMatchObject(voiceReservationIdentity(String(insert?.[1]?.[11])));
     expect(mocks.providerStarted).toHaveBeenCalledTimes(1);
+    expect(insert?.[1]?.[12]).toBe(LIVE_VOICE_BLOCK_SECONDS);
+    expect(mocks.scheduleCheck).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: LIVE_VOICE_BLOCK_SECONDS }),
+    );
     expect(mocks.grantFree).not.toHaveBeenCalled();
     expect(mocks.sweep).toHaveBeenCalledTimes(1);
     expect(mocks.reserve.mock.invocationCallOrder[0]!).toBeLessThan(
@@ -501,7 +562,7 @@ describe('POST /api/voice/live/sessions', () => {
       expect(mocks.settleFree).not.toHaveBeenCalled();
     });
 
-    it('settles abandoned calls before the allowance is read, as the owner on the plan backend', async () => {
+    it('settles abandoned calls before the allowance is read, each at the backend it recorded', async () => {
       providerAnswers('live_s');
 
       await POST(request({ sdp: OFFER, conversationId: CONVERSATION_ID }));
@@ -511,10 +572,15 @@ describe('POST /api/voice/live/sessions', () => {
       );
       const sweep = mocks.sweep.mock.calls[0]![0] as {
         userId: string;
-        backendModelFor: () => Promise<string>;
+        backendModelFor: (record: { backendPriceModelId: string | null }) => Promise<string>;
       };
       expect(sweep.userId).toBe('user-1');
-      expect(await sweep.backendModelFor()).toBe(getRoutingSlotModel('voice_live_backend_free'));
+      expect(await sweep.backendModelFor({ backendPriceModelId: null })).toBe(
+        getRoutingSlotModel('voice_live_backend_free'),
+      );
+      expect(await sweep.backendModelFor({ backendPriceModelId: BACKEND_MODEL.id })).toBe(
+        BACKEND_MODEL.id,
+      );
     });
 
     it('still grants when the sweep of abandoned calls fails', async () => {
@@ -668,6 +734,91 @@ describe('POST /api/voice/live/sessions', () => {
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
+  describe('the delegate picked in the voice model picker', () => {
+    const TOP = 'max';
+    const picked = listChatModels().find(
+      (model) =>
+        isModelLive(model) &&
+        String(model.provider) === String(BACKEND_MODEL.provider) &&
+        model.capabilities.tools &&
+        model.id !== BACKEND_MODEL.id &&
+        canAccessModelForSubscriptionTier(model.id, TOP),
+    )!;
+    const answered = () =>
+      mocks.fetch.mockResolvedValue(
+        new Response(
+          JSON.stringify({ session: { id: 'live_pick' }, transport: { type: 'webrtc', sdp: 'a' } }),
+          { status: 201 },
+        ),
+      );
+    const insertParams = async () =>
+      (
+        (await mocks.userScopedDb.mock.results[0]!.value) as {
+          db: { query: { mock: { calls: [string, unknown[]][] } } };
+        }
+      ).db.query.mock.calls.find(([sql]) => sql.includes('insert into public.voice_sessions'))?.[1];
+
+    beforeEach(() => {
+      mocks.entitlement.mockResolvedValue({ plan: TOP, catalogVersion: null, subscription: null });
+    });
+
+    it('delegates to it after the managed compute, organization and model policy gates', async () => {
+      answered();
+      const response = await POST(
+        request({ sdp: OFFER, conversationId: CONVERSATION_ID, backendModel: picked.id }),
+      );
+
+      expect(response.status).toBe(201);
+      const sent = JSON.parse(
+        String((mocks.fetch.mock.calls[0] as [string, RequestInit])[1].body),
+      ) as { session: { delegation: { responses: { model: string } } } };
+      expect(sent.session.delegation.responses.model).toBe(picked.apiModelId ?? picked.id);
+      for (const gate of [buildManagedComputeGateResponse, buildOrganizationPolicyGateResponse]) {
+        expect(
+          vi.mocked(gate).mock.calls.some((call) => JSON.stringify(call).includes(picked.id)),
+        ).toBe(true);
+      }
+      expect(vi.mocked(buildModelPolicyGateResponse)).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        { provider: String(picked.provider), modelId: picked.id },
+        expect.anything(),
+      );
+      expect((await insertParams())?.[13]).toBe(picked.id);
+      const body = (await response.json()) as { settings: { backendModel: string } };
+      expect(body.settings.backendModel).toBe(picked.id);
+    });
+
+    it('starts no session when the workspace refuses the picked model', async () => {
+      answered();
+      vi.mocked(buildModelPolicyGateResponse).mockImplementation(async (_user, _req, target) =>
+        target.modelId === picked.id
+          ? (new Response(null, { status: 403 }) as unknown as Awaited<
+              ReturnType<typeof buildModelPolicyGateResponse>
+            >)
+          : null,
+      );
+      try {
+        const response = await POST(
+          request({ sdp: OFFER, conversationId: CONVERSATION_ID, backendModel: picked.id }),
+        );
+        expect(response.status).toBe(403);
+        expect(mocks.fetch).not.toHaveBeenCalled();
+      } finally {
+        vi.mocked(buildModelPolicyGateResponse).mockImplementation(async () => null);
+      }
+    });
+
+    it('reserves the first block at the picked model rather than the plan default', async () => {
+      answered();
+      await POST(request({ sdp: OFFER, conversationId: CONVERSATION_ID, backendModel: picked.id }));
+      const reserved = mocks.reserve.mock.calls[0]![0] as { estimatedCostMicrousd: number };
+      expect(reserved.estimatedCostMicrousd).toBe(
+        liveVoiceBlockChargeMicrousd(LIVE_MODEL.id, picked.id),
+      );
+    });
+  });
+
   it('delegates a free plan session to the free backend slot rather than the paid one', async () => {
     mocks.entitlement.mockResolvedValue({ plan: 'free', catalogVersion: null, subscription: null });
     mocks.freeAllowanceSeconds.mockReturnValue(FREE_ALLOWANCE_SECONDS);
@@ -733,6 +884,8 @@ describe('POST /api/voice/live/sessions', () => {
       language: 'es',
       pace: 1.25,
       reasoning: 'instant',
+      backendModel: BACKEND_MODEL.id,
+      idleEndSeconds: 300,
     });
 
     const sent = JSON.parse(
@@ -744,6 +897,8 @@ describe('POST /api/voice/live/sessions', () => {
       };
     };
     expect(sent.session.audio).toEqual({ output: { voice: 'quartz' } });
+    // Quiet time bills at GPT-Live's standby rate rather than the active one.
+    expect(sent.session).toMatchObject({ wake_policy: { type: 'speech' }, idle_timeout_s: 10 });
     expect(sent.session.instructions).toContain('Speak and transcribe in es.');
     expect(sent.session.instructions).toContain(
       'Speak at about 1.25 times your natural speaking pace.',
@@ -761,6 +916,53 @@ describe('POST /api/voice/live/sessions', () => {
     );
     expect(offeredTools.length).toBeGreaterThan(0);
     expect(JSON.parse(String(insert?.[1]?.[10]))).toEqual(offeredTools);
+  });
+
+  it('refuses a start past the plan concurrency ceiling before reserving or opening anything', async () => {
+    mocks.admit.mockResolvedValueOnce({ admitted: false, limit: 1, active: 1 });
+
+    const response = await POST(request({ sdp: OFFER, conversationId: CONVERSATION_ID }));
+
+    expect(response.status).toBe(429);
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe('concurrent_voice_limit_reached');
+    expect(mocks.reserve).not.toHaveBeenCalled();
+    expect(mocks.grantFree).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('frees the admission of a start whose session could not be recorded', async () => {
+    mocks.fetch.mockResolvedValue(
+      new Response(
+        JSON.stringify({ session: { id: 'live_4' }, transport: { type: 'webrtc', sdp: 'answer' } }),
+        { status: 201 },
+      ),
+    );
+    mocks.userScopedDb.mockResolvedValue({
+      db: {
+        query: async (sql: string) => (sql.includes('to_regclass') ? [{ ready: true }] : []),
+      },
+      userId: 'user-1',
+      organizationId: null,
+    });
+
+    const response = await POST(request({ sdp: OFFER, conversationId: 'conv-1' }));
+
+    expect(response.status).toBe(503);
+    expect(mocks.admit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        conversationId: 'conv-1',
+        planTier: expect.any(String),
+      }),
+    );
+    expect(mocks.releaseAdmission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        voiceSessionId: (mocks.admit.mock.calls.at(-1)![0] as { voiceSessionId: string })
+          .voiceSessionId,
+      }),
+    );
   });
 
   it('refuses a session the store could not record and charges nothing for it', async () => {
@@ -791,6 +993,11 @@ describe('POST /api/voice/live/sessions', () => {
     expect(mocks.finalize).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
     );
+    // Nothing on our side could end or bill it later, so the provider session ends now.
+    expect(mocks.endProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'openai', providerSessionId: 'live_3' }),
+    );
+    expect(mocks.scheduleCheck).not.toHaveBeenCalled();
   });
 
   it('answers 503 billing_unavailable when the reservation fails for another reason', async () => {

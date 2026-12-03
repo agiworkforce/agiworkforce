@@ -20,7 +20,7 @@ The chat turn pipeline is everything between the user pressing Send in a Cloud-m
 - The same route serves Web, Desktop (Electron loads the hosted web app), Mobile, the Chrome extension and the VS Code extension. [code] (apps/mobile/services/streaming.ts:402; apps/desktop/src/api/cloudApi.ts:903; apps/extension-vscode/src/utils/api.ts:1115). The surface is read from the `X-AGI-Surface` header and the credential (lib/request-surface.ts) [code].
 - Model and provider agnostic: callers send a model id or an Auto alias; routing resolves it against the generated catalog (packages/ai/model-registry/catalog/*, packages/contracts/types/src/models.json). No model identifier is named on this page on purpose. [requirement] (AGENTS.md section 4; docs/architecture/provider-routing.md)
 
-There is a separate free-quota path for promotional offerings: the web client sends those to /api/models/free-quota/completions (or /api/models/experiential-free/completions) instead. [code] (apps/web/features/chat/lib/free-quota-selection.ts:40-46). Its internals are out of scope here.
+There is a separate free-quota path for promotional offerings: the web client sends those to /api/models/free-quota/completions instead. [code] (apps/web/features/chat/lib/free-quota-selection.ts:9-14). Its internals are out of scope here.
 
 ## How it works today
 
@@ -105,7 +105,7 @@ One reservation (`reserveManagedUsageRequest`) is taken in request processing, k
 | Run control endpoints | api:POST /api/llm/v1/chat/completions/approve, /resume-input, /resume-caller, /resume-device, api:GET and POST /api/llm/v1/chat/completions/runs/{runId} (GET status, POST cancel), .../runs/{runId}/pause, /resume, /steer, /archive, /resume/stream | [code] (directory listing; runs/[runId]/route.ts:111-112) |
 | Guest route | api:POST /api/llm/v1/chat/completions/guest (not read) | [unknown] behaviour |
 | Other apps' clients | file:apps/mobile/services/streaming.ts; file:apps/desktop/src/api/cloudApi.ts and runtime/CloudRuntime.ts (Tauri build only); file:apps/extension-vscode/src/utils/api.ts; shared hook file:packages/ui/unified-chat/src/hooks/useChat.ts with ChatRuntime interface (packages/ui/unified-chat/src/lib/runtime.ts:127) | [code] |
-| Tests (exist; not run by this author) | test:apps/web/app/api/llm/v1/chat/completions/__tests__/route.managed-failover.test.ts; route.first-token-deadline.test.ts; route.free-quota-first.test.ts; stream-transform.byte-parity.test.ts; stream-transform.upstream-error.test.ts; test:.../lib/request-processor.memory.test.ts; turn-context.test.ts; assistant-turn-persistence.finish-reason.test.ts; test:apps/web/lib/hooks/useChatStream.local.test.ts | [code] |
+| Tests (exist; not run by this author) | test:apps/web/app/api/llm/v1/chat/completions/__tests__/route.managed-failover.test.ts; route.first-token-deadline.test.ts; stream-transform.byte-parity.test.ts; stream-transform.upstream-error.test.ts; test:.../lib/request-processor.memory.test.ts; turn-context.test.ts; assistant-turn-persistence.finish-reason.test.ts; test:apps/web/lib/hooks/useChatStream.local.test.ts | [code] |
 
 ## Data and state
 
@@ -136,7 +136,7 @@ One reservation (`reserveManagedUsageRequest`) is taken in request processing, k
 - Deep Research is refused for free-trial turns (paid only). (route.ts:567-570)
 - Connectors, attachment counts per message, custom connector limits, concurrent turns and model tiers are read per plan from the billing catalog and model-tier tables; exact numbers live in file:packages/contracts/types/src/billing-catalog.ts and are not copied here. (request-processor.ts:4180; route.ts:846-855; lib/turn-slot.ts)
 - A lapsed paid plan is served as Free, with the client told why; an unpaid enterprise plan is refused 403 `subscription_inactive`; read-only billing returns `billing_read_only`. (auth-gate.ts:296-340)
-- Plan names in current memory notes (Free, Premium, Max, Ultra) are a product decision recorded outside the code read here; use the billing catalog for the live set. [requirement, secondary] (owner memory; not re-verified in code for this page)
+- Plan names in current memory notes (Free, Premium, Max, Ultra) are a product decision recorded outside the code read here; use the billing catalog for the live set. [requirement, secondary] (R-06 in docs/decisions/2026-11-28-recorded-founder-instructions.md; not re-verified in code for this page)
 - Credits: paid turns check credit balance, may fall back to a cheaper model when credits are short (`insufficient_credits`), or are funded by usage credits (extra usage) when the plan limit is reached; otherwise a monthly-limit refusal is returned. Users see credits, not model price. (request-processor.ts:6100-6130; docs/architecture/provider-routing.md)
 - Workspace (organization) rules: policy gate, spend limit, model policy, zero data retention, region residency, training opt-out are all applied before or during routing. (route.ts:425-459; request-processor.ts:4640-4720)
 - Terms-of-service acceptance and an adult-eligibility gate run in the auth gate for sessions (API-key callers are treated under the commercial terms their owner accepted). (auth-gate.ts:86-136, 279-290)
@@ -234,7 +234,7 @@ Read-only checks first (what this page did), then runs that someone with permiss
 2. Failover and deadlines: run test:apps/web/app/api/llm/v1/chat/completions/__tests__/route.managed-failover.test.ts, route.first-token-deadline.test.ts and lib/managed-failover.policy.test.ts through the apps/web package script (not the root vitest; AGENTS.md section 12 warns the versions differ). [requirement]
 3. Wire stability: stream-transform.byte-parity, openai-byte-parity and response-builder.golden tests. Persistence: assistant-turn-persistence tests; memory: request-processor.memory.test.ts and turn-context.test.ts.
 4. Local boundary: test:apps/web/lib/hooks/useChatStream.local.test.ts and each surface's `trust-boundary.test.ts`; the guard `pnpm check:trust-boundaries`. [requirement] (AGENTS.md section 6)
-5. Human check (owner's stated standard is that it works for a person): sign in on a seeded account on a compiled local build, send a plain turn, a tool turn and a stopped turn; confirm in the database that table:web_messages has one assistant row, table:managed_usage_requests shows a finalized row with the served model, and that stopping mid-answer leaves a truncated row and a reduced charge. [proposed] (owner memory notes on local testing; not executed)
+5. Human check (owner's stated standard is that it works for a person): sign in on a seeded account on a compiled local build, send a plain turn, a tool turn and a stopped turn; confirm in the database that table:web_messages has one assistant row, table:managed_usage_requests shows a finalized row with the served model, and that stopping mid-answer leaves a truncated row and a reduced charge. [proposed] (not executed)
 6. Deadline math: DEADLINE_HIERARCHY in deadline-policy.ts is the machine-readable parent/child list; a guard or test comparing it to the route's `maxDuration` is [unknown].
 
 ## Key facts

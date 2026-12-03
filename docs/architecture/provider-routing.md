@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-11-24
+Last updated: 2026-11-30
 
 This matrix is the product contract for routing and UI labels. It records what AGI may claim in Local/BYOK/Managed modes. Provider SDK details can change; surfaces must read capability metadata instead of hardcoding provider assumptions.
 
@@ -32,6 +32,8 @@ are not derivable from the catalog.
 - File upload, generated-file, and Code Interpreter-style features must attach `ComputeSession`, `GeneratedFile`, and `ArtifactManifest` metadata before surfacing in Web/Desktop/Mobile.
 - OpenAI Code Interpreter container-file citations are adapted in `@agiworkforce/providers-openai` only after caller-supplied file materialization provides URI, byte count, checksum, privacy mode, provider mode, storage scope, owner, and source context.
 - Surfaces show capability labels from shared metadata; they do not infer capabilities from model-name substrings.
+- Operator kill switches for a model (`model.`), a transport (`provider.`) or one route (`model_route.`), set through `/api/admin/feature-flags/kill-switches`, are routing admission inputs (`AutoRoutingRequest.switchedOff`). Chat admission, every managed failover hop and every `admitManagedCloudRoute` call read them, and a model the user named is refused rather than swapped. A call that is not a chat completion and has one model on one provider (image generation, every image job attempt, video generation, speech, transcription, live voice, the embeddings API and retrieval embeddings, the output classifier) is admitted with the `fixed_model` kind, which judges exactly that registry route under the same per-account rules and switches; route handlers do it through `buildManagedRouteGateResponse`. The image and video request classifier is a `utility` call that asks for image input when an edit carries an image. The response-budget evaluator is outside the route registry and skips while its transport or operator is switched off. The read fails closed (`readInferenceKillSwitches`): an instance that has never read the flag store refuses the call, one that has read it before treats every subject a held switch names as closed while the store is unreadable, and an unreadable stored row closes only what it names. A failover hop re-judges the turn's read plus every switch closed for everyone in the definitions the instance holds, which are at most the definition cache lifetime old (`FEATURE_FLAG_DEFINITION_CACHE_TTL_MS`, 30 seconds by default); per-subject overrides changed during a turn take effect on the next one.
+- Managed failover never leaves the plan the resolver admitted, and admits each hop again when it is chosen: `explainManagedHopAdmission` judges the hop's registry route by the routing owner's own rules (`explainRouteAdmission`) against the turn's policy snapshot (`processed.routingPolicy`), so a transport block beats a model allow, and ZDR, the legal exclusion, a region pin and the cost guard hold on every hop. A turn with no snapshot does not rotate. A route the person pinned (`processed.pinnedRouteId`) is never left. An exhausted provider account (`billing_exhausted`) moves an unpinned turn to another route of the same model, a named pick included, and Auto once to another model. The OpenRouter route-retry, which dispatched outside the plan, was removed: a model with one admitted managed route has no failover until a second route is qualified in the catalog.
 
 ## Model identity and serving routes
 
@@ -39,6 +41,50 @@ The catalogs under `packages/ai/model-registry/catalog/` are authoritative for
 what follows; this section is the prose contract over them, and
 [`execution-plan-contract.md`](execution-plan-contract.md) holds the staged
 rollout.
+
+Every compiled route carries its dimensions separately: `developer` (who built
+the model), `operator` (who runs inference: the transport, or the single pinned
+downstream operator of a gateway route), `gateway` (null when direct),
+`downstream` (`pinned` with the operators a gateway route is held to, or
+`unconstrained`), `processingLocations` and `storageLocations` (null when
+unpublished). A transport is a gateway when `provider-governance.json` gives it
+`kind: gateway`; `endpointOperators` there maps a pinned endpoint slug to its
+operator id. Each route also carries `qualification` (`qualified`, `restricted`,
+`unreviewed` or `disabled`, with reason codes, review day and source), the
+strictest of its own record and every operator it can reach; managed admission
+requires `qualified` in TypeScript, Rust and `validateRouteSelection`, and BYOK
+is never held by it. `commercialStatus` means commercial terms only. The
+endpoints model vendors run from a country of concern are refused by their
+recorded `operatorJurisdiction` (the legal exclusion) or a qualification hold
+(`qwen`, `legal_pending`), not by a list in the web app.
+
+An organisation restricts routes on those same dimensions, never on one
+"provider" or "region" rule. The `inference` block of the workspace controls
+(`packages/contracts/types/src/enterprise/workspace-controls.ts`) holds allow and
+block lists for developers, operators and gateways and allow-lists for
+processing and storage locations, at the workspace and at each role, group,
+project, device and person override; allow-lists intersect and block lists
+union, so a lower layer only tightens, and an empty allow-list allows nothing
+(`allowedGateways: []` is direct connections only). `readRouteAccessPolicy`
+merges it with the workspace model policy into one admission input, and
+`evaluateRouteAccess` (`packages/ai/routing/src/model-policy.ts`, mirrored by
+`evaluate_route_access` in the registry crate and pinned by
+`route-access-conformance.json`) is the only evaluator: a model block wins; then
+operator (own or any pinned downstream), gateway, unknown-operator and location
+rules, which no model allow overrides; then developer rules, which an explicit
+model allow excepts; then the allow-lists. An unknown operator or unpublished
+location is refused under any rule on it. A pick a restriction forbids is
+refused with the blocking dimension (`routeAccessRefusalFor`), never
+substituted. Members' clients are never sent the block; it is enforced on the
+server for managed traffic (the CLI and desktop have no policy source yet,
+`POLICY-CLIENT-ROUTE-POLICY-01`).
+
+What the catalog holds closed survives a rollback: every unqualified or blocked
+route is promoted into `mandatory_inference_restrictions` the first time an
+instance runs that catalog, the kill-switch read unions the active rows (routes,
+models, developers, operators, gateways) with the flag switches, and a row is
+lifted only by an audited platform-admin action under a new, monotonic revision
+(`/api/admin/feature-flags/mandatory-restrictions`).
 
 A canonical model (`models.curation.json`) has one developer, resolved from
 `catalog/developers.json`, and one or more serving routes compiled from
@@ -74,6 +120,68 @@ a managed request sorts providers by price and carries the registry route's
 price as `max_price`; a zero-retention workspace also sets `zdr`, and a route
 whose retention is conditional is refused for that workspace unless its harness
 honours the requirement per request.
+
+## Prompt caching by route
+
+Providers cache prompts in different ways, so caching is decided per route, not
+once for every provider (D-2026-11-30-18 and -19 in
+`docs/decisions/2026-11-30-recorded-founder-instructions.md`).
+
+**Shared contract.** `packages/contracts/types/src/prompt-cache-plan.ts` builds
+one plan per request: a tenant-scoped cache key, the privacy class, the
+zero-retention gate, a `single_use` flag for requests nothing repeats (titles,
+summaries), which get no breakpoint, and the four-breakpoint ceiling. It holds
+each dialect's two lifetimes (Anthropic 5 minutes and 1 hour, OpenAI 30 minutes
+and 12 hours). `chooseCacheLifetime` picks per layer: the layer every user is
+sent (tools, shared system text) gets the long lifetime only when traffic is too
+thin to keep a short entry warm, and one user's stable prefix gets it when that
+user came back often enough for `longCacheLifetimePays`. A zero-retention,
+Temporary Chat or single-use request never gets the long lifetime.
+
+**Registry.** Every route in `model-routes.json` carries a `cacheClass`:
+`provider_implicit_prompt_cache`, `provider_explicit_prompt_cache`,
+`gateway_prompt_cache` or `no_provider_cache`. A model's catalog row carries
+`promptCacheMinimumTokens`, `explicitPromptCache`, `zeroRetentionPromptCache`,
+cache read and write prices (the 1-hour and 12-hour writes priced separately)
+and `cachePolicy.effortUpdates` where the provider changes effort by message.
+`routeCachesOnlyWhenMarked` tells an adapter whether a route needs markers.
+Auto's route affinity keeps a chat on the route that holds its cache, paying a
+bounded premium for it only when the route's class keeps a cache
+(`packages/ai/routing/src/auto.ts`).
+
+**Per provider.**
+
+| Route                                            | How the provider caches                                                                                                                                         | What AGI sends                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anthropic, direct and Anthropic-compatible hosts | Opt-in breakpoints; prefix order tools, system, messages; reads look back 20 blocks; hour-long entries must precede five-minute ones                            | A marker at the end of the system text every user is sent, which covers the tools too (on the last tool when there is no such point), read by every conversation in the workspace; one on the end of the user's stable instructions; a five-minute conversation breakpoint on the last block the person wrote, ahead of the turn context; an anchor on an earlier person turn so long tool loops stay readable; the hour-long lifetime only on hosts that document it. A request the provider refuses for its markers is sent again without them. `packages/ai/provider-protocol/src/anthropic-payload-policy.ts`, `packages/ai/providers/anthropic/src/index.ts` |
+| Anthropic per-message effort                     | An effort change sent as a system message inside `messages` keeps the cached prefix; a top-level change does not                                                | Sent only when the model's `cachePolicy.effortUpdates` is set and the client resends each reply's applied effort (`replays_reply_effort`: web, the hosted desktop and mobile; not Chrome or VS Code, `CLIENTS-REPLY-EFFORT-NOT-REPLAYED-01`)                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| OpenAI Responses                                 | Automatic prefix caching, a cache key, explicit breakpoints, 30-minute and 12-hour lifetimes; on the newer models, top-level `instructions` are billed uncached | The tenant-scoped `prompt_cache_key` and breakpoints; the system text as a developer message at the start of the input; the turn context (time, the turn's guidance) as a developer message after the user message, so the cached prefix holds only what the next turn repeats; an effort change as a configuration update item when the catalog allows it. `packages/ai/providers/openai/src/translate-responses.ts`                                                                                                                                                                                                                                             |
+| Google direct                                    | Implicit                                                                                                                                                        | Nothing; prefix order matters                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| DeepSeek, Moonshot, Zhipu, Groq                  | Automatic                                                                                                                                                       | Nothing extra; DeepSeek skips OpenAI's cache key                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| xAI                                              | Automatic; a cache key improves hits                                                                                                                            | The tenant-scoped `prompt_cache_key`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| OpenRouter                                       | Passes `cache_control` to the upstream unchanged                                                                                                                | Markers for routes whose class needs them, with the conversation entry on the last person text; the hour-long lifetime only for Anthropic upstreams. `packages/ai/providers/openrouter/src/cache-control.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Vercel AI Gateway                                | Caches marker-only upstreams only when asked                                                                                                                    | `caching: 'auto'` for routes whose class needs markers, unless the plan refuses caching or the request is single-use. `packages/ai/providers/vercel-gateway/src/provider-options.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+**What holds on every provider** (their caching pages, read 2026-11-29 and 2026-11-30). Caches
+match by prefix, so anything that changes per request (time, request ids, per-turn guidance) sits
+after the last stable block. Tool definitions are part of the prefix: changing their set, order or
+bytes ends the hit, and on Anthropic so does a `tool_choice` change. Editing an earlier turn in
+place, as compaction does, invalidates everything after it unless a breakpoint sits before the
+rewritten part. An entry exists only once the first response has started (Anthropic, Alibaba,
+Bedrock), so the first request of a fan-out goes alone. Usage fields differ in shape: OpenAI's
+`input_tokens` includes cached reads and writes, Anthropic's excludes both. A cache key must carry
+no secret or personal data, and a longer lifetime keeps the prompt longer, so it is a retention
+choice as much as a price one.
+
+**Billing.** Usage parsers keep cache reads and writes apart, and writes by
+lifetime: Anthropic's 5-minute and 1-hour split, OpenAI's 12-hour writes, the
+cached-token fields of Google, Moonshot, Groq and the Vercel gateway. Each is
+priced at the model's catalog rate for that kind of token.
+
+Known gaps: the Rust Anthropic body sends every breakpoint at the 5-minute
+default (`RUST-ANTHROPIC-CACHE-TTL-PARITY-01`), and no single test checks every
+route's request against its cache class
+(`MODELS-ROUTE-CACHE-CLASS-REQUEST-TEST-01`).
 
 ## Cost-aware Auto (task-family stage)
 
@@ -134,8 +242,10 @@ Region is an admission input, not a ranking one. `region` is the residency
 region this deployment processes in, read from the catalog's own governance
 record for managed cloud, and a route whose transport publishes a region list
 without it is refused. A transport that publishes nothing is admitted: an
-unpublished region is an evidence gap rather than a known violation, and the
-caller that must be strict about that gap says so with `excludedRouteHosts`.
+unpublished region is an evidence gap rather than a known violation, and an
+account that pins a region is strict about that gap (`residencyRegion`). A
+model has no region of its own: a route is judged by its own transport, so an
+independently hosted model never inherits its developer's direct-API location.
 
 Canary membership is the request-id hash against the slot's `trafficFraction`
 unless a `routing.canary.<slot>` flag exists, in which case that flag's

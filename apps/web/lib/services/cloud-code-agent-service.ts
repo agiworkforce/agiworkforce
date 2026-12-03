@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { after } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type {
   CancellationSemantics,
@@ -10,9 +11,8 @@ import type {
 } from '@agiworkforce/types';
 import {
   CLOUD_CODE_DEFAULT_TURN_MODE,
-  SLOT_REGISTRY,
   isCloudCodeTurnMode,
-  normalizeModelId,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { getE2BExecutor, revokeE2BSessionCredentials } from '@/lib/e2b/runtime';
 import {
@@ -21,7 +21,15 @@ import {
   type E2BSessionScope,
 } from '@/lib/e2b/session-store';
 import { logger } from '@/lib/logger';
-import { buildServerProviderAdapter, resolveProviderFromModel } from './provider-adapter-service';
+import type { RoutingTaskType } from '@agiworkforce/routing';
+import { getModelMetadataById } from '@agiworkforce/types';
+import { buildServerProviderAdapter } from './provider-adapter-service';
+import {
+  admitManagedCloudRoute,
+  type ManagedCloudPolicySource,
+  type ManagedCloudRefused,
+} from '@/lib/server/managed-cloud-routing/admission';
+import { productionPolicySource } from '@/lib/server/managed-cloud-routing/policy-source';
 import { providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
 import {
   MODEL_MAY_TRAIN_MESSAGE,
@@ -55,6 +63,7 @@ import {
 import {
   createObservedProviderUsage,
   observedProviderUsageLedgerCents,
+  observedProviderUsageLedgerMicrousd,
 } from './managed-usage-accounting-service';
 import {
   CLOUD_CODE_AGENT_MAX_STEPS,
@@ -80,6 +89,13 @@ import {
   releaseCloudCodeSessionAfterRun,
   validateCloudCodeSessionId,
 } from './cloud-code-session-service';
+import { agentStepChange } from './cloud-code-step-change';
+import {
+  captureStepCheckpoint,
+  checkpointPathFor,
+  isRestorableCheckpoint,
+  type CloudCodeStepCheckpoint,
+} from './cloud-code-step-checkpoint';
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 
@@ -114,9 +130,9 @@ const MAX_STEP_OUTPUT_LENGTH = 100_000;
 const CANCELLATION_POLL_INTERVAL_MS = 2_500;
 
 interface TurnDeadline {
-  /** The signal handed to the loop: aborts on client disconnect, budget OR stop. */
+  /** The signal handed to the loop: aborts on the caller's signal, the budget or a stop. */
   signal: AbortSignal;
-  /** True once the budget, rather than the client, caused the abort. */
+  /** True once the budget, rather than the caller's signal or a stop, caused the abort. */
   expired: () => boolean;
   /** True once the reader asked for this turn to stop. */
   cancelled: () => boolean;
@@ -126,9 +142,9 @@ interface TurnDeadline {
 /**
  * The loop only consults its own budget between steps, so a provider stream or a
  * sandbox command that hangs sails straight past it and into the platform kill.
- * Compose the request signal with a budget timer so the in-flight call is
- * aborted too, and remember which of the two fired so a budget abort is not
- * mislabelled as a client cancellation.
+ * Compose the caller's signal with a budget timer so the in-flight call is
+ * aborted too, and remember which of them fired so a budget abort is not
+ * mislabelled as a stop.
  */
 function withTurnDeadline(
   requestSignal: AbortSignal,
@@ -307,16 +323,6 @@ function settledTurnCostCents(provider: string, model: string, usage: CloudCodeT
 
   const costCents = observedProviderUsageLedgerCents(usage, { provider, model });
   return costCents > 0 ? Math.max(MINIMUM_BILLED_TURN_CENTS, costCents) : ESTIMATED_TURN_COST_CENTS;
-}
-
-const FLAGSHIP_MODEL_IDS: ReadonlySet<string> = new Set(
-  Object.values(SLOT_REGISTRY)
-    .filter((definition) => definition.slot.startsWith('flagship_'))
-    .map((definition) => definition.modelId),
-);
-
-function isFlagshipModel(model: string): boolean {
-  return FLAGSHIP_MODEL_IDS.has(normalizeModelId(model) ?? model);
 }
 
 const CANCELLABLE_TURN_STATES = ['running', 'awaiting_approval'];
@@ -538,6 +544,16 @@ function turnStateFor(stopReason: CloudCodeAgentResult['stopReason']): string {
   }
 }
 
+function stoppedOnRequest(result: CloudCodeAgentResult): CloudCodeAgentResult {
+  return {
+    stopReason: 'cancelled',
+    stepsUsed: result.stepsUsed,
+    usage: result.usage,
+    finalMessage: result.finalMessage,
+    messages: result.messages,
+  };
+}
+
 function preservedWorkSentence(preservedFiles: number): string {
   if (preservedFiles <= 0) return '';
   const files = preservedFiles === 1 ? '1 file' : `${preservedFiles} files`;
@@ -565,11 +581,9 @@ function terminalErrorMessage(
     case 'denied':
       return `Agent turn stopped: a required command was denied.${preserved}`;
     case 'cancelled':
-      // Both end as `cancelled`, and they are not the same event to a reader:
-      // one they asked for, one happened to them.
       return stoppedByUser
         ? `You stopped this turn. Nothing further was run.${preserved}`
-        : `The connection to this turn dropped before it finished, so it stopped where it was.${preserved}`;
+        : `This turn stopped before it finished.${preserved}`;
     default:
       return null;
   }
@@ -653,6 +667,32 @@ export async function executePersistedAgentTurn(
       claimed.leaseToken,
     );
   }
+}
+
+function holdInvocationUntilSettled(task: Promise<unknown>): void {
+  const settled = task.then(
+    () => undefined,
+    () => undefined,
+  );
+  try {
+    after(settled);
+  } catch {
+    // Outside a request scope there is no invocation to hold open.
+  }
+}
+
+/**
+ * Runs a turn that belongs to the server rather than to the request that
+ * started it. A reload, a closed tab or a page that navigates must not end the
+ * turn: only a stop, the time budget or the step bound do. `after` holds the
+ * invocation open until the turn settles even once its client has gone.
+ */
+export function executeDetachedAgentTurn(
+  input: Omit<PersistedAgentTurnExecution, 'signal'>,
+): Promise<CloudCodeAgentTurnOutcome> {
+  const running = executePersistedAgentTurn({ ...input, signal: new AbortController().signal });
+  holdInvocationUntilSettled(running);
+  return running;
 }
 
 async function runClaimedAgentTurn(
@@ -744,32 +784,75 @@ async function runClaimedAgentTurn(
   // the case the unwind must also preserve work for.
   let outcomeStopReason: CloudCodeAgentResult['stopReason'] | null = null;
   let preservedFiles = 0;
+  const isStopRequested = () =>
+    input.isCancellationRequested
+      ? input.isCancellationRequested()
+      : isCloudCodeTurnCancellationRequested(db, owner, turnId);
   const deadline = withTurnDeadline(input.signal, CLOUD_CODE_AGENT_TURN_BUDGET_MS, {
-    isRequested: () =>
-      input.isCancellationRequested
-        ? input.isCancellationRequested()
-        : isCloudCodeTurnCancellationRequested(db, owner, turnId),
+    isRequested: isStopRequested,
   });
+  let stopConfirmed = false;
+  // A stop kills the sandbox processes at once, before the poll above notices,
+  // so a turn that ended short asks once more whether a stop caused it.
+  const endedByStop = async (stopReason: CloudCodeAgentResult['stopReason']) => {
+    if (deadline.cancelled()) return true;
+    if (stopReason !== 'cancelled' && stopReason !== 'error') return false;
+    stopConfirmed = await isStopRequested().catch((error: unknown) => {
+      logger.warn({ error, turnId }, 'Could not read the Managed Code turn cancellation request');
+      return false;
+    });
+    return stopConfirmed;
+  };
   const resumingOwnLoop = Boolean(input.preApproved ?? input.priorMessages);
   const harness = resumingOwnLoop ? null : selectHarnessRunner(session.runtimeId);
 
   const steps: CloudCodeAgentStep[] = [];
 
+  // How each file stood before this turn first wrote it, so the turn can be undone. Only the
+  // first write to a path is kept: a later one would store the turn's own earlier output.
+  const firstTouch = new Map<string, CloudCodeStepCheckpoint>();
+  const checkpointsByStep = new Map<number, CloudCodeStepCheckpoint>();
+  const keepCheckpoint = async (event: CloudCodeAgentEvent): Promise<void> => {
+    // A coding-agent runtime edits files itself, so there is no moment before its write to read.
+    if (harness) return;
+    const path = checkpointPathFor(event.toolName ?? '', event.toolArgs);
+    if (path === null || firstTouch.has(path)) return;
+    const checkpoint = await captureStepCheckpoint(
+      executor,
+      session.workspacePath,
+      event.toolName ?? '',
+      event.toolArgs,
+    );
+    if (!checkpoint) return;
+    firstTouch.set(path, checkpoint);
+    checkpointsByStep.set(event.stepIndex, checkpoint);
+  };
+
   const recordStep = async (event: CloudCodeAgentEvent): Promise<void> => {
+    if (event.type === 'tool-start') return keepCheckpoint(event);
     if (event.type !== 'tool-end') return;
     stepIndex += 1;
     const toolName = event.toolName ?? UNKNOWN_TOOL_NAME;
+    const output = (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH);
+    const isError = event.isError ?? false;
+    const found = agentStepChange(toolName, event.toolArgs, { output, isError });
+    const kept = firstTouch.get(checkpointPathFor(toolName, event.toolArgs) ?? '');
+    const change =
+      found && kept && isRestorableCheckpoint(kept) ? { ...found, undoable: true } : found;
     steps.push({
       index: stepIndex,
       toolName,
       label: agentStepLabel(toolName, event.toolArgs),
-      output: (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH),
-      isError: event.isError ?? false,
+      output,
+      isError,
+      ...(change ? { change } : {}),
     });
+    const checkpoint = checkpointsByStep.get(event.stepIndex);
+    checkpointsByStep.delete(event.stepIndex);
     await db.query(
       `insert into cloud_code_agent_steps
-         (turn_id, step_index, tool_name, tool_args, output, is_error, completed_at)
-       values ($1, $2, $3, $4::jsonb, $5, $6, now())
+         (turn_id, step_index, tool_name, tool_args, output, is_error, checkpoint, completed_at)
+       values ($1, $2, $3, $4::jsonb, $5, $6, $7::jsonb, now())
        on conflict (turn_id, step_index) do nothing`,
       [
         turnId,
@@ -778,6 +861,7 @@ async function runClaimedAgentTurn(
         JSON.stringify(event.toolArgs ?? {}),
         (event.output ?? '').slice(0, MAX_STEP_OUTPUT_LENGTH),
         event.isError ?? false,
+        checkpoint ? JSON.stringify(checkpoint) : null,
       ],
     );
   };
@@ -826,13 +910,14 @@ async function runClaimedAgentTurn(
           MIN_REMAINING_STEPS,
           (stepBound ?? CLOUD_CODE_AGENT_MAX_STEPS) - initialStepIndex,
         ),
-        onStepCommitted: async (step: number) => {
+        onStepCommitted: async (step: number, usage: CloudCodeTurnUsage) => {
           await reserveManagedUsageProviderStep({
             reservation,
             operationKey: `provider:${step + 1}`,
             estimatedCostCents: ESTIMATED_TURN_COST_CENTS,
             planTier,
             isFlagship,
+            observedCostMicrousd: observedProviderUsageLedgerMicrousd(usage, { provider, model }),
           });
         },
         isCancelled: deadline.cancelled,
@@ -842,14 +927,13 @@ async function runClaimedAgentTurn(
       });
     }
 
-    if (deadline.cancelled()) {
-      // The reader pressed stop. That outranks both the budget and a client
-      // disconnect: whatever the loop reported, this turn ended because it was
-      // asked to.
-      result = { ...result, stopReason: 'cancelled' };
+    if (await endedByStop(result.stopReason)) {
+      // The reader pressed stop. That outranks the budget and whatever the
+      // aborted provider stream or killed command reported on the way out.
+      result = stoppedOnRequest(result);
     } else if (deadline.expired() && result.stopReason === 'cancelled') {
-      // The loop saw our budget abort, not a client disconnect. Persisting that
-      // as `cancelled` would blame the user for the clock.
+      // The loop saw our budget abort. Persisting that as `cancelled` would
+      // blame the user for the clock.
       result = { ...result, stopReason: 'timeout' };
     }
     outcomeStopReason = result.stopReason;
@@ -860,7 +944,7 @@ async function runClaimedAgentTurn(
       finalMessage: '',
       messages: [],
     };
-    if (deadline.cancelled()) {
+    if (await endedByStop('error')) {
       // Our own abort, raised because the reader stopped the turn. The work
       // already done still settles; only the rest of it is abandoned.
       logger.info({ turnId, sessionId }, 'Managed Code agent turn stopped on request');
@@ -912,7 +996,7 @@ async function runClaimedAgentTurn(
 
   const state = turnStateFor(result.stopReason);
   const cumulativeSteps = initialStepIndex + result.stepsUsed;
-  const stoppedByUser = deadline.cancelled();
+  const stoppedByUser = deadline.cancelled() || stopConfirmed;
 
   // The terminal row and the settlement are two writes that must both happen.
   // The row used to be written first and un-guarded, so a failure there returned
@@ -1064,8 +1148,29 @@ export class CloudCodeModelMayTrainError extends Error {
  * transport choice can be made between the two without this file having to know
  * a transport exists.
  */
+/** A Code turn edits and runs code, so its route must carry the coding task's harness features. */
+const CODE_AGENT_TASK_TYPE: RoutingTaskType = 'coding';
+
+/**
+ * Why a Code turn's model was refused, as the error the turn route already
+ * knows how to answer.
+ */
+function codeModelRefusal(model: string, refusal: ManagedCloudRefused): Error {
+  if (refusal.reason === 'no_training_route') return new CloudCodeModelMayTrainError();
+  if (refusal.reason === 'policy_unreadable') {
+    return new CloudCodeUnavailableError(
+      'Model availability could not be confirmed. Try again in a moment.',
+    );
+  }
+  return new CloudCodeValidationError(
+    `${model} is not available for this Code session under your plan and workspace rules. Choose another model.`,
+    refusal.code ?? 'no_route',
+  );
+}
+
 export async function prepareCloudCodeAgentTurn(
   input: StartCloudCodeAgentTurnInput,
+  policySource: ManagedCloudPolicySource = productionPolicySource,
 ): Promise<PreparedCloudCodeAgentTurn> {
   const { db, owner, sessionId, goal, model, idempotencyKey } = input;
 
@@ -1091,7 +1196,30 @@ export async function prepareCloudCodeAgentTurn(
     );
   }
 
-  const provider = resolveProviderFromModel(model);
+  // The model runs on the route managed admission chooses for it: workspace
+  // model and provider policy, zero data retention, the legal exclusion, a
+  // region pin, qualification, the cost guard and the kill switches all bind a
+  // Code turn as they bind chat (policy verification W7).
+  // The agent loop sends the canonical model id to the adapter it is given, so
+  // the admitted route must be the one the model's own provider serves: a
+  // gateway route would need its upstream id. When that route is not admitted
+  // the turn is refused, never moved onto another operator.
+  const admission = await admitManagedCloudRoute(
+    {
+      kind: 'background',
+      account: { db, userId: owner.userId, organizationId: owner.organizationId },
+      planTier: input.planTier,
+      need: {
+        selection: model,
+        taskType: CODE_AGENT_TASK_TYPE,
+        exactSelection: true,
+        provider: getModelMetadataById(model)?.provider ?? model,
+      },
+    },
+    policySource,
+  );
+  if (admission.status === 'refused') throw codeModelRefusal(model, admission);
+  const provider = admission.dispatchProvider;
   if (
     !(modelKeepsInputsOutOfTraining(model) && providerKeepsInputsOutOfTraining(provider)) &&
     (await sideCallTrainingOptOut(db, owner.userId))

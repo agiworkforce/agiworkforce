@@ -1,5 +1,6 @@
 import {
   BILLING_PLAN_PRICING,
+  isBasicPlanTier,
   isMax15xPlanTier,
   isMaxPlanTier,
   isPerSeatBillingPlan,
@@ -11,9 +12,18 @@ import { BILLING_PLAN_CATALOG_VERSION } from './billing-plan-catalog';
 export interface ManagedUsageLimit {
   monthlyCredits: number;
   weeklyCredits: number;
+  /** The short rolling window's allowance; its length is `shortWindowHours`. */
   fiveHourCredits: number | null;
   dailyCredits: number;
   unlimited: boolean;
+  /** Length of the short window in hours; five unless a plan sets it. */
+  shortWindowHours?: number;
+}
+
+export const DEFAULT_SHORT_WINDOW_HOURS = 5;
+
+export function shortWindowHoursFor(limit: ManagedUsageLimit): number {
+  return limit.shortWindowHours ?? DEFAULT_SHORT_WINDOW_HOURS;
 }
 
 const NO_MANAGED_USAGE: ManagedUsageLimit = {
@@ -24,39 +34,61 @@ const NO_MANAGED_USAGE: ManagedUsageLimit = {
   unlimited: false,
 };
 
-export const FLAGSHIP_OF_WEEKLY_BUDGET_RATIO = 0.3;
+/**
+ * The share of each paid plan's week that proprietary models may use (see
+ * `isFlagshipModel`); past it they run only on usage credits. Owner rule of
+ * 2026-12-01: half, on every paid plan from Basic up.
+ */
+export const FLAGSHIP_OF_WEEKLY_BUDGET_RATIO = 0.5;
 
 export const ARTIFACT_RUNTIME_SHARE_OF_FIVE_HOUR_BUDGET = 0.25;
 
+const TEAM_PREMIUM_SEAT_USAGE: ManagedUsageLimit = Object.freeze({
+  monthlyCredits: 10_000,
+  weeklyCredits: 2_500,
+  fiveHourCredits: 1_250,
+  dailyCredits: 0,
+  unlimited: false,
+});
+
+/**
+ * No plan is financially unlimited. An Enterprise member's own allowance is the
+ * Team Premium seat's until the owner approves another default; what the whole
+ * organization may spend is its contract ceiling, enforced at reservation by
+ * organization_spend_ceiling_microusd (0436).
+ */
 export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsageLimit>> =
   Object.freeze({
     'local-only': NO_MANAGED_USAGE,
     byok: NO_MANAGED_USAGE,
+    // Owner, 2026-12-01: Free may use 75% of its month in one day and 90% in
+    // one week, so the last tenth opens only in the second week.
     free: {
       monthlyCredits: 2_000,
-      weeklyCredits: 1_500,
-      fiveHourCredits: 200,
+      weeklyCredits: 1_800,
+      fiveHourCredits: 1_500,
       dailyCredits: 0,
       unlimited: false,
+      shortWindowHours: 24,
     },
     basic: {
-      monthlyCredits: 400,
-      weeklyCredits: 100,
-      fiveHourCredits: 10,
+      monthlyCredits: 800,
+      weeklyCredits: 200,
+      fiveHourCredits: 100,
       dailyCredits: 0,
       unlimited: false,
     },
     pro: {
       monthlyCredits: 2_000,
       weeklyCredits: 500,
-      fiveHourCredits: 50,
+      fiveHourCredits: 250,
       dailyCredits: 0,
       unlimited: false,
     },
     max: {
       monthlyCredits: 10_000,
       weeklyCredits: 2_500,
-      fiveHourCredits: 250,
+      fiveHourCredits: 1_250,
       dailyCredits: 0,
       unlimited: false,
     },
@@ -70,18 +102,12 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
     team: {
       monthlyCredits: 2_000,
       weeklyCredits: 500,
-      fiveHourCredits: 50,
-      dailyCredits: 0,
-      unlimited: false,
-    },
-    team_premium: {
-      monthlyCredits: 10_000,
-      weeklyCredits: 2_500,
       fiveHourCredits: 250,
       dailyCredits: 0,
       unlimited: false,
     },
-    enterprise: { ...NO_MANAGED_USAGE, unlimited: true },
+    team_premium: TEAM_PREMIUM_SEAT_USAGE,
+    enterprise: TEAM_PREMIUM_SEAT_USAGE,
   });
 
 export type ManagedUsageLimitTable = Readonly<Record<BillingPlanTier, ManagedUsageLimit>>;
@@ -92,6 +118,7 @@ export const MANAGED_USAGE_LIMITS_BY_CATALOG_VERSION: Readonly<
   1: MANAGED_USAGE_LIMITS,
   2: MANAGED_USAGE_LIMITS,
   3: MANAGED_USAGE_LIMITS,
+  4: MANAGED_USAGE_LIMITS,
   [BILLING_PLAN_CATALOG_VERSION]: MANAGED_USAGE_LIMITS,
 });
 
@@ -157,7 +184,6 @@ export function managedUsageMultipliers(
 
 export const MANAGED_USAGE_BASELINES: Readonly<Partial<Record<BillingPlanTier, BillingPlanTier>>> =
   Object.freeze({
-    pro: 'basic',
     max: 'pro',
     max_15x: 'pro',
     team: 'pro',
@@ -251,8 +277,10 @@ export interface PlanCreditAllowance {
   unlimited: boolean;
 }
 
+/** Every paid plan carries the proprietary share; Free, Local and BYOK do not. */
 function hasFlagshipWeeklyAllowance(tier: BillingPlanTier): boolean {
   return (
+    isBasicPlanTier(tier) ||
     isProPlanTier(tier) ||
     isMaxPlanTier(tier) ||
     isMax15xPlanTier(tier) ||

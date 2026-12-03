@@ -18,21 +18,26 @@ import {
   Library,
 } from 'lucide-react';
 import { Spinner, useDialogKeyboard, useMenuKeyboard, useUiTranslation } from '@agiworkforce/ui';
+import { useCapability } from '@agiworkforce/unified-chat';
 import { cn } from '@shared/lib/utils';
 import {
   getImageAspectOptionsForModel,
   getImageModelLabel,
+  IMAGE_MODELS,
   normalizeImageAspectRatioForModel,
   buildReframeEdit,
   readImageFileAsBase64,
   readImageUrlAsBase64,
+  selectEditCapableImageModel,
   type ImageAspectRatio,
   type ImageEditRequest,
   type ImageRevisionRequest,
 } from '../lib/imageGenerationOptions';
 import { useMediaModelAvailability } from '@features/chat/hooks/use-media-model-availability';
 import { useChatStore, type ImageVersion } from '@shared/stores/web-chat-store';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { RegionSelector } from './RegionSelector';
+import { ImageLightbox } from './ImageLightbox';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { toast } from 'sonner';
@@ -74,6 +79,8 @@ interface ImageGenerationCardProps {
   /** Bounded ISO instant before which retry remains an explicit disabled control. */
   retryAt?: string;
   previousVersions?: ImageVersion[];
+  /** The message above already says why there is no image, so the card adds no stop line of its own. */
+  reasonShown?: boolean;
   /**
    * Called when the user requests a re-generation from within the card
    * (aspect-ratio change or edit description).
@@ -90,6 +97,9 @@ const IMAGE_EXTENSION_BY_MIME: Readonly<Record<string, string>> = {
   'image/png': 'png',
   'image/webp': 'webp',
 };
+
+const TRANSPARENCY_CHECKERBOARD_CLASS =
+  'bg-[conic-gradient(var(--chat-surface-hover)_25%,var(--chat-surface-base)_0_50%,var(--chat-surface-hover)_0_75%,var(--chat-surface-base)_0)] bg-[length:16px_16px]';
 
 export function imageDownloadFilename(filenameBase: string, mimeType: string): string {
   const extension = IMAGE_EXTENSION_BY_MIME[mimeType.toLowerCase()] ?? 'img';
@@ -418,6 +428,19 @@ function EditPanel({
   const aspectOptions = getImageAspectOptionsForModel(modelId);
   const { admissionFor } = useMediaModelAvailability();
   const supportsEdit = modelId ? admissionFor(modelId)?.supports_edit === true : false;
+  const canUseImages = useCapability('canUseImages');
+  const alternativeEditModel = useMemo(
+    () =>
+      supportsEdit || !canUseImages
+        ? undefined
+        : selectEditCapableImageModel(
+            IMAGE_MODELS.filter((model) => admissionFor(model.id)?.state === 'enabled'),
+            admissionFor,
+          ),
+    [admissionFor, canUseImages, supportsEdit],
+  );
+  const editModelId = supportsEdit ? modelId : alternativeEditModel?.id;
+  const canEdit = editModelId !== undefined;
 
   const titleText = currentPrompt.length > 36 ? currentPrompt.slice(0, 36) + '...' : currentPrompt;
 
@@ -503,7 +526,7 @@ function EditPanel({
     const text = editText.trim();
     if (!text || !onRegenerate || retryBlocked) return;
     const combinedPrompt = `${currentPrompt}. Edit: ${text}`;
-    if (!supportsEdit) {
+    if (!canEdit) {
       if (await runRevision({ prompt: combinedPrompt, aspectRatio: currentAspect, modelId })) {
         setEditText('');
       }
@@ -523,7 +546,7 @@ function EditPanel({
     const revised = await runRevision({
       prompt: combinedPrompt,
       aspectRatio: currentAspect,
-      modelId,
+      modelId: editModelId,
       edit,
     });
     if (revised) {
@@ -536,7 +559,8 @@ function EditPanel({
     editText,
     onRegenerate,
     retryBlocked,
-    supportsEdit,
+    canEdit,
+    editModelId,
     currentPrompt,
     currentAspect,
     modelId,
@@ -547,7 +571,7 @@ function EditPanel({
   ]);
 
   const handleVariation = useCallback(async () => {
-    if (!onRegenerate || retryBlocked || !supportsEdit) return;
+    if (!onRegenerate || retryBlocked || !canEdit) return;
     setGenerating(true);
     setGenError(null);
     let edit: ImageEditRequest;
@@ -559,15 +583,20 @@ function EditPanel({
       return;
     }
     setGenerating(false);
-    await runRevision({ prompt: currentPrompt, aspectRatio: currentAspect, modelId, edit });
+    await runRevision({
+      prompt: currentPrompt,
+      aspectRatio: currentAspect,
+      modelId: editModelId,
+      edit,
+    });
   }, [
     onRegenerate,
     retryBlocked,
-    supportsEdit,
+    canEdit,
     buildEdit,
     currentPrompt,
     currentAspect,
-    modelId,
+    editModelId,
     runRevision,
   ]);
 
@@ -591,7 +620,7 @@ function EditPanel({
   return (
     <>
       <div
-        className="fixed inset-0 z-[var(--z-overlay)] bg-black/50 backdrop-blur-sm sm:hidden"
+        className="fixed inset-0 z-[var(--z-overlay)] bg-black/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -604,8 +633,7 @@ function EditPanel({
         className={cn(
           'flex flex-col border-s border-border/30',
           'bg-card/95 backdrop-blur-xl',
-          'fixed inset-y-0 end-0 z-[var(--z-overlay-panel)] w-full',
-          'sm:relative sm:inset-auto sm:z-auto sm:w-full md:w-1/2 lg:w-[480px] sm:shrink-0',
+          'fixed inset-y-0 end-0 z-[var(--z-overlay-panel)] w-full sm:max-w-[480px]',
           'animate-in slide-in-from-right duration-moved',
         )}
       >
@@ -725,26 +753,27 @@ function EditPanel({
 
         <div className="border-t border-border/30 p-3 space-y-2">
           <p className="px-1 text-caption leading-snug text-muted-foreground">
-            {supportsEdit
+            {canEdit
               ? selecting
                 ? 'Paint over the part to change, then describe the change. The area guides the edit, so nearby content may change too. Check the rest of the image.'
                 : 'Describing a change edits the image above. Select an area to focus the change on part of it, or pick a new shape to extend it.'
               : 'Describing a change generates a new image from the updated description. The image above is not modified.'}
+            {alternativeEditModel ? ` Edits use ${alternativeEditModel.label}.` : ''}
           </p>
 
           <div className="flex flex-wrap items-center gap-2 px-1">
             <button
               type="button"
               onClick={() => void handleVariation()}
-              disabled={!supportsEdit || generating || retryBlocked}
+              disabled={!canEdit || generating || retryBlocked}
               title={
-                supportsEdit
+                canEdit
                   ? 'A new take on the image above'
                   : 'This image model cannot revise an existing image'
               }
               className={cn(
                 'flex h-7 items-center rounded-lg border border-border/40 px-2.5 text-xs text-muted-foreground transition-colors',
-                !supportsEdit || generating || retryBlocked
+                !canEdit || generating || retryBlocked
                   ? 'cursor-not-allowed opacity-50'
                   : 'hover:bg-muted/60 hover:text-foreground',
               )}
@@ -752,7 +781,7 @@ function EditPanel({
               Variation
             </button>
 
-            {supportsEdit ? (
+            {canEdit ? (
               <>
                 <button
                   type="button"
@@ -857,7 +886,7 @@ function EditPanel({
                 }
               }}
               placeholder={
-                supportsEdit
+                canEdit
                   ? 'Describe a change to this image...'
                   : 'Describe a change to generate a new version...'
               }
@@ -875,7 +904,7 @@ function EditPanel({
                   : 'text-muted-foreground cursor-not-allowed',
               )}
               aria-label={
-                supportsEdit
+                canEdit
                   ? 'Apply this change to the image'
                   : 'Generate a new version with this change'
               }
@@ -898,6 +927,7 @@ interface ResultCardProps {
   aspectRatio?: ImageAspectRatio;
   version?: { index: number; total: number; onPrevious: () => void; onNext: () => void };
   onEdit?: () => void;
+  onExpand?: () => void;
   onShare: () => void;
   onKeep?: () => void;
 }
@@ -909,11 +939,18 @@ function ResultCard({
   aspectRatio,
   version,
   onEdit,
+  onExpand,
   onShare,
   onKeep,
 }: ResultCardProps) {
   const { t } = useUiTranslation('chat');
   const modelLabel = getImageModelLabel(modelId);
+  const showModelName = useSettingsStore((state) => state.showModelName);
+  const ratioText = aspectRatio && aspectRatio !== 'auto' ? aspectRatio : null;
+  const captionText =
+    modelLabel && showModelName
+      ? `Generated with ${modelLabel}${ratioText ? ` · ${ratioText}` : ''}`
+      : ratioText;
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const [loadedImage, setLoadedImage] = useState<string | null>(null);
   const imgError = failedImage === imageUrl;
@@ -999,19 +1036,32 @@ function ResultCard({
             ) : null}
           </div>
         ) : (
-          <img
-            key={`${imageUrl}-${imgAttempt}`}
-            ref={imageRef}
-            src={imageUrl}
-            alt={prompt}
-            className="w-full object-contain"
-            style={{ maxHeight: 420 }}
-            onLoad={() => setLoadedImage(imageUrl)}
-            onError={() => {
-              setFailedImage(imageUrl);
-              setLoadedImage(null);
-            }}
-          />
+          <button
+            type="button"
+            className={cn(
+              'block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              // A transparent image shows the checkerboard image tools use; an
+              // opaque one covers it completely.
+              imgLoaded && TRANSPARENCY_CHECKERBOARD_CLASS,
+            )}
+            onClick={onExpand}
+            disabled={!onExpand || !imgLoaded}
+            aria-label="Open image"
+          >
+            <img
+              key={`${imageUrl}-${imgAttempt}`}
+              ref={imageRef}
+              src={imageUrl}
+              alt={prompt}
+              className="w-full object-contain"
+              style={{ maxHeight: 420 }}
+              onLoad={() => setLoadedImage(imageUrl)}
+              onError={() => {
+                setFailedImage(imageUrl);
+                setLoadedImage(null);
+              }}
+            />
+          </button>
         )}
 
         {!imgError && !imgLoaded ? (
@@ -1021,15 +1071,13 @@ function ResultCard({
         ) : null}
 
         {!imgError && (
-          <div className="absolute inset-0 flex flex-col justify-end opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-quick">
-            <div className="absolute bottom-0 start-0 end-0 h-20 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
-
+          <div className="pointer-events-none absolute inset-0 hidden flex-col justify-end opacity-0 transition-opacity duration-quick [@media(hover:hover)]:flex [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100">
             <div className="relative flex items-center justify-between px-3 pb-3">
               {onEdit ? (
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                  className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/75"
                   title="Revise this image"
                 >
                   <Pencil className="h-3 w-3" />
@@ -1040,7 +1088,7 @@ function ResultCard({
               <button
                 type="button"
                 onClick={onShare}
-                className="ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                className="pointer-events-auto ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/75"
                 aria-label="Share image"
               >
                 <Share2 className="h-4 w-4" />
@@ -1087,6 +1135,14 @@ function ResultCard({
               aria-label="More actions"
               className="absolute bottom-full start-0 z-[var(--z-dropdown)] mb-1 w-40 rounded-xl border border-border/60 bg-popover/95 p-1 shadow-e4 backdrop-blur-xl"
             >
+              {modelLabel && (
+                <p
+                  data-testid="image-model-details"
+                  className="truncate px-3 py-1.5 text-caption text-muted-foreground"
+                >
+                  {`Made with ${modelLabel}`}
+                </p>
+              )}
               <button
                 type="button"
                 role="menuitem"
@@ -1111,6 +1167,20 @@ function ResultCard({
                 <Share2 className="h-3.5 w-3.5" />
                 Share
               </button>
+              {onEdit && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onEdit();
+                    setShowMore(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted/60"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  New version
+                </button>
+              )}
               {onKeep && (
                 <button
                   type="button"
@@ -1130,7 +1200,7 @@ function ResultCard({
         </div>
 
         {version && (
-          <div className="flex items-center" role="group" aria-label="Image versions">
+          <div className="flex shrink-0 items-center" role="group" aria-label="Image versions">
             <button
               type="button"
               onClick={version.onPrevious}
@@ -1140,7 +1210,10 @@ function ResultCard({
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-            <span className="px-1 text-xs tabular-nums text-muted-foreground" aria-live="polite">
+            <span
+              className="whitespace-nowrap px-1 text-xs tabular-nums text-muted-foreground"
+              aria-live="polite"
+            >
               {version.index + 1} / {version.total}
             </span>
             <button
@@ -1155,9 +1228,9 @@ function ResultCard({
           </div>
         )}
 
-        {modelLabel && (
+        {captionText && (
           <span className="ms-auto truncate pe-1 text-caption text-muted-foreground">
-            {`Generated with ${modelLabel}${aspectRatio && aspectRatio !== 'auto' ? ` · ${aspectRatio}` : ''}`}
+            {captionText}
           </span>
         )}
       </div>
@@ -1173,10 +1246,12 @@ export function ImageGenerationCard({
   modelId,
   retryAt,
   previousVersions,
+  reasonShown = false,
   onRegenerate,
 }: ImageGenerationCardProps) {
   const aspectRatio = requestedAspectRatio ?? '1:1';
   const [showEdit, setShowEdit] = useState(false);
+  const [showLightbox, setShowLightbox] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [keptAssetId, setKeptAssetId] = useState<string | null>(null);
   const inTemporaryChat = useChatStore((state) => {
@@ -1250,9 +1325,11 @@ export function ImageGenerationCard({
         aria-label="Image generation stopped"
       >
         <div>
-          <span className="text-sm text-muted-foreground">
-            Image generation stopped before a result was received.
-          </span>
+          {reasonShown ? null : (
+            <span className="text-sm text-muted-foreground">
+              Image generation stopped before a result was received.
+            </span>
+          )}
           {retryAspectRatio !== aspectRatio && (
             <p className="mt-1 text-xs text-muted-foreground">
               The saved {aspectRatio} ratio is unavailable for this model. Retry will use Auto.
@@ -1319,6 +1396,7 @@ export function ImageGenerationCard({
             }
           : {})}
         {...(onRegenerate ? { onEdit: () => setShowEdit(true) } : {})}
+        onExpand={() => setShowLightbox(true)}
         onShare={() => setShowShare(true)}
         {...(selectedKeepableAssetId
           ? {
@@ -1337,6 +1415,21 @@ export function ImageGenerationCard({
             }
           : {})}
       />
+
+      {showLightbox && (
+        <ImageLightbox
+          images={[{ src: selectedUrl, alt: selectedPrompt }]}
+          onClose={() => setShowLightbox(false)}
+          {...(onRegenerate
+            ? {
+                onEdit: () => {
+                  setShowLightbox(false);
+                  setShowEdit(true);
+                },
+              }
+            : {})}
+        />
+      )}
 
       {showEdit && (
         <EditPanel

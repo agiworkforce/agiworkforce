@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { sourceFaviconPathFor } from '@agiworkforce/unified-chat/message-sources';
 import {
   Download,
   ExternalLink,
@@ -16,10 +17,12 @@ import {
   SendHorizontal,
   Telescope,
   TriangleAlert,
+  X,
 } from 'lucide-react';
 import {
   creditsFromMicrousd,
   formatCredits,
+  formatPlanShare,
   isPausedResearchReport,
   type Citation,
   type ResearchReport,
@@ -40,19 +43,20 @@ import {
   citationAnchorId,
   citationRenderOutcome,
   citedSourceNumbers,
-  linkifyCitations,
 } from '../../lib/citation-links';
 import { trackProductEvent } from '@shared/lib/product-analytics';
 import { cn } from '@shared/lib/utils';
 import type { DocumentFormat } from '../../types/message-metadata';
 import { documentExportService } from '../../services/document-export-service';
 import { formatSourceDate } from '../../utils/research-sources';
+import { formatResearchElapsed } from './ResearchActivityView';
 import { toUserMessage } from '@/lib/user-error-message';
 import { extractMarkdownHeadings } from '@agiworkforce/unified-chat/markdown-headings';
 import {
   researchReportFilename,
   researchReportFollowUpPrompt,
   researchReportToArtifact,
+  researchReportBodyMarkdown,
   researchReportToMarkdown,
   type ReportArtifactInput,
 } from '@agiworkforce/unified-chat/research-report';
@@ -76,9 +80,7 @@ function CitationRow({ citation, index }: { citation: Citation; index: number })
   try {
     const parsed = new URL(citation.url);
     host = parsed.hostname.replace(/^www\./, '');
-    // Same provider-agnostic favicon source ResearchPanel's SourceRow and
-    // SourcePill already use; `Citation` carries no favicon field of its own.
-    faviconSrc = `https://www.google.com/s2/favicons?domain=${parsed.hostname}&sz=32`;
+    faviconSrc = sourceFaviconPathFor(parsed.hostname);
   } catch {
     // Non-URL string: show it raw rather than hiding the source, and show the
     // globe placeholder instead of guessing a favicon domain.
@@ -208,10 +210,18 @@ export function ResearchReportView({
   const saveReport = saveToProject ?? defaultSaveReportToProject;
 
   const markdown = useMemo(() => researchReportToMarkdown(report), [report]);
-  const headings = useMemo(() => extractMarkdownHeadings(report.content), [report.content]);
-  const citedContent = useMemo(
-    () => linkifyCitations(report.content, report.citations.length),
-    [report.content, report.citations.length],
+
+  const body = useMemo(() => researchReportBodyMarkdown(report), [report]);
+  const headings = useMemo(() => extractMarkdownHeadings(body), [body]);
+  const markdownCitations = useMemo(
+    () =>
+      report.citations.map((citation) => ({
+        url: citation.url,
+        ...(citation.title ? { title: citation.title } : {}),
+        ...(citation.snippet ? { snippet: citation.snippet } : {}),
+        ...(citation.accessedAt ? { retrievedAt: citation.accessedAt } : {}),
+      })),
+    [report.citations],
   );
   const uncapturedSources = useMemo(
     () => (report.citations.length > 0 ? [] : citedSourceNumbers(report.content)),
@@ -328,66 +338,70 @@ export function ResearchReportView({
 
   const view = (
     <div className="flex h-full min-h-0 flex-col" data-testid="research-report-view">
-      <div className="flex items-start justify-between gap-3 border-b border-border/30 px-4 py-3">
+      <div className="flex flex-col gap-2 border-b border-border/30 px-4 py-3">
         <div className="flex min-w-0 items-start gap-2">
           <Telescope className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0">
             <h2 className="truncate text-h5 text-foreground">
               {report.title || 'Research report'}
             </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 truncate whitespace-nowrap text-sm text-muted-foreground">
               {translateUiPlural('chat', 'counts.sources', report.sourcesConsulted, {
                 one: '{{count}} source',
                 other: '{{count}} sources',
               })}
               {typeof report.totalDurationMs === 'number' &&
-                ` · ${Math.round(report.totalDurationMs / 1000)}s`}
-              {typeof report.settledCostMicrousd === 'number' &&
-                ` · ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
-                  maximumFractionDigits: 2,
-                })}`}
+                ` · ${formatResearchElapsed(report.totalDurationMs)}`}
+              {typeof report.settledCostMicrousd === 'number'
+                ? ` · ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
+                    maximumFractionDigits: 2,
+                  })}`
+                : typeof report.planSharePercent === 'number' &&
+                  ` · ${formatPlanShare(report.planSharePercent)}`}
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
           {onRunAgain && report.query ? (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 px-2 text-sm"
+              className="h-7 w-7 p-0"
               onClick={() => onRunAgain(report.query!)}
               data-testid="research-report-run-again"
               aria-label="Run this research again for current sources"
+              title="Run again"
             >
-              <RefreshCw className="h-3 w-3" aria-hidden="true" />
-              Run again
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           ) : null}
           {onCreateArtifact && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 px-2 text-sm"
+              className="h-7 w-7 p-0"
               onClick={() => onCreateArtifact(researchReportToArtifact(report))}
               data-testid="research-report-create-artifact"
               aria-label="Turn this report into an artifact"
+              title="Open as artifact"
             >
-              <FileCode className="h-3 w-3" aria-hidden="true" />
-              Artifact
+              <FileCode className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           )}
           {onSaveToLibrary && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 px-2 text-sm"
+              className="h-7 w-7 p-0"
               disabled={savingToLibrary}
               onClick={() => void handleSaveToLibrary()}
               data-testid="research-report-save-to-library"
               aria-label="Save this report to your library"
+              title={
+                savingToLibrary ? 'Saving…' : savedToLibrary ? 'In your library' : 'Save to library'
+              }
             >
-              <Library className="h-3 w-3" aria-hidden="true" />
-              {savingToLibrary ? 'Saving…' : savedToLibrary ? 'In your library' : 'Library'}
+              <Library className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           )}
           {projects.length > 0 && (
@@ -396,13 +410,13 @@ export function ResearchReportView({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 gap-1 px-2 text-sm"
+                  className="h-7 w-7 p-0"
                   disabled={savingProjectId !== null}
                   data-testid="research-report-save-to-project"
                   aria-label="Save this report to a project"
+                  title={savingProjectId ? 'Saving…' : 'Save to project'}
                 >
-                  <FolderPlus className="h-3 w-3" aria-hidden="true" />
-                  {savingProjectId ? 'Saving…' : 'Project'}
+                  <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -417,21 +431,33 @@ export function ResearchReportView({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {EXPORT_FORMATS.map((format) => (
-            <Button
-              key={format.id}
-              variant="ghost"
-              size="sm"
-              className="h-7 gap-1 px-2 text-sm"
-              disabled={exportingFormat !== null}
-              onClick={() => void handleExport(format.id)}
-              data-testid={`research-report-export-${format.id}`}
-              aria-label={`Export report as ${format.label}`}
-            >
-              <Download className="h-3 w-3" aria-hidden="true" />
-              {format.label}
-            </Button>
-          ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0"
+                disabled={exportingFormat !== null}
+                data-testid="research-report-download"
+                aria-label="Download"
+                title={exportingFormat ? 'Downloading…' : 'Download'}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {EXPORT_FORMATS.map((format) => (
+                <DropdownMenuItem
+                  key={format.id}
+                  onClick={() => void handleExport(format.id)}
+                  data-testid={`research-report-export-${format.id}`}
+                  aria-label={`Export report as ${format.label}`}
+                >
+                  {format.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             ref={readerToggleRef}
             variant="ghost"
@@ -452,11 +478,12 @@ export function ResearchReportView({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-sm"
+              className="h-7 w-7 p-0"
               onClick={onClose}
               aria-label="Close research report"
+              title="Close"
             >
-              Close
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           )}
         </div>
@@ -516,31 +543,11 @@ export function ResearchReportView({
         )}
       >
         <div className={readingColumn}>
-          {report.summary && (
-            <p className="mb-4 text-sm leading-relaxed text-foreground">{report.summary}</p>
-          )}
-
-          {report.keyFindings && report.keyFindings.length > 0 && (
-            <section className="mb-4" aria-labelledby="research-report-key-findings">
-              <h3
-                id="research-report-key-findings"
-                className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-              >
-                Key findings
-              </h3>
-              <ul className="list-disc space-y-1 ps-5 text-sm text-foreground">
-                {report.keyFindings.map((finding, index) => (
-                  <li key={`${index}-${finding.slice(0, 24)}`}>{finding}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           {report.gaps && report.gaps.length > 0 && (
             <section className="mb-4" aria-labelledby="research-report-questions">
               <h3
                 id="research-report-questions"
-                className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+                className="mb-1.5 text-sm font-semibold text-muted-foreground"
               >
                 Planned questions
               </h3>
@@ -565,7 +572,7 @@ export function ResearchReportView({
               className="mb-4 rounded-lg border border-border/30 bg-muted/20 p-3"
               aria-label="Report contents"
             >
-              <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
                 Contents
               </p>
@@ -598,14 +605,14 @@ export function ResearchReportView({
             )}
             data-testid="research-report-content"
           >
-            <MarkdownContent content={citedContent} />
+            <MarkdownContent content={body} citations={markdownCitations} linkifyNumericCitations />
           </article>
 
           {report.citations.length > 0 ? (
             <section className="mt-5" aria-labelledby="research-report-sources">
               <h3
                 id="research-report-sources"
-                className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+                className="mb-1.5 text-sm font-semibold text-muted-foreground"
               >
                 Sources
               </h3>
@@ -625,7 +632,7 @@ export function ResearchReportView({
             <section className="mt-5" aria-labelledby="research-report-sources">
               <h3
                 id="research-report-sources"
-                className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+                className="mb-1.5 text-sm font-semibold text-muted-foreground"
               >
                 Sources
               </h3>

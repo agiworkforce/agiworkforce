@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/api-auth');
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'directory-sync-token-gate-secret-long-x';
 
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -45,6 +46,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { BILLING_PLAN_UNRECOGNIZED_MESSAGE, ErrorCode } from '@agiworkforce/types';
 import { createFakeScimDb, type FakeScimDbState } from '@/app/api/scim/v2/__tests__/fake-scim-db';
 import {
   DELETE as connectionDelete,
@@ -53,6 +55,9 @@ import {
 } from '../route';
 import { GET as tokensGet, POST as tokensPost } from '../tokens/route';
 import { DELETE as tokenDelete } from '../tokens/[tokenId]/route';
+
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant } from '@/lib/server/step-up/grant-token';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const SECOND_ORG = '22222222-2222-4222-8222-222222222222';
@@ -138,10 +143,25 @@ function seed(
   return state;
 }
 
+// Minting a token asks for a fresh proof for the organization; these cases are about what
+// happens around it, so the request presents one.
 function jsonRequest(url: string, method = 'GET', body?: unknown) {
+  const mintsToken = method === 'POST' && url.endsWith('/directory-sync/tokens');
   return new Request(url, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(mintsToken
+        ? {
+            [STEP_UP_TOKEN_HEADER]: createStepUpGrant({
+              userId: 'admin-user',
+              action: 'api_credential.reveal',
+              resourceId: ORG,
+              method: 'second_factor',
+            }).token,
+          }
+        : {}),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   }) as never;
 }
@@ -232,11 +252,16 @@ describe('directory sync admin entitlement gate', () => {
     expect(state.directory_sync_connections).toHaveLength(2);
   });
 
-  it('fails closed on a tier string the catalog does not recognise', async () => {
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses a tier string the catalog does not recognise as unrecognised, not as Free', async () => {
     seed({ planTier: 'business' });
     const response = await connectionsGet(jsonRequest(LIST_URL));
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ currentPlan: 'free' });
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body).toEqual({
+      error: BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+      code: ErrorCode.BILLING_PLAN_UNRECOGNIZED,
+    });
   });
 
   it('fails closed when an enterprise subscription is not in an entitled status', async () => {

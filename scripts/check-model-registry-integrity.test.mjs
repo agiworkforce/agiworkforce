@@ -47,12 +47,10 @@ function baseRegistry() {
       'alpha-1': {
         identity: { key: 'alpha-1', displayName: 'Alpha 1', kind: 'chat', role: 'assistant' },
         lifecycle: { status: 'active', availability: 'live', deprecated: false },
-        residencyRegions: ['us'],
       },
       'alpha-2': {
         identity: { key: 'alpha-2', displayName: 'Alpha 2', kind: 'chat', role: 'assistant' },
         lifecycle: { status: 'active', availability: 'live', deprecated: false },
-        residencyRegions: ['us'],
       },
     },
     capabilities: { 'alpha-1': capabilityRecord(), 'alpha-2': capabilityRecord() },
@@ -339,19 +337,19 @@ test('a model declaring a context window and the unpublished marker is caught', 
   );
 });
 
-test('a residency region no provider publishes is caught', () => {
+test('a provider residency record that is neither a list nor unpublished is caught', () => {
   assert.ok(
     checksFor((registry) => {
-      registry.models['alpha-1'].residencyRegions = ['atlantis'];
-    }).has('model residency'),
+      registry.governance['acme'].residencyRegions = 'us';
+    }).has('provider residency'),
   );
 });
 
-test('an unpublished residency list is not a violation', () => {
+test('an unpublished provider residency list is not a violation', () => {
   assert.ok(
     !checksFor((registry) => {
-      registry.models['alpha-1'].residencyRegions = null;
-    }).has('model residency'),
+      registry.governance['acme'].residencyRegions = null;
+    }).has('provider residency'),
   );
 });
 

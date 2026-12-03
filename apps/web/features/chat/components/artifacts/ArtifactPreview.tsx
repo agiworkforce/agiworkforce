@@ -1,5 +1,13 @@
 import { usePublicationView } from './usePublicationView';
-import { useState, useRef, useCallback, useMemo, useEffect, useLayoutEffect } from 'react';
+import {
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+  useEffect,
+  useLayoutEffect,
+  type ReactNode,
+} from 'react';
 import dynamic from 'next/dynamic';
 import {
   Tabs,
@@ -52,6 +60,10 @@ import {
 } from 'lucide-react';
 import type { PublishResult } from '@agiworkforce/artifacts';
 import {
+  buildArtifactRuntimeErrorFixRequest,
+  type ArtifactRuntimeError,
+} from '@agiworkforce/types';
+import {
   ARTIFACT_CLOUD_SAVE_MAX_BYTES,
   ARTIFACT_CLOUD_SAVE_REFUSALS,
   ARTIFACT_DRIVE_SAVE_PATH,
@@ -91,11 +103,13 @@ import {
   spreadsheetSafeExport,
 } from '@agiworkforce/unified-chat';
 import { appendFilenameExtension } from '@agiworkforce/unified-chat/filename';
-import { TypeIcon } from './ArtifactLabels';
+import { TypeIcon, artifactTypeDisplayLabel } from './ArtifactLabels';
 import { ArtifactMoreMenu, type ArtifactMenuItem } from './ArtifactMoreMenu';
 import { ArtifactEditRequestLayer } from './ArtifactEditRequestLayer';
 import { ArtifactTitleField, RENAME_ARTIFACT_LABEL } from './ArtifactTitleField';
 import { PresentationWorkspace } from './presentation/PresentationWorkspace';
+import { RenderedPages } from './RenderedPages';
+import { usePagePreviews } from '../../hooks/use-page-previews';
 import {
   loadWorkbookSheets,
   WorkbookPreviewLimitError,
@@ -138,6 +152,7 @@ import {
 } from '@agiworkforce/unified-chat/artifact-selection-request';
 import { artifactLineage, buildVersionTimeline, type LineageCandidate } from './artifact-lineage';
 import { ArtifactVersionHistory } from './ArtifactVersionHistory';
+import { ArtifactRuntimeErrorNotice } from './ArtifactRuntimeErrorNotice';
 import { ArtifactChangesView } from './ArtifactChangesView';
 import { classifyArtifactDocument } from './artifact-document-classification';
 import { cn } from '@shared/lib/utils';
@@ -215,13 +230,43 @@ export interface ArtifactData {
   interrupted?: boolean;
 }
 
+const PAGE_PREVIEW_KINDS: ReadonlySet<string> = new Set(['pdf', 'docx', 'pptx']);
 const MARKDOWN_SOURCE_LANGUAGE = 'markdown';
 const SOURCE_LANGUAGE_FOR_TYPE: Partial<Record<ArtifactData['type'], string>> = {
   react: 'tsx',
 };
 
-const INTERRUPTED_ARTIFACT_NOTICE =
-  'This artifact was saved from a partial response. It may not include later output.';
+const SIMPLIFIED_PREVIEW_NOTE = 'Simplified preview';
+
+function DeckFallbackFrame({ simplified, children }: { simplified: boolean; children: ReactNode }) {
+  if (!simplified) return <>{children}</>;
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <SimplifiedPreviewNote />
+      <div className="min-h-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+function SimplifiedPreviewNote() {
+  return (
+    <p
+      data-testid="artifact-simplified-preview"
+      className="shrink-0 border-b border-border/60 px-3 py-1.5 text-sm text-muted-foreground"
+    >
+      {SIMPLIFIED_PREVIEW_NOTE}
+    </p>
+  );
+}
+
+const INTERRUPTED_ARTIFACT_NOTICE = 'This was saved from a partial response and may be incomplete.';
+
+function publishedAudienceSentence(audience: PublishedArtifactAudience): string {
+  if (audience === 'organization')
+    return 'Everyone in your workspace who has the link can open it.';
+  if (audience === 'invited') return 'The people you invited can open it.';
+  return 'Anyone with the link can open it.';
+}
 
 export interface ArtifactPublishSelection {
   content: string;
@@ -274,6 +319,10 @@ interface ArtifactPreviewProps {
   onRequestEdits?: (prompt: string) => boolean;
   /** The artifact came from a cloud chat, so it may use AI and the owner's connected apps. */
   liveRuntime?: boolean;
+  /** Host actions appended to the panel's More menu. */
+  panelMenuItems?: readonly ArtifactMenuItem[];
+  /** A host control shown in the panel header beside More. */
+  headerAccessory?: ReactNode;
 }
 
 const OUTLINE_MIN_HEADINGS = 3;
@@ -525,8 +574,8 @@ type CloudSaveDestination = keyof typeof CLOUD_SAVE_DESTINATIONS;
 const pendingVersionIndexByArtifactId = new Map<string, number>();
 
 const REQUEST_EDITS_LABEL = 'Request edits';
-const NARROW_ONLY_ITEM_CLASS = '@[26rem]:hidden';
-const EDIT_STEP_NARROW_ONLY_ITEM_CLASS = '@[24rem]:hidden';
+const WIDE_HEADER_ONLY_CLASS = 'hidden @[26rem]:inline-flex';
+const NARROW_MENU_ONLY_CLASS = '@[26rem]:hidden';
 const UNDO_EDIT_LABEL = 'Undo last change';
 const REDO_EDIT_LABEL = 'Redo change';
 
@@ -546,6 +595,8 @@ export function ArtifactPreview({
   onRequestEdits,
   liveRuntime = false,
   awaitingApproval = false,
+  panelMenuItems = [],
+  headerAccessory,
 }: ArtifactPreviewProps) {
   const [activeTab, setActiveTab] = useState<'preview' | 'code'>('preview');
   const live = useLiveArtifactRuntime(
@@ -556,6 +607,11 @@ export function ArtifactPreview({
   const [copied, setCopied] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
+  // Held with the payload it was reported for, so a new render starts clean.
+  const [runtimeErrorReport, setRuntimeErrorReport] = useState<{
+    payload: unknown;
+    error: ArtifactRuntimeError;
+  } | null>(null);
   const publicationView = usePublicationView(artifact.id, publicationScope);
   const [publicationPending, setPublicationPending] = useState<{
     view: object;
@@ -715,6 +771,15 @@ export function ArtifactPreview({
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
 
   const { isPdf, isDocx, isMarkdownDoc } = classifyArtifactDocument(artifact);
+  const previewFileId =
+    artifact.generatedFile && PAGE_PREVIEW_KINDS.has(artifact.generatedFile.kind)
+      ? artifact.generatedFile.id
+      : null;
+  const pagePreviews = usePagePreviews(previewFileId);
+  const designedDeck =
+    artifact.type === 'presentation' &&
+    (pagePreviews.status === 'ready' ||
+      (pagePreviews.status === 'none' && pagePreviews.sandboxMade));
   const [docxHtml, setDocxHtml] = useState<string | null>(null);
   const [docxError, setDocxError] = useState<string | null>(null);
   const isImage = artifact.type === 'image';
@@ -923,6 +988,7 @@ export function ArtifactPreview({
     setRenaming(false);
     setCommentDraft(null);
     setRenderError(null);
+    setRuntimeErrorReport(null);
     setPdfError(false);
     setImageError(false);
     setCopied(false);
@@ -1039,7 +1105,13 @@ export function ArtifactPreview({
     ],
   );
   const canEditSource =
-    variant === 'panel' && isStoredArtifact && isLatestVersion && !isPdf && !isDocx && !isImage;
+    variant === 'panel' &&
+    isStoredArtifact &&
+    isLatestVersion &&
+    !isPdf &&
+    !isDocx &&
+    !isImage &&
+    !designedDeck;
 
   const [editTrail, setEditTrail] = useState<{
     artifactId: string;
@@ -1209,6 +1281,15 @@ export function ArtifactPreview({
     [mounted, activeContent, artifact.type],
   );
 
+  const runtimeError =
+    runtimeErrorReport && runtimeErrorReport.payload === sandboxPayload
+      ? runtimeErrorReport.error
+      : null;
+  const reportRuntimeError = useCallback(
+    (error: ArtifactRuntimeError) => setRuntimeErrorReport({ payload: sandboxPayload, error }),
+    [sandboxPayload],
+  );
+
   const handleCopy = async () => {
     if (!(await writeToClipboard(activeContent))) {
       toast.error('Could not copy to clipboard');
@@ -1268,6 +1349,34 @@ export function ArtifactPreview({
       if (publicationView.active) setPublicationPending(null);
     }
   }, [publishArtifact, publicationView, publishFeedbackView, activeContent, shownVersionIndex]);
+
+  const requestPublish = useCallback(() => {
+    if (!publishArtifact || publicationView.pending) return;
+    const audience = shownPublishedUrl ? artifactAudience?.current : null;
+    confirmAction(
+      audience
+        ? {
+            title: 'Update the published page?',
+            description: `${publishedAudienceSentence(audience)} They see this version at the same link.`,
+            confirmLabel: 'Publish',
+            onConfirm: handlePublish,
+          }
+        : {
+            title: 'Create a public link?',
+            description:
+              'Anyone with the link can open this artifact without signing in, including anyone they forward it to. You can limit it or withdraw the link later, but a copy someone already saved stays with them.',
+            confirmLabel: 'Publish',
+            onConfirm: handlePublish,
+          },
+    );
+  }, [
+    publishArtifact,
+    publicationView,
+    shownPublishedUrl,
+    artifactAudience,
+    confirmAction,
+    handlePublish,
+  ]);
 
   const handleChangeAudience = useCallback(
     (next: PublishedArtifactAudience) => {
@@ -1404,7 +1513,7 @@ export function ArtifactPreview({
       default: {
         // "Download source (.<language>)" writes the raw body, so a model-chosen
         // language of csv/tsv lands a formula in a spreadsheet file just as the CSV item would
-        const extension = artifact.language || 'txt';
+        const extension = artifact.language || (artifact.type === 'html' ? 'html' : 'txt');
         const source = spreadsheetSafeExport(content, extension);
         blob = new Blob([source.body], { type: source.mimeType });
         filename = appendFilenameExtension(artifact.title || 'artifact', extension);
@@ -1752,6 +1861,7 @@ export function ArtifactPreview({
 
   const handleRefresh = () => {
     setRenderError(null);
+    setRuntimeErrorReport(null);
     setPdfError(false);
     setImageError(false);
     setRefreshKey((k) => k + 1);
@@ -1809,6 +1919,8 @@ export function ArtifactPreview({
 
   const isTabular = ['spreadsheet', 'table', 'csv'].includes(artifact.type);
   const isPresentation = artifact.type === 'presentation';
+  const htmlIsSource = artifact.type === 'html';
+  const sourceExtension = (artifact.language || (htmlIsSource ? 'html' : 'txt')).toLowerCase();
   const isEmail = artifact.type === 'email';
   // A chart artifact carries a JSON spec, not markup: the sandbox iframe only
   // ever printed the escaped JSON.
@@ -1837,7 +1949,13 @@ export function ArtifactPreview({
     isTabular && artifact.generatedFile?.kind === 'xlsx' ? artifact.generatedFile.uri : null;
   const [workbookSheets, setWorkbookSheets] = useState<{
     uri: string;
-    sheets: { name: string; content: string }[];
+    sheets: {
+      name: string;
+      content: string;
+      firstRow: number;
+      formulas: ReadonlyMap<string, string>;
+      look?: Awaited<ReturnType<typeof loadWorkbookSheets>>[number]['look'];
+    }[];
   } | null>(null);
   const [oversizedWorkbookUri, setOversizedWorkbookUri] = useState<string | null>(null);
   useEffect(() => {
@@ -1849,7 +1967,13 @@ export function ArtifactPreview({
           setOversizedWorkbookUri(null);
           setWorkbookSheets({
             uri: workbookUri,
-            sheets: sheets.map((sheet) => ({ name: sheet.name, content: sheet.csv })),
+            sheets: sheets.map((sheet) => ({
+              name: sheet.name,
+              content: sheet.csv,
+              firstRow: sheet.firstRow,
+              formulas: sheet.formulas,
+              look: sheet.look,
+            })),
           });
         }
       })
@@ -1936,6 +2060,36 @@ export function ArtifactPreview({
       />
     );
 
+  const renderPagePreviews = (
+    containerClassName: string,
+    layout: 'deck' | 'pages',
+  ): ReactNode | null => {
+    if (previewFileId === null) return null;
+    if (pagePreviews.status === 'loading') {
+      if (layout !== 'deck') return null;
+      return (
+        <div
+          className={cn('flex items-center justify-center bg-muted/20', containerClassName)}
+          role="status"
+        >
+          <Spinner size="sm" aria-label="Loading the preview" />
+        </div>
+      );
+    }
+    if (pagePreviews.status !== 'ready') return null;
+    return (
+      <div className={cn('bg-muted/20', containerClassName)}>
+        <RenderedPages
+          key={previewFileId}
+          fileId={previewFileId}
+          title={artifact.title || 'Document'}
+          manifest={pagePreviews.manifest}
+          layout={layout}
+        />
+      </div>
+    );
+  };
+
   const renderSharedPreview = (containerClassName: string) => (
     <div className={cn('overflow-auto bg-background p-0', containerClassName)}>
       {workbookUri && oversizedWorkbookUri === workbookUri && (
@@ -1950,31 +2104,37 @@ export function ArtifactPreview({
           className="h-full rounded-none border-0"
         />
       ) : isPresentation && variant === 'panel' ? (
-        <PresentationWorkspace
-          title={artifact.title || 'Presentation'}
-          content={activeContent}
-          editable={canEditSource && sourceDraft === null}
-          handEdited={versionCount > 1}
-          onSave={saveArtifactContent}
-          {...(onRequestEdits && isLatestVersion ? { onRequestEdits } : {})}
-          brandThemes={brandThemes}
-          {...(canEditSource
-            ? {
-                onCreateBrand: (apply: (meta: Record<string, string>) => void) =>
-                  setBrandApply(() => apply),
-              }
-            : {})}
-          {...(canComment
-            ? {
-                onCommentSlide: (slide: number) => {
-                  setCommentDraft({ kind: 'slide', slide });
-                  setCommentsOpen(true);
-                },
-              }
-            : {})}
-        />
+        (renderPagePreviews('h-full w-full', 'deck') ?? (
+          <DeckFallbackFrame simplified={designedDeck}>
+            <PresentationWorkspace
+              title={artifact.title || 'Presentation'}
+              content={activeContent}
+              editable={canEditSource && sourceDraft === null}
+              handEdited={versionCount > 1}
+              onSave={saveArtifactContent}
+              {...(onRequestEdits && isLatestVersion ? { onRequestEdits } : {})}
+              brandThemes={brandThemes}
+              {...(canEditSource
+                ? {
+                    onCreateBrand: (apply: (meta: Record<string, string>) => void) =>
+                      setBrandApply(() => apply),
+                  }
+                : {})}
+              {...(canComment
+                ? {
+                    onCommentSlide: (slide: number) => {
+                      setCommentDraft({ kind: 'slide', slide });
+                      setCommentsOpen(true);
+                    },
+                  }
+                : {})}
+            />
+          </DeckFallbackFrame>
+        ))
       ) : isPresentation ? (
-        <PresentationArtifact artifact={sharedArtifactView} className="h-full rounded-none" />
+        <DeckFallbackFrame simplified={designedDeck}>
+          <PresentationArtifact artifact={sharedArtifactView} className="h-full rounded-none" />
+        </DeckFallbackFrame>
       ) : isChart ? (
         <ChartArtifact artifact={sharedArtifactView} className="h-full rounded-none border-0" />
       ) : (
@@ -2001,55 +2161,56 @@ export function ArtifactPreview({
   const pdfBlobPending = isBlobPdf && pdfBlobOk === null;
   const canRenderPdf = Boolean(pdfSrc) && !pdfError && (!isBlobPdf || pdfBlobOk === true);
 
-  const renderPdfPreview = (containerClassName: string) => (
-    <div className={cn('bg-muted/20', containerClassName)}>
-      {pdfBlobPending ? (
-        <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
-          Loading PDF…
-        </div>
-      ) : canRenderPdf ? (
-        <iframe
-          key={`pdf-${refreshKey}`}
-          title={artifact.title || 'PDF Preview'}
-          src={pdfSrc ?? undefined}
-          onError={() => setPdfError(true)}
-          className="h-full w-full border-0"
-          aria-label={artifact.title || 'PDF document'}
-        />
-      ) : (
-        <div
-          className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center"
-          data-testid="artifact-pdf-fallback"
-        >
-          <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-          <div>
-            <p className="text-sm font-medium text-foreground">
-              {pdfError ? "This PDF couldn't be displayed." : 'Inline preview unavailable'}
-            </p>
-            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              {pdfError
-                ? 'The document failed to render in the viewer. Download it to open the file.'
-                : 'This PDF has no inline-renderable source yet. Download it to view the file.'}
-            </p>
+  const renderPdfPreview = (containerClassName: string) =>
+    renderPagePreviews(containerClassName, 'pages') ?? (
+      <div className={cn('bg-muted/20', containerClassName)}>
+        {pdfBlobPending ? (
+          <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+            Loading PDF…
           </div>
-          <div className="flex items-center gap-2">
-            {pdfError && (
-              <Button variant="ghost" size="sm" onClick={handleRefresh}>
-                <RefreshCw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
-                Retry
-              </Button>
-            )}
-            {pdfDownload && (
-              <Button variant="outline" size="sm" onClick={pdfDownload}>
-                <Download className="me-1 h-3.5 w-3.5" aria-hidden="true" />
-                Download
-              </Button>
-            )}
+        ) : canRenderPdf ? (
+          <iframe
+            key={`pdf-${refreshKey}`}
+            title={artifact.title || 'PDF Preview'}
+            src={pdfSrc ?? undefined}
+            onError={() => setPdfError(true)}
+            className="h-full w-full border-0"
+            aria-label={artifact.title || 'PDF document'}
+          />
+        ) : (
+          <div
+            className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center"
+            data-testid="artifact-pdf-fallback"
+          >
+            <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                {pdfError ? "This PDF couldn't be displayed." : 'Inline preview unavailable'}
+              </p>
+              <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                {pdfError
+                  ? 'The document failed to render in the viewer. Download it to open the file.'
+                  : 'This PDF has no inline-renderable source yet. Download it to view the file.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {pdfError && (
+                <Button variant="ghost" size="sm" onClick={handleRefresh}>
+                  <RefreshCw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                  Retry
+                </Button>
+              )}
+              {pdfDownload && (
+                <Button variant="outline" size="sm" onClick={pdfDownload}>
+                  <Download className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                  Download
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
+        )}
+      </div>
+    );
 
   const renderImagePreview = (containerClassName: string) => (
     <div
@@ -2130,6 +2291,20 @@ export function ArtifactPreview({
     },
     [pickerSelection, onRequestEdits, artifact.title, cancelEditRequest],
   );
+
+  const fixRuntimeError = useMemo(() => {
+    if (!runtimeError || !onRequestEdits || !isLatestVersion) return undefined;
+    return () => {
+      const sent = onRequestEdits(
+        buildArtifactRuntimeErrorFixRequest({
+          title: artifact.title || 'Artifact',
+          error: runtimeError,
+        }),
+      );
+      if (sent) setRuntimeErrorReport(null);
+      else toast.error('The fix request was not sent. Try again.');
+    };
+  }, [runtimeError, onRequestEdits, isLatestVersion, artifact.title]);
 
   const replaceImage = useCallback(
     async (selector: string, file: File) => {
@@ -2259,16 +2434,59 @@ export function ArtifactPreview({
     // Whether to show the preview content (vs source code)
     const showPreview = !showChanges && activeTab === 'preview' && hasPreviewSurface;
     // Human-readable type label for the toolbar, e.g. "· HTML", "· MD".
-    // For code/document artifacts the type alone is generic ("CODE"/"DOCUMENT");
-    // prefer the language field which carries the actual format (ts, md, pdf...).
-    const typeLabel =
-      artifact.type === 'code' || artifact.type === 'document'
-        ? (artifact.language ?? artifact.type).toUpperCase()
-        : artifact.type.toUpperCase();
+    // For code/document artifacts the language carries the actual format.
+    const typeLabel = artifactTypeDisplayLabel(artifact);
 
     const canShareArtifact = Boolean(onShare) || hasGeneratedFileManifest;
+    const hasSourceToggle = canPreview || isMermaid || isSharedRendered || isMarkdownDoc;
     const isBinaryDownload = isPdf || isDocx || isImage;
     const moreMenuItems: ArtifactMenuItem[] = [];
+    if (!isPdf && !isDocx && !isImage) {
+      moreMenuItems.push({
+        id: 'copy-contents',
+        label: 'Copy contents',
+        icon: Copy,
+        onSelect: () => void handleCopy(),
+        testId: 'artifact-copy-contents-menu',
+      });
+    }
+    if (canShareArtifact) {
+      moreMenuItems.push({
+        id: 'share',
+        label: 'Share',
+        icon: Share2,
+        ariaLabel: 'Share artifact',
+        onSelect: () => (hasGeneratedFileManifest ? void handleShareGeneratedFile() : onShare?.()),
+        testId: 'artifact-share',
+      });
+    }
+    if (canComment) {
+      moreMenuItems.push({
+        id: 'comments',
+        label: [
+          commentsOpen ? 'Hide comments' : COMMENTS_LABEL,
+          ...(openCommentAnchors.length > 0 ? [`${openCommentAnchors.length} open`] : []),
+        ].join(', '),
+        icon: MessageSquare,
+        onSelect: () => setCommentsOpen((open) => !open),
+        testId: 'artifact-comments-menu',
+      });
+    }
+    moreMenuItems.push({
+      id: 'fullscreen',
+      label: isFullscreen ? 'Exit full screen' : 'Full screen',
+      icon: Maximize2,
+      onSelect: handleFullscreen,
+      testId: 'artifact-fullscreen-menu',
+    });
+    if (versionCount > 0 && versionTimeline.total <= 1) {
+      moreMenuItems.push({
+        id: 'version-history',
+        label: 'Version history',
+        onSelect: () => setHistoryOpen(true),
+        testId: 'artifact-version-history-menu',
+      });
+    }
     const downloadItems: ArtifactMenuItem[] = [];
     if (canRequestEdits) {
       moreMenuItems.push({
@@ -2276,7 +2494,6 @@ export function ArtifactPreview({
         label: REQUEST_EDITS_LABEL,
         icon: MousePointerClick,
         onSelect: startEditRequest,
-        className: NARROW_ONLY_ITEM_CLASS,
         testId: 'artifact-request-edits-menu',
       });
     }
@@ -2289,7 +2506,7 @@ export function ArtifactPreview({
           disabled: !canUndoEdit,
           ariaLabel: UNDO_EDIT_LABEL,
           onSelect: undoEdit,
-          className: EDIT_STEP_NARROW_ONLY_ITEM_CLASS,
+          testId: 'artifact-undo',
         },
         {
           id: 'redo-edit',
@@ -2298,7 +2515,7 @@ export function ArtifactPreview({
           disabled: !canRedoEdit,
           ariaLabel: REDO_EDIT_LABEL,
           onSelect: redoEdit,
-          className: EDIT_STEP_NARROW_ONLY_ITEM_CLASS,
+          testId: 'artifact-redo',
         },
       );
     }
@@ -2308,8 +2525,9 @@ export function ArtifactPreview({
         label: isPublishing ? 'Publishing…' : 'Publish',
         icon: Globe,
         disabled: isPublishing || isChangingAudience,
-        onSelect: () => void handlePublish(),
-        className: NARROW_ONLY_ITEM_CLASS,
+        onSelect: requestPublish,
+        ariaLabel: 'Publish artifact to a public link',
+        testId: 'artifact-publish',
       });
     }
     if (canEditSource && (!showPreview || isMarkdownDoc) && !showChanges && sourceDraft === null) {
@@ -2384,11 +2602,19 @@ export function ArtifactPreview({
       if (isMermaid && mermaidSvg) {
         downloads.push({ id: 'svg', label: 'Download as SVG', run: handleDownloadMermaidSvg });
       }
+      // A deck shown from its real file exports the text pulled out of it, not that file.
+      const exportsFileText = isPresentation && designedDeck;
+      if (!htmlIsSource) {
+        downloads.push({
+          id: 'html',
+          label: exportsFileText ? 'Download text as HTML' : 'Download as HTML',
+          run: () => handleDownload('html'),
+        });
+      }
       downloads.push(
-        { id: 'html', label: 'Download as HTML', run: () => handleDownload('html') },
         {
           id: 'source',
-          label: `Download source (.${(artifact.language || 'txt').toLowerCase()})`,
+          label: `Download source (.${sourceExtension})`,
           run: () => handleDownload('txt'),
         },
         { id: 'md', label: 'Download as Markdown', run: () => handleDownload('md') },
@@ -2396,7 +2622,7 @@ export function ArtifactPreview({
       if (isPresentation) {
         downloads.push({
           id: 'deck-pdf',
-          label: 'Download as PDF',
+          label: exportsFileText ? 'Download text as PDF' : 'Download as PDF',
           run: () => void handleExportDeckPdf(),
         });
       }
@@ -2541,7 +2767,7 @@ export function ArtifactPreview({
         icon: Library,
         group: 'Keep',
         disabled: savingToLibrary,
-        ariaLabel: 'Save this artifact to your Library',
+        ariaLabel: 'Save to Library',
         testId: 'artifact-save-to-library',
         onSelect: () => void handleSaveToLibrary(),
       });
@@ -2565,7 +2791,7 @@ export function ArtifactPreview({
         ref={containerRef}
         className={cn(
           'flex h-full min-h-0 flex-col',
-          isFullscreen && 'fixed inset-0 z-[var(--z-modal)] bg-background',
+          isFullscreen && 'fixed inset-0 z-[var(--z-overlay-panel)] bg-background',
           className,
         )}
       >
@@ -2583,8 +2809,8 @@ export function ArtifactPreview({
                 and shared-renderer types (spreadsheet/presentation/email).
                 PDF/DOCX are single-view (their "source" is an opaque data URI),
                 so they get no toggle per the claude.ai artifact header. */}
-            {(canPreview || isMermaid || isSharedRendered || isMarkdownDoc) && (
-              <div className="flex shrink-0 items-center rounded-md border border-border/40 bg-muted/40 p-0.5">
+            {hasSourceToggle && (
+              <div className="hidden shrink-0 items-center rounded-md border border-border/40 bg-muted/40 p-0.5 @[26rem]:flex">
                 <button
                   type="button"
                   onClick={() => {
@@ -2592,12 +2818,13 @@ export function ArtifactPreview({
                     setChangesShownFor(null);
                   }}
                   className={cn(
-                    'flex h-6 w-6 items-center justify-center rounded-compact transition-colors',
+                    'flex h-6 min-h-6 w-6 items-center justify-center rounded-compact transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
                     activeTab === 'preview' && !showChanges
-                      ? 'bg-primary/15 text-primary'
+                      ? 'bg-background text-foreground shadow-e1'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   aria-label="Preview"
+                  aria-pressed={activeTab === 'preview' && !showChanges}
                   title="Preview"
                 >
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2609,12 +2836,13 @@ export function ArtifactPreview({
                     setChangesShownFor(null);
                   }}
                   className={cn(
-                    'flex h-6 w-6 items-center justify-center rounded-compact transition-colors',
+                    'flex h-6 min-h-6 w-6 items-center justify-center rounded-compact transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
                     activeTab === 'code' && !showChanges
-                      ? 'bg-primary/15 text-primary'
+                      ? 'bg-background text-foreground shadow-e1'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   aria-label="Source"
+                  aria-pressed={activeTab === 'code' && !showChanges}
                   title="Source"
                 >
                   <Code className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2636,10 +2864,10 @@ export function ArtifactPreview({
                 }}
                 onDone={() => setRenaming(false)}
               />
-              <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="flex h-5 min-w-0 items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground">
                 <TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />
-                <span className="truncate">{typeLabel}</span>
-                {showVersionChip && (
+                <span className="min-w-0 truncate">{typeLabel}</span>
+                {showVersionChip && versionTimeline.total > 1 && (
                   <div
                     className="flex shrink-0 items-center gap-0.5 rounded-md border border-border/40 bg-muted/40 px-0.5"
                     data-testid="artifact-version-chip"
@@ -2648,7 +2876,7 @@ export function ArtifactPreview({
                       type="button"
                       onClick={() => stepVersion(versionTimeline.previous)}
                       disabled={!versionTimeline.previous}
-                      className="flex h-5 w-5 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
+                      className="relative flex h-4 min-h-4 w-4 items-center justify-center rounded-compact text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
                       aria-label="Previous version"
                       title="Previous version"
                     >
@@ -2666,7 +2894,7 @@ export function ArtifactPreview({
                       aria-label={`Version ${versionTimeline.position} of ${versionTimeline.total}. Show version history`}
                       title="Version history"
                       className={cn(
-                        'min-w-[2.5rem] rounded-compact text-center text-xs tabular-nums transition-colors hover:text-foreground',
+                        "relative h-4 min-h-4 min-w-[2.5rem] rounded-compact leading-4 text-center text-xs tabular-nums transition-colors before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] hover:text-foreground",
                         historyOpen ? 'text-foreground' : 'text-muted-foreground',
                       )}
                       data-testid="artifact-version-history-toggle"
@@ -2679,13 +2907,18 @@ export function ArtifactPreview({
                       type="button"
                       onClick={() => stepVersion(versionTimeline.next)}
                       disabled={!versionTimeline.next}
-                      className="flex h-5 w-5 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
+                      className="relative flex h-4 min-h-4 w-4 items-center justify-center rounded-compact text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
                       aria-label="Next version"
                       title="Next version"
                     >
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
+                )}
+                {showVersionChip && versionTimeline.total <= 1 && (
+                  <span className="shrink-0 tabular-nums" data-testid="artifact-version-label">
+                    <span aria-hidden="true">· </span>v{versionTimeline.position}
+                  </span>
                 )}
                 {modifiedLabel && shownVersionModifiedAt && (
                   <time
@@ -2697,7 +2930,8 @@ export function ArtifactPreview({
                     className="min-w-0 truncate"
                     data-testid="artifact-last-modified"
                   >
-                    Last modified {modifiedLabel}
+                    <span aria-hidden="true">· </span>
+                    {modifiedLabel}
                   </time>
                 )}
               </div>
@@ -2763,29 +2997,16 @@ export function ArtifactPreview({
               </Button>
             )}
 
-            {canShareArtifact && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  hasGeneratedFileManifest ? void handleShareGeneratedFile() : onShare?.()
-                }
-                className="h-7 px-2"
-                aria-label="Share artifact"
-                title="Share"
-                data-testid="artifact-share"
-              >
-                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-            )}
-
             {downloadItems.length === 1 && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={downloadItems[0]!.onSelect}
                 disabled={downloadItems[0]!.disabled}
-                className="h-7 px-2"
+                className={cn(
+                  'h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9',
+                  WIDE_HEADER_ONLY_CLASS,
+                )}
                 aria-label="Download artifact"
                 title="Download"
                 data-testid="artifact-download"
@@ -2799,7 +3020,10 @@ export function ArtifactPreview({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2"
+                    className={cn(
+                      'h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9',
+                      WIDE_HEADER_ONLY_CLASS,
+                    )}
                     aria-label="Download artifact"
                     title="Download"
                     data-testid="artifact-download"
@@ -2821,135 +3045,55 @@ export function ArtifactPreview({
               </DropdownMenu>
             )}
 
-            {canComment && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setCommentsOpen((open) => !open)}
-                className={cn('h-7 px-2', commentsOpen && 'bg-muted text-foreground')}
-                aria-pressed={commentsOpen}
-                aria-label={
-                  openCommentAnchors.length > 0
-                    ? `${COMMENTS_LABEL}, ${openCommentAnchors.length} open`
-                    : COMMENTS_LABEL
-                }
-                title={COMMENTS_LABEL}
-                data-testid="artifact-comments-toggle"
-              >
-                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                {openCommentAnchors.length > 0 ? (
-                  <span className="ms-1 text-xs tabular-nums">{openCommentAnchors.length}</span>
-                ) : null}
-              </Button>
-            )}
-
-            {canRequestEdits && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={startEditRequest}
-                className={cn(
-                  'hidden h-7 px-2 @[26rem]:inline-flex',
-                  editRequestMode && 'bg-muted text-foreground',
-                )}
-                aria-pressed={editRequestMode}
-                aria-label={REQUEST_EDITS_LABEL}
-                title={REQUEST_EDITS_LABEL}
-                data-testid="artifact-request-edits"
-              >
-                <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-            )}
-
-            {showEditSteps && (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={undoEdit}
-                  disabled={!canUndoEdit}
-                  className="hidden h-7 px-2 @[24rem]:inline-flex"
-                  aria-label={UNDO_EDIT_LABEL}
-                  title={UNDO_EDIT_LABEL}
-                  data-testid="artifact-undo"
-                >
-                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={redoEdit}
-                  disabled={!canRedoEdit}
-                  className="hidden h-7 px-2 @[24rem]:inline-flex"
-                  aria-label={REDO_EDIT_LABEL}
-                  title={REDO_EDIT_LABEL}
-                  data-testid="artifact-redo"
-                >
-                  <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
-              </>
-            )}
-
-            {/* Copy, not for binary docs (copying a data URI is useless). */}
-            {!isPdf && !isDocx && !isImage && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => void handleCopy()}
-                className="h-7 px-2"
-                aria-label={copied ? 'Copied' : 'Copy artifact'}
-                title="Copy"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-success-text" />
-                    <span className="ms-1 hidden text-xs @[30rem]:inline">Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    <span className="ms-1 hidden text-xs @[30rem]:inline">Copy</span>
-                  </>
-                )}
-              </Button>
-            )}
-
-            {publishArtifact && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => void handlePublish()}
-                disabled={isPublishing || isChangingAudience}
-                className="hidden h-7 px-2 @[26rem]:inline-flex"
-                aria-label="Publish artifact to a public link"
-                title="Publish"
-              >
-                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="ms-1 hidden text-xs @[34rem]:inline">
-                  {isPublishing ? 'Publishing…' : 'Publish'}
-                </span>
-              </Button>
-            )}
-
             <Button
               variant="ghost"
               size="sm"
               onClick={handleFullscreen}
-              className="h-7 px-2"
+              className={cn(
+                'h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9',
+                WIDE_HEADER_ONLY_CLASS,
+              )}
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
               title={isFullscreen ? 'Exit fullscreen' : 'Expand'}
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
 
-            <ArtifactMoreMenu items={moreMenuItems} />
+            {headerAccessory}
+
+            <ArtifactMoreMenu
+              items={[
+                ...(hasSourceToggle
+                  ? [
+                      {
+                        id: 'toggle-source',
+                        label: activeTab === 'code' ? 'Show preview' : 'Show source',
+                        icon: activeTab === 'code' ? Eye : Code,
+                        className: NARROW_MENU_ONLY_CLASS,
+                        onSelect: () => {
+                          setActiveTab(activeTab === 'code' ? 'preview' : 'code');
+                          setChangesShownFor(null);
+                        },
+                      },
+                    ]
+                  : []),
+                ...moreMenuItems,
+                ...panelMenuItems,
+                ...downloadItems.map((item) => ({
+                  ...item,
+                  id: `narrow-${item.id}`,
+                  group: 'Download',
+                  className: NARROW_MENU_ONLY_CLASS,
+                })),
+              ]}
+            />
 
             {onClose && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={onClose}
-                className="h-7 w-7 p-0"
+                className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
                 aria-label="Close artifact viewer"
               >
                 <X className="h-3.5 w-3.5" />
@@ -2971,7 +3115,7 @@ export function ArtifactPreview({
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 text-xs">
               {awaitingApproval
-                ? 'This saved artifact is partial. The response awaits approval, and this copy may not include later output.'
+                ? 'This partial copy may be incomplete while the response awaits approval.'
                 : INTERRUPTED_ARTIFACT_NOTICE}
             </span>
           </div>
@@ -3081,25 +3225,13 @@ export function ArtifactPreview({
           </Alert>
         )}
 
-        {hasGeneratedFileManifest && (
-          <div className="shrink-0 border-b border-border bg-muted/10 px-4 py-3">
-            <GeneratedFileCard
-              presentation={generatedFileSummary}
-              onDownload={
-                generatedFileSummary.primaryUri
-                  ? () => void handleDownloadGeneratedFile()
-                  : undefined
-              }
-              onShare={
-                generatedFileSummary.canShare ? () => void handleShareGeneratedFile() : undefined
-              }
-            />
-            {generatedFileSummary.localOnly && (
-              <p className="mt-2 text-caption text-muted-foreground">
-                Local file. Web shares a reference only; it is not uploaded.
-              </p>
-            )}
-          </div>
+        {hasGeneratedFileManifest && generatedFileSummary.localOnly && (
+          <p
+            className="shrink-0 border-b border-border/30 px-4 py-1.5 text-caption text-muted-foreground"
+            data-testid="artifact-local-file-note"
+          >
+            Local file. Web shares a reference only; it is not uploaded.
+          </p>
         )}
 
         {live.host && <LiveArtifactControls live={live} />}
@@ -3255,14 +3387,21 @@ export function ArtifactPreview({
             ) : sandboxPayload === null ? (
               <PreviewFrameLoading />
             ) : (
-              <div className="h-full w-full bg-white">
+              <div className="flex h-full w-full flex-col bg-white">
+                {runtimeError ? (
+                  <ArtifactRuntimeErrorNotice
+                    error={runtimeError}
+                    {...(fixRuntimeError ? { onFix: fixRuntimeError } : {})}
+                  />
+                ) : null}
                 <SandboxedIframe
                   payload={sandboxPayload}
                   fallbackSrcDoc={getPreviewHTML()}
                   title={artifact.title || 'Artifact Preview'}
-                  className="h-full w-full border-0"
+                  className="min-h-0 w-full flex-1 border-0"
                   refreshKey={refreshKey + live.refreshKey}
                   onRenderError={(err) => setRenderError(err)}
+                  onRuntimeError={reportRuntimeError}
                   picker={editRequestPicker}
                   {...(live.host ? { runtime: live.host } : {})}
                 />
@@ -3305,27 +3444,32 @@ export function ArtifactPreview({
           {showPreview && isImage && renderImagePreview('h-full w-full')}
 
           {/* Preview: DOCX */}
-          {showPreview && isDocx && (
-            <>
-              {docxError ? (
-                <div className="flex items-center justify-center p-8 text-sm text-danger">
-                  Could not render document: {docxError}
-                </div>
-              ) : docxPreviewHtml ? (
-                <iframe
-                  title={`${artifact.title || 'DOCX'} document preview`}
-                  srcDoc={docxPreviewHtml}
-                  sandbox=""
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full border-0 bg-background"
-                />
-              ) : (
-                <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
-                  Converting document...
-                </div>
-              )}
-            </>
-          )}
+          {showPreview &&
+            isDocx &&
+            (renderPagePreviews('h-full w-full', 'pages') ?? (
+              <>
+                {docxError ? (
+                  <div className="flex items-center justify-center p-8 text-sm text-danger">
+                    Could not render document: {docxError}
+                  </div>
+                ) : docxPreviewHtml ? (
+                  <div className="flex h-full w-full flex-col">
+                    <SimplifiedPreviewNote />
+                    <iframe
+                      title={`${artifact.title || 'DOCX'} document preview`}
+                      srcDoc={docxPreviewHtml}
+                      sandbox=""
+                      referrerPolicy="no-referrer"
+                      className="min-h-0 w-full flex-1 border-0 bg-background"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
+                    Converting document...
+                  </div>
+                )}
+              </>
+            ))}
 
           {/* Source / Code, shown whenever not previewing (or for pure-code artifacts) */}
           {!showPreview &&
@@ -3393,7 +3537,7 @@ export function ArtifactPreview({
       data-testid="artifact-preview-card"
       className={cn(
         'mt-3 w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-e3',
-        isFullscreen && 'fixed inset-0 z-[var(--z-modal)] rounded-none',
+        isFullscreen && 'fixed inset-0 z-[var(--z-overlay-panel)] rounded-none',
         className,
       )}
     >
@@ -3419,9 +3563,11 @@ export function ArtifactPreview({
           )}
           {hasGeneratedFileManifest && (
             <>
-              <span className="hidden shrink-0 rounded-compact bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground @[28rem]:inline">
-                {generatedFileSummary.statusLabel}
-              </span>
+              {generatedFileSummary.statusLabel.trim().toLowerCase() !== 'unknown' && (
+                <span className="hidden shrink-0 rounded-compact bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground @[28rem]:inline">
+                  {generatedFileSummary.statusLabel}
+                </span>
+              )}
               {generatedFileSummary.privacyShortLabel && (
                 <span className="hidden shrink-0 items-center gap-1 rounded-compact bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground @[28rem]:inline-flex">
                   <Shield className="h-3 w-3" />
@@ -3474,7 +3620,7 @@ export function ArtifactPreview({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 px-2"
+                  className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
                   aria-label="Download artifact"
                   title="Download"
                 >
@@ -3490,11 +3636,13 @@ export function ArtifactPreview({
                     Download as SVG
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => handleDownload('html')}>
-                  Download as HTML
-                </DropdownMenuItem>
+                {!htmlIsSource && (
+                  <DropdownMenuItem onClick={() => handleDownload('html')}>
+                    Download as HTML
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => handleDownload('txt')}>
-                  Download source (.{(artifact.language || 'txt').toLowerCase()})
+                  Download source (.{sourceExtension})
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleDownload('md')}>
                   Download as Markdown
@@ -3525,7 +3673,7 @@ export function ArtifactPreview({
               onClick={() =>
                 hasGeneratedFileManifest ? void handleShareGeneratedFile() : onShare?.()
               }
-              className="h-7 px-2"
+              className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
               aria-label="Share artifact"
               title="Share"
             >
@@ -3563,7 +3711,11 @@ export function ArtifactPreview({
             variant="ghost"
             size="sm"
             onClick={handleFullscreen}
-            className={isFullscreen ? 'flex h-7 px-2' : 'hidden h-7 px-2 @[22rem]:flex'}
+            className={
+              isFullscreen
+                ? 'flex h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9'
+                : 'hidden h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9 @[22rem]:flex'
+            }
             aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
             title="Fullscreen"
           >
@@ -3648,14 +3800,23 @@ export function ArtifactPreview({
               ) : sandboxPayload === null ? (
                 <PreviewFrameLoading />
               ) : (
-                <SandboxedIframe
-                  payload={sandboxPayload}
-                  fallbackSrcDoc={getPreviewHTML()}
-                  title={artifact.title || 'Artifact Preview'}
-                  className="h-full w-full border-0"
-                  refreshKey={refreshKey}
-                  onRenderError={setRenderError}
-                />
+                <div className="flex h-full w-full flex-col bg-[var(--plate-fill)]">
+                  {runtimeError ? (
+                    <ArtifactRuntimeErrorNotice
+                      error={runtimeError}
+                      {...(fixRuntimeError ? { onFix: fixRuntimeError } : {})}
+                    />
+                  ) : null}
+                  <SandboxedIframe
+                    payload={sandboxPayload}
+                    fallbackSrcDoc={getPreviewHTML()}
+                    title={artifact.title || 'Artifact Preview'}
+                    className="min-h-0 w-full flex-1 border-0"
+                    refreshKey={refreshKey}
+                    onRenderError={setRenderError}
+                    onRuntimeError={reportRuntimeError}
+                  />
+                </div>
               )}
             </div>
           </TabsContent>
@@ -3699,26 +3860,30 @@ export function ArtifactPreview({
         {/* Preview Tab · DOCX viewer via mammoth */}
         {isDocx && (
           <TabsContent value="preview" className="m-0 p-0">
-            {docxError ? (
-              <div className="flex items-center justify-center p-8 text-sm text-danger">
-                Could not render document: {docxError}
-              </div>
-            ) : docxPreviewHtml ? (
-              <iframe
-                title={`${artifact.title || 'DOCX'} document preview`}
-                srcDoc={docxPreviewHtml}
-                sandbox=""
-                referrerPolicy="no-referrer"
-                className={cn(
-                  'w-full border-0 bg-background',
-                  isFullscreen ? 'h-[calc(100vh-100px)]' : 'h-[600px]',
-                )}
-              />
-            ) : (
-              <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
-                Converting document...
-              </div>
-            )}
+            {renderPagePreviews(isFullscreen ? 'h-[calc(100vh-100px)]' : 'h-[600px]', 'pages') ??
+              (docxError ? (
+                <div className="flex items-center justify-center p-8 text-sm text-danger">
+                  Could not render document: {docxError}
+                </div>
+              ) : docxPreviewHtml ? (
+                <>
+                  <SimplifiedPreviewNote />
+                  <iframe
+                    title={`${artifact.title || 'DOCX'} document preview`}
+                    srcDoc={docxPreviewHtml}
+                    sandbox=""
+                    referrerPolicy="no-referrer"
+                    className={cn(
+                      'w-full border-0 bg-background',
+                      isFullscreen ? 'h-[calc(100vh-100px)]' : 'h-[600px]',
+                    )}
+                  />
+                </>
+              ) : (
+                <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
+                  Converting document...
+                </div>
+              ))}
           </TabsContent>
         )}
 

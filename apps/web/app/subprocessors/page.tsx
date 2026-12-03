@@ -54,7 +54,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Fly.io',
     purpose:
-      'Runtime for two services we operate ourselves. (1) The real-time signaling server used by collaborative and multi-device sessions. (2) The malware scanner that every file you upload passes through: it holds the file in memory only while it scans it and never stores it (services/upload-scanner).',
+      'Runtime for a service we operate ourselves: the real-time signaling server used by collaborative and multi-device sessions.',
     region: 'United States (San Jose)',
     registryProviderIds: [],
   },
@@ -95,7 +95,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Model providers (Cloud)',
     purpose:
-      'Inference for Cloud chat: Anthropic, OpenAI, Google, xAI, DeepSeek, Moonshot and Perplexity. Your prompt and any attached content are sent to the provider serving the model you select; for the Free plan’s default model AGI chooses the provider, OpenAI or Alibaba, as the Qwen row below says, and for the support assistant AGI chooses the model, as the Cheaper Inference row below says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
+      'Inference for Cloud chat: Anthropic, OpenAI, Google and xAI. Your prompt and any attached content are sent to the provider serving the model you select; on the Free plan the default model is an OpenAI model, a Qwen model you pick goes through OpenRouter to Alibaba Cloud, as the Qwen row below says, and for the support assistant AGI chooses an OpenAI model. DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today, because their operators are in a country on our exclusion list. Their models reach you through OpenRouter, as that row says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
     region: 'United States and other regions, per provider',
     registryProviderIds: [
       'anthropic',
@@ -106,7 +106,6 @@ const SUBS: Subprocessor[] = [
       'deepseek_anthropic',
       'moonshot',
       'moonshot_anthropic',
-      'perplexity',
     ],
   },
   {
@@ -119,14 +118,14 @@ const SUBS: Subprocessor[] = [
   {
     name: 'OpenRouter',
     purpose:
-      'Inference routing on Cloud, in two situations. (1) For the Qwen and Zhipu models, when AGI holds no key of its own for that provider: prompt content for those passes through OpenRouter on its way to the model provider. When AGI does hold that provider’s key, the request goes direct instead and OpenRouter is not in the path. (2) As a failover for any other catalogued chat model when the direct route to its provider fails. That second case means prompt content for a model you selected from any provider can pass through OpenRouter, and we would rather say so than let the narrower first case imply otherwise.',
+      'Inference routing on Cloud. A chat request goes through OpenRouter only on a route that names the hosts allowed to serve it, sent with OpenRouter’s fallbacks off and with data collection denied. A route that names no host is refused. For some OpenAI, Anthropic and Google models, the named host is the developer’s own service, so OpenRouter is a failover route to the same model. For DeepSeek, Qwen, GLM and Kimi models, the named hosts are DeepInfra, Baseten, Alibaba Cloud in US East, Wafer and DigitalOcean, and OpenRouter passes your prompt to one of them. Video generation with Seedance is the one exception: its prompt, and any image you supply, goes to OpenRouter on a route that names no host.',
     region: 'United States',
     registryProviderIds: ['open_router'],
   },
   {
     name: 'Qwen (Alibaba) and Zhipu',
     purpose:
-      'Inference for their own models on Cloud. Which path a request takes is decided by our server configuration, not by anything you choose: when AGI holds its own key for one of these providers the prompt goes to that provider directly, and when it does not, and the model has an OpenRouter route, it goes through OpenRouter instead. Alibaba has a second role: it can answer a Free plan chat on the default model from a promotional allowance AGI holds. That request goes on AGI’s own key to Alibaba Cloud Model Studio’s international endpoint in Singapore, and the model that answers can be a Qwen model or another developer’s model that Alibaba hosts. AGI chooses this route, you do not, and the reply shows the model that answered. Alibaba’s published privacy notice says it never uses your data for model training; we rely on that statement and cannot verify it.',
+      'Inference for Qwen models on Cloud. Our server configuration decides the path, not anything you choose. A Qwen request goes through OpenRouter to Alibaba Cloud’s US East hosts, as that row says. Alibaba Cloud Model Studio’s own service is configured on AGI’s own key, but its route is not qualified for Cloud while its legal review is open, so it receives nothing from Cloud today, and no model on the free models list is served. Zhipu is configured too, but Cloud sends nothing to its own service today, because its operator is in a country on our exclusion list, and GLM models reach you through OpenRouter. Alibaba’s published privacy notice says it never uses your data for model training; we rely on that statement and cannot verify it.',
     region:
       'Outside the United States, per provider. Singapore for the Alibaba Cloud Model Studio international endpoint',
     registryProviderIds: ['qwen', 'zhipu', 'zhipu_anthropic'],
@@ -134,14 +133,14 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Cheaper Inference (operated by Keak)',
     purpose:
-      'An inference gateway that can serve a Cloud chat request. Your prompt and any attached content go to api.cheaperinference.com, which forwards them to the provider serving the model. A request reaches it only when an operator has turned gateway routing on, has configured this gateway’s endpoint and key, and this is the cheapest admissible route for the model you picked, so it is neither every request nor every model. The support assistant on the help and support pages is the one case where you pick no model: AGI chooses a fast model for it, and while gateway routing is on that route runs through this gateway, including for a visitor who is not signed in. What it sends is your question, the help-article excerpts it found for it and, if you are signed in, a short list of facts about your account: your plan and subscription status, how much of your usage allowance is used, which connectors are connected, how many API keys you hold and whether your email is verified. It does not send your chats or files. Keak states that Cheaper Inference does not store prompt or response bodies in its application database, that temporary uploads expire after an hour, and that it does not use customer prompt or response bodies to train Keak models; its operational logs are kept up to 12 months and its account and billing records for the agreement term plus seven years (checked 2026-09-06). What is kept beyond the gateway is the practice of whichever provider serves the request.',
+      'An inference gateway AGI has configured for Cloud chat. Its routes are not qualified for Cloud: AGI has no funded account with it, and Keak’s terms, locations and data retention do not yet meet AGI’s requirements. Cloud refuses routes that are not qualified, so it receives nothing from Cloud today. Keak’s current terms say Cheaper Inference retains request content by default (read 29 November 2026).',
     region: 'United States, Canada, Europe and other countries where Keak operates',
     registryProviderIds: ['cheaperinference', 'cheaperinference_anthropic'],
   },
   {
     name: 'Experiential Labs (operated by Resolute Labs AI, Inc.)',
     purpose:
-      'An inference gateway that can serve a Cloud chat request when gateway routing and its credential are configured, and the free-only promotional route when you explicitly select an eligible free Experiential Labs model. Your prompt, attachments and response pass through api.experientiallabs.ai and the upstream provider that serves the request. On the Experiential Labs Free organization plan, prompt and response capture is on by default; its platform privacy policy says captured content is retained for up to 30 days and may be used to develop, evaluate and improve its services and hosted models. Its no-training routing setting restricts upstream providers but does not turn off platform capture. Private mode, which turns capture off and deletes captured content, requires an eligible paid or grandfathered organization. Request metadata is retained for billing. Verified against https://platform.experientiallabs.ai/privacy and https://platform.experientiallabs.ai/docs/data-controls on 2026-09-22. The serving upstream has its own retention policy. It publishes no processing region commitment, so we do not claim one.',
+      'An inference gateway AGI has configured for Cloud chat. Its routes are not qualified for Cloud: the operator does not publish where it processes and stores requests, how long it keeps them, or that it does not train on them. Cloud refuses routes that are not qualified, so it receives nothing from Cloud today. The free Experiential Labs models AGI offered were removed on 27 November 2026.',
     region: 'Not published by the operator',
     registryProviderIds: ['experientiallabs', 'experientiallabs_anthropic'],
   },
@@ -175,7 +174,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Perplexity',
     purpose:
-      'Two distinct roles, and the second was previously undisclosed. (1) Inference for its own models on Cloud, as listed in the model-provider row above. (2) The backend for the platform web-search tool: when the assistant searches the web for you, your search query is sent to Perplexity (lib/web-search/web-search-tool.ts). That happens on the model’s initiative during a conversation, not only when you visit a search box.',
+      'The backend for the platform web-search tool: when the assistant searches the web for you, your search query is sent to Perplexity (lib/web-search/web-search-tool.ts). That happens on the model’s initiative during a conversation, not only when you visit a search box. Perplexity no longer serves chat models on Cloud.',
     region: 'United States',
     registryProviderIds: [],
   },
@@ -224,6 +223,15 @@ function subRows(): LedgerRow[] {
 
 const CORRECTIONS = [
   {
+    title:
+      'Two gateways were described as carrying requests they no longer carry, found on 29 November 2026',
+    body: 'Cheaper Inference and Experiential Labs were described as serving Cloud chat, and Cheaper Inference as carrying the support assistant. Neither gateway’s routes are qualified for Cloud, and Cloud refuses routes that are not qualified, so neither receives anything from Cloud. The support assistant uses an OpenAI model. Both rows stay, because the integrations are configured, and now say they receive nothing.',
+  },
+  {
+    title: 'The OpenRouter entry was wider than the code, found on 29 November 2026',
+    body: 'It said every catalogued chat model could fail over to OpenRouter, and that Qwen and Zhipu went through it only when we held no key of our own. Neither is true now. Cloud refuses an OpenRouter route that does not name the hosts allowed to serve it, and the routes it keeps are held to the developer’s own service or to the hosts the row names. DeepSeek, Moonshot and Zhipu receive nothing from Cloud on their own services today, and the rows above now say so. The entry also left out Seedance video generation, which goes through OpenRouter on a route with no named host; the row now names it.',
+  },
+  {
     title: 'Five inference recipients were missing, found on 21 September 2026',
     body: 'Three gateways that can serve a Cloud chat request were absent from this page: Cheaper Inference, Experiential Labs, and Cloudflare’s Workers AI, which we listed only for storage and edge delivery. Vercel’s AI Gateway was absent the same way, under a vendor we listed only for hosting. And OpenAI was named for chat inference but not for dictation and Voice Mode, which is where microphone audio goes. All five are above, each with the condition under which it receives anything. A check now reads the model registry and fails our build when a provider with a route admissible for Cloud traffic is not named on this page, so this particular gap cannot reopen quietly.',
   },
@@ -245,7 +253,7 @@ const CORRECTIONS = [
   },
   {
     title: 'The OpenRouter entry was narrower than the code',
-    body: 'It named three model families. OpenRouter is also the failover for every other catalogued chat model, so prompt content for a model from any provider can pass through it. The row now says so.',
+    body: 'It named three model families, while OpenRouter was then the failover for every catalogued chat model outside them, so prompt content for a model from any provider could pass through it. The row said so until the route rule changed on 29 November 2026, as the correction above records.',
   },
   {
     title: 'One reported recipient turned out not to be one',
@@ -324,9 +332,9 @@ export default function SubprocessorsPage() {
                 Corrections, most recent first.
               </h2>
               <Prose>
-                Three reviews of what actually leaves this product, on 14 August, 12 September and
-                21 September, found this page had been wrong in both directions. Each correction is
-                listed below.
+                Four reviews of what actually leaves this product, on 14 August, 12 September, 21
+                September and 29 November, found this page had been wrong in both directions. Each
+                correction is listed below.
               </Prose>
             </div>
             <NoteList items={CORRECTIONS} />

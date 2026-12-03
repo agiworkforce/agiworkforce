@@ -36,15 +36,14 @@ export const POSITIONING = {
   wedge: 'Try chat on the web. Run Local and BYOK from the CLI. Cloud, open by default.',
   routeBoundary: [
     'Website users can use Cloud. On the Free plan, AGI chooses the default model and you may pick another model the plan includes, within a usage allowance. Paid plans start from the pricing page, which offers the upgrade waitlist or takes an access code if upgrades are not open to your account yet.',
-    'The CLI supports Local and BYOK.',
-    CLI_AVAILABILITY_NOTE,
+    `The CLI supports Local and BYOK. ${CLI_AVAILABILITY_NOTE}`.trimEnd(),
     `VS Code BYOK is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
     'Cloud is open by default, not invite-only.',
   ]
     .filter(Boolean)
     .join(' '),
   cloudInvite:
-    'Cloud is open by default. Higher capacity is a paid subscription that starts from the pricing page; if paid upgrades are not open to your account yet, you can join the upgrade waitlist there or enter an access code.',
+    'Cloud is open by default. More models and features come with a paid subscription that starts from the pricing page; if paid upgrades are not open to your account yet, you can join the upgrade waitlist there or enter an access code.',
 } as const;
 
 const BYOK_SURFACE_IDS = ['cli', 'vscode'] as const;
@@ -134,8 +133,7 @@ export const MARKETING_FEATURE_MATRIX: Record<PricingTabId, PlanFeatureRow[]> = 
       label: BILLING_PLAN_PRICING.pro.label,
       price: `$${BILLING_PLAN_PRICING.pro.monthlyPriceUsd}/mo`,
       billingInterval: 'Monthly only',
-      usageCapacity:
-        managedUsageComparisonLabel('pro', 'basic', BILLING_PLAN_PRICING.basic.label) ?? '',
+      usageCapacity: managedUsageComparisonLines('pro').join(' · '),
       bestFor: 'Professionals and small teams',
       ctaLabel: 'Get started',
       ctaHref: '/pricing',

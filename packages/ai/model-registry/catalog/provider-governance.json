@@ -33,7 +33,14 @@
       "cacheTokenBillingClass": "included_in_input",
       "cacheTokenBillingSource": "https://developers.openai.com/api/docs/api-reference/chat/object",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "usage.prompt_tokens_details.cached_tokens is documented as \"Cached tokens present in the prompt,\" and the prompt-caching cost formula (https://developers.openai.com/api/docs/guides/prompt-caching) computes weighted cost as ordinary_input_tokens + cached_tokens * cacheInputMultiplier, deriving ordinary_input_tokens from prompt_tokens minus the cached and cache-write counts. Cached tokens are a subset of prompt_tokens, not additional to it."
+      "cacheTokenBillingNote": "usage.prompt_tokens_details.cached_tokens is documented as \"Cached tokens present in the prompt,\" and the prompt-caching cost formula (https://developers.openai.com/api/docs/guides/prompt-caching) computes weighted cost as ordinary_input_tokens + cached_tokens * cacheInputMultiplier, deriving ordinary_input_tokens from prompt_tokens minus the cached and cache-write counts. Cached tokens are a subset of prompt_tokens, not additional to it.",
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["global"],
+        "source": "https://developers.openai.com/api/docs/guides/data-residency",
+        "verifiedOn": "2026-11-29",
+        "note": "The default endpoint states no processing region: regional processing is an opt-in residency project on us.api.openai.com or eu.api.openai.com, with a 10% uplift on models released on or after 2026-03-05, which this product does not use. Recorded as global so the direct API is admitted by the published-location rule; the page does not itself say global."
+      }
     },
     "anthropic": {
       "dataRetentionClass": "provider_default",
@@ -46,7 +53,20 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "The usage object reports cache_read_input_tokens and cache_creation_input_tokens separately from input_tokens: total_input_tokens = cache_read_input_tokens + cache_creation_input_tokens + input_tokens, so cached tokens are additional to, not a subset of, input_tokens. This provider speaks the Anthropic Messages wire protocol directly and shares its usage-object shape (harnesses.json)."
+      "cacheTokenBillingNote": "The usage object reports cache_read_input_tokens and cache_creation_input_tokens separately from input_tokens: total_input_tokens = cache_read_input_tokens + cache_creation_input_tokens + input_tokens, so cached tokens are additional to, not a subset of, input_tokens. This provider speaks the Anthropic Messages wire protocol directly and shares its usage-object shape (harnesses.json).",
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["global"],
+        "source": "https://platform.claude.com/docs/en/manage-claude/data-residency",
+        "verifiedOn": "2026-11-29",
+        "note": "inference_geo defaults to global (inference may run in any available geography); us is selectable per request or as the workspace default at 1.1x price on the models that support it, which this product does not use."
+      },
+      "storageLocations": {
+        "regions": ["us"],
+        "source": "https://platform.claude.com/docs/en/manage-claude/data-residency",
+        "verifiedOn": "2026-11-30",
+        "note": "The page says workspace geo, which controls where data is stored at rest, has only us available and cannot be changed after a workspace is created, so every workspace stores in the United States. Inference location is a separate setting and stays global here."
+      }
     },
     "google": {
       "dataRetentionClass": "provider_default",
@@ -63,7 +83,14 @@
       "reasoningTokenBillingClass": "additional_to_output",
       "reasoningTokenBillingSource": "https://ai.google.dev/api/generate-content",
       "reasoningTokenBillingVerifiedOn": "2026-09-10",
-      "reasoningTokenBillingNote": "UsageMetadata documents totalTokenCount as \"Total token count for the generation request (prompt + thoughts + response candidates)\", and candidatesTokenCount as the tokens across the generated candidates only, so thoughtsTokenCount is additional to the reported output count rather than a subset of it. The published Gemini API pricing table charges thinking tokens at the output rate (https://ai.google.dev/gemini-api/docs/pricing)."
+      "reasoningTokenBillingNote": "UsageMetadata documents totalTokenCount as \"Total token count for the generation request (prompt + thoughts + response candidates)\", and candidatesTokenCount as the tokens across the generated candidates only, so thoughtsTokenCount is additional to the reported output count rather than a subset of it. The published Gemini API pricing table charges thinking tokens at the output rate (https://ai.google.dev/gemini-api/docs/pricing).",
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["global"],
+        "source": "https://aistudio.google.com/docs/terms",
+        "verifiedOn": "2026-11-29",
+        "note": "The Gemini API terms (effective 2026-03-23) state no processing region and say paid-service prompts may be stored transiently or cached in any country where Google or its agents have facilities; regional processing is a Vertex AI feature. Recorded as global."
+      }
     },
     "open_router": {
       "dataRetentionClass": "conditional",
@@ -73,7 +100,21 @@
       "source": "https://openrouter.ai/docs/features/privacy-and-logging",
       "verifiedOn": "2026-09-05",
       "note": "Zero retention is a per-request data policy that restricts the upstream pool, not a default, and the docs state the setting has no bearing on OpenRouter's own handling. The condition on this class is that the adapter honours the requirement per request: a request carrying the zero-retention requirement is sent with the deny data-collection policy, and the harness declares that through the zeroDataRetentionOnRequest feature, which is what admission reads. A request without the requirement sends nothing, so the pool narrows only for the organizations that asked.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "route_pin",
+        "regions": ["global"],
+        "source": "https://openrouter.ai/docs/guides/routing/provider-selection",
+        "verifiedOn": "2026-11-29",
+        "note": "With no pin OpenRouter sends a request to any eligible provider endpoint, wherever it runs. A route's upstreamPin names exact endpoint slugs with fallbacks off. OpenRouter does not state in writing that an endpoint slug ending in /us runs in the United States: its page names region-specific endpoints such as google-vertex/us-east5 and nothing more, so each pinned slug rests on the slug name plus the provider's headquarters from https://openrouter.ai/api/v1/providers, read 2026-11-29, and wants the host's own confirmation. In-region routing on us.openrouter.ai needs a Business or Enterprise plan and is not used."
+      },
+      "zeroDataRetention": {
+        "mode": "per_request_unsent",
+        "source": "https://openrouter.ai/docs/guides/privacy/provider-logging",
+        "verifiedOn": "2026-11-29",
+        "note": "The zdr filter and the data_collection deny policy are per-request settings. The adapter sends them only for a workspace that requires zero data retention and for router models, not on every managed request, so a plain managed request narrows nothing."
+      },
+      "kind": "gateway"
     },
     "vercel_gateway": {
       "dataRetentionClass": "conditional",
@@ -82,8 +123,22 @@
       "residencyRegions": null,
       "source": "https://vercel.com/docs/ai-gateway/security-and-compliance/zdr",
       "verifiedOn": "2026-09-06",
-      "note": "Gateway's own layer is zero retention: Vercel states AI Gateway does not retain prompts, outputs or sensitive data and deletes user data immediately after a request completes, and does not use prompts or responses for training (https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training). Upstream retention follows the provider that serves, so the class is conditional: the per-request providerOptions.gateway.zeroDataRetention flag, free on Pro and Enterprise, restricts routing to providers Vercel holds zero-retention agreements with (Anthropic, Azure, Bedrock, Google Vertex, Groq, Fireworks, DeepInfra, Together, Cerebras, Mistral, Moonshot and others on the published list) and fails the request with no_providers_available when none serves the model. The condition on this class is that the adapter sends that flag for a zero-retention workspace, which the vercel_gateway harness declares as zeroDataRetentionOnRequest. Anthropic excludes its newest frontier model from zero retention on every provider (30-day retention, not used for training); the routes data is what says which model that is today. Provider prompt caching is at the provider's layer and its retention follows the provider. No residency commitment is published. Retrieved 2026-09-06. Training on inputs is varies_by_route: the disallow-prompt-training page (https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training, last updated 2026-09-10, read 2026-10-22) states \"By default, AI Gateway does not route based on the training data policy of providers.\" and restricts routing only when a request sets providerOptions.gateway.disallowPromptTraining, which no adapter sends, so a route through the gateway is not counted as keeping inputs out of training.",
-      "cacheTokenBillingClass": "unknown"
+      "note": "Gateway's own layer is zero retention: Vercel states AI Gateway does not retain prompts, outputs or sensitive data and deletes user data immediately after a request completes, and does not use prompts or responses for training (https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training). Upstream retention follows the provider that serves, so the class is conditional: the per-request providerOptions.gateway.zeroDataRetention flag, free on Pro and Enterprise, restricts routing to providers Vercel holds zero-retention agreements with (Anthropic, Azure, Bedrock, Google Vertex, Groq, Fireworks, DeepInfra, Together, Cerebras, Mistral, Moonshot and others on the published list) and fails the request with no_providers_available when none serves the model. The condition on this class is that the adapter sends that flag for a zero-retention workspace, which the vercel_gateway harness declares as zeroDataRetentionOnRequest. Anthropic excludes its newest frontier model from zero retention on every provider (30-day retention, not used for training); the routes data is what says which model that is today. Provider prompt caching is at the provider's layer and its retention follows the provider. Residency is opt-in per request through inferenceRegion, which a route's upstreamPin sends (see inferenceLocation). Retrieved 2026-09-06. Training on inputs is varies_by_route: the disallow-prompt-training page (https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training, last updated 2026-09-10, read 2026-10-22) states \"By default, AI Gateway does not route based on the training data policy of providers.\" and restricts routing only when a request sets providerOptions.gateway.disallowPromptTraining, which no adapter sends, so a route through the gateway is not counted as keeping inputs out of training.",
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "route_pin",
+        "regions": ["global"],
+        "source": "https://vercel.com/docs/ai-gateway/security-and-compliance/regional-inference",
+        "verifiedOn": "2026-11-29",
+        "note": "With no pin AI Gateway runs inference in whichever region can serve the model (the default is global, and the page says it can differ on every request). A route's own upstreamPin sends inferenceRegion, which holds inference in that region and fails the request with HTTP 400 when the gateway cannot honour it instead of running elsewhere. The page was last updated 2026-09-10."
+      },
+      "zeroDataRetention": {
+        "mode": "per_request_unsent",
+        "source": "https://vercel.com/docs/ai-gateway/security-and-compliance/zdr",
+        "verifiedOn": "2026-09-06",
+        "note": "Per-request zeroDataRetention is a Pro and Enterprise feature, and the adapter sends it only for a workspace that requires zero data retention, never on every managed request."
+      },
+      "kind": "gateway"
     },
     "cheaperinference": {
       "dataRetentionClass": "conditional",
@@ -93,7 +148,27 @@
       "source": "https://platform.cheaperinference.com/legal/privacy",
       "verifiedOn": "2026-10-22",
       "note": "Gateway's own layer only, operated by Keak: Cheaper Inference does not store prompt or response bodies in its application database, request content is transmitted to the serving provider, and temporary uploads expire after one hour (https://platform.cheaperinference.com/legal/dpa). Retention therefore follows the upstream host that serves each request, which the gateway picks per request from its supply; its public catalog marks a zero_data_retention flag and a zero_data_retention_route per model, but the API exposes no request-level control that restricts routing to those hosts, so the class is conditional and no route on this gateway is admitted for a zero-retention workspace until such a control exists and the adapter sends it. Operational logs are retained up to 12 months, account and billing records for the agreement term plus seven years. Keak states it does not use customer prompt or response bodies to train Keak models. Data may be processed in the United States, Canada, Europe, and other countries where Keak operates. Re-read 2026-09-06. Training on inputs is varies_by_route: the privacy policy (re-read 2026-10-22) limits its training statement to Keak models (\"We do not use customer prompt or response bodies to train Keak models.\"), says inputs \"are transmitted to the model provider selected to serve a request\" and that it \"does not govern the independent privacy practices of model providers\", so the serving provider's training terms are not covered.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://platform.cheaperinference.com/legal/privacy",
+        "verifiedOn": "2026-10-22",
+        "note": "The privacy policy says data may be processed in the United States, Canada, Europe and other countries, and offers no region control."
+      },
+      "zeroDataRetention": {
+        "mode": "none",
+        "source": "https://platform.cheaperinference.com/legal/privacy",
+        "verifiedOn": "2026-10-22",
+        "note": "The public catalog flags zero-data-retention hosts per model but the API has no request-level control that restricts routing to them."
+      },
+      "kind": "gateway",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["location", "retention", "terms", "funds"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.cheaperinference.com/legal/privacy",
+        "note": "Retains request content by default (policy effective 2026-11-17), names no primary upstream operator and documents no processing location; resale is barred unless permitted in writing; the account is out of funds. Held, not removed, until each upstream operator is named and a DPA is signed (program provider-terms, read 2026-11-29)."
+      }
     },
     "cheaperinference_anthropic": {
       "dataRetentionClass": "conditional",
@@ -106,7 +181,27 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens.",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://platform.cheaperinference.com/legal/privacy",
+        "verifiedOn": "2026-10-22",
+        "note": "The privacy policy says data may be processed in the United States, Canada, Europe and other countries, and offers no region control."
+      },
+      "zeroDataRetention": {
+        "mode": "none",
+        "source": "https://platform.cheaperinference.com/legal/privacy",
+        "verifiedOn": "2026-10-22",
+        "note": "The public catalog flags zero-data-retention hosts per model but the API has no request-level control that restricts routing to them."
+      },
+      "kind": "gateway",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["location", "retention", "terms", "funds"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.cheaperinference.com/legal/privacy",
+        "note": "Retains request content by default (policy effective 2026-11-17), names no primary upstream operator and documents no processing location; resale is barred unless permitted in writing; the account is out of funds. Held, not removed, until each upstream operator is named and a DPA is signed (program provider-terms, read 2026-11-29)."
+      }
     },
     "xai": {
       "dataRetentionClass": "unknown",
@@ -118,7 +213,14 @@
       "reasoningTokenBillingClass": "additional_to_output",
       "reasoningTokenBillingSource": "https://docs.x.ai/developers/model-capabilities/text/reasoning",
       "reasoningTokenBillingVerifiedOn": "2026-10-07",
-      "reasoningTokenBillingNote": "The reasoning guide says reasoning tokens are billed as part of total consumption and that usage exposes reasoning_tokens, but not whether completion_tokens contains them. Measured on 2026-10-07 with one chat completion each on the active Grok model and its successor: usage returned prompt_tokens 650, completion_tokens 1, reasoning_tokens 206, total_tokens 857 and prompt_tokens 1256, completion_tokens 1, reasoning_tokens 53, total_tokens 1310, so total is prompt plus completion plus reasoning and the reasoning count is additional to the reported output count. The cost_in_usd_ticks on the first response, 17740000 at ten billion ticks per dollar, equals uncached input, cached input and 207 tokens at the output rate, so reasoning tokens bill at the output rate."
+      "reasoningTokenBillingNote": "The reasoning guide says reasoning tokens are billed as part of total consumption and that usage exposes reasoning_tokens, but not whether completion_tokens contains them. Measured on 2026-10-07 with one chat completion each on the active Grok model and its successor: usage returned prompt_tokens 650, completion_tokens 1, reasoning_tokens 206, total_tokens 857 and prompt_tokens 1256, completion_tokens 1, reasoning_tokens 53, total_tokens 1310, so total is prompt plus completion plus reasoning and the reasoning count is additional to the reported output count. The cost_in_usd_ticks on the first response, 17740000 at ten billion ticks per dollar, equals uncached input, cached input and 207 tokens at the output rate, so reasoning tokens bill at the output rate.",
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["global"],
+        "source": "https://docs.x.ai/docs/key-information/regions",
+        "verifiedOn": "2026-11-29",
+        "note": "The global endpoint api.x.ai has no fixed processing location and may route between regions for capacity or reliability. us.api.x.ai keeps handling and inference in the United States for the models its page lists at 10% more per token, and is not used."
+      }
     },
     "deepseek": {
       "dataRetentionClass": "provider_default",
@@ -128,7 +230,13 @@
       "source": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
       "verifiedOn": "2026-09-05",
       "note": "General DeepSeek privacy policy and terms of use, not an API-specific document; api-docs.deepseek.com and the FAQ at static.deepseek.com/faq (client-rendered, unreadable by fetch) had no distinct API-tier retention statement. Privacy policy states DeepSeek directly collects, processes and stores personal data in the People's Republic of China, and may use data to train and improve its machine learning models and algorithms. Users have the right to opt out of using their data for training, via the Improve the model for everyone toggle described in the Terms of Use (https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html) section 4.3, which frames the use as minimal extent, encrypted and de-identified. No explicit zero-retention API feature or fixed retention duration is published.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/DeepSeek",
+        "verifiedOn": "2026-11-29",
+        "note": "DeepSeek is a Chinese company based in Hangzhou, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "deepseek_anthropic": {
       "dataRetentionClass": "provider_default",
@@ -141,7 +249,13 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens.",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/DeepSeek",
+        "verifiedOn": "2026-11-29",
+        "note": "DeepSeek is a Chinese company based in Hangzhou, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "qwen": {
       "dataRetentionClass": "unknown",
@@ -150,8 +264,15 @@
       "residencyRegions": null,
       "source": "https://www.alibabacloud.com/help/en/model-studio/privacy-notice",
       "verifiedOn": "2026-09-28",
-      "note": "Training: the Model Studio privacy notice (Security certifications and privacy, last updated 2026-09-28) states \"Alibaba Cloud strictly protects your data privacy and will never use your data for model training.\", and the QwenCloud account FAQ (https://docs.qwencloud.com/resources/faq-account, read 2026-09-28) states \"We strictly protect data privacy and never use your data for model training.\" Retention stays unknown: the notice says \"Alibaba Cloud Model Studio stores data generated from model and application calls.\" with no period and no zero-retention option, and neither page names a processing region. Qwen is served through the Alibaba Cloud Model Studio (DashScope) account behind this provider id. Earlier reads failed at https://www.alibabacloud.com/help/en/model-studio/user-privacy-protection (404), https://www.alibabacloud.com/help/en/model-studio/data-security (404) and https://qwen.ai/privacy (client-rendered).",
-      "cacheTokenBillingClass": "unknown"
+      "note": "Training: the Model Studio privacy notice (Security certifications and privacy, last updated 2026-09-28) states \"Alibaba Cloud strictly protects your data privacy and will never use your data for model training.\", and the QwenCloud account FAQ (https://docs.qwencloud.com/resources/faq-account, read 2026-09-28) states \"We strictly protect data privacy and never use your data for model training.\" Retention stays unknown: the notice says \"Alibaba Cloud Model Studio stores data generated from model and application calls.\" with no period and no zero-retention option, and neither page names a processing region. Qwen is served through the Alibaba Cloud Model Studio (DashScope) account behind this provider id. Earlier reads failed at https://www.alibabacloud.com/help/en/model-studio/user-privacy-protection (404), https://www.alibabacloud.com/help/en/model-studio/data-security (404) and https://qwen.ai/privacy (client-rendered). Operator not classified for the legal exclusion list on 2026-11-29: Alibaba Cloud is a subsidiary of Alibaba Group, a Chinese company founded in Hangzhou (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29), while OpenRouter lists the Alibaba host's headquarters as SG with datacenters in SG and CN (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under 28 CFR 202.211 stays open (no counsel is retained, D-2026-12-02-24); this transport is held. The two alibaba/us-east-1 pins in model-routes.json record SG, the host headquarters OpenRouter lists, as of 2026-12-02; setting them to CN would refuse those routes for every managed request. The request builder's excluded-transport list still keeps this endpoint out of managed traffic.",
+      "cacheTokenBillingClass": "unknown",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["legal_pending"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service",
+        "note": "The contracting entity and parent of Alibaba Cloud Model Studio (international) are not named on the page read, and a Hong Kong region is in its zero-retention scope, which 28 CFR 202.208 counts as China. Held pending counsel, without guessing a country; this replaces the hardcoded web exclusion list that refused these routes until 2026-11-29."
+      }
     },
     "moonshot": {
       "dataRetentionClass": "unknown",
@@ -159,7 +280,13 @@
       "trainsOnInputs": "unknown",
       "residencyRegions": null,
       "note": "Checked and could not read: https://platform.moonshot.ai/docs/agreement/privacy-policy (redirects to platform.kimi.ai, page loaded but returned no policy text, likely client-rendered). Moonshot's docs site did not yield readable policy content to automated fetch this session.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/Moonshot_AI",
+        "verifiedOn": "2026-11-29",
+        "note": "Moonshot AI is a company based in Beijing, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "moonshot_anthropic": {
       "dataRetentionClass": "unknown",
@@ -170,7 +297,13 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens.",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/Moonshot_AI",
+        "verifiedOn": "2026-11-29",
+        "note": "Moonshot AI is a company based in Beijing, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "perplexity": {
       "dataRetentionClass": "zero_retention",
@@ -188,7 +321,13 @@
       "trainsOnInputs": "unknown",
       "residencyRegions": null,
       "note": "Checked and could not read: https://open.bigmodel.cn/dev/law (redirects to docs.bigmodel.cn), https://docs.bigmodel.cn/ (index only, no privacy section), https://docs.bigmodel.cn/cn/guide/faq/data-security (404), https://z.ai/privacy-policy (404). Zhipu routes through api.z.ai; its documentation and marketing sites did not yield readable policy content to automated fetch this session.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/Zhipu_AI",
+        "verifiedOn": "2026-11-29",
+        "note": "Z.AI is a Chinese company, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "zhipu_anthropic": {
       "dataRetentionClass": "unknown",
@@ -199,7 +338,13 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens.",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/Zhipu_AI",
+        "verifiedOn": "2026-11-29",
+        "note": "Z.AI is a Chinese company, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "bedrock": {
       "dataRetentionClass": "conditional",
@@ -227,7 +372,13 @@
       "source": "https://console.groq.com/docs/legal/customer-data-processing-addendum",
       "verifiedOn": "2026-09-05",
       "note": "Groq's general privacy policy explicitly excludes GroqCloud, which is instead governed by the Groq Services Agreement and this Customer Data Processing Addendum. The DPA states data is retained for the time period needed to accomplish the purposes of processing unless applicable law requires longer, and that the customer may request deletion of personal data within a maximum period of 180 days. No dedicated zero-data-retention API feature is published, only this request-based deletion within up to 180 days, so this is recorded as unavailable rather than on_request. The DPA restricts processing to providing, maintaining and supporting the Cloud Services and to the customer's documented instructions, but does not explicitly state whether Groq trains models on customer data, so trainsOnInputs is left unknown. Personal data may be transferred to and processed in the United States and other countries where Groq or its subprocessors maintain processing operations, no fixed region list.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "storageLocations": {
+        "regions": ["us"],
+        "source": "https://console.groq.com/docs/your-data",
+        "verifiedOn": "2026-11-30",
+        "note": "Groq's data page, under Data Location, says all customer data is retained in Google Cloud Platform buckets located in the United States. It states no inference location, so processing stays unpublished."
+      }
     },
     "minimax": {
       "dataRetentionClass": "unknown",
@@ -235,7 +386,13 @@
       "trainsOnInputs": "unknown",
       "residencyRegions": null,
       "note": "Checked and could not read: https://www.minimax.io/platform/document/platform%20introduction?key=privacy, https://platform.minimax.io/document/platform%20introduction?key=privacy, https://www.minimax.io/platform/protocol/privacy-policy, https://platform.minimax.io/protocol/privacy-policy (all client-rendered shells, no policy text recoverable), https://intl.minimaxi.com/protocol/privacy-policy (TLS certificate error). MiniMax's API platform documentation is heavily client-rendered and returned no policy text to automated fetch this session.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/MiniMax_(company)",
+        "verifiedOn": "2026-11-29",
+        "note": "MiniMax is a company based in Shanghai, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "workers_ai": {
       "dataRetentionClass": "zero_retention",
@@ -245,7 +402,19 @@
       "source": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
       "verifiedOn": "2026-09-06",
       "note": "Workers AI runs open-weight models on Cloudflare's own infrastructure; this route reaches it on the direct account-scoped OpenAI-compatible endpoint, so no AI Gateway log is in the path. Cloudflare states Customer Content for Workers AI may be stored only if the customer specifically uses a storage service (R2, KV, Durable Objects, Vectorize) with it, and that it does not use Customer Content to train any AI model made available on Workers AI or to improve any Cloudflare or third-party service, and would not do so without explicit consent. No processing region list is published for Workers AI. Retrieved 2026-09-06.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "verifiedOn": "2026-11-29",
+        "note": "The page states no region for inference. The page was last modified 2026-10-16."
+      },
+      "zeroDataRetention": {
+        "mode": "default",
+        "source": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "verifiedOn": "2026-11-29",
+        "note": "The page states Cloudflare does not retain inputs or outputs after they are no longer needed for standard inference; features that store content (R2, KV, Durable Objects, Vectorize, AI Gateway logging, batch and file upload) follow their own settings, and operational metadata such as token counts may be kept."
+      }
     },
     "runway": {
       "dataRetentionClass": "unknown",
@@ -303,7 +472,20 @@
       "source": "https://docs.deepinfra.com/account/data-privacy",
       "verifiedOn": "2026-10-22",
       "note": "Input data is not stored to disk during inference and outputs are not stored; request content is not logged; customer data is not used for training except for Google and Anthropic models served on DeepInfra. Processing regions are not published. Retrieved 2026-09-06. Training on inputs is varies_by_route: the data-privacy page (re-read 2026-10-22) states \"We do not use data you submit to our APIs for training models.\" except \"when using Google or Anthropic models, where the receiving company's training policy applies\", so the provider-wide record cannot vouch for every route.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "storageLocations": {
+        "regions": ["us"],
+        "source": "https://deepinfra.com/privacy",
+        "verifiedOn": "2026-11-30",
+        "note": "The privacy policy says data may be transferred, stored and processed outside the user's jurisdiction, specifically in the United States, and names no other location."
+      },
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["us"],
+        "source": "https://deepinfra.com/privacy",
+        "verifiedOn": "2026-11-30",
+        "note": "The privacy policy names the United States as the one place data is processed outside the user's jurisdiction and offers no region choice; Deep Infra Inc. is headquartered in Palo Alto, California."
+      }
     },
     "together": {
       "dataRetentionClass": "provider_default",
@@ -333,7 +515,27 @@
       "source": "https://platform.experientiallabs.ai/llms.txt",
       "verifiedOn": "2026-09-06",
       "note": "Gateway's own layer only, operated by Resolute Labs AI, Inc. (Delaware) as Experiential Labs. Retention follows the rung that serves a request: the keyless catalog (GET /api/models) carries a per-model retention verdict computed over the lanes the gateway actually routes (zdr_all_rungs, zdr_enforceable, not_zdr) and each provider row a zero_data_retention flag, and the organisation policy require-ZDR (settings/data-controls) restricts routing to zero-retention lanes; the condition on this class is that the founder turns that control on for the company organisation. Responses API continuations are retained 24 hours unless store:false; nothing is stored with the upstream provider either way. Training on inputs is unverified: the public website privacy policy (https://www.experientiallabs.ai/privacy, 2026-09-04) covers only the marketing site and states the platform is a separate service outside it, and the platform's own policy requires sign-in. The website policy names United States processing for its own data; no residency commitment is published for the gateway, so no region is claimed. Upstream model providers retain inputs under their own practices per rung; that policy applies per model and is not covered here.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://platform.experientiallabs.ai/llms.txt",
+        "verifiedOn": "2026-09-06",
+        "note": "No region is published for the gateway or its upstream rungs; the website privacy policy covers only the marketing site."
+      },
+      "zeroDataRetention": {
+        "mode": "per_request_unsent",
+        "source": "https://platform.experientiallabs.ai/llms.txt",
+        "verifiedOn": "2026-09-06",
+        "note": "An organisation-level require-ZDR policy exists in the gateway's settings, but the adapter sends no per-request zero-data-retention control."
+      },
+      "kind": "gateway",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["training", "location", "retention"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.experientiallabs.ai/terms",
+        "note": "Free-plan content enters a Data Licensing Program that sells de-identified prompts and outputs for training (Terms s7.4); per-rung operators and retention are unread. Held, not removed, until a paid plan with require_zdr and a data-licensing opt-out is in place (program provider-terms, read 2026-11-29)."
+      }
     },
     "experientiallabs_anthropic": {
       "dataRetentionClass": "conditional",
@@ -346,7 +548,32 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.experientiallabs.ai/llms.txt",
       "cacheTokenBillingVerifiedOn": "2026-09-06",
-      "cacheTokenBillingNote": "The reference states that on /v1/messages prompt caching usage reports cache_creation_input_tokens and cache_read_input_tokens with input_tokens excluding both, exactly like Anthropic's own API, so cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "The reference states that on /v1/messages prompt caching usage reports cache_creation_input_tokens and cache_read_input_tokens with input_tokens excluding both, exactly like Anthropic's own API, so cached tokens are additional to, not a subset of, input_tokens.",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://platform.experientiallabs.ai/llms.txt",
+        "verifiedOn": "2026-09-06",
+        "note": "No region is published for the gateway or its upstream rungs; the website privacy policy covers only the marketing site."
+      },
+      "zeroDataRetention": {
+        "mode": "per_request_unsent",
+        "source": "https://platform.experientiallabs.ai/llms.txt",
+        "verifiedOn": "2026-09-06",
+        "note": "An organisation-level require-ZDR policy exists in the gateway's settings, but the adapter sends no per-request zero-data-retention control."
+      },
+      "kind": "gateway",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["training", "location", "retention"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.experientiallabs.ai/terms",
+        "note": "Free-plan content enters a Data Licensing Program that sells de-identified prompts and outputs for training (Terms s7.4); per-rung operators and retention are unread. Held, not removed, until a paid plan with require_zdr and a data-licensing opt-out is in place (program provider-terms, read 2026-11-29)."
+      }
     }
+  },
+  "endpointOperators": {
+    "google-ai-studio": "google",
+    "vertex": "google",
+    "inference-net": "inference_net"
   }
 }

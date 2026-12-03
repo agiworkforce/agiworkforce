@@ -5,6 +5,7 @@ import {
   assembleOpenAIWireResponse,
   openAIWireRequestToChatRequest,
   paragraphBreakBetween,
+  replayableStepBlocks,
 } from '../openai-wire-compat';
 import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '../system-prompt-cache-boundary';
 
@@ -317,6 +318,43 @@ describe('OpenAIWireAssembler streaming', () => {
         name: 'web_fetch',
         content: 'Fetched https://example.com/page',
         is_error: false,
+      },
+    });
+  });
+
+  it('registers the page a native web_fetch read as a url_fetch source, so its [n] marker can link', () => {
+    const assembler = new OpenAIWireAssembler({
+      model: FIXTURE_MODEL_ID,
+      now: NOW,
+      wireMode: 'legacy-web',
+    });
+
+    const completed = assembler.sseChunks({
+      type: 'server-tool-result',
+      toolUseId: 'wf_3',
+      payload: {
+        type: 'web_fetch_tool_result',
+        tool_use_id: 'wf_3',
+        content: {
+          type: 'web_fetch_result',
+          url: 'https://www.python.org/downloads/',
+          content: { type: 'document', title: 'Download Python' },
+        },
+      },
+    });
+
+    expect((completed[1] as { choices: Array<{ delta: unknown }> }).choices[0]?.delta).toEqual({
+      x_search_results: {
+        tool: 'url_fetch',
+        tool_use_id: 'wf_3',
+        content: [
+          {
+            type: 'web_search_result',
+            url: 'https://www.python.org/downloads/',
+            title: 'Download Python',
+            encrypted_content: '',
+          },
+        ],
       },
     });
   });
@@ -1165,5 +1203,65 @@ describe('paragraphBreakBetween', () => {
     ['Before.', '', ''],
   ])('between %j and %j is %j', (before, after, expected) => {
     expect(paragraphBreakBetween(before, after)).toBe(expected);
+  });
+});
+
+describe('a reply with reasoning between its text and its call', () => {
+  // A model that writes progress updates, after a tool result: reasoning, the text it shows, a
+  // progress update (a second signed thinking block), then the call.
+  const RESPONSE: StreamChunk[] = [
+    { type: 'thinking-delta', delta: '' },
+    { type: 'thinking-delta', delta: '', signature: 'sig-reasoning' },
+    { type: 'text-delta', delta: "Micro Center's pages won't load, " },
+    { type: 'text-delta', delta: 'so I will search.' },
+    { type: 'thinking-delta', delta: 'The fetches failed; searching instead.' },
+    { type: 'thinking-delta', delta: '', signature: 'sig-progress' },
+    { type: 'tool-use-start', toolUseId: 'toolu_search', name: 'web_search', vendorIndex: 3 },
+    { type: 'tool-use-delta', toolUseId: 'toolu_search', deltaJson: '{"query":"m5 ultra"}' },
+    { type: 'tool-use-end', toolUseId: 'toolu_search' },
+    { type: 'stop', reason: 'tool_use' },
+  ];
+  const AS_PRODUCED = [
+    { type: 'thinking', thinking: '', signature: 'sig-reasoning' },
+    { type: 'text', text: "Micro Center's pages won't load, so I will search." },
+    {
+      type: 'thinking',
+      thinking: 'The fetches failed; searching instead.',
+      signature: 'sig-progress',
+    },
+    { type: 'tool_use', id: 'toolu_search', name: 'web_search', input: { query: 'm5 ultra' } },
+  ];
+
+  function replayedReply() {
+    const assembler = new OpenAIWireAssembler({ model: FIXTURE_MODEL_ID, now: NOW });
+    for (const chunk of RESPONSE) assembler.sseChunks(chunk);
+    const { thinking, order } = replayableStepBlocks(
+      assembler.canonicalThinkingBlocks(),
+      assembler.canonicalBlockOrder(),
+    );
+    return openAIWireRequestToChatRequest({
+      model: FIXTURE_MODEL_ID,
+      messages: [
+        { role: 'user', content: 'Find the Cyber Monday price.' },
+        {
+          role: 'assistant',
+          content: assembler.canonicalText(),
+          tool_calls: [
+            {
+              id: 'toolu_search',
+              type: 'function',
+              function: { name: 'web_search', arguments: '{"query":"m5 ultra"}' },
+            },
+          ],
+          __canonicalThinking: thinking,
+          __canonicalBlockOrder: order,
+        },
+        { role: 'tool', tool_call_id: 'toolu_search', content: 'results' },
+      ],
+    }).messages[1];
+  }
+
+  it('is replayed with its blocks in the order the provider produced them', () => {
+    expect(replayedReply()?.content).toEqual(AS_PRODUCED);
   });
 });

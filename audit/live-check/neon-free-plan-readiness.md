@@ -212,3 +212,16 @@ repository's serving-topology configuration is not evidence that these paused
 production resources should be started. The relay's new idle-probe code was not
 deployed before shutdown. The original chat holds the live configuration and
 shutdown evidence outside Git.
+
+## November 30 production quota exhaustion
+
+The production organization is on Free. On November 30, a read-only
+`SELECT 1` returned Neon HTTP 402 with a quota-exceeded message. The production
+compute last reported activity at 15:27 UTC on November 24 and suspended at
+15:30 UTC. Its next scheduled quota reset is December 1 at 00:00 UTC.
+
+The public homepage returned HTTP 200 while `/api/health` returned HTTP 503
+and reported the database unavailable. The same Android version 13 bundle
+reached its age screen online and offline. The quota failure explains the
+unavailable Cloud backend. Google Play reported a launch screen in its November
+26 rejection and supplied no runtime trace to connect that screen to Neon.

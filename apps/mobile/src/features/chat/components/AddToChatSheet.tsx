@@ -83,6 +83,7 @@ import { useCloudProjectStore } from '@/stores/projects/cloudProjectStore';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useModelStore } from '@/src/features/model-picker/store';
 import { useTierStore } from '@/src/features/billing/store';
+import { useCloudUsageStore } from '@/src/features/settings/cloud-usage/store';
 import { useTheme, useThemeColors, sheetRadius } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumnInset } from '@/src/shared/layout/contentColumn';
@@ -299,6 +300,9 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
   const videoQualityOptions = useMemo(
     () => getVideoQualityOptionsForModel(videoModelId ?? undefined, effectiveVideoAspectRatio),
     [videoModelId, effectiveVideoAspectRatio],
+  );
+  const nextRequestInCredits = useCloudUsageStore(
+    (state) => state.snapshot?.nextRequestInCredits === true,
   );
   const videoEstimate = useMemo(() => {
     const model = videoModelId ? getModelMetadataById(videoModelId) : undefined;
@@ -1158,9 +1162,11 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
                       marginTop: 8,
                     }}
                   >
-                    {`About ${formatCredits(videoEstimate.credits, {
-                      maximumFractionDigits: videoEstimate.credits < 10 ? 1 : 0,
-                    })} for a ${videoEstimate.durationSecs}-second clip; a failed video costs nothing.`}
+                    {nextRequestInCredits
+                      ? `About ${formatCredits(videoEstimate.credits, {
+                          maximumFractionDigits: videoEstimate.credits < 10 ? 1 : 0,
+                        })} for a ${videoEstimate.durationSecs}-second clip; a failed video costs nothing.`
+                      : `A ${videoEstimate.durationSecs}-second clip counts toward your usage; a failed video costs nothing.`}
                   </Text>
                 ) : null}
               </View>

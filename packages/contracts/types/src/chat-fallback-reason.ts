@@ -2,6 +2,30 @@ export const FALLBACK_REASON_HEADER = 'X-AGI-Fallback-Reason';
 export const RESOLVED_MODEL_HEADER = 'X-AGI-Resolved-Model';
 
 /**
+ * The legacy web wire's delta key naming the model that is answering now.
+ *
+ * `X-AGI-Resolved-Model` is sent before the first byte, so it cannot follow a
+ * model change inside a multi-step turn. When a later step is served by a
+ * different model the stream sends this frame, and a client relabels the reply
+ * from it, so no surface keeps naming a model that did not write the answer.
+ */
+export const SERVED_MODEL_DELTA_KEY = 'x_served_model';
+
+export interface ServedModelFrame {
+  model: string;
+  reason?: string;
+}
+
+export function readServedModelFrame(value: unknown): ServedModelFrame | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const model = typeof record['model'] === 'string' ? record['model'].trim() : '';
+  if (!model || model.length > 200) return null;
+  const reason = typeof record['reason'] === 'string' ? record['reason'].trim() : '';
+  return { model, ...(reason ? { reason } : {}) };
+}
+
+/**
  * D-2026-09-05-06. Auto left the conversation's model on a failure signal. The
  * pair is a receipt about Auto's own continuity, distinct from the substitution
  * notice above, which is about the model the user picked.
@@ -149,10 +173,12 @@ export function describeFallbackReason(
       return servedBy
         ? `The direct route to ${servedBy} failed, so this reply was served through a backup route.`
         : 'The direct route to that model failed, so this reply was served through a backup route.';
+    // Only Auto is ever moved for credit. A model the person picked is refused
+    // with an offer instead (`model_exceeds_remaining_usage`).
     case 'insufficient_credits':
       return servedBy
-        ? `You were out of credits for the model you picked, so this reply used ${servedBy}.`
-        : 'You were out of credits for the model you picked, so a cheaper model answered.';
+        ? `Your plan usage left could not cover Auto's first choice, so this reply used ${servedBy}.`
+        : "Your plan usage left could not cover Auto's first choice, so a lighter model answered.";
     case 'research_unsupported_model':
       return servedBy
         ? `${servedBy} cannot run Deep Research, so this reply used web search instead. No research report was saved.`

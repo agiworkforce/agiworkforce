@@ -21,6 +21,7 @@ export * from './error-taxonomy';
 export * from './connector-vocabulary';
 
 export * from './connector-release';
+export * from './remote-control-release';
 
 export * from './message-block-kinds';
 
@@ -41,6 +42,7 @@ export * from './visual-session-capture';
 
 export * from './time-focus';
 export * from './model-favourites';
+export * from './display-preferences';
 export * from './tool-approval-policy';
 export * from './routing-profile-choice';
 export * from './fast-mode';
@@ -61,12 +63,11 @@ export * from './workflow';
 export * from './provider';
 
 export * from './model-catalog';
+export * from './image-generation';
 
 export * from './reasoning-settings';
 
 export * from './provider-offering-label';
-
-export * from './flagship-routing';
 
 export * from './harness-protocol';
 
@@ -81,6 +82,7 @@ export * from './interaction-modes';
 export * from './artifacts';
 
 export * from './artifact-csp';
+export * from './artifact-runtime-error';
 
 export * from './web-offline';
 
@@ -107,6 +109,7 @@ export * from './billing-catalog';
 export * from './product-names';
 export * from './account-session-label';
 export * from './billing-plan-catalog';
+export * from './billing-price-points';
 export * from './product-plan';
 export * from './credits';
 export * from './model-price-copy';
@@ -122,7 +125,11 @@ export * from './usage-vocabulary';
 export * from './work-usage';
 export * from './paywall-vocabulary';
 export * from './interactive-cards';
+export * from './web-image-placement';
 export * from './answer-ui';
+export * from './translation-card';
+export * from './currency-card';
+export * from './weather-card';
 export * from './places-search';
 export * from './project-file-citations';
 export * from './past-chat-citations';
@@ -136,9 +143,11 @@ export * from './managed-usage-balance';
 export * from './usage-limit-promotions';
 export * from './account-usage-client';
 export * from './account-usage-wire';
+export * from './source-favicon';
 
 export * from './cloud-code';
 export * from './cloud-code-agent-model';
+export * from './cloud-code-steps';
 export * from './project-instructions';
 
 export * from './scheduler';

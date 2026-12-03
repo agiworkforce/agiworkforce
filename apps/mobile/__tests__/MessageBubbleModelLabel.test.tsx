@@ -372,7 +372,9 @@ describe('MessageBubble model label', () => {
       model: DEFAULT_LOCAL_MODEL_ID,
     };
 
-    const { getByText, queryByText, getByLabelText } = render(<MessageBubble message={message} />);
+    const { getByText, queryByText, getByLabelText } = render(
+      <MessageBubble message={message} showModelName />,
+    );
 
     expect(getByText(new RegExp(LOCAL_MODEL_LABEL))).toBeTruthy();
     expect(queryByText(DEFAULT_LOCAL_MODEL_ID)).toBeNull();
@@ -391,7 +393,7 @@ describe('MessageBubble model label', () => {
       metadata: { requestedModel: autoModeId, resolvedModel: cloudModel.id },
     };
 
-    const { getByText, queryByText } = render(<MessageBubble message={message} />);
+    const { getByText, queryByText } = render(<MessageBubble message={message} showModelName />);
 
     expect(getByText(`AGI Cloud · ${getModelById(cloudModel.id)?.name}`)).toBeTruthy();
     expect(queryByText(/Local Mode/)).toBeNull();
@@ -408,7 +410,7 @@ describe('MessageBubble model label', () => {
       metadata: { requestedModel: cloudModel.id, resolvedModel: cloudModel.id, routeLane: 'free' },
     };
 
-    const view = render(<MessageBubble message={message} />);
+    const view = render(<MessageBubble message={message} showModelName />);
 
     expect(
       view.getByText(
@@ -420,6 +422,7 @@ describe('MessageBubble model label', () => {
     view.rerender(
       <MessageBubble
         message={{ ...message, metadata: { ...message.metadata, routeLane: 'managed' } }}
+        showModelName
       />,
     );
     expect(view.queryByText(/via free pool/)).toBeNull();
@@ -439,7 +442,7 @@ describe('MessageBubble model label', () => {
       metadata: { requestedModel: pickedModel.id, resolvedModel: pickedModel.id },
     };
 
-    const { getByText } = render(<MessageBubble message={message} />);
+    const { getByText } = render(<MessageBubble message={message} showModelName />);
 
     expect(getByText(`AGI Cloud · ${getDisplayName(pickedModel.id)}`)).toBeTruthy();
   });

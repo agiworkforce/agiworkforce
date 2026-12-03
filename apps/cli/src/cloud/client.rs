@@ -1140,6 +1140,28 @@ impl Reply {
     }
 }
 
+/// Words for a health check that did not answer 200.
+///
+/// The health route answers 503 when any dependency is down, such as Work
+/// tasks, while chat still answers. Reporting only the status code then reads
+/// as if AGI Cloud were down for this session.
+fn unhealthy_connectivity_line(status: u16, body: &str, elapsed_ms: u128) -> String {
+    let chat_healthy = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|health| {
+            health
+                .pointer("/checks/chat/status")
+                .and_then(|value| value.as_str())
+                .map(|value| value == "healthy")
+        })
+        .unwrap_or(false);
+    if chat_healthy {
+        format!("AGI Cloud: reachable ({elapsed_ms} ms); chat works, some other services are unavailable")
+    } else {
+        format!("AGI Cloud: answered HTTP {status}. Run /status to try again.")
+    }
+}
+
 pub async fn connectivity_line(privacy: PrivacyMode) -> String {
     if privacy != PrivacyMode::Managed {
         return format!("AGI Cloud: not used by this {} session", privacy.label());
@@ -1166,10 +1188,11 @@ pub async fn connectivity_line(privacy: PrivacyMode) -> String {
             "AGI Cloud: reachable ({} ms)",
             started.elapsed().as_millis()
         ),
-        Ok(response) => format!(
-            "AGI Cloud: answered HTTP {}. Run /status to try again.",
-            response.status().as_u16()
-        ),
+        Ok(response) => {
+            let status = response.status().as_u16();
+            let body = response.text().await.unwrap_or_default();
+            unhealthy_connectivity_line(status, &body, started.elapsed().as_millis())
+        }
         Err(error) if error.is_timeout() => {
             "AGI Cloud: no answer within 5 seconds. Check your connection, then run /status to try again."
                 .to_string()
@@ -1182,6 +1205,25 @@ pub async fn connectivity_line(privacy: PrivacyMode) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_degraded_health_check_with_working_chat_reads_as_reachable() {
+        let body = r#"{"status":"unhealthy","checks":{"chat":{"status":"healthy"},"work":{"status":"unhealthy"}}}"#;
+        let line = super::unhealthy_connectivity_line(503, body, 42);
+        assert_eq!(
+            line,
+            "AGI Cloud: reachable (42 ms); chat works, some other services are unavailable"
+        );
+        let down = r#"{"status":"unhealthy","checks":{"chat":{"status":"unhealthy"}}}"#;
+        assert_eq!(
+            super::unhealthy_connectivity_line(503, down, 42),
+            "AGI Cloud: answered HTTP 503. Run /status to try again."
+        );
+        assert_eq!(
+            super::unhealthy_connectivity_line(502, "<html>bad gateway</html>", 42),
+            "AGI Cloud: answered HTTP 502. Run /status to try again."
+        );
+    }
+
     use super::*;
 
     #[test]

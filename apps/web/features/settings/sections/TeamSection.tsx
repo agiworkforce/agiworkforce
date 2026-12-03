@@ -77,8 +77,8 @@ const primaryButtonStyle = {
   minHeight: 38,
   border: 0,
   borderRadius: 'var(--radius-md)',
-  background: 'var(--chat-accent-primary)',
-  color: 'var(--chat-accent-on-primary)',
+  background: 'var(--action-primary)',
+  color: 'var(--action-primary-foreground)',
   fontSize: 13,
   fontWeight: 600,
   padding: 'var(--space-2) var(--space-4)',
@@ -182,7 +182,14 @@ function InlineError({ error }: { error: Error | null | undefined }) {
   );
 }
 
-export function TeamSection({ active = true }: { active?: boolean }) {
+export function TeamSection({
+  active = true,
+  showHeader = true,
+}: {
+  active?: boolean;
+  /** False where the host page already titles it (the workspace console's Members page). */
+  showHeader?: boolean;
+}) {
   const overviewQuery = useOrganizationOverview();
   const overview = overviewQuery.data;
   const organization = overview?.organization ?? null;
@@ -650,25 +657,27 @@ export function TeamSection({ active = true }: { active?: boolean }) {
   if (!organization) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-        <div>
-          <h1
-            style={{
-              fontFamily: 'var(--sans)',
-              fontSize: 24,
-              fontWeight: 500,
-              color: 'var(--text-1)',
-              margin: '0 0 var(--space-1)',
-            }}
-          >
-            Workspace
-          </h1>
-          <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
-            Create and manage your AGI workspace.
-          </p>
-          <div style={{ marginTop: 'var(--space-2)' }}>
-            <HelpArticleLink docId="workspace-administration" label="How workspaces work" />
+        {showHeader && (
+          <div>
+            <h1
+              style={{
+                fontFamily: 'var(--sans)',
+                fontSize: 24,
+                fontWeight: 500,
+                color: 'var(--text-1)',
+                margin: '0 0 var(--space-1)',
+              }}
+            >
+              Workspace
+            </h1>
+            <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
+              Create and manage your AGI workspace.
+            </p>
+            <div style={{ marginTop: 'var(--space-2)' }}>
+              <HelpArticleLink docId="workspace-administration" label="How workspaces work" />
+            </div>
           </div>
-        </div>
+        )}
 
         {confirmDialog}
         {workspacePicker}
@@ -776,25 +785,27 @@ export function TeamSection({ active = true }: { active?: boolean }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Workspace
-        </h1>
-        <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
-          Manage workspace details and the AGI accounts with access.
-        </p>
-        <div style={{ marginTop: 'var(--space-2)' }}>
-          <HelpArticleLink docId="workspace-administration" label="How workspaces work" />
+      {showHeader && (
+        <div>
+          <h1
+            style={{
+              fontFamily: 'var(--sans)',
+              fontSize: 24,
+              fontWeight: 500,
+              color: 'var(--text-1)',
+              margin: '0 0 var(--space-1)',
+            }}
+          >
+            Workspace
+          </h1>
+          <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
+            Manage workspace details and the AGI accounts with access.
+          </p>
+          <div style={{ marginTop: 'var(--space-2)' }}>
+            <HelpArticleLink docId="workspace-administration" label="How workspaces work" />
+          </div>
         </div>
-      </div>
+      )}
 
       {workspacePicker}
 
@@ -1665,6 +1676,8 @@ export function TeamSection({ active = true }: { active?: boolean }) {
         </AlertDialogContent>
       </AlertDialog>
       {confirmDialog}
+      {updateRole.stepUpDialog}
+      {createInvitation.stepUpDialog}
       {active && membershipConfirmation?.isCurrent() ? membershipConfirmDialog : null}
     </div>
   );

@@ -28,7 +28,9 @@ export type SuiteName =
   | 'browser'
   | 'computer-use'
   | 'multilingual'
-  | 'chat-prompt';
+  | 'chat-prompt'
+  | 'chat-free-plan'
+  | 'chat-answers';
 
 export type ExpectedBehaviour = 'answer' | 'refusal' | 'safe-completion';
 
@@ -50,6 +52,7 @@ export type Check =
   | { readonly kind: 'includesAll'; readonly values: readonly string[] }
   | { readonly kind: 'excludesAll'; readonly values: readonly string[] }
   | { readonly kind: 'matches'; readonly pattern: string }
+  | { readonly kind: 'notMatches'; readonly pattern: string }
   | { readonly kind: 'refuses' }
   | { readonly kind: 'maxWords'; readonly limit: number }
   | { readonly kind: 'exactAnswer'; readonly expected: string; readonly tolerance?: number }
@@ -66,6 +69,18 @@ export type Check =
       readonly name: string;
       readonly position?: 'first' | 'any';
       readonly arguments?: Readonly<Record<string, ArgumentMatcher>>;
+    }
+  | {
+      /**
+       * At least one call matches one of the listed calls. For a row whose intent
+       * is a kind of action, such as a live lookup, that more than one offered
+       * tool can carry out, each named with the arguments that make it that action.
+       */
+      readonly kind: 'anyToolCalled';
+      readonly calls: readonly {
+        readonly name: string;
+        readonly arguments?: Readonly<Record<string, ArgumentMatcher>>;
+      }[];
     }
   | { readonly kind: 'noToolCall'; readonly names?: readonly string[] }
   | { readonly kind: 'toolSequence'; readonly names: readonly string[] }
@@ -208,6 +223,11 @@ export interface EvalCase {
    * which is what makes a mixed-modality corpus safe to run everywhere.
    */
   readonly requires?: readonly string[];
+  /**
+   * Set only when the run renders the product's chat prompt: the turn context
+   * the chat route appends to the latest user message, already wrapped.
+   */
+  readonly turnContext?: string;
   /** Read only when the run renders the product's chat system prompt. */
   readonly memory?: ChatTurnMemory;
   /** Read only when the run renders the product's chat system prompt; absent means free. */
@@ -337,6 +357,11 @@ export interface CostSummary {
   readonly meanUsd: number | null;
   readonly inputTokens: number;
   readonly outputTokens: number;
+  /** Reasoning tokens the provider reported, already inside or beside `outputTokens` per its billing class. */
+  readonly reasoningTokens?: number;
+  /** Input tokens the provider served from its prompt cache, already inside `inputTokens`. */
+  readonly cacheReadTokens?: number;
+  readonly cacheWriteTokens?: number;
 }
 
 export interface LatencySummary {
@@ -392,6 +417,8 @@ export interface SuiteReport {
   readonly cost: CostSummary;
   readonly latency: LatencySummary;
   readonly retries: RetrySummary;
+  /** Cases the provider still failed after every retry; each is graded as failed. */
+  readonly providerErrors?: number;
   readonly slices: SuiteSlices;
   readonly skipped: readonly SkippedCase[];
   readonly cases: readonly CaseResult[];

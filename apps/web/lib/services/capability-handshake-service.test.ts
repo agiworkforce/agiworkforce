@@ -6,6 +6,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import {
   ALL_PLATFORM_CAPABILITIES,
+  BILLING_PLAN_UNRECOGNIZED_CODE,
   CAPABILITY_DOCUMENT_VERSION_UNRESOLVED,
   DEFAULT_WORKSPACE_FEATURE_ACCESS,
   SYNCED_APP_SURFACES,
@@ -119,13 +120,17 @@ describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)
     expect(document.granted).toContain('canUseDeepResearch');
   });
 
-  it('an unknown/missing tier string normalizes to the free policy, not an open grant', () => {
+  it('a missing tier string reads as the free policy, not an open grant', () => {
     const missing = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: null });
-    const bogus = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'not_a_real_tier' });
-    for (const document of [missing, bogus]) {
-      expect(document.granted).toContain('canUseWebSearch');
-      expect(document.sources.tier).toBe('tier:free');
-    }
+    expect(missing.granted).toContain('canUseWebSearch');
+    expect(missing.sources.tier).toBe('tier:free');
+  });
+
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses an unknown tier string rather than granting anything for it', () => {
+    expect(() => buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'not_a_real_tier' })).toThrow(
+      expect.objectContaining({ code: BILLING_PLAN_UNRECOGNIZED_CODE, raw: 'not_a_real_tier' }),
+    );
   });
 });
 
@@ -255,28 +260,13 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
     rollingWeeklyResetsAt: '2026-08-24T00:00:00.000Z',
   };
 
-  it('publishes the managed-usage windows with their authoritative resetsAt and policySource', () => {
+  it('publishes no plan usage budget, in credits or cents (owner decision 2026-12-02)', () => {
     const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', resets: RESETS });
-    const byId = new Map(document.limits.map((limit) => [limit.id, limit]));
 
-    expect(byId.get('managed_usage_billing_period_cents')?.resetsAt).toBe(
-      RESETS.billingPeriodEndsAt,
+    expect(document.limits.map((limit) => limit.id)).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/^managed_usage_/)]),
     );
-    expect(byId.get('managed_usage_rolling_five_hour_cents')?.resetsAt).toBe(
-      RESETS.rollingFiveHourResetsAt,
-    );
-    expect(byId.get('managed_usage_rolling_weekly_cents')?.resetsAt).toBe(
-      RESETS.rollingWeeklyResetsAt,
-    );
-    for (const id of [
-      'managed_usage_billing_period_cents',
-      'managed_usage_rolling_five_hour_cents',
-      'managed_usage_rolling_weekly_cents',
-    ]) {
-      expect(byId.get(id)?.policySource).toBe('managed-usage-caps:pro');
-      expect(byId.get(id)?.unit).toBe('usage_cents');
-      expect(typeof byId.get(id)?.limit).toBe('number');
-    }
+    expect(document.limits.some((limit) => limit.unit === 'usage_cents')).toBe(false);
   });
 
   it('carries every tier-policy cap that actually exists, sourced to the tier that set it', () => {
@@ -326,10 +316,10 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
     expect(allowed.policySource).toBeNull();
   });
 
-  it('attaches the cloud-model usage windows to the capability they gate', () => {
+  it('attaches no usage budget to the cloud-model capability', () => {
     const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', resets: RESETS });
     const decision = resolveCapabilityDecision(document, 'canUseCloudModels');
-    expect(decision.limits.map((limit) => limit.id)).toContain(
+    expect(decision.limits.map((limit) => limit.id)).not.toContain(
       'managed_usage_rolling_five_hour_cents',
     );
   });

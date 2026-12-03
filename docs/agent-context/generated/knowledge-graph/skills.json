@@ -194,7 +194,7 @@
     {
       "path": ".agents/skills/document-creation/SKILL.md",
       "name": "document-creation",
-      "description": "Create polished Word documents from verified content and an audience-aware structure."
+      "description": "Use to write, format or revise a Word (.docx) document such as a letter, memo, agenda, report, resume or brief, or to edit an attached one."
     },
     {
       "path": ".agents/skills/draft-response/SKILL.md",
@@ -364,7 +364,7 @@
     {
       "path": ".agents/skills/pdf-creation/SKILL.md",
       "name": "pdf-creation",
-      "description": "Create text PDF documents such as reports, summaries, handouts and letters with clear headings and lists."
+      "description": "Use to make or read a PDF (an invoice, quote, receipt, letter, resume, certificate or brief), or to merge, split, convert or fill one."
     },
     {
       "path": ".agents/skills/performance-optimization/SKILL.md",
@@ -389,7 +389,7 @@
     {
       "path": ".agents/skills/presentation-creation/SKILL.md",
       "name": "presentation-creation",
-      "description": "Create clear PowerPoint presentations with a coherent narrative and concise slides."
+      "description": "Make, design, outline or revise slides, a PowerPoint deck, pitch or presentation, from a topic or notes, or edit an attached .pptx."
     },
     {
       "path": ".agents/skills/pricing/SKILL.md",
@@ -499,7 +499,7 @@
     {
       "path": ".agents/skills/spreadsheet-creation/SKILL.md",
       "name": "spreadsheet-creation",
-      "description": "Create Excel workbooks with named sheets, working formulas and simple charts from verified data."
+      "description": "Use when the person wants to build, fix or extend an Excel workbook, budget, tracker, model, data table or CSV file. Makes a live, formatted, checked .xlsx or an exact .csv."
     },
     {
       "path": ".agents/skills/supabase-postgres-best-practices/SKILL.md",

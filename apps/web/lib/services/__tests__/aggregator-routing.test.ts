@@ -4,7 +4,6 @@ import {
   listCanonicalModels,
   requireProviderDefaultModel,
   type ModelMetadata,
-  listManagedRoutesForModel,
 } from '@agiworkforce/types';
 import { getRoutePricingForModel, modelRegistry } from '@agiworkforce/model-registry';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,11 +23,8 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
 });
 
 import {
-  canFailoverToOpenRouter,
   dispatchProviderForRoute,
   dispatchProviderForSelectedRoute,
-  failoverMappedModelIds,
-  isManagedOpenRouterRoute,
   mappedModelIds,
   openRouterFailoverSlugFor,
   openRouterSlugFor,
@@ -38,15 +34,6 @@ import {
 const ENV_KEYS = ['OPENROUTER_API_KEY'] as const;
 const saved: Record<string, string | undefined> = {};
 const ROUTED_PROVIDERS = new Set(['minimax', 'qwen', 'zhipu']);
-const MANAGED_ROUTED_MODEL_IDS = new Set(
-  listCanonicalModels()
-    .filter(
-      (model) =>
-        ROUTED_PROVIDERS.has(model.provider) &&
-        listManagedRoutesForModel(model.id).some((route) => route.provider === 'open_router'),
-    )
-    .map((model) => model.id),
-);
 const DIRECT_FAILOVER_PROVIDERS = new Set([
   'anthropic',
   'openai',
@@ -56,7 +43,6 @@ const DIRECT_FAILOVER_PROVIDERS = new Set([
   'moonshot',
   'perplexity',
 ]);
-const RETIRED_DIRECT_FAILOVER_PROVIDERS = new Set(['perplexity']);
 const NON_CHAT_MODEL_TYPES = new Set(['image', 'video', 'audio', 'embedding', 'tts', 'stt']);
 
 function providerApiModelId(model: ModelMetadata): string {
@@ -86,48 +72,6 @@ afterEach(() => {
 });
 
 describe('aggregator routing', () => {
-  it('admits managed traffic to the OpenRouter route the registry names', () => {
-    const model = requireCatalogModel((candidate) => MANAGED_ROUTED_MODEL_IDS.has(candidate.id));
-    expect(isManagedOpenRouterRoute(providerApiModelId(model))).toBe(true);
-  });
-
-  it.each(
-    [...DIRECT_FAILOVER_PROVIDERS].filter(
-      (provider) => !RETIRED_DIRECT_FAILOVER_PROVIDERS.has(provider),
-    ),
-  )("does not admit %s's OpenRouter route to managed traffic", (provider) => {
-    const model = requireCatalogModel(
-      (candidate) => candidate.provider === provider && isChatModel(candidate),
-    );
-    expect(isManagedOpenRouterRoute(providerApiModelId(model))).toBe(false);
-  });
-
-  it.each([...RETIRED_DIRECT_FAILOVER_PROVIDERS])(
-    "did not admit %s's OpenRouter route to managed traffic while its models were served",
-    (provider) => {
-      const model = requireCatalogModel(
-        (candidate) =>
-          candidate.provider === provider &&
-          !NON_CHAT_MODEL_TYPES.has(candidate.modelType) &&
-          Boolean(candidate.deprecation_date),
-      );
-      vi.useFakeTimers({ toFake: ['Date'] });
-      try {
-        vi.setSystemTime(Date.parse(String(model.deprecation_date)) - 24 * 60 * 60 * 1000);
-        expect(isChatModel(model)).toBe(true);
-        expect(isManagedOpenRouterRoute(providerApiModelId(model))).toBe(false);
-      } finally {
-        vi.useRealTimers();
-      }
-    },
-  );
-
-  it('does not admit managed traffic when there is no OpenRouter key', () => {
-    delete process.env['OPENROUTER_API_KEY'];
-    const model = requireCatalogModel((candidate) => MANAGED_ROUTED_MODEL_IDS.has(candidate.id));
-    expect(isManagedOpenRouterRoute(providerApiModelId(model))).toBe(false);
-  });
-
   it('resolves the dispatch provider of a route id, mapping open_router to openrouter', () => {
     const zhipuModelId = requireCatalogModel((candidate) => candidate.provider === 'zhipu').id;
     expect(dispatchProviderForRoute(`open_router/${zhipuModelId}`)).toBe('openrouter');
@@ -152,7 +96,6 @@ describe('aggregator routing', () => {
   it('keeps MiniMax off the managed OpenRouter route until its terms are reviewed', () => {
     process.env['OPENROUTER_API_KEY'] = 'fixture-openrouter-key';
     const minimaxModelId = requireCatalogModel((candidate) => candidate.provider === 'minimax').id;
-    expect(isManagedOpenRouterRoute(minimaxModelId)).toBe(false);
     expect(
       validateRouteSelection(`open_router/${minimaxModelId}`, {
         modelId: minimaxModelId,
@@ -188,60 +131,31 @@ describe('aggregator routing', () => {
   });
 });
 
-describe('OpenRouter failover routes', () => {
-  it('offers the catalog-owned failover route for a directly called provider', () => {
+describe('OpenRouter failover slugs', () => {
+  it('names the catalog-owned OpenRouter slug for a directly called provider', () => {
     const model = requireCatalogModel(
       (candidate) =>
         DIRECT_FAILOVER_PROVIDERS.has(candidate.provider) &&
         isChatModel(candidate) &&
         !!candidate.openRouterSlug,
     );
-    const apiModelId = providerApiModelId(model);
 
-    expect(canFailoverToOpenRouter(model.provider, apiModelId)).toBe(true);
-    expect(openRouterFailoverSlugFor(apiModelId)).toBe(model.openRouterSlug);
+    expect(openRouterFailoverSlugFor(providerApiModelId(model))).toBe(model.openRouterSlug);
   });
 
-  it.each(['openrouter', 'open_router'])('offers none when already on %s', (provider) => {
-    const model = requireCatalogModel(
-      (candidate) =>
-        DIRECT_FAILOVER_PROVIDERS.has(candidate.provider) &&
-        isChatModel(candidate) &&
-        !!candidate.openRouterSlug,
-    );
-    expect(canFailoverToOpenRouter(provider, providerApiModelId(model))).toBe(false);
-  });
-
-  it('offers none without a key', () => {
-    const model = requireCatalogModel(
-      (candidate) =>
-        DIRECT_FAILOVER_PROVIDERS.has(candidate.provider) &&
-        isChatModel(candidate) &&
-        !!candidate.openRouterSlug,
-    );
-    delete process.env['OPENROUTER_API_KEY'];
-    expect(canFailoverToOpenRouter(model.provider, providerApiModelId(model))).toBe(false);
-  });
-
-  it('requires a catalog-owned failover slug for every direct-provider chat model', () => {
-    const directChatModels = listCanonicalModels().filter(
-      (model) => DIRECT_FAILOVER_PROVIDERS.has(model.provider) && isChatModel(model),
-    );
-    const missing = directChatModels
+  it('requires a catalog-owned OpenRouter slug for every direct-provider chat model', () => {
+    const missing = listCanonicalModels()
+      .filter((model) => DIRECT_FAILOVER_PROVIDERS.has(model.provider) && isChatModel(model))
       .filter((model) => !model.openRouterSlug)
       .map(providerApiModelId);
 
     expect(missing, `catalog chat models missing a failover slug: ${missing.join(', ')}`).toEqual(
       [],
     );
-    expect(new Set(failoverMappedModelIds())).toEqual(
-      new Set(directChatModels.map(providerApiModelId)),
-    );
   });
 
   it('never classifies one model as both a permanent route and a failover route', () => {
-    const failoverIds = new Set(failoverMappedModelIds());
-    const both = mappedModelIds().filter((id) => failoverIds.has(id));
+    const both = mappedModelIds().filter((id) => openRouterFailoverSlugFor(id) !== undefined);
     expect(both).toEqual([]);
   });
 });
@@ -290,6 +204,30 @@ function serveExperimentalFixtureRoute(): void {
 }
 
 describe('validateRouteSelection', () => {
+  it('refuses managed traffic on a route held on qualification, whatever its commercial status', () => {
+    const held = Object.entries(
+      modelRegistry.routes as unknown as Record<
+        string,
+        { modelKey: string; commercialStatus: string; qualification: { status: string } }
+      >,
+    ).filter(
+      ([, route]) =>
+        route.qualification.status !== 'qualified' &&
+        route.commercialStatus !== 'experimental_only',
+    );
+    expect(held.length).toBeGreaterThan(0);
+    for (const [routeId, route] of held) {
+      expect(
+        validateRouteSelection(routeId, {
+          modelId: route.modelKey,
+          trustMode: 'managed_cloud',
+          hasUserProviderKey: false,
+        }),
+        routeId,
+      ).toEqual({ ok: false, reason: 'not_qualified' });
+    }
+  });
+
   afterEach(() => {
     routeOverrides.clear();
   });

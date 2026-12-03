@@ -35,10 +35,11 @@ const mocks = vi.hoisted(() => ({
   })),
   updateConversation: vi.fn(async () => true),
   toastError: vi.fn(),
+  routerReplace: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ replace: mocks.routerReplace, push: vi.fn(), back: vi.fn() }),
   useParams: () => ({}),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/chat',
@@ -337,6 +338,7 @@ describe('a chat on a model on this device, started inside a project', () => {
     mocks.createConversation.mockClear();
     mocks.updateConversation.mockClear();
     mocks.toastError.mockClear();
+    mocks.routerReplace.mockClear();
     useLocalModelSelection.getState().select(LOCAL_MODEL);
   });
 
@@ -344,6 +346,7 @@ describe('a chat on a model on this device, started inside a project', () => {
     useLocalModelSelection.getState().select(null);
     queryClient.clear();
     vi.unstubAllGlobals();
+    window.history.replaceState(null, '', '/');
   });
 
   it('is refused before any conversation, title or draft reaches the server', async () => {
@@ -387,6 +390,57 @@ describe('a chat on a model on this device, started inside a project', () => {
       isTemporary: true,
       authority: undefined,
       shouldActivate: expect.any(Function),
+      deferActivation: true,
     });
+  });
+
+  it('puts the saved conversation in the address without a route change, so the page stays mounted', async () => {
+    stubFetch();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <WebChatPage />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(mocks.composerOnSend).not.toBeNull());
+
+    act(() => {
+      mocks.composerOnSend!(PRIVATE_PROMPT, undefined, undefined, { projectId: null });
+    });
+
+    await waitFor(() =>
+      expect(window.location.pathname).toBe('/chat/00000000-0000-4000-8000-000000000901'),
+    );
+    expect(mocks.routerReplace).not.toHaveBeenCalled();
+  });
+
+  it('titles the new chat with the first words of the prompt as soon as it is created', async () => {
+    stubFetch();
+    const created = {
+      id: '00000000-0000-4000-8000-000000000901',
+      title: 'New Chat',
+      createdAt: '2026-10-02T00:00:00.000Z',
+      updatedAt: '2026-10-02T00:00:00.000Z',
+      isTemporary: true,
+    };
+    mocks.createConversation.mockImplementationOnce(async () => {
+      useChatStore.getState().addConversation(created);
+      return created;
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <WebChatPage />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(mocks.composerOnSend).not.toBeNull());
+
+    act(() => {
+      mocks.composerOnSend!(PRIVATE_PROMPT, undefined, undefined, { projectId: null });
+    });
+
+    await waitFor(() =>
+      expect(useChatStore.getState().conversations.find((c) => c.id === created.id)?.title).toBe(
+        PRIVATE_PROMPT,
+      ),
+    );
   });
 });

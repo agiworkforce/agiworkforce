@@ -36,7 +36,7 @@ export interface E2BSessionScope {
   userId: string;
   conversationId?: string;
   resource?: {
-    kind: 'code_session';
+    kind: 'code_session' | 'chat_run' | 'agent_home';
     id: string;
   };
   networkAccess?: CloudCodeNetworkAccess;
@@ -52,6 +52,8 @@ export interface E2BSessionScope {
   extraHosts?: readonly string[];
   /** The Free chat turn whose window hold a new sandbox lifetime is taken from. */
   freeTurnHold?: FreeTurnSandboxHold;
+  /** The paid chat turn this sandbox runs inside, whose own hold its admission leaves out. */
+  parentManagedUsageKey?: string;
   /**
    * When the caller pauses or releases this sandbox, as epoch milliseconds. A
    * chat turn pauses its sandbox when it ends, so the interval it admits is
@@ -62,7 +64,7 @@ export interface E2BSessionScope {
 
 export const MANAGED_CLOUD_E2B_TENANT_ID = 'managed-cloud';
 
-// Single source of truth for the scope-less chat sandbox's egress policy. It runs
+// Single source of truth for the chat sandbox's egress policy. It runs
 // model-directed code that can act on untrusted content, so it gets the trusted
 // package/source allowlist plus deny-all rather than the SDK's internet-open default.
 export const CHAT_SANDBOX_NETWORK_ACCESS: CloudCodeNetworkAccess = 'trusted';
@@ -72,6 +74,35 @@ export function managedCloudE2BSessionScope(
   conversationId: string,
 ): E2BSessionScope {
   return { tenantId: MANAGED_CLOUD_E2B_TENANT_ID, userId, conversationId };
+}
+
+/**
+ * Sandbox metadata naming the agent whose home this is (beside `userId`, the
+ * person it belongs to). The reclaim sweep
+ * and the coldest-paused eviction both read it, so a home is never taken as an
+ * idle cache: it is the user's computer, kept paused between uses.
+ */
+export const AGENT_HOME_METADATA_KEY = 'agentHome';
+
+/**
+ * One cloud computer per person and agent: an agent is a boundary, so two of a
+ * person's agents never share a home, and two people using one shared agent
+ * each get their own.
+ */
+export function managedCloudAgentHomeScope(userId: string, agentId: string): E2BSessionScope {
+  return {
+    tenantId: MANAGED_CLOUD_E2B_TENANT_ID,
+    userId,
+    resource: { kind: 'agent_home', id: agentId },
+  };
+}
+
+export function managedCloudChatRunE2BSessionScope(userId: string, runId: string): E2BSessionScope {
+  return {
+    tenantId: MANAGED_CLOUD_E2B_TENANT_ID,
+    userId,
+    resource: { kind: 'chat_run', id: runId },
+  };
 }
 
 export function managedCloudCodeSessionScope(
@@ -148,7 +179,13 @@ export async function saveE2BSession(scope: E2BSessionScope, session: E2BSession
   const store = getKeyValueStore();
   if (!store) return;
   try {
-    await store.set(sessionKey(scope), session, { ttlSeconds: SESSION_TTL_SECONDS });
+    // An agent home outlives any one conversation, so its mapping does not
+    // expire: an expired mapping would orphan the person's paused computer.
+    await store.set(
+      sessionKey(scope),
+      session,
+      scope.resource?.kind === 'agent_home' ? {} : { ttlSeconds: SESSION_TTL_SECONDS },
+    );
   } catch (err) {
     logger.warn({ err, ...scopeLog(scope) }, '[e2b] session-store save failed');
   }
@@ -215,6 +252,40 @@ export async function deleteE2BSessionsForUser(userId: string): Promise<E2BCache
   }
 
   return { deleted, failed, reachable: true };
+}
+
+/**
+ * Forgets every person's mapping of one agent's homes. Used when the agent goes
+ * and the homes themselves could not all be killed: an unmapped home is an
+ * orphan, which the reclaim sweep kills.
+ */
+export async function deleteAgentHomeMappingsForAgent(
+  agentId: string,
+): Promise<E2BCachePurgeResult> {
+  const store = getKeyValueStore();
+  if (!store) return { deleted: 0, failed: 0, reachable: false };
+  const agent = encodeKeyPart(agentId);
+  if (GLOB_METACHARACTERS.test(agent)) {
+    logger.error({ agentId }, '[e2b] refusing to purge agent homes: the id would widen the match');
+    return { deleted: 0, failed: 1, reachable: true };
+  }
+  const match = `e2b:session:v3:*:*:agent_home:${agent}`;
+  let deleted = 0;
+  let cursor = SCAN_START_CURSOR;
+  try {
+    do {
+      const page = await store.scan(cursor, { match, count: SCAN_PAGE });
+      cursor = page.cursor;
+      if (page.keys.length > 0) {
+        await store.delete(...page.keys);
+        deleted += page.keys.length;
+      }
+    } while (cursor !== SCAN_START_CURSOR);
+  } catch (err) {
+    logger.error({ err, agentId }, '[e2b] agent home mappings could not be purged');
+    return { deleted, failed: 1, reachable: true };
+  }
+  return { deleted, failed: 0, reachable: true };
 }
 
 const SANDBOX_LOCK_TTL_MS = 30_000;

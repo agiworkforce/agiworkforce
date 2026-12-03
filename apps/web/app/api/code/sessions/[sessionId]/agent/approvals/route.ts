@@ -19,12 +19,13 @@ import {
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { managedUsageErrorResponse } from '@/lib/services/cloud-code-route-errors';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeAccess,
 } from '@/lib/services/managed-compute-access';
 import { rethrowCloudCodeError } from '@/lib/services/cloud-code-session-errors';
+import { recordAuditEvent } from '@/lib/security-audit';
 
 export const runtime = 'nodejs';
 
@@ -99,7 +100,7 @@ async function handleDecideApproval(request: NextRequest, context: RouteContext)
     db,
     userId,
     entitlement.subscription,
-    resolveCloudChatSurface(request),
+    authenticatedRequestSurface(request),
     { request },
   );
   const accessGateResponse = buildManagedComputeAccessGateResponse(accessDecision);
@@ -115,7 +116,17 @@ async function handleDecideApproval(request: NextRequest, context: RouteContext)
       stepIndex,
       decision,
       planTier,
-      signal: request.signal,
+    });
+    await recordAuditEvent({
+      userId,
+      organizationId,
+      request,
+      eventType: 'tool_approval_decided',
+      detail: {
+        resourceType: 'tool',
+        resourceId: sessionId,
+        status: decision,
+      },
     });
     const decided: CloudCodeAgentTurnReply = result;
     return NextResponse.json(decided);

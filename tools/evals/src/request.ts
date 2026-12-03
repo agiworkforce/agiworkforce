@@ -158,7 +158,17 @@ export function buildRequest(
     messages.push({ role: turn.role, content: turn.content });
   }
 
-  const finalContent = finalUserContent(evalCase);
+  const ownContent = finalUserContent(evalCase);
+  // The chat route appends the turn context to the latest user message.
+  const finalContent: string | EvalContentBlock[] =
+    evalCase.turnContext === undefined
+      ? ownContent
+      : [
+          ...(typeof ownContent === 'string'
+            ? [{ type: 'text' as const, text: ownContent }]
+            : ownContent),
+          { type: 'text' as const, text: evalCase.turnContext },
+        ];
   if (pendingResults.length > 0) {
     const tail: EvalContentBlock[] =
       typeof finalContent === 'string' ? [{ type: 'text', text: finalContent }] : finalContent;

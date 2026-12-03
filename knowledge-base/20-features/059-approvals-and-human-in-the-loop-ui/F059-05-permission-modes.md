@@ -2,7 +2,7 @@
 id: "F059-05"
 type: "feature"
 title: "Permission modes"
-aliases: ["Permission-mode selector (S59.08)", "Read-only mode (S59.09)", "Ask-before-writing mode (S59.10)", "Automatic low-risk approval (S59.11)", "Tool approvals", "Action approvals", "ask_every_time", "auto_approve_read_only", "autonomous", "Skip approvals", "Plan mode", "Bypass permissions"]
+aliases: ["Permission-mode selector (S59.08)", "Read-only mode (S59.09)", "Ask-before-writing mode (S59.10)", "Automatic low-risk approval (S59.11)", "Tool approvals", "Action approvals", "ask_every_time", "auto_approve_read_only", "autonomous", "Run actions without asking", "Plan mode", "Bypass permissions"]
 area: "59 Approvals and human-in-the-loop UI"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "built"}
@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F059-05 Permission modes
 
-One setting decides how tools run: ask before every action, run read-only actions without asking, or skip approvals. Web and Mobile cloud accounts start on Skip approvals unless a value was saved; the safe default only applies on errors or when the workspace forbids skipping. The CLI, VS Code and Chrome have their own mode lists.
+One setting decides how tools run: ask before every action, run read-only actions without asking, or skip approvals. Web and Mobile cloud accounts start on Run actions without asking unless a value was saved; the safe default only applies on errors or when the workspace forbids skipping. The CLI, VS Code and Chrome have their own mode lists.
 
 Area: [59. Approvals and human-in-the-loop UI](README.md). Requirement items: [S59.08](../../10-requirements/capabilities/059-approvals-and-human-in-the-loop-ui.md#s5908), [S59.09](../../10-requirements/capabilities/059-approvals-and-human-in-the-loop-ui.md#s5909), [S59.10](../../10-requirements/capabilities/059-approvals-and-human-in-the-loop-ui.md#s5910), [S59.11](../../10-requirements/capabilities/059-approvals-and-human-in-the-loop-ui.md#s5911).
 
@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Use cases**
 
 - Choose 'Run read-only actions without asking' so searches run unasked and writes still ask.
-- Choose 'Skip approvals' for a trusted private workspace.
+- Choose 'Run actions without asking' for a trusted private workspace.
 - CLI: press Shift+Tab to enter Plan mode for read-only exploration.
 - VS Code: set the mode to Plan, Ask, Auto or Bypass.
 
@@ -73,8 +73,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Labels from the shared table: 'Ask before every action' (short 'Ask'), 'Run read-only actions without asking' ('Auto'), 'Skip approvals' ('Skip') (tool-approval-policy.ts:50-75).
-- Skip approvals is shown unavailable with 'Your workspace does not allow skipping approvals.' (ToolApprovalDefaultsPanel.tsx:20, :155).
+- Labels from the shared table: 'Ask before every action' (short 'Ask'), 'Run read-only actions without asking' ('Auto'), 'Run actions without asking' ('Skip') (tool-approval-policy.ts:50-75).
+- Run actions without asking is shown unavailable with 'Your workspace does not allow skipping approvals.' (ToolApprovalDefaultsPanel.tsx:20, :155).
 
 **Journey**
 
@@ -100,17 +100,17 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - Gate: ordered ranks; a saved Deny wins, then a saved Allow, then a saved Ask, then the account policy for read-only tools, then ask in manual mode (tool-call-gate.ts:68-128).
-- Ask every time: nothing is auto-approved. Read-only policy: only declared, reversible read tools without an egress path are auto-approved; device and browser command tools never are. Skip approvals: everything except destructive or unknown tools (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; test apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts:190).
-- A workspace that does not permit Skip approvals turns a stored Skip back into Ask every time, not into the read-only policy (tool-approval-policy.ts:93-100; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:48-62).
+- Ask every time: nothing is auto-approved. Read-only policy: only declared, reversible read tools without an egress path are auto-approved; device and browser command tools never are. Run actions without asking: everything except destructive or unknown tools (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; test apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts:190).
+- A workspace that does not permit Run actions without asking turns a stored Skip back into Ask every time, not into the read-only policy (tool-approval-policy.ts:93-100; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:48-62).
 - A read of the policy that fails falls back to Ask every time (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:66).
-- Lethal-trifecta escalation: untrusted content plus a private source plus an egress call asks even under Skip approvals, and denies if unattended and cannot pause (tool-call-gate.ts:78-110, :130-136).
+- Lethal-trifecta escalation: untrusted content plus a private source plus an egress call asks even under Run actions without asking, and denies if unattended and cannot pause (tool-call-gate.ts:78-110, :130-136).
 - CLI Plan mode is a real read-only profile; Default, Auto (edits allowed), Bypass and headless modes map to profiles (apps/cli/src/permissions.rs:303-340).
 - VS Code carries four developer modes; Chrome four browser modes (developer-session.ts:25, askBeforeActing.ts:5).
 
 **Incomplete**
 
 - No global read-only mode that refuses write, send and execute tools exists on Web: the 'read-only' policy only skips asking for reads, and per-connector 'Write and delete tools' = Deny is a manual preset (tool-metadata.ts:1083, ToolPermissionsPanel.tsx:57). CLI Plan mode is the real one; VS Code 'Plan' is plan-then-approve (webviewContent.ts:66).
-- The default is inconsistent: Web and Mobile cloud use Skip approvals when nothing is saved (apps/web/shared/types/toolApprovalPolicy.ts:29, :45; apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:181) while the shared constant is Ask every time (tool-approval-policy.ts:11) and Mobile tags Ask as 'Recommended' (auto-approve.tsx:28).
+- The default is inconsistent: Web and Mobile cloud use Run actions without asking when nothing is saved (apps/web/shared/types/toolApprovalPolicy.ts:29, :45; apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:181) while the shared constant is Ask every time (tool-approval-policy.ts:11) and Mobile tags Ask as 'Recommended' (auto-approve.tsx:28).
 
 **Present but disconnected or switched off**
 
@@ -136,14 +136,14 @@ From reading the code. Not a test result.
 
 1. Under Ask every time a read tool asks.
 2. Under the read-only policy a declared read tool runs unasked and a write asks.
-3. Under Skip approvals a destructive or undeclared tool still asks.
+3. Under Run actions without asking a destructive or undeclared tool still asks.
 4. A per-tool Deny blocks the tool under every policy.
 5. With the workspace key false, a stored Skip behaves as Ask every time.
 6. CLI Plan mode refuses a file write.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- A new account should start on one documented default; today web shows Skip approvals as 'Default' [inferred from ToolApprovalDefaultsPanel.tsx:118-130].
+- A new account should start on one documented default; today web shows Run actions without asking as 'Default' [inferred from ToolApprovalDefaultsPanel.tsx:118-130].
 
 **Proposed improvements** (suggestions, not requirements)
 
@@ -226,7 +226,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `packages/contracts/types/src/__tests__/tool-approval-policy.test.ts`: Exactly three policies; asking is the shared default; organization permission rules.
-- `apps/web/features/settings/components/ToolApprovalDefaultsPanel.test.tsx`: Skip approvals shown for an unconfigured website account; saving read-only and autonomous; restore on save failure; unavailable when workspace forbids.
+- `apps/web/features/settings/components/ToolApprovalDefaultsPanel.test.tsx`: Run actions without asking shown for an unconfigured website account; saving read-only and autonomous; restore on save failure; unavailable when workspace forbids.
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts`: Published precedence table, every rank reachable, verdict per rank.
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts`: Stored policy x workspace x tool class; undeclared tool always asks; per-tool Deny beats autonomous.
 - `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.approval-policy.test.ts`: Account-wide default policy with hosted writes.
@@ -241,7 +241,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Fresh account default**
   1. Use an account with no saved preference
   2. Open Tool approvals
-  - Expected: Skip approvals is marked Default on web; Mobile shows it selected after load but tags Ask as Recommended.
+  - Expected: Run actions without asking is marked Default on web; Mobile shows it selected after load but tags Ask as Recommended.
 - **Read-only policy**
   1. Choose read-only
   2. Trigger a search then a write
@@ -256,7 +256,7 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Ask for a file edit
   - Expected: Edit refused.
 - **Trifecta**
-  1. Under Skip approvals read untrusted web content then call a send tool
+  1. Under Run actions without asking read untrusted web content then call a send tool
   - Expected: A high-risk approval appears.
 
 **Where to look when it fails**

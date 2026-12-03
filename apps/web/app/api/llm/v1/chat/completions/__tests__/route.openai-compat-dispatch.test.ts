@@ -4,14 +4,18 @@ import {
   ANSWER_UI_TOOL_NAME,
   INTERACTIVE_CARD_REQUEST_KEY,
   KNOWN_INTERACTIVE_CARD_KINDS,
+  getModelMetadataById,
   listCanonicalModels,
   requireProviderDefaultModel,
 } from '@agiworkforce/types';
+import { SYNTHETIC_MODELS } from '@agiworkforce/types/synthetic-catalog';
 import { SKILL_TOOL_NAME } from '@agiworkforce/skills';
 import { isMemoryTool, memoryToolDefinitions } from '@/lib/server/tools/memory-tools';
 import { resolveWebCloudModelRoute } from '@/lib/server/managed-cloud-routing/routing-request';
+import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
 import { createError } from '@/lib/errors';
 import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
+import { STABLE_TURN_TOOLS_ENV } from '../lib/stable-turn-tools';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/services/free-trial-service');
@@ -19,13 +23,15 @@ type ScanModule3 = typeof import('@/lib/services/cloud-agent-run-service');
 type ScanModule4 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule6 = typeof import('@/lib/services/provider-adapter-service');
+type NextServerModule = typeof import('next/server');
 
 const COMPAT_PROVIDER_CASES = [
   { provider: 'zhipu', content: 'Zhipu says hi.' },
   { provider: 'qwen', content: 'Qwen says hi.' },
   { provider: 'deepseek', content: 'DeepSeek says hi.' },
   { provider: 'xai', content: 'XAI says hi.' },
-  { provider: 'perplexity', content: 'Perplexity says hi.' },
+  // Perplexity is absent: its chat models are unavailable until the harness moves
+  // to the Agent API, and the provider has no default chat model to dispatch.
 ] as const;
 
 const COMPAT_CASES = COMPAT_PROVIDER_CASES.map(({ provider, content }) => ({
@@ -33,6 +39,25 @@ const COMPAT_CASES = COMPAT_PROVIDER_CASES.map(({ provider, content }) => ({
   model: requireProviderDefaultModel(provider),
   content,
 }));
+
+// What each mocked adapter answers, keyed by the dispatch provider id. A developer whose own
+// API is legally excluded is served by the gateway route admission chose, so the turn must
+// reach that gateway's adapter, never the developer's.
+const ADAPTER_REPLY_BY_DISPATCH_PROVIDER: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(COMPAT_PROVIDER_CASES.map(({ provider, content }) => [provider, content])),
+  openrouter: 'OpenRouter says hi.',
+  vercel_gateway: 'Vercel Gateway says hi.',
+  moonshot: 'Moonshot says hi.',
+};
+
+/** The dispatch providers of every route admission admits for the model, primary and fallbacks. */
+function admittedDispatchProviders(model: string): string[] {
+  const decision = resolveWebCloudModelRoute(model, 'pro', 'general', ZERO_COST_USAGE);
+  if (decision.status !== 'selected') throw new Error(`no admitted route for ${model}`);
+  return [decision, ...decision.fallbacks]
+    .filter((route) => route.modelKey === decision.modelKey)
+    .map((route) => dispatchProviderForSelectedRoute(route));
+}
 
 const ZERO_COST_USAGE = { estimatedInputTokens: 0, estimatedOutputTokens: 0 };
 
@@ -50,14 +75,9 @@ const ZHIPU_MODEL_ID = (() => {
   if (!model) throw new Error('no Zhipu model is admitted on the free plan');
   return model.id;
 })();
-const PERPLEXITY_TOOLLESS_MODEL = (() => {
-  const model = listCanonicalModels().find(
-    (candidate) => candidate.provider === 'perplexity' && candidate.capabilities.tools === false,
-  );
-  if (!model) throw new Error('A catalog-backed tool-less search fixture is required');
-  return model;
-})();
-const PERPLEXITY_TOOLLESS_MODEL_ID = PERPLEXITY_TOOLLESS_MODEL.id;
+// No served catalog model is tool-less, so the gate below runs on a synthetic one added to a copy of
+// the catalog (see the `vi.mock` calls and `@agiworkforce/types/synthetic-catalog`).
+const TOOLLESS_MODEL_ID = SYNTHETIC_MODELS.toollessSearch.id;
 
 const admitManagedTurnSlot = () => ({
   admitted: true,
@@ -66,6 +86,12 @@ const admitManagedTurnSlot = () => ({
   slot: { release: async () => {} },
 });
 const agentTurnMocks = vi.hoisted(() => ({ loadAgentTurnConfig: vi.fn() }));
+const nextServerMocks = vi.hoisted(() => ({ after: vi.fn() }));
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<NextServerModule>()),
+  after: nextServerMocks.after,
+}));
+
 vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
   ...(await importOriginal()),
   readAdultEligibilityState: vi.fn(async () => 'confirmed'),
@@ -75,6 +101,29 @@ vi.mock('@/lib/agents/agent-turn-config', async (importOriginal) => ({
   loadAgentTurnConfig: agentTurnMocks.loadAgentTurnConfig,
 }));
 
+vi.mock('@agiworkforce/types/models.json', async () => {
+  const actual = await vi.importActual<{ default: Record<string, unknown> }>(
+    '@agiworkforce/types/models.json',
+  );
+  const registry = await vi.importActual<{ modelRegistry: Record<string, unknown> }>(
+    '@agiworkforce/model-registry',
+  );
+  const { catalogWithSyntheticModels } = await import('@agiworkforce/types/synthetic-catalog');
+  return { default: catalogWithSyntheticModels(actual.default, registry.modelRegistry) };
+});
+vi.mock('@agiworkforce/model-registry', async () => {
+  const actual = await vi.importActual<{ modelRegistry: Record<string, unknown> }>(
+    '@agiworkforce/model-registry',
+  );
+  const catalog = await vi.importActual<{ default: Record<string, unknown> }>(
+    '@agiworkforce/types/models.json',
+  );
+  const { registryWithSyntheticModels } = await import('@agiworkforce/types/synthetic-catalog');
+  return {
+    ...actual,
+    modelRegistry: registryWithSyntheticModels(actual.modelRegistry, catalog.default),
+  };
+});
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<TypesModule>()),
   connectorsReleased: () => true,
@@ -82,6 +131,7 @@ vi.mock('@agiworkforce/types', async (importOriginal) => ({
   hasReleasedConnectors: () => true,
 }));
 vi.mock('@/lib/rate-limit', () => ({
+  clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
   withRateLimit: vi.fn().mockResolvedValue(null),
   acquireManagedTurnSlot: vi.fn(async () => admitManagedTurnSlot()),
 }));
@@ -198,6 +248,9 @@ vi.mock('@agiworkforce/providers-deepseek', () =>
   compatAdapterMock('DeepSeek', 'DeepSeek says hi.'),
 );
 vi.mock('@agiworkforce/providers-xai', () => compatAdapterMock('XAI', 'XAI says hi.'));
+vi.mock('@agiworkforce/providers-vercel-gateway', () =>
+  compatAdapterMock('VercelGateway', 'Vercel Gateway says hi.'),
+);
 vi.mock('@agiworkforce/providers-perplexity', () =>
   compatAdapterMock('Perplexity', 'Perplexity says hi.'),
 );
@@ -277,6 +330,7 @@ const rlsMocks = vi.hoisted(() => ({
 
 const workflowRouteMocks = vi.hoisted(() => ({
   start: vi.fn(),
+  supersede: vi.fn(async () => undefined),
   transition: vi.fn(async () => undefined),
   createRun: vi.fn(),
   findActive: vi.fn(),
@@ -310,6 +364,12 @@ vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
 vi.mock('@/lib/workflows/start-cloud-agent-workflow', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
   startCloudAgentWorkflowExecution: workflowRouteMocks.start,
+}));
+
+// The handover writes the supersede mark to the run ledger, which the fake database cannot answer.
+vi.mock('@/lib/services/cloud-agent-execution-service', async (importOriginal) => ({
+  ...(await importOriginal<ImportedModule2>()),
+  supersedeCloudAgentWorkflow: workflowRouteMocks.supersede,
 }));
 
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
@@ -462,10 +522,10 @@ function makeSubscription() {
 
 describe.each(COMPAT_CASES)(
   'POST /api/llm/v1/chat/completions, $provider adapter dispatch (task #34)',
-  ({ provider, model, content }) => {
+  ({ provider, model }) => {
     // llm-guardrail-allow: registry-derived fixture, needs a managed route for the model, D-2026-09-10-01
     it.skipIf(!hasManagedRoute(model))(
-      `routes an explicit ${provider} model through its own adapter (needs a managed route in the registry)`,
+      `routes an explicit ${provider} model through the adapter of its admitted route (needs a managed route in the registry)`,
       async () => {
         vi.clearAllMocks();
         mockGetClerkAuthUser.mockResolvedValue({
@@ -505,8 +565,11 @@ describe.each(COMPAT_CASES)(
           x_agi_workforce?: { provider?: string };
         };
 
-        expect(data.x_agi_workforce?.provider).toBe(provider);
-        expect(data.choices?.[0]?.message?.content).toBe(content);
+        const dispatched = data.x_agi_workforce?.provider ?? '';
+        expect(admittedDispatchProviders(model)).toContain(dispatched);
+        expect(data.choices?.[0]?.message?.content).toBe(
+          ADAPTER_REPLY_BY_DISPATCH_PROVIDER[dispatched],
+        );
       },
     );
   },
@@ -902,6 +965,7 @@ describe('Managed Web AGI Work dispatch', () => {
   });
 
   it('serves a plain chat turn inline once the durable first byte misses its budget', async () => {
+    nextServerMocks.after.mockClear();
     arrangeFreeTrialToolTurn();
     vi.stubEnv('AGI_DURABLE_INITIAL_TURNS', '1');
     vi.stubEnv(DURABLE_FIRST_EVENT_BUDGET_ENV, String(DURABLE_BUDGET_MS));
@@ -916,6 +980,11 @@ describe('Managed Web AGI Work dispatch', () => {
     // Exactly one durable attempt, exactly one cancel: the turn is served once.
     expect(workflowRouteMocks.start).toHaveBeenCalledTimes(1);
     expect(slow.cancel).toHaveBeenCalledTimes(1);
+    // The durable run is told the turn is no longer its own before the inline turn starts.
+    expect(workflowRouteMocks.supersede).toHaveBeenCalledTimes(1);
+    // A page that reloads must not end a turn that lost the durable transport,
+    // so the request is held open until the turn settles.
+    expect(nextServerMocks.after).toHaveBeenCalledWith(expect.any(Promise));
     expect(logger.warn).toHaveBeenCalledWith(
       expect.objectContaining({ event: DURABLE_FIRST_EVENT_BUDGET_EVENT }),
       expect.any(String),
@@ -956,6 +1025,7 @@ describe('Managed Web AGI Work dispatch', () => {
   });
 
   it('leaves an ordinary chat turn with no tools off the durable transport entirely', async () => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
     arrangePaidAgenticTurn();
     workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());
 
@@ -966,7 +1036,8 @@ describe('Managed Web AGI Work dispatch', () => {
     expect(workflowRouteMocks.createRun).not.toHaveBeenCalled();
   });
 
-  it('keeps an ordinary turn inline with a non-empty skill catalog and every card kind the client knows', async () => {
+  it('keeps an ordinary turn inline with a non-empty skill catalog and every card kind the client knows, with stable turn tools off', async () => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
     arrangePaidAgenticTurn();
     workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());
     skillCatalogMocks.bundled = true;
@@ -1019,7 +1090,8 @@ describe('Managed Web AGI Work dispatch', () => {
     });
   }
 
-  it('keeps a plain message inline with Memory on and sends it without the memory tools', async () => {
+  it('keeps a plain message inline with Memory on and sends it without the memory tools, with stable turn tools off', async () => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
     arrangeMemoryOnTurn();
 
     const response = await POST(memoryTurnRequest('hi'));
@@ -1030,6 +1102,56 @@ describe('Managed Web AGI Work dispatch', () => {
     expect(workflowRouteMocks.createRun).not.toHaveBeenCalled();
     expect(providerRequests).toHaveLength(1);
     expect(offeredToolNames(providerRequests[0]).filter(isMemoryTool)).toEqual([]);
+  });
+
+  function startedToolNames(): string[] {
+    const started = workflowRouteMocks.start.mock.calls.at(-1)![0] as {
+      processed: { llmRequest: unknown };
+    };
+    return offeredToolNames(started.processed.llmRequest);
+  }
+
+  it('runs an ordinary turn in the tool loop with the whole conversation tool set when stable turn tools are on', async () => {
+    arrangeMemoryOnTurn();
+    workflowRouteMocks.start.mockImplementation(async () => durableWorkflowStream());
+    skillCatalogMocks.bundled = true;
+    skillCatalogMocks.loaded.length = 0;
+    const cards = {
+      [INTERACTIVE_CARD_REQUEST_KEY]: {
+        supported: [...KNOWN_INTERACTIVE_CARD_KINDS],
+        canRespond: true,
+      },
+    };
+    try {
+      const plain = await POST(
+        makeRequest(ZHIPU_MODEL_ID, undefined, true, {
+          ...cards,
+          messages: [{ role: 'user', content: 'hi' }],
+        }),
+      );
+      expect(plain.status).toBe(200);
+      expect(plain.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+      expect(workflowRouteMocks.start).toHaveBeenCalledTimes(1);
+      const plainTools = startedToolNames();
+
+      const remember = await POST(
+        makeRequest(ZHIPU_MODEL_ID, undefined, true, {
+          ...cards,
+          messages: [{ role: 'user', content: 'Remember that I prefer metric units.' }],
+        }),
+      );
+      expect(remember.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+      expect(workflowRouteMocks.start).toHaveBeenCalledTimes(2);
+      expect(startedToolNames()).toEqual(plainTools);
+
+      expect(plainTools).toContain(SKILL_TOOL_NAME);
+      expect(plainTools).toContain(ANSWER_UI_TOOL_NAME);
+      expect(plainTools.filter(isMemoryTool)).toEqual(
+        memoryToolDefinitions().map((tool) => tool.function.name),
+      );
+    } finally {
+      skillCatalogMocks.bundled = false;
+    }
   });
 
   it('starts the tool loop with the memory tools for a message that asks to remember something', async () => {
@@ -1154,7 +1276,9 @@ describe('Per-model tools capability gate', () => {
       estimatedCostMicrousd: input.estimatedCostMicrousd,
       estimatedCostCents: input.estimatedCostCents,
     }));
-    mockGetProviderFromModel.mockReturnValue('perplexity');
+    mockGetProviderFromModel.mockReturnValue(
+      getModelMetadataById(TOOLLESS_MODEL_ID)?.provider ?? 'perplexity',
+    );
     workflowRouteMocks.loadMcpTools.mockResolvedValue([{ name: 'op_tool' }]);
     workflowRouteMocks.loadConnectorTools.mockResolvedValue({
       tools: [{ name: 'gh_tool' }],
@@ -1162,23 +1286,12 @@ describe('Per-model tools capability gate', () => {
       limit: 32,
     });
 
-    const retiresAt = PERPLEXITY_TOOLLESS_MODEL.deprecation_date
-      ? Date.parse(PERPLEXITY_TOOLLESS_MODEL.deprecation_date)
-      : null;
-    if (retiresAt !== null) {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(retiresAt - 24 * 60 * 60 * 1000);
-    }
-    try {
-      const response = await POST(makeRequest(PERPLEXITY_TOOLLESS_MODEL_ID, undefined, true));
+    const response = await POST(makeRequest(TOOLLESS_MODEL_ID, undefined, true));
 
-      expect(workflowRouteMocks.loadMcpTools).not.toHaveBeenCalled();
-      expect(workflowRouteMocks.loadConnectorTools).not.toHaveBeenCalled();
-      expect(workflowRouteMocks.start).not.toHaveBeenCalled();
-      expect(response.status).toBe(200);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(workflowRouteMocks.loadMcpTools).not.toHaveBeenCalled();
+    expect(workflowRouteMocks.loadConnectorTools).not.toHaveBeenCalled();
+    expect(workflowRouteMocks.start).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
   });
 });
 
@@ -1190,4 +1303,5 @@ type RetainedMockModule3 = typeof import('@/lib/cors');
 type RetainedMockModule4 = typeof import('@shared/utils/env');
 
 type ImportedModule1 = typeof import('@/lib/workflows/start-cloud-agent-workflow');
+type ImportedModule2 = typeof import('@/lib/services/cloud-agent-execution-service');
 type ImportedModule0 = typeof import('@/lib/services/llm-cost-calculator');

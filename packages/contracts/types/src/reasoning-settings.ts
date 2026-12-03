@@ -1,5 +1,11 @@
-import { getModelMetadataById, getModelReasoning, type ModelReasoning } from './model-catalog';
-import type { Effort } from './design-system/effort';
+import {
+  getModelMetadataById,
+  getModelReasoning,
+  splitEffortsByEntitlement,
+  type ModelReasoning,
+} from './model-catalog';
+import { EFFORT_LABEL, isEffort, type Effort } from './design-system/effort';
+import type { RoutingTaskType } from './runtime';
 
 const EFFORT_ORDER: readonly Effort[] = [
   'none',
@@ -25,6 +31,84 @@ export function showsThinkingSwitch(reasoning: ModelReasoning): boolean {
   return !(reasoning.control === 'effort_levels' && reasoning.supportedEfforts?.includes('none'));
 }
 
+/**
+ * The effort stops one model offers, as every surface's effort control shows
+ * them. `levels` can be picked; `gated` are stops the model takes above the
+ * plan's ceiling, drawn locked after `levels`. Only a model whose request
+ * carries an effort value has stops, so a control never offers a value the
+ * request would drop.
+ */
+export interface EffortLadder {
+  levels: readonly Effort[];
+  gated: readonly Effort[];
+  defaultEffort: Effort | undefined;
+}
+
+export const EMPTY_EFFORT_LADDER: EffortLadder = Object.freeze({
+  levels: Object.freeze([]) as readonly Effort[],
+  gated: Object.freeze([]) as readonly Effort[],
+  defaultEffort: undefined,
+});
+
+/**
+ * `planTier: null` means the plan is not known yet (or the surface does not
+ * gate), so every stop is offered and the server's clamp still applies.
+ */
+export function effortLadderFor(
+  reasoning: ModelReasoning,
+  planTier: string | null | undefined,
+): EffortLadder {
+  const sendsEffort = Boolean(
+    reasoning.request?.effortPath || reasoning.request?.responsesEffortPath,
+  );
+  if (!reasoning.capable || reasoning.control === 'none' || !sendsEffort) {
+    return EMPTY_EFFORT_LADDER;
+  }
+  const supported = EFFORT_ORDER.filter((effort) =>
+    (reasoning.supportedEfforts ?? []).some((value) => value === effort),
+  );
+  if (supported.length === 0) return EMPTY_EFFORT_LADDER;
+  const split =
+    planTier === null
+      ? { allowed: supported, gated: [] as Effort[] }
+      : splitEffortsByEntitlement({ ...reasoning, supportedEfforts: supported }, planTier);
+  const levels = split.allowed;
+  const defaultEffort =
+    [reasoning.chatDefaultEffort, reasoning.defaultEffort].find(
+      (effort): effort is Effort => isEffort(effort) && levels.includes(effort),
+    ) ??
+    levels.find((effort) => effort !== 'none') ??
+    levels[0];
+  return { levels, gated: split.gated, defaultEffort };
+}
+
+export function getEffortLadder(
+  modelId: string | null | undefined,
+  planTier: string | null | undefined,
+): EffortLadder {
+  return effortLadderFor(getModelReasoning(modelId), planTier);
+}
+
+/** The picked stop when the ladder offers it, otherwise the ladder's default. */
+export function resolveEffortOnLadder(
+  ladder: EffortLadder,
+  requested: unknown,
+): Effort | undefined {
+  return isEffort(requested) && ladder.levels.includes(requested)
+    ? requested
+    : ladder.defaultEffort;
+}
+
+/** "Balanced, 2 of 5": the stop's name and place, locked stops counted. */
+export function describeEffortStop(ladder: EffortLadder, effort: Effort | undefined): string {
+  if (!effort) return '';
+  const stops = [...ladder.levels, ...ladder.gated];
+  const index = stops.indexOf(effort);
+  return index < 0
+    ? EFFORT_LABEL[effort]
+    : `${EFFORT_LABEL[effort]}, ${index + 1} of ${stops.length}`;
+}
+
 export interface ThinkingSendPolicy {
   thinkingEnabled: boolean | undefined;
   effort: Effort | undefined;
@@ -47,7 +131,10 @@ export function resolveReasoningSettings(params: {
   );
   const options = supportsEffort ? (reasoning.supportedEfforts ?? []) : [];
   const supportedRequest = options.find((effort) => effort === requestedEffort);
-  const defaultEffort = options.find((effort) => effort === reasoning.defaultEffort) ?? options[0];
+  const defaultEffort =
+    options.find((effort) => effort === reasoning.chatDefaultEffort) ??
+    options.find((effort) => effort === reasoning.defaultEffort) ??
+    options[0];
   const lowestEffort = EFFORT_ORDER.find((effort) => options.includes(effort));
   const offRequested = requestedThinking === false || requestedEffort === 'none';
   let thinkingEnabled = capable ? (alwaysOn ? true : requestedThinking) : undefined;
@@ -55,7 +142,7 @@ export function resolveReasoningSettings(params: {
 
   if (capable && offRequested) {
     if (alwaysOn) {
-      effort = lowestEffort;
+      effort = defaultEffort ?? lowestEffort;
     } else if (options.includes('none')) {
       thinkingEnabled = false;
       effort = 'none';
@@ -106,4 +193,106 @@ export function resolveThinkingSendPolicy(params: {
     requestedThinking: params.requestedThinking,
     requestedEffort: params.requestedEffort,
   });
+}
+
+export interface TurnEffortRule {
+  taskTypes: readonly RoutingTaskType[];
+  /** The picked stops the rule applies to. */
+  picked: readonly Effort[];
+  /** The most the rule sends. */
+  sends: Effort;
+  /** Applies only when the response planner reads one of these answer depths. */
+  answerDepths?: ReadonlySet<string>;
+  /** Applies only to a message no longer than this. */
+  maxMessageChars?: number;
+}
+
+/**
+ * The picked stop is a ceiling: a clearly simple or ordinary turn is sent less
+ * reasoning, as ChatGPT's top stop is on the same prompts. The first matching
+ * rule wins; a turn no rule matches keeps the picked stop, and so does every
+ * task kind left out here (coding, reasoning, research, agentic, multimodal,
+ * long context and the rest).
+ *
+ * Measured 2026-11-27 on one ordinary prompt: high reached the first answer
+ * byte in 2.5 s and extra high in 9.9 s, where ChatGPT's top stop took 2.1 s.
+ * The parity round of 2026-11-28 measured ChatGPT's Extra High at 5.8 to
+ * 56.5 s, so the latency case for the cap is not settled; whether it stays is
+ * for the cost and quality evals. `AGI_EFFORT_AS_CEILING=0` turns it off.
+ * Either way the reply names the effort that ran (`X-AGI-Effort-Applied`), so
+ * the cap is never a hidden one.
+ */
+export const TURN_EFFORT_RULES: readonly TurnEffortRule[] = Object.freeze([
+  {
+    taskTypes: ['simple_chat'],
+    picked: ['high', 'xhigh', 'max'],
+    sends: 'low',
+    answerDepths: new Set(['one_word', 'one_sentence', 'very_short']),
+  },
+  {
+    taskTypes: ['general', 'simple_chat'],
+    picked: ['xhigh'],
+    sends: 'high',
+    answerDepths: new Set([
+      'one_word',
+      'one_sentence',
+      'very_short',
+      'short',
+      'normal',
+      'detailed',
+    ]),
+    maxMessageChars: 600,
+  },
+]);
+
+export interface TurnEffortInput {
+  /** The effort the person picked, already clamped to plan and workspace limits. */
+  requested: Effort | undefined;
+  modelId: string | null | undefined;
+  taskType: RoutingTaskType;
+  /** The answer depth the response planner reads from the message. */
+  answerDepth: string;
+  /** The length of the person's message. */
+  messageChars: number;
+  /** False keeps the picked effort on every turn. */
+  enabled: boolean;
+  /** Research, AGI Work and turns with attachments always keep the picked effort. */
+  deepWork: boolean;
+}
+
+function turnEffortRuleFor(input: TurnEffortInput, requested: Effort): TurnEffortRule | undefined {
+  return TURN_EFFORT_RULES.find(
+    (rule) =>
+      rule.taskTypes.includes(input.taskType) &&
+      rule.picked.includes(requested) &&
+      (rule.answerDepths === undefined || rule.answerDepths.has(input.answerDepth)) &&
+      (rule.maxMessageChars === undefined || input.messageChars <= rule.maxMessageChars),
+  );
+}
+
+/**
+ * The effort to send for this turn: the picked one, or the matching rule's
+ * ceiling when that is lower, never below the model's lowest supported stop
+ * and never a stop the model does not take. Stops at or below the model's
+ * default are sent as picked.
+ */
+export function resolveTurnEffort(input: TurnEffortInput): Effort | undefined {
+  const { requested } = input;
+  if (!input.enabled || input.deepWork || !requested) return requested;
+  const rule = turnEffortRuleFor(input, requested);
+  if (!rule) return requested;
+  const reasoning = getModelReasoning(input.modelId);
+  const defaultEffort = reasoning.defaultEffort;
+  if (!defaultEffort || EFFORT_ORDER.indexOf(requested) <= EFFORT_ORDER.indexOf(defaultEffort)) {
+    return requested;
+  }
+  const supported = (reasoning.supportedEfforts ?? [])
+    .filter((effort) => effort !== 'none' && EFFORT_ORDER.indexOf(effort) >= 0)
+    .sort((left, right) => EFFORT_ORDER.indexOf(left) - EFFORT_ORDER.indexOf(right));
+  const ceilingRank = EFFORT_ORDER.indexOf(rule.sends);
+  const withinCeiling = supported.filter((effort) => EFFORT_ORDER.indexOf(effort) <= ceilingRank);
+  const chosen = withinCeiling[withinCeiling.length - 1] ?? supported[0];
+  return chosen && EFFORT_ORDER.indexOf(chosen) < EFFORT_ORDER.indexOf(requested)
+    ? chosen
+    : requested;
 }

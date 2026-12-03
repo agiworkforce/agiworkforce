@@ -7,6 +7,7 @@ import {
 import {
   LIVE_VOICE_WORK_TASK_TOOL,
   LiveVoiceBackendUsageMeter,
+  LiveVoiceIdleWatch,
   LiveVoiceToolBridge,
   LiveVoiceToolCallResponseSchema,
   liveVoiceFunctionCallOf,
@@ -97,6 +98,10 @@ export interface LiveVoiceSessionCallbacks {
   /** An error event from the provider during a running session; the session stays up. */
   onProviderError?: () => void;
   onStartWorkTask?: (goal: string) => boolean;
+  /** The call moved to or from standby, where it waits for speech at the lower rate. */
+  onStandby?: (standby: boolean) => void;
+  /** The call stayed in standby past its idle limit; the host ends it. */
+  onIdleEnded?: () => void;
 }
 
 export interface LiveVoiceSessionOptions {
@@ -116,6 +121,10 @@ interface CreateSessionResponse {
   sdp: string;
   settlement: LiveSessionSettlement;
   tools?: LiveVoiceToolDescriptor[];
+  settings?: {
+    /** Seconds in standby, with no speech, before the client ends the call. */
+    idleEndSeconds?: number;
+  };
 }
 
 interface ServerEvent {
@@ -220,6 +229,7 @@ export class LiveVoiceSession {
   private readonly delegationTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly toolDescriptors = new Map<string, LiveVoiceToolDescriptor>();
   private readonly toolBridge: LiveVoiceToolBridge;
+  private readonly idleWatch: LiveVoiceIdleWatch;
   private readonly backendMeter = new LiveVoiceBackendUsageMeter();
   private closeResolve: (() => void) | null = null;
   private usageSeconds: number | null = null;
@@ -240,6 +250,11 @@ export class LiveVoiceSession {
     this.sessionId = created.sessionId;
     this.settlement = created.settlement;
     this.callbacks = callbacks;
+    this.idleWatch = new LiveVoiceIdleWatch({
+      idleEndSeconds: created.settings?.idleEndSeconds,
+      onStandby: (standby) => this.callbacks.onStandby?.(standby),
+      onIdleEnded: () => this.callbacks.onIdleEnded?.(),
+    });
     for (const tool of created.tools ?? []) this.toolDescriptors.set(tool.id, tool);
     this.toolBridge = new LiveVoiceToolBridge({
       callTool: (request) => this.callTool(request),
@@ -573,6 +588,7 @@ export class LiveVoiceSession {
     this.releaseSetup = null;
     this.toolBridge.dispose();
     this.stopTimers();
+    this.idleWatch.dispose();
     this.microphone.getTracks().forEach((track) => track.stop());
     this.channel.close();
     this.peer.close();
@@ -695,6 +711,10 @@ export class LiveVoiceSession {
       }
       case 'error':
         this.callbacks.onProviderError?.();
+        return;
+      case 'session.paused':
+      case 'session.resumed':
+        this.idleWatch.observe(parsed.type);
         return;
       case 'session.usage.updated': {
         const usage = parsed['usage'] as { seconds?: number } | undefined;

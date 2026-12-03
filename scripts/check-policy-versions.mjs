@@ -84,6 +84,22 @@ export function copyDigest(source) {
   return crypto.createHash('sha256').update(publishedCopy(source)).digest('hex').slice(0, 16);
 }
 
+/**
+ * A page that renders text from shared modules (labels, policy rows) publishes
+ * that text too. A version that lists those modules in `copySources` is
+ * fingerprinted over the page and each module, so a change in either is a new
+ * version; a version without them keeps the page-only digest it was recorded with.
+ */
+export function versionDigest(pageSource, sourceTexts = []) {
+  if (sourceTexts.length === 0) return copyDigest(pageSource);
+  const copy = [pageSource, ...sourceTexts].map((text) => publishedCopy(text)).join('\n');
+  return crypto.createHash('sha256').update(copy).digest('hex').slice(0, 16);
+}
+
+export function versionCopySources(version) {
+  return Array.isArray(version?.copySources) ? version.copySources : [];
+}
+
 export function pageFor(route) {
   return `apps/web/app${route}/page.tsx`;
 }
@@ -265,13 +281,41 @@ function checkDocument(root, key, route, date, entry, failures) {
     previous = version;
   }
 
+  for (const [position, version] of versions.entries()) {
+    const sources = version.copySources;
+    if (
+      sources !== undefined &&
+      (!Array.isArray(sources) || sources.some((s) => typeof s !== 'string'))
+    ) {
+      failures.push(
+        `${where} version ${position + 1}: copySources must be a list of repository paths`,
+      );
+    }
+    const earlier = position > 0 ? versionCopySources(versions[position - 1]) : [];
+    const dropped = earlier.filter((source) => !versionCopySources(version).includes(source));
+    if (dropped.length > 0) {
+      failures.push(
+        `${where} version ${position + 1}: drops ${dropped.join(', ')} from copySources, so a change there would no longer read as a new version`,
+      );
+    }
+  }
+
   const latest = versions[versions.length - 1];
   if (latest.date !== date) {
     failures.push(
       `${where}: the latest version is dated ${latest.date}, while POLICY_LAST_UPDATED.${key} is ${date}; record the version the page now prints`,
     );
   }
-  const digest = copyDigest(source);
+  const sourceTexts = [];
+  for (const sourcePath of versionCopySources(latest)) {
+    const absolute = path.join(root, sourcePath);
+    if (!fs.existsSync(absolute)) {
+      failures.push(`${where}: copySources names ${sourcePath}, which does not exist`);
+      return;
+    }
+    sourceTexts.push(fs.readFileSync(absolute, 'utf8'));
+  }
+  const digest = versionDigest(source, sourceTexts);
   if (latest.digest !== digest) {
     failures.push(
       `${page}: the published text changed since its last recorded version. If the change is substantive, move POLICY_LAST_UPDATED.${key} to the day it ships; either way append {"date", "digest": "${digest}"} to ${REGISTRY}, with a note when the date does not move`,
@@ -424,7 +468,17 @@ export function runPolicyArchiveSourceCheck(root, registry, routes) {
         .map((version) => {
           const file = archiveFile(key, version.date);
           const { commit } = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-          return { key, date: version.date, file, commit, page: registry.documents[key].page };
+          const recorded = registry.documents[key].versions.findLast(
+            (entry) => entry.date === version.date,
+          );
+          return {
+            key,
+            date: version.date,
+            file,
+            commit,
+            page: registry.documents[key].page,
+            copySources: versionCopySources(recorded),
+          };
         }),
   );
   let objects;
@@ -461,7 +515,23 @@ export function runPolicyArchiveSourceCheck(root, registry, routes) {
       );
       continue;
     }
-    const digest = copyDigest(page);
+    let sourceTexts;
+    try {
+      sourceTexts = readGitObjects(
+        root,
+        source.copySources.map((sourcePath) => `${source.commit}:${sourcePath}`),
+      );
+    } catch (error) {
+      failures.push(`${source.file}: its copySources could not be read: ${error.message}`);
+      continue;
+    }
+    if (sourceTexts.some((text) => text === null)) {
+      failures.push(
+        `${source.file}: commit ${source.commit} does not hold every file in its copySources`,
+      );
+      continue;
+    }
+    const digest = versionDigest(page, sourceTexts);
     const expected = lastDigest(registry.documents[source.key], source.date);
     if (digest !== expected) {
       const recordedOn = registry.documents[source.key].versions.find(

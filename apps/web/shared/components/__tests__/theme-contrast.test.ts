@@ -357,6 +357,59 @@ describe('the logo tile is fixed light in both themes', () => {
   });
 });
 
+describe('plates and scrim labels are fixed in both themes', () => {
+  const declared = (name: string): string => token(foundationLight, name);
+  const FIXED = [
+    '--scrim-on-fill',
+    '--plate-fill',
+    '--plate-on-fill',
+    '--plate-on-fill-inverse',
+    '--plate-rule',
+  ];
+
+  it('declares each one once in the foundation root block and never re-tunes it for dark', () => {
+    for (const name of FIXED) {
+      expect(foundationCss.match(new RegExp(`^\\s*${name}:`, 'gm')), name).toHaveLength(1);
+      expect(foundationDark, `${name} re-declared for dark`).not.toMatch(
+        new RegExp(`^\\s*${name}:`, 'm'),
+      );
+    }
+  });
+
+  it('keeps the sheet ink readable on the plate', () => {
+    expect(
+      contrastRatio(declared('--plate-on-fill'), declared('--plate-fill')),
+    ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
+  });
+
+  it('gives a cell the file filled dark the opposite ink, readable on a dark fill', () => {
+    expect(declared('--plate-on-fill-inverse')).not.toBe(declared('--plate-on-fill'));
+    expect(
+      contrastRatio(declared('--plate-on-fill-inverse'), declared('--plate-on-fill')),
+    ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
+  });
+
+  it('draws the grid visibly on the plate without competing with the cell text', () => {
+    const grid = contrastRatio(declared('--plate-rule'), declared('--plate-fill'));
+    expect(grid).toBeGreaterThanOrEqual(1.3);
+    expect(grid).toBeLessThan(
+      contrastRatio(declared('--plate-on-fill'), declared('--plate-fill')) / 4,
+    );
+  });
+
+  it('keeps the scrim label readable on the lightest page the scrim can sit over', () => {
+    const scrim = declared('--scrim').match(/^rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*([\d.]+)\s*\)$/);
+    if (!scrim) throw new Error('--scrim is not an rgb(r g b / a) value');
+    const lightestPage = over(
+      `rgba(${scrim[1]}, ${scrim[2]}, ${scrim[3]}, ${scrim[4]})`,
+      '#ffffff',
+    );
+    expect(contrastRatio(declared('--scrim-on-fill'), lightestPage)).toBeGreaterThanOrEqual(
+      WCAG_AA_NORMAL,
+    );
+  });
+});
+
 describe('destructive tokens carry both roles', () => {
   // One --destructive served text and solid fills at once, so each theme failed
   // the role it was not tuned for: light text 3.55:1 and light fills 3.76:1,
@@ -1213,6 +1266,10 @@ describe('the two emitters of the --chat-* contract agree', () => {
       expect(fromTs).toBe(throughLadder(token(chatCssLight, name)));
     });
   }
+
+  it('rounds the user bubble at 18px, the leaders shared radius', () => {
+    expect(throughLadder(token(chatCssLight, '--chat-user-bubble-radius'))).toBe('18px');
+  });
 
   const RUNGS = [1, 2, 3, 4] as const;
 

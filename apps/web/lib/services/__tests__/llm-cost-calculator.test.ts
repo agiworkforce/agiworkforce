@@ -457,7 +457,8 @@ describe('LLMCostCalculator, cache-write billing', () => {
       },
       PRICED_ON,
     );
-    expect(cents).toBe(208);
+    // Exactly $2.07. 208 was the float noise in 2.0700000000000003 rounded up.
+    expect(cents).toBe(207);
   });
 
   it('adds nothing for a cache write when the model declares no write price', () => {
@@ -759,7 +760,10 @@ describe('LLMCostCalculator, live registry wiring', () => {
     expect(pricing.inputCostPer1MTokens).toBe(canonical.inputCost);
     expect(pricing.outputCostPer1MTokens).toBe(canonical.outputCost);
     expect(pricing.cachedWrite1hCostPer1MTokens).toBe(canonical.cached_write_1h);
-    expect(pricing.cacheTokensDisjointFromInput).toBe(true);
+    // The canonical sheet bills cache tokens the way the model's developer does.
+    expect(pricing.cacheTokensDisjointFromInput).toBe(
+      isCacheTokensDisjointFromInput(canonical.provider),
+    );
   });
 });
 

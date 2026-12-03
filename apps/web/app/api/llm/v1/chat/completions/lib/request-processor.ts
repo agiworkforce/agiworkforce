@@ -8,12 +8,14 @@ import {
   type ContextPolicySnapshot,
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
+import { hasUntrustedContext } from './turn-trust-context';
 import {
   isManagedToolInventoryVersion,
   MANAGED_TOOL_INVENTORY_MESSAGE_NAME,
   type ManagedToolInventoryFields,
 } from './managed-tool-inventory';
 import { resolveUsageCreditsNotice } from '@/lib/server/usage-credits-notice';
+import { admitDeepResearchRun } from '@/lib/server/deep-research-count';
 import { conversationInstructionBlock } from '@/lib/prompts/conversation-instructions';
 import {
   agentAllowsImageGeneration,
@@ -33,6 +35,7 @@ import {
   AGENT_EVENT_SCHEMA_VERSION,
   CallerToolStepBudgetSchema,
   DEFAULT_CALLER_TOOL_MAX_STEPS,
+  MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE,
   MANAGED_OFFICE_FILE_TOOL_NAME,
   ManagedCloudMessageMetadataSchema,
   WEB_DOMAIN_RULE_MESSAGE,
@@ -46,20 +49,30 @@ import type {
 } from '@agiworkforce/types';
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
-  IMAGE_CARD_KIND,
+  BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
-  PRODUCT_NAMES,
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
-  getPlanMaxAttachmentsPerMessage,
-  normalizeResearchDeliverable,
+  IMAGE_CARD_KIND,
+  MODEL_EXCEEDS_REMAINING_USAGE_CODE,
+  PRODUCT_NAMES,
   RESEARCH_GUIDANCE_MAX_CHARS,
+  getPlanMaxAttachmentsPerMessage,
+  getPlanMaxScheduledTasks,
+  normalizeResearchDeliverable,
+  requireBillingPlanTier,
 } from '@agiworkforce/types';
 import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
-import { ToolCallResponseSchema } from '@/lib/validations/tool-calls';
+import { ToolCallResponseArraySchema } from '@/lib/validations/tool-calls';
 import { modelSupportsResearch } from '@/features/chat/lib/research-capability-gate';
 import { readActiveStudyInstruction } from '@/features/study/server/study-session-store';
 import { AgiWorkGoalSchema, AgiWorkSuppliedPlanSchema } from './agiwork-plan';
+import {
+  autoWorkGoal,
+  demoteAutoPromotedWork,
+  resolveTurnWorkMode,
+  type TurnWorkModeResolution,
+} from './turn-work-mode';
 import {
   FREE_MODEL_PROMOTION_LIMIT_MESSAGE,
   FREE_USAGE_LIMIT_REACHED_MESSAGE,
@@ -76,8 +89,17 @@ import {
   type FreeModelPromotion,
 } from '@/lib/server/free-model-promotion';
 import { demoteLowConfidencePremiumSelection } from './route-selection';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from './tool-approval-policy';
-import { readLockdown } from './connector-tool-permissions';
+import {
+  agentToolApprovalContext,
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  type ToolApprovalAttendance,
+} from './tool-approval-policy';
+import {
+  loadConnectorToolPermissions,
+  readLockdown,
+  scopeConnectorPermissionsToTurn,
+} from './connector-tool-permissions';
 import {
   MAX_MESSAGE_LENGTH,
   MAX_STATELESS_TOTAL_LENGTH,
@@ -88,7 +110,7 @@ import { logger } from '@/lib/logger';
 import { stagedAttachmentPaths, type TurnAttachment } from '@/lib/e2b/attachment-staging';
 import { EXECUTE_CODE_TOOL, resolveTurnCodeExecutionTools } from '@/lib/e2b/execution-tools';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
-import { e2bChatTemplate } from '@/lib/e2b/chat-template';
+import { e2bChatTemplate, officeTurnsUseSandbox } from '@/lib/e2b/chat-template';
 import { hostedCodeExecutionReserveMicrousd } from '@/lib/e2b/hosted-code-execution';
 import {
   DEVICE_HOST_HEADER,
@@ -98,8 +120,27 @@ import {
   type DeviceStepCapability,
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
-import { URL_FETCH_TOOL, urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 import {
+  cloudHostStepToolDefs,
+  resolveCloudHostForTurn,
+  type CloudHostDeclaration,
+} from '@/lib/device-steps/cloud-host';
+import {
+  computerUseWithheldNotice,
+  turnQuotaFeature,
+  withoutComputerUse,
+  type QuotaFeature,
+} from './turn-quota-feature';
+import {
+  URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN,
+  URL_FETCH_MAX_CALLS_PER_TURN,
+  URL_FETCH_TOOL,
+  urlFetchToolDef,
+} from '@/lib/url-fetch/url-fetch-tool';
+import {
+  WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN,
+  WEB_SEARCH_MAX_CALLS_PER_TURN,
+  WEB_SEARCH_MAX_RESULTS,
   WEB_SEARCH_TOOL,
   webSearchToolDef,
   webSearchBackendConfigured,
@@ -111,6 +152,7 @@ import {
   classifyAttachedSearchTool,
   replaceNativeWebSearchTool,
   resolveRequiredSearchEnforcement,
+  detectFreshnessIntent,
   resolveWebSearchRequirement,
   shouldOfferWebSearchForTurn,
   webSearchToolOfferPolicyFor,
@@ -153,6 +195,12 @@ import {
   latestTurnImage,
 } from '@/app/api/media/image/lib/image-chat-tools';
 import { placesSearchMicrousdPerCall } from '@/lib/places/places-config';
+import { imageSearchMicrousdPerCall } from '@/lib/web-search/image-search-cost';
+import {
+  imageSearchBackendConfigured,
+  imageSearchToolDefinition,
+  imageSearchToolOffered,
+} from '@/lib/web-search/image-search-tool';
 import {
   PLACES_UNAVAILABLE_SYSTEM_NOTICE,
   REQUIRED_PLACES_SYSTEM_NUDGE,
@@ -197,11 +245,14 @@ import {
   pluginDraftToolDefinition,
 } from '@/lib/server/tools/plugin-draft-tool';
 import { userSkillAuthoringEnabled } from '@/lib/services/user-skill-authoring';
+import { readPromptCacheReuse } from '@/lib/services/prompt-cache-reuse';
 import {
   supportsOpenAIReasoningEffort,
   SYSTEM_PROMPT_CACHE_BOUNDARY,
+  SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY,
   splitSystemPromptCacheBoundary,
   prependSystemPromptAdditionAfterCacheBoundary,
+  type CanonicalBlockOrderEntry,
 } from '@agiworkforce/provider-protocol';
 import { CreditService, ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { SubscriptionService } from '@/lib/services/subscription-service';
@@ -210,6 +261,7 @@ import {
   FREE_BUDGET_REACHED_ERROR_CLASS,
   applyFreeTrialProviderBudget,
   beginFreeTrialRequest,
+  estimateFreeTurnHoldMicrousd,
   fitsFreeTrialWindow,
   freeTrialResetAt,
   freeTrialRetryAfterSeconds,
@@ -219,13 +271,15 @@ import {
   settleFreeTrialRequest,
   type FreeTrialReservation,
 } from '@/lib/services/free-trial-service';
-import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
-import { selectCheapestRequestFallback } from '@/lib/services/request-cost-fallback';
 import {
-  listAvailableManagedProviderIds,
-  resolveProviderFromModel,
-} from '@/lib/services/provider-adapter-service';
+  freeUsageRefusalMessage,
+  freeUsageRefusalResetAt,
+} from '@/lib/early-access/free-usage-program';
+import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
+import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
+import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
+import { readRouteAccessPolicy } from '@/lib/services/route-access-policy-service';
 import { readWorkspaceWebDomainPolicy } from '@/lib/services/connector-policy-service';
 import { modelPolicyRefusalInit } from '@/lib/services/model-policy-gate';
 import { resolveZeroDataRetentionPolicy } from '@/lib/services/organization-policy-gate';
@@ -249,27 +303,31 @@ import {
 } from '@/lib/services/clarify-tool-service';
 import {
   ANTHROPIC_THINKING_BUDGET,
-  CLOUD_WORK_MODES,
-  getEconomyFallbackModels,
+  CLOUD_WORK_MODE_REQUESTS,
+  type CloudWorkMode,
   getModelMetadataById,
   getModelRegistryFacts,
-  getMinimumRequiredTier,
+  listManagedRoutesForModel,
   getModelReasoning,
   clampEffortToEntitlement,
   clampReasoningEffort,
+  resolveTurnEffort,
   isAutoModeModelId,
+  isEffort,
   WORKSPACE_FEATURE_LABELS,
   type Effort,
   type ModelMetadata,
   getSlotForModel,
-  isFlagshipRoutingSlot,
-  normalizeModelId,
+  isFlagshipModel,
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
   isFreeBillingPlanTier,
-  normalizeBillingPlanTier,
+  isFreeOfChargePlanTier,
   isValidIanaTimeZone,
   resolveMaxOutputTokens,
+  resolveModelOutputTokenLimit,
+  resolveTurnOutputTokens,
+  type ReasoningOutputInput,
   resolvePromptCachePrivacyClass,
   getDefaultModelFor,
   getDefaultAutoRoutingProfile,
@@ -282,6 +340,7 @@ import type {
   ChatResponseFormat,
   ModelCapabilities,
   ProjectFileCitation,
+  PromptCacheLifetimeDialect,
   PromptCacheScope,
   ReasoningReplayBlock,
   RoutingSlot,
@@ -303,17 +362,22 @@ import {
   planResponseBudget,
   buildRoutingDecisionTrace,
   developerJurisdictionAllowed,
+  evaluateRouteAccess,
   resolveAutoRoute,
+  resolveManagedAvailability,
+  routeDimensionsOf,
   runtimeProfileImplementsTask,
   speedFirstSlots,
   taskFamilyRoutingStageEnabled,
 } from '@agiworkforce/routing';
 import type {
   AutoRouteDecision,
+  AutoRoutingRequest,
   RoutingAttachment,
   RoutingRuntimeState,
   RoutingTaskType,
   ResponseBudgetPlan,
+  RouteAccessPolicy,
   SelectedAutoRoute,
   TaskFamily,
   TaskFamilySignals,
@@ -354,6 +418,7 @@ import { fillEmptyAssistantTurns } from '@/features/chat/lib/assistant-history-t
 import {
   productArtifactConnectors,
   productCapabilityFacts,
+  productPlanLockedFeatures,
 } from '@/lib/prompts/product-capability-facts';
 import {
   promptStampsFor,
@@ -362,7 +427,9 @@ import {
 } from '@/lib/prompts/prompt-registry';
 import { CHAT_SYSTEM_PROMPT_ID, chatSystemPromptSections } from '@/lib/prompts/chat-system-prompt';
 import {
+  fileFormatList,
   renderChatToolInventory,
+  toolPlaceholderValues,
   type ChatSetup,
   type ChatTurnMemory,
 } from '@/lib/prompts/chat-system-prompt-assembly';
@@ -385,6 +452,10 @@ import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
 import { compactContextWindow } from './context-compaction';
 import { citationsSentAfterFit } from './reference-citations';
 import { buildInterimRoutePlanId } from '@/lib/cpst-telemetry';
+import {
+  dispatchProviderForRoute,
+  dispatchProviderForSelectedRoute,
+} from '@/lib/services/aggregator-routing';
 import type { AuthGateSuccess } from './auth-gate';
 import { resolveAuthenticatedSurface } from './request-surface';
 import { resolveChatWorkload } from '@/lib/billing/usage-attribution';
@@ -397,7 +468,9 @@ import {
   estimateMicrousdOf,
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   parseManagedUsageIdempotencyKey,
+  isProprietaryShareSpent,
   reserveManagedUsageRequest,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
@@ -479,16 +552,25 @@ import {
 import type { PastChatCitation } from '@agiworkforce/types';
 import {
   createSkillToolDefinition,
+  formatAutoLoadedSkill,
   formatSkillsForToolPrompt,
   SKILL_TOOL_NAME,
   type Skill,
 } from '@agiworkforce/skills';
-import { selectOfferedSkills } from './skill-offer';
+import {
+  modelNeedsPreloadedFormatSkill,
+  officeFormatsForTurn,
+  selectAutoLoadedFormatSkills,
+  selectSkillIndex,
+  skillIndexRidesOnTurn,
+  skillsForPlanFormats,
+} from './skill-offer';
 import {
   loadSelectableSkillCatalog,
   memoizeAsync,
   selectedSkillRequirementFailure,
   SkillCatalogUnavailableError,
+  skillRequiredTools,
   type SkillInstallOverrides,
 } from '@/lib/services/skill-catalog-service';
 import { getSkillInstallOverrides } from '@/lib/services/skill-install-service';
@@ -502,6 +584,7 @@ import {
 } from '@/lib/required-tool-call';
 import {
   buildCapabilityPreamble,
+  chatSystemPromptDescribesPlanLimits,
   chatSystemPromptDescribesProductCapabilities,
   chatSystemPromptDescribesSetup,
   extractToolNames,
@@ -509,13 +592,57 @@ import {
   servingModelFor,
   type ModelSelection,
 } from './capability-preamble';
-import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
+import {
+  OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
+  createManagedOfficeFileToolDefinition,
+  createTextFileToolDefinition,
+} from '@/lib/services/managed-office-file-service';
+import {
+  createTranslationToolDefinition,
+  hasTranslationIntent,
+  TRANSLATION_CARD_KIND,
+  TRANSLATION_TOOL_NAME,
+} from '@/lib/services/translation-tool-service';
+import {
+  createTimeToolDefinition,
+  hasTimeIntent,
+  TIME_TOOL_NAME,
+} from '@/lib/services/time-tool-service';
+import {
+  createCurrencyToolDefinition,
+  CURRENCY_TOOL_NAME,
+  currencyToolEnabled,
+  hasCurrencyIntent,
+} from '@/lib/services/currency-tool-service';
+import {
+  createQuizToolDefinition,
+  hasQuizIntent,
+  QUIZ_CARD_KIND,
+  QUIZ_TOOL_NAME,
+} from '@/lib/services/quiz-tool-service';
+import {
+  createStockQuoteToolDefinition,
+  hasStockQuoteIntent,
+  resolveStockQuoteProvider,
+  STOCK_QUOTE_CARD_KIND,
+  STOCK_QUOTE_TOOL_NAME,
+} from '@/lib/services/stock-quote/stock-quote-tool-service';
+import {
+  createWeatherToolDefinition,
+  hasWeatherIntent,
+  WEATHER_TOOL_NAME,
+  weatherToolEnabled,
+} from '@/lib/services/weather-tool-service';
 import {
   createMapSearchToolDefinition,
   hasMapSearchIntent,
   MAP_SEARCH_TOOL_NAME,
 } from '@/lib/services/map-search-tool-service';
-import { ChatAttachmentHydrationError, hydrateChatAttachments } from './chat-attachment-hydration';
+import {
+  ChatAttachmentHydrationError,
+  hydrateChatAttachments,
+  SANDBOX_INLINE_TEXT_BUDGET,
+} from './chat-attachment-hydration';
 import {
   applyAttachmentTurnStep,
   attachmentTurnTokenLimitForRoute,
@@ -534,7 +661,10 @@ import {
   getPlanUsageBudgetCents,
 } from '@/lib/server/managed-usage-policy';
 import { getAccountOverageMicrousd } from '@/lib/server/rolling-usage';
-import { assertTierUnitAllowance } from '@/lib/services/tier-unit-quota-service';
+import {
+  assertTierUnitAllowance,
+  COMPUTER_USE_MONTHLY_LIMIT_CODE,
+} from '@/lib/services/tier-unit-quota-service';
 import {
   enforceManagedContentSafetyPreference,
   ManagedContentSafetyPolicyError,
@@ -548,6 +678,11 @@ import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
+import {
+  KILL_SWITCHES_UNVERIFIABLE,
+  readInferenceKillSwitches,
+  type InferenceSwitchedOff,
+} from '@/lib/feature-flags/inference-kill-switches';
 import {
   FAST_MODE_CAPABILITY,
   WORK_CAPABILITY,
@@ -568,6 +703,7 @@ import {
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
+import { offeredForConversation, stableTurnToolsEnabled } from './stable-turn-tools';
 
 const ResearchDomainRulesSchema = z
   .array(
@@ -625,8 +761,12 @@ export const ChatCompletionRequestSchema = z
           ),
         ]),
         name: z.string().optional(),
-        tool_calls: z.array(ToolCallResponseSchema).max(32).optional(),
+        tool_calls: ToolCallResponseArraySchema.optional(),
         tool_call_id: z.string().max(256).optional(),
+        // On an assistant message: the effort its turn ran at, from the reply's
+        // stored X-AGI-Effort-Applied. Providers that change effort by message
+        // rebuild their effort messages from it at the same places every turn.
+        effort: z.custom<Effort>((value) => isEffort(value)).optional(),
       }),
     ),
     temperature: z.number().min(0).max(2).optional(),
@@ -766,6 +906,7 @@ export const ChatCompletionRequestSchema = z
               type: z.enum(['search', 'read', 'analyze', 'synthesize', 'verify']),
               description: z.string().trim().min(1).max(500),
               status: z.enum(['pending', 'running', 'completed', 'failed']),
+              query: z.string().trim().min(1).max(500).optional(),
             }),
           )
           .max(50)
@@ -791,7 +932,7 @@ export const ChatCompletionRequestSchema = z
      * omission preserves discovery for older and third-party clients.
      */
     connector_tools_enabled: z.boolean().optional(),
-    work_mode: z.enum(CLOUD_WORK_MODES).optional(),
+    work_mode: z.enum(CLOUD_WORK_MODE_REQUESTS).optional(),
     agi_work_goal: AgiWorkGoalSchema.optional(),
     agi_work_plan: AgiWorkSuppliedPlanSchema.optional(),
     agi_work_plan_approval: z.boolean().optional(),
@@ -805,6 +946,8 @@ export const ChatCompletionRequestSchema = z
     effort: z.string().optional(),
     speed: z.enum(['standard', 'fast']).optional(),
     use_prompt_cache: z.boolean().optional(),
+    // The client resends each reply's applied effort on its assistant messages.
+    replays_reply_effort: z.literal(true).optional(),
     client_timezone: z
       .string()
       .trim()
@@ -819,6 +962,10 @@ export const ChatCompletionRequestSchema = z
         id: z.string().uuid(),
         metadata: ManagedCloudMessageMetadataSchema.optional().default({}),
         parent_id: z.string().uuid().nullable().optional(),
+        replaces_message_ids: z
+          .array(z.string().uuid())
+          .max(MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE)
+          .optional(),
       })
       .optional(),
     skill_name: z
@@ -879,7 +1026,11 @@ export const ChatCompletionRequestSchema = z
     }
   });
 
-export type ChatCompletionRequest = z.infer<typeof ChatCompletionRequestSchema>;
+export type ChatCompletionWireRequest = z.infer<typeof ChatCompletionRequestSchema>;
+
+export type ChatCompletionRequest = Omit<ChatCompletionWireRequest, 'work_mode'> & {
+  work_mode?: CloudWorkMode;
+};
 
 export function parseChatCompletionRequestBody(body: unknown) {
   return ChatCompletionRequestSchema.safeParse(
@@ -902,8 +1053,6 @@ export type CallerToolFields = Pick<
 export type ManagedSkillSelectionResult =
   { ok: true } | { ok: false; code: 'skill_not_found'; message: string };
 
-type QuotaFeature = 'chat' | 'image' | 'video' | 'computer_use';
-
 const RE_CODE_EXECUTION_ACTION = /\b(run|execute|execution|test|benchmark)\b/i;
 const RE_CODE_EXECUTION_SUBJECT =
   /\b(code|script|program|python|javascript|typescript|sql|notebook|command)\b|```/i;
@@ -911,15 +1060,32 @@ const RE_CODE_EXECUTION_SUBJECT =
 const RE_DATA_EXECUTION_ACTION = /\b(analyze|calculate|compute|process|plot|chart)\b/i;
 const RE_DATA_EXECUTION_SUBJECT = /\b(data|dataset|csv|spreadsheet|table|statistics?)\b/i;
 
-const RE_OFFICE_CREATION_ACTION = /\b(create|generate|make|prepare|produce|export|build)\b/i;
+// Editing a file made earlier in the chat needs the same tool: without it the
+// model answers that it cannot edit the workbook it just made.
+const RE_OFFICE_CREATION_ACTION =
+  /\b(create|generate|make|prepare|produce|export|build|update|edit|modify|change|revise|add|insert|append|remove|fix|correct|convert|reformat|put|save|write|give|turn|compile|organi[sz]e|draft|fill|format|send)\b/i;
 const RE_OFFICE_CREATION_ARTIFACT =
-  /\.(docx|pptx|xlsx|pdf|csv)\b|\b(word document|powerpoint|slide deck|presentation|office file|excel|spreadsheet|workbook|pdf|csv)\b/i;
+  /\.(docx|pptx|xlsx|pdf|csv)\b|\b(docx|pptx|xlsx|word document|powerpoint|slide deck|presentation|office file|excel|spreadsheet|workbook|pdf|csv)\b/i;
+// "Word" names the app only when capitalised before a document noun ("a one-page Word
+// summary"); a lowercase "one-word summary" asks for no file.
+const RE_OFFICE_CREATION_WORD_FILE =
+  /\bWord (?:docs?|documents?|files?|summary|report|memo|letter|brief|handout|version|copy)\b|\b(?:MS|Microsoft) Word\b/;
+// A file named as where the answer goes ("put them in a spreadsheet", "as a
+// Word document") asks for the file whatever the verb. Without the tool the
+// model can only say it cannot attach one.
+const RE_OFFICE_CREATION_DELIVERY =
+  /\b(?:in\s+(?:an?|the)\s+|(?:into|as|to)\s+(?:an?\s+|the\s+)?)(?:\.?(?:docx|pptx|xlsx|pdf|csv)|word doc(?:ument)?|powerpoint|slide deck|presentation|excel(?: file| sheet| workbook)?|spreadsheet|workbook|pdf|csv)\b/i;
+
+const RE_TEXT_FILE_ARTIFACT =
+  /\.(txt|md)\b|\b(?:text|txt|markdown|plain[- ]text|summary|notes?|downloadable)\s+file\b/i;
 
 export type ImplicitManagedToolIntentContext = {
   prompt: string;
   taskType: RoutingTaskType;
   planTier: string | null | undefined;
   surface?: CloudChatSurface;
+  /** A text file on this turn was too long to send whole and waits in the sandbox. */
+  textFileLeftToSandbox?: boolean;
 };
 
 // These clients run their own file and shell tools on the developer's machine.
@@ -978,7 +1144,9 @@ export function applyImplicitManagedToolIntent(
   if (
     request.web_search === undefined &&
     !hasExplicitWebSearchOptOut(context.prompt) &&
-    (context.taskType === 'research' || hasExplicitWebSearchIntent(context.prompt))
+    (context.taskType === 'research' ||
+      hasExplicitWebSearchIntent(context.prompt) ||
+      detectFreshnessIntent(context.prompt))
   ) {
     request.web_search = true;
   }
@@ -991,10 +1159,27 @@ export function applyImplicitManagedToolIntent(
 
   if (
     request.office_creation === undefined &&
-    RE_OFFICE_CREATION_ACTION.test(context.prompt) &&
-    RE_OFFICE_CREATION_ARTIFACT.test(context.prompt)
+    ((RE_OFFICE_CREATION_ACTION.test(context.prompt) &&
+      (RE_OFFICE_CREATION_ARTIFACT.test(context.prompt) ||
+        RE_TEXT_FILE_ARTIFACT.test(context.prompt) ||
+        RE_OFFICE_CREATION_WORD_FILE.test(context.prompt))) ||
+      RE_OFFICE_CREATION_DELIVERY.test(context.prompt))
   ) {
     request.office_creation = true;
+  }
+
+  const sandboxSurface =
+    context.surface === undefined || !IMPLICIT_SANDBOX_EXCLUDED_SURFACES.has(context.surface);
+  if (
+    request.office_creation === true &&
+    request.code_execution === undefined &&
+    sandboxSurface &&
+    !hasExplicitCodeExecutionOptOut(context.prompt) &&
+    !isFreeOfChargePlanTier(requireBillingPlanTier(context.planTier)) &&
+    officeTurnsUseSandbox() &&
+    e2bProvisioningReady()
+  ) {
+    request.code_execution = true;
   }
 
   const hasExplicitCodeExecutionIntent =
@@ -1012,6 +1197,34 @@ export function applyImplicitManagedToolIntent(
   ) {
     request.code_execution = true;
   }
+
+  // A file too long to read whole is read by code, as the person would expect
+  // from ChatGPT. Hydration bounded it only because codeCanReadLongTextFiles held.
+  if (context.textFileLeftToSandbox === true && request.code_execution === undefined) {
+    request.code_execution = true;
+  }
+}
+
+/**
+ * Whether this turn will offer the code sandbox to a text file too long to send
+ * whole, decided before hydration so a file is only cut when code can read the
+ * rest. The gates are the office turn's: a paid plan, a surface whose sandbox
+ * is the cloud one, a sandbox that can start, and no opt-out from the person or
+ * the caller. A workspace that switches cloud execution off is only known
+ * later; such a turn reports the file as partly read.
+ */
+export function codeCanReadLongTextFiles(
+  request: Pick<ChatCompletionRequest, 'stream' | 'code_execution'>,
+  params: { surface: CloudChatSurface; planTier: string | null | undefined; prompt: string },
+): boolean {
+  return (
+    request.stream === true &&
+    request.code_execution !== false &&
+    !IMPLICIT_SANDBOX_EXCLUDED_SURFACES.has(params.surface) &&
+    !hasExplicitCodeExecutionOptOut(params.prompt) &&
+    !isFreeOfChargePlanTier(requireBillingPlanTier(params.planTier)) &&
+    e2bProvisioningReady()
+  );
 }
 
 /**
@@ -1019,12 +1232,14 @@ export function applyImplicitManagedToolIntent(
  * reaches this runtime either from a client that executes the tools it declares,
  * which is tool-calling agentic work, or as plain text, which is ordinary chat.
  * Routing it as a task this runtime cannot serve answered every such prompt with
- * a model-availability error.
+ * a model-availability error. A picture request is the same: a chat turn cannot
+ * dispatch the media harness, so the chat model makes it with the image tools.
  */
 function taskTypeServedByWebRuntime(
   taskType: RoutingTaskType,
   request: Pick<ChatCompletionRequest, 'tools'>,
 ): RoutingTaskType {
+  if (taskType === 'image_generation') return 'general';
   if (runtimeProfileImplementsTask(MANAGED_CLOUD_RUNTIME_PROFILE_ID, taskType)) return taskType;
   return (request.tools?.length ?? 0) > 0 ? 'agentic' : 'general';
 }
@@ -1063,10 +1278,9 @@ export function applyManagedSkillSelection(
     ...(request.tools ?? []).filter((tool) => tool.function.name !== 'skill'),
     createSkillToolDefinition(),
   ];
-  request.tool_choice = {
-    type: 'function',
-    function: { name: SKILL_TOOL_NAME },
-  };
+  if (modelAcceptsForcedToolChoice(request.model)) {
+    request.tool_choice = forcedFunctionToolChoice(SKILL_TOOL_NAME);
+  }
   return { ok: true };
 }
 
@@ -1076,36 +1290,109 @@ export type ImplicitManagedSkillOfferContext = {
   prompt: string;
   surface: CloudChatSurface;
   toolsCapable: boolean;
+  preloadFormatSkill: boolean;
   loadCatalog: () => Promise<readonly Skill[]>;
 };
 
+export type ImplicitManagedSkillOffer = {
+  indexed: string[];
+  indexText: string;
+  preloaded: string[];
+  turnMessage: ChatCompletionRequest['messages'][number] | null;
+  /** A skill the index can lead to declares create_office_file. */
+  indexNeedsOfficeFileTool: boolean;
+};
+
+const NO_IMPLICIT_SKILL_OFFER: ImplicitManagedSkillOffer = {
+  indexed: [],
+  indexText: '',
+  preloaded: [],
+  turnMessage: null,
+  indexNeedsOfficeFileTool: false,
+};
+
+/**
+ * Picks the skill index and, for a model that does not chain tool calls, the
+ * preloaded format skill body, which goes in now as a message the caller marks
+ * as per-turn. The index waits for `attachSkillIndexToToolTurn`, once the
+ * turn's own tools are known.
+ */
 export async function applyImplicitManagedSkillOffer(
   request: ChatCompletionRequest,
   context: ImplicitManagedSkillOfferContext,
-): Promise<string[]> {
-  if (request.skill_name) return [];
-  if (!context.toolsCapable) return [];
-  if (SKILL_OFFER_EXCLUDED_SURFACES.has(context.surface)) return [];
-  if (request.tool_choice !== undefined) return [];
-  if (!context.prompt.trim()) return [];
+): Promise<ImplicitManagedSkillOffer> {
+  if (request.skill_name) return NO_IMPLICIT_SKILL_OFFER;
+  if (!context.toolsCapable) return NO_IMPLICIT_SKILL_OFFER;
+  if (SKILL_OFFER_EXCLUDED_SURFACES.has(context.surface)) return NO_IMPLICIT_SKILL_OFFER;
+  if (request.tool_choice !== undefined) return NO_IMPLICIT_SKILL_OFFER;
 
   let catalog: readonly Skill[];
   try {
     catalog = await context.loadCatalog();
   } catch (error) {
-    if (error instanceof SkillCatalogUnavailableError) return [];
+    if (error instanceof SkillCatalogUnavailableError) return NO_IMPLICIT_SKILL_OFFER;
     throw error;
   }
 
-  const relevant = selectOfferedSkills(catalog, context.prompt);
-  if (relevant.length === 0) return [];
+  const index = selectSkillIndex(catalog);
+  const preloaded =
+    context.preloadFormatSkill && request.office_creation === true
+      ? selectAutoLoadedFormatSkills(
+          catalog,
+          officeFormatsForTurn(context.prompt, request.office_format),
+        )
+      : [];
+  if (index.listed.length === 0 && preloaded.length === 0) return NO_IMPLICIT_SKILL_OFFER;
 
-  request.messages.unshift({ role: 'system', content: formatSkillsForToolPrompt(relevant) });
-  request.tools = [
-    ...(request.tools ?? []).filter((tool) => tool.function.name !== SKILL_TOOL_NAME),
+  const turnMessage: ImplicitManagedSkillOffer['turnMessage'] =
+    preloaded.length > 0
+      ? {
+          role: 'system',
+          content: preloaded
+            .map(({ skill, format }) =>
+              formatAutoLoadedSkill(skill, `this turn creates a .${format} file`),
+            )
+            .join('\n\n'),
+        }
+      : null;
+  if (turnMessage) request.messages.unshift(turnMessage);
+  return {
+    indexed: index.listed.map((skill) => skill.name),
+    indexText: index.text,
+    preloaded: preloaded.map((entry) => entry.skill.name),
+    turnMessage,
+    // The whole catalogue, not only the listed lines: a skill the index budget
+    // left out can still be found with action=list and loaded.
+    indexNeedsOfficeFileTool: catalog.some((skill) =>
+      skillRequiredTools(skill).includes(MANAGED_OFFICE_FILE_TOOL_NAME),
+    ),
+  };
+}
+
+/**
+ * Puts the skill index and the skill tool on a turn whose tools already run
+ * the tool loop. The index is an unmarked system message at the front of the
+ * static messages, so it sits in the cached prefix right after the preamble.
+ */
+export function attachSkillIndexToToolTurn(
+  offer: Pick<ImplicitManagedSkillOffer, 'indexText'>,
+  messages: ProcessedRequest['llmRequest']['messages'],
+  tools: unknown[] | undefined,
+): unknown[] | undefined {
+  if (!offer.indexText || !skillIndexRidesOnTurn(tools)) return tools;
+  messages.unshift({
+    role: 'system',
+    content: offer.indexText,
+    multimodal_content: undefined,
+    tool_calls: undefined,
+    tool_call_id: undefined,
+  });
+  return [
+    ...(tools ?? []).filter(
+      (tool) => (tool as { function?: { name?: unknown } }).function?.name !== SKILL_TOOL_NAME,
+    ),
     createSkillToolDefinition(),
   ];
-  return relevant.map((skill) => skill.name);
 }
 
 const AMBIENT_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
@@ -1129,6 +1416,7 @@ export function applyMemoryToolCapability(
     isTemporary: boolean;
     ambientToolsAllowed: boolean;
     userMessage: string;
+    stableTools?: boolean;
   },
 ): void {
   if (
@@ -1141,7 +1429,7 @@ export function applyMemoryToolCapability(
     request.personalization === false ||
     request.memory_command !== undefined ||
     !AMBIENT_TOOL_SURFACES.has(params.surface) ||
-    !asksForMemory(params.userMessage)
+    !offeredForConversation(params.stableTools === true, () => asksForMemory(params.userMessage))
   ) {
     return;
   }
@@ -1195,6 +1483,19 @@ export function scheduleToolSurfaceEligible(
   );
 }
 
+/**
+ * A prompt version that lists what the plan leaves out answers a schedule request
+ * itself; older versions still rely on the tool's own plan refusal.
+ */
+export function planWithholdsScheduleTool(
+  planTier: string | null | undefined,
+  promptOptions: ResolvePromptOptions,
+): boolean {
+  return (
+    chatSystemPromptDescribesPlanLimits(promptOptions) && getPlanMaxScheduledTasks(planTier) === 0
+  );
+}
+
 export function applyScheduleToolCapability(
   request: ChatCompletionRequest,
   params: {
@@ -1204,10 +1505,15 @@ export function applyScheduleToolCapability(
     ambientToolsAllowed: boolean;
     schedulesAllowed: boolean;
     userMessage: string;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (!params.schedulesAllowed || !scheduleToolSurfaceEligible(request, params)) return null;
-  if (!asksForSchedule(params.userMessage)) return null;
+  if (
+    !offeredForConversation(params.stableTools === true, () => asksForSchedule(params.userMessage))
+  ) {
+    return null;
+  }
   const definition = scheduleToolDefinition();
   request.tools = [
     ...(request.tools ?? []).filter((tool) => !isScheduleTool(tool.function.name)),
@@ -1243,10 +1549,17 @@ export function applyPluginDraftToolCapability(
     ambientToolsAllowed: boolean;
     pluginDraftsAllowed: boolean;
     userMessage: string;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (!params.pluginDraftsAllowed || !pluginDraftToolSurfaceEligible(request, params)) return null;
-  if (!asksForPluginDraft(params.userMessage)) return null;
+  if (
+    !offeredForConversation(params.stableTools === true, () =>
+      asksForPluginDraft(params.userMessage),
+    )
+  ) {
+    return null;
+  }
   const definition = pluginDraftToolDefinition();
   request.tools = [
     ...(request.tools ?? []).filter((tool) => !isPluginDraftTool(tool.function.name)),
@@ -1258,12 +1571,126 @@ export function applyPluginDraftToolCapability(
 export function applyManagedOfficeFileCreation(
   request: ChatCompletionRequest,
   attachments: readonly TurnAttachment[] = [],
+  options: { textFilesOnly?: boolean } = {},
 ): void {
   if (!request.office_creation) return;
   request.tools = [
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MANAGED_OFFICE_FILE_TOOL_NAME),
-    createManagedOfficeFileToolDefinition(request.office_format, attachments),
+    options.textFilesOnly
+      ? createTextFileToolDefinition()
+      : createManagedOfficeFileToolDefinition(request.office_format, attachments),
   ];
+}
+
+/**
+ * Puts create_office_file on a turn whose wording did not ask for a file but
+ * whose skills can lead to one: "a pitch deck for Q3" names no format the
+ * office intent reads, yet the model loads the presentation skill, and that
+ * skill fails closed unless the tool is on the turn. The tool loop keeps the
+ * tool out of the model's list until a skill that requires it loads
+ * (`ProcessedRequest.officeFileToolDeferred`), so a turn that makes no file
+ * pays nothing for it. Returns the tools, with the office tool when added.
+ */
+export function withDiscoverableOfficeFileTool(
+  request: Pick<ChatCompletionRequest, 'office_creation' | 'stream'>,
+  tools: readonly unknown[] | undefined,
+  params: {
+    /** A skill on this turn's index or the selected skill declares the tool. */
+    skillNeedsOfficeFileTool: boolean;
+    toolsCapable: boolean;
+    textFilesOnly: boolean;
+    attachments: readonly TurnAttachment[];
+  },
+): { tools: unknown[] | undefined; added: boolean } {
+  const current = tools ? [...tools] : undefined;
+  if (
+    request.office_creation !== undefined ||
+    request.stream !== true ||
+    !params.toolsCapable ||
+    !params.skillNeedsOfficeFileTool ||
+    // Free plans get no paid format skill, so nothing there can discover the tool.
+    params.textFilesOnly ||
+    !current?.some((tool) => functionToolNameOf(tool) === SKILL_TOOL_NAME) ||
+    current.some((tool) => functionToolNameOf(tool) === MANAGED_OFFICE_FILE_TOOL_NAME)
+  ) {
+    return { tools: current, added: false };
+  }
+  return {
+    tools: [...current, createManagedOfficeFileToolDefinition(undefined, params.attachments)],
+    added: true,
+  };
+}
+
+function functionToolNameOf(tool: unknown): unknown {
+  return (tool as { function?: { name?: unknown } } | null)?.function?.name;
+}
+
+export function offeredFileFormats(textFilesOnly: boolean): string {
+  const definition = textFilesOnly
+    ? createTextFileToolDefinition()
+    : createManagedOfficeFileToolDefinition();
+  return fileFormatList(definition.function.parameters.properties.format.enum);
+}
+
+/**
+ * Surfaces whose clients can draw interactive cards. The public Desktop shows the
+ * hosted web app, so it is admitted wherever web is.
+ */
+const CARD_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
+  'web',
+  'desktop',
+  'mobile',
+  'chrome',
+]);
+
+/**
+ * Whether the client declared it can draw this card kind. The one predicate for
+ * "draw the card": the offers and the tool loop both ask it.
+ */
+export function clientDrawsCardKind(
+  supported: readonly string[] | undefined,
+  kind: string,
+): boolean {
+  return supported?.includes(kind) === true;
+}
+
+/**
+ * The one gate for every card tool: a tool-capable turn that streams to a client
+ * which declared it can draw the kind. The client's declared kinds are the
+ * authority; the surface set only keeps API callers, which never draw cards, out.
+ */
+function cardToolOffered(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean },
+  kind: string,
+): boolean {
+  return (
+    CARD_TOOL_SURFACES.has(params.surface) &&
+    params.toolsCapable &&
+    request.stream === true &&
+    clientDrawsCardKind(request.x_interactive_cards?.supported, kind)
+  );
+}
+
+/**
+ * Live-data tools (weather, stock quotes, currency, time) answer in text when the
+ * client draws no card, so every client that talks to the assistant gets them,
+ * the developer surfaces included. Only API callers, who bring their own tools,
+ * are left out.
+ */
+const LIVE_DATA_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
+  ...CARD_TOOL_SURFACES,
+  'vscode',
+  'cli',
+]);
+
+function liveDataToolOffered(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean },
+): boolean {
+  return (
+    LIVE_DATA_TOOL_SURFACES.has(params.surface) && params.toolsCapable && request.stream === true
+  );
 }
 
 export function applyClarifyCardCapability(
@@ -1273,20 +1700,20 @@ export function applyClarifyCardCapability(
     toolsCapable: boolean;
     userMessage: string;
     hasAttachment: boolean;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    !request.stream ||
+    !cardToolOffered(request, params, 'clarify.v1') ||
     request.research === true ||
-    !request.x_interactive_cards?.supported.includes('clarify.v1') ||
-    !turnWarrantsClarifyTool({
-      userMessage: params.userMessage,
-      hasAttachment: params.hasAttachment,
-      research: false,
-      agiWork: request.work_mode === 'agiwork',
-    })
+    !offeredForConversation(params.stableTools === true, () =>
+      turnWarrantsClarifyTool({
+        userMessage: params.userMessage,
+        hasAttachment: params.hasAttachment,
+        research: false,
+        agiWork: request.work_mode === 'agiwork',
+      }),
+    )
   ) {
     return null;
   }
@@ -1329,15 +1756,13 @@ export function applyMapSearchCardCapability(
      * a second tool choice and ending the turn on a card with no answer.
      */
     placesSearchOffered: boolean;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    !request.stream ||
-    !request.x_interactive_cards?.supported.includes('map-search.v1') ||
-    params.placesSearchOffered ||
-    !hasMapSearchIntent(params.userMessage)
+    !cardToolOffered(request, params, 'map-search.v1') ||
+    (params.stableTools !== true &&
+      (params.placesSearchOffered || !hasMapSearchIntent(params.userMessage)))
   ) {
     return null;
   }
@@ -1345,21 +1770,139 @@ export function applyMapSearchCardCapability(
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MAP_SEARCH_TOOL_NAME),
     createMapSearchToolDefinition(),
   ];
-  if (request.tool_choice === undefined) {
-    request.tool_choice = {
-      type: 'function',
-      function: { name: MAP_SEARCH_TOOL_NAME },
-    };
-  }
-  return { name: MAP_SEARCH_TOOL_NAME, fitsTurn: true };
+  return { name: MAP_SEARCH_TOOL_NAME, fitsTurn: !params.placesSearchOffered };
 }
 
-const CARD_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
-  'web',
-  'desktop',
-  'mobile',
-  'chrome',
-]);
+type CardToolOfferParams = {
+  surface: CloudChatSurface;
+  toolsCapable: boolean;
+  userMessage: string;
+  stableTools?: boolean;
+};
+
+/**
+ * Live weather: offered, not forced, when the turn talks about the weather, so a
+ * forecast or a weather-dependent plan uses real figures instead of a web search
+ * or a guess. The result renders as an answer card.
+ */
+export function applyWeatherToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    !liveDataToolOffered(request, params) ||
+    !weatherToolEnabled() ||
+    !offeredForConversation(params.stableTools === true, () => hasWeatherIntent(params.userMessage))
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== WEATHER_TOOL_NAME),
+    createWeatherToolDefinition(),
+  ];
+  return { name: WEATHER_TOOL_NAME, fitsTurn: true };
+}
+
+/**
+ * Live stock quotes: offered when the turn asks about a stock and a market-data
+ * provider is configured. The result renders as a stock card.
+ */
+/** A compact translation card (one copyable row per language, romanization) for a translate request. */
+export function applyTranslationToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    !cardToolOffered(request, params, TRANSLATION_CARD_KIND) ||
+    !offeredForConversation(params.stableTools === true, () =>
+      hasTranslationIntent(params.userMessage),
+    )
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== TRANSLATION_TOOL_NAME),
+    createTranslationToolDefinition(),
+  ];
+  return { name: TRANSLATION_TOOL_NAME, fitsTurn: true };
+}
+
+/** A world-clock card for local-time and time-zone questions. */
+export function applyTimeToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    !liveDataToolOffered(request, params) ||
+    !offeredForConversation(params.stableTools === true, () => hasTimeIntent(params.userMessage))
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== TIME_TOOL_NAME),
+    createTimeToolDefinition(),
+  ];
+  return { name: TIME_TOOL_NAME, fitsTurn: true };
+}
+
+/** A currency converter card, with live reference rates, for an exchange-rate question. */
+export function applyCurrencyToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    !liveDataToolOffered(request, params) ||
+    !currencyToolEnabled() ||
+    !offeredForConversation(params.stableTools === true, () =>
+      hasCurrencyIntent(params.userMessage),
+    )
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== CURRENCY_TOOL_NAME),
+    createCurrencyToolDefinition(),
+  ];
+  return { name: CURRENCY_TOOL_NAME, fitsTurn: true };
+}
+
+/** An interactive quiz card when the turn asks for a quiz, flashcards or to be tested. */
+export function applyQuizToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    !cardToolOffered(request, params, QUIZ_CARD_KIND) ||
+    !offeredForConversation(params.stableTools === true, () => hasQuizIntent(params.userMessage))
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== QUIZ_TOOL_NAME),
+    createQuizToolDefinition(),
+  ];
+  return { name: QUIZ_TOOL_NAME, fitsTurn: true };
+}
+
+export function applyStockQuoteToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    !liveDataToolOffered(request, params) ||
+    !offeredForConversation(params.stableTools === true, () =>
+      hasStockQuoteIntent(params.userMessage),
+    ) ||
+    resolveStockQuoteProvider() === null
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== STOCK_QUOTE_TOOL_NAME),
+    createStockQuoteToolDefinition(),
+  ];
+  return { name: STOCK_QUOTE_TOOL_NAME, fitsTurn: true };
+}
 
 export function applyItineraryToolCapability(
   request: ChatCompletionRequest,
@@ -1367,16 +1910,12 @@ export function applyItineraryToolCapability(
     surface: CloudChatSurface;
     toolsCapable: boolean;
     userMessage: string;
-    placesAvailable: boolean;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (
-    !CARD_TOOL_SURFACES.has(params.surface) ||
-    !params.toolsCapable ||
-    !request.stream ||
-    !params.placesAvailable ||
-    !request.x_interactive_cards?.supported.includes(ITINERARY_CARD_KIND) ||
-    !asksForItinerary(params.userMessage)
+    !cardToolOffered(request, params, ITINERARY_CARD_KIND) ||
+    !offeredForConversation(params.stableTools === true, () => asksForItinerary(params.userMessage))
   ) {
     return null;
   }
@@ -1388,15 +1927,51 @@ export function applyItineraryToolCapability(
   return { name: definition.function.name, fitsTurn: true };
 }
 
+/**
+ * The live cards and lookups this surface and account can show, for the capability
+ * overview: the same gates as each tool's own offer, without the intent check, so
+ * "what can you do" names one only when a request for it would get it. Weather,
+ * stock quotes, currency and time are named as a card when the client draws the
+ * kind, and as a `<id>_lookup` the assistant states in text when it does not.
+ * Recipe and news cards are drawn by the web client from the reply itself.
+ */
+export function liveCardFacts(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; placesAvailable: boolean },
+): string[] {
+  const supported = request.x_interactive_cards?.supported;
+  const offered = (kind: string) => cardToolOffered(request, params, kind);
+  const cards: string[] = [];
+  if (liveDataToolOffered(request, params)) {
+    const liveData = (id: string, kind: string) =>
+      cards.push(clientDrawsCardKind(supported, kind) ? id : `${id}_lookup`);
+    if (weatherToolEnabled()) liveData('weather', ANSWER_UI_CARD_KIND);
+    if (resolveStockQuoteProvider() !== null) liveData('stocks', STOCK_QUOTE_CARD_KIND);
+    if (currencyToolEnabled()) liveData('currency', ANSWER_UI_CARD_KIND);
+    liveData('world_time', ANSWER_UI_CARD_KIND);
+  }
+  if (offered(TRANSLATION_CARD_KIND)) cards.push('translation');
+  if (offered(QUIZ_CARD_KIND)) cards.push('quiz');
+  if (params.placesAvailable && offered(ITINERARY_CARD_KIND)) cards.push('places');
+  if (offered(PRODUCT_COMPARISON_CARD_KIND)) cards.push('product_comparison');
+  if (CARD_TOOL_SURFACES.has(params.surface) && params.toolsCapable && request.stream === true) {
+    if (params.surface === 'web' || params.surface === 'desktop') cards.push('recipe', 'news');
+  }
+  return cards;
+}
+
 export function placesToolOffer(params: {
   surface: CloudChatSurface;
   requirement: PlacesRequirement;
   toolsCapable: boolean;
   stream: boolean | undefined;
   backendConfigured: boolean;
+  stableTools?: boolean;
 }): TurnToolOffer {
   if (!params.toolsCapable || params.stream !== true || !params.backendConfigured) return null;
-  if (!params.requirement.offered) return null;
+  const offeredToConversation =
+    params.stableTools === true && CARD_TOOL_SURFACES.has(params.surface);
+  if (!offeredToConversation && !params.requirement.offered) return null;
   return { name: placesSearchToolDef().function.name, fitsTurn: true };
 }
 
@@ -1407,15 +1982,15 @@ export function productComparisonOffer(
     toolsCapable: boolean;
     userMessage: string;
     tools: readonly unknown[] | undefined;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (
-    !CARD_TOOL_SURFACES.has(params.surface) ||
-    !params.toolsCapable ||
-    request.stream !== true ||
+    !cardToolOffered(request, params, PRODUCT_COMPARISON_CARD_KIND) ||
     classifyAttachedSearchTool(params.tools) === null ||
-    request.x_interactive_cards?.supported.includes(PRODUCT_COMPARISON_CARD_KIND) !== true ||
-    !asksForProductComparison(params.userMessage)
+    !offeredForConversation(params.stableTools === true, () =>
+      asksForProductComparison(params.userMessage),
+    )
   ) {
     return null;
   }
@@ -1427,14 +2002,20 @@ export function imageToolsForTurn(
   params: {
     surface: CloudChatSurface;
     toolsCapable: boolean;
+    toolsConfirmed?: boolean;
     planTier: string | null | undefined;
     userMessage: string;
     hasSourceImage?: boolean;
   },
 ): ReturnType<typeof imageChatToolDefinitions> {
-  const intent = classifyImageToolIntent(params.userMessage);
+  const intent =
+    params.toolsConfirmed === true
+      ? null
+      : classifyImageToolIntent(params.userMessage, {
+          conversationHasImage: params.hasSourceImage === true,
+        });
   if (
-    intent === null ||
+    (params.toolsConfirmed !== true && intent === null) ||
     !params.toolsCapable ||
     request.stream !== true ||
     request.x_interactive_cards?.supported.includes(IMAGE_CARD_KIND) !== true
@@ -1442,15 +2023,15 @@ export function imageToolsForTurn(
     return [];
   }
   const offer = imageChatToolOffer(params.planTier, params.surface);
-  return offer
-    ? imageChatToolDefinitions(offer).filter(
-        (tool) =>
-          (tool.function.name === GENERATE_IMAGE_TOOL_NAME &&
-            imageToolIntentAllows(intent, 'generate', params.hasSourceImage === true)) ||
-          (tool.function.name === EDIT_IMAGE_TOOL_NAME &&
-            imageToolIntentAllows(intent, 'edit', params.hasSourceImage === true)),
-      )
-    : [];
+  if (!offer) return [];
+  if (params.toolsConfirmed === true) return imageChatToolDefinitions(offer);
+  return imageChatToolDefinitions(offer).filter(
+    (tool) =>
+      (tool.function.name === GENERATE_IMAGE_TOOL_NAME &&
+        imageToolIntentAllows(intent, 'generate', params.hasSourceImage === true)) ||
+      (tool.function.name === EDIT_IMAGE_TOOL_NAME &&
+        imageToolIntentAllows(intent, 'edit', params.hasSourceImage === true)),
+  );
 }
 
 export function validationRefusalMessage(error: z.ZodError): string {
@@ -1460,14 +2041,21 @@ export function validationRefusalMessage(error: z.ZodError): string {
   return path === '' ? issue.message : `${path}: ${issue.message}`;
 }
 
-export function applyWorkMode(chatRequest: ChatCompletionRequest): void {
+export function applyWorkMode(
+  chatRequest: ChatCompletionRequest,
+  options: { autoPromoted?: boolean } = {},
+): void {
   if (chatRequest.work_mode !== 'agiwork') return;
 
-  const excluded = new Set(chatRequest.agi_work_goal?.excludedTools ?? []);
   chatRequest.stream = true;
-  chatRequest.web_search = !excluded.has('web_search');
-  chatRequest.web_fetch = !excluded.has('web_search');
-  chatRequest.code_execution = !excluded.has('code_execution');
+  // A turn the server promoted keeps the chat turn's tools and holds, so Work
+  // can never be refused for usage the person did not ask to spend.
+  if (!options.autoPromoted) {
+    const excluded = new Set(chatRequest.agi_work_goal?.excludedTools ?? []);
+    chatRequest.web_search = !excluded.has('web_search');
+    chatRequest.web_fetch = !excluded.has('web_search');
+    chatRequest.code_execution = !excluded.has('code_execution');
+  }
   chatRequest.messages.unshift({
     role: 'system',
     content:
@@ -1489,7 +2077,7 @@ export function getWorkModeEntitlementError(
 ): WorkModeEntitlementError | null {
   if (
     workMode !== 'agiwork' ||
-    canUseBillingPlanCapability(normalizeBillingPlanTier(planTier), 'agi_work')
+    canUseBillingPlanCapability(requireBillingPlanTier(planTier), 'agi_work')
   ) {
     return null;
   }
@@ -1504,7 +2092,7 @@ export function getResearchPlanRefusal(
   research: ChatCompletionRequest['research'],
   planTier: string | null | undefined,
 ): ProcessFailure | null {
-  const plan = normalizeBillingPlanTier(planTier);
+  const plan = requireBillingPlanTier(planTier);
   if (research !== true || canUseBillingPlanCapability(plan, 'deep_research')) return null;
   return {
     ok: false,
@@ -1554,6 +2142,11 @@ export type ProcessedRequest = {
    * of the model.
    */
   deviceHost?: DesktopHostDeclaration;
+  /**
+   * The agent's cloud computer, declared by the server for a turn in the thread
+   * of an agent whose environment is `computer`. Never set from a header.
+   */
+  cloudHost?: CloudHostDeclaration;
   organizationId?: string | null;
   managedUsage?: ManagedUsageRequestReservation;
   chatRequest: ChatCompletionRequest;
@@ -1602,6 +2195,11 @@ export type ProcessedRequest = {
   sensitiveContextPresent?: boolean;
   contextPolicySnapshot?: ContextPolicySnapshot;
   untrustedContextPresent?: boolean;
+  /**
+   * A trigger's event, written by an outside system, is in the prompt. The gate
+   * counts it for outward calls only (`untrustedEventInContext`).
+   */
+  untrustedEventPresent?: boolean;
   toolApprovalPolicy?: ToolApprovalPolicy;
   toolLockdown?: boolean;
   connectorsAllowed?: boolean;
@@ -1617,6 +2215,14 @@ export type ProcessedRequest = {
   estimatedPromptTokens: number;
   maxTokens: number;
   responseBudget?: ResponseBudgetPlan;
+  /** The prompt versions this turn served, as the routing decision recorded them. */
+  promptIds?: readonly string[];
+  /** `maxTokens` includes room for the reasoning the request asks for, not only the answer. */
+  reasoningRoomInOutputCap?: boolean;
+  /** The effort the person picked; `llmRequest.effort` is what this turn sends. */
+  requestedEffort?: Effort;
+  /** What this turn may read from the web; absent on requests built outside the processor. */
+  webAllowance?: TurnWebAllowance;
   usedFallback: boolean;
   fallbackReason: string | undefined;
   originalModel: string;
@@ -1630,23 +2236,29 @@ export type ProcessedRequest = {
   movedReason?: string;
   fallbackModels?: string[];
   fallbackRoutes?: readonly FailoverRoute[];
+  /**
+   * The provider route the person pinned for this conversation. Failover never
+   * leaves it: when it cannot serve, that failure is the turn's answer.
+   */
+  pinnedRouteId?: string;
+  /** The route admission chose for the first attempt, which a same-route retry repeats. */
+  admittedRouteId?: string;
   servingHarnessId?: string;
   /**
    * The workspace model policy snapshot this request was admitted against,
    * read ONCE by the processor and carried on the request so every later hop
-   * answers to the same row.
-   *
-   * `managed-failover.ts`'s OpenRouter route-retry is not drawn from
-   * `fallbackModels`, so the policy filtering applied to that plan does not
-   * govern it; it needs the snapshot itself, which `route.ts` passes to
-   * `createFailoverPlan` from here.
-   *
-   * `null` means UNGOVERNED, matching the evaluator's contract: personal
-   * scope or no policy row.
+   * answers to the same row. `null` means UNGOVERNED, matching the evaluator's
+   * contract: personal scope or no policy row.
    */
-  modelPolicy?: ModelAccessPolicy | null;
+  modelPolicy?: RouteAccessPolicy | null;
   zeroDataRetentionOnly?: boolean;
   noTrainingOnly?: boolean;
+  /**
+   * What an operator had switched off for this turn's subject when it was
+   * admitted. Every failover hop is judged against it and against the global
+   * switches the instance holds at that hop.
+   */
+  switchedOff?: InferenceSwitchedOff;
   /** Every per-account routing rule this turn read, for the calls that follow it. */
   routingPolicy?: ManagedCloudPolicySnapshot;
   /** Eligibility and subject facts for any semantic decision this turn schedules. */
@@ -1662,6 +2274,7 @@ export type ProcessedRequest = {
    */
   freeLane?: FreeLanePlan;
   routeLane?: RouteLane;
+  workModeResolution?: TurnWorkModeResolution;
   routePlanId?: string;
   retries?: number;
   resolvedTaskType: RoutingTaskType;
@@ -1694,6 +2307,12 @@ export type ProcessedRequest = {
    * checkpoint and continuation of the turn.
    */
   largeFileTurn?: LargeFileTurn;
+  /**
+   * create_office_file is on the turn only so a skill that requires it can
+   * load (`withDiscoverableOfficeFileTool`): the tool loop leaves it out of
+   * the model's tool list until such a skill loads.
+   */
+  officeFileToolDeferred?: boolean;
   /**
    * Whether this turn is a place question, and how the places tool was
    * arranged. The tool loop reads it to release the forced choice after the
@@ -1745,7 +2364,11 @@ export type ProcessedRequest = {
         multimodal_content?: unknown[];
         tool_calls?: unknown[];
         tool_call_id?: string;
+        /** The effort an earlier reply ran at, on assistant messages the client replays. */
+        effort?: Effort;
         __canonicalThinking?: ReasoningReplayBlock[];
+        /** Where an earlier step's reasoning, text and calls sat; see the provider protocol. */
+        __canonicalBlockOrder?: CanonicalBlockOrderEntry[];
         __retainedToolResultReference?: string;
       }
     >;
@@ -1961,6 +2584,25 @@ export function buildThinkingConfig({
   };
 }
 
+/**
+ * The reasoning a turn's output cap must make room for, or null when the cap
+ * stays the answer ceiling: a Free, promotion or free-lane turn keeps the cap
+ * its allowance was sized on, and a caller that sent its own cap owns it.
+ */
+export function reasoningOutputRoomFor(input: {
+  callerSetOutputCap: boolean;
+  freeTurn: boolean;
+  effort: Effort | undefined;
+  thinking: { type: string; budget_tokens?: number } | undefined;
+}): ReasoningOutputInput | null {
+  if (input.freeTurn || input.callerSetOutputCap) return null;
+  return {
+    effort: input.effort,
+    thinkingType: input.thinking?.type,
+    thinkingBudgetTokens: input.thinking?.budget_tokens,
+  };
+}
+
 export function extractTextContent(
   content: string | Array<{ type: string; text?: string; image_url?: unknown }>,
 ): string {
@@ -2117,16 +2759,23 @@ export function composeManagedSystemPreamble(input: {
     systemPromptAddition: input.dynamicSystemAddition,
   });
   const split = splitSystemPromptCacheBoundary(withDynamicAddition);
-  const stableBlock = orderInstructionBlocks([
+  const ordered = orderInstructionBlocks([
     { layer: 'system', text: split ? split.stablePrefix : withDynamicAddition },
     { layer: 'developer', text: input.studyInstruction ?? '' },
     { layer: 'project', text: input.projectInstruction ?? '' },
     { layer: 'personalized', text: input.customInstructionsPreamble ?? '' },
     { layer: 'personalized', text: input.conversationInstruction ?? '' },
-  ])
-    .map((block) => block.text)
-    .filter((text) => text.length > 0)
-    .join('\n\n');
+  ]).filter((block) => block.text.length > 0);
+  // The system layer is the same text for every user; what follows it is one
+  // user's or one conversation's own. The marker between them reads as the
+  // same paragraph break to every provider except one whose cache is shared
+  // across the account, which caches the shared part once for every user.
+  const shared = ordered[0]?.layer === 'system' ? ordered[0].text : '';
+  const personal = (shared ? ordered.slice(1) : ordered).map((block) => block.text).join('\n\n');
+  const stableBlock =
+    shared && personal
+      ? `${shared}${SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY}${personal}`
+      : shared || personal;
   const dynamicBlock = split ? split.dynamicSuffix : '';
   return dynamicBlock
     ? `${stableBlock}${SYSTEM_PROMPT_CACHE_BOUNDARY}${dynamicBlock}`
@@ -2158,6 +2807,7 @@ function inventoryForVersion(
     chatSystemPromptSections(version),
     extractToolNames(tools),
     bareToolNames,
+    toolPlaceholderValues(tools),
   );
 }
 
@@ -2560,11 +3210,100 @@ export function resolveNativeSearchMaxUses(researchMode: boolean): number {
   return envInt('AGI_NATIVE_SEARCH_MAX_USES', fallback, 1, 50);
 }
 
+const DEEP_WEB_EFFORTS: ReadonlySet<string> = new Set(['high', 'xhigh', 'max']);
+const DEEP_WEB_SEARCHES = 8;
+const DEEP_WEB_PAGE_FETCHES = 12;
+const FOCUSED_SEARCH_RESULTS = 2;
+
+/**
+ * Which search a turn that earned the research allowance uses: the function
+ * tool (every chat turn's default), provider-hosted search for every turn, or
+ * hosted search only for research-allowance turns. `AGI_CHAT_SEARCH_PATH`
+ * sets it so the same prompt can be measured both ways.
+ */
+const CHAT_SEARCH_PATH_SETTINGS = ['function', 'hosted', 'hosted_for_research'] as const;
+type ChatSearchPathSetting = (typeof CHAT_SEARCH_PATH_SETTINGS)[number];
+
+function chatSearchPathSetting(): ChatSearchPathSetting {
+  const raw = process.env['AGI_CHAT_SEARCH_PATH'];
+  return CHAT_SEARCH_PATH_SETTINGS.find((setting) => setting === raw) ?? 'function';
+}
+
+/** How much of the web one turn may read: searches of either kind, and pages opened. */
+export interface TurnWebAllowance {
+  nativeSearches: number;
+  functionSearches: number;
+  pageFetches: number;
+  /** How much page text a provider-hosted search hands the model per call. */
+  hostedSearchContext: 'low' | 'medium' | 'high';
+  /** The search a chat turn is offered; deep research always keeps hosted search. */
+  searchPath: 'function' | 'hosted';
+  /**
+   * Results one function search returns. A chat turn gets a focused few and
+   * reaches breadth by searching again within its allowance; deep research
+   * and AGI Work keep the full page per call.
+   */
+  resultsPerSearch: number;
+}
+
+/**
+ * A paid turn that asks for research, or for high reasoning or more, reads
+ * about as many sources as the leaders do for the same ask (9 and 11 pages on
+ * the 2026-11-26 comparison prompt). Every other turn, Free and promotion
+ * included, keeps the allowance it had. Function searches are reserved per
+ * call before they run and opened pages are input tokens each step's hold
+ * covers; provider-hosted searches are settled after the turn, as before.
+ */
+export function resolveTurnWebAllowance(input: {
+  researchMode: boolean;
+  agiWork: boolean;
+  freeTurn: boolean;
+  effort: string | undefined;
+  researchTask: boolean;
+}): TurnWebAllowance {
+  const deep =
+    !input.freeTurn &&
+    (input.researchTask || (input.effort !== undefined && DEEP_WEB_EFFORTS.has(input.effort)));
+  const setting = chatSearchPathSetting();
+  const base: TurnWebAllowance = {
+    nativeSearches: resolveNativeSearchMaxUses(input.researchMode),
+    functionSearches: input.agiWork
+      ? WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN
+      : WEB_SEARCH_MAX_CALLS_PER_TURN,
+    pageFetches: input.agiWork
+      ? URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN
+      : URL_FETCH_MAX_CALLS_PER_TURN,
+    hostedSearchContext: input.researchMode ? 'high' : 'low',
+    searchPath:
+      setting === 'hosted' || (setting === 'hosted_for_research' && deep) ? 'hosted' : 'function',
+    resultsPerSearch:
+      input.researchMode || input.agiWork ? WEB_SEARCH_MAX_RESULTS : FOCUSED_SEARCH_RESULTS,
+  };
+  if (!deep) return base;
+  const searches = envInt('AGI_DEEP_WEB_SEARCH_MAX_USES', DEEP_WEB_SEARCHES, 1, 50);
+  return {
+    nativeSearches: Math.max(base.nativeSearches, searches),
+    functionSearches: Math.max(base.functionSearches, searches),
+    pageFetches: Math.max(
+      base.pageFetches,
+      envInt('AGI_DEEP_WEB_PAGE_FETCH_MAX_CALLS', DEEP_WEB_PAGE_FETCHES, 1, 50),
+    ),
+    hostedSearchContext: input.researchMode ? 'high' : 'medium',
+    searchPath: base.searchPath,
+    resultsPerSearch: base.resultsPerSearch,
+  };
+}
+
 export function appendWebSearchTool(
   providerLower: string,
   tools: unknown[] | undefined,
   caps: { search?: boolean } | undefined,
-  options: { researchMode?: boolean; googleGroundingPoolAvailable?: boolean } = {},
+  options: {
+    researchMode?: boolean;
+    googleGroundingPoolAvailable?: boolean;
+    nativeSearches?: number;
+    hostedSearchContext?: TurnWebAllowance['hostedSearchContext'];
+  } = {},
 ): unknown[] | undefined {
   if (!(caps?.search ?? true)) return tools;
   if (providerLower === 'anthropic') {
@@ -2574,7 +3313,8 @@ export function appendWebSearchTool(
         type: 'web_search_20260209',
         name: 'web_search',
         allowed_callers: ['direct'],
-        max_uses: resolveNativeSearchMaxUses(options.researchMode ?? false),
+        max_uses:
+          options.nativeSearches ?? resolveNativeSearchMaxUses(options.researchMode ?? false),
       },
     ];
   }
@@ -2585,7 +3325,15 @@ export function appendWebSearchTool(
     return [...(tools ?? []), { google_search: {} }];
   }
   if (providerLower === 'openai') {
-    return [...(tools ?? []), { type: 'web_search' }];
+    return [
+      ...(tools ?? []),
+      {
+        type: 'web_search',
+        ...(options.hostedSearchContext
+          ? { search_context_size: options.hostedSearchContext }
+          : {}),
+      },
+    ];
   }
   return tools;
 }
@@ -2604,6 +3352,7 @@ export function resolveWebFetchTools({
   toolsCapable,
   stream,
   nativeFetchPermitted = true,
+  pageFetches,
 }: {
   providerLower: string;
   model: string;
@@ -2611,6 +3360,7 @@ export function resolveWebFetchTools({
   toolsCapable: boolean;
   stream: boolean | undefined;
   nativeFetchPermitted?: boolean;
+  pageFetches?: number;
 }): unknown[] | undefined {
   if (!toolsCapable) return tools;
 
@@ -2621,7 +3371,12 @@ export function resolveWebFetchTools({
   ) {
     return [
       ...(tools ?? []),
-      { type: 'web_fetch_20260209', name: 'web_fetch', allowed_callers: ['direct'] },
+      {
+        type: 'web_fetch_20260209',
+        name: 'web_fetch',
+        allowed_callers: ['direct'],
+        ...(pageFetches !== undefined ? { max_uses: pageFetches } : {}),
+      },
     ];
   }
 
@@ -2642,6 +3397,26 @@ export function resolveWebFetchTools({
  * production, so the tool is never offered as a promise the server can't back
  * up).
  */
+/**
+ * A chat turn searches through the configured backend's function tool rather
+ * than the provider-hosted search. Hosted search runs one query at a time inside
+ * the model's reasoning (two searches took about 8.5 s before the first word,
+ * measured 2026-11-26), while the function tool lets one step issue several
+ * queries at once and each returns in about a second. Deep research keeps the
+ * hosted search and its larger budget. AGI_WEB_SEARCH_PREFER_NATIVE=1 restores
+ * hosted search for every turn.
+ */
+export function preferFunctionWebSearch(input: {
+  researchMode: boolean;
+  stream: boolean | undefined;
+  backendConfigured: boolean;
+  searchPath?: TurnWebAllowance['searchPath'];
+}): boolean {
+  if (process.env['AGI_WEB_SEARCH_PREFER_NATIVE'] === '1') return false;
+  if (input.searchPath === 'hosted') return false;
+  return !input.researchMode && input.stream === true && input.backendConfigured;
+}
+
 export function shouldOfferGenericWebSearchTool({
   providerLower,
   toolsCapable,
@@ -2746,18 +3521,31 @@ function candidateRouteIdsForSelection(selection: string): readonly string[] {
  * absent `routeHealthSnapshots` entry as the only signal it has.
  */
 type WorkspaceModelPolicyRead =
-  { readable: true; policy: ModelAccessPolicy | null } | { readable: false };
+  { readable: true; policy: RouteAccessPolicy | null } | { readable: false };
 
+/**
+ * The model policy that binds this turn: the active workspace's, or in personal
+ * scope the policy of the organization whose seat pays for it. A member whose
+ * usage an organization funds cannot step outside its model and provider rules
+ * by selecting personal scope (policy verification W5). A member on their own
+ * paid plan has no seat source and stays ungoverned in personal scope.
+ */
 async function readWorkspaceModelPolicy(
   scoped: { db: Parameters<typeof readModelPolicy>[0]; organizationId: string | null },
   requestId: string,
+  fundingOrganizationId: string | null,
+  userId: string,
 ): Promise<WorkspaceModelPolicyRead> {
-  if (!scoped.organizationId) return { readable: true, policy: null };
+  const organizationId = scoped.organizationId ?? fundingOrganizationId;
+  if (!organizationId) return { readable: true, policy: null };
   try {
-    return { readable: true, policy: await readModelPolicy(scoped.db, scoped.organizationId) };
+    return {
+      readable: true,
+      policy: await readRouteAccessPolicy(scoped.db, organizationId, userId),
+    };
   } catch (error) {
     logger.error(
-      { error, requestId, organizationId: scoped.organizationId },
+      { error, requestId, organizationId },
       '[model-policy] policy read failed; request refused',
     );
     return { readable: false };
@@ -2803,6 +3591,8 @@ export async function resolveRouteHealthRuntimeState(
 const AUTO_ROUTE_UNAVAILABLE_MESSAGE = `Auto could not find a model for this request on your plan. Choose a model from the picker. ${PAID_UPGRADE_ACCESS_NOTE}`;
 const EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE =
   'The selected model is not available for this task in Managed Web chat.';
+const MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE =
+  'This model is not available on AGI Cloud on any plan. Use it with your own provider key, or choose another model.';
 const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
   'This model is not available in your region. Choose Auto or another model.';
 
@@ -2814,11 +3604,19 @@ const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
  * that never learned the flag would otherwise pay full input price for every
  * repeated prefix. A developer API key still opts in, since a cache write is
  * billed above the plain input price. The privacy class decides last. A
- * Temporary Chat promises nothing outlives the turn and a zero-retention
- * workspace promises the provider keeps nothing, so neither may leave a cached
- * prefix behind however the caller set the flag. The scope travels with the
+ * zero-retention workspace promises the provider keeps nothing, so it leaves
+ * no cache_control prefix however the caller set the flag; an adapter whose
+ * provider documents its cache as eligible under zero retention decides that
+ * itself through the plan. A Temporary Chat binds only our own history and
+ * caches like any other chat. The scope travels with the
  * turn so every adapter derives one key for it rather than one each.
  */
+/** Whose cache lifetimes the turn's model is written with, where we choose between two. */
+function promptCacheLifetimeDialect(model: string): PromptCacheLifetimeDialect | undefined {
+  const provider = getModelMetadataById(model)?.provider;
+  return provider === 'anthropic' || provider === 'openai' ? provider : undefined;
+}
+
 export function resolveTurnPromptCache(input: {
   requested: boolean | undefined;
   surface: CloudChatSurface;
@@ -2833,7 +3631,7 @@ export function resolveTurnPromptCache(input: {
   });
   const requested = input.requested ?? input.surface !== 'api';
   return {
-    usePromptCache: requested && privacyClass === 'standard',
+    usePromptCache: requested && privacyClass !== 'zero_retention',
     promptCacheScope: {
       organizationId: input.organizationId,
       userId: input.userId,
@@ -2891,6 +3689,62 @@ export function autoModelMove(
   return { movedFromModel: priorModelKey, movedReason: routeDecision.reason ?? null };
 }
 
+function modelNotAvailableInRegionResponse(): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE,
+        type: 'invalid_request_error',
+        code: 'model_not_available_in_region',
+      },
+    },
+    { status: 403 },
+  );
+}
+
+/**
+ * A model the caller named that only a higher plan includes. The plan is named
+ * only when the shared availability resolver, asked the same routing request at
+ * the model's plan floor, would serve it there, which is the same answer the
+ * picker shows. A model no plan serves is said to be that instead, and one that
+ * runs only outside the region says so: naming a plan there sent an Ultra
+ * account to upgrade to Premium.
+ */
+function modelNotOnPlanResponse(model: string, routingRequest: AutoRoutingRequest): NextResponse {
+  const { selection, ...managedRequest } = routingRequest;
+  const managed = resolveManagedAvailability({
+    modelKey: selection && !isAutoModeModelId(selection) ? selection : model,
+    managedRequest,
+  });
+  if (managed.reason === 'region') return modelNotAvailableInRegionResponse();
+  const floor = managed.reason === 'plan' ? managed.minimumPlan : null;
+  if (floor === null) {
+    return NextResponse.json(
+      {
+        error: {
+          message: MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE,
+          type: 'invalid_request_error',
+          code: 'model_route_unavailable',
+        },
+      },
+      { status: 422 },
+    );
+  }
+  const requiredTierKey = floor;
+  const requiredPlan = BILLING_PLAN_PRICING[requiredTierKey].label;
+  return NextResponse.json(
+    {
+      error: {
+        message: `Model ${model} is on the ${requiredPlan} plan, not yours. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
+        type: 'invalid_request_error',
+        code: 'model_not_available',
+        requiredTier: requiredTierKey,
+      },
+    },
+    { status: 403 },
+  );
+}
+
 function checkModelTierAccess(model: string, subscriptionTier: string): boolean {
   const allowed = canAccessModel(model, subscriptionTier);
   if (!allowed && !isFreeBillingPlanTier(subscriptionTier.toLowerCase())) {
@@ -2905,14 +3759,11 @@ function checkModelTierAccess(model: string, subscriptionTier: string): boolean 
 /**
  * Names both provider identities of a model for the policy evaluator.
  *
- * `resolveProviderFromModel` answers a DISPATCH question, which adapter will
- * carry this request, and for the aggregator-routed vendors (MiniMax, Qwen,
- * Zhipu; see lib/services/aggregator-routing.ts) it collapses the vendor away
- * and returns `"openrouter"` the moment `OPENROUTER_API_KEY` is set. A policy
- * written about VENDORS cannot be answered with that alone: neither
- * `blockedProviders: ['minimax']` nor `allowedProviders: ['minimax']` would
- * match it. The two strings name different things, so normalization cannot
- * reconcile them.
+ * The VENDOR is who built the model; the TRANSPORT is who carries the request,
+ * which for a gateway route (OpenRouter, the Vercel gateway) is not the vendor.
+ * A policy written about vendors cannot be answered with the transport alone,
+ * and a block on a gateway cannot be answered with the vendor alone. The two
+ * strings name different things, so normalization cannot reconcile them.
  *
  * So the ask carries both, sourced from the two places that actually know:
  * the VENDOR from the canonical catalog (`getModelMetadataById(...).provider`,
@@ -2931,14 +3782,8 @@ function resolveProviderIdentities(
   vendor: string | null;
   transport: string | null;
 } {
-  let transport: string | null;
-  try {
-    transport = resolveProviderFromModel(model, routeId, {
-      trustMode: MANAGED_CLOUD_TRUST_MODE,
-    });
-  } catch {
-    transport = null;
-  }
+  const transportRouteId = routeId ?? listManagedRoutesForModel(model)[0]?.routeId;
+  const transport = transportRouteId ? (dispatchProviderForRoute(transportRouteId) ?? null) : null;
   const vendor = getModelMetadataById(model)?.provider ?? null;
   return { vendor: vendor ?? transport, transport };
 }
@@ -2962,6 +3807,48 @@ function evaluateCandidateModelAccess(
   return evaluateModelAccess(policy, modelAccessAskFor(model));
 }
 
+/**
+ * Whether the workspace policy is what left a named model with no route, and
+ * the decision that says so. Judged on the route the turn would otherwise have
+ * taken, so a block on the transport that carries the model is named as such
+ * rather than reported as a model with no route.
+ */
+function workspacePolicyRefusalFor(
+  request: AutoRoutingRequest,
+  policy: ModelAccessPolicy | null,
+  model: string,
+): ModelAccessDecision | null {
+  if (!policy) return null;
+  const ungoverned = resolveAutoRoute({ ...request, organizationPolicy: null });
+  if (ungoverned.status !== 'selected') return evaluateCandidateModelAccess(policy, model);
+  return evaluateRouteAccess(policy, {
+    provider: getModelMetadataById(ungoverned.modelKey)?.provider ?? null,
+    transportProvider: ungoverned.provider,
+    modelId: ungoverned.modelKey,
+    route: routeDimensionsOf(ungoverned.routeId),
+  });
+}
+
+function modelRouteUnavailableResponse(
+  providerPinned: boolean,
+  requestedModel: string,
+): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: providerPinned
+          ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
+          : isAutoModeModelId(requestedModel)
+            ? AUTO_ROUTE_UNAVAILABLE_MESSAGE
+            : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
+        type: 'invalid_request_error',
+        code: 'model_route_unavailable',
+      },
+    },
+    { status: 422 },
+  );
+}
+
 function modelPolicyDenialResponse(decision: ModelAccessDecision): NextResponse {
   return NextResponse.json(
     {
@@ -2975,35 +3862,58 @@ function modelPolicyDenialResponse(decision: ModelAccessDecision): NextResponse 
   );
 }
 
-function findCheaperFallbackModel(
-  currentModel: string,
-  currentProvider: string,
-  promptTokensFor: (model: string) => number,
-  maxTokens: number,
-  isPolicyAllowed: (model: string) => boolean,
-): { model: string; provider: string } | null {
-  const currentCost = LLMCostCalculator.estimateCost(
-    currentProvider,
-    currentModel,
-    promptTokensFor(currentModel),
-    maxTokens,
-  );
+const ECONOMY_AUTO_ALIAS = Object.entries(modelRegistry.policies.auto.aliases).find(
+  ([, alias]) => alias.profile === 'economy',
+)?.[0];
 
-  const canonicalCurrentModel = normalizeModelId(currentModel) ?? currentModel.toLowerCase();
-  return selectCheapestRequestFallback({
-    currentModelIds: new Set([canonicalCurrentModel, currentModel.toLowerCase()]),
-    currentRequestCostCents: currentCost,
-    // Filtered BEFORE ranking, so a forbidden cheapest candidate yields the
-    // next allowed one rather than removing the downgrade altogether.
-    candidates: getEconomyFallbackModels().filter((candidate) => isPolicyAllowed(candidate.model)),
-    estimateRequestCostCents: (fallback) =>
-      LLMCostCalculator.estimateCost(
-        fallback.provider,
-        fallback.model,
-        promptTokensFor(fallback.model),
-        maxTokens,
-      ),
+/**
+ * The Auto credit downgrade: the cheapest route the economy profile ADMITS for
+ * this turn, re-resolved from the turn's own routing request, so the cheaper
+ * turn clears every rule the turn was admitted under (workspace policy on
+ * developer and transport, ZDR, legal exclusion, region, qualification, cost
+ * guard, training, kill switches) instead of a list price on a default route.
+ * Only a different model that costs this request less than `currentCostMicrousd`
+ * qualifies; its plan is the economy decision's remaining routes.
+ */
+function cheaperEconomyRoute(
+  request: AutoRoutingRequest,
+  currentModel: string,
+  currentCostMicrousd: number,
+  costMicrousdOf: (route: SelectedAutoRoute) => number,
+): SelectedAutoRoute | null {
+  if (!ECONOMY_AUTO_ALIAS) return null;
+  const decision = resolveAutoRoute({
+    ...request,
+    selection: ECONOMY_AUTO_ALIAS,
+    currentModelKey: null,
+    previousTaskType: null,
+    preferredRouteId: null,
+    requiredRouteId: null,
+    preferSlots: undefined,
   });
+  if (decision.status !== 'selected') return null;
+  const candidates: SelectedAutoRoute[] = [
+    decision,
+    ...decision.fallbacks.map((fallback) => ({
+      ...decision,
+      modelKey: fallback.modelKey,
+      provider: fallback.provider,
+      providerModelId: fallback.providerModelId,
+      routeId: fallback.routeId,
+      harnessId: fallback.harnessId,
+    })),
+  ];
+  const chosen = candidates.find(
+    (candidate) =>
+      candidate.modelKey !== currentModel && costMicrousdOf(candidate) < currentCostMicrousd,
+  );
+  if (!chosen) return null;
+  return {
+    ...chosen,
+    fallbacks: decision.fallbacks.filter(
+      (fallback) => fallback.routeId !== chosen.routeId && fallback.modelKey !== currentModel,
+    ),
+  };
 }
 
 function quotaRecoveryFor(
@@ -3040,7 +3950,7 @@ async function planLimitContext(input: {
   }
 }
 
-export const BILLING_PERIOD_NOT_RENEWED_CODE = 'billing_period_not_renewed';
+export { BILLING_PERIOD_NOT_RENEWED_CODE };
 
 /** True when the plan's paid period has ended and no credit account covers now. */
 export function billingPeriodLapsed(
@@ -3063,7 +3973,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
       })
     : null;
   const error = new ManagedUsageRequestError(
-    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there are no credits to use. If you just renewed, try again in a few minutes; otherwise check Settings > Billing.`,
+    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there is no plan usage available. If you just renewed, try again in a few minutes. Check Billing.`,
     402,
     BILLING_PERIOD_NOT_RENEWED_CODE,
   );
@@ -3103,6 +4013,37 @@ export function handleCreditError(
   );
 }
 
+/** A named model, as opposed to Auto or a router alias that is allowed to choose for the person. */
+function userPickedModel(requestedModel: string): boolean {
+  return (
+    !isAutoModeModelId(requestedModel) && getModelRegistryFacts(requestedModel)?.isRouter !== true
+  );
+}
+
+function modelLabel(modelId: string): string {
+  return getModelMetadataById(modelId)?.name ?? modelId;
+}
+
+export function unaffordablePickResponse(
+  subscription: SubscriptionInfo | undefined,
+  input: { model: string; alternativeModel: string; resetsAt: string | null },
+): NextResponse {
+  const error = new ManagedUsageRequestError(
+    `Your plan usage left this period cannot cover ${modelLabel(input.model)} for this message. Switch to ${modelLabel(input.alternativeModel)}, add usage credits, or upgrade. Nothing was sent.`,
+    402,
+    MODEL_EXCEEDS_REMAINING_USAGE_CODE,
+  );
+  error.limitContext = { resetsAt: input.resetsAt, alternativeModel: input.alternativeModel };
+  return NextResponse.json(
+    createManagedUsageErrorBody(
+      error,
+      'insufficient_quota',
+      quotaRecoveryFor(error.code, subscription),
+    ),
+    { status: error.status },
+  );
+}
+
 function managedUsageErrorResponse(
   error: ManagedUsageRequestError,
   subscription?: SubscriptionInfo,
@@ -3122,10 +4063,10 @@ function managedUsageErrorResponse(
 
 async function freeTrialBudgetReachedResponse(
   subscription: SubscriptionInfo,
-  input: { model: string; resetsAt: string | null },
+  input: { model: string; resetsAt: string | null; message?: string },
 ): Promise<ProcessFailure> {
   const error = new ManagedUsageRequestError(
-    FREE_USAGE_LIMIT_REACHED_MESSAGE,
+    input.message ?? FREE_USAGE_LIMIT_REACHED_MESSAGE,
     429,
     'free_trial_token_budget_reached',
   );
@@ -3171,6 +4112,32 @@ export interface ProcessRequestOptions {
   workspaceControls?: ResolvedWorkspaceControls | null;
   scopedDbPromise?: Promise<UserScopedDb>;
   turnToolProhibition?: TurnToolProhibition | null;
+  resumedCheckpoint?: { guidance?: string };
+  /**
+   * Whether a person is in the chat. Every caller today is attended; an
+   * unattended caller says so, and an agent with no level of its own then asks
+   * before changes whatever the account allows.
+   */
+  attendance?: ToolApprovalAttendance;
+}
+
+/**
+ * A resumed turn replays a server-saved transcript whose system messages are
+ * the server's own prompts, including the safety limits that name what is
+ * prohibited; classifying them as caller text refuses every resume. The
+ * caller's system messages in that transcript passed this floor when the
+ * paused turn started. Guidance is the one new caller text a resume carries.
+ */
+function platformModerationSegments(
+  messages: ChatCompletionRequest['messages'],
+  resumedCheckpoint: ProcessRequestOptions['resumedCheckpoint'],
+): string[] {
+  const segments = messages
+    .filter((message) => resumedCheckpoint === undefined || message.role !== 'system')
+    .map((message) => extractTextContent(message.content))
+    .filter((text) => text.length > 0);
+  const guidance = resumedCheckpoint?.guidance?.trim();
+  return guidance ? [...segments, guidance] : segments;
 }
 
 export function workspaceFeaturesForChatRequest(
@@ -3389,14 +4356,66 @@ export async function processRequest(
   options: ProcessRequestOptions = {},
 ): Promise<ProcessResult> {
   const promotion: { turn: FreeModelPromotionTurn | null } = { turn: null };
+  const held: HeldReservation = { reservation: null };
   try {
-    const result = await processAdmittedRequest(request, auth, options, promotion);
+    const result = await processAdmittedRequest(request, auth, options, promotion, held);
     if (!result.ok) await promotion.turn?.hold.releaseUnlessHandedOver();
     return result;
   } catch (error) {
     await promotion.turn?.hold.releaseUnlessHandedOver();
+    await releaseUnownedReservation(held.reservation, auth.userId);
     throw error;
   }
+}
+
+interface HeldReservation {
+  reservation: ManagedUsageRequestReservation | null;
+}
+
+/**
+ * Every model the proprietary share does not bind: open-weight models, the
+ * everyday models Auto uses, and models no plan names (media, voice).
+ */
+const SHARE_EXEMPT_MODEL_KEYS: ReadonlySet<string> = new Set(
+  Object.keys(modelRegistry.models).filter((modelKey) => !isFlagshipModel(modelKey)),
+);
+
+/**
+ * Owner rule of 2026-12-01: once the proprietary share is spent, Auto places
+ * the turn only on a model the share does not bind, so an Auto turn never runs
+ * on usage credits for a model nobody picked. A model named explicitly is not
+ * narrowed here: past the share it runs on usage credits or is refused.
+ */
+export function withProprietaryShareSpent(
+  shareSpent: boolean,
+  request: AutoRoutingRequest,
+): AutoRoutingRequest {
+  return shareSpent && isAutoModeModelId(request.selection ?? 'auto')
+    ? { ...request, admittedModelKeys: SHARE_EXEMPT_MODEL_KEYS }
+    : request;
+}
+
+/**
+ * A turn that throws before it hands its reservation to a stream or a
+ * response has no other owner, so the hold is released here rather than
+ * blocking the balance until its lease expires.
+ */
+async function releaseUnownedReservation(
+  reservation: ManagedUsageRequestReservation | null,
+  userId: string,
+): Promise<void> {
+  if (!reservation) return;
+  await finalizeManagedUsageRequest({
+    ...reservation,
+    outcome: 'failed',
+    attempt: { outcome: 'failed', errorClass: 'request_processing_failed' },
+    actualCostCents: 0,
+  }).catch((error: unknown) => {
+    logger.error(
+      { error, userId, idempotencyKey: reservation.idempotencyKey },
+      'Managed chat reservation could not be released after the turn failed; the lease recovery sweep releases it',
+    );
+  });
 }
 
 async function processAdmittedRequest(
@@ -3404,6 +4423,7 @@ async function processAdmittedRequest(
   auth: AuthGateSuccess,
   options: ProcessRequestOptions,
   promotion: { turn: FreeModelPromotionTurn | null },
+  held: HeldReservation,
 ): Promise<ProcessResult> {
   const { userId, subscription } = auth;
   const workspaceControls = options.workspaceControls ?? null;
@@ -3512,7 +4532,34 @@ async function processAdmittedRequest(
 
   const managedRequestHash = fingerprintManagedUsageRequest(validationResult.data);
 
-  const chatRequest = validationResult.data;
+  const { work_mode: requestedWorkMode, ...wireRequest } = validationResult.data;
+  const requestedUserMessage = wireRequest.messages
+    .filter((message) => message.role === 'user')
+    .at(-1);
+  const requestedUserText = requestedUserMessage
+    ? extractTextContent(requestedUserMessage.content)
+    : '';
+  let workModeResolution = resolveTurnWorkMode({
+    requested: requestedWorkMode,
+    lastUserText: requestedUserText,
+    planTier: subscription.plan_tier,
+    workspaceAllowsWork: workspaceControls?.featureAccess.work !== false,
+    research: wireRequest.research === true,
+  });
+  const chatRequest: ChatCompletionRequest = {
+    ...wireRequest,
+    ...(workModeResolution.resolved ? { work_mode: workModeResolution.resolved } : {}),
+  };
+  if (workModeResolution.autoPromoted) {
+    const goal = autoWorkGoal(requestedUserText);
+    if (goal) chatRequest.agi_work_goal = goal;
+  }
+  const demoteAutoWork = (): void => {
+    if (!workModeResolution.autoPromoted) return;
+    workModeResolution = demoteAutoPromotedWork(workModeResolution);
+    chatRequest.work_mode = 'chat';
+    delete chatRequest.agi_work_goal;
+  };
   if (
     chatRequest.caller_tool_handoff_version !== undefined &&
     chatRequest.caller_tool_max_steps === undefined
@@ -3692,6 +4739,25 @@ async function processAdmittedRequest(
   creditBalancePromise?.catch(() => {});
 
   const chatSurface = resolveAuthenticatedSurface(request, auth);
+  if (workModeResolution.autoPromoted) {
+    const { organizationId: autoWorkWorkspaceId } = await scopedDbPromise;
+    const autoWorkGate = await readKillSwitchGate(
+      buildFlagSubject(request, {
+        userId,
+        workspaceId: autoWorkWorkspaceId,
+        role: null,
+        plan: subscription.plan_tier,
+        surface: chatSurface,
+      }),
+    ).catch(() => null);
+    if (
+      !autoWorkGate ||
+      autoWorkGate.tenantLockedDown ||
+      !autoWorkGate.capabilityAllowed(WORK_CAPABILITY)
+    ) {
+      demoteAutoWork();
+    }
+  }
   if (chatRequest.speed === 'fast') {
     const { organizationId: fastWorkspaceId } = await scopedDbPromise;
     const fastSubject = buildFlagSubject(request, {
@@ -3710,10 +4776,22 @@ async function processAdmittedRequest(
   // refuses or prompts for every step it produces. Only the desktop and mobile
   // surfaces are believed, each for its own steps, so a browser tab cannot
   // obtain the tools by sending the header and a phone cannot claim a desktop's.
-  const deviceHost = withoutWorkspaceDisabledDeviceCapabilities(
+  let deviceHost = withoutWorkspaceDisabledDeviceCapabilities(
     declaredDeviceHost(request.headers.get(DEVICE_HOST_HEADER), chatSurface),
     workspaceControls,
   );
+  // The cloud computer is the server's own claim, read from the database: the
+  // conversation must be this person's thread with an active `computer` agent,
+  // and the flag and plan must admit the account (a BYOK, Local or Free plan
+  // never does). A device declaration from the same client is dropped on that
+  // turn, so its steps go to one host only.
+  const cloudHost = await resolveCloudHostForTurn({
+    db: (await scopedDbPromise).db,
+    userId,
+    conversationId: chatRequest.conversation_id,
+    planTier: subscription.plan_tier,
+  });
+  if (cloudHost) deviceHost = null;
   const disabledFeature = workspaceControls
     ? workspaceFeaturesForChatRequest(chatRequest, chatSurface).find(
         (feature) => !workspaceControls.featureAccess[feature],
@@ -3753,10 +4831,12 @@ async function processAdmittedRequest(
   );
 
   // Every message the request will dispatch, not a role subset, so prohibited
-  // text placed in an assistant or tool message is examined too.
-  const clientAuthoredPromptSegments = chatRequest.messages
-    .map((message) => extractTextContent(message.content))
-    .filter((text) => text.length > 0);
+  // text placed in an assistant or tool message is examined too; a resume
+  // leaves out only the server's saved system messages.
+  const clientAuthoredPromptSegments = platformModerationSegments(
+    chatRequest.messages,
+    options.resumedCheckpoint,
+  );
 
   const ownershipLeg: Promise<
     | {
@@ -4099,6 +5179,9 @@ async function processAdmittedRequest(
           ...(chatRequest.user_message.parent_id !== undefined
             ? { parentId: chatRequest.user_message.parent_id }
             : {}),
+          ...(chatRequest.user_message.replaces_message_ids?.length
+            ? { replacesMessageIds: chatRequest.user_message.replaces_message_ids }
+            : {}),
         },
       });
     } catch (error) {
@@ -4159,6 +5242,7 @@ async function processAdmittedRequest(
       });
 
   const truncatedAttachments: string[] = [];
+  const textFilesLeftToSandbox: string[] = [];
   const attachmentAssetIds = attachmentAssetIdsOf(chatRequest.messages);
   const preparedAttachments = createPreparedAttachmentResolver({
     db: contextPolicyScope.db,
@@ -4182,7 +5266,19 @@ async function processAdmittedRequest(
           (filename) => truncatedAttachments.push(filename),
           getPlanMaxAttachmentsPerMessage(subscription.plan_tier),
           contextPolicyScope.organizationId,
-          { resolveOversizeAttachment: preparedAttachments.resolve },
+          {
+            resolveOversizeAttachment: preparedAttachments.resolve,
+            ...(codeCanReadLongTextFiles(chatRequest, {
+              surface: chatSurface,
+              planTier: subscription.plan_tier,
+              prompt: lastUserMessageText(chatRequest),
+            })
+              ? {
+                  inlineTextBudget: SANDBOX_INLINE_TEXT_BUDGET,
+                  onTextLeftToSandbox: (filename: string) => textFilesLeftToSandbox.push(filename),
+                }
+              : {}),
+          },
         ).then(
           (attachments) => ({ ok: true as const, attachments: attachments ?? [] }),
           (error: unknown) => ({ ok: false as const, error }),
@@ -4290,11 +5386,23 @@ async function processAdmittedRequest(
           await markConversationGoogleUserData(scoped.db, userId, chatRequest.conversation_id);
         }
       }
-      const context = await loadSelectedMcpContext(userId, chatRequest.mcp_context, {
-        organizationId: scoped.organizationId,
-        request,
-        allowSelective: !ownership.agentTurn,
-      });
+      const mcpContextPermissions = scopeConnectorPermissionsToTurn(
+        await loadConnectorToolPermissions(scoped.db, userId, scoped.organizationId ?? null),
+        {
+          temporary: conversationIsTemporary,
+          disabledConnectorIds: chatRequest.disabled_connector_ids,
+        },
+      );
+      const context = await loadSelectedMcpContext(
+        userId,
+        chatRequest.mcp_context,
+        mcpContextPermissions,
+        {
+          organizationId: scoped.organizationId,
+          request,
+          allowSelective: !ownership.agentTurn,
+        },
+      );
       if (context) {
         chatRequest.messages.unshift({ role: 'system', content: context });
         dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'untrusted_context');
@@ -4403,6 +5511,7 @@ async function processAdmittedRequest(
       };
     }
 
+    demoteAutoWork();
     if (isFreeTierBlockedAddOn(chatRequest)) {
       return {
         ok: false,
@@ -4421,7 +5530,7 @@ async function processAdmittedRequest(
     }
   }
 
-  applyWorkMode(chatRequest);
+  applyWorkMode(chatRequest, { autoPromoted: workModeResolution.autoPromoted });
 
   for (let mi = 0; mi < chatRequest.messages.length; mi++) {
     const msg = chatRequest.messages[mi]!;
@@ -4537,6 +5646,7 @@ async function processAdmittedRequest(
     taskType: resolvedTaskType,
     planTier: subscription.plan_tier,
     surface: chatSurface,
+    textFileLeftToSandbox: textFilesLeftToSandbox.length > 0,
   });
   const turnToolProhibition = mergeTurnToolProhibitions(
     resolveTurnToolProhibition(lastUserText, {
@@ -4653,6 +5763,8 @@ async function processAdmittedRequest(
     userRoutingPreferences,
     rolloutInputs,
     workspaceRegion,
+    killSwitches,
+    proprietaryShareSpent,
   ] = await timePhase(CHAT_TURN_PHASE.routeSelection, () =>
     Promise.all([
       resolveRouteHealthRuntimeState(routeSelection, routeResolutionNowMs),
@@ -4660,7 +5772,14 @@ async function processAdmittedRequest(
         ? getServedRouteAffinity(chatRequest.conversation_id)
         : Promise.resolve(null),
       scopedDbPromise.then((scoped) => resolveZeroDataRetentionPolicy(scoped.db, userId)),
-      scopedDbPromise.then((scoped) => readWorkspaceModelPolicy(scoped, requestId)),
+      scopedDbPromise.then((scoped) =>
+        readWorkspaceModelPolicy(
+          scoped,
+          requestId,
+          subscription.seat_source?.organizationId ?? null,
+          userId,
+        ),
+      ),
       // Joins the block rather than adding a round trip of its own: it is
       // needed at exactly the same moment as the three beside it.
       scopedDbPromise.then((scoped) => resolveUserRoutingPreferences(scoped.db, userId)),
@@ -4686,11 +5805,40 @@ async function processAdmittedRequest(
       scopedDbPromise.then((scoped) =>
         scoped.organizationId ? readOrganizationRegion(scoped.db, scoped.organizationId) : null,
       ),
+      scopedDbPromise.then((scoped) =>
+        readInferenceKillSwitches(
+          buildFlagSubject(request, {
+            userId,
+            workspaceId: scoped.organizationId,
+            role: null,
+            plan: subscription.plan_tier,
+            surface: chatSurface,
+          }),
+          routeResolutionNowMs,
+        ),
+      ),
+      // Read only for a paid Auto turn: once the proprietary share is spent,
+      // Auto may place the turn only on an open or everyday model.
+      isAutoModeModelId(routeSelection) &&
+      !freeTrialEnabled &&
+      !isFreePlanTier(subscription.plan_tier)
+        ? scopedDbPromise.then((scoped) =>
+            isProprietaryShareSpent({
+              db: scoped.db,
+              userId,
+              planTier: subscription.plan_tier,
+            }),
+          )
+        : Promise.resolve(false),
     ]),
   );
   if (!workspaceModelPolicyRead.readable) {
     return { ok: false, response: modelPolicyDenialResponse(MODEL_POLICY_UNAVAILABLE) };
   }
+  if (killSwitches.status === 'unverifiable') {
+    return { ok: false, response: modelPolicyDenialResponse(KILL_SWITCHES_UNVERIFIABLE) };
+  }
+  const switchedOff: InferenceSwitchedOff = killSwitches.switchedOff;
   const workspaceModelPolicy = workspaceModelPolicyRead.policy;
   const trainingOptOut = await trainingOptOutPromise;
   const managedProviderIds = listAvailableManagedProviderIds();
@@ -4727,6 +5875,7 @@ async function processAdmittedRequest(
       noTrainingOnly: trainingOptOut,
       residencyRegion,
       workspaceModelPolicy,
+      switchedOff,
       enableResponseAssessment: rolloutInputs.enableResponseAssessment,
       applyResponseAssessment: rolloutInputs.applyResponseAssessment,
       message: lastUserText,
@@ -4762,31 +5911,35 @@ async function processAdmittedRequest(
 
   const { decision: baseRouteDecision, routingRequest: baseRoutingRequest } =
     await resolveWithObservedCapabilities(
-      buildWebCloudAutoRoutingRequest(
-        routeSelection,
-        subscription.plan_tier,
-        resolvedTaskType,
-        routeUsage,
-        chatRequest.routing_profile === 'speed' ? speedFirstSlots() : undefined,
-        {
-          ...baseRouteHealthState,
-          ...(routeAffinity ? { preferredRouteId: routeAffinity.routeId } : {}),
-          ...(routeAffinity?.modelKey && !routingProfileAlias
-            ? { currentModelKey: routeAffinity.modelKey }
-            : {}),
-          ...(routeAffinity?.taskType && !routingProfileAlias
-            ? { previousTaskType: routeAffinity.taskType }
-            : {}),
-        },
-        availableProviderIds,
-        zeroDataRetentionOnly,
-        zeroDataRetentionProviders,
-        workspaceModelPolicy,
-        userRoutingPreferences,
-        rolloutInputs,
-        residencyRegion,
-        ownership.selectedRouteId,
-        trainingOptOut,
+      withProprietaryShareSpent(
+        proprietaryShareSpent,
+        buildWebCloudAutoRoutingRequest(
+          routeSelection,
+          subscription.plan_tier,
+          resolvedTaskType,
+          routeUsage,
+          chatRequest.routing_profile === 'speed' ? speedFirstSlots() : undefined,
+          {
+            ...baseRouteHealthState,
+            ...(routeAffinity ? { preferredRouteId: routeAffinity.routeId } : {}),
+            ...(routeAffinity?.modelKey && !routingProfileAlias
+              ? { currentModelKey: routeAffinity.modelKey }
+              : {}),
+            ...(routeAffinity?.taskType && !routingProfileAlias
+              ? { previousTaskType: routeAffinity.taskType }
+              : {}),
+          },
+          availableProviderIds,
+          zeroDataRetentionOnly,
+          zeroDataRetentionProviders,
+          workspaceModelPolicy,
+          userRoutingPreferences,
+          rolloutInputs,
+          residencyRegion,
+          ownership.selectedRouteId,
+          trainingOptOut,
+          switchedOff,
+        ),
       ),
       routeResolutionNowMs,
     );
@@ -4826,6 +5979,7 @@ async function processAdmittedRequest(
         rolloutInputs,
         residencyRegion,
         trainingOptOut,
+        switchedOff,
       )
     : null;
   const freeLaneNowMs = Date.now();
@@ -4848,6 +6002,8 @@ async function processAdmittedRequest(
   }
 
   const freeLanePlan = freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.plan : null;
+  const textFilesOnlyTurn =
+    freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(subscription.plan_tier);
   const routeDecision: AutoRouteDecision =
     freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.routeDecision : baseRouteDecision;
   const routingTrace = buildRoutingDecisionTrace(
@@ -4915,7 +6071,7 @@ async function processAdmittedRequest(
   if (routeDecision.status === 'unavailable') {
     const explicitRefusal = isAutoModeModelId(requestedModel)
       ? null
-      : evaluateCandidateModelAccess(workspaceModelPolicy, routeSelection);
+      : workspacePolicyRefusalFor(baseRoutingRequest, workspaceModelPolicy, routeSelection);
     if (explicitRefusal && !explicitRefusal.allowed) {
       logger.info(
         {
@@ -4937,18 +6093,20 @@ async function processAdmittedRequest(
         : modelMayTrainRefusal(healthSpacePromise, googleUserDataPromise);
     }
     if (routeDecision.code === 'model_not_available_in_region') {
+      return { ok: false, response: modelNotAvailableInRegionResponse() };
+    }
+    // Routing refuses a named model the plan does not include before the plan
+    // check below runs, so name the plan here rather than a generic refusal.
+    if (
+      routeDecision.code === 'explicit_model_ineligible' &&
+      !ownership.selectedRouteId &&
+      !freeTrialEnabled &&
+      !isAutoModeModelId(requestedModel) &&
+      !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
+    ) {
       return {
         ok: false,
-        response: NextResponse.json(
-          {
-            error: {
-              message: MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE,
-              type: 'invalid_request_error',
-              code: 'model_not_available_in_region',
-            },
-          },
-          { status: 403 },
-        ),
+        response: modelNotOnPlanResponse(chatRequest.model, baseRoutingRequest),
       };
     }
     logger.warn(
@@ -4964,20 +6122,7 @@ async function processAdmittedRequest(
     );
     return {
       ok: false,
-      response: NextResponse.json(
-        {
-          error: {
-            message: ownership.selectedRouteId
-              ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
-              : isAutoModeModelId(requestedModel)
-                ? AUTO_ROUTE_UNAVAILABLE_MESSAGE
-                : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
-            type: 'invalid_request_error',
-            code: 'model_route_unavailable',
-          },
-        },
-        { status: 422 },
-      ),
+      response: modelRouteUnavailableResponse(Boolean(ownership.selectedRouteId), requestedModel),
     };
   }
 
@@ -5029,6 +6174,9 @@ async function processAdmittedRequest(
   }
 
   chatRequest.model = routeDecision.modelKey;
+  // The route this turn dispatches on: the admitted decision, or the economy
+  // route the credit downgrade below admits in its place.
+  let servedRoute: SelectedAutoRoute = routeDecision;
 
   // The workspace administrator's model policy, checked AFTER auto-routing has
   // resolved. Checking the requested model instead would let a blocked model be
@@ -5048,10 +6196,11 @@ async function processAdmittedRequest(
   // with the plan by reading a row that changed in between. An explicit model
   // selection the resolver admitted for other reasons still stops here.
   const primaryIdentities = resolveProviderIdentities(chatRequest.model, routeDecision.routeId);
-  const modelAccess = evaluateModelAccess(workspaceModelPolicy, {
+  const modelAccess = evaluateRouteAccess(workspaceModelPolicy, {
     provider: primaryIdentities.vendor,
     transportProvider: primaryIdentities.transport,
     modelId: chatRequest.model,
+    route: routeDecision.routeId ? routeDimensionsOf(routeDecision.routeId) : null,
   });
   if (!modelAccess.allowed) {
     logger.info(
@@ -5067,21 +6216,6 @@ async function processAdmittedRequest(
   }
 
   const scopedForPolicy = await scopedDbPromise;
-  const fallbackAllowedByPolicy = (candidateModel: string): boolean => {
-    const decision = evaluateCandidateModelAccess(workspaceModelPolicy, candidateModel);
-    if (!decision.allowed) {
-      logger.warn(
-        {
-          requestId,
-          organizationId: scopedForPolicy.organizationId,
-          model: candidateModel,
-          code: decision.code,
-        },
-        'Fallback candidate dropped by workspace model policy',
-      );
-    }
-    return decision.allowed;
-  };
 
   if (requestedModel !== chatRequest.model) {
     logger.info(
@@ -5302,7 +6436,13 @@ async function processAdmittedRequest(
       ? await timePhase(CHAT_TURN_PHASE.toolPermissions, async () => {
           const { db } = await scopedDbPromise;
           return Promise.all([
-            loadToolApprovalPolicy(db, userId),
+            // The effective level: the strictest of the agent's, the account's
+            // and the workspace's, so an agent can tighten the native choice.
+            loadToolApprovalPolicy(
+              db,
+              userId,
+              agentToolApprovalContext(ownership.agentTurn, options.attendance ?? 'attended'),
+            ),
             readAccountLockdown().then((lockdown) => lockdown !== false),
           ]);
         })
@@ -5333,21 +6473,9 @@ async function processAdmittedRequest(
     !isAutoModeModelId(requestedModel) &&
     !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
   ) {
-    const requiredTierKey = getMinimumRequiredTier(chatRequest.model) ?? 'pro';
-    const requiredPlan = BILLING_PLAN_PRICING[requiredTierKey].label;
     return {
       ok: false,
-      response: NextResponse.json(
-        {
-          error: {
-            message: `Model ${chatRequest.model} is on the ${requiredPlan} plan, not yours. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
-            type: 'invalid_request_error',
-            code: 'model_not_available',
-            requiredTier: requiredTierKey,
-          },
-        },
-        { status: 403 },
-      ),
+      response: modelNotOnPlanResponse(chatRequest.model, baseRoutingRequest),
     };
   }
 
@@ -5361,21 +6489,25 @@ async function processAdmittedRequest(
 
   const preSkillMessageCount = chatRequest.messages.length;
   let selectedSkill: Skill | null = null;
+  let skillOffer: ImplicitManagedSkillOffer = NO_IMPLICIT_SKILL_OFFER;
   const loadSkillInstallOverrides = (): Promise<SkillInstallOverrides> =>
     skillInstallOverridesPromise;
   const loadSkillCatalog = async (
     options: { includeNetworkBackedDirectorySkills?: boolean } = {},
   ): Promise<Skill[]> =>
-    (
-      await loadSelectableSkillCatalog({
-        db: (await scopedDbPromise).db,
-        userId,
-        loadEnabledPluginIds,
-        loadInstallOverrides: loadSkillInstallOverrides,
-        pluginsAllowed,
-        ...options,
-      })
-    ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name));
+    skillsForPlanFormats(
+      (
+        await loadSelectableSkillCatalog({
+          db: (await scopedDbPromise).db,
+          userId,
+          loadEnabledPluginIds,
+          loadInstallOverrides: loadSkillInstallOverrides,
+          pluginsAllowed,
+          ...options,
+        })
+      ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name)),
+      textFilesOnlyTurn,
+    );
   const webSearchToolOfferPolicy = webSearchToolOfferPolicyFor({
     model: chatRequest.model,
     planTier: subscription.plan_tier,
@@ -5439,22 +6571,26 @@ async function processAdmittedRequest(
       };
     }
   } else if (!workspaceControls || workspaceControls.featureAccess.skills) {
-    const offeredSkills = await timePhase(CHAT_TURN_PHASE.skillCatalog, () =>
+    skillOffer = await timePhase(CHAT_TURN_PHASE.skillCatalog, () =>
       applyImplicitManagedSkillOffer(chatRequest, {
         prompt: lastUserText,
         surface: chatSurface,
         toolsCapable: resolvedModelCaps?.tools !== false,
+        preloadFormatSkill: modelNeedsPreloadedFormatSkill(resolvedModelCaps),
         loadCatalog: () => loadSkillCatalog({ includeNetworkBackedDirectorySkills: false }),
       }),
     );
-    if (offeredSkills.length > 0) {
+    if (skillOffer.turnMessage) {
+      dynamicSystemMessageRefs.set(skillOffer.turnMessage as object, 'developer');
+    }
+    if (skillOffer.preloaded.length > 0) {
       logger.info(
-        { requestId, userId, offeredSkills },
-        '[skills] offered relevance-matched skills without an explicit selection',
+        { requestId, userId, preloadedSkills: skillOffer.preloaded },
+        '[skills] preloaded format skills for a model that does not chain tool calls',
       );
     }
   }
-  if (chatRequest.messages.length > preSkillMessageCount) {
+  if (chatRequest.skill_name && chatRequest.messages.length > preSkillMessageCount) {
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'developer');
   }
 
@@ -5492,8 +6628,22 @@ async function processAdmittedRequest(
         ),
       };
     }
-    applyManagedOfficeFileCreation(chatRequest, turnAttachments);
+    applyManagedOfficeFileCreation(chatRequest, turnAttachments, {
+      textFilesOnly: textFilesOnlyTurn,
+    });
   }
+  const selectedSkillDiscovery = withDiscoverableOfficeFileTool(chatRequest, chatRequest.tools, {
+    skillNeedsOfficeFileTool:
+      selectedSkill !== null &&
+      skillRequiredTools(selectedSkill).includes(MANAGED_OFFICE_FILE_TOOL_NAME),
+    toolsCapable: resolvedModelCaps?.tools !== false,
+    textFilesOnly: textFilesOnlyTurn,
+    attachments: turnAttachments,
+  });
+  if (selectedSkillDiscovery.added) {
+    chatRequest.tools = selectedSkillDiscovery.tools as ChatCompletionRequest['tools'];
+  }
+  let officeFileToolDeferred = selectedSkillDiscovery.added;
 
   const skillRequirement = selectedSkillRequirementFailure(
     selectedSkill,
@@ -5516,6 +6666,10 @@ async function processAdmittedRequest(
     };
   }
 
+  const stableTools = ambientToolsAllowed && stableTurnToolsEnabled();
+  // Work tells the model to call a tool before every reply, so a card it can
+  // always reach gets called to satisfy that rule rather than the request.
+  const stableCardTools = stableTools && chatRequest.work_mode !== 'agiwork';
   const placesAvailable =
     placesBackendConfigured() &&
     (!freeTrialEnabled || fitsFreeTrialWindow(placesSearchMicrousdPerCall()));
@@ -5530,15 +6684,59 @@ async function processAdmittedRequest(
     surface: chatSurface,
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
-    placesAvailable,
+    stableTools: stableCardTools,
   });
-  const itineraryOffered = itineraryOffer?.fitsTurn === true;
+  const itineraryOffered =
+    itineraryOffer?.fitsTurn === true && (!stableCardTools || asksForItinerary(lastUserText));
 
   const mapSearchOffer = applyMapSearchCardCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
+    stableTools: stableCardTools,
+  });
+
+  applyTranslationToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools: stableCardTools,
+  });
+
+  applyTimeToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools: stableCardTools,
+  });
+
+  applyCurrencyToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools: stableCardTools,
+  });
+
+  applyQuizToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools: stableCardTools,
+  });
+
+  applyStockQuoteToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools: stableCardTools,
+  });
+
+  applyWeatherToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools: stableCardTools,
   });
 
   applyMemoryToolCapability(chatRequest, {
@@ -5548,6 +6746,7 @@ async function processAdmittedRequest(
     isTemporary: conversationIsTemporary,
     ambientToolsAllowed,
     userMessage: lastUserText,
+    stableTools,
   });
 
   applyFileSearchToolCapability(chatRequest, {
@@ -5577,17 +6776,30 @@ async function processAdmittedRequest(
     isTemporary: conversationIsTemporary,
     ambientToolsAllowed,
   };
+  // The plan list reads reachability without the Free search-cost policy, which
+  // only keeps the tool off; dropping it there would hide that a paid plan adds schedules.
+  const schedulesReachable =
+    scheduleToolSurfaceEligible(chatRequest, {
+      ...ambientToolSurface,
+      ambientToolsAllowed: true,
+    }) &&
+    (await buildWorkspaceFeatureGateResponse(userId, request, 'schedules', chatSurface)) === null;
+  const schedulesOnTurn = schedulesReachable && ambientToolsAllowed;
   const scheduleOffer = applyScheduleToolCapability(chatRequest, {
     ...ambientToolSurface,
     userMessage: lastUserText,
+    stableTools,
     schedulesAllowed:
-      scheduleToolSurfaceEligible(chatRequest, ambientToolSurface) &&
-      (await buildWorkspaceFeatureGateResponse(userId, request, 'schedules', chatSurface)) === null,
+      schedulesOnTurn &&
+      !planWithholdsScheduleTool(subscription.plan_tier, {
+        variants: rolloutInputs.promptVariants,
+      }),
   });
 
   const pluginDraftOffer = applyPluginDraftToolCapability(chatRequest, {
     ...ambientToolSurface,
     userMessage: lastUserText,
+    stableTools,
     pluginDraftsAllowed:
       userSkillAuthoringEnabled() &&
       pluginDraftToolSurfaceEligible(chatRequest, ambientToolSurface) &&
@@ -5602,6 +6814,7 @@ async function processAdmittedRequest(
     userMessage: lastUserText,
     hasAttachment:
       Array.isArray(lastUserContent) && lastUserContent.some((part) => part.type !== 'text'),
+    stableTools,
   });
 
   applyAnswerUiCapability(chatRequest, { toolsCapable: resolvedModelCaps?.tools ?? true });
@@ -5610,21 +6823,18 @@ async function processAdmittedRequest(
   let usedFallback = false;
   let fallbackReason: string | undefined;
 
-  let provider = resolveProviderFromModel(chatRequest.model, routeDecision.routeId, {
-    trustMode: MANAGED_CLOUD_TRUST_MODE,
-  });
+  // Dispatch is the route admission chose, never a substitute for it. A route
+  // whose provider holds no key here fails at dispatch with
+  // `provider_not_configured`; it is not sent through a gateway nobody
+  // admitted (policy verification W4).
+  let provider = dispatchProviderForSelectedRoute(servedRoute);
 
+  // Attribution only. Metering reads the model and the turn, never a slot lookup.
   const resolvedSlot: RoutingSlot | null = getSlotForModel(chatRequest.model);
-  const isFlagshipRequest = isFlagshipRoutingSlot(resolvedSlot);
-
-  let quotaFeature: QuotaFeature = 'chat';
-  if (resolvedSlot === 'image_generation') {
-    quotaFeature = 'image';
-  } else if (resolvedSlot === 'video_generation' || resolvedSlot === 'video_generation_pro_plus') {
-    quotaFeature = 'video';
-  } else if (resolvedSlot === 'computer_use' || resolvedSlot === 'computer_use_premium') {
-    quotaFeature = 'computer_use';
-  }
+  // Re-read after any credit fallback below, so the flag follows the model reserved.
+  let isFlagshipRequest = isFlagshipModel(chatRequest.model);
+  let quotaFeature: QuotaFeature = turnQuotaFeature({ model: chatRequest.model, deviceHost });
+  let computerUseWithheld: string | null = null;
 
   let quotaWarningHeader: string | null = null;
   let computerUseSoftCapWarning: string | null = null;
@@ -5726,28 +6936,39 @@ async function processAdmittedRequest(
       ),
     };
   }
+  // Anthropic's own page fetch runs inside the provider's turn, where the
+  // injection check never sees it, and its documentation warns against it where
+  // untrusted input meets sensitive data. A chat that already holds outside
+  // content gets the gated `url_fetch` instead.
+  const turnCarriesUntrustedContent =
+    attachmentAssetIds.length > 0 ||
+    chatRequest.messages.some(
+      (message) => dynamicSystemMessageRefs.get(message) === 'untrusted_context',
+    ) ||
+    hasUntrustedContext({}, chatRequest.messages);
+  const nativeFetchPermitted = nativeToolPermitted(URL_FETCH_TOOL) && !turnCarriesUntrustedContent;
   const unstreamedToolNeedingApproval = chatRequest.stream
     ? undefined
     : [
         {
           requested: webSearchRequestedByCaller,
-          gatedTwin: WEB_SEARCH_TOOL,
+          permitted: nativeToolPermitted(WEB_SEARCH_TOOL),
           label: 'Web search',
           code: 'web_search_stream_required',
         },
         {
           requested: chatRequest.web_fetch === true,
-          gatedTwin: URL_FETCH_TOOL,
+          permitted: nativeFetchPermitted,
           label: 'Web fetch',
           code: 'web_fetch_stream_required',
         },
         {
           requested: chatRequest.code_execution === true,
-          gatedTwin: EXECUTE_CODE_TOOL,
+          permitted: nativeToolPermitted(EXECUTE_CODE_TOOL),
           label: 'Code execution',
           code: 'code_execution_stream_required',
         },
-      ].find((tool) => tool.requested && !nativeToolPermitted(tool.gatedTwin));
+      ].find((tool) => tool.requested && !tool.permitted);
   if (unstreamedToolNeedingApproval) {
     return {
       ok: false,
@@ -5765,7 +6986,7 @@ async function processAdmittedRequest(
         : NextResponse.json(
             {
               error: {
-                message: `${unstreamedToolNeedingApproval.label} needs approval under this account's tool approval setting, and only a streaming request can ask for it. Set stream: true.`,
+                message: `${unstreamedToolNeedingApproval.label} needs approval under this account's tool approval setting or because the chat holds outside content, and only a streaming request can ask for it. Set stream: true.`,
                 type: 'invalid_request_error',
                 code: unstreamedToolNeedingApproval.code,
                 param: 'stream',
@@ -5825,7 +7046,7 @@ async function processAdmittedRequest(
   let fastTier =
     chatRequest.speed === 'fast' ? fastTierFor(providerLower, chatRequest.model) : null;
 
-  const effectiveEffort = clampReasoningEffort(
+  const requestedEffort = clampReasoningEffort(
     resolveRequestEffort(
       providerLower,
       chatRequest.model,
@@ -5834,6 +7055,20 @@ async function processAdmittedRequest(
     ),
     workspaceControls?.maxReasoningEffort ?? null,
   );
+  const effectiveEffort = resolveTurnEffort({
+    requested: requestedEffort,
+    modelId: chatRequest.model,
+    taskType: resolvedTaskType,
+    answerDepth: planResponseBudget({ message: lastUserText, taskType: resolvedTaskType }).depth,
+    messageChars: lastUserText.length,
+    enabled: process.env['AGI_EFFORT_AS_CEILING'] !== '0',
+    deepWork:
+      researchMode ||
+      chatRequest.work_mode === 'agiwork' ||
+      chatRequest.research === true ||
+      turnAttachments.length > 0 ||
+      currentTurnTaskType !== resolvedTaskType,
+  });
   let thinkingConfig: ReturnType<typeof buildThinkingConfig>;
   try {
     thinkingConfig = buildThinkingConfig({
@@ -5877,10 +7112,31 @@ async function processAdmittedRequest(
             ?.responseBudgetFloorTokens,
           semanticAssessment: semanticResponseAssessment.assessment,
         });
-  let maxTokens =
+  const answerTokens =
     responseBudget?.outputTokenBudget ??
     requestedMaxOutputTokens ??
     resolveMaxOutputTokens(chatRequest.model);
+  const freeTurn =
+    freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(subscription.plan_tier);
+  const reasoningOutput = reasoningOutputRoomFor({
+    callerSetOutputCap: requestedMaxOutputTokens !== undefined,
+    freeTurn,
+    effort: effectiveEffort,
+    thinking: thinkingConfig,
+  });
+  const webAllowance = resolveTurnWebAllowance({
+    researchMode,
+    agiWork: chatRequest.work_mode === 'agiwork',
+    freeTurn,
+    effort: requestedEffort,
+    researchTask:
+      chatRequest.research === true ||
+      currentTurnTaskType === 'research' ||
+      resolvedTaskType === 'research',
+  });
+  const turnOutputTokensFor = (model: string): number =>
+    reasoningOutput ? resolveTurnOutputTokens(model, answerTokens, reasoningOutput) : answerTokens;
+  let maxTokens = turnOutputTokensFor(chatRequest.model);
   if (
     providerLower === 'anthropic' &&
     thinkingConfig?.type === 'enabled' &&
@@ -5888,7 +7144,7 @@ async function processAdmittedRequest(
     thinkingConfig.budget_tokens >= maxTokens
   ) {
     maxTokens = Math.min(
-      64000,
+      resolveModelOutputTokenLimit(chatRequest.model),
       thinkingConfig.budget_tokens +
         (responseBudget?.outputTokenBudget ?? requestedMaxOutputTokens ?? 1024),
     );
@@ -5929,6 +7185,7 @@ async function processAdmittedRequest(
     stream: chatRequest.stream,
     e2bEnabled: e2bProvisioningReady(),
     officeRendering: e2bChatTemplate() !== null,
+    pageRendering: true,
     toolsCapable: resolvedModelCaps?.tools ?? true,
     codeExecutionCapable:
       resolvedModelCaps?.codeExecution === true &&
@@ -6050,53 +7307,54 @@ async function processAdmittedRequest(
           }),
         ),
       });
-      const fallbackModel = ownership.selectedRouteId
+      const economyCostMicrousd = (route: SelectedAutoRoute): number =>
+        LLMCostCalculator.estimateCostMicrousd(
+          dispatchProviderForSelectedRoute(route),
+          route.modelKey,
+          promptTokensFor(route.modelKey),
+          Math.min(maxTokens, turnOutputTokensFor(route.modelKey)),
+        );
+      const fallbackRoute = ownership.selectedRouteId
         ? null
-        : findCheaperFallbackModel(
+        : cheaperEconomyRoute(
+            baseRoutingRequest,
             chatRequest.model,
-            provider,
-            promptTokensFor,
-            maxTokens,
-            (candidate) =>
-              fallbackAllowedByPolicy(candidate) &&
-              (!trainingOptOut || modelKeepsInputsOutOfTraining(candidate)),
+            estimatedCostMicrousd,
+            economyCostMicrousd,
           );
 
-      if (!fallbackModel && workspaceModelPolicy) {
+      if (!fallbackRoute && workspaceModelPolicy && !ownership.selectedRouteId) {
         // Name the control that actually closed the door. A cheaper model that
         // exists and is affordable, and was removed only by the workspace
         // policy, reported as a credit limit sends the member off to buy
         // credits that cannot help them.
-        const forbidden = findCheaperFallbackModel(
+        const forbidden = cheaperEconomyRoute(
+          { ...baseRoutingRequest, organizationPolicy: null },
           chatRequest.model,
-          provider,
-          promptTokensFor,
-          maxTokens,
-          () => true,
+          estimatedCostMicrousd,
+          economyCostMicrousd,
         );
         const decision = forbidden
-          ? evaluateCandidateModelAccess(workspaceModelPolicy, forbidden.model)
+          ? evaluateRouteAccess(workspaceModelPolicy, {
+              ...modelAccessAskFor(forbidden.modelKey),
+              transportProvider: forbidden.provider,
+              route: routeDimensionsOf(forbidden.routeId),
+            })
           : null;
         if (decision && !decision.allowed) {
           return { ok: false, response: modelPolicyDenialResponse(decision) };
         }
       }
 
-      if (fallbackModel) {
-        const fallbackRouteId = `${fallbackModel.provider}/${fallbackModel.model}`;
-        const fallbackProvider = resolveProviderFromModel(fallbackModel.model, fallbackRouteId, {
-          trustMode: MANAGED_CLOUD_TRUST_MODE,
-        });
+      if (fallbackRoute) {
+        const fallbackModel = { model: fallbackRoute.modelKey };
+        const fallbackProvider = dispatchProviderForSelectedRoute(fallbackRoute);
         if (trainingOptOut && !providerKeepsInputsOutOfTraining(fallbackProvider)) {
           return monthlyLimitRefusal();
         }
         const fallbackPromptTokens = promptTokensFor(fallbackModel.model);
-        const fallbackCostMicrousd = LLMCostCalculator.estimateCostMicrousd(
-          fallbackProvider,
-          fallbackModel.model,
-          fallbackPromptTokens,
-          maxTokens,
-        );
+        const fallbackMaxTokens = Math.min(maxTokens, turnOutputTokensFor(fallbackModel.model));
+        const fallbackCostMicrousd = economyCostMicrousd(fallbackRoute);
 
         const hasFallbackCredits = await CreditService.checkAvailableMicrousd(
           (await scopedDbPromise).db,
@@ -6105,12 +7363,26 @@ async function processAdmittedRequest(
           existingBalance,
         );
 
+        if (hasFallbackCredits && userPickedModel(requestedModel)) {
+          // The owner's rule: a model the person chose is never swapped for a
+          // cheaper one behind their back. They are told why and pick.
+          return {
+            ok: false,
+            response: unaffordablePickResponse(subscription, {
+              model: chatRequest.model,
+              alternativeModel: fallbackModel.model,
+              resetsAt: toIsoTimestamp(existingBalance?.period_end),
+            }),
+          };
+        }
         if (hasFallbackCredits) {
           usedFallback = true;
           fallbackReason = 'insufficient_credits';
           chatRequest.model = fallbackModel.model;
           provider = fallbackProvider;
+          servedRoute = fallbackRoute;
           estimatedPromptTokens = fallbackPromptTokens;
+          maxTokens = fallbackMaxTokens;
           estimatedCostMicrousd = fallbackCostMicrousd;
           fastTier = null;
         } else {
@@ -6121,6 +7393,9 @@ async function processAdmittedRequest(
       }
     }
 
+    // A Deep Research run is counted when it starts; a resumed or approved
+    // continuation of the same run is not counted again.
+    let researchRun: { release: () => Promise<void> } | null = null;
     try {
       const scoped = await scopedDbPromise;
       if (scoped.userId !== userId) {
@@ -6130,19 +7405,39 @@ async function processAdmittedRequest(
           'tenant_mismatch',
         );
       }
-      if (quotaFeature === 'computer_use') {
-        const decision = await assertTierUnitAllowance({
-          db: scoped.db,
-          userId,
-          planTier: subscription.plan_tier,
-          unit: 'computer_use_requests',
-          requestedUnits: 1,
-        });
-        if (decision.softLimitReached && decision.softLimit !== null) {
-          computerUseSoftCapWarning = buildComputerUseSoftCapWarningHeader({
-            usedUnits: decision.consumed + decision.requested,
-            softLimitUnits: decision.softLimit,
+      if (researchMode && !chatRequest.research_resume) {
+        researchRun = await admitDeepResearchRun({ userId, plan: subscription.plan_tier });
+      }
+      isFlagshipRequest = isFlagshipModel(chatRequest.model);
+      quotaFeature = turnQuotaFeature({ model: chatRequest.model, deviceHost });
+      if (quotaFeature === 'computer_use' && deviceHost) {
+        try {
+          const decision = await assertTierUnitAllowance({
+            db: scoped.db,
+            userId,
+            planTier: subscription.plan_tier,
+            unit: 'computer_use_requests',
+            requestedUnits: 1,
           });
+          if (decision.softLimitReached && decision.softLimit !== null) {
+            computerUseSoftCapWarning = buildComputerUseSoftCapWarningHeader({
+              usedUnits: decision.consumed + decision.requested,
+              softLimitUnits: decision.softLimit,
+            });
+          }
+        } catch (error) {
+          // A spent computer-use allowance takes screen control off this turn,
+          // not the turn itself: the same desktop still chats, reads files and
+          // browses, and the model is told so it can say why.
+          if (
+            !(error instanceof ManagedUsageRequestError) ||
+            error.code !== COMPUTER_USE_MONTHLY_LIMIT_CODE
+          ) {
+            throw error;
+          }
+          deviceHost = withoutComputerUse(deviceHost);
+          quotaFeature = 'chat';
+          computerUseWithheld = computerUseWithheldNotice(error.message);
         }
       }
       managedUsage = await timePhase(CHAT_TURN_PHASE.usageReservation, () =>
@@ -6172,16 +7467,33 @@ async function processAdmittedRequest(
           ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
         }),
       );
+      held.reservation = managedUsage;
+      // The share was read before routing; a turn that spent its last part
+      // since then can leave an Auto turn on a proprietary model past it. Auto
+      // never runs on usage credits for a model nobody picked, so the hold is
+      // released and the person is told that a resend goes to an open model.
+      if (
+        isAutoModeModelId(requestedModel) &&
+        isFlagshipRequest &&
+        managedUsage.fundedByUsageCredits &&
+        (await isProprietaryShareSpent({
+          db: scoped.db,
+          userId,
+          planTier: subscription.plan_tier,
+        }))
+      ) {
+        held.reservation = null;
+        await releaseUnownedReservation(managedUsage, userId);
+        throw new ManagedUsageRequestError(
+          "This week's share for proprietary models ran out as Auto started. Send it again and Auto will answer with an open model.",
+          429,
+          'flagship_weekly_limit_reached',
+        );
+      }
       estimatedCostMicrousd = estimateMicrousdOf(managedUsage);
     } catch (error) {
-      const managedError =
-        error instanceof ManagedUsageRequestError
-          ? error
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      await researchRun?.release();
+      const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
       return { ok: false, response: managedUsageErrorResponse(managedError, subscription) };
     }
 
@@ -6231,6 +7543,7 @@ async function processAdmittedRequest(
       multimodal_content: Array.isArray(msg.content) ? (msg.content as unknown[]) : undefined,
       tool_calls: msg.tool_calls as unknown[] | undefined,
       tool_call_id: msg.tool_call_id,
+      ...(msg.role === 'assistant' && isEffort(msg.effort) ? { effort: msg.effort } : {}),
     }),
   );
   const dynamicSkillMemoryText = orderInstructionBlocks(dynamicSystemBlocks)
@@ -6253,20 +7566,25 @@ async function processAdmittedRequest(
     webSearchEnabled: chatRequest.web_search,
     searchRequested: chatRequest.search_requested === true,
     agiWorkRun: chatRequest.work_mode === 'agiwork',
-    researchTask: chatRequest.research === true || currentTurnTaskType === 'research',
+    researchTask: chatRequest.research === true,
     userMessage: lastUserText,
   });
-  const offerWebSearch = shouldOfferWebSearchForTurn({
+  const webSearchOptOut =
+    chatSurface === 'web' &&
+    chatRequest.search_requested !== true &&
+    hasExplicitWebSearchOptOut(lastUserText);
+  const webSearchFitsTurn = shouldOfferWebSearchForTurn({
     webSearchEnabled: chatRequest.web_search,
     requirement: searchRequirement,
     modelPolicy: webSearchToolOfferPolicy,
     surface: chatSurface,
     userMessage: lastUserText,
-    userOptOut:
-      chatSurface === 'web' &&
-      chatRequest.search_requested !== true &&
-      hasExplicitWebSearchOptOut(lastUserText),
+    userOptOut: webSearchOptOut,
   });
+  const offerWebSearch = webSearchFitsTurn || (stableTools && chatRequest.web_search === true);
+  const webSearchOffer: TurnToolOffer = offerWebSearch
+    ? { name: WEB_SEARCH_TOOL, fitsTurn: stableTools ? !webSearchOptOut : webSearchFitsTurn }
+    : null;
 
   let resolvedTools: unknown[] | undefined = chatRequest.tools;
   if (offerWebSearch && (chatRequest.stream || nativeToolPermitted(WEB_SEARCH_TOOL))) {
@@ -6275,6 +7593,8 @@ async function processAdmittedRequest(
     resolvedTools = appendWebSearchTool(providerLower, resolvedTools, resolvedModelCaps, {
       researchMode,
       googleGroundingPoolAvailable,
+      nativeSearches: webAllowance.nativeSearches,
+      hostedSearchContext: webAllowance.hostedSearchContext,
     });
 
     if (
@@ -6293,8 +7613,34 @@ async function processAdmittedRequest(
         resolvedTools,
         chatRequest.stream === true && webSearchBackendConfigured(),
       );
+    } else if (
+      preferFunctionWebSearch({
+        researchMode,
+        stream: chatRequest.stream,
+        backendConfigured: webSearchBackendConfigured(),
+        searchPath: webAllowance.searchPath,
+      })
+    ) {
+      resolvedTools = replaceNativeWebSearchTool(resolvedTools, true);
     }
   }
+
+  const imageSearchTool = imageSearchToolOffered({
+    surface: chatSurface,
+    webSearchOffered: offerWebSearch,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    stream: chatRequest.stream === true,
+    supportedCardKinds: chatRequest.x_interactive_cards?.supported,
+    domainRestricted: Boolean(webSearchDomainPolicy),
+    backendConfigured: imageSearchBackendConfigured(),
+    affordable: !freeTrialEnabled || fitsFreeTrialWindow(imageSearchMicrousdPerCall()),
+  })
+    ? imageSearchToolDefinition()
+    : null;
+  if (imageSearchTool) resolvedTools = [...(resolvedTools ?? []), imageSearchTool];
+  const imageSearchOffer: TurnToolOffer = imageSearchTool
+    ? { name: imageSearchTool.function.name, fitsTurn: webSearchOffer?.fitsTurn === true }
+    : null;
 
   const placesOffer = placesToolOffer({
     surface: chatSurface,
@@ -6302,6 +7648,7 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     stream: chatRequest.stream,
     backendConfigured: placesAvailable,
+    stableTools,
   });
   if (placesOffer) {
     resolvedTools = [...(resolvedTools ?? []), placesSearchToolDef()];
@@ -6312,6 +7659,7 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     tools: resolvedTools,
+    stableTools: stableCardTools,
   });
   if (productComparison) {
     resolvedTools = [...(resolvedTools ?? []), productComparisonToolDefinition()];
@@ -6324,9 +7672,14 @@ async function processAdmittedRequest(
     clarifyOffer,
     placesOffer,
     productComparison,
+    webSearchOffer,
+    imageSearchOffer,
   ]);
 
-  const imageIntent = classifyImageToolIntent(lastUserText);
+  const imageToolsConfirmed = resolvedModelCaps?.tools === true;
+  const imageIntent = imageToolsConfirmed
+    ? null
+    : classifyImageToolIntent(lastUserText, { conversationHasImage: true });
   const imageSourceAvailable =
     (imageIntent === 'edit' || imageIntent === 'continuation') &&
     chatRequest.stream === true &&
@@ -6349,6 +7702,7 @@ async function processAdmittedRequest(
       : imageToolsForTurn(chatRequest, {
           surface: chatSurface,
           toolsCapable: resolvedModelCaps?.tools ?? true,
+          toolsConfirmed: imageToolsConfirmed,
           planTier: subscription.plan_tier,
           userMessage: lastUserText,
           hasSourceImage: imageSourceAvailable,
@@ -6363,6 +7717,9 @@ async function processAdmittedRequest(
       resolvedTools = [...(resolvedTools ?? []), ...deviceTools];
     }
   }
+  if (cloudHost) {
+    resolvedTools = [...(resolvedTools ?? []), ...cloudHostStepToolDefs(cloudHost)];
+  }
   const placesEnforcement = resolveRequiredPlacesEnforcement({
     required: placesRequirement.required && !itineraryOffered,
     requestedToolChoice: chatRequest.tool_choice,
@@ -6370,6 +7727,7 @@ async function processAdmittedRequest(
     tools: resolvedTools,
   });
   const turnSystemNotices: string[] = [];
+  if (computerUseWithheld) turnSystemNotices.push(computerUseWithheld);
   if (placesEnforcement.mode === 'nudge' || placesRequirement.unavailable) {
     turnSystemNotices.push(
       placesRequirement.unavailable
@@ -6402,7 +7760,8 @@ async function processAdmittedRequest(
       tools: resolvedTools,
       toolsCapable: resolvedModelCaps?.tools ?? true,
       stream: chatRequest.stream,
-      nativeFetchPermitted: nativeToolPermitted(URL_FETCH_TOOL) && !webSearchDomainPolicy,
+      nativeFetchPermitted: nativeFetchPermitted && !webSearchDomainPolicy,
+      pageFetches: webAllowance.pageFetches,
     });
   }
 
@@ -6425,13 +7784,35 @@ async function processAdmittedRequest(
     codeExecutionUnavailable = turnCodeExecution.unavailable;
   }
   if (turnToolProhibition?.allTools) resolvedTools = undefined;
+  resolvedTools = attachSkillIndexToToolTurn(skillOffer, internalMessages, resolvedTools);
+  if (
+    textFilesLeftToSandbox.length > 0 &&
+    !(resolvedTools ?? []).some(
+      (tool) =>
+        (tool as { function?: { name?: unknown } } | null)?.function?.name === EXECUTE_CODE_TOOL,
+    )
+  ) {
+    for (const filename of textFilesLeftToSandbox) {
+      if (!truncatedAttachments.includes(filename)) truncatedAttachments.push(filename);
+    }
+  }
+  if (!officeFileToolDeferred) {
+    const indexDiscovery = withDiscoverableOfficeFileTool(chatRequest, resolvedTools, {
+      skillNeedsOfficeFileTool: skillOffer.indexNeedsOfficeFileTool,
+      toolsCapable: resolvedModelCaps?.tools !== false,
+      textFilesOnly: textFilesOnlyTurn,
+      attachments: turnAttachments,
+    });
+    resolvedTools = indexDiscovery.tools;
+    officeFileToolDeferred = indexDiscovery.added;
+  }
 
   let largeFileTurn: LargeFileTurn | undefined;
   if (largeFiles.length > 0) {
     largeFileTurn = {
       assetIds: [...new Set(largeFiles.map((file) => file.assetId))],
       attachmentAssetIds,
-      limitTokens: attachmentTurnTokenLimitForRoute(chatRequest.model, routeDecision.routeId),
+      limitTokens: attachmentTurnTokenLimitForRoute(chatRequest.model, servedRoute.routeId),
       charged: 0,
       readingClosed: false,
       fileToolsOffered:
@@ -6472,8 +7853,8 @@ async function processAdmittedRequest(
       ? customInstructionsRead.text
       : null;
     const promptSelection = { variants: rolloutInputs.promptVariants };
-    const productCapabilities = chatSystemPromptDescribesProductCapabilities(promptSelection)
-      ? productCapabilityFacts({
+    const productFactsInput = chatSystemPromptDescribesProductCapabilities(promptSelection)
+      ? {
           userId,
           tier: subscription.plan_tier,
           surface: chatSurface,
@@ -6487,6 +7868,16 @@ async function processAdmittedRequest(
             scoped: await scopedDbPromise,
             workspaceControls,
           }),
+        }
+      : undefined;
+    const productCapabilities = productFactsInput
+      ? productCapabilityFacts(productFactsInput)
+      : undefined;
+    const planLockedFeatures = productFactsInput
+      ? productPlanLockedFeatures({
+          ...productFactsInput,
+          schedulesOffered: schedulesReachable,
+          textFilesOnly: textFilesOnlyTurn,
         })
       : undefined;
     const toolsSupported = resolvedModelCaps?.tools !== false;
@@ -6529,6 +7920,26 @@ async function processAdmittedRequest(
         productCapabilities !== undefined &&
         productArtifactConnectors(subscription.plan_tier, productCapabilities),
       ...(productCapabilities ? { productCapabilities } : {}),
+      ...(planLockedFeatures ? { planLockedFeatures } : {}),
+      fileFormats: offeredFileFormats(textFilesOnlyTurn),
+      conversation: {
+        userTexts: internalMessages
+          .filter((message) => message.role === 'user')
+          .map((message) => message.content),
+        assistantTexts: internalMessages
+          .filter((message) => message.role === 'assistant')
+          .map((message) => message.content),
+        attachments: turnAttachments.length > 0,
+      },
+      ...(productCapabilities
+        ? {
+            liveCards: liveCardFacts(chatRequest, {
+              surface: chatSurface,
+              toolsCapable: toolsSupported && turnToolProhibition?.allTools !== true,
+              placesAvailable,
+            }),
+          }
+        : {}),
       sourceLinks: chatRequest[PAST_CHAT_LINKS_REQUEST_KEY] === true,
       writingCards: surfaceRendersWritingCards(chatSurface),
       artifactApps: surfacePublishesArtifactApps(chatSurface),
@@ -6581,11 +7992,17 @@ async function processAdmittedRequest(
         tool_call_id: undefined,
       });
     }
+    const inventoryInsertIndex = internalMessages.findIndex((message) => message.role !== 'system');
+    internalMessages.splice(
+      inventoryInsertIndex === -1 ? internalMessages.length : inventoryInsertIndex,
+      0,
+      toolInventory,
+    );
     if (dynamicPreambleBlock) {
       // Inserted after every other leading system message (the client's own
-      // system text, JSON/research mode directives) so those
-      // stay ahead of the boundary too: none of them vary with the timestamp
-      // or matched skills/memories, so none belong in the uncacheable tail.
+      // system text, JSON/research mode directives, the tool inventory) so
+      // those stay ahead of the boundary too: none of them vary with the
+      // timestamp or matched skills/memories, so none belong in the uncacheable tail.
       const firstNonSystemIndex = internalMessages.findIndex((msg) => msg.role !== 'system');
       const dynamicInsertIndex =
         firstNonSystemIndex === -1 ? internalMessages.length : firstNonSystemIndex;
@@ -6597,12 +8014,6 @@ async function processAdmittedRequest(
         tool_call_id: undefined,
       });
     }
-    const firstNonSystemIndex = internalMessages.findIndex((message) => message.role !== 'system');
-    internalMessages.splice(
-      firstNonSystemIndex === -1 ? internalMessages.length : firstNonSystemIndex,
-      0,
-      toolInventory,
-    );
   } else {
     if (dynamicTurnInstruction) {
       turnSystemNotices.push(dynamicTurnInstruction);
@@ -6647,16 +8058,27 @@ async function processAdmittedRequest(
         : REQUIRED_EXECUTION_SYSTEM_NUDGE,
     );
   }
-  const officeOutputFormat = chatRequest.office_creation ? chatRequest.office_format : undefined;
+  const officeOutputFormat =
+    chatRequest.office_creation && !textFilesOnlyTurn ? chatRequest.office_format : undefined;
   const officeOutputToolChoice =
     officeOutputFormat &&
     chatRequest.tool_choice === undefined &&
-    modelAcceptsForcedToolChoice(chatRequest.model) &&
-    hasGenericFunctionTool(resolvedTools, MANAGED_OFFICE_FILE_TOOL_NAME)
+    modelAcceptsForcedToolChoice(chatRequest.model, thinkingConfig?.type) &&
+    hasGenericFunctionTool(resolvedTools, MANAGED_OFFICE_FILE_TOOL_NAME) &&
+    !hasGenericFunctionTool(resolvedTools, EXECUTE_CODE_TOOL)
       ? forcedFunctionToolChoice(MANAGED_OFFICE_FILE_TOOL_NAME)
       : undefined;
+  if (chatRequest.office_creation && textFilesOnlyTurn && chatRequest.office_format) {
+    turnSystemNotices.push(
+      `The reader asked for an Office file, which is not on this plan. Say this in one short line: ${OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE}`,
+    );
+  }
   if (officeOutputFormat) {
-    turnSystemNotices.push(chatOutputFormatInstruction(officeOutputFormat));
+    turnSystemNotices.push(
+      chatOutputFormatInstruction(officeOutputFormat, {
+        sandboxOffered: hasGenericFunctionTool(resolvedTools, EXECUTE_CODE_TOOL),
+      }),
+    );
   }
   const withheldToolsNotice = resolvedTools ? withheldToolsTurnNotice(turnWithheldTools) : null;
   if (withheldToolsNotice) turnSystemNotices.push(withheldToolsNotice);
@@ -6691,6 +8113,22 @@ async function processAdmittedRequest(
       userId,
     }),
   };
+  if (llmRequest.promptCacheScope && chatRequest.replays_reply_effort) {
+    llmRequest.promptCacheScope = { ...llmRequest.promptCacheScope, repliesRecordEffort: true };
+  }
+  const cacheDialect = promptCacheLifetimeDialect(chatRequest.model);
+  if (llmRequest.usePromptCache && llmRequest.promptCacheScope && cacheDialect) {
+    const recentSessions = await readPromptCacheReuse({
+      userId,
+      organizationId: scopedForPolicy.organizationId,
+      model: chatRequest.model,
+      dialect: cacheDialect,
+      privacyClass: llmRequest.promptCacheScope.privacyClass,
+    });
+    if (recentSessions) {
+      llmRequest.promptCacheScope = { ...llmRequest.promptCacheScope, recentSessions };
+    }
+  }
 
   const scopedForCompaction = await scopedDbPromise;
   const referenceMessage = internalMessages.find(
@@ -6784,16 +8222,39 @@ async function processAdmittedRequest(
       }),
       freePoolRoute: freeLanePlan !== null,
       ...(promotionTurn ? { promotion: promotionTurn.hold.reservation } : {}),
+      // Sized to the turn, not the window: a whole-window hold starved the
+      // turn's own title and follow-up calls and the shared cohort budget.
+      ...estimateFreeTurnHoldMicrousd({
+        provider,
+        model: chatRequest.model,
+        request: llmRequest,
+        priorCostMicrousd: codeExecutionHoldMicrousd,
+      }),
       leaseSeconds: resolveManagedUsageLeaseSeconds(chatRequest),
       provider,
       model: chatRequest.model,
       ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
+      feature: 'chat',
+      networkId: clientIpRateLimitIdentifier(request),
     });
     if (!trialReservationResult.ok) {
-      return freeTrialBudgetReachedResponse(subscription, {
-        model: chatRequest.model,
-        resetsAt: trialReservationResult.resetAt,
-      });
+      return trialReservationResult.code === 'program_refused'
+        ? freeTrialBudgetReachedResponse(subscription, {
+            model: chatRequest.model,
+            resetsAt: freeUsageRefusalResetAt(
+              trialReservationResult.reason,
+              trialReservationResult.resetAt,
+            ),
+            message: freeUsageRefusalMessage(
+              trialReservationResult.reason,
+              trialReservationResult.resetAt,
+              trialReservationResult.feature,
+            ),
+          })
+        : freeTrialBudgetReachedResponse(subscription, {
+            model: chatRequest.model,
+            resetsAt: trialReservationResult.resetAt,
+          });
     }
 
     freeTrial = trialReservationResult.reservation;
@@ -6835,7 +8296,7 @@ async function processAdmittedRequest(
   // stage's ranked tail, every member already verified zero-cost, so rotation
   // cannot leave the lane. The trial path is rotation-free.
   const failoverRoutes = (
-    freeTrialEnabled && !freeLanePlan ? [] : buildFailoverRoutes(routeDecision.fallbacks)
+    freeTrialEnabled && !freeLanePlan ? [] : buildFailoverRoutes(servedRoute.fallbacks)
   ).filter(
     (route) =>
       !trainingOptOut ||
@@ -6866,7 +8327,8 @@ async function processAdmittedRequest(
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),
-    ...(deviceHost && webSearchDomainPolicy
+    ...(cloudHost ? { cloudHost } : {}),
+    ...((deviceHost || cloudHost) && webSearchDomainPolicy
       ? { deviceWebDomainPolicy: webSearchDomainPolicy }
       : {}),
     organizationId,
@@ -6921,6 +8383,10 @@ async function processAdmittedRequest(
     estimatedPromptTokens,
     maxTokens,
     ...(responseBudget ? { responseBudget } : {}),
+    promptIds: routingPromptIds,
+    ...(reasoningOutput ? { reasoningRoomInOutputCap: true } : {}),
+    ...(requestedEffort ? { requestedEffort } : {}),
+    webAllowance,
     usedFallback,
     fallbackReason,
     originalModel,
@@ -6929,15 +8395,19 @@ async function processAdmittedRequest(
     ...(movedFromModel && movedReason ? { movedReason } : {}),
     fallbackModels: failoverRoutes.map((route) => route.modelKey),
     fallbackRoutes: failoverRoutes,
-    servingHarnessId: routeDecision.harnessId,
+    ...(ownership.selectedRouteId ? { pinnedRouteId: ownership.selectedRouteId } : {}),
+    admittedRouteId: servedRoute.routeId,
+    servingHarnessId: servedRoute.harnessId,
     ...(freeLanePlan ? { freeLane: freeLanePlan, routeLane: ROUTE_LANES.free } : {}),
-    // Carried, not re-read: the OpenRouter route-retry inside managed failover
-    // is outside the plan above and must answer to this same snapshot.
+    workModeResolution,
+    // Carried, not re-read: every failover hop is re-admitted against this same
+    // snapshot (`routingPolicy`), which holds it too.
     modelPolicy: workspaceModelPolicy,
     ...(trainingOptOut ? { noTrainingOnly: true } : {}),
+    switchedOff,
     routingPolicy,
     subscriptionTier: subscription.plan_tier,
-    routePlanId: buildInterimRoutePlanId(routeDecision),
+    routePlanId: buildInterimRoutePlanId(servedRoute),
     resolvedTaskType,
     searchRequirement,
     searchEnforcement,
@@ -6948,6 +8418,7 @@ async function processAdmittedRequest(
     turnAttachments,
     truncatedAttachments,
     ...(largeFileTurn ? { largeFileTurn } : {}),
+    ...(officeFileToolDeferred ? { officeFileToolDeferred: true } : {}),
     placesRequirement,
     placesEnforcement,
     classifierConfidence: classifierResult.confidence,

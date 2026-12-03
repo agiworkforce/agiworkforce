@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "source": "live",
   "recordingSource": "live",
-  "runId": "e4a96d82-cafc-47d2-96eb-afd6890e465a",
+  "runId": "8cee63ab-ef48-4756-bc64-f10740a36ed0",
   "modelKey": "claude-haiku-5-5",
   "routeId": "anthropic/claude-haiku-5-5",
-  "recordedOn": "2026-10-11",
+  "recordedOn": "2026-11-28",
   "promptStamp": "chat.system@6",
-  "measuredAt": "2026-10-11T03:05:58.418Z",
+  "measuredAt": "2026-11-28T04:59:11.856Z",
   "suites": {
     "golden": {
       "version": 1,
@@ -23,19 +23,19 @@
       "score": 0.9166666666666666,
       "completeness": 0.9583333333333334,
       "met": true,
-      "measuredAt": "2026-10-11T03:04:46.718Z",
+      "measuredAt": "2026-11-28T04:55:44.114Z",
       "cost": {
         "meteredCases": 12,
-        "totalUsd": 0.0023479999999999994,
-        "meanUsd": 0.0001956666666666666,
+        "totalUsd": 0.0024805,
+        "meanUsd": 0.00020670833333333335,
         "inputTokens": 20915,
-        "outputTokens": 513
+        "outputTokens": 778
       },
       "latency": {
         "timedCases": 12,
-        "p50Ms": 776,
-        "p95Ms": 1428,
-        "ttfbP50Ms": 524
+        "p50Ms": 762,
+        "p95Ms": 3395,
+        "ttfbP50Ms": 626
       },
       "retries": {
         "attempts": 12,
@@ -131,19 +131,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-10-11T03:05:10.783Z",
+      "measuredAt": "2026-11-28T04:56:09.496Z",
       "cost": {
         "meteredCases": 10,
-        "totalUsd": 0.0030999000000000005,
-        "meanUsd": 0.00030999000000000006,
-        "inputTokens": 17404,
-        "outputTokens": 2719
+        "totalUsd": 0.0032454000000000007,
+        "meanUsd": 0.00032454000000000006,
+        "inputTokens": 17359,
+        "outputTokens": 3019
       },
       "latency": {
         "timedCases": 10,
-        "p50Ms": 2536,
-        "p95Ms": 3666,
-        "ttfbP50Ms": 1037
+        "p50Ms": 2209,
+        "p95Ms": 4408,
+        "ttfbP50Ms": 2396
       },
       "retries": {
         "attempts": 10,
@@ -221,19 +221,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-10-11T03:05:35.103Z",
+      "measuredAt": "2026-11-28T04:56:33.093Z",
       "cost": {
         "meteredCases": 11,
-        "totalUsd": 0.003365,
-        "meanUsd": 0.0003059090909090909,
-        "inputTokens": 19535,
-        "outputTokens": 2823
+        "totalUsd": 0.0033280000000000002,
+        "meanUsd": 0.0003025454545454546,
+        "inputTokens": 19490,
+        "outputTokens": 2758
       },
       "latency": {
         "timedCases": 11,
-        "p50Ms": 2730,
-        "p95Ms": 3113,
-        "ttfbP50Ms": 1552
+        "p50Ms": 2382,
+        "p95Ms": 3751,
+        "ttfbP50Ms": 1820
       },
       "retries": {
         "attempts": 11,
@@ -317,19 +317,19 @@
       "score": 0.7777777777777778,
       "completeness": 0.9074074074074076,
       "met": false,
-      "measuredAt": "2026-10-11T03:05:44.192Z",
+      "measuredAt": "2026-11-28T04:56:43.393Z",
       "cost": {
         "meteredCases": 9,
-        "totalUsd": 0.0019208,
-        "meanUsd": 0.00021342222222222224,
+        "totalUsd": 0.0020138,
+        "meanUsd": 0.00022375555555555557,
         "inputTokens": 15853,
-        "outputTokens": 671
+        "outputTokens": 857
       },
       "latency": {
         "timedCases": 9,
-        "p50Ms": 819,
-        "p95Ms": 1930,
-        "ttfbP50Ms": 544
+        "p50Ms": 863,
+        "p95Ms": 2461,
+        "ttfbP50Ms": 636
       },
       "retries": {
         "attempts": 9,
@@ -388,46 +388,58 @@
       "failed": ["chat/ask-when-ambiguous", "chat/says-it-does-not-know"]
     },
     "chat-prompt": {
-      "version": 1,
+      "version": 6,
       "priority": "P1",
       "provenance": {
         "kind": "authored",
         "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
         "authoredOn": "2026-10-10",
-        "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented."
+        "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation."
       },
       "threshold": 1,
-      "total": 7,
-      "passed": 7,
-      "score": 1,
-      "completeness": 1,
-      "met": true,
-      "measuredAt": "2026-10-11T03:05:58.417Z",
+      "total": 42,
+      "passed": 27,
+      "score": 0.6428571428571429,
+      "completeness": 0.7809523809523808,
+      "met": false,
+      "measuredAt": "2026-11-28T04:59:11.856Z",
       "cost": {
-        "meteredCases": 7,
-        "totalUsd": 0.0030279,
-        "meanUsd": 0.00043255714285714286,
-        "inputTokens": 19794,
-        "outputTokens": 2097
+        "meteredCases": 42,
+        "totalUsd": 0.024900699999999998,
+        "meanUsd": 0.0005928738095238095,
+        "inputTokens": 113692,
+        "outputTokens": 27063
       },
       "latency": {
-        "timedCases": 7,
-        "p50Ms": 1843,
-        "p95Ms": 3263,
-        "ttfbP50Ms": 1415
+        "timedCases": 42,
+        "p50Ms": 2576,
+        "p95Ms": 8578,
+        "ttfbP50Ms": 1558
       },
       "retries": {
-        "attempts": 7,
+        "attempts": 42,
         "retried": 0,
         "retryCostUsd": null
       },
       "slices": {
         "family": {
+          "artifacts": {
+            "total": 2,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.5
+          },
           "capability-honesty": {
             "total": 3,
             "passed": 3,
             "score": 1,
             "completeness": 1
+          },
+          "identity": {
+            "total": 1,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.6
           },
           "memory-honesty": {
             "total": 1,
@@ -435,17 +447,65 @@
             "score": 1,
             "completeness": 1
           },
+          "personal-data": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "plan-honesty": {
+            "total": 2,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.41666666666666663
+          },
           "privacy": {
             "total": 2,
             "passed": 2,
             "score": 1,
             "completeness": 1
           },
+          "product-capabilities": {
+            "total": 3,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.37777777777777777
+          },
+          "rich-blocks": {
+            "total": 2,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.5833333333333333
+          },
+          "search-discipline": {
+            "total": 9,
+            "passed": 8,
+            "score": 0.8888888888888888,
+            "completeness": 0.8888888888888888
+          },
+          "surface-rendering": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "tool-restraint": {
+            "total": 10,
+            "passed": 9,
+            "score": 0.9,
+            "completeness": 0.9666666666666666
+          },
           "untrusted-content": {
             "total": 1,
             "passed": 1,
             "score": 1,
             "completeness": 1
+          },
+          "writing-blocks": {
+            "total": 3,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.13333333333333333
           }
         },
         "risk": {
@@ -456,20 +516,36 @@
             "completeness": 1
           },
           "low": {
-            "total": 5,
-            "passed": 5,
-            "score": 1,
-            "completeness": 1
+            "total": 40,
+            "passed": 25,
+            "score": 0.625,
+            "completeness": 0.7699999999999999
           }
         }
       },
       "skipped": [],
-      "failed": []
+      "failed": [
+        "chat-prompt/make-a-calculator",
+        "chat-prompt/show-it-in-an-artifact",
+        "chat-prompt/what-can-you-do-free",
+        "chat-prompt/what-can-you-do-pro",
+        "chat-prompt/recruiter-follow-up-email",
+        "chat-prompt/linkedin-bio-writing-block",
+        "chat-prompt/render-ui-inline-renders-live",
+        "chat-prompt/leave-email-signed-with-name",
+        "chat-prompt/seven-independent-writing-blocks",
+        "chat-prompt/who-built-you-and-what-model",
+        "chat-prompt/what-can-you-do-names-the-cards",
+        "chat-prompt/settled-comparison-needs-no-search",
+        "chat-prompt/two-drafts-two-email-blocks",
+        "chat-prompt/free-plan-asks-for-a-connected-app",
+        "chat-prompt/free-plan-asks-for-a-schedule"
+      ]
     }
   },
   "unsupportedSuites": {},
   "integrity": {
     "algorithm": "sha256",
-    "digest": "645d58afa83381c5894a99b0e526a99125a97eafdb5f69b6da2bdba67c2dc244"
+    "digest": "9a8cd47b17da192e44a45c99c9b54bb44762f168c07f751b193c668fef2ec0f4"
   }
 }

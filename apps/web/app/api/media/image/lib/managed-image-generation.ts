@@ -3,6 +3,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { NextResponse, after } from 'next/server';
 import {
+  MANAGED_MEDIA_MAX_IMAGES,
   ManagedMediaImageGenerationRequestSchema,
   supportsManagedMediaImageEdit,
 } from '@agiworkforce/cloud-contracts';
@@ -11,11 +12,19 @@ import {
   billingPlanCapabilityUpgradeMessage,
   billingPlanCapabilityWireTiers,
   canUseBillingPlanCapability,
+  imageQualityForRequest,
+  isFlagshipModel,
+  isImageRequestOffered,
 } from '@agiworkforce/types';
 import { parseManagedMediaIdempotencyKey, type ManagedMediaSurface } from '@agiworkforce/utils';
+import {
+  findPlanCountRefusal,
+  type PlanCountRefusalDetail,
+} from '@/lib/billing/plan-feature-count';
 import { aiGeneratedHeaders, type AiGeneratedProvenance } from '@/lib/compliance/ai-act';
 import { logger } from '@/lib/logger';
 import {
+  inspectImageBytes,
   matchDenylistedUpload,
   moderateManagedPrompt,
   moderateUploadedImage,
@@ -24,6 +33,7 @@ import {
   PLATFORM_POLICY_REFUSAL,
   UPLOADED_IMAGE_REFUSAL,
 } from '@/lib/moderation';
+import { screenImageRequest } from '@/lib/moderation/image-request-classifier';
 import { recordMediaSafety } from '@/lib/observability/media-telemetry';
 import { annotateActiveSpan } from '@/lib/observability/span';
 import { isImageStorageConfigured } from '@/lib/server/media-storage';
@@ -40,12 +50,14 @@ import {
   ManagedUsageRequestError,
   createManagedUsageErrorBody,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageClientDelivered,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
 import {
+  countRequestedImagesSince,
   createImageGenerationJob,
   getImageGenerationJobByIdempotencyKey,
   IMAGE_JOB_CLAIM_SECONDS,
@@ -57,7 +69,6 @@ import {
 import { editMaskProblem } from './edit-mask';
 import {
   estimateImageCostMicrousd,
-  getDefaultProvider,
   IMAGE_ASPECT_RATIOS_BY_API,
   isProviderAvailable,
   maxImagesPerRequest,
@@ -65,6 +76,7 @@ import {
   resolveImageProviderFromCatalogModel,
   editImagesSha256,
   resolveImageRefBytes,
+  aspectRatioFromPrompt,
   resolveProviderImageAspectRatio,
   sha256HexFromBytes,
   type ImageProvider,
@@ -77,6 +89,8 @@ import {
   type ImageJobInlineEdit,
 } from './image-job-executor';
 import { scheduleImageGenerationJobDrive } from './image-job-drive-queue';
+import { resolveImageModelChoice } from './image-model-choice';
+import { resolveUserMediaModelPreferences } from '@/lib/services/user-routing-preferences';
 
 export interface ImageGenerationResponse {
   success: boolean;
@@ -91,6 +105,8 @@ export interface ImageGenerationResponse {
   provenance?: AiGeneratedProvenance[];
   job_id?: string;
   retryable?: boolean;
+  /** One line when the saved image model could not run and Automatic was used. */
+  model_notice?: string;
 }
 
 const MINOR_SEXUALIZED_RULE_ID = 'managed-image.minor-sexualized';
@@ -131,6 +147,43 @@ function managedUsageErrorResponse(
   );
 }
 
+export const IMAGE_LIMIT_REACHED_CODE = 'image_limit_reached';
+
+/**
+ * The plan's daily and weekly image counts (dailyImages, weeklyImages), read
+ * from the durable job rows before anything is reserved. A count that cannot
+ * be read refuses, so nothing is generated uncounted.
+ */
+async function assertImageCountOpen(input: {
+  db: UserScopedDb['db'];
+  userId: string;
+  plan: string;
+  images: number;
+  idempotencyKey: string;
+}): Promise<void> {
+  let refusal: PlanCountRefusalDetail | null;
+  try {
+    refusal = await findPlanCountRefusal({
+      plan: input.plan,
+      feature: 'image_generation',
+      adding: input.images,
+      countSince: (since) =>
+        countRequestedImagesSince(input.db, input.userId, since, input.idempotencyKey),
+    });
+  } catch (error) {
+    logger.error({ error, userId: input.userId }, 'Image count could not be read');
+    throw new ManagedUsageRequestError(
+      'Image generation is temporarily unavailable. Please try again later.',
+      503,
+      'image_count_unavailable',
+    );
+  }
+  if (!refusal) return;
+  const error = new ManagedUsageRequestError(refusal.message, 429, IMAGE_LIMIT_REACHED_CODE);
+  error.limitContext = { resetsAt: refusal.resetsAt, alternativeModel: null };
+  throw error;
+}
+
 export interface ManagedImageModelAsk {
   provider: string;
   modelId: string;
@@ -145,6 +198,11 @@ export interface ManagedImageGenerationInput {
   idempotencyKey: string | null;
   modelPolicyRefusal: (model: ManagedImageModelAsk) => Promise<NextResponse | null>;
   assertCapabilityOpen?: (plan: string) => Promise<void>;
+  /**
+   * The requester's own words when a chat model wrote the prompt. The request
+   * classifier reads them with the prompt so a rephrasing cannot launder it.
+   */
+  moderationContext?: readonly string[];
 }
 
 export async function generateManagedImage(
@@ -155,28 +213,10 @@ export async function generateManagedImage(
   const entitlement = await resolveEntitlementBundle((await input.scope()).db, userId);
   const subscription = entitlement.subscription;
 
-  if (!subscription) {
-    return NextResponse.json(
-      {
-        error: {
-          message: 'No active subscription found. Please subscribe to use image generation.',
-          type: 'invalid_request_error',
-          code: 'subscription_required',
-        },
-      },
-      {
-        status: 403,
-        headers,
-      },
-    );
-  }
-
-  const subscriptionAccess = await evaluateManagedComputeSubscriptionAccess(
-    (await input.scope()).db,
-    userId,
-    subscription,
-  );
-  if (!subscriptionAccess.allowed) {
+  const subscriptionAccess = subscription
+    ? await evaluateManagedComputeSubscriptionAccess((await input.scope()).db, userId, subscription)
+    : null;
+  if (subscriptionAccess && !subscriptionAccess.allowed) {
     return NextResponse.json(
       {
         error: {
@@ -231,6 +271,9 @@ export async function generateManagedImage(
   }
 
   const validationResult = ManagedMediaImageGenerationRequestSchema.safeParse(body);
+  // The schema defaults `size`, so whether the caller chose one is read from the raw body.
+  const sizeWasSent =
+    typeof body === 'object' && body !== null && 'size' in (body as Record<string, unknown>);
   if (!validationResult.success) {
     return NextResponse.json(
       {
@@ -261,6 +304,7 @@ export async function generateManagedImage(
     size,
     style,
     quality,
+    complexity,
     n,
     negative_prompt,
     operation,
@@ -349,6 +393,8 @@ export async function generateManagedImage(
   }
 
   let provider: ImageProvider;
+  let chosenModelId: string | undefined = requestedModel;
+  let modelNotice: string | undefined;
   try {
     const selectedProvider = requestedProvider ?? catalogProvider;
     if (selectedProvider) {
@@ -369,7 +415,18 @@ export async function generateManagedImage(
       }
       provider = selectedProvider;
     } else {
-      provider = getDefaultProvider();
+      const preferenceDb = (await input.scope()).db;
+      const savedModelId = (await resolveUserMediaModelPreferences(preferenceDb, userId))
+        .imageModel;
+      const choice = resolveImageModelChoice({
+        savedModelId,
+        needsEdit: operation !== 'generate',
+        trainingOptOut: savedModelId ? await sideCallTrainingOptOut(preferenceDb, userId) : false,
+      });
+      if (!choice.ok) throw new Error('No image generation provider is configured');
+      provider = choice.provider;
+      chosenModelId = choice.model.id;
+      modelNotice = choice.notice;
     }
   } catch {
     return NextResponse.json(
@@ -387,7 +444,7 @@ export async function generateManagedImage(
     );
   }
 
-  const catalogModel = resolveImageCatalogModel(provider, requestedModel);
+  const catalogModel = resolveImageCatalogModel(provider, chosenModelId);
 
   // The workspace model policy, checked on the RESOLVED catalog model rather
   // than on what was requested, a provider default must not be a way past a
@@ -482,8 +539,9 @@ export async function generateManagedImage(
 
   const providerAspectRatio = resolveProviderImageAspectRatio(
     catalogModel,
-    requestedAspectRatio,
+    requestedAspectRatio ?? (sizeWasSent ? undefined : aspectRatioFromPrompt(catalogModel, prompt)),
     size,
+    sizeWasSent,
   );
   if (!providerAspectRatio) {
     return NextResponse.json(
@@ -698,9 +756,84 @@ export async function generateManagedImage(
     );
   }
 
+  // A quality above hd and the complexity setting are the Image API's, and a model offers them
+  // only when its catalog declaration does: each has a published cost bound, so the reservation
+  // below can hold its worst case. Anything else is refused before it can cost anything.
+  if (quality === 'xhigh' || quality === 'max' || complexity !== undefined) {
+    const offered =
+      provider === 'openai' &&
+      catalogModel.imageGeneration !== undefined &&
+      isImageRequestOffered(catalogModel, {
+        quality: imageQualityForRequest(catalogModel, quality),
+        ...(complexity === undefined ? {} : { complexity }),
+      });
+    if (!offered) {
+      return NextResponse.json(
+        {
+          error: {
+            message: `${catalogModel.name} does not offer quality ${quality}${
+              complexity === undefined ? '' : ` with complexity ${complexity}`
+            }.`,
+            type: 'invalid_request_error',
+            code: 'unsupported_image_option',
+            param: complexity === undefined ? 'quality' : 'complexity',
+          },
+        },
+        { status: 422, headers },
+      );
+    }
+  }
+
+  // The semantic half of the safety floor, after every cheap refusal and before
+  // the reservation and any image provider call: a refused request is never
+  // charged and never reaches an image model. It fails closed.
+  const screenScope = await input.scope();
+  const screened = await screenImageRequest({
+    userId,
+    organizationId: screenScope.organizationId,
+    db: screenScope.db,
+    prompt,
+    negativePrompt: negative_prompt,
+    context: input.moderationContext,
+    images: inlineEdit
+      ? [inlineEdit.sourceBytes, ...(inlineEdit.referenceBytes ?? [])].map((bytes) => {
+          const verdict = inspectImageBytes(bytes);
+          return { bytes, mimeType: verdict.format ?? 'application/octet-stream' };
+        })
+      : undefined,
+    operation,
+    conversationId,
+    preferProvider: provider,
+  });
+  if (!screened.allowed) {
+    recordMediaSafety({
+      media: 'image',
+      decision: 'blocked',
+      reason: screened.reason === 'policy' ? 'prompt_moderation' : 'moderation_unavailable',
+    });
+    return NextResponse.json(
+      {
+        error: {
+          message: screened.refusal,
+          type: screened.reason === 'policy' ? 'invalid_request_error' : 'server_error',
+          code:
+            screened.reason === 'policy' ? 'content_policy_violation' : 'content_check_unavailable',
+        },
+      },
+      { status: screened.reason === 'policy' ? 422 : 503, headers },
+    );
+  }
+
   annotateActiveSpan({ 'media.provider': provider, 'media.model': catalogModel.id });
 
-  const estimatedCostMicrousd = estimateImageCostMicrousd(provider, n, quality, catalogModel.id);
+  // An edit can carry a source image and references, so the reservation prices the most it may hold.
+  const estimatedCostMicrousd = estimateImageCostMicrousd(
+    provider,
+    n,
+    quality,
+    catalogModel.id,
+    operation === 'generate' ? 0 : MANAGED_MEDIA_MAX_IMAGES,
+  );
   let reservation: ManagedUsageRequestReservation;
   let sourceSurface: ManagedMediaSurface;
   let organizationId: string | null;
@@ -739,6 +872,14 @@ export async function generateManagedImage(
       }
     }
 
+    await assertImageCountOpen({
+      db: scoped.db,
+      userId,
+      plan: entitlement.plan,
+      images: n,
+      idempotencyKey,
+    });
+
     // The durable job holds one reservation across every attempt, which is what
     // makes a retry free, so the lease has to outlive the attempt schedule
     // rather than a single provider call.
@@ -751,18 +892,11 @@ export async function generateManagedImage(
       model: catalogModel.id,
       estimatedCostMicrousd,
       planTier: entitlement.plan,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(catalogModel.id),
       leaseSeconds: IMAGE_JOB_LEASE_SECONDS,
     });
   } catch (error) {
-    const managedError =
-      error instanceof ManagedUsageRequestError
-        ? error
-        : new ManagedUsageRequestError(
-            'Managed usage billing is temporarily unavailable.',
-            503,
-            'billing_unavailable',
-          );
+    const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
     return managedUsageErrorResponse(headers, managedError);
   }
 
@@ -772,6 +906,7 @@ export async function generateManagedImage(
   const plan: ImageGenerationPlan = {
     aspectRatio: providerAspectRatio,
     quality,
+    ...(complexity ? { complexity } : {}),
     legacySize: size,
     transparentBackground: transparent_background,
     ...(style ? { style } : {}),
@@ -873,6 +1008,7 @@ export async function generateManagedImage(
     return NextResponse.json(
       {
         ...publicImageJobSnapshot(job, []),
+        ...(modelNotice ? { model_notice: modelNotice } : {}),
         status: 'queued' as const,
         latency_ms: Date.now() - startTime,
       },
@@ -960,6 +1096,7 @@ export async function generateManagedImage(
       persisted: storageConfigured,
       provenance: outcome.provenance,
       job_id: outcome.job.id,
+      ...(modelNotice ? { model_notice: modelNotice } : {}),
     },
     {
       headers: {

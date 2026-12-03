@@ -7,6 +7,30 @@ export const LIVE_VOICE_TOOL_DECISIONS = ['approved', 'rejected'] as const;
 export const LIVE_VOICE_TOOL_ARGUMENTS_MAX_CHARS = 65_536;
 export const LIVE_VOICE_TOOL_INPUT_PREVIEW_MAX_CHARS = 4_000;
 
+/** What a client reports when it ends a live voice session. */
+export const LiveVoiceCloseRequestSchema = z.object({
+  seconds: z
+    .number()
+    .min(0)
+    .max(24 * 60 * 60),
+  reason: z.string().max(64).optional(),
+  lastTurnId: z.string().min(1).max(128).optional(),
+  /**
+   * What the delegated backend responses model spent during the session, which
+   * the provider bills separately from the per-minute session rate. Optional,
+   * because a session that never delegated has none, and a client that does not
+   * send it still settles the session itself correctly.
+   */
+  backend: z
+    .object({
+      inputTokens: z.number().int().min(0).optional(),
+      outputTokens: z.number().int().min(0).optional(),
+      cachedTokens: z.number().int().min(0).optional(),
+      webSearchCalls: z.number().int().min(0).optional(),
+    })
+    .optional(),
+});
+
 export const LiveVoiceToolCallRequestSchema = z.object({
   callId: z.string().min(1).max(128),
   name: z.string().min(1).max(128),
@@ -358,4 +382,33 @@ export function liveVoiceSourcesOf(event: unknown): LiveVoiceSource[] {
     }
   }
   return sources;
+}
+
+const OUTPUT_TEXT_PART = 'output_text';
+
+/**
+ * The written answer a delegated Responses turn returned, read from the
+ * finished message item. GPT-Live speaks its own paraphrase of it; this is the
+ * text the transcript keeps, the way a chat turn keeps its formatted reply.
+ */
+export function liveVoiceBackendAnswerOf(event: unknown): string | null {
+  if (!event || typeof event !== 'object') return null;
+  const nested = event as Record<string, unknown>;
+  if (nested['type'] !== OUTPUT_ITEM_DONE) return null;
+  const item = nested['item'] as Record<string, unknown> | undefined;
+  if (item?.['type'] !== MESSAGE_ITEM || !Array.isArray(item['content'])) return null;
+  const text = (item['content'] as Array<Record<string, unknown>>)
+    .filter((part) => part?.['type'] === OUTPUT_TEXT_PART && typeof part['text'] === 'string')
+    .map((part) => part['text'] as string)
+    .join('')
+    .trim();
+  return text || null;
+}
+
+/** Whether a delegated Responses event is a finished web search step. */
+export function isLiveVoiceWebSearchDone(event: unknown): boolean {
+  if (!event || typeof event !== 'object') return false;
+  const nested = event as Record<string, unknown>;
+  const item = nested['item'] as Record<string, unknown> | undefined;
+  return nested['type'] === OUTPUT_ITEM_DONE && item?.['type'] === WEB_SEARCH_CALL_ITEM;
 }

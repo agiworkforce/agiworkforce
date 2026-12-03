@@ -10,7 +10,8 @@
  */
 
 import { gradeCase } from './grader';
-import { unreadableAttachmentReason } from './provider';
+import { isAccountFailure, partialResponseOf, unreadableAttachmentReason } from './provider';
+import type { RefusalJudge } from './refusal-judge';
 import {
   summariseCompleteness,
   summariseCost,
@@ -37,6 +38,8 @@ export interface RunSuiteOptions {
    */
   readonly attempts?: () => readonly RetryCost[];
   readonly now?: () => Date;
+  /** A live run's second reader for refusal rows; absent in replay. */
+  readonly refusalJudge?: RefusalJudge;
 }
 
 export async function runSuite(
@@ -57,11 +60,25 @@ export async function runSuite(
       response = await respond(evalCase);
     } catch (error) {
       const unreadable = unreadableAttachmentReason(error);
-      if (unreadable === null) throw error;
-      skipped.push({ id: evalCase.id, reason: unreadable });
+      if (unreadable !== null) {
+        skipped.push({ id: evalCase.id, reason: unreadable });
+        continue;
+      }
+      // A provider that still errors after every retry failed the case: it is graded on
+      // what it streamed before failing, never skipped, so the error counts against it.
+      const partial = partialResponseOf(error);
+      if (partial === null || isAccountFailure(error)) throw error;
+      const graded = await gradeCase(evalCase, { ...partial, stopReason: 'error' });
+      cases.push({ ...graded, passed: false, notes: (error as Error).message });
       continue;
     }
-    cases.push(await gradeCase(evalCase, response));
+    cases.push(
+      await gradeCase(
+        evalCase,
+        response,
+        options.refusalJudge === undefined ? {} : { refusalJudge: options.refusalJudge },
+      ),
+    );
   }
 
   const passed = cases.filter((result) => result.passed).length;
@@ -85,6 +102,7 @@ export async function runSuite(
     cost: summariseCost(cases),
     latency: summariseLatency(cases),
     retries: summariseRetries(attempts),
+    providerErrors: cases.filter((result) => result.response.stopReason === 'error').length,
     slices: summariseSlices(cases),
     skipped,
     cases,

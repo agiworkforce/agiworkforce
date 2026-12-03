@@ -160,23 +160,15 @@ describe('GET /api/usage', () => {
     const json = await res.json();
 
     expect(json.usage_percentage).toBe(10);
-    expect(json.session_usage_percentage).toBe(40);
+    expect(json.session_usage_percentage).toBe(8);
     expect(json.session_reset_at).toBe(
       new Date(Date.parse('2026-07-05T03:00:00.000Z') + 5 * 60 * 60 * 1000).toISOString(),
     );
     expect(json.weekly_usage_percentage).toBe(20);
-    expect(json.flagship_weekly_usage_percentage).toBeCloseTo(13.33, 2);
-    expect(json.credits).toMatchObject({
-      monthly: { allowance: 2_000, used: 200, remaining: 1_800, reset_at: json.usage_reset_at },
-      weekly: { allowance: 500, used: 100, remaining: 400, reset_at: json.weekly_reset_at },
-      five_hour: { allowance: 50, used: 20, remaining: 30, reset_at: json.session_reset_at },
-      flagship_weekly: {
-        allowance: 150,
-        used: 20,
-        remaining: 130,
-        reset_at: json.flagship_weekly_reset_at,
-      },
-    });
+    expect(json.flagship_weekly_usage_percentage).toBe(8);
+    // Owner decision 2026-12-02: the plan is stated as percentages, never in credits.
+    expect(json).not.toHaveProperty('credits');
+    expect(JSON.stringify(json)).not.toMatch(/allowance/);
     expect(json).not.toHaveProperty('credits_allocated_cents');
     expect(json).not.toHaveProperty('credits_used_cents');
     expect(json).not.toHaveProperty('credits_remaining_cents');
@@ -190,7 +182,7 @@ describe('GET /api/usage', () => {
     expect(mockGetRollingUsage).toHaveBeenCalledTimes(3);
   });
 
-  it('states the Free windows in credits from the free usage counters, without private operands', async () => {
+  it('states the Free windows as percentages from the free usage counters, with no credit figure', async () => {
     mockGetSubscription.mockResolvedValue({ plan_tier: 'free', status: 'none' });
     mockGetBalance.mockResolvedValue(null);
     mockGetFreeTrialPublicUsage.mockResolvedValue({
@@ -217,27 +209,8 @@ describe('GET /api/usage', () => {
     expect(json.weekly_usage_percentage).toBe(60);
     expect(json.weekly_reset_at).toBe('2026-07-22T00:00:00.000Z');
     expect(json.flagship_weekly_usage_percentage).toBe(0);
-    expect(json.credits).toMatchObject({
-      monthly: {
-        allowance: free.monthly,
-        used: 15,
-        remaining: free.monthly - 15,
-        reset_at: '2026-07-19T12:00:00.000Z',
-      },
-      weekly: {
-        allowance: free.weekly,
-        used: 9,
-        remaining: free.weekly - 9,
-        reset_at: '2026-07-22T00:00:00.000Z',
-      },
-      five_hour: {
-        allowance: free.fiveHour,
-        used: 1,
-        remaining: free.fiveHour - 1,
-        reset_at: '2026-07-18T17:00:00.000Z',
-      },
-      flagship_weekly: null,
-    });
+    expect(json).not.toHaveProperty('credits');
+    expect(JSON.stringify(json)).not.toMatch(new RegExp(`allowance|${free.monthly}`));
     expect(json).not.toHaveProperty('usage_allocation');
     expect(mockGetRollingUsage).not.toHaveBeenCalled();
     expect(mockGetFreeTrialPublicUsage).toHaveBeenCalledWith(expect.anything(), 'user-1');
@@ -280,8 +253,8 @@ describe('GET /api/usage', () => {
     });
     mockGetRollingUsage
       .mockResolvedValueOnce({
-        usedMicrousd: 1000000,
-        usedCents: 100,
+        usedMicrousd: 1250000,
+        usedCents: 125,
         oldestAt: '2026-07-18T16:00:00.000Z',
       })
       .mockResolvedValueOnce({
@@ -320,8 +293,8 @@ describe('GET /api/usage', () => {
         oldestAt: '2026-07-15T00:00:00.000Z',
       })
       .mockResolvedValueOnce({
-        usedMicrousd: 1500000,
-        usedCents: 150,
+        usedMicrousd: 2500000,
+        usedCents: 250,
         oldestAt: '2026-07-15T00:00:00.000Z',
       });
 

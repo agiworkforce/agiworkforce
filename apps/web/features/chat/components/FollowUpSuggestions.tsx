@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ChevronDown, GitFork, Play, Sparkles, X } from 'lucide-react';
 import {
   deriveFollowUps,
@@ -24,6 +23,13 @@ export interface FollowUpSuggestionsProps {
    * temporary or the generation failed.
    */
   suggestions?: readonly string[];
+  /**
+   * Whether the keyword matcher may stand in when no model-written question
+   * arrived. Off, a turn with none shows none rather than a canned guess.
+   */
+  keywordFallback?: boolean;
+  /** The turn already searched the web. */
+  searched?: boolean;
   searchUnavailable?: boolean;
   className?: string;
 }
@@ -35,30 +41,6 @@ const TYPE_ICONS: Record<FollowUpType, typeof ChevronDown> = {
   discover: Sparkles,
 };
 
-const containerVariants = {
-  hidden: { opacity: 0, y: 6 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.25,
-      ease: 'easeOut' as const,
-      staggerChildren: 0.06,
-      delayChildren: 0.3,
-    },
-  },
-} as const;
-
-const pillVariants = {
-  hidden: { opacity: 0, scale: 0.92, y: 4 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: { duration: 0.2, ease: 'easeOut' as const },
-  },
-} as const;
-
 export function FollowUpSuggestions({
   lastAssistantContent,
   lastUserContent,
@@ -67,6 +49,8 @@ export function FollowUpSuggestions({
   isUserTyping = false,
   messageCount = 0,
   suggestions,
+  keywordFallback = true,
+  searched = false,
   searchUnavailable = false,
   className,
 }: FollowUpSuggestionsProps) {
@@ -78,7 +62,9 @@ export function FollowUpSuggestions({
             text,
             type: 'deeper' as FollowUpType,
           }))
-        : deriveFollowUps(lastAssistantContent, messageCount, lastUserContent);
+        : keywordFallback
+          ? deriveFollowUps(lastAssistantContent, messageCount, lastUserContent, { searched })
+          : [];
     const seen = new Set<string>();
     return candidates.flatMap((candidate) => {
       const text = markdownLineText(candidate.text);
@@ -87,7 +73,15 @@ export function FollowUpSuggestions({
       seen.add(text);
       return [{ ...candidate, text }];
     });
-  }, [suggestions, lastAssistantContent, messageCount, lastUserContent, searchUnavailable]);
+  }, [
+    suggestions,
+    keywordFallback,
+    searched,
+    lastAssistantContent,
+    messageCount,
+    lastUserContent,
+    searchUnavailable,
+  ]);
   const [dismissed, setDismissed] = useState(false);
 
   if (isGenerating || followUps.length === 0 || dismissed) {
@@ -95,62 +89,54 @@ export function FollowUpSuggestions({
   }
 
   return (
-    <AnimatePresence>
-      <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        exit={{ opacity: 0, y: -4, transition: { duration: 0.15 } }}
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-2 pt-2 pb-1',
+        'animate-in fade-in duration-moved ease-reveal motion-reduce:animate-none',
+        isUserTyping && 'pointer-events-none opacity-0',
+        className,
+      )}
+      role="group"
+      aria-label="Follow-up suggestions"
+    >
+      {followUps.map((fu) => {
+        const Icon = TYPE_ICONS[fu.type];
+        return (
+          <button
+            key={fu.id}
+            type="button"
+            onClick={() => onSelect(fu.text)}
+            className={cn(
+              'group/pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5',
+              'pointer-coarse:min-h-11',
+              'border border-border/40 bg-card/50 backdrop-blur-sm',
+              'text-sm font-medium text-muted-foreground',
+              'transition-all duration-quick',
+              'hover:border-primary/30 hover:bg-primary/5 hover:text-foreground hover:shadow-e1',
+              'active:scale-[0.97]',
+            )}
+          >
+            <Icon className="h-3 w-3 shrink-0 opacity-60" />
+            <span>{fu.text}</span>
+            <ArrowRight className="h-3 w-3 opacity-0 transition-opacity duration-quick group-hover/pill:opacity-100" />
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
         className={cn(
-          'flex flex-wrap items-center gap-2 pt-2 pb-1',
-          'transition-opacity duration-quick',
-          isUserTyping && 'pointer-events-none opacity-0',
-          className,
+          'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5',
+          'pointer-coarse:min-h-11',
+          'text-sm text-muted-foreground',
+          'transition-colors duration-quick',
+          'hover:text-muted-foreground hover:bg-muted/50',
         )}
-        role="group"
-        aria-label="Follow-up suggestions"
+        aria-label="Hide suggestions"
       >
-        {followUps.map((fu) => {
-          const Icon = TYPE_ICONS[fu.type];
-          return (
-            <motion.button
-              key={fu.id}
-              type="button"
-              variants={pillVariants}
-              onClick={() => onSelect(fu.text)}
-              className={cn(
-                'group/pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5',
-                'pointer-coarse:min-h-11',
-                'border border-border/40 bg-card/50 backdrop-blur-sm',
-                'text-xs font-medium text-muted-foreground max-md:text-sm',
-                'transition-all duration-quick',
-                'hover:border-primary/30 hover:bg-primary/5 hover:text-foreground hover:shadow-e1',
-                'active:scale-[0.97]',
-              )}
-            >
-              <Icon className="h-3 w-3 shrink-0 opacity-60" />
-              <span>{fu.text}</span>
-              <ArrowRight className="h-3 w-3 opacity-0 transition-opacity duration-quick group-hover/pill:opacity-100" />
-            </motion.button>
-          );
-        })}
-        <motion.button
-          type="button"
-          variants={pillVariants}
-          onClick={() => setDismissed(true)}
-          className={cn(
-            'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5',
-            'pointer-coarse:min-h-11',
-            'text-xs text-muted-foreground',
-            'transition-colors duration-quick',
-            'hover:text-muted-foreground hover:bg-muted/50',
-          )}
-          aria-label="Hide suggestions"
-        >
-          <X className="h-3 w-3" />
-          <span>Hide</span>
-        </motion.button>
-      </motion.div>
-    </AnimatePresence>
+        <X className="h-3 w-3" />
+        <span>Hide</span>
+      </button>
+    </div>
   );
 }

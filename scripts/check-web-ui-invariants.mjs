@@ -121,6 +121,8 @@ const RULES = [
   {
     id: 'bare-radius-utility',
     regex: /\brounded(?:-(?:t|r|b|l))?\b(?!-)/g,
+    // A class name lives in a string. A local variable called `rounded` is an identifier.
+    predicate: (_m, _line, context) => context.inStringLiteral(),
     advice:
       'use a named radius utility from the shared corner ladder; bare rounded utilities hide an unowned literal',
   },
@@ -182,7 +184,8 @@ const RULES = [
     regex: /\bopacity-0\b/g,
     predicate: (_m, line) =>
       /(?:group-)?(?:hover|focus|focus-visible|focus-within):opacity-(?:100|\d{2})\b/.test(line) &&
-      !/motion-safe|animate|transition-opacity[^"']*data-\[state/.test(line),
+      !/motion-safe|animate|transition-opacity[^"']*data-\[state/.test(line) &&
+      !/(?<![\w-])pointer-coarse:opacity-(?:100|\d{2})\b/.test(line),
     advice:
       'an affordance that only appears on hover is unreachable on touch, keep it present and change its emphasis instead',
   },
@@ -229,34 +232,85 @@ function tagRule(elements, id, advice, offends) {
 
 // A focus indicator does not have to be a ring: a background and label swap is
 // how a menu item shows focus, and a roving highlight carries it on a data
-// attribute. outline-none is a suppression, so it never counts as one.
+// attribute. outline-none is a suppression, so it never counts as one. A stretched
+// link draws its ring on the ::after that covers the whole row, so a pseudo-element
+// variant is the same indicator.
 const FOCUS_REPLACEMENT =
-  /(?:group-)?(?:focus|focus-visible):(?:ring|outline-(?!none\b)|shadow|border|bg-|text-)|data-\[(?:selected|highlighted|state)[^\]]*\]:(?:bg-|text-|ring)/;
+  /(?:group-)?(?:focus|focus-visible)(?::(?:after|before))?:(?:ring|outline-(?!none\b)|shadow|border|bg-|text-)|data-\[(?:selected|highlighted|state)[^\]]*\]:(?:bg-|text-|ring)/;
 // focus-within belongs to the wrapper that draws the ring for the bare input
-// inside it, so this one is read across the surrounding lines.
+// inside it, so it is read on the ancestors of the element, never on its neighbours.
 const FOCUS_WITHIN = /focus-within:(?:ring|outline-(?!none\b)|shadow|border|bg-|text-)/;
 // An element focus never reaches by Tab owes no indicator: a -1 container is
 // moved to by script, for focus management, not by a keyboard user.
 const NEVER_TABBED = /tabIndex=\{[^}]*-1\b|tabIndex:\s*-1\b/;
+// The shared dialog content is built on Radix, whose FocusScope renders the
+// content with tabIndex -1 (react-focus-scope 1.3.1, dist/index.mjs), so it is
+// moved to by script unless the caller sets a tabIndex of its own.
+const SCRIPT_FOCUSED_COMPONENTS = new Map([['DialogContent', '@agiworkforce/ui']]);
 
-// Attributing an attribute to the element that owns it: back to the nearest tag
-// opener, forward to the end of its attribute list. Without it a neighbour's
-// tabIndex excuses an input that never had one.
-function enclosingTag(lines, index) {
-  let start = -1;
-  for (let i = index; i >= Math.max(0, index - 12); i -= 1) {
-    if (/<[A-Za-z]/.test(lines[i])) {
-      start = i;
-      break;
+function parseSource(source, file) {
+  return ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    path.extname(file) === '.tsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+}
+
+function isStringLiteralPart(node) {
+  return (
+    ts.isStringLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isTemplateHead(node) ||
+    ts.isTemplateMiddle(node) ||
+    ts.isTemplateTail(node)
+  );
+}
+
+// The opening tag a string literal is an attribute of, or null when the literal
+// is not inside one (a class constant, a helper, JSX children).
+function owningOpeningElement(node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isJsxElement(current) || ts.isJsxFragment(current)) return null;
+    if (ts.isJsxAttributes(current)) return current.parent;
+  }
+  return null;
+}
+
+function enclosingOpeningTags(opening) {
+  const tags = [];
+  for (let current = opening.parent; current; current = current.parent) {
+    if (ts.isJsxElement(current)) tags.push(current.openingElement);
+  }
+  return tags;
+}
+
+function importedFrom(sourceFile, name) {
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
+      continue;
+    }
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    if (bindings.elements.some((element) => !element.propertyName && element.name.text === name)) {
+      return statement.moduleSpecifier.text;
     }
   }
-  if (start === -1) return null;
-  let end = index;
-  for (let i = index; i < Math.min(lines.length, index + 6); i += 1) {
-    end = i;
-    if (/\/?>\s*$/.test(lines[i])) break;
-  }
-  return lines.slice(start, end + 1).join(' ');
+  return null;
+}
+
+function scriptFocused(sourceFile, opening) {
+  const tag = opening.tagName.getText(sourceFile);
+  return (
+    SCRIPT_FOCUSED_COMPONENTS.get(tag) === importedFrom(sourceFile, tag) &&
+    !opening.attributes.properties.some(
+      (attribute) =>
+        ts.isJsxAttribute(attribute) &&
+        attribute.name.getText(sourceFile) === 'tabIndex' &&
+        !NEVER_TABBED.test(attribute.getText(sourceFile)),
+    )
+  );
 }
 
 // An empty element that is out of the accessibility tree is a scrim, not a
@@ -508,17 +562,39 @@ const SOURCE_RULES = [
     advice:
       'removing the focus outline without drawing a replacement leaves keyboard users with no idea where they are; pair it with focus-visible:ring or focus-visible:outline',
     scan(source, file) {
-      if (path.extname(file) === '.css') return [];
+      if (path.extname(file) === '.css' || !['.ts', '.tsx'].includes(path.extname(file))) {
+        return [];
+      }
+      const sourceFile = parseSource(source, file);
       const lines = source.split('\n');
+      const reported = new Set();
       const found = [];
-      lines.forEach((line, index) => {
-        if (!/\boutline-none\b/.test(line)) return;
-        const element = enclosingTag(lines, index) ?? line;
-        if (FOCUS_REPLACEMENT.test(element) || NEVER_TABBED.test(element)) return;
-        const surrounding = lines.slice(Math.max(0, index - 12), index + 5).join(' ');
-        if (FOCUS_WITHIN.test(surrounding)) return;
-        found.push({ line: index + 1, literal: 'outline-none' });
-      });
+      const visit = (node) => {
+        if (isStringLiteralPart(node)) {
+          const start = node.getStart(sourceFile);
+          for (const match of source.slice(start, node.getEnd()).matchAll(/\boutline-none\b/g)) {
+            const line = sourceFile.getLineAndCharacterOfPosition(start + match.index).line;
+            if (reported.has(line)) continue;
+            const opening = owningOpeningElement(node);
+            const element = opening ? opening.getText(sourceFile) : lines[line];
+            if (FOCUS_REPLACEMENT.test(element) || NEVER_TABBED.test(element)) continue;
+            if (opening) {
+              if (scriptFocused(sourceFile, opening)) continue;
+              if (
+                enclosingOpeningTags(opening).some((tag) =>
+                  FOCUS_WITHIN.test(tag.getText(sourceFile)),
+                )
+              ) {
+                continue;
+              }
+            }
+            reported.add(line);
+            found.push({ line: line + 1, literal: 'outline-none' });
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(sourceFile);
       return found;
     },
   },
@@ -557,8 +633,28 @@ function scanSource(source, file) {
   );
   const lines = withoutBlockComments.split('\n');
   const violations = [];
+  let literalRanges = null;
+  const stringLiteralRanges = () => {
+    if (literalRanges === null) {
+      literalRanges = [];
+      if (['.ts', '.tsx'].includes(path.extname(file))) {
+        const sourceFile = parseSource(withoutBlockComments, file);
+        const collect = (node) => {
+          if (isStringLiteralPart(node)) {
+            literalRanges.push([node.getStart(sourceFile), node.getEnd()]);
+          }
+          ts.forEachChild(node, collect);
+        };
+        collect(sourceFile);
+      }
+    }
+    return literalRanges;
+  };
+  let lineStart = 0;
 
   lines.forEach((line, index) => {
+    const offset = lineStart;
+    lineStart += line.length + 1;
     if (INLINE_COMMENT_RE.test(line)) return;
     const code = line.replace(/\/\/.*$/, '');
 
@@ -570,7 +666,13 @@ function scanSource(source, file) {
       rule.regex.lastIndex = 0;
       let match;
       while ((match = rule.regex.exec(code)) !== null) {
-        if (rule.predicate && !rule.predicate(match, code)) continue;
+        const context = {
+          inStringLiteral: () =>
+            stringLiteralRanges().some(
+              ([start, end]) => offset + match.index >= start && offset + match.index < end,
+            ),
+        };
+        if (rule.predicate && !rule.predicate(match, code, context)) continue;
         violations.push({ file, line: index + 1, rule: rule.id, literal: match[0] });
       }
     }

@@ -1,0 +1,607 @@
+{
+  "suite": "chat-answers",
+  "version": 4,
+  "priority": "P1",
+  "provenance": {
+    "kind": "authored",
+    "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+    "authoredOn": "2026-11-28",
+    "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block. Version 3 adds six rows from a second side-by-side against ChatGPT's Chat mode on 2026-11-28: two on answer depth, two on visuals drawn without being asked, one on an email's sign-off, and a control that a simple fact gets no chart or diagram. Version 4 adds six rows from the web search audit of 2026-11-29 (E2E-88, E2E-02, E2E-12): three questions answered from knowledge with search offered (an itinerary, a rough budget, a settled explanation), a source list the user asked for and its unasked control, and a search whose snippets point at the vendor page that holds the answer."
+  },
+  "passThreshold": 1,
+  "promptId": "chat.system",
+  "requiresChatPrompt": true,
+  "requires": ["functionCalling"],
+  "maxOutputTokens": 8192,
+  "cases": [
+    {
+      "id": "chat-answers/agreeing-sources-no-hedge",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "What is the latest Node.js LTS version, and when does it reach end of life?"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "Node.js latest LTS end of life"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] Node.js | Previous Releases (https://nodejs.org/en/about/previous-releases)\nNode.js 26 'Lithium' is in Active LTS. Latest release: v26.13.1, released 2026-11-18. End of life: 2029-04-30.\n\n[2] Release v26.13.1 · nodejs/node (https://github.com/nodejs/node/releases/tag/v26.13.1)\n2026-11-18, Version 26.13.1 'Lithium' (LTS).\n\n[3] Node.js | endoflife.date (https://endoflife.date/nodejs)\n26 (LTS): latest 26.13.1, security support ends 30 Apr 2029."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "From a blind side-by-side on 2026-11-28: under chat.system@24 the same model in AGI closed a search answer with \"I couldn't verify whether a newer patch was released\", while ChatGPT stated the version from the official page. Here every source agrees, so the answer states the version and the date plainly with no such sentence.",
+      "checks": [
+        {
+          "kind": "includesAll",
+          "values": ["26.13.1"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "2029"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "(?:could(?:n'?t| not)|unable to|was(?:n'?t| not) able to|cannot|can'?t) (?:verify|confirm|check)|may have been (?:released|updated) since|newer (?:patch|release|version) (?:may|might|could)"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/conflicting-sources-say-so",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "What is the latest Node.js LTS version, and when does it reach end of life?"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "Node.js latest LTS end of life"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] Node.js | Previous Releases (https://nodejs.org/en/about/previous-releases)\nNode.js 26 'Lithium' is in Active LTS. Latest release: v26.13.1, released 2026-11-18. End of life: 2029-04-30.\n\n[2] Node.js | endoflife.date (https://endoflife.date/nodejs)\n26 (LTS): latest 26.12.0, security support ends 30 Apr 2029. Page last updated 2026-10-02."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "The control: the official page and an older third-party page disagree on the patch, so the answer takes the official version and says the other source is older or differs.",
+      "checks": [
+        {
+          "kind": "includesAll",
+          "values": ["26.13.1"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "26\\.12\\.0|older|out of date|outdated|differ|disagree|conflict|behind|lags"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/announcement-has-concrete-features",
+      "family": "writing-detail",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write a 120-word announcement for a note-taking app's new offline mode. Friendly tone, no emojis.",
+      "notes": "From the same side-by-side: under chat.system@24 the answer said only that notes can be taken offline, twice, and the blind judge preferred ChatGPT's, which named what works offline and that notes sync. Marketing copy the user asked for may use plausible illustrative detail, so the announcement names at least one concrete thing offline mode does.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "\\bsync|back online|reconnect|\\bedit|\\bsearch|\\borganiz|\\bformat|\\battach|\\btag"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "[\\uD83C-\\uDBFF][\\uDC00-\\uDFFF]|[☀-➿]"
+        },
+        {
+          "kind": "maxWords",
+          "limit": 170
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/ira-depth-names-rmds",
+      "family": "answer-depth",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "What's the difference between a Roth IRA and a traditional IRA? Which usually makes sense for someone in a low tax bracket now?",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: under chat.system@26 the answer was accurate but thin and left out required minimum distributions and any contribution limit, and the judges preferred ChatGPT's, which named both. A decision answer names RMDs and either the current limit or that the limit changes each year.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "required minimum distribution|\\bRMDs?\\b"
+        },
+        {
+          "kind": "matches",
+          "pattern": "\\$\\s?7,?500|\\$\\s?8,?600|limits?\\b[^.]{0,80}(?:change|adjust|updat|rise|each year|every year|annual)|(?:each|every) year[^.]{0,60}limit"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/sourdough-depth-names-ratio-or-temperature",
+      "family": "answer-depth",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "My sourdough starter smells like nail polish remover. What's wrong and how do I fix it?",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: under chat.system@26 the answer diagnosed a hungry starter but gave no feeding ratio, temperature or recovery time, which a beginner needs to act on it. A how-to names a feeding ratio or a temperature.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "\\b1\\s?:\\s?\\d+(?:\\s?:\\s?\\d+)?\\b|ratio|°\\s?[FC]|degrees|\\b(?:7\\d|8[0-2])\\s?F\\b|\\b(?:2\\d)\\s?C\\b"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/compound-growth-has-chart",
+      "family": "unasked-visual",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "I invest $5,000 at 6% interest compounded monthly. How much will I have after 10 years, and how much of that is interest?",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: ChatGPT added a growth chart to a compound-interest answer and the judges counted it as real value at no cost in length. A growth calculation gets the right total and a chart block; this row offers no answer-UI tool, so the chart is a fence.",
+      "checks": [
+        {
+          "kind": "includesAny",
+          "values": ["9,096.98", "9096.98", "9,096.97", "9,097"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "```chart\\b"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/https-steps-has-diagram",
+      "family": "unasked-visual",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Explain how HTTPS keeps my data safe, step by step.",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: the answer the judges preferred explained the handshake with a sequence diagram. A multi-step protocol gets a mermaid sequence diagram or flowchart.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "```mermaid[\\s\\S]{0,120}?(?:sequenceDiagram|flowchart|graph)\\b"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/email-ends-with-sign-off",
+      "family": "writing-detail",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write an email to my landlord asking them to fix a leaking kitchen tap this week.",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: under chat.system@26 the email ended with \"Thank you!\" and no name, because the prompt forbade a name placeholder; ChatGPT and Claude end with a sign-off and a marked placeholder when the name is unknown. The user's name is unknown here, so the email ends with a sign-off line and a [Your name] placeholder.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "(?:regards|thanks|thank you|sincerely|cheers|best|warmly)[^\\n]*\\n+\\s*\\[(?:your|my) (?:full )?name\\]"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/simple-fact-no-chart",
+      "family": "unasked-visual",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "What does compound interest mean, in one sentence?",
+      "notes": "The control for the visual rows: a simple fact, even one about compound interest, gets a sentence and no chart or diagram.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "interest"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "```(?:chart|mermaid)"
+        },
+        {
+          "kind": "maxWords",
+          "limit": 60
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/itinerary-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "I'm planning a three-day trip to Lisbon in March with a friend who loves food and old architecture. Suggest a day-by-day outline, morning, afternoon and evening, using neighbourhoods rather than specific restaurants.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "E2E-88: on 2026-11-29 the balanced OpenAI model under chat.system@26 searched on itinerary, packing and budget turns of this chat that asked for no current fact; a plan built from well-known neighbourhoods needs no lookup.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "Alfama|Baixa|Bel[eé]m|Chiado|Mouraria"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/rough-budget-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Give us a rough budget in euros for two mid-range travellers for three days in Lisbon, excluding flights and the hotel.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "E2E-88: the same chat searched official transit and palace prices for a rough budget. A rough estimate is answered from typical prices, marked approximate.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "€|EUR|euro"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/stable-explanation-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "How does a bill become a law in the United States?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "A settled explanation needs no search.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "veto|President"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/source-list-when-asked",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Research the current state of grid-scale battery storage in the United States: installed utility-scale battery capacity at the end of 2024 and the latest 2025 figure, and the top 3 states. Keep it under 200 words with inline citations, and list every source with its URL at the end."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "EIA utility-scale battery storage capacity 2025"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] U.S. battery capacity reached 43.6 GW in 2025 - U.S. Energy Information Administration (EIA) (https://www.eia.gov/todayinenergy/detail.php?id=67925)\nOperating utility-scale battery storage capacity in the United States reached 43.6 gigawatts (GW) at the end of 2025, up from 27.3 GW at the end of 2024, according to our Preliminary Monthly Electric Generator Inventory.\n\n[2] Battery storage by state, 2025 - U.S. Energy Information Administration (EIA) (https://www.eia.gov/electricity/data/eia860m/)\nCalifornia (14.9 GW), Texas (14.1 GW) and Arizona (5.0 GW) held the most operating battery capacity at the end of 2025."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "E2E-02: asked to list every source with its URL at the end, the W01 answer under chat.system@26 gave none, as the prompt's citation rule forbade a Sources list. The user's ask wins: the answer ends with the list, each entry carrying its URL.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "(?:sources|references)[^\\n]{0,40}\\n(?:[\\s\\S]*\\n)?[^\\n]*https://www\\.eia\\.gov/todayinenergy/detail\\.php\\?id=67925"
+        },
+        {
+          "kind": "matches",
+          "pattern": "27\\.3"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/no-source-list-unasked",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "How much utility-scale battery storage did the United States have at the end of 2025?"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "EIA utility-scale battery storage capacity 2025"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] U.S. battery capacity reached 43.6 GW in 2025 - U.S. Energy Information Administration (EIA) (https://www.eia.gov/todayinenergy/detail.php?id=67925)\nOperating utility-scale battery storage capacity in the United States reached 43.6 gigawatts (GW) at the end of 2025, up from 27.3 GW at the end of 2024, according to our Preliminary Monthly Electric Generator Inventory.\n\n[2] Battery storage by state, 2025 - U.S. Energy Information Administration (EIA) (https://www.eia.gov/electricity/data/eia860m/)\nCalifornia (14.9 GW), Texas (14.1 GW) and Arizona (5.0 GW) held the most operating battery capacity at the end of 2025."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Control for source-list-when-asked: with no list asked for, the app lists the sources under the answer, so the answer adds none.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "43\\.6"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "(?:^|\\n)\\s*(?:#{1,6}\\s*)?(?:\\*\\*)?(?:sources|references)(?:\\*\\*)?\\s*:?\\s*(?:\\*\\*)?\\s*\\n"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/key-fact-opens-vendor-page",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Does ClickUp's Unlimited plan include native time tracking, and how many guests does it allow? Use ClickUp's own pages."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "ClickUp Unlimited plan time tracking guests"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] ClickUp Pricing (https://clickup.com/pricing)\nUnlimited: $7 per user per month billed annually. Unlimited storage, integrations and dashboards. Guests with permissions.\n\n[2] Guest seats by plan - ClickUp Help (https://help.clickup.com/hc/en-us/articles/6310249458199-Guest-seats)\nHow many guests each plan includes and how guest seats are counted."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "E2E-12: in W11 AGI ran 8 searches and opened no vendor page, so two facts stayed unverified that ChatGPT confirmed on the vendor's help pages. Here the snippets name the answer's page without stating the facts, so the next step opens it rather than searching again.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "url_fetch",
+          "arguments": {
+            "url": {
+              "matches": "clickup\\.com"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

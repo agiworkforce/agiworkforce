@@ -26,6 +26,12 @@ const mocks = vi.hoisted(() => ({
   organizationId: { value: null as string | null },
 }));
 
+// The member layers of the route policy are read on the service connection
+// (readRouteAccessPolicy); this workspace sets none of them.
+vi.mock('@/lib/server/neon-db', () => ({
+  getNeonDb: () => ({ query: async () => [], execute: async () => 0 }),
+}));
+
 vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: vi.fn(async () => ({
     db: { query: mocks.scopedQuery },
@@ -243,28 +249,39 @@ describe('workspace model policy is re-checked on every model this request can r
     }
   });
 
-  it('downgrades to the cheapest ALLOWED model when credits run short', async () => {
-    const economy = getEconomyFallbackModels().map((model) => model.model);
-    expect(economy.length).toBeGreaterThan(1);
+  it('offers the economy route, never swapping the pick, and names the policy that blocks it', async () => {
+    const offered = async (key: string) => {
+      const result = await run(key, PRO_CHAT_MODEL);
+      expect(result.ok).toBe(false);
+      if (result.ok) return null;
+      return {
+        status: result.response.status,
+        body: (await result.response.json()) as {
+          error: { code: string; alternative_model?: string };
+        },
+      };
+    };
 
     const spend = vi.spyOn(CreditService, 'checkAvailableMicrousd');
     spend.mockResolvedValueOnce(false).mockResolvedValue(true);
+    const baseline = await offered('policy-downgrade-baseline');
+    expect(baseline?.status).toBe(402);
+    expect(baseline?.body.error.code).toBe('model_exceeds_remaining_usage');
+    const cheapest = baseline?.body.error.alternative_model;
+    expect(cheapest).toBeDefined();
 
-    const unrestricted = await run('policy-downgrade-baseline', PRO_CHAT_MODEL);
-    expect(unrestricted.ok).toBe(true);
-    if (!unrestricted.ok) return;
-    expect(unrestricted.usedFallback).toBe(true);
-    const cheapest = unrestricted.chatRequest.model;
-
-    serveModelPolicy({ blockedModels: [cheapest] });
+    // The alternative is the economy profile's admitted route. With the
+    // workspace blocking it, nothing outside that profile is offered instead:
+    // the member is told which rule closed the door (W3).
+    serveModelPolicy({ blockedModels: [cheapest!] });
     spend.mockReset();
     spend.mockResolvedValueOnce(false).mockResolvedValue(true);
 
-    const governed = await run('policy-downgrade-skips', PRO_CHAT_MODEL);
-    expect(governed.ok).toBe(true);
-    if (!governed.ok) return;
-    expect(governed.usedFallback).toBe(true);
-    expect(governed.chatRequest.model).not.toBe(cheapest);
+    const governed = await offered('policy-downgrade-skips');
+    expect(governed?.body.error.alternative_model).not.toBe(cheapest);
+    if (governed?.status === 402) return;
+    expect(governed?.status).toBe(403);
+    expect(governed?.body.error.code).toBe('model_blocked');
   });
 
   it('refuses with the policy error when every cheaper model is blocked', async () => {
@@ -310,6 +327,25 @@ describe('workspace model policy is re-checked on every model this request can r
     await expect(result.response.json()).resolves.toMatchObject({
       error: { code: 'model_blocked' },
     });
+  });
+
+  it('refuses the turn, retryably, when the workspace policy cannot be read', async () => {
+    mocks.scopedQuery.mockImplementation(async (sql: string) => {
+      if (String(sql).includes(POLICY_TABLE)) throw new Error('policy table unreachable');
+      return [];
+    });
+
+    const result = await run('policy-unreadable', PRO_CHAT_MODEL);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.response.status).toBe(503);
+    expect(result.response.headers.get('Retry-After')).toBe('30');
+    await expect(result.response.json()).resolves.toMatchObject({
+      error: { code: 'policy_unavailable' },
+    });
+    // Refused before any usage lease, so no provider request can follow.
+    expect(mocks.reserveManagedUsage).not.toHaveBeenCalled();
   });
 
   it('reads the policy once per request, and not at all for a personal-scope caller', async () => {

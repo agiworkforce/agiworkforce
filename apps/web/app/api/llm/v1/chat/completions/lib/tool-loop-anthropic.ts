@@ -16,6 +16,7 @@ import {
   planAnthropicCacheBreakpoints,
   resolveAnthropicPayloadPolicy,
   type AnthropicEphemeralCacheControl,
+  type CanonicalBlockOrderEntry,
 } from '@agiworkforce/provider-protocol';
 import { logger } from '@/lib/logger';
 import {
@@ -47,6 +48,15 @@ function applyWarmRouteProviderPinning(
   if (provider !== OPENROUTER_DISPATCH_PROVIDER_ID) return;
   if (!affinity || !affinity.upstreamProvider || affinity.routeId !== routeId) return;
   const existing = chatRequest.metadata?.[OPENROUTER_METADATA_ROUTING_KEY];
+  // A route pin (fallbacks off) holds the request in its region; preferring the
+  // warm upstream must never widen it back to any host.
+  if (
+    existing &&
+    typeof existing === 'object' &&
+    (existing as { allowFallbacks?: unknown }).allowFallbacks === false
+  ) {
+    return;
+  }
   chatRequest.metadata = {
     ...chatRequest.metadata,
     [OPENROUTER_METADATA_ROUTING_KEY]: {
@@ -59,10 +69,18 @@ function applyWarmRouteProviderPinning(
 
 export interface ToolLoopStepSink {
   thinkingBlocks: ReasoningReplayBlock[];
+  /** Where the response's reasoning, text and calls sat, in arrival order. */
+  blockOrder?: CanonicalBlockOrderEntry[];
   text: string;
   providerErrorClassification?: StreamChunkErrorClassification;
   usage?: ObservedProviderUsage;
   providerTrace?: ProviderStreamShape;
+  /**
+   * A provider whose hosted searches the caller settles in rows of their own
+   * (the chat tool loop's Google grounding pool). Its search count is left out
+   * of `usage`, so the turn's row does not price the same searches again.
+   */
+  searchSettledApartFor?: string;
 }
 
 export interface ProviderStreamShape {
@@ -106,7 +124,6 @@ export function anthropicPromptCacheTtls(
     }),
     {
       hasTools: (chatRequest.tools?.length ?? 0) + (chatRequest.rawVendorTools?.length ?? 0) > 0,
-      hasAssistantTurn: chatRequest.messages.some((message) => message.role === 'assistant'),
     },
   );
   return { system: breakpointTtl(plan.system), conversation: breakpointTtl(plan.conversation) };
@@ -220,6 +237,7 @@ export function chunksToOpenAiSse(
     cacheReadTokens: 0,
     cacheWriteTokens: 0,
     cacheWrite1hTokens: 0,
+    cacheWrite12hTokens: 0,
     reasoningTokens: 0,
     webSearchRequests: 0,
     webFetchRequests: 0,
@@ -247,9 +265,12 @@ export function chunksToOpenAiSse(
         cacheReadTokens: streamUsage.cacheReadTokens,
         cacheWrite5mTokens: Math.max(
           0,
-          streamUsage.cacheWriteTokens - streamUsage.cacheWrite1hTokens,
+          streamUsage.cacheWriteTokens -
+            streamUsage.cacheWrite1hTokens -
+            streamUsage.cacheWrite12hTokens,
         ),
         cacheWrite1hTokens: streamUsage.cacheWrite1hTokens,
+        cacheWrite12hTokens: streamUsage.cacheWrite12hTokens,
         reasoningTokens: streamUsage.reasoningTokens,
         reasoningTokensEstimated: reasoningTokensEstimated > 0,
         systemBreakpointTtl: pricing?.promptCacheTtls?.system,
@@ -258,10 +279,14 @@ export function chunksToOpenAiSse(
       'Provider call prompt cache usage',
     );
     if (!sink?.usage) return;
+    const searchSettledApart =
+      sink.searchSettledApartFor !== undefined &&
+      normalizeProviderId(pricing?.provider ?? '') === sink.searchSettledApartFor;
     accumulateObservedProviderUsage(
       sink.usage,
       {
         ...streamUsage,
+        ...(searchSettledApart ? { webSearchRequests: 0 } : {}),
         tokenSource: 'provider_reported',
         ...(upstreamProvider ? { upstreamProvider } : {}),
         ...(providerReportedCostUsd !== undefined ? { providerReportedCostUsd } : {}),
@@ -320,6 +345,10 @@ export function chunksToOpenAiSse(
               streamUsage.cacheWrite1hTokens,
               chunk.cacheWrite1hTokens ?? 0,
             );
+            streamUsage.cacheWrite12hTokens = Math.max(
+              streamUsage.cacheWrite12hTokens,
+              chunk.cacheWrite12hTokens ?? 0,
+            );
             streamUsage.reasoningTokens = Math.max(
               streamUsage.reasoningTokens,
               chunk.reasoningTokens ?? 0,
@@ -353,6 +382,7 @@ export function chunksToOpenAiSse(
         }
         if (sink) {
           sink.thinkingBlocks = assembler.canonicalThinkingBlocks();
+          sink.blockOrder = assembler.canonicalBlockOrder();
           sink.text = assembler.canonicalText();
           sink.providerTrace = providerTrace;
         }

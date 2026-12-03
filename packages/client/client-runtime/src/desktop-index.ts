@@ -21,11 +21,17 @@ export type { EventCallback, UnlistenFn } from './events';
 
 export {
   applyAgentActivityEvent,
+  agentActivityStatusForTaskState,
+  isAgentActivityTerminal,
   finishAgentActivityLocally,
   hasUnavailableWebSearch,
   isGenerationProgressEntry,
   isLocalPlaceholderActivityEntry,
+  isToolDraftActivityEntry,
+  TOOL_DRAFT_PROGRESS_PREFIX,
+  isNarrationProgressEntry,
   REASONING_PROGRESS_SUMMARY,
+  WRITING_RESPONSE_PROGRESS_SUMMARY,
   startAgentActivityLocally,
   withoutGenerationProgress,
 } from './agentActivity';
@@ -92,6 +98,7 @@ export {
 export type { AuthProvider, AuthProviderId } from './authProviders';
 export {
   WORKSPACE_POLICY_POLL_INTERVAL_MS,
+  WORKSPACE_POLICY_RESUME_MIN_GAP_MS,
   browserWorkspacePolicyEnvironment,
   createWorkspacePolicyPoller,
   disabledWorkspaceFeatures,

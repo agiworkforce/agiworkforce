@@ -7,14 +7,24 @@ import {
   AGENT_FILES_MAX,
   AGENT_USAGE_WINDOW_DAYS,
   AgentConfigSchema,
+  DEFAULT_AGENT_THREAD_SETTINGS,
+  PERSONAL_ASSISTANT_ENTRY,
+  PERSONAL_ASSISTANT_TEMPLATE_ID,
+  agentCatalogCreateRequest,
   agentEffortForModel,
   normalizeWebDomain,
   type AgentActivityResponse,
   type AgentConfig,
   type AgentCreateRequest,
   type AgentEffort,
+  type AgentEnvironment,
   type AgentFile,
+  type AgentKind,
+  type AgentNotifyLevel,
   type AgentStatus,
+  type AgentThreadResponse,
+  type AgentThreadSettings,
+  type AgentThreadSettingsUpdate,
   type AgentUpdateRequest,
   type AgentUsageResponse,
   type AgentVersion,
@@ -23,7 +33,10 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { getModelMetadataById, isAutoModeModelId } from '@agiworkforce/types';
 
+import { stopActiveAgentRuns } from '@/lib/agents/agent-stop';
+import { destroyAgentHomesForAgent } from '@/lib/e2b/agent-home';
 import { createError } from '@/lib/errors';
+import { logger } from '@/lib/logger';
 
 const PG_UNIQUE_VIOLATION = '23505';
 const ACTIVITY_LIMIT = 50;
@@ -49,6 +62,7 @@ export const DEFAULT_AGENT_CONFIG: Omit<AgentConfig, 'name'> = {
   blockedWebDomains: [],
   dailyTurnLimit: null,
   monthlyCreditLimit: null,
+  approvalPolicy: null,
 };
 
 export interface AgentRow {
@@ -73,6 +87,10 @@ export interface AgentRow {
   blocked_web_domains: string[];
   daily_turn_limit: number | null;
   monthly_credit_limit: number | null;
+  approval_policy: NonNullable<AgentConfig['approvalPolicy']> | null;
+  kind: AgentKind;
+  template_id: string | null;
+  environment: AgentEnvironment;
   status: AgentStatus;
   visibility: AgentVisibility;
   published_version: number | null;
@@ -87,7 +105,8 @@ const AGENT_COLUMNS = `a.id, a.user_id, a.organization_id, a.name, a.description
   a.accent_color, a.instructions, a.output_examples, a.conversation_starters, a.model,
   a.effort, a.web_search, a.code_execution, a.image_generation, a.connector_ids, a.skill_names,
   a.allowed_web_domains, a.blocked_web_domains,
-  a.daily_turn_limit, a.monthly_credit_limit, a.status, a.visibility, a.published_version, a.paused_at,
+  a.daily_turn_limit, a.monthly_credit_limit, a.approval_policy, a.kind, a.template_id,
+  a.environment, a.status, a.visibility, a.published_version, a.paused_at,
   a.retired_at, a.created_at, a.updated_at`;
 
 function iso(value: string | Date | null): string | null {
@@ -120,6 +139,7 @@ export function agentConfigOf(row: AgentRow): AgentConfig {
     blockedWebDomains: [...row.blocked_web_domains],
     dailyTurnLimit: row.daily_turn_limit,
     monthlyCreditLimit: row.monthly_credit_limit,
+    approvalPolicy: row.approval_policy,
   };
 }
 
@@ -128,19 +148,20 @@ export function parsePublishedConfig(value: unknown): AgentConfig | null {
   return parsed.success ? parsed.data : null;
 }
 
+// A config published before approvalPolicy existed omits the key, and a row
+// that sets no level reads as null: both mean "no level of its own", so they
+// are the same edit state and must serialize the same.
+function comparable({ approvalPolicy, ...config }: AgentConfig): AgentConfig {
+  return {
+    ...config,
+    connectorIds: uniqueSorted(config.connectorIds),
+    skillNames: uniqueSorted(config.skillNames),
+    approvalPolicy: approvalPolicy ?? null,
+  };
+}
+
 export function sameAgentConfig(left: AgentConfig, right: AgentConfig): boolean {
-  return (
-    JSON.stringify({
-      ...left,
-      connectorIds: uniqueSorted(left.connectorIds),
-      skillNames: uniqueSorted(left.skillNames),
-    }) ===
-    JSON.stringify({
-      ...right,
-      connectorIds: uniqueSorted(right.connectorIds),
-      skillNames: uniqueSorted(right.skillNames),
-    })
-  );
+  return JSON.stringify(comparable(left)) === JSON.stringify(comparable(right));
 }
 
 export function effectiveAgentConfig(row: AgentRow, viewerId: string): AgentConfig | null {
@@ -166,6 +187,9 @@ export function toManagedCloudAgent(
     organizationId: row.organization_id,
     status: row.status,
     visibility: row.visibility,
+    kind: row.kind,
+    templateId: row.template_id,
+    environment: row.environment,
     publishedVersion: row.published_version,
     hasUnpublishedChanges: isOwner
       ? published === null || !sameAgentConfig(agentConfigOf(row), published)
@@ -250,6 +274,7 @@ const COLUMN_FOR: Record<keyof AgentConfig, string> = {
   blockedWebDomains: 'blocked_web_domains',
   dailyTurnLimit: 'daily_turn_limit',
   monthlyCreditLimit: 'monthly_credit_limit',
+  approvalPolicy: 'approval_policy',
 };
 
 function isUniqueViolation(error: unknown): boolean {
@@ -336,15 +361,29 @@ function assertEditable(row: AgentRow): void {
   }
 }
 
+export interface AgentIdentity {
+  kind: AgentKind;
+  templateId: string | null;
+  environment: AgentEnvironment;
+}
+
+const SPECIALIST_IDENTITY: AgentIdentity = {
+  kind: 'specialist',
+  templateId: null,
+  environment: 'cloud',
+};
+
 export async function createAgent(
   db: DatabaseAdapter,
   userId: string,
   organizationId: string | null,
   input: AgentCreateRequest,
+  identity: AgentIdentity = SPECIALIST_IDENTITY,
 ): Promise<AgentRow> {
+  const { environment, ...definition } = input;
   const config: AgentConfig = {
     ...DEFAULT_AGENT_CONFIG,
-    ...normalizedConfig(input, DEFAULT_AGENT_CONFIG),
+    ...normalizedConfig(definition, DEFAULT_AGENT_CONFIG),
     name: input.name,
   };
   const [row] = await db.query<{ id: string }>(
@@ -352,9 +391,10 @@ export async function createAgent(
        user_id, organization_id, name, description, icon, accent_color, instructions,
        output_examples, conversation_starters, model, web_search, code_execution,
        image_generation, connector_ids, skill_names, daily_turn_limit, monthly_credit_limit,
-       allowed_web_domains, blocked_web_domains, effort
+       allowed_web_domains, blocked_web_domains, effort, approval_policy, kind, template_id,
+       environment
      ) values ($1, $2::uuid, $3, $4, $5, $6, $7, $8, $9::text[], $10, $11, $12, $13,
-       $14::text[], $15::text[], $16, $17, $18::text[], $19::text[], $20)
+       $14::text[], $15::text[], $16, $17, $18::text[], $19::text[], $20, $21, $22, $23, $24)
      returning id`,
     [
       userId,
@@ -377,6 +417,10 @@ export async function createAgent(
       config.allowedWebDomains,
       config.blockedWebDomains,
       config.effort,
+      config.approvalPolicy ?? null,
+      identity.kind,
+      identity.templateId,
+      environment ?? identity.environment,
     ],
   );
   if (!row) throw createError.internal('The agent could not be saved.');
@@ -412,6 +456,17 @@ export async function updateAgentDraft(
       where id = $1 and user_id = $${entries.length + 2}`,
     [agentId, ...entries.map((key) => normalized[key]), userId],
   );
+  if (normalized.name !== undefined && normalized.name !== current.name) {
+    await db.execute(
+      `update public.web_conversations conversation set title = $3
+         from public.user_agent_threads home
+        where home.conversation_id = conversation.id
+          and home.agent_id = $1 and home.user_id = $2
+          and conversation.user_id = $2
+          and conversation.organization_id is not distinct from $4::uuid`,
+      [agentId, userId, normalized.name, current.organization_id],
+    );
+  }
   return requireReadableAgent(db, agentId);
 }
 
@@ -423,27 +478,76 @@ export async function setAgentStatus(
 ): Promise<AgentRow> {
   const current = await requireOwnedAgent(db, userId, agentId);
   if (current.status === status) return current;
-  await db.execute(
-    `update public.user_agents
-        set status = $2,
-            paused_at = case when $2 = 'paused' then now() else null end,
-            retired_at = case when $2 = 'retired' then now() else null end
-      where id = $1 and user_id = $3`,
-    [agentId, status, userId],
-  );
+  try {
+    await db.execute(
+      `update public.user_agents
+          set status = $2,
+              paused_at = case when $2 = 'paused' then now() else null end,
+              retired_at = case when $2 = 'retired' then now() else null end
+        where id = $1 and user_id = $3`,
+      [agentId, status, userId],
+    );
+  } catch (error) {
+    if (isUniqueViolation(error) && current.kind === 'assistant') {
+      throw createError.conflict(
+        'You already have an assistant. Retire it before you bring this one back.',
+      );
+    }
+    throw error;
+  }
+  if (status === 'retired') await destroyComputerOf(current);
   return requireReadableAgent(db, agentId);
 }
 
+/**
+ * A `computer` agent's cloud computers (one per person using it) go with it.
+ * This runs after the agent's own change has committed and never fails it: a
+ * home that survives is forgotten by destroyAgentHomesForAgent where it can be,
+ * and the reclaim sweep kills what is left.
+ */
+async function destroyComputerOf(agent: Pick<AgentRow, 'id' | 'environment'>): Promise<void> {
+  if (agent.environment !== 'computer') return;
+  try {
+    if (!(await destroyAgentHomesForAgent(agent.id))) {
+      logger.warn(
+        { agentId: agent.id },
+        '[agents] a cloud computer was not destroyed; reclaim follows',
+      );
+    }
+  } catch (error) {
+    logger.error(
+      { error, agentId: agent.id },
+      '[agents] cloud computers not destroyed; reclaim follows',
+    );
+  }
+}
+
+/**
+ * Everything the agent is running stops first, for every person, through
+ * `serviceDb` (the handle not scoped to one person: a member's runs are
+ * invisible to the owner's row-level security), and the agent is not deleted if
+ * a run could not be stopped. Then the row goes: the trigger of 0454 tombstones
+ * every person's memory, deletes the schedules and moves the threads to
+ * Recently deleted, because the owner's row-level security cannot reach a
+ * member's rows and other deletes (a workspace going, account erasure) reach
+ * this table without passing through here.
+ */
 export async function deleteAgent(
   db: DatabaseAdapter,
   userId: string,
   agentId: string,
+  serviceDb: DatabaseAdapter,
 ): Promise<void> {
-  await requireOwnedAgent(db, userId, agentId);
-  await db.execute(`delete from public.user_agents where id = $1 and user_id = $2`, [
-    agentId,
-    userId,
-  ]);
+  const owned = await requireOwnedAgent(db, userId, agentId);
+  await stopActiveAgentRuns(serviceDb, agentId);
+  await db.transaction(async (tx) => {
+    await requireOwnedAgent(tx, userId, agentId);
+    await tx.execute(`delete from public.user_agents where id = $1 and user_id = $2`, [
+      agentId,
+      userId,
+    ]);
+  });
+  await destroyComputerOf(owned);
 }
 
 export async function publishAgent(
@@ -547,7 +651,12 @@ export async function restoreAgentVersion(
   );
   const config = row ? parsePublishedConfig(row.config) : null;
   if (!config) throw createError.notFound('That version no longer exists.');
-  return updateAgentDraft(db, userId, agentId, config);
+  // A version written before approvalPolicy existed carries no key, which
+  // would leave today's level in place; restoring it means no level.
+  return updateAgentDraft(db, userId, agentId, {
+    ...config,
+    approvalPolicy: config.approvalPolicy ?? null,
+  });
 }
 
 export async function readAgentAccess(db: DatabaseAdapter, agentId: string): Promise<Set<string>> {
@@ -566,6 +675,9 @@ export async function shareAgent(
 ): Promise<AgentRow> {
   return db.transaction(async (tx) => {
     const current = await requireOwnedAgent(tx, userId, agentId);
+    if (input.visibility !== 'private' && current.kind === 'assistant') {
+      throw createError.validation('Your assistant stays private.');
+    }
     if (input.visibility !== 'private' && current.organization_id === null) {
       throw createError.validation(
         'Agents in your personal space stay private. Create it in a workspace to share it.',
@@ -605,7 +717,10 @@ export async function transferAgent(
   agentId: string,
   newOwnerId: string,
 ): Promise<void> {
-  await requireOwnedAgent(db, userId, agentId);
+  const current = await requireOwnedAgent(db, userId, agentId);
+  if (current.kind === 'assistant') {
+    throw createError.validation('Your assistant stays with you.');
+  }
   const [row] = await db.query<{ transferred: boolean }>(
     `select public.app_transfer_user_agent($1::uuid, $2) as transferred`,
     [agentId, newOwnerId],
@@ -732,6 +847,246 @@ export async function createAgentConversation(
   );
   if (!row) throw createError.internal('The chat could not be started.');
   return row.id;
+}
+
+async function readActiveAssistant(
+  db: DatabaseAdapter,
+  userId: string,
+  organizationId: string | null,
+): Promise<AgentRow | null> {
+  const [row] = await db.query<AgentRow>(
+    `select ${AGENT_COLUMNS}, v.config as published_config
+       from public.user_agents a
+       left join public.user_agent_versions v
+         on v.agent_id = a.id and v.version = a.published_version
+      where a.user_id = $1 and a.organization_id is not distinct from $2::uuid
+        and a.kind = 'assistant' and a.status <> 'retired'
+      limit 1`,
+    [userId, organizationId],
+  );
+  return row ?? null;
+}
+
+/**
+ * The person's one assistant in this workspace, made from the catalog entry the
+ * first time and returned as it is afterwards, whatever they renamed it. The
+ * partial unique index of 0454 is the guard, so two first calls at once make
+ * one agent: the loser reads the winner. A retired assistant does not count, so
+ * a person who retired theirs gets a fresh one.
+ */
+export async function createAssistant(
+  db: DatabaseAdapter,
+  userId: string,
+  organizationId: string | null,
+): Promise<{ agent: AgentRow; created: boolean }> {
+  const existing = await readActiveAssistant(db, userId, organizationId);
+  if (existing) return { agent: existing, created: false };
+  try {
+    const agent = await createAgent(
+      db,
+      userId,
+      organizationId,
+      agentCatalogCreateRequest(PERSONAL_ASSISTANT_ENTRY),
+      { kind: 'assistant', templateId: PERSONAL_ASSISTANT_TEMPLATE_ID, environment: 'cloud' },
+    );
+    return { agent, created: true };
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const winner = await readActiveAssistant(db, userId, organizationId);
+    if (!winner) throw error;
+    return { agent: winner, created: false };
+  }
+}
+
+interface AgentThreadRow {
+  agent_id: string;
+  user_id: string;
+  conversation_id: string;
+  conversation_deleted?: boolean;
+  notify_level: AgentNotifyLevel;
+  memory_enabled: boolean;
+  uses_account_memory: boolean;
+}
+
+const THREAD_COLUMNS = `t.agent_id, t.user_id, t.conversation_id, t.notify_level, t.memory_enabled,
+  t.uses_account_memory`;
+
+function threadSettingsOf(row: AgentThreadRow): AgentThreadSettings {
+  return {
+    notifyLevel: row.notify_level,
+    memoryEnabled: row.memory_enabled,
+    usesAccountMemory: row.uses_account_memory,
+  };
+}
+
+function toThreadResponse(
+  row: AgentThreadRow,
+  conversationId = row.conversation_id,
+): AgentThreadResponse {
+  return { agentId: row.agent_id, conversationId, settings: threadSettingsOf(row) };
+}
+
+async function readThreadRow(
+  db: DatabaseAdapter,
+  agentId: string,
+  userId: string,
+): Promise<AgentThreadRow | null> {
+  const [row] = await db.query<AgentThreadRow>(
+    `select ${THREAD_COLUMNS}, (c.deleted_at is not null) as conversation_deleted
+       from public.user_agent_threads t
+       join public.user_agents a on a.id = t.agent_id
+       join public.web_conversations c
+         on c.id = t.conversation_id
+        and c.organization_id is not distinct from a.organization_id
+      where t.agent_id = $1 and t.user_id = $2
+      limit 1`,
+    [agentId, userId],
+  );
+  return row ?? null;
+}
+
+/** The person's thread with the agent, or null before they have opened it. Read only. */
+export async function readAgentThread(
+  db: DatabaseAdapter,
+  agentId: string,
+  userId: string,
+): Promise<AgentThreadResponse | null> {
+  const row = await readThreadRow(db, agentId, userId);
+  return row && !row.conversation_deleted ? toThreadResponse(row) : null;
+}
+
+/**
+ * The person's own choices for one agent, or the defaults while they have no
+ * thread. Keyed by agent and person rather than by conversation so a side chat
+ * honours them too. Creates nothing, so a turn can call it.
+ */
+export async function readAgentThreadSettings(
+  db: DatabaseAdapter,
+  agentId: string,
+  userId: string,
+): Promise<AgentThreadSettings> {
+  const [row] = await db.query<AgentThreadRow>(
+    `select ${THREAD_COLUMNS}
+       from public.user_agent_threads t
+      where t.agent_id = $1 and t.user_id = $2
+      limit 1`,
+    [agentId, userId],
+  );
+  return row ? threadSettingsOf(row) : { ...DEFAULT_AGENT_THREAD_SETTINGS };
+}
+
+/** One query for the list: the person's thread conversation for each agent they have opened. */
+export async function listAgentThreadConversationIds(
+  db: DatabaseAdapter,
+  userId: string,
+  agentIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (agentIds.length === 0) return new Map();
+  const rows = await db.query<{ agent_id: string; conversation_id: string }>(
+    `select t.agent_id, t.conversation_id
+       from public.user_agent_threads t
+       join public.user_agents a on a.id = t.agent_id
+       join public.web_conversations c
+         on c.id = t.conversation_id
+        and c.organization_id is not distinct from a.organization_id
+        and c.deleted_at is null
+      where t.user_id = $1 and t.agent_id = any($2::uuid[])`,
+    [userId, [...agentIds]],
+  );
+  return new Map(rows.map((row) => [row.agent_id, row.conversation_id]));
+}
+
+/**
+ * The person's one ongoing conversation with the agent: the same conversation
+ * on every call, created on the first. Other work looks the thread up here
+ * (cards from schedules and runs, notifications, the cloud computer).
+ *
+ * The caller must be able to read the agent (an owner, or a member of a shared
+ * one that is published); anyone else gets "not found". The conversation lives
+ * in the agent's workspace, whichever workspace the caller has active, so the
+ * agent's turn count and activity find it. A retired agent opens no new thread
+ * but still returns the one it has. If the person deleted the thread's
+ * conversation, a new one takes its place and their settings stay.
+ *
+ * Creation opens its own transaction (a per-person advisory lock, then the
+ * conversation and the thread row together), so a caller that already holds a
+ * transaction must call it before opening that one or on a handle outside it.
+ */
+export async function getOrCreateAgentThread(
+  db: DatabaseAdapter,
+  agentId: string,
+  userId: string,
+): Promise<AgentThreadResponse> {
+  const agent = await requireReadableAgent(db, agentId);
+  if (!effectiveAgentConfig(agent, userId)) throw createError.notFound('Agent not found');
+  const existing = await readThreadRow(db, agentId, userId);
+  if (existing && !existing.conversation_deleted) return toThreadResponse(existing);
+  if (agent.status === 'retired') {
+    throw createError.conflict('This agent is retired. Bring it back to open its thread.');
+  }
+  return db.transaction(async (tx) => {
+    await tx.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [
+      `agent-thread:${agentId}:${userId}`,
+    ]);
+    const current = await readThreadRow(tx, agentId, userId);
+    if (current && !current.conversation_deleted) return toThreadResponse(current);
+    const [conversation] = await tx.query<{ id: string }>(
+      `insert into public.web_conversations (user_id, organization_id, title, agent_id)
+       values ($1, $2::uuid, $3, $4)
+       returning id`,
+      [userId, agent.organization_id, agent.name, agentId],
+    );
+    if (!conversation) throw createError.internal('The thread could not be opened.');
+    if (current) {
+      await tx.execute(
+        `update public.user_agent_threads set conversation_id = $3
+          where agent_id = $1 and user_id = $2`,
+        [agentId, userId, conversation.id],
+      );
+      return toThreadResponse(current, conversation.id);
+    }
+    const [created] = await tx.query<AgentThreadRow>(
+      `insert into public.user_agent_threads as t (agent_id, user_id, conversation_id)
+       values ($1, $2, $3)
+       returning ${THREAD_COLUMNS}`,
+      [agentId, userId, conversation.id],
+    );
+    if (!created) throw createError.internal('The thread could not be opened.');
+    return toThreadResponse(created);
+  });
+}
+
+const THREAD_SETTING_COLUMN: Record<keyof AgentThreadSettings, string> = {
+  notifyLevel: 'notify_level',
+  memoryEnabled: 'memory_enabled',
+  usesAccountMemory: 'uses_account_memory',
+};
+
+/**
+ * Sets the caller's own notify level and memory choices for one agent. It
+ * touches only the row keyed by (agent, caller), so one member's choice never
+ * reaches another's, and it opens the thread first when the person has none.
+ */
+export async function updateAgentThreadSettings(
+  db: DatabaseAdapter,
+  agentId: string,
+  userId: string,
+  patch: AgentThreadSettingsUpdate,
+): Promise<AgentThreadResponse> {
+  const thread = await getOrCreateAgentThread(db, agentId, userId);
+  const entries = (Object.keys(THREAD_SETTING_COLUMN) as (keyof AgentThreadSettings)[]).filter(
+    (key) => patch[key] !== undefined,
+  );
+  if (entries.length === 0) return thread;
+  const assignments = entries.map((key, index) => `${THREAD_SETTING_COLUMN[key]} = $${index + 3}`);
+  const [row] = await db.query<AgentThreadRow>(
+    `update public.user_agent_threads as t set ${assignments.join(', ')}
+      where t.agent_id = $1 and t.user_id = $2
+      returning ${THREAD_COLUMNS}`,
+    [agentId, userId, ...entries.map((key) => patch[key])],
+  );
+  if (!row) throw createError.notFound('Thread not found');
+  return toThreadResponse(row);
 }
 
 interface AgentFileRow {

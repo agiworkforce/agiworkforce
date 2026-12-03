@@ -20,6 +20,8 @@ import type { GenerationAttempt } from '@/lib/services/generation-attempt';
 import {
   estimateMicrousdOf,
   finalizeManagedUsageRequest,
+  recordAbsorbedManagedUsage,
+  type AbsorbedManagedUsageReason,
   type ManagedUsageFinalization,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
@@ -38,6 +40,8 @@ export interface ObservedProviderUsage {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   cacheWrite1hTokens: number;
+  /** The part of `cacheWriteTokens` written with OpenAI's 12-hour lifetime. */
+  cacheWrite12hTokens?: number;
   reasoningTokens: number;
   webSearchRequests?: number;
   webFetchRequests?: number;
@@ -67,6 +71,7 @@ export interface ProviderUsageObservation {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   cacheWrite1hTokens: number;
+  cacheWrite12hTokens?: number;
   reasoningTokens: number;
   provider?: string;
   model?: string;
@@ -190,6 +195,9 @@ function toTokenUsage(observation: ProviderUsageObservation): TokenUsage {
     cacheReadInputTokens: observation.cacheReadTokens,
     cacheCreationInputTokens: observation.cacheWriteTokens,
     cacheCreation1hInputTokens: observation.cacheWrite1hTokens,
+    ...(observation.cacheWrite12hTokens
+      ? { cacheCreation12hInputTokens: observation.cacheWrite12hTokens }
+      : {}),
     ...(observation.speed ? { speed: observation.speed } : {}),
   };
 }
@@ -219,6 +227,9 @@ function normalizeObservation(
     cacheReadTokens: nonNegative(observation.cacheReadTokens),
     cacheWriteTokens: nonNegative(observation.cacheWriteTokens),
     cacheWrite1hTokens: nonNegative(observation.cacheWrite1hTokens),
+    ...(nonNegative(observation.cacheWrite12hTokens) > 0
+      ? { cacheWrite12hTokens: nonNegative(observation.cacheWrite12hTokens) }
+      : {}),
     reasoningTokens: nonNegative(observation.reasoningTokens),
     ...(observation.tokenSource ? { tokenSource: observation.tokenSource } : {}),
     ...(observation.upstreamProvider ? { upstreamProvider: observation.upstreamProvider } : {}),
@@ -239,6 +250,7 @@ export function accumulateObservedProviderUsage(
   target.cacheReadTokens += normalized.cacheReadTokens;
   target.cacheWriteTokens += normalized.cacheWriteTokens;
   target.cacheWrite1hTokens += normalized.cacheWrite1hTokens;
+  addTwelveHourWrites(target, normalized.cacheWrite12hTokens);
   target.reasoningTokens += normalized.reasoningTokens;
 
   let priced: ProviderUsageObservation = normalized;
@@ -295,6 +307,7 @@ export function mergeObservedProviderUsage(
   target.cacheReadTokens += source.cacheReadTokens;
   target.cacheWriteTokens += source.cacheWriteTokens;
   target.cacheWrite1hTokens += source.cacheWrite1hTokens;
+  addTwelveHourWrites(target, source.cacheWrite12hTokens);
   target.reasoningTokens += source.reasoningTokens;
   if (source.providerCallObservations?.length) {
     (target.providerCallObservations ??= []).push(
@@ -313,6 +326,12 @@ export function mergeObservedProviderUsage(
     );
   }
   addToolSpend(target, source.toolSpendMicrousd);
+}
+
+/** Kept absent while zero, as a usage record without 12-hour writes always was. */
+function addTwelveHourWrites(target: ObservedProviderUsage, tokens: number | undefined): void {
+  const total = nonNegative(target.cacheWrite12hTokens) + nonNegative(tokens);
+  if (total > 0) target.cacheWrite12hTokens = total;
 }
 
 export function addToolSpend(target: ObservedProviderUsage, microusd: number | undefined): void {
@@ -353,6 +372,9 @@ function splitAggregateBySpeed(usage: ObservedProviderUsage): {
       cacheCreation1hInputTokens: less(
         usage.cacheWrite1hTokens,
         (observation) => observation.cacheWrite1hTokens,
+      ),
+      cacheCreation12hInputTokens: less(nonNegative(usage.cacheWrite12hTokens), (observation) =>
+        nonNegative(observation.cacheWrite12hTokens),
       ),
     },
   };
@@ -465,6 +487,27 @@ export function observedListLedgerMicrousd(
   );
 }
 
+/**
+ * What observed usage is billed at, tokens at list price plus the provider's
+ * own server tools: the figure a turn settles on, and the spend its rolling
+ * windows count it at while it is still running.
+ */
+export function observedManagedUsageChargeMicrousd(
+  usage: ObservedProviderUsage,
+  pricing: ProviderUsagePricingContext,
+): number {
+  if (!hasObservedProviderUsage(usage)) return 0;
+  return (
+    observedListLedgerMicrousd(usage, pricing) +
+    priceServerToolUsage({
+      provider: pricing.provider,
+      webSearchRequests: usage.webSearchRequests,
+      webFetchRequests: usage.webFetchRequests,
+      hostedCodeExecution: usage.hostedCodeExecution,
+    }).chargeMicrousd
+  );
+}
+
 export function observedProviderUsageLedgerMicrousd(
   usage: ObservedProviderUsage,
   fallbackPricing: ProviderUsagePricingContext,
@@ -506,7 +549,10 @@ export interface FinalizeObservedManagedUsageInput {
   model: string;
   usage: ObservedProviderUsage;
   reason: string;
+  /** Any end short of completion, a failure included: with no observed usage the hold is released. */
   cancelled?: boolean;
+  /** The user stopped the turn; its charged cost is recorded as stopped, not delivered. */
+  stopped?: boolean;
   cpst?: CpstUsageFields;
   attempt?: GenerationAttempt | null;
 }
@@ -557,14 +603,29 @@ export function finalizeObservedManagedUsage(
     webFetchRequests: input.usage.webFetchRequests,
     hostedCodeExecution: input.usage.hostedCodeExecution,
   });
-  const actualCostMicrousd =
-    observedListLedgerMicrousd(input.usage, pricing) + serverTools.chargeMicrousd;
+  const actualCostMicrousd = observedManagedUsageChargeMicrousd(input.usage, pricing);
   const providerCostMicrousd =
     observedProviderUsageLedgerMicrousd(input.usage, pricing) + serverTools.providerMicrousd;
+  // Provider-hosted searches stay in this one row (E2E-95); the count and
+  // their part of the provider cost are named so analytics can read them.
+  const searchCalls = nonNegative(input.usage.webSearchRequests);
+  const hostedSearch =
+    searchCalls > 0
+      ? {
+          searchCalls,
+          searchCostMicrousd:
+            searchCalls *
+            nativeServerToolMicrousdPerRequest(
+              normalizeProviderId(input.provider) ?? '',
+              'web_search',
+            ),
+        }
+      : {};
 
   return finalizeManagedUsageRequest({
     ...input.reservation,
     ...(input.attempt !== undefined ? { attempt: input.attempt } : {}),
+    ...(input.stopped === true ? { stopped: true } : {}),
     outcome: 'completed',
     actualCostMicrousd,
     providerCostMicrousd,
@@ -573,7 +634,137 @@ export function finalizeObservedManagedUsage(
       reason: input.reason,
       ...input.usage,
       totalTokens,
+      ...hostedSearch,
       ...input.cpst,
     },
   });
+}
+
+/** What observed usage cost the company at the served route's price, tokens plus provider server tools. */
+export function observedProviderCostMicrousd(
+  usage: ObservedProviderUsage,
+  pricing: ProviderUsagePricingContext,
+): number {
+  if (!hasObservedProviderUsage(usage)) return 0;
+  return (
+    observedProviderUsageLedgerMicrousd(usage, pricing) +
+    priceServerToolUsage({
+      provider: pricing.provider,
+      webSearchRequests: usage.webSearchRequests,
+      webFetchRequests: usage.webFetchRequests,
+      hostedCodeExecution: usage.hostedCodeExecution,
+    }).providerMicrousd
+  );
+}
+
+interface PendingAbsorbedAttempt {
+  attemptRef: string;
+  reason: AbsorbedManagedUsageReason;
+  usage: ObservedProviderUsage;
+  pricing: ProviderUsagePricingContext;
+}
+
+/**
+ * Provider attempts of one turn whose spend the company pays and the customer
+ * never sees charged: an attempt retried or rotated away from, or one timed out
+ * or abandoned. They are held apart from the turn's billed usage and booked as
+ * absorbed rows, each capped by the turn's hold in the ledger (0444), so no
+ * number of retries can make one turn absorb more than it was admitted for.
+ */
+export interface AbsorbedAttemptAccumulator {
+  /** Holds an attempt's usage apart from the billed total. Noting one reference twice keeps the first. */
+  note(
+    attemptRef: string,
+    reason: AbsorbedManagedUsageReason,
+    usage: ObservedProviderUsage,
+    pricing: ProviderUsagePricingContext,
+  ): void;
+  /** What the noted attempts cost the company, before any cap. */
+  pendingMicrousd(): number;
+  /** Books every noted attempt against the turn; returns what the ledger granted in total. */
+  flush(reservation: ManagedUsageRequestReservation): Promise<number>;
+}
+
+export function createAbsorbedAttemptAccumulator(): AbsorbedAttemptAccumulator {
+  const pending = new Map<string, PendingAbsorbedAttempt>();
+  return {
+    note(attemptRef, reason, usage, pricing) {
+      if (pending.has(attemptRef) || !hasObservedProviderUsage(usage)) return;
+      const copy = createObservedProviderUsage();
+      mergeObservedProviderUsage(copy, usage);
+      pending.set(attemptRef, { attemptRef, reason, usage: copy, pricing });
+    },
+    pendingMicrousd() {
+      let total = 0;
+      for (const attempt of pending.values()) {
+        total += observedProviderCostMicrousd(attempt.usage, attempt.pricing);
+      }
+      return total;
+    },
+    async flush(reservation) {
+      let granted = 0;
+      const attempts = [...pending.values()];
+      pending.clear();
+      for (const attempt of attempts) {
+        const booking = await recordAbsorbedManagedUsage({
+          reservation,
+          attemptRef: attempt.attemptRef,
+          reason: attempt.reason,
+          providerCostMicrousd: observedProviderCostMicrousd(attempt.usage, attempt.pricing),
+          provider: attempt.pricing.provider,
+          model: attempt.pricing.model,
+          usage: {
+            accounting: 'absorbed_provider_attempt',
+            ...attempt.usage,
+            totalTokens: attempt.usage.inputTokens + attempt.usage.outputTokens,
+          },
+        });
+        granted += booking?.grantedMicrousd ?? 0;
+      }
+      return granted;
+    },
+  };
+}
+
+/**
+ * Errors that mean AGI walked away from an attempt the provider had already
+ * accepted: our own first-token or stream deadline, or the run being stopped.
+ * The provider can bill the prompt it processed even though nothing came back.
+ * A provider refusal (an HTTP error) is not one: an unprocessed request is not
+ * billed.
+ */
+const ABANDONED_ATTEMPT_ERROR_NAMES: ReadonlySet<string> = new Set([
+  'ProviderFirstTokenDeadlineError',
+  'ProviderStreamDeadlineError',
+  'AbortError',
+  'TimeoutError',
+]);
+
+export function providerAttemptWasAbandoned(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  return error instanceof Error && ABANDONED_ATTEMPT_ERROR_NAMES.has(error.name);
+}
+
+/**
+ * Records an attempt abandoned before the provider reported any usage as
+ * absorbed spend: its prompt, estimated, at the served route's price. Never a
+ * customer charge, and capped with the turn's other absorbed spend by its hold.
+ */
+export async function recordAbandonedProviderAttempt(input: {
+  reservation: ManagedUsageRequestReservation;
+  attemptRef: string;
+  promptTokens: number;
+  pricing: ProviderUsagePricingContext;
+}): Promise<void> {
+  const promptTokens = Math.max(0, Math.round(input.promptTokens));
+  if (promptTokens <= 0) return;
+  const usage = createObservedProviderUsage();
+  accumulateObservedProviderUsage(
+    usage,
+    { inputTokens: promptTokens, outputTokens: 0, tokenSource: 'estimated' },
+    input.pricing,
+  );
+  const accumulator = createAbsorbedAttemptAccumulator();
+  accumulator.note(input.attemptRef, 'attempt_abandoned', usage, input.pricing);
+  await accumulator.flush(input.reservation);
 }

@@ -27,10 +27,12 @@ import {
   CAPABILITY_LABEL,
   EFFORT_LABEL,
   getModelReasoning,
+  effortLadderFor,
   getModelEffortOptions,
   getMinimumRequiredTier,
   isModelNew,
   PLAN_LABEL,
+  billingPlanTierOfUITier,
   canAccessAutoRoutingProfileForTier,
   getAutoRoutingProfiles,
   isAutoModeModelId,
@@ -411,19 +413,10 @@ const PROVIDER_ORDER = [
   'managed_cloud',
 ];
 
-const REQUEST_EFFORTS = new Set<Effort>([
-  'none',
-  'minimal',
-  'low',
-  'medium',
-  'high',
-  'xhigh',
-  'max',
-]);
+const THINKING_ON_WITHOUT_LADDER: Effort = 'medium';
 
 function defaultEffortFor(reasoning: ModelReasoning): Effort {
-  const candidate = reasoning.defaultEffort;
-  return candidate && REQUEST_EFFORTS.has(candidate as Effort) ? (candidate as Effort) : 'medium';
+  return effortLadderFor(reasoning, null).defaultEffort ?? THINKING_ON_WITHOUT_LADDER;
 }
 
 function canToggleReasoning(reasoning: ModelReasoning): boolean {
@@ -456,7 +449,7 @@ export function ModelSelector({
   const { models, selectedModelId, displayName, selectModel } = useModel();
   const modelCatalogStatus = useModelStore((state) => state.modelCatalogStatus);
   const modelCatalogError = useModelStore((state) => state.modelCatalogError);
-  const planTier = useTierStore(selectTier);
+  const planTier = billingPlanTierOfUITier(useTierStore(selectTier));
   const hostBridge = useHostBridge();
   const activeConversation = useChatStore((state) =>
     state.conversations.find((conversation) => conversation.id === state.activeConversationId),

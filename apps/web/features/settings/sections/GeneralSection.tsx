@@ -1,10 +1,10 @@
 'use client';
 
+import { emailDisplayName } from '@agiworkforce/utils/display-name';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { SegmentedControl, Switch, type SegmentedControlOption } from '@agiworkforce/ui';
-import { planCapabilityEntitlementHint } from '@/features/billing/lib/plan-capability-release';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useCurrentUser } from '@/lib/identity/client';
 import { LanguageSelector } from '@/features/settings/components/LanguageSelector';
@@ -24,13 +24,10 @@ import {
 import { useThinkingStore, type EffortLevel } from '@shared/stores/thinking-store';
 import { APP_NAV_DESTINATIONS } from '@shared/components/layout/app-nav-items';
 import { useTranslation } from 'react-i18next';
-import {
-  getModelReasoning,
-  isModelAllowedForTier,
-  splitEffortsByEntitlement,
-} from '@shared/config/llm';
+import { isModelAllowedForTier } from '@shared/config/llm';
 import { useSettingsStore, type FollowUpBehavior } from '@shared/stores/web-settings-store';
 import { CustomCommandsSettings } from '@/features/settings/components/CustomCommandsSettings';
+import { MediaModelPreferenceRow } from '@/features/settings/components/MediaModelPreferenceRow';
 import {
   PreferenceSyncNotice,
   SETTINGS_SELECT_CLASS,
@@ -47,7 +44,7 @@ import {
   MAX_AVATAR_BYTES,
   PLAN_LABEL,
   getMinimumRequiredTier,
-  isCloudWorkMode,
+  getEffortLadder,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -81,7 +78,7 @@ export function GeneralSection() {
       serverProfile?.display_name ??
         user?.name ??
         identityUser?.fullName ??
-        accountEmail.split('@')[0] ??
+        emailDisplayName(accountEmail) ??
         '',
     );
     setProfileReady(true);
@@ -271,7 +268,7 @@ export function GeneralSection() {
               type="button"
               onClick={handleSave}
               disabled={!profileReady || displayName.trim().length === 0 || saving}
-              className="rounded-full bg-warning-fill px-4 py-2 text-sm font-semibold text-warning-on-fill transition-opacity disabled:cursor-not-allowed disabled:opacity-50 hover:opacity-90"
+              className="rounded-full bg-[var(--action-primary)] px-4 py-2 text-sm font-semibold text-[var(--action-primary-foreground)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50 hover:opacity-90"
             >
               {saving ? 'Saving...' : 'Save profile'}
             </button>
@@ -301,10 +298,14 @@ export function GeneralSection() {
           {/* Default model */}
           <DefaultModelRow />
 
+          <MediaModelPreferenceRow media="image" />
+          <MediaModelPreferenceRow media="video" />
+
+          <ShowModelNameRow />
+
           {/* Reasoning effort */}
           <ReasoningEffortRow />
 
-          <DefaultWorkModeRow />
           <FollowUpSuggestionsRow />
 
           {/* Read-aloud voice */}
@@ -445,13 +446,22 @@ function DefaultModelRow() {
   );
 }
 
-const EFFORT_LEVELS: EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];
+/** The stops offered when the picked model has no ladder of its own, such as Auto. */
+const DEFAULT_EFFORT_STOPS: readonly EffortLevel[] = [
+  'none',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+];
 
 /**
- * Split by entitlement exactly as the composer's effort picker is
- * (ComposerFooter, via splitEffortsByEntitlement). The server clamps anything
- * above the plan's cap in resolveRequestEffort, so an ungated "Max" would
- * silently produce the default while Settings kept displaying Max.
+ * The stops are the picked model's effort ladder, the one the composer's effort
+ * control draws (getEffortLadder), with the API's own words for them. The
+ * server clamps anything above the plan's cap in resolveRequestEffort, so an
+ * ungated "Max" would silently produce the default while Settings kept
+ * displaying Max.
  *
  * Gated levels stay VISIBLE and disabled rather than being hidden: a level that
  * vanishes reads as unsupported by the product, which is a different and wrong
@@ -459,7 +469,7 @@ const EFFORT_LEVELS: EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];
  */
 function ReasoningEffortRow() {
   const enabled = useThinkingStore((state) => state.enabled);
-  const effort = useThinkingStore((state) => state.effort);
+  const pickedEffort = useThinkingStore((state) => state.effort);
   const setEnabled = useThinkingStore((state) => state.setEnabled);
   const setEffort = useThinkingStore((state) => state.setEffort);
   const tier = useBillingStore((state) => state.subscription?.tier ?? null);
@@ -469,11 +479,19 @@ function ReasoningEffortRow() {
   // Until billing has loaded we do not know the tier, and guessing would either
   // gate a paying customer or promise a level the server will clamp. Offer
   // everything and let the composer's own gate speak once it knows.
-  const gatedEfforts = useMemo(() => {
-    if (!billingReady || tier === null) return new Set<string>();
-    const { gated } = splitEffortsByEntitlement(getModelReasoning(selectedModelId), tier);
-    return new Set<string>(gated);
-  }, [billingReady, selectedModelId, tier]);
+  const ladder = useMemo(
+    () => getEffortLadder(selectedModelId, billingReady ? tier : null),
+    [billingReady, selectedModelId, tier],
+  );
+  const gatedEfforts = useMemo(() => new Set<string>(ladder.gated), [ladder]);
+  const effort = pickedEffort ?? ladder.defaultEffort ?? 'none';
+  const stops = useMemo(() => {
+    const offered = ladder.levels.length > 0 ? ladder.levels : DEFAULT_EFFORT_STOPS;
+    const withOff = offered.includes('none') ? offered : (['none', ...offered] as const);
+    return enabled && !withOff.includes(effort) && !gatedEfforts.has(effort)
+      ? [...withOff, effort]
+      : withOff;
+  }, [enabled, effort, gatedEfforts, ladder.levels]);
   const freePlan = isFreeBillingPlanTier(tier);
 
   return (
@@ -495,17 +513,16 @@ function ReasoningEffortRow() {
     >
       <div className="flex flex-col items-stretch gap-1 sm:items-end">
         <select
-          value={enabled ? effort : 'off'}
+          value={enabled ? effort : 'none'}
           onChange={(event) => {
-            const next = event.target.value;
-            if (next === 'off') setEnabled(false);
-            else if (!gatedEfforts.has(next)) setEffort(next as EffortLevel);
+            const next = event.target.value as EffortLevel;
+            if (next === 'none') setEnabled(false);
+            else if (!gatedEfforts.has(next)) setEffort(next);
           }}
           aria-label="Reasoning effort"
           className={SETTINGS_SELECT_CLASS}
         >
-          <option value="off">Off</option>
-          {EFFORT_LEVELS.map((level) => {
+          {[...stops, ...ladder.gated].map((level) => {
             const gated = gatedEfforts.has(level);
             return (
               <option key={level} value={level} disabled={gated}>
@@ -580,30 +597,6 @@ function SidebarItemsRow() {
   );
 }
 
-function DefaultWorkModeRow() {
-  const defaultWorkMode = useSettingsStore((state) => state.defaultWorkMode);
-  const setDefaultWorkMode = useSettingsStore((state) => state.setDefaultWorkMode);
-
-  return (
-    <SettingsPreferenceRow
-      label="New chats start in"
-      hint={planCapabilityEntitlementHint('agi_work')}
-    >
-      <select
-        value={defaultWorkMode}
-        onChange={(event) => {
-          if (isCloudWorkMode(event.target.value)) setDefaultWorkMode(event.target.value);
-        }}
-        aria-label="New chats start in"
-        className={SETTINGS_SELECT_CLASS}
-      >
-        <option value="chat">Chat</option>
-        <option value="agiwork">Work</option>
-      </select>
-    </SettingsPreferenceRow>
-  );
-}
-
 function SendWithEnterRow() {
   const sendWithEnter = useSettingsStore((state) => state.sendWithEnter);
   const setSendWithEnter = useSettingsStore((state) => state.setSendWithEnter);
@@ -618,6 +611,24 @@ function SendWithEnterRow() {
         checked={sendWithEnter}
         aria-label="Send with Enter"
         onCheckedChange={setSendWithEnter}
+      />
+    </SettingsPreferenceRow>
+  );
+}
+
+function ShowModelNameRow() {
+  const show = useSettingsStore((state) => state.showModelName);
+  const setShow = useSettingsStore((state) => state.setShowModelName);
+
+  return (
+    <SettingsPreferenceRow
+      label="Show model name under responses"
+      hint="Off hides the model line. It stays in the reply's menu, and notices about a change still show."
+    >
+      <Switch
+        checked={show}
+        aria-label="Show model name under responses"
+        onCheckedChange={setShow}
       />
     </SettingsPreferenceRow>
   );

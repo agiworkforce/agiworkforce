@@ -143,8 +143,6 @@ export interface BillingPlanPricing {
   label: string;
   monthlyPriceUsd?: number;
   yearlyPriceUsd?: number;
-  monthlyPriceInr?: number;
-  yearlyPriceInr?: number;
   perSeat?: boolean;
   contractPriced?: true;
   trialDays?: number;
@@ -185,34 +183,28 @@ export const BILLING_PLAN_PRICING = {
   basic: {
     id: 'basic',
     label: 'Basic',
-    monthlyPriceUsd: 7,
-    monthlyPriceInr: 399,
+    monthlyPriceUsd: 8,
   },
   pro: {
     id: 'pro',
     label: 'Premium',
     monthlyPriceUsd: 20,
-    monthlyPriceInr: 1999,
   },
   max: {
     id: 'max',
     label: 'Max',
     monthlyPriceUsd: 100,
-    monthlyPriceInr: 9999,
   },
   max_15x: {
     id: 'max_15x',
     label: 'Ultra',
     monthlyPriceUsd: 200,
-    monthlyPriceInr: 19999,
   },
   team: {
     id: 'team',
     label: 'Team',
     monthlyPriceUsd: 25,
     yearlyPriceUsd: 240,
-    monthlyPriceInr: 2499,
-    yearlyPriceInr: 23988,
     perSeat: true,
   },
   team_premium: {
@@ -254,7 +246,7 @@ export function isPlanSelectableOnSurface(
 
 export function isBillingPlanTier(value: string | null | undefined): value is BillingPlanTier {
   if (!value) return false;
-  return value in BILLING_PLAN_PRICING;
+  return Object.prototype.hasOwnProperty.call(BILLING_PLAN_PRICING, value);
 }
 
 export function isFreeBillingPlanTier(value: string | null | undefined): value is 'free' {
@@ -352,8 +344,8 @@ export const BILLING_PLAN_CAPABILITY_TIERS: Readonly<
   remote_control: PAID_TIERS,
   cloud_sync: CLOUD_CHAT_TIERS,
   agi_work: PRO_TIERS,
-  deep_research: PRO_TIERS,
-  image_generation: PRO_TIERS,
+  deep_research: PAID_TIERS,
+  image_generation: PAID_TIERS,
   video_generation: ['max_15x', 'enterprise'],
   managed_api: PRO_TIERS,
   developer_surfaces: PRO_TIERS,
@@ -369,6 +361,20 @@ export function canUseBillingPlanCapability(
 ): boolean {
   if (!isBillingPlanTier(plan)) return false;
   return BILLING_PLAN_CAPABILITY_TIERS[capability].includes(plan);
+}
+
+/**
+ * Plans that may run an agent on its own cloud computer. Held apart from
+ * BILLING_PLAN_CAPABILITY_TIERS until launch, because that table is what plan
+ * comparisons advertise; it moves there when the feature ships.
+ */
+export const CLOUD_COMPUTER_PLAN_TIERS: readonly BillingPlanTier[] = Object.freeze([
+  'max',
+  'max_15x',
+]);
+
+export function canUseCloudComputer(plan: string | null | undefined): boolean {
+  return isBillingPlanTier(plan) && CLOUD_COMPUTER_PLAN_TIERS.includes(plan);
 }
 
 export function billingPlanCapabilityWireTiers(
@@ -444,6 +450,34 @@ export function billingPlanCapabilitiesAddedOver(
 ): BillingPlanCapability[] {
   const included = new Set(billingPlanCapabilities(baseline));
   return billingPlanCapabilities(plan).filter((capability) => !included.has(capability));
+}
+
+/**
+ * What a plan includes that the baseline plan does not, in words a pricing
+ * card would use: capabilities first, then the product limits that go from
+ * none or capped to available. It is the benefit an upgrade prompt names when
+ * the next plan's credits are not the reason to move.
+ */
+export function billingPlanUpgradeHighlights(
+  plan: string | null | undefined,
+  baseline: string | null | undefined,
+): string[] {
+  const highlights = billingPlanCapabilitiesAddedOver(plan, baseline).map(
+    (capability) => BILLING_PLAN_CAPABILITY_LABELS[capability],
+  );
+  if (planIncludesAgiCode(plan) && !planIncludesAgiCode(baseline)) highlights.push('AGI Code');
+  if (getPlanMaxScheduledTasks(baseline) === 0 && getPlanMaxScheduledTasks(plan) !== 0) {
+    highlights.push('Scheduled tasks');
+  }
+  if (getPlanMaxProjects(baseline) !== null && getPlanMaxProjects(plan) === null) {
+    highlights.push('Unlimited projects');
+  }
+  return highlights;
+}
+
+function getPlanMaxProjects(plan: string | null | undefined): number | null {
+  const limits = getBillingPlanProductLimits(plan);
+  return limits ? toEnforceableBillingPlanLimit(limits.projects) : 0;
 }
 
 export const USAGE_WORKLOAD_LABELS: Readonly<Record<string, string>> = Object.freeze({
@@ -536,6 +570,13 @@ export interface BillingPlanProductLimits {
   maxAttachmentBytes: number;
   maxAttachmentsPerMessage: number;
   dailyAttachmentUploads: BillingPlanLimit;
+  weeklyAttachmentUploads: BillingPlanLimit;
+  dailyImages: BillingPlanLimit;
+  weeklyImages: BillingPlanLimit;
+  dailyWebSearches: BillingPlanLimit;
+  weeklyWebSearches: BillingPlanLimit;
+  weeklyDeepResearch: BillingPlanLimit;
+  monthlyDeepResearch: BillingPlanLimit;
   maxChatFileBytes: number;
   dailyChatFileUploadBytes: number;
   maxConcurrentChatFileIntakes: number;
@@ -559,21 +600,106 @@ const PAID_LARGE_CHAT_FILES = {
   maxConcurrentChatFileIntakes: 5,
 } as const;
 
+type PlanFeatureCountFields = Pick<
+  BillingPlanProductLimits,
+  | 'dailyAttachmentUploads'
+  | 'weeklyAttachmentUploads'
+  | 'dailyImages'
+  | 'weeklyImages'
+  | 'dailyWebSearches'
+  | 'weeklyWebSearches'
+  | 'weeklyDeepResearch'
+  | 'monthlyDeepResearch'
+>;
+
+/**
+ * Plans that never reach Managed Cloud count nothing here; the capability
+ * gates are what keep them off the cloud features.
+ */
+const UNCOUNTED_PLAN_FEATURES: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 'unlimited',
+  weeklyAttachmentUploads: 'unlimited',
+  dailyImages: 'unlimited',
+  weeklyImages: 'unlimited',
+  dailyWebSearches: 'unlimited',
+  weeklyWebSearches: 'unlimited',
+  weeklyDeepResearch: 'unlimited',
+  monthlyDeepResearch: 'unlimited',
+};
+
+// Owner decision 2026-12-01: per-plan feature counts. Each count is a ceiling
+// on top of the plan's usage-credit windows, which every counted use still
+// spends from, so raising a count never raises what a plan can spend.
+const FREE_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 5,
+  weeklyAttachmentUploads: 25,
+  dailyImages: 0,
+  weeklyImages: 0,
+  dailyWebSearches: 50,
+  weeklyWebSearches: 250,
+  weeklyDeepResearch: 0,
+  monthlyDeepResearch: 0,
+};
+
+const BASIC_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 25,
+  weeklyAttachmentUploads: 125,
+  dailyImages: 10,
+  weeklyImages: 50,
+  dailyWebSearches: 100,
+  weeklyWebSearches: 500,
+  weeklyDeepResearch: 5,
+  monthlyDeepResearch: 10,
+};
+
+const PREMIUM_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 100,
+  weeklyAttachmentUploads: 500,
+  dailyImages: 40,
+  weeklyImages: 200,
+  dailyWebSearches: 400,
+  weeklyWebSearches: 2_000,
+  weeklyDeepResearch: 20,
+  monthlyDeepResearch: 40,
+};
+
+const MAX_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 500,
+  weeklyAttachmentUploads: 2_500,
+  dailyImages: 200,
+  weeklyImages: 1_000,
+  dailyWebSearches: 2_000,
+  weeklyWebSearches: 10_000,
+  weeklyDeepResearch: 100,
+  monthlyDeepResearch: 200,
+};
+
+const ULTRA_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 1_000,
+  weeklyAttachmentUploads: 5_000,
+  dailyImages: 400,
+  weeklyImages: 2_000,
+  dailyWebSearches: 4_000,
+  weeklyWebSearches: 20_000,
+  weeklyDeepResearch: 200,
+  monthlyDeepResearch: 400,
+};
+
 const MAX_PLAN_PRODUCT_LIMITS: BillingPlanProductLimits = {
   projects: 'unlimited',
   knowledgeStorageBytes: 50 * BYTES_PER_GIB,
   monthlyDownloadBytes: 15 * BYTES_PER_GIB,
   customMcpServers: 'unlimited',
-  maxConcurrentTurns: 5,
+  maxConcurrentTurns: 20,
   maxArtifactAiCallsPerApp: 400,
   maxSandboxes: MAX_MANAGED_SANDBOXES_PER_USER,
   sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
   maxConnectorTools: 300,
-  maxScheduledTasks: 15,
+  maxScheduledTasks: 50,
   codeHarnessDailyCeilingCents: 2500,
   maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
   maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-  dailyAttachmentUploads: 'unlimited',
+  ...MAX_PLAN_FEATURE_COUNTS,
   ...PAID_LARGE_CHAT_FILES,
 };
 
@@ -594,7 +720,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 0,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...UNCOUNTED_PLAN_FEATURES,
     ...NO_LARGE_CHAT_FILES,
   },
   byok: {
@@ -611,7 +737,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 0,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...UNCOUNTED_PLAN_FEATURES,
     ...NO_LARGE_CHAT_FILES,
   },
   free: {
@@ -628,12 +754,12 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 0,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 5,
+    ...FREE_PLAN_FEATURE_COUNTS,
     ...NO_LARGE_CHAT_FILES,
   },
   basic: {
     projects: 'unlimited',
-    knowledgeStorageBytes: 4 * BYTES_PER_GIB,
+    knowledgeStorageBytes: 5 * BYTES_PER_GIB,
     monthlyDownloadBytes: BYTES_PER_GIB,
     customMcpServers: 5,
     maxConcurrentTurns: 1,
@@ -641,11 +767,11 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     maxSandboxes: 5,
     sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
     maxConnectorTools: 50,
-    maxScheduledTasks: 3,
+    maxScheduledTasks: 0,
     codeHarnessDailyCeilingCents: 100,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...BASIC_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 2 * BYTES_PER_GIB,
     maxConcurrentChatFileIntakes: 3,
@@ -655,16 +781,16 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     knowledgeStorageBytes: 20 * BYTES_PER_GIB,
     monthlyDownloadBytes: 3 * BYTES_PER_GIB,
     customMcpServers: 25,
-    maxConcurrentTurns: 3,
+    maxConcurrentTurns: 4,
     maxArtifactAiCallsPerApp: 200,
     maxSandboxes: 10,
     sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
     maxConnectorTools: 150,
-    maxScheduledTasks: 5,
+    maxScheduledTasks: 10,
     codeHarnessDailyCeilingCents: 500,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...PREMIUM_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 10 * BYTES_PER_GIB,
     maxConcurrentChatFileIntakes: 3,
@@ -675,16 +801,18 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     knowledgeStorageBytes: 100 * BYTES_PER_GIB,
     monthlyDownloadBytes: 30 * BYTES_PER_GIB,
     customMcpServers: 'unlimited',
-    maxConcurrentTurns: 10,
+    maxConcurrentTurns: 40,
     maxArtifactAiCallsPerApp: 600,
     maxSandboxes: MAX_MANAGED_SANDBOXES_PER_USER,
     sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
     maxConnectorTools: 500,
-    maxScheduledTasks: 25,
+    // The owner approved 100; one sweep runs at most PLATFORM_SCHEDULE_RUNS_PER_SWEEP
+    // schedules per user, so Ultra holds at that ceiling until the sweep grows.
+    maxScheduledTasks: PLATFORM_SCHEDULE_RUNS_PER_SWEEP,
     codeHarnessDailyCeilingCents: 7500,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...ULTRA_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 50 * BYTES_PER_GIB,
   },
@@ -693,7 +821,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     knowledgeStorageBytes: 26843545600,
     monthlyDownloadBytes: downloadCapBytes(BILLING_PLAN_PRICING.team.monthlyPriceUsd),
     customMcpServers: 25,
-    maxConcurrentTurns: 3,
+    maxConcurrentTurns: 4,
     maxArtifactAiCallsPerApp: 200,
     maxSandboxes: 10,
     sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
@@ -702,7 +830,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 500,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...PREMIUM_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
   },
   team_premium: {
@@ -724,7 +852,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 'custom',
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...MAX_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 50 * BYTES_PER_GIB,
   },
@@ -782,6 +910,162 @@ export function getPlanDailyAttachmentUploads(plan: string | null | undefined): 
   const limits = getBillingPlanProductLimits(plan);
   if (!limits) return 0;
   return toEnforceableBillingPlanLimit(limits.dailyAttachmentUploads);
+}
+
+/** What a plan counts uses of, on top of the usage credits each use spends. */
+export type PlanCountedFeature =
+  'image_generation' | 'web_search' | 'file_upload' | 'deep_research';
+
+/**
+ * A fixed UTC window: a calendar day, an ISO week from Monday 00:00, or a
+ * calendar month. Fixed rather than rolling so a refusal can say exactly when
+ * the count starts again.
+ */
+export type PlanCountWindow = 'day' | 'week' | 'month';
+
+const PLAN_COUNT_FIELDS: Readonly<
+  Record<PlanCountedFeature, Partial<Record<PlanCountWindow, keyof PlanFeatureCountFields>>>
+> = Object.freeze({
+  image_generation: { day: 'dailyImages', week: 'weeklyImages' },
+  web_search: { day: 'dailyWebSearches', week: 'weeklyWebSearches' },
+  file_upload: { day: 'dailyAttachmentUploads', week: 'weeklyAttachmentUploads' },
+  deep_research: { week: 'weeklyDeepResearch', month: 'monthlyDeepResearch' },
+});
+
+export interface PlanCountLimit {
+  window: PlanCountWindow;
+  limit: number;
+}
+
+/**
+ * The windows a plan counts a feature over, shortest first. An empty list
+ * means the plan does not count it; an unknown plan gets zero in every window.
+ */
+export function getPlanFeatureCountLimits(
+  plan: string | null | undefined,
+  feature: PlanCountedFeature,
+): PlanCountLimit[] {
+  const limits = getBillingPlanProductLimits(plan);
+  return (
+    Object.entries(PLAN_COUNT_FIELDS[feature]) as [PlanCountWindow, keyof PlanFeatureCountFields][]
+  ).flatMap(([window, field]) => {
+    const limit = limits ? toEnforceableBillingPlanLimit(limits[field]) : 0;
+    return limit === null ? [] : [{ window, limit }];
+  });
+}
+
+const MS_PER_DAY = 24 * 60 * MINUTE_MS;
+const DAYS_PER_WEEK = 7;
+
+export function planCountWindowStart(window: PlanCountWindow, now: Date): Date {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  if (window === 'month') return new Date(Date.UTC(year, month, 1));
+  const day = Date.UTC(year, month, now.getUTCDate());
+  if (window === 'day') return new Date(day);
+  const daysSinceMonday = (now.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
+  return new Date(day - daysSinceMonday * MS_PER_DAY);
+}
+
+export function planCountWindowResetsAt(window: PlanCountWindow, now: Date): Date {
+  const start = planCountWindowStart(window, now);
+  if (window === 'month') {
+    return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+  }
+  return new Date(start.getTime() + (window === 'day' ? 1 : DAYS_PER_WEEK) * MS_PER_DAY);
+}
+
+export interface PlanCountRefusal extends PlanCountLimit {
+  used: number;
+  resetsAt: Date;
+}
+
+/**
+ * The window that refuses `adding` more uses, or null when every window has
+ * room. When several are full, the one that reopens last is named, because
+ * nothing runs again before it does.
+ */
+export function exhaustedPlanCount(
+  limits: readonly PlanCountLimit[],
+  usedIn: (window: PlanCountWindow) => number,
+  now: Date,
+  adding = 1,
+): PlanCountRefusal | null {
+  let refusal: PlanCountRefusal | null = null;
+  for (const { window, limit } of limits) {
+    const used = usedIn(window);
+    if (used + adding <= limit) continue;
+    const resetsAt = planCountWindowResetsAt(window, now);
+    if (!refusal || resetsAt > refusal.resetsAt) refusal = { window, limit, used, resetsAt };
+  }
+  return refusal;
+}
+
+const PLAN_COUNTED_FEATURE_NOUNS: Readonly<
+  Record<PlanCountedFeature, { one: string; other: string }>
+> = Object.freeze({
+  image_generation: { one: 'image', other: 'images' },
+  web_search: { one: 'web search', other: 'web searches' },
+  file_upload: { one: 'file upload', other: 'file uploads' },
+  deep_research: { one: 'Deep Research run', other: 'Deep Research runs' },
+});
+
+const PLAN_COUNT_WINDOW_WORDS: Readonly<Record<PlanCountWindow, { per: string; current: string }>> =
+  Object.freeze({
+    day: { per: 'a day', current: 'today’s' },
+    week: { per: 'a week', current: 'this week’s' },
+    month: { per: 'a month', current: 'this month’s' },
+  });
+
+const UTC_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+const UTC_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** A window reset in words that read the same everywhere: "Monday, 8 December at 00:00 UTC". */
+export function describePlanCountReset(resetsAt: Date): string {
+  return `${UTC_WEEKDAYS[resetsAt.getUTCDay()]}, ${resetsAt.getUTCDate()} ${
+    UTC_MONTHS[resetsAt.getUTCMonth()]
+  } at 00:00 UTC`;
+}
+
+/**
+ * What the person is told when a count is reached: what the plan includes,
+ * that it is used, and when it starts again. Never an upgrade alone, so the
+ * message is complete on a surface that cannot sell a plan.
+ */
+export function planCountLimitMessage(
+  plan: string | null | undefined,
+  feature: PlanCountedFeature,
+  refusal: Pick<PlanCountRefusal, 'window' | 'limit' | 'resetsAt'>,
+): string {
+  const label = isBillingPlanTier(plan) ? getBillingPlanPricing(plan).label : 'Your';
+  const noun = PLAN_COUNTED_FEATURE_NOUNS[feature];
+  const words = PLAN_COUNT_WINDOW_WORDS[refusal.window];
+  const when = describePlanCountReset(refusal.resetsAt);
+  if (refusal.limit <= 0) return `${label} plans do not include ${noun.other}.`;
+  return `${label} plans include ${refusal.limit} ${
+    refusal.limit === 1 ? noun.one : noun.other
+  } ${words.per}, and ${words.current} are used. More are available on ${when}.`;
 }
 
 export function toEnforceableBillingPlanLimit(limit: BillingPlanLimit | undefined): number | null {
@@ -844,6 +1128,14 @@ export function agiCodeMinimumPlan(): SelfServeIndividualPlanTier | null {
   return SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(planIncludesAgiCode) ?? null;
 }
 
+/** The first plan on the upgrade ladder that may keep scheduled tasks; null is unlimited, 0 is none. */
+export function scheduledTasksMinimumPlan(): SelfServeIndividualPlanTier | null {
+  return (
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((tier) => getPlanMaxScheduledTasks(tier) !== 0) ??
+    null
+  );
+}
+
 export function getNextUpgradeTier(
   plan: string | null | undefined,
 ): SelfServeIndividualPlanTier | null {
@@ -881,6 +1173,15 @@ export interface ManagedQuotaBlockPresentation {
   reason: string;
 }
 
+export const BILLING_PERIOD_NOT_RENEWED_CODE = 'billing_period_not_renewed';
+
+/**
+ * An explicitly chosen model costs more than the plan usage left this period,
+ * while a lighter model still fits. The pick is never swapped for that model:
+ * the refusal names it as `alternative_model` and the person chooses.
+ */
+export const MODEL_EXCEEDS_REMAINING_USAGE_CODE = 'model_exceeds_remaining_usage';
+
 const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentation>> = Object.freeze(
   {
     free_trial_token_budget_reached: {
@@ -890,7 +1191,8 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       showResetTime: true,
       suggestStandardModel: false,
       clearedByCredits: false,
-      reason: 'You have reached the current free usage limit. Upgrade for more hosted capacity.',
+      reason:
+        'You have reached the current free usage limit. Upgrade for more models and features.',
     },
     free_trial_model_only: {
       kind: 'free_trial',
@@ -967,6 +1269,28 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       clearedByCredits: true,
       reason: 'Your plan usage for this billing period is used up. Upgrade or wait for the reset.',
     },
+    // A paid plan whose period ended without a renewal. Nothing was used up
+    // and nothing resets on a timer, so there is neither an upgrade nor a reset
+    // time; the server's recovery carries Manage billing or Contact support.
+    [BILLING_PERIOD_NOT_RENEWED_CODE]: {
+      kind: 'billing_period',
+      feature: 'token_cap',
+      showUpgradeCta: false,
+      showResetTime: false,
+      suggestStandardModel: false,
+      clearedByCredits: false,
+      reason: "Your plan's billing period ended and has not renewed yet.",
+    },
+    [MODEL_EXCEEDS_REMAINING_USAGE_CODE]: {
+      kind: 'billing_period',
+      feature: 'token_cap',
+      showUpgradeCta: true,
+      showResetTime: true,
+      suggestStandardModel: true,
+      clearedByCredits: true,
+      reason:
+        'Your remaining plan usage cannot cover this model. Choose a lighter model, add usage credits, or upgrade.',
+    },
     monthly_credit_limit_reached: {
       kind: 'billing_period',
       feature: 'token_cap',
@@ -995,6 +1319,43 @@ export function classifyManagedQuotaErrorCode(
   return MANAGED_QUOTA_BLOCKS[code.trim().toLowerCase()] ?? null;
 }
 
+/**
+ * The legacy web wire's delta key for a turn a plan limit stopped between
+ * steps. It travels with the partial answer instead of an error frame, so a
+ * client keeps the work and shows the reason, the reset and the way out.
+ */
+export const USAGE_LIMIT_STOP_DELTA_KEY = 'x_usage_limit';
+
+export interface UsageLimitStop {
+  code: string;
+  message: string;
+  resets_at?: string;
+  alternative_model?: string;
+}
+
+/** Reads a usage-limit stop frame; anything that is not a known quota code is ignored. */
+export function readUsageLimitStop(value: unknown): UsageLimitStop | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const code = typeof record['code'] === 'string' ? record['code'].trim().toLowerCase() : '';
+  const message = typeof record['message'] === 'string' ? record['message'].trim() : '';
+  if (!classifyManagedQuotaErrorCode(code) || message.length === 0) return null;
+  const resetsAt =
+    typeof record['resets_at'] === 'string' && !Number.isNaN(Date.parse(record['resets_at']))
+      ? new Date(record['resets_at']).toISOString()
+      : undefined;
+  const alternative =
+    typeof record['alternative_model'] === 'string' && record['alternative_model'].trim()
+      ? record['alternative_model'].trim()
+      : undefined;
+  return {
+    code,
+    message,
+    ...(resetsAt ? { resets_at: resetsAt } : {}),
+    ...(alternative ? { alternative_model: alternative } : {}),
+  };
+}
+
 export interface ManagedQuotaResetTimes {
   usageResetAt: string | null;
   sessionResetAt: string | null;
@@ -1010,6 +1371,7 @@ export function managedQuotaResetAt(
     case 'insufficient_credits':
     case 'monthly_limit_exceeded':
     case 'monthly_credit_limit_reached':
+    case MODEL_EXCEEDS_REMAINING_USAGE_CODE:
       return resets.usageResetAt;
     case 'rolling_five_hour_limit_reached':
       return resets.sessionResetAt;
@@ -1022,22 +1384,82 @@ export function managedQuotaResetAt(
   }
 }
 
-/**
- * Tier spellings this catalogue retired, still on rows written before the
- * rename. Folding them here is what stops each client inventing its own map.
- */
-export const LEGACY_BILLING_PLAN_TIER_ALIASES: Readonly<Record<string, BillingPlanTier>> =
-  Object.freeze({
-    hobby: 'basic',
-    pro_plus: 'max',
-  });
+export type BillingPlanParse =
+  | { status: 'plan'; plan: BillingPlanTier }
+  | { status: 'absent' }
+  | { status: 'unrecognized'; raw: string };
 
+/**
+ * The one reading of a stored or wire plan key, on every surface. Only the
+ * catalog's own keys are plans; nothing else is folded into one. Retired
+ * spellings (`hobby`, `pro_plus`, `max_20x`) were rewritten in every stored row
+ * by migration 0442, and a payment provider names its plan through price
+ * metadata or a store product key, never through a spelling.
+ */
+export function parseBillingPlanTier(value: unknown): BillingPlanParse {
+  if (value === null || value === undefined) return { status: 'absent' };
+  if (typeof value !== 'string') return { status: 'unrecognized', raw: String(value) };
+  const trimmed = value.trim();
+  if (trimmed === '') return { status: 'absent' };
+  const lowered = trimmed.toLowerCase();
+  return isBillingPlanTier(lowered)
+    ? { status: 'plan', plan: lowered }
+    : { status: 'unrecognized', raw: trimmed };
+}
+
+export const BILLING_PLAN_UNRECOGNIZED_CODE = 'billing_plan_unrecognized';
+
+/** What the account holder is told, on every surface, when their plan key is unrecognised. */
+export const BILLING_PLAN_UNRECOGNIZED_MESSAGE =
+  'Your plan was not recognised. Contact support and we will fix it.';
+
+/**
+ * A plan key no catalog entry names. It is never read as Free: a paying
+ * customer whose row carries it would lose what they pay for, and it is never
+ * read as any paid plan, which could grant what they do not.
+ */
+export class UnrecognizedBillingPlanError extends Error {
+  readonly code = BILLING_PLAN_UNRECOGNIZED_CODE;
+  readonly raw: string;
+
+  constructor(raw: string) {
+    super(`The plan key "${raw}" is not in the billing catalog.`);
+    this.name = 'UnrecognizedBillingPlanError';
+    this.raw = raw;
+  }
+}
+
+export function isUnrecognizedBillingPlanError(
+  error: unknown,
+): error is UnrecognizedBillingPlanError {
+  return (
+    error instanceof UnrecognizedBillingPlanError ||
+    (typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: unknown }).code === BILLING_PLAN_UNRECOGNIZED_CODE)
+  );
+}
+
+/**
+ * A plan key from a source the reader trusts: a stored row, the server's own
+ * reply, a resolved entitlement. No plan is Free; a key the catalog does not
+ * name throws, so the caller refuses loudly instead of guessing.
+ */
+export function requireBillingPlanTier(value: unknown): BillingPlanTier {
+  const parsed = parseBillingPlanTier(value);
+  if (parsed.status === 'plan') return parsed.plan;
+  if (parsed.status === 'absent') return 'free';
+  throw new UnrecognizedBillingPlanError(parsed.raw);
+}
+
+/**
+ * A plan key from input nothing is granted on, such as a pricing page query
+ * or a selector: the catalog's own key, otherwise Free. Never use it to decide
+ * what an account may do; use {@link requireBillingPlanTier}.
+ */
 export function normalizeBillingPlanTier(value: string | null | undefined): BillingPlanTier {
-  if (!value) return 'free';
-  const normalized = value.toLowerCase();
-  const alias = LEGACY_BILLING_PLAN_TIER_ALIASES[normalized];
-  if (alias !== undefined) return alias;
-  return isBillingPlanTier(normalized) ? normalized : 'free';
+  const parsed = parseBillingPlanTier(value);
+  return parsed.status === 'plan' ? parsed.plan : 'free';
 }
 
 export function getBillingPlanPricing(plan: string | null | undefined): BillingPlanPricing {
@@ -1119,79 +1541,14 @@ export function getPublishedPlanPricePerMonthUsd(
   return interval === 'yearly' ? Math.round(cents / 12) / 100 : cents / 100;
 }
 
-export function getPlanPriceInr(
-  plan: string | null | undefined,
-  interval: BillingInterval = 'monthly',
-): number | null {
-  const pricing = getBillingPlanPricing(plan);
-  const amount = interval === 'yearly' ? pricing.yearlyPriceInr : pricing.monthlyPriceInr;
-  return typeof amount === 'number' ? amount : null;
-}
-
-export const BILLING_CURRENCIES = ['usd', 'inr'] as const;
-
-export type BillingCurrency = (typeof BILLING_CURRENCIES)[number];
+/**
+ * Every published price is a USD base price, net of tax. Stripe Tax adds the
+ * tax a jurisdiction requires at checkout, and Stripe Adaptive Pricing or the
+ * app store presents the local currency; neither the amount nor the tax is
+ * computed here, and no second currency is sold.
+ */
+export const BILLING_BASE_CURRENCY = 'usd' as const;
 
 export type PriceTaxBehavior = 'inclusive' | 'exclusive';
 
-export interface BillingCurrencyTerms {
-  taxBehavior: PriceTaxBehavior;
-  includedTax: { label: string; rate: number; source: string; decidedOn: string } | null;
-  usdPerUnit: { rate: number; source: string; observedOn: string };
-  typicalCardOrigin: 'domestic' | 'international';
-}
-
-const ECB_REFERENCE_RATES = Object.freeze({
-  source: 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml',
-  observedOn: '2026-10-09',
-  usdPerEur: 1.1206,
-  inrPerEur: 108.3965,
-});
-
-/**
- * How each sold currency is priced. INR prices include India's 18% GST, the way
- * ChatGPT, Google AI and Cursor price in India; every other price is net of tax,
- * which Stripe Tax adds at checkout. The USD rate turns a local price into the
- * revenue a budget is sized against and is a dated reference, not a live quote.
- */
-export const BILLING_CURRENCY_TERMS: Readonly<Record<BillingCurrency, BillingCurrencyTerms>> =
-  Object.freeze({
-    usd: {
-      taxBehavior: 'exclusive',
-      includedTax: null,
-      usdPerUnit: { rate: 1, source: 'identity', observedOn: ECB_REFERENCE_RATES.observedOn },
-      typicalCardOrigin: 'domestic',
-    },
-    inr: {
-      taxBehavior: 'inclusive',
-      includedTax: {
-        label: 'GST',
-        rate: 0.18,
-        source: 'owner decision of 2026-10-10: INR prices include 18% GST',
-        decidedOn: '2026-10-10',
-      },
-      usdPerUnit: {
-        rate: ECB_REFERENCE_RATES.usdPerEur / ECB_REFERENCE_RATES.inrPerEur,
-        source: ECB_REFERENCE_RATES.source,
-        observedOn: ECB_REFERENCE_RATES.observedOn,
-      },
-      typicalCardOrigin: 'international',
-    },
-  });
-
-export function isBillingCurrency(value: string | null | undefined): value is BillingCurrency {
-  return (BILLING_CURRENCIES as readonly string[]).includes(value?.trim().toLowerCase() ?? '');
-}
-
-export function billingCurrencyTerms(currency: string): BillingCurrencyTerms | null {
-  const normalized = currency.trim().toLowerCase();
-  return isBillingCurrency(normalized) ? BILLING_CURRENCY_TERMS[normalized] : null;
-}
-
-export function getPlanPriceInCurrency(
-  plan: string | null | undefined,
-  interval: BillingInterval,
-  currency: BillingCurrency,
-): number | null {
-  return currency === 'inr' ? getPlanPriceInr(plan, interval) : getPlanPriceUsd(plan, interval);
-}
+export const BILLING_BASE_PRICE_TAX_BEHAVIOR: PriceTaxBehavior = 'exclusive';

@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Download, ZoomIn, ZoomOut, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  X,
+  Download,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+} from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { useDialogKeyboard } from '@agiworkforce/ui';
 
@@ -16,6 +25,8 @@ interface ImageLightboxProps {
   images: LightboxImage[];
   initialIndex?: number;
   onClose: () => void;
+  /** Offered for a picture that can be changed from here, such as a generated image. */
+  onEdit?: () => void;
 }
 
 const ZOOM_STEP = 0.25;
@@ -23,7 +34,7 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 3;
 const DEFAULT_ZOOM = 1;
 
-export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightboxProps) {
+export function ImageLightbox({ images, initialIndex = 0, onClose, onEdit }: ImageLightboxProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const count = images.length;
@@ -79,7 +90,11 @@ export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightb
     if (!current) return;
     const link = document.createElement('a');
     link.href = current.src;
-    link.download = current.downloadFilename || `image-${Date.now()}.png`;
+    // A stored file names itself (with the right extension) in Content-Disposition;
+    // only an inline image needs a name made here.
+    link.download =
+      current.downloadFilename ??
+      (current.src.startsWith('/api/files/') ? '' : `image-${Date.now()}.png`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -121,7 +136,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightb
           disabled={zoom <= MIN_ZOOM}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
             'disabled:opacity-30 disabled:cursor-not-allowed',
           )}
           aria-label="Zoom out"
@@ -139,7 +154,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightb
           disabled={zoom >= MAX_ZOOM}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
             'disabled:opacity-30 disabled:cursor-not-allowed',
           )}
           aria-label="Zoom in"
@@ -152,7 +167,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightb
           onClick={() => setZoom(DEFAULT_ZOOM)}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
           )}
           aria-label="Reset zoom"
         >
@@ -161,12 +176,27 @@ export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightb
 
         <div className="mx-1 h-5 w-px bg-white/20" />
 
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className={cn(
+              'flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium',
+              'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
+            )}
+            aria-label="Edit image"
+          >
+            <Pencil className="h-4 w-4" />
+            Edit
+          </button>
+        )}
+
         <button
           type="button"
           onClick={handleDownload}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
           )}
           aria-label="Download image"
         >
@@ -178,7 +208,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightb
           onClick={onClose}
           className={cn(
             'flex h-9 w-9 items-center justify-center rounded-full',
-            'bg-white/10 text-white hover:bg-white/20 transition-colors',
+            'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
           )}
           aria-label="Close preview"
         >
@@ -196,7 +226,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightb
             className={cn(
               'absolute left-4 top-1/2 z-[var(--z-control)] -translate-y-1/2',
               'flex h-11 w-11 items-center justify-center rounded-full',
-              'bg-white/10 text-white hover:bg-white/20 transition-colors',
+              'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
             )}
             aria-label="Previous image"
@@ -209,7 +239,7 @@ export function ImageLightbox({ images, initialIndex = 0, onClose }: ImageLightb
             className={cn(
               'absolute right-4 top-1/2 z-[var(--z-control)] -translate-y-1/2',
               'flex h-11 w-11 items-center justify-center rounded-full',
-              'bg-white/10 text-white hover:bg-white/20 transition-colors',
+              'bg-white/10 text-[color:var(--scrim-on-fill)] hover:bg-white/20 transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
             )}
             aria-label="Next image"

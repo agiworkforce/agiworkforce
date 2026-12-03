@@ -6,6 +6,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { ALLOWED_MANAGED_PROVIDER_HOSTS, validateBaseUrl } from '@agiworkforce/provider-runtime';
 import { isFlagshipModel, normalizeModelId } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
+import { recordAuditEvent } from '@/lib/security-audit';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -34,7 +35,10 @@ import {
   readCachedProviderProxyAccess,
   writeCachedProviderProxyAccess,
 } from '@/lib/e2b/provider-proxy-access-cache';
-import { evaluateProviderProxyModelAccess } from '@/lib/e2b/provider-proxy-model-access';
+import {
+  PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE,
+  evaluateProviderProxyModelAccess,
+} from '@/lib/e2b/provider-proxy-model-access';
 import {
   getProviderProxyUsageParser,
   stoppedProviderProxyUsage,
@@ -51,6 +55,7 @@ import { LLMCostCalculator, UnpricedModelError } from '@/lib/services/llm-cost-c
 import {
   fingerprintManagedUsageRequest,
   finalizeManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
   ManagedUsageRequestError,
   reserveManagedUsageRequest,
@@ -58,6 +63,21 @@ import {
 } from '@/lib/services/managed-usage-request-service';
 
 export const runtime = 'nodejs';
+
+/**
+ * The forward carries the platform's own provider key, so a sandbox asking for
+ * an endpoint or host the proxy does not serve is an egress refusal on the
+ * account's trail, not only a log line.
+ */
+function recordProxyEgressRefusal(userId: string, reason: string): Promise<void> {
+  return recordAuditEvent({
+    eventType: 'provider_egress_refused',
+    userId,
+    outcome: 'denied',
+    severity: 'warning',
+    detail: { reason, scope: 'code_session_provider_proxy' },
+  });
+}
 
 // One model generation, the same ceiling the chat completions route and the
 // sibling agent route declare, and what the platform applied here implicitly.
@@ -427,6 +447,7 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
 
   const access = await evaluateProviderProxyModelAccess({
     db: input.db,
+    userId: input.userId,
     organizationId: input.organizationId,
     planTier: input.planTier,
     providerId: input.providerId,
@@ -436,7 +457,13 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
   if (!access.allowed) {
     return {
       ok: false,
-      response: providerNativeError(input.providerId, 403, access.code, access.message),
+      // An unreadable rule is a moment's outage the SDK may retry; a refusal is not.
+      response: providerNativeError(
+        input.providerId,
+        access.code === PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE ? 503 : 403,
+        access.code,
+        access.message,
+      ),
     };
   }
 
@@ -518,14 +545,10 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
         attribution: { workload: 'code', sessionId: input.sessionId },
       });
     } catch (err) {
-      const managed =
-        err instanceof ManagedUsageRequestError
-          ? err
-          : new ManagedUsageRequestError(
-              'Managed usage billing is temporarily unavailable.',
-              503,
-              'billing_unavailable',
-            );
+      const managed = managedUsageFailure(err, {
+        phase: 'usage_reservation',
+        userId: input.userId,
+      });
       return managed;
     }
   })();
@@ -667,6 +690,7 @@ async function handleProxy(
       { providerId, sessionId, path: upstreamPath },
       '[e2b] provider-proxy refused an upstream path outside the allowlist',
     );
+    await recordProxyEgressRefusal(verified.userId, 'path_not_allowed');
     return proxyError(
       403,
       'provider_proxy_path_not_allowed',
@@ -682,6 +706,7 @@ async function handleProxy(
       { providerId, reason: validated.reason, sessionId },
       '[e2b] provider-proxy refused a non-allowlisted upstream host',
     );
+    await recordProxyEgressRefusal(verified.userId, 'host_not_allowed');
     return proxyError(
       502,
       'provider_proxy_unavailable',

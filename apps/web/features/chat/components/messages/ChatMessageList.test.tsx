@@ -6,6 +6,7 @@ import type { ChatMessage } from '@agiworkforce/unified-chat';
 import { getSelectableModels } from '@agiworkforce/types';
 import { LOCAL_MODEL_SERVERS, localModelId } from '@agiworkforce/local-runtime-contract';
 import { pickStandardModel } from '@/features/chat/lib/eligible-model';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@/features/chat/lib/follow-up-timing';
 
 const ttsMock = vi.hoisted(() => {
   const state = { isSpeaking: false };
@@ -51,6 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   Object.defineProperty(window, 'visualViewport', { value: undefined, configurable: true });
   Object.defineProperty(window, 'innerHeight', {
     value: DEFAULT_INNER_HEIGHT,
@@ -274,6 +276,12 @@ describe('groupMessages()', () => {
   });
 });
 
+async function passFollowUpIdleDelay() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS);
+  });
+}
+
 describe('ChatMessageList rendering', () => {
   const messages = [
     makeMessage({ id: 'm1', role: 'user', content: 'Hello' }),
@@ -307,7 +315,8 @@ describe('ChatMessageList rendering', () => {
     expect(screen.getByTestId('transcript-end')).toHaveClass('pb-24');
   });
 
-  it('aligns follow-up suggestions to the composer content column when enabled', () => {
+  it('aligns follow-up suggestions to the composer content column when enabled', async () => {
+    vi.useFakeTimers();
     const messagesWithSuggestions = [
       messages[0]!,
       makeMessage({
@@ -325,7 +334,14 @@ describe('ChatMessageList rendering', () => {
       />,
     );
 
-    expect(screen.getByTestId('follow-up-suggestions-shell')).toHaveClass(
+    expect(screen.queryByTestId('follow-up-suggestions-shell')).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS - 1);
+    });
+    expect(screen.queryByTestId('follow-up-suggestions-shell')).toBeNull();
+    await passFollowUpIdleDelay();
+    vi.useRealTimers();
+    expect(await screen.findByTestId('follow-up-suggestions-shell')).toHaveClass(
       'mx-auto',
       'w-full',
       'max-w-3xl',
@@ -333,7 +349,8 @@ describe('ChatMessageList rendering', () => {
     );
   });
 
-  it('does not suggest another web search after the last turn could not search', () => {
+  it('does not suggest another web search after the last turn could not search', async () => {
+    vi.useFakeTimers();
     render(
       <ChatMessageList
         messages={[
@@ -376,8 +393,10 @@ describe('ChatMessageList rendering', () => {
       />,
     );
 
+    await passFollowUpIdleDelay();
+    vi.useRealTimers();
     expect(screen.queryByText('Search the web to verify')).not.toBeInTheDocument();
-    expect(screen.getByText('Explain the existing context')).toBeInTheDocument();
+    expect(await screen.findByText('Explain the existing context')).toBeInTheDocument();
   });
 
   it('marks only the last assistant message as the latest turn', () => {
@@ -596,7 +615,7 @@ describe('ChatMessageList rendering', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('Response cancelled');
+      expect(screen.getByRole('status')).toHaveTextContent('Response stopped.');
       expect(screen.getByRole('status')).not.toHaveTextContent('Response complete');
     });
   });
@@ -775,6 +794,41 @@ describe('ChatMessageList actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View usage' }));
 
     expect(onPaywallUpgrade).toHaveBeenCalledWith('flagship-weekly', 'max_15x', 'view_usage');
+  });
+
+  it('keeps the answer a plan limit cut short and puts the limit card under it', () => {
+    const onPaywallUpgrade = vi.fn();
+    const messages = [
+      makeMessage({
+        id: 'limit-partial',
+        role: 'assistant',
+        content: 'Here is the first part.',
+        metadata: {
+          finishReason: 'usage_limit',
+          paywall: {
+            feature: 'rolling_capacity',
+            requiredTier: 'max_15x',
+            reason: 'Choose a lighter model for this turn, or upgrade.',
+            recoveryAction: 'view_usage',
+            showUpgradeCta: true,
+            suggestStandardModel: true,
+            keepsPartialAnswer: true,
+          },
+        },
+      }),
+    ];
+
+    render(
+      <ChatMessageList
+        messages={messages}
+        currentTier="max_15x"
+        onPaywallUpgrade={onPaywallUpgrade}
+      />,
+    );
+
+    expect(screen.getByTestId('bubble-limit-partial')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View usage' }));
+    expect(onPaywallUpgrade).toHaveBeenCalledWith('limit-partial', 'max_15x', 'view_usage');
   });
 
   it('calls onDelete with correct messageId', () => {
@@ -1339,7 +1393,7 @@ describe('ChatMessageList auto-scroll', () => {
     expect(screen.getByLabelText('Scroll to bottom')).toBeInTheDocument();
   });
 
-  it('re-engages follow-output when the user sends a new message while scrolled up', async () => {
+  it('brings the new question to the top when the user sends while scrolled up', async () => {
     const scrollTo = window.HTMLElement.prototype.scrollTo as ReturnType<typeof vi.fn>;
     const messages = [
       makeMessage({ id: '1', role: 'user', content: 'msg 1' }),
@@ -1359,6 +1413,12 @@ describe('ChatMessageList auto-scroll', () => {
       expect(screen.getByLabelText('Scroll to bottom')).toBeInTheDocument();
     });
 
+    Object.defineProperty(scrollContainer, 'scrollHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.scrollTop + 300;
+      },
+    });
     const callsBefore = scrollTo.mock.calls.length;
     act(() => {
       rerender(
@@ -1376,7 +1436,7 @@ describe('ChatMessageList auto-scroll', () => {
     });
   });
 
-  it('re-engages follow-output when the sent message and its assistant placeholder land in the same update', async () => {
+  it('brings the new question to the top when it and its assistant placeholder land in the same update', async () => {
     const scrollTo = window.HTMLElement.prototype.scrollTo as ReturnType<typeof vi.fn>;
     const messages = [
       makeMessage({ id: '1', role: 'user', content: 'msg 1' }),
@@ -1396,6 +1456,12 @@ describe('ChatMessageList auto-scroll', () => {
       expect(screen.getByLabelText('Scroll to bottom')).toBeInTheDocument();
     });
 
+    Object.defineProperty(scrollContainer, 'scrollHeight', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.scrollTop + 300;
+      },
+    });
     const callsBefore = scrollTo.mock.calls.length;
     act(() => {
       rerender(
@@ -1479,7 +1545,23 @@ describe('ChatMessageList Continue Generation', () => {
       />,
     );
     expect(continueButton()).not.toBeInTheDocument();
-    expect(screen.getByText('Response stopped.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Response stopped.', { ignore: '[role="status"]' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('keeps Try again on the stopped notice of an image turn, whose toolbar has no regenerate', () => {
+    const [question, answer] = truncatedThread('stopped');
+    render(
+      <ChatMessageList
+        messages={[
+          question!,
+          { ...answer!, metadata: { ...answer!.metadata, toolType: 'image-generation' } },
+        ]}
+        onRegenerate={vi.fn()}
+      />,
+    );
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
@@ -1910,5 +1992,88 @@ describe('ChatMessageList current read-aloud provenance', () => {
     expect(predicate()).toBe(true);
     view.rerender(<ChatMessageList messages={[{ ...first, metadata: { privacyMode: 'byok' } }]} />);
     expect(predicate()).toBe(false);
+  });
+});
+
+describe('ChatMessageList, the question just sent stays at the top', () => {
+  function rowMinHeight(messageId: string): string {
+    let node: HTMLElement | null = screen.getByTestId(`bubble-${messageId}`);
+    while (node && !node.style.minHeight) node = node.parentElement;
+    return node?.style.minHeight ?? '';
+  }
+
+  const earlier = [
+    makeMessage({ id: 'u1', role: 'user', content: 'first question' }),
+    makeMessage({ id: 'a1', role: 'assistant', content: 'first answer' }),
+  ];
+  const asked = [
+    ...earlier,
+    makeMessage({ id: 'u2', role: 'user', content: 'list ten laptops' }),
+    makeMessage({ id: 'a2', role: 'assistant', content: 'Here', isStreaming: true }),
+  ];
+
+  it('reserves the room below a newly sent question so it can sit at the top', () => {
+    const view = render(<ChatMessageList conversationId="pin" messages={earlier} />);
+    act(() => {
+      view.rerender(<ChatMessageList conversationId="pin" messages={asked} />);
+    });
+
+    expect(rowMinHeight('a2')).toBe('320px');
+    expect(rowMinHeight('a1')).toBe('');
+  });
+
+  it('reserves nothing for a chat that was opened rather than asked in', () => {
+    render(<ChatMessageList conversationId="pin" messages={asked} />);
+
+    expect(rowMinHeight('a2')).toBe('');
+  });
+
+  it('reserves the room for the first question of a new chat', () => {
+    const view = render(<ChatMessageList conversationId={null} messages={[]} />);
+    act(() => {
+      view.rerender(
+        <ChatMessageList
+          conversationId="new-chat"
+          messages={[
+            makeMessage({ id: 'u1', role: 'user', content: 'first question' }),
+            makeMessage({ id: 'a1', role: 'assistant', content: '', isStreaming: true }),
+          ]}
+        />,
+      );
+    });
+
+    expect(rowMinHeight('a1')).toBe('320px');
+  });
+
+  it('moves the room to the newest answer when a second question is sent', () => {
+    const view = render(<ChatMessageList conversationId="pin" messages={earlier} />);
+    act(() => {
+      view.rerender(<ChatMessageList conversationId="pin" messages={asked} />);
+    });
+    act(() => {
+      view.rerender(
+        <ChatMessageList
+          conversationId="pin"
+          messages={[
+            ...asked.slice(0, 3),
+            { ...asked[3]!, isStreaming: false },
+            makeMessage({ id: 'u3', role: 'user', content: 'and tablets?' }),
+            makeMessage({ id: 'a3', role: 'assistant', content: '', isStreaming: true }),
+          ]}
+        />,
+      );
+    });
+
+    expect(rowMinHeight('a3')).toBe('320px');
+    expect(rowMinHeight('a2')).toBe('');
+  });
+
+  it('reserves nothing when the person switches to another chat', () => {
+    const view = render(<ChatMessageList conversationId="chat-a" messages={earlier} />);
+    act(() => {
+      view.rerender(<ChatMessageList conversationId="chat-b" messages={asked} />);
+    });
+
+    expect(rowMinHeight('a2')).toBe('');
   });
 });

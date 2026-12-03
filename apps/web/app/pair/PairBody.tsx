@@ -1,6 +1,10 @@
 import type { CSSProperties } from 'react';
 import { Button, ButtonRow, Eyebrow, Prose, Section } from '@/features/marketing/components/system';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import {
+  PRODUCT_NAMES,
+  REMOTE_CONTROL_COMING_SOON_DETAIL,
+  remoteControlReleased,
+} from '@agiworkforce/types';
 
 const STATEMENT_MAX_WIDTH = '30rem';
 
@@ -15,6 +19,26 @@ const statementStyle: CSSProperties = {
 };
 
 export function PairBody() {
+  if (!remoteControlReleased()) {
+    return (
+      <Section id="pair" labelledBy="agi-pair-title">
+        <div style={statementStyle}>
+          <div>
+            <Eyebrow>Pair your phone</Eyebrow>
+            <h1 className="agi-ds-h1" id="agi-pair-title">
+              Pairing is coming soon.
+            </h1>
+          </div>
+          <Prose>{REMOTE_CONTROL_COMING_SOON_DETAIL}</Prose>
+          <ButtonRow>
+            <Button href="/download" variant="secondary">
+              See mobile availability
+            </Button>
+          </ButtonRow>
+        </div>
+      </Section>
+    );
+  }
   return (
     <Section id="pair" labelledBy="agi-pair-title">
       <div style={statementStyle}>

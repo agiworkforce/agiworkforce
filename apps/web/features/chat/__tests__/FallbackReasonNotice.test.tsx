@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getModelMetadataById,
@@ -238,5 +239,35 @@ describe('provider-outage / credit-downgrade fallback reason reaches the streami
     render(<MessageBubble message={bubbleMessage()} />);
 
     expect(screen.queryByTestId('fallback-reason-notice')).toBeNull();
+  });
+});
+
+describe('the message details name the reasoning effort that ran', () => {
+  const bubble = (metadata: Record<string, string>) => ({
+    id: 'assistant-effort',
+    role: 'assistant' as const,
+    content: 'answer',
+    timestamp: new Date('2026-08-01T00:00:00.000Z'),
+    isStreaming: false,
+    metadata: { model: SUBSTITUTED_MODEL, ...metadata },
+  });
+
+  it('says so in the message details, never under the answer', async () => {
+    const user = userEvent.setup();
+    render(<MessageBubble message={bubble({ appliedEffort: 'high', requestedEffort: 'xhigh' })} />);
+
+    expect(screen.queryByText('Ran at high, not xhigh.')).toBeNull();
+    await user.click(screen.getByLabelText('More message actions'));
+    expect(screen.getByTestId('applied-effort-receipt').textContent).toBe(
+      'Ran at high, not xhigh.',
+    );
+  });
+
+  it('adds nothing when the turn ran at the picked effort', async () => {
+    const user = userEvent.setup();
+    render(<MessageBubble message={bubble({ appliedEffort: 'xhigh' })} />);
+
+    await user.click(screen.getByLabelText('More message actions'));
+    expect(screen.queryByTestId('applied-effort-receipt')).toBeNull();
   });
 });

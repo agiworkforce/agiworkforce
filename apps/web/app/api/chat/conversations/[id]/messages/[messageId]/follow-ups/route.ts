@@ -11,7 +11,12 @@ import {
   generateFollowUpSuggestions,
 } from '../../lib/generate-follow-ups';
 import { logger } from '@/lib/logger';
+import { splitToolStepNotes } from '@/features/chat/utils/tool-step-notes';
 import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
+import {
+  requireConversationRouteId,
+  requireMessageRouteId,
+} from '@/lib/server/conversation-route-id';
 
 type RouteContext = { params: Promise<{ id: string; messageId: string }> };
 
@@ -20,6 +25,22 @@ function cachedSuggestions(metadata: Record<string, unknown> | null): string[] |
   if (!Array.isArray(stored)) return null;
   const suggestions = stored.filter((entry): entry is string => typeof entry === 'string');
   return suggestions.length > 0 ? suggestions : null;
+}
+
+function numberList(value: unknown): number[] | undefined {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is number => Number.isInteger(entry))
+    : undefined;
+}
+
+/** The answer as the chat shows it: lines written before a tool step are steps, not answer. */
+function finalAnswer(content: string, metadata: Record<string, unknown> | null): string {
+  const { answer } = splitToolStepNotes(
+    content,
+    numberList(metadata?.['toolTextOffsets']),
+    numberList(metadata?.['providerToolTextOffsets']),
+  );
+  return answer.trim() ? answer : content;
 }
 
 async function handleGenerateFollowUps(request: NextRequest, context: RouteContext) {
@@ -31,7 +52,9 @@ async function handleGenerateFollowUps(request: NextRequest, context: RouteConte
   const rateLimitResponse = await withRateLimit(request, 'chat-message');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { id: conversationId, messageId } = await context.params;
+  const params = await context.params;
+  const conversationId = requireConversationRouteId(params.id);
+  const messageId = requireMessageRouteId(params.messageId);
 
   const [conversation] = await db.query<{ id: string; is_temporary: boolean }>(
     `select id, is_temporary
@@ -66,13 +89,25 @@ async function handleGenerateFollowUps(request: NextRequest, context: RouteConte
   if (cached) return NextResponse.json({ suggestions: cached, cached: true });
 
   const { searchSources } = collectMessageResearchSources(message.metadata ?? undefined);
+  const [asked] = await db.query<{ content: string; role: string }>(
+    `select content, role
+       from web_messages
+      where conversation_id = $1
+        and role = 'user'
+        and deleted_at is null
+        and created_at <= (select created_at from web_messages where id = $2)
+      order by created_at desc
+      limit 1`,
+    [conversationId, messageId],
+  );
   const suggestions = await generateFollowUpSuggestions({
     db,
     userId,
     organizationId,
     conversationId,
     messageId,
-    answer: message.content,
+    answer: finalAnswer(message.content, message.metadata),
+    ...(asked?.role === 'user' && asked.content.trim() ? { question: asked.content } : {}),
     sourceTitles: searchSources.map((source) => source.title || source.url),
     signal: request.signal,
   });

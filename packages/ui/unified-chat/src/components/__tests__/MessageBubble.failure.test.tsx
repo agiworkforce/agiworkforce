@@ -77,9 +77,7 @@ describe('MessageBubble, managed quota refusal (DES-C22)', () => {
 
     const card = screen.getByTestId('message-limit-card');
     expect(card.textContent).toContain('You have used your capacity for this window.');
-    expect(card.textContent).toContain(
-      'Switching to a standard (non-flagship) model clears this now.',
-    );
+    expect(card.textContent).toContain('Switching to an open model clears this now.');
     expect(card.textContent).toContain('Clears at');
   });
 

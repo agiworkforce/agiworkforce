@@ -19,7 +19,7 @@ export interface ArtifactDocumentEditorProps {
 }
 
 const SOURCE_ONLY_NOTICE =
-  'This document uses formatting the document editor cannot keep, such as math, footnotes or raw HTML, so it opens as Markdown.';
+  "Opens as Markdown because the editor can't keep formatting such as math or footnotes.";
 
 function RichDocumentEditor({ value, onChange }: Omit<ArtifactDocumentEditorProps, 'wraps'>) {
   const onChangeRef = useRef(onChange);

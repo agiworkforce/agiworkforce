@@ -33,17 +33,17 @@ describe('AGI Work autonomy disclosure', () => {
     render(<AgiWorkAutonomyNotice active onReviewApprovals={vi.fn()} />);
 
     expect(await screen.findByText(NOTICE)).toBeInTheDocument();
-    expect(screen.getByText(NOTICE).textContent).toContain('workspace restrictions still apply');
+    expect(screen.getByText(NOTICE).textContent).toBe('Some tools run without asking. Review');
   });
 
-  it('discloses the website Skip approvals default', async () => {
+  it('discloses the website Run actions without asking default', async () => {
     fetchPreferenceNamespace.mockResolvedValue({ defaultPolicy: 'autonomous' });
     render(<AgiWorkAutonomyNotice active onReviewApprovals={vi.fn()} />);
 
     expect(await screen.findByText(NOTICE)).toBeInTheDocument();
   });
 
-  it('does not claim automatic approval when the workspace blocks Skip approvals', async () => {
+  it('does not claim automatic approval when the workspace blocks Run actions without asking', async () => {
     fetchPreferenceNamespace.mockResolvedValue({ defaultPolicy: 'autonomous' });
     readAutonomousToolApprovalsAllowed.mockResolvedValue(false);
     render(<AgiWorkAutonomyNotice active onReviewApprovals={vi.fn()} />);

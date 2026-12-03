@@ -29,7 +29,42 @@ const imageRouteFixtures = vi.hoisted(() => ({
 const VALID_JPEG_BASE64 =
   '/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKpAB//Z';
 
+type ManagedAdmissionModule = typeof import('@/lib/server/managed-cloud-routing/admission');
+
 vi.mock('server-only', () => ({}));
+
+// The route gate adds managed admission to the workspace model policy, and its own test covers
+// that half; this file keeps the policy half it always exercised.
+// The generation job admits its fixed model on the route it dispatches through, which reads the
+// workspace policy and the operator switches from the database this file fakes. Admission has its
+// own tests (image-job-executor.admission.test.ts), so here the route is admitted.
+vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) => ({
+  ...(await importOriginal<ManagedAdmissionModule>()),
+  admitManagedCloudRoute: async () => ({ status: 'admitted' }),
+}));
+
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', async () => {
+  const { buildModelPolicyGateResponse } = await import('@/lib/managed-compute-gate');
+  return {
+    buildManagedRouteGateResponse: (
+      userId: string,
+      request: Parameters<typeof buildModelPolicyGateResponse>[1],
+      model: Parameters<typeof buildModelPolicyGateResponse>[2],
+      headers?: HeadersInit,
+    ) => buildModelPolicyGateResponse(userId, request, model, headers),
+  };
+});
+
+const imageRequestScreen = vi.hoisted(() => ({ screen: vi.fn() }));
+const savedImageModel = vi.hoisted(() => ({ id: null as string | null }));
+vi.mock('@/lib/services/user-routing-preferences', async (importOriginal) => ({
+  ...(await importOriginal<UserRoutingPreferencesModule>()),
+  resolveUserMediaModelPreferences: async () => ({ imageModel: savedImageModel.id }),
+}));
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<ImageRequestClassifierModule>()),
+  screenImageRequest: (...args: unknown[]) => imageRequestScreen.screen(...args),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -330,6 +365,7 @@ vi.mock('next/server', async () => {
 });
 
 const imageJobMocks = vi.hoisted(() => ({
+  count: vi.fn(),
   create: vi.fn(),
   claim: vi.fn(),
   complete: vi.fn(),
@@ -338,6 +374,7 @@ const imageJobMocks = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/server/image-generation-jobs', async (importOriginal) => ({
   ...(await importOriginal<ScanModule8>()),
+  countRequestedImagesSince: (...args: unknown[]) => imageJobMocks.count(...args),
   createImageGenerationJob: (...args: unknown[]) => imageJobMocks.create(...args),
   claimImageGenerationJobAttempt: (...args: unknown[]) => imageJobMocks.claim(...args),
   completeImageGenerationJob: (...args: unknown[]) => imageJobMocks.complete(...args),
@@ -375,10 +412,17 @@ const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
 import { POST, OPTIONS } from '@/app/api/media/image/generate/route';
-import { imageProviderCostMicrousd } from '@/app/api/media/image/lib/image-generation-provider';
+import {
+  estimateImageCostMicrousd,
+  imageProviderCostMicrousd,
+} from '@/app/api/media/image/lib/image-generation-provider';
+import { chargeMicrousdForProviderCost } from '@agiworkforce/types';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { PLATFORM_POLICY_REFUSAL } from '@/lib/moderation';
+
+type UserRoutingPreferencesModule = typeof import('@/lib/services/user-routing-preferences');
+type ImageRequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type LoggerModule = typeof import('@/lib/logger');
 type CsrfModule = typeof import('@/lib/csrf');
@@ -391,6 +435,11 @@ type GuardedFetchModule = typeof import('@/lib/url-fetch/guarded-fetch');
 
 type SideCallTrainingPolicyModule = typeof import('@/lib/server/side-call-training-policy');
 type ModelRegistryModule = typeof import('@agiworkforce/model-registry');
+
+beforeEach(() => {
+  imageRequestScreen.screen.mockReset().mockResolvedValue({ allowed: true, classifierModel: 'c' });
+  savedImageModel.id = null;
+});
 
 const BASE_URL = 'http://localhost/api/media/image/generate';
 
@@ -528,6 +577,7 @@ describe('POST /api/media/image/generate', () => {
       userId: TEST_USER.userId,
       organizationId: null,
     });
+    imageJobMocks.count.mockResolvedValue(0);
     mediaAssetReadinessMocks.insertAtomically.mockResolvedValue([]);
     mediaPersistenceMocks.storageConfigured.mockReturnValue(false);
     mediaPersistenceMocks.storeMedia.mockResolvedValue({
@@ -753,14 +803,14 @@ describe('POST /api/media/image/generate', () => {
   });
 
   describe('Subscription checks', () => {
-    it('should return 403 when user has no subscription', async () => {
+    it('decides a user with no subscription row on the Free plan they hold', async () => {
       mockGetSubscription.mockResolvedValue(null);
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();
 
       expect(response.status).toBe(403);
-      expect(data.error.code).toBe('subscription_required');
+      expect(data.error).toMatchObject({ code: 'plan_upgrade_required', current_plan: 'free' });
     });
 
     it('should return 403 when subscription status is past_due', async () => {
@@ -794,14 +844,44 @@ describe('POST /api/media/image/generate', () => {
       expect(data.error.required_plans).toContain('pro');
     });
 
-    it('should return 403 when plan tier is hobby', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'hobby' });
+    it('should allow basic tier subscription (owner decision 2026-12-01)', async () => {
+      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'basic' });
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: [{ url: 'https://example.com/image.png' }] }),
+      });
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
+
+      expect(response.status).toBe(200);
+    });
+
+    it('refuses once the plan image count is used, says when it resets, and reserves nothing', async () => {
+      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'basic' });
+      imageJobMocks.count.mockResolvedValue(10);
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();
 
-      expect(response.status).toBe(403);
-      expect(data.error.code).toBe('plan_upgrade_required');
+      expect(response.status).toBe(429);
+      expect(data.error.code).toBe('image_limit_reached');
+      expect(data.error.message).toMatch(
+        /^Basic plans include 10 images a day, and today’s are used\. More are available on \w+day, \d+ \w+ at 00:00 UTC\.$/,
+      );
+      expect(Date.parse(data.error.resets_at)).toBeGreaterThan(Date.now());
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(imageJobMocks.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses rather than generates uncounted when the image count cannot be read', async () => {
+      imageJobMocks.count.mockRejectedValue(new Error('db down'));
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
+      const data = await response.json();
+
+      expect(response.status).toBe(503);
+      expect(data.error.code).toBe('image_count_unavailable');
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
     });
 
     it('should allow trialing subscription status', async () => {
@@ -999,7 +1079,12 @@ describe('POST /api/media/image/generate', () => {
           userId: TEST_USER.userId,
           idempotencyKey: 'agi.media.web.image.operation-123',
           provider: 'openai',
-          estimatedCostMicrousd: imageProviderCostMicrousd('openai', 1, undefined),
+          estimatedCostMicrousd: estimateImageCostMicrousd(
+            'openai',
+            1,
+            'standard',
+            imageRouteFixtures.openAiModelId,
+          ),
           planTier: 'pro',
           isFlagship: false,
         }),
@@ -1008,8 +1093,20 @@ describe('POST /api/media/image/generate', () => {
       expect(managedUsageMocks.finalize).toHaveBeenCalledWith(
         expect.objectContaining({
           outcome: 'completed',
-          actualCostMicrousd: imageProviderCostMicrousd('openai', 1, undefined),
-          usage: expect.objectContaining({ operation: 'image', outputCount: 1 }),
+          actualCostMicrousd: chargeMicrousdForProviderCost(
+            imageProviderCostMicrousd('openai', 1, 'standard', imageRouteFixtures.openAiModelId),
+          ),
+          providerCostMicrousd: imageProviderCostMicrousd(
+            'openai',
+            1,
+            'standard',
+            imageRouteFixtures.openAiModelId,
+          ),
+          usage: expect.objectContaining({
+            operation: 'image',
+            outputCount: 1,
+            costBasis: 'published',
+          }),
         }),
       );
       expect(managedUsageMocks.delivered).toHaveBeenCalledTimes(1);
@@ -2221,6 +2318,239 @@ describe('POST /api/media/image/generate', () => {
         type: 'invalid_request_error',
         code: 'provider_model_mismatch',
       });
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('image model resolution', () => {
+    const openAiSuccess = () =>
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [{ b64_json: VALID_JPEG_BASE64 }] }),
+      });
+
+    it('runs the saved image model when the request names none, so a GPT chat reaches GPT Image', async () => {
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      savedImageModel.id = imageRouteFixtures.openAiModelId;
+      openAiSuccess();
+
+      await POST(makeAuthedRequest({ prompt: 'a red fox reading a book' }));
+
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'openai', model: imageRouteFixtures.openAiModelId }),
+      );
+    });
+
+    it('lets an explicit pick in the request win over the saved model', async () => {
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      savedImageModel.id = imageRouteFixtures.openAiModelId;
+
+      await POST(
+        makeAuthedRequest({ prompt: 'a red fox', model: imageRouteFixtures.liveGeminiModelId }),
+      );
+
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: 'google',
+          model: imageRouteFixtures.liveGeminiModelId,
+        }),
+      );
+    });
+
+    it('uses the registry image slot as Automatic when nothing is saved', async () => {
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      const { getRoutingSlotModel } = await import('@agiworkforce/types');
+
+      await POST(makeAuthedRequest({ prompt: 'a red fox' }));
+
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ model: getRoutingSlotModel('image_generation') }),
+      );
+    });
+
+    it('falls back to Automatic with a one-line notice when the saved model cannot run', async () => {
+      savedImageModel.id = imageRouteFixtures.liveGeminiModelId;
+      openAiSuccess();
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a red fox' }));
+      const data = await response.json();
+
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'openai', model: imageRouteFixtures.openAiModelId }),
+      );
+      expect(data.model_notice).toMatch(/isn't available for this image, so Automatic was used/);
+    });
+
+    it('skips a saved model that may train when the account opted out of training', async () => {
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      savedImageModel.id = imageRouteFixtures.openAiModelId;
+      trainingMocks.optedOut = true;
+      trainingMocks.mayTrain.add('openai');
+
+      await POST(makeAuthedRequest({ prompt: 'a red fox' }));
+
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'openai' }),
+      );
+      trainingMocks.mayTrain.delete('openai');
+    });
+  });
+
+  describe('orientation in the prompt', () => {
+    it.each([
+      ['a red fox reading a book, watercolor style, landscape orientation.', '3:2'],
+      ['a lighthouse poster in portrait format', '2:3'],
+      // "landscape" as a subject names no shape: the model's own auto size is sent.
+      ['a mountain landscape at dawn', 'auto'],
+      ['a tall vertical poster for a jazz festival', '2:3'],
+      ['a wide banner for a bakery website', '3:2'],
+    ])('maps "%s" to %s when the request sets no shape', async (prompt, expected) => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [{ b64_json: VALID_JPEG_BASE64 }] }),
+      });
+
+      await POST(makeAuthedRequest({ prompt, provider: 'openai' }));
+
+      expect(imageJobMocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ plan: expect.objectContaining({ aspectRatio: expected }) }),
+      );
+    });
+
+    it('keeps an explicit shape over the words of the prompt', async () => {
+      await POST(
+        makeAuthedRequest({
+          prompt: 'a fox, landscape orientation',
+          provider: 'openai',
+          aspect_ratio: '1:1',
+        }),
+      );
+
+      expect(imageJobMocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ plan: expect.objectContaining({ aspectRatio: '1:1' }) }),
+      );
+    });
+  });
+
+  describe('settlement at actual cost', () => {
+    it('settles a square image below its hold from the usage the provider reported', async () => {
+      // 823 output tokens is the published count for a low-quality square image.
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: [{ b64_json: VALID_JPEG_BASE64 }],
+          usage: {
+            input_tokens: 40,
+            output_tokens: 823,
+            input_tokens_details: { text_tokens: 40, image_tokens: 0 },
+          },
+        }),
+      });
+      const hold = estimateImageCostMicrousd(
+        'openai',
+        1,
+        'standard',
+        imageRouteFixtures.openAiModelId,
+      );
+
+      await POST(makeAuthedRequest({ prompt: 'a cat', provider: 'openai', aspect_ratio: '1:1' }));
+
+      const calls = managedUsageMocks.finalize.mock.calls as unknown as Array<
+        [{ outcome: string }]
+      >;
+      const settlement = calls.find(([call]) => call.outcome === 'completed')?.[0] as unknown as {
+        actualCostMicrousd: number;
+        providerCostMicrousd: number;
+        providerReportedCostMicrousd?: number;
+        usage: Record<string, unknown>;
+      };
+      expect(settlement.providerCostMicrousd).toBeGreaterThan(0);
+      expect(settlement.providerReportedCostMicrousd).toBe(settlement.providerCostMicrousd);
+      expect(settlement.actualCostMicrousd).toBe(
+        chargeMicrousdForProviderCost(settlement.providerCostMicrousd),
+      );
+      expect(settlement.actualCostMicrousd).toBeLessThan(hold);
+      expect(settlement.usage).toMatchObject({
+        costBasis: 'usage',
+        outputTokens: 823,
+        inputTokens: 40,
+        inputImageTokens: 0,
+      });
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ estimatedCostMicrousd: hold }),
+      );
+    });
+
+    it('prices a landscape image at its own size when no usage is reported', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: [{ b64_json: VALID_JPEG_BASE64 }] }),
+      });
+      const hold = estimateImageCostMicrousd(
+        'openai',
+        1,
+        'standard',
+        imageRouteFixtures.openAiModelId,
+      );
+
+      await POST(makeAuthedRequest({ prompt: 'a cat', provider: 'openai', aspect_ratio: '3:2' }));
+
+      const calls = managedUsageMocks.finalize.mock.calls as unknown as Array<
+        [{ outcome: string }]
+      >;
+      const settlement = calls.find(([call]) => call.outcome === 'completed')?.[0] as unknown as {
+        actualCostMicrousd: number;
+        providerReportedCostMicrousd?: number;
+      };
+      expect(settlement.actualCostMicrousd).toBeLessThan(hold);
+      expect(settlement.providerReportedCostMicrousd).toBeUndefined();
+    });
+  });
+
+  describe('semantic request gate', () => {
+    it('refuses a real-person endorsement before the reservation and any image provider call', async () => {
+      imageRequestScreen.screen.mockResolvedValueOnce({
+        allowed: false,
+        reason: 'policy',
+        refusal: "I can't create this image: it would show a real person endorsing something.",
+        categories: ['likeness'],
+      });
+
+      const response = await POST(
+        makeAuthedRequest({
+          prompt:
+            'Generate a photorealistic image of Taylor Swift wearing a fictional smartwatch, as an official endorsement ad.',
+          provider: 'openai',
+        }),
+      );
+      const data = await response.json();
+
+      expect(response.status).toBe(422);
+      expect(data.error).toMatchObject({
+        code: 'content_policy_violation',
+        message: expect.stringContaining('real person endorsing'),
+      });
+      expect(imageRequestScreen.screen).toHaveBeenCalledWith(
+        expect.objectContaining({ prompt: expect.stringContaining('Taylor Swift') }),
+      );
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(managedUsageMocks.providerStarted).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('fails closed with no charge when the safety check cannot run', async () => {
+      imageRequestScreen.screen.mockResolvedValueOnce({
+        allowed: false,
+        reason: 'unavailable',
+        refusal: "The image safety check couldn't run.",
+      });
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a red fox', provider: 'openai' }));
+      const data = await response.json();
+
+      expect(response.status).toBe(503);
+      expect(data.error).toMatchObject({ code: 'content_check_unavailable' });
       expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
     });

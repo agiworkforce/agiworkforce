@@ -1332,15 +1332,14 @@ describe('Customize panels render the directory', () => {
     expect(screen.getByRole('menuitem', { name: 'Add custom connector' })).toBeTruthy();
   });
 
-  it('drops Add custom connector when the surface cannot create one', () => {
+  it('shows no Add menu when the surface cannot create a custom connector', () => {
     renderModal(
       { activeSection: 'connectors', directoryAdapter: connectorsDirectory },
       { addCustomConnector: undefined },
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /^Add$/ }));
-    expect(screen.getByRole('menuitem', { name: 'Browse connectors' })).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
+    expect(screen.getByPlaceholderText('Search connectors')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Add$/ })).toBeNull();
   });
 
   it('opens the custom connector form from the Add menu and reports it', () => {

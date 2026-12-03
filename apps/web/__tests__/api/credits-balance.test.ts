@@ -156,7 +156,7 @@ describe('Credits Balance API', () => {
     });
 
     describe('Subscription Check', () => {
-      it('should return 403 when no subscription found', async () => {
+      it('answers a Free account that has no subscription row as Free, not as forbidden', async () => {
         vi.mocked(SubscriptionService.getSubscription).mockResolvedValue(null);
 
         const request = new NextRequest('http://localhost/api/llm/v1/credits/balance', {
@@ -164,10 +164,15 @@ describe('Credits Balance API', () => {
         });
 
         const response = await GET(request);
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(200);
 
         const data = await response.json();
-        expect(data.error.code).toBe('subscription_required');
+        expect(data.subscription).toMatchObject({
+          plan_tier: 'free',
+          status: 'active',
+          current_period_end: null,
+        });
+        expect(data.credits.usage_visible).toBe(false);
       });
     });
 
@@ -203,7 +208,7 @@ describe('Credits Balance API', () => {
         expect(data.subscription.current_period_end).toBeDefined();
       });
 
-      it('states a paid plan in percentages, resets and credits, never in money', async () => {
+      it('states a paid plan in percentages and resets, never in credits or money (owner decision 2026-12-02)', async () => {
         const request = new NextRequest('http://localhost/api/llm/v1/credits/balance', {
           headers: { Authorization: 'Bearer valid-token' },
         });
@@ -217,15 +222,12 @@ describe('Credits Balance API', () => {
         expect(data.credits.seconds_until_reset).toBeGreaterThanOrEqual(0);
         expect(data.credits.usage_visible).toBe(true);
         expect(Object.keys(data.credits).sort()).toEqual([
-          'allowance_credits',
           'has_usage_remaining',
-          'remaining_credits',
           'reset_at',
           'seconds_until_reset',
           'usage_allocation',
           'usage_percentage',
           'usage_visible',
-          'used_credits',
         ]);
         expect(data.credits.usage_allocation).toBe('provisioned');
         // Credits are the published unit; cents and dollars are the internal
@@ -281,7 +283,24 @@ describe('Credits Balance API', () => {
     });
 
     describe('Error Handling', () => {
-      it('should handle subscription service errors gracefully', async () => {
+      it('refuses an unrecognised stored plan as unrecognised, never as Free or unavailable', async () => {
+        vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
+          plan_tier: 'business_legacy',
+          status: 'active',
+        } as never);
+
+        const request = new NextRequest('http://localhost/api/llm/v1/credits/balance', {
+          headers: { Authorization: 'Bearer valid-token' },
+        });
+
+        const response = await GET(request);
+        expect(response.status).toBe(409);
+        const body = await response.json();
+        expect(body.error.code).toBe('billing_plan_unrecognized');
+        expect(JSON.stringify(body)).not.toContain('business_legacy');
+      });
+
+      it('answers unavailable, never forbidden, when the subscription service fails', async () => {
         vi.mocked(SubscriptionService.getSubscription).mockRejectedValue(
           new Error('Service error'),
         );
@@ -291,7 +310,8 @@ describe('Credits Balance API', () => {
         });
 
         const response = await GET(request);
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(503);
+        expect((await response.json()).error.code).toBe('entitlement_unavailable');
       });
 
       it('should handle balance service errors gracefully', async () => {
@@ -333,7 +353,8 @@ describe('Credits Balance API', () => {
 
         const data = await (await GET(request)).json();
         expect(data.credits.usage_allocation).toBe('pending');
-        expect(data.credits.remaining_credits).toBe(0);
+        expect(data.credits.has_usage_remaining).toBe(false);
+        expect(data.credits).not.toHaveProperty('remaining_credits');
       });
 
       it('uses the rolling Free daily snapshot when no paid ledger exists', async () => {

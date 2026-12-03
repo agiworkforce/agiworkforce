@@ -42,12 +42,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S22.15: Market-price charts.
-
-- Done when: Stock/market price answers render a price chart widget.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S22.16: Company and financial-summary cards.
 
 - Done when: Company/financial answers render a summary card (key figures, ticker).
@@ -57,12 +51,6 @@ nothing is left.
 ## S22.18: Price and availability displays.
 
 - Done when: Shopping answers show price and availability (in stock, sellers) in a structured display.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S22.19: Travel itinerary cards.
-
-- Done when: Trip plans render as a structured itinerary card (days, stops, times).
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
@@ -105,17 +93,5 @@ nothing is left.
 ## S22.27: Task and issue cards.
 
 - Done when: Tasks/issues (e.g. Linear, GitHub, Jira) render as task/issue cards with status and link.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S22.34: Flashcards.
-
-- Done when: Study answers can render as flip-style flashcards in the chat.
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
-## S22.35: Quizzes.
-
-- Done when: Quiz answers render as an interactive quiz with answer checking.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome

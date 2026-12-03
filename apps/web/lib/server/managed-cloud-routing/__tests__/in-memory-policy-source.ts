@@ -1,15 +1,19 @@
-import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+import type { InferenceSwitchedOff } from '@/lib/feature-flags/inference-kill-switches';
+import type { RouteAccessPolicy } from '@/lib/services/model-policy-evaluator';
 import type { ManagedCloudPolicySource } from '../policy-source';
 
 export interface InMemoryPolicy {
   trainingOptOut?: boolean;
   conversationKeepsOutOfTraining?: boolean;
   zeroDataRetentionRequired?: boolean | Error;
-  workspaceModelPolicy?: ModelAccessPolicy | null | Error;
+  workspaceModelPolicy?: RouteAccessPolicy | null | Error;
   workspaceRegion?: string | null | Error;
   usOnly?: boolean;
+  /** Partial lists are filled with nothing; `'unverifiable'` is a store that cannot answer. */
+  switchedOff?: Partial<InferenceSwitchedOff> | 'unverifiable';
   deploymentRegion?: string | null;
   availableProviderIds: ReadonlySet<string>;
+  unfundedProviderIds?: ReadonlySet<string>;
   zeroDataRetentionProviders?: ReadonlySet<string>;
 }
 
@@ -28,8 +32,25 @@ export function inMemoryPolicySource(policy: InMemoryPolicy): ManagedCloudPolicy
     workspaceRegion: (account) =>
       account.organizationId ? answer(policy.workspaceRegion ?? null) : answer(null),
     usOnly: () => answer(policy.usOnly ?? false),
+    killSwitches: () =>
+      Promise.resolve(
+        policy.switchedOff === 'unverifiable'
+          ? { status: 'unverifiable' as const }
+          : {
+              status: 'read' as const,
+              switchedOff: {
+                modelKeys: policy.switchedOff?.modelKeys ?? [],
+                providers: policy.switchedOff?.providers ?? [],
+                routeIds: policy.switchedOff?.routeIds ?? [],
+              },
+            },
+      ),
     deploymentRegion: () => policy.deploymentRegion ?? null,
     availableProviderIds: () => policy.availableProviderIds,
+    unfundedProviderIds: (providerIds) =>
+      Promise.resolve(
+        new Set(providerIds.filter((id) => policy.unfundedProviderIds?.has(id) === true)),
+      ),
     zeroDataRetentionProviders: () => policy.zeroDataRetentionProviders ?? new Set(),
   };
 }

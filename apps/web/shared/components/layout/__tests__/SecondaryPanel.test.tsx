@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import {
   MAX_SIDE_PANEL_WIDTH,
   MIN_SIDE_PANEL_WIDTH,
@@ -151,13 +151,13 @@ describe('the secondary panel beside a conversation', () => {
 });
 
 describe('the secondary panel as a full-screen sheet on a phone', () => {
-  it('is a named modal with a visible title', () => {
+  it('is a named modal that shows the open file title in place of its own header', () => {
     stubViewport(true);
     useArtifactsStore.getState().setPanelOpen(true);
     render(<ArtifactsPanel />);
     const sheet = screen.getByRole('dialog', { name: 'Artifacts' });
     expect(sheet).toHaveAttribute('aria-modal', 'true');
-    expect(screen.getByRole('heading', { name: 'Artifacts' })).toBeVisible();
+    expect(within(sheet).getByTestId('artifact-preview')).toHaveTextContent('Alpha');
   });
 
   it('closes on Escape and hands focus back to what opened it', () => {

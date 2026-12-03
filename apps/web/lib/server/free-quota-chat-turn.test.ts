@@ -37,6 +37,7 @@ import {
   freeQuotaFixtureNow,
   servableFreeQuotaOfferings,
 } from '@/test/free-quota-fixtures';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 type ScanModule0 = typeof import('@/lib/server/key-value');
 type ScanModule1 = typeof import('@/lib/services/entitlement-resolution');
 type ScanModule2 = typeof import('@/lib/managed-compute-gate');
@@ -62,6 +63,27 @@ const mocks = vi.hoisted(() => ({
   noticeWithheld: false,
 }));
 
+// These tests cover the allowance's other gates, so the direct transport's legal hold is
+// lifted here; free-quota-transport-hold.test.ts keeps it.
+vi.mock('@agiworkforce/model-registry', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  providerTransportQualified: () => true,
+}));
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<FreeUsageProgramModule>()),
+  // The Free program's decisions run against Postgres in
+  // free-usage-program.live.test.ts; here the account is in the cohort.
+  freeFeatureAdmission: vi.fn(async () => ({
+    admitted: true,
+    fundingClass: 'provider_promotion',
+    ceilingMicrousd: null,
+    windows: null,
+    exitReason: null,
+    resetAt: null,
+    disabledFeatures: [],
+    networkDailyMicrousd: null,
+  })),
+}));
 vi.mock('@/lib/named-provider-consent', async (importOriginal) => {
   const actual = await importOriginal<ScanModule10>();
   return {

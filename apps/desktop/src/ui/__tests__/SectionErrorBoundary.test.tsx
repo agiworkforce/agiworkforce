@@ -33,9 +33,9 @@ describe('SectionErrorBoundary', () => {
         </SectionErrorBoundary>,
       );
 
-      expect(screen.getByText('Test Section Error')).toBeInTheDocument();
+      expect(screen.getByText("Test Section didn't load")).toBeInTheDocument();
       expect(
-        screen.getByText(/The test section encountered an unexpected error/),
+        screen.getByText(/^The test section .*hit an error\. Try again\.$/),
       ).toBeInTheDocument();
     });
 

@@ -10,6 +10,8 @@ interface CloudAgentRunCancellationInput {
   userId: string;
   runId: string;
   controller: AbortController;
+  /** Overrides the poll: a durable step also stops once its run was handed elsewhere. */
+  isStopRequested?: () => Promise<boolean>;
 }
 
 export async function* withCloudAgentRunCancellation<T>(
@@ -25,10 +27,12 @@ export async function* withCloudAgentRunCancellation<T>(
   const poll = async (): Promise<void> => {
     if (closed || input.controller.signal.aborted) return;
     try {
-      const requested = await isCloudAgentRunCancellationRequested(input.db, {
-        userId: input.userId,
-        runId: input.runId,
-      });
+      const requested = input.isStopRequested
+        ? await input.isStopRequested()
+        : await isCloudAgentRunCancellationRequested(input.db, {
+            userId: input.userId,
+            runId: input.runId,
+          });
       if (!closed && requested) input.controller.abort();
     } catch (error) {
       if (!closed)

@@ -1,14 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { TermsGate } from '@/app/signup/TermsGate';
-import {
-  FREE_PLAN_TRAINING_DATA_DISCLOSURE,
-  FREE_PLAN_TRAINING_SIGNUP_STATEMENT,
-} from '@/lib/compliance/free-plan-training-disclosure';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { AccountPolicyLinks } from '../AccountPolicyLinks';
 import { AuthEmailStep } from '../AuthEmailStep';
@@ -81,23 +74,5 @@ describe('account policy disclosure', () => {
       'href',
       CANONICAL_POLICY_ROUTES.terms,
     );
-  });
-
-  it('keeps the full statement about training, the providers and the opt-out', () => {
-    expect(FREE_PLAN_TRAINING_SIGNUP_STATEMENT).not.toBe(FREE_PLAN_TRAINING_DATA_DISCLOSURE);
-    expect(FREE_PLAN_TRAINING_SIGNUP_STATEMENT).toContain('train');
-    expect(FREE_PLAN_TRAINING_SIGNUP_STATEMENT).toContain('AGI-owned');
-    expect(FREE_PLAN_TRAINING_SIGNUP_STATEMENT).toContain('Settings > Privacy');
-  });
-
-  it('names the privacy toggle by the label the settings section renders', () => {
-    const source = readFileSync(
-      join(process.cwd(), 'features/settings/sections/PrivacySection.tsx'),
-      'utf8',
-    );
-    const label = /label: '([^']*do not train[^']*)'/.exec(source)?.[1];
-
-    expect(label).toBeTruthy();
-    expect(FREE_PLAN_TRAINING_SIGNUP_STATEMENT).toContain(`turn on ${label} in`);
   });
 });

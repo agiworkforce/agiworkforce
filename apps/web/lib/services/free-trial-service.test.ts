@@ -12,6 +12,25 @@ import { markNativeDocument } from '@/app/api/llm/v1/chat/completions/lib/media-
 type ScanModule0 = typeof import('@/lib/services/cogs-ledger-service');
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<FreeUsageProgramModule>()),
+  // The program's own decisions run against Postgres in
+  // free-usage-program.live.test.ts; here every account is in the cohort.
+  admitFreeUsage: vi.fn(async (_tx: unknown, input: { routeClass: string }) => ({
+    admitted: true,
+    fundingClass:
+      input.routeClass === 'provider_pool'
+        ? 'provider_promotion'
+        : input.routeClass === 'founder_promotion'
+          ? 'founder_promotion'
+          : 'early_access',
+    ceilingMicrousd: null,
+    windows: null,
+    exitReason: null,
+    resetAt: null,
+    disabledFeatures: [],
+  })),
+}));
 
 const tx = vi.hoisted(() => ({ execute: vi.fn(), query: vi.fn() }));
 const db = vi.hoisted(() => ({ execute: vi.fn(), query: vi.fn(), transaction: vi.fn() }));
@@ -65,12 +84,13 @@ import {
   type FreeTrialReservation,
 } from './free-trial-service';
 import { LLMCostCalculator } from './llm-cost-calculator';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 
 const FIVE_HOUR_OLDEST = '2026-07-22T12:00:00.000Z';
 const WEEKLY_OLDEST = '2026-07-20T08:00:00.000Z';
 const PERIOD_END = '2026-08-01T00:00:00.000Z';
-const FIVE_HOUR_BUDGET = 200 * MICROUSD_PER_CREDIT;
-const WEEKLY_BUDGET = 1_500 * MICROUSD_PER_CREDIT;
+const FIVE_HOUR_BUDGET = 1_500 * MICROUSD_PER_CREDIT;
+const WEEKLY_BUDGET = 1_800 * MICROUSD_PER_CREDIT;
 const MONTHLY_BUDGET = 2_000 * MICROUSD_PER_CREDIT;
 
 const TIERED_MODEL = (() => {
@@ -106,6 +126,8 @@ const ANTHROPIC_CHAT_MODEL = (() => {
 const DOCUMENTED_IMAGE_TOKEN_MAXIMUM: Readonly<Record<string, number>> = {
   anthropic: 4_784,
   openai: Math.ceil(30_000 * 2.46),
+  // Model Studio vision guide: 16,384 tokens of 32x32 pixels plus two markers.
+  qwen: 16_384 + 2,
 };
 const DOCUMENTED_PAGE_IMAGE_TOKEN_MAXIMUM: Readonly<Record<string, number>> = {
   anthropic: 4_784,
@@ -278,10 +300,10 @@ beforeEach(() => {
 });
 
 describe('the Free usage windows', () => {
-  it('holds Free to the plan table: 200, 1,500 and 2,000 credits per 5 hours, week and month', () => {
+  it('holds Free to the plan table: 1,500 a day, 1,800 a week and 2,000 a month', () => {
     expect(FREE_TRIAL_INTERNAL_USAGE_POLICY).toEqual({
       fiveHourBudgetMicrousd: FIVE_HOUR_BUDGET,
-      fiveHourWindowHours: 5,
+      fiveHourWindowHours: 24,
       weeklyBudgetMicrousd: WEEKLY_BUDGET,
       weeklyWindowHours: 168,
       monthlyBudgetMicrousd: MONTHLY_BUDGET,
@@ -295,7 +317,7 @@ describe('the Free usage windows', () => {
       usagePercentage: toPublicUsagePercentage(20_000, MONTHLY_BUDGET),
       resetAt: PERIOD_END,
       sessionUsagePercentage: toPublicUsagePercentage(5_000, FIVE_HOUR_BUDGET),
-      sessionResetAt: '2026-07-22T17:00:00.000Z',
+      sessionResetAt: '2026-07-23T12:00:00.000Z',
       weeklyUsagePercentage: toPublicUsagePercentage(15_000, WEEKLY_BUDGET),
       weeklyResetAt: '2026-07-27T08:00:00.000Z',
       hasUsageRemaining: true,
@@ -305,7 +327,28 @@ describe('the Free usage windows', () => {
     });
     const [sql, params] = tx.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('from public.free_daily_usage_reservations');
-    expect(params).toEqual(['user-1', 5, 168]);
+    expect(params).toEqual(['user-1', 24, 168, false]);
+  });
+
+  it('leaves a turn in flight out of what the windows report, so a hold is not shown as spent', async () => {
+    useWindows({ fiveHour: 5_000, weekly: 5_000, monthly: 5_000 });
+
+    await getFreeTrialPublicUsage(scopedRead, 'user-1');
+
+    const [sql, params] = tx.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/coalesce\(\s*reservation\.actual_cost_microusd,\s*case when \$4::boolean/);
+    expect(params[3]).toBe(false);
+  });
+
+  it('counts a turn in flight against the windows when it decides whether to admit one', async () => {
+    useWindows({});
+
+    await beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 1_000 });
+
+    const snapshotCall = tx.query.mock.calls.find(([sql]) =>
+      String(sql).includes('with account_anchor'),
+    ) as [string, unknown[]];
+    expect(snapshotCall[1][3]).toBe(true);
   });
 
   it('says nothing is left once any one window is spent', async () => {
@@ -341,6 +384,7 @@ describe('beginFreeTrialRequest', () => {
         userId: 'user-1',
         requestId: 'request-1',
         reservedMicrousd: reserved,
+        fundingClass: 'early_access',
       },
     });
     const [insert] = executed('insert into public.free_daily_usage_reservations');
@@ -353,6 +397,8 @@ describe('beginFreeTrialRequest', () => {
       'openrouter',
       'free-route-model',
       null,
+      'early_access',
+      'chat',
     ]);
     expect(scopes).toContainEqual({ userId: 'user-1', organizationId: null });
   });
@@ -389,7 +435,7 @@ describe('beginFreeTrialRequest', () => {
     await expect(beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 3_000 })).resolves.toEqual({
       ok: false,
       code: 'budget_reached',
-      resetAt: '2026-07-22T17:00:00.000Z',
+      resetAt: '2026-07-23T12:00:00.000Z',
     });
     expect(executed('insert into public.free_daily_usage_reservations')).toHaveLength(0);
   });
@@ -456,6 +502,7 @@ describe('beginFreeTrialRequest', () => {
         requestId: 'request-1',
         reservedMicrousd: 0,
         unmetered: true,
+        fundingClass: 'provider_promotion',
       },
     });
     const inserts = executed('insert into public.free_daily_usage_reservations');
@@ -512,6 +559,8 @@ describe('settleFreeTrialRequest', () => {
       expect.any(String),
       'completed',
       null,
+      2_000,
+      0,
     ]);
     expect(JSON.parse(String(settle?.[1]?.[4]))).toEqual({
       requestId: 'request-1',
@@ -524,6 +573,29 @@ describe('settleFreeTrialRequest', () => {
       'user-1',
       120,
     ]);
+  });
+
+  it('carries the chat a Free turn served onto its cost row, and leaves a chatless call bare', async () => {
+    const usage = { promptTokens: 100, completionTokens: 20, totalTokens: 120 };
+    const settle = (id: string, overrides: Partial<FreeTrialReservation>) =>
+      settleFreeTrialRequest({
+        reservation: reservation({ requestId: id, ...overrides }),
+        outcome: 'completed',
+        provider: 'anthropic',
+        model: 'turn-model',
+        usage,
+        cost: { tokenMicrousd: 1_234, toolMicrousd: 0 },
+      });
+    storedReservation('request-1', 25_000);
+    storedReservation('request-2', 25_000);
+
+    await settle('request-1', { conversationId: '44444444-4444-4444-8444-444444444444' });
+    await settle('request-2', {});
+
+    expect(recordSettledProviderCost.mock.calls[0]?.[0]).toMatchObject({
+      sessionId: '44444444-4444-4444-8444-444444444444',
+    });
+    expect(recordSettledProviderCost.mock.calls[1]?.[0]).not.toHaveProperty('sessionId');
   });
 
   it('never charges past what the turn reserved', async () => {
@@ -586,6 +658,8 @@ describe('settleFreeTrialRequest', () => {
       expect.any(String),
       'failed',
       null,
+      0,
+      0,
     ]);
   });
 
@@ -605,8 +679,13 @@ describe('settleFreeTrialRequest', () => {
     });
 
     const updates = executed('update public.free_daily_usage_reservations');
-    expect(updates[0]?.[1]?.slice(3)).toEqual(['cancelled', expect.any(String), 'cancelled', null]);
-    expect(updates[1]?.[1]?.slice(3)).toEqual([
+    expect(updates[0]?.[1]?.slice(3, 7)).toEqual([
+      'cancelled',
+      expect.any(String),
+      'cancelled',
+      null,
+    ]);
+    expect(updates[1]?.[1]?.slice(3, 7)).toEqual([
       'failed',
       expect.any(String),
       'failed',
@@ -623,7 +702,7 @@ describe('settleFreeTrialRequest', () => {
       attempt: null,
     });
 
-    expect(executed('update public.free_daily_usage_reservations')[0]?.[1]?.slice(5)).toEqual([
+    expect(executed('update public.free_daily_usage_reservations')[0]?.[1]?.slice(5, 7)).toEqual([
       null,
       null,
     ]);
@@ -711,6 +790,8 @@ describe('transferFreeTrialHold', () => {
       'e2b',
       'tpl-1',
       null,
+      null,
+      'sandbox',
     ]);
   });
 
@@ -801,7 +882,7 @@ describe('the reset a refused Free turn reports', () => {
   it('reads the binding window reset under the owner scope', async () => {
     useWindows({ fiveHour: FIVE_HOUR_BUDGET, weekly: FIVE_HOUR_BUDGET, monthly: FIVE_HOUR_BUDGET });
 
-    await expect(freeTrialResetAt('user-1')).resolves.toBe('2026-07-22T17:00:00.000Z');
+    await expect(freeTrialResetAt('user-1')).resolves.toBe('2026-07-23T12:00:00.000Z');
     expect(scopes).toContainEqual({ userId: 'user-1', organizationId: null });
   });
 
@@ -886,6 +967,7 @@ describe('releaseExpiredFreeTrialReservations', () => {
       model: 'free-route-model',
       actualCostCents: ledgerCentsFromMicrousd(4_350),
       providerEstimatedCostMicrousd: 4_350,
+      fundingClass: null,
       sourceRef: 'free_trial_lease_expired:user-1:request-1',
       taskOutcome: 'undelivered',
       taskRef: 'request-1',
@@ -895,6 +977,25 @@ describe('releaseExpiredFreeTrialReservations', () => {
     expect(recordSettledProviderCost).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ provider: 'unknown', model: null, userId: 'user-2' }),
+    );
+  });
+
+  it('attributes an absorbed expired reservation to the chat it was held for', async () => {
+    const { db: serviceDb } = sweepDb([
+      {
+        user_id: 'user-1',
+        request_id: 'request-1',
+        reserved_microusd: 4_350,
+        provider: 'openrouter',
+        model: 'free-route-model',
+        conversation_id: '44444444-4444-4444-8444-444444444444',
+      },
+    ]);
+
+    await releaseExpiredFreeTrialReservations(serviceDb, 500);
+
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: '44444444-4444-4444-8444-444444444444' }),
     );
   });
 

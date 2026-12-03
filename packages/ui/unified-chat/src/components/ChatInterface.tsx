@@ -39,6 +39,7 @@ import { UsageWarningBanner } from './UsageWarningBanner';
 import { Disclaimer } from './Disclaimer';
 import { MessageList } from './MessageList';
 import { FollowUpQueue } from './FollowUpQueue';
+import type { AgentRedirect } from '../queue/followUps';
 import { TurnTodoPanel } from './TurnTodoPanel';
 import { InterruptedTurnNotice } from './InterruptedTurnNotice';
 import { AgentQuestionCard } from './AgentQuestionCard';
@@ -92,7 +93,7 @@ class ChatErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundary
             Something went wrong in the chat.
           </p>
           <p className="text-xs text-[var(--chat-text-muted)]">
-            {toUserMessage(this.state.error, 'An unexpected error occurred. Try again.')}
+            {toUserMessage(this.state.error, 'Try again.')}
           </p>
           <button
             type="button"
@@ -295,8 +296,12 @@ export interface ChatInterfaceProps {
    * page header and passes none of these.
    */
   conversationActions?: ConversationHeaderProps;
+  /** Set in an agent's thread: while its run is active a composer send steers that run. */
+  agentRedirect?: AgentRedirect;
   deriveMessageArtifacts?: DeriveMessageArtifacts;
   showProvenanceFooter?: boolean;
+  /** The account preference "Show model name under responses"; off by default. */
+  showModelName?: boolean;
   /**
    * Branch, read aloud and regenerate-with-model on assistant replies. A host
    * supplies only the handlers it can carry out; the rest stay hidden.
@@ -348,8 +353,10 @@ export function ChatInterface({
   composerSlot,
   artifactMode = 'split',
   conversationActions,
+  agentRedirect,
   deriveMessageArtifacts,
   showProvenanceFooter = true,
+  showModelName = false,
   messageActions,
   regenerateModelOptions,
   artifactActions,
@@ -387,6 +394,7 @@ export function ChatInterface({
   } = useChat(runtime, {
     hostBridge,
     externalAddMessage: onAddMessage,
+    redirect: agentRedirect,
   });
 
   const canRegenerate = Boolean(runtime?.deleteMessages);
@@ -838,6 +846,15 @@ export function ChatInterface({
       );
     }
 
+    const usageWarningBanner = (attached: boolean) => (
+      <UsageWarningBanner
+        attached={attached}
+        warning={usageWarning ?? null}
+        {...(onUpgradeUsage ? { onUpgrade: onUpgradeUsage } : {})}
+        {...(onDismissUsageWarning ? { onDismiss: onDismissUsageWarning } : {})}
+      />
+    );
+
     return (
       <div className={cn('relative flex h-full flex-col', !hasMessages && 'justify-center')}>
         {/* Header, only rendered when a conversation with messages is active */}
@@ -890,6 +907,7 @@ export function ChatInterface({
               onArtifactClick={handleArtifactClick}
               artifactProjections={artifactProjections}
               showProvenanceFooter={showProvenanceFooter}
+              showModelName={showModelName}
               onContinueGeneration={
                 runtime?.supportsContinueGeneration ? continueGeneration : undefined
               }
@@ -919,14 +937,10 @@ export function ChatInterface({
             user got was a refused message mid-task. This sits where they are
             already looking and where both reference products put it; a toast
             would disappear and a settings meter is somewhere the user is not.
-            Rendered outside the composerSlot branch so a host supplying its own
-            composer still gets the warning.
+            Inside the input card it is the card's top section; a host supplying
+            its own composer gets it as a standalone notice.
           */}
-          <UsageWarningBanner
-            warning={usageWarning ?? null}
-            {...(onUpgradeUsage ? { onUpgrade: onUpgradeUsage } : {})}
-            {...(onDismissUsageWarning ? { onDismiss: onDismissUsageWarning } : {})}
-          />
+          {composerSlot !== undefined ? usageWarningBanner(false) : null}
           {activeInterruptedTurn && (
             <InterruptedTurnNotice
               turn={activeInterruptedTurn}
@@ -944,12 +958,14 @@ export function ChatInterface({
             onEdit={editFollowUp}
             onRemove={removeFollowUp}
             onSendNow={sendFollowUpNow}
+            redirect={agentRedirect}
           />
           {composerSlot !== undefined ? (
             composerSlot
           ) : (
             <>
               <ChatInput
+                notice={usageWarningBanner(true)}
                 onSend={handleSend}
                 onStop={stopGeneration}
                 onModelSelectorClick={onModelSelectorClickProp}
@@ -1080,6 +1096,7 @@ export function ChatInterface({
                 }
                 onSaveEdit={runtime?.updateArtifact ? handleSaveArtifactEdit : undefined}
                 hostActions={artifactActions}
+                onRequestFix={(prompt) => !isStreaming && sendMessage(prompt).started}
               />
             </div>
           )}

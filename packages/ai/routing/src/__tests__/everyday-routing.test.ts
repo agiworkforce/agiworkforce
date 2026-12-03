@@ -89,12 +89,30 @@ describe('everyday chat on paid plans', () => {
 });
 
 describe('backups', () => {
-  it.each(PAID_TIERS)('offers the flat-priced backup first on %s', (subscriptionTier) => {
-    const decision = resolveAutoRoute(webAuto({ subscriptionTier }));
-    if (decision.status !== 'selected') throw new Error('expected a selected route');
-    const substitutes = decision.fallbacks.filter((entry) => entry.modelKey !== EVERYDAY_MODEL);
-    expect(substitutes[0]?.modelKey).toBe(FLAT_BACKUP_MODEL);
-  });
+  // The flat-priced backup's own route is on Alibaba Cloud Model Studio, which
+  // the registry holds pending counsel (qualification legal_pending, the hold the
+  // web's hardcoded exclusion list applied until 2026-11-29). While it is held
+  // the backup is never offered on that route; once it is qualified it is
+  // offered first again.
+  const FLAT_BACKUP_DIRECT_ROUTE = `${getModelMetadataById(FLAT_BACKUP_MODEL)?.provider}/${FLAT_BACKUP_MODEL}`;
+  const FLAT_BACKUP_HELD =
+    (modelRegistry.routes as unknown as Record<string, { qualification: { status: string } }>)[
+      FLAT_BACKUP_DIRECT_ROUTE
+    ]?.qualification.status !== 'qualified';
+
+  it.each(PAID_TIERS)(
+    'offers the flat-priced backup first on %s when admitted',
+    (subscriptionTier) => {
+      const decision = resolveAutoRoute(webAuto({ subscriptionTier }));
+      if (decision.status !== 'selected') throw new Error('expected a selected route');
+      const substitutes = decision.fallbacks.filter((entry) => entry.modelKey !== EVERYDAY_MODEL);
+      if (FLAT_BACKUP_HELD) {
+        expect(substitutes.map((entry) => entry.routeId)).not.toContain(FLAT_BACKUP_DIRECT_ROUTE);
+      } else {
+        expect(substitutes[0]?.modelKey).toBe(FLAT_BACKUP_MODEL);
+      }
+    },
+  );
 
   it('never offers Basic a backup outside the slots its plan is granted', () => {
     const basicModels = new Set(
@@ -149,7 +167,19 @@ describe('Auto never reaches a flagship on its own', () => {
     expect(checked).toBeGreaterThan(0);
   });
 
-  it('still serves a flagship the user picks by name on Max', () => {
+  it('serves a live flagship the user picks by name on Max and refuses one still coming soon', () => {
+    const lifecycle = (modelKey: string) =>
+      (
+        modelRegistry.models as Record<
+          string,
+          { lifecycle: { availability: string; deprecated?: boolean } }
+        >
+      )[modelKey]?.lifecycle;
+    // A deprecated flagship is live upstream but no longer offered, so it is refused like one
+    // still coming soon.
+    const pickable = (modelKey: string) =>
+      lifecycle(modelKey)?.availability === 'live' && lifecycle(modelKey)?.deprecated !== true;
+    expect(FLAGSHIP_MODELS.some(pickable)).toBe(true);
     for (const flagship of FLAGSHIP_MODELS) {
       const decision = resolveAutoRoute({
         selection: flagship,
@@ -157,11 +187,17 @@ describe('Auto never reaches a flagship on its own', () => {
         subscriptionTier: 'max',
         trustMode: 'managed_cloud',
       });
-      expect(decision, flagship).toMatchObject({
-        status: 'selected',
-        modelKey: flagship,
-        reason: 'explicit',
-      });
+      if (pickable(flagship)) {
+        expect(decision, flagship).toMatchObject({
+          status: 'selected',
+          modelKey: flagship,
+          reason: 'explicit',
+        });
+      } else {
+        // A released flagship that no slot serves yet is listed, not routable, so asking for it by
+        // name must be refused rather than silently answered by another model.
+        expect(decision, flagship).toMatchObject({ status: 'unavailable' });
+      }
     }
   });
 });

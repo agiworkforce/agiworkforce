@@ -1,14 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
-  MANAGED_USAGE_LIMITS,
   MICROUSD_PER_CREDIT,
-  getEffectivePlanCreditAllowance,
   isEntitledSubscriptionStatus,
   parseManagedUsageSummaryResponse,
 } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/bonus-credit-service');
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
-type PricingModule = typeof import('@/lib/pricing');
 
 const INR_BASIC_PRICE_ID = 'price_fixture_basic_monthly_inr';
 
@@ -75,22 +72,6 @@ vi.mock('@/lib/services/free-trial-service', () => ({
   getFreeTrialPublicUsage: mockGetFreeTrialPublicUsage,
 }));
 
-vi.mock('@/lib/pricing', async (importOriginal) => {
-  const actual = await importOriginal<PricingModule>();
-  return {
-    ...actual,
-    getPricePointForPriceId: (priceId: string) =>
-      priceId === INR_BASIC_PRICE_ID
-        ? {
-            plan: 'basic',
-            interval: 'monthly',
-            currency: 'inr',
-            envVar: 'STRIPE_PRICE_BASIC_MONTHLY_INR',
-          }
-        : actual.getPricePointForPriceId(priceId),
-  };
-});
-
 vi.mock('@/lib/services/bonus-credit-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   getPrepaidCreditBalances: mockGetPrepaidCreditBalances,
@@ -113,7 +94,7 @@ function subscription(planTier: string) {
   };
 }
 
-describe('managed usage summary, stated in credits', () => {
+describe('managed usage summary: plan as a share, credits only for packs (owner decision 2026-12-02)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetSpendableCredits.mockResolvedValue({
@@ -135,7 +116,7 @@ describe('managed usage summary, stated in credits', () => {
     });
   });
 
-  it('states a paid plan in the credits the plan table publishes for each window', async () => {
+  it('states a paid plan as percentages and its bought and given credits, never its allowance', async () => {
     mockResolveEffectiveSubscription.mockResolvedValue(subscription('pro'));
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: credits(2_000),
@@ -151,28 +132,26 @@ describe('managed usage summary, stated in credits', () => {
 
     const summary = await getManagedUsageSummary(db, 'user-1');
 
-    expect(summary.credits?.monthly).toMatchObject({
-      allowance: 2_000,
-      used: 100,
-      remaining: 1_900,
-    });
-    expect(summary.credits?.weekly).toMatchObject({ allowance: 500, used: 60, remaining: 440 });
-    expect(summary.credits?.five_hour).toMatchObject({ allowance: 50, used: 15, remaining: 35 });
-    expect(summary.credits?.flagship_weekly).toMatchObject({ allowance: 150, used: 20 });
-    expect(summary.credits?.purchased).toEqual({
+    expect(summary).not.toHaveProperty('credits');
+    expect(summary.usage_percentage).toBeGreaterThan(0);
+    expect(summary.weekly_usage_percentage).toBeGreaterThan(0);
+    expect(summary.prepaid_credits?.purchased).toEqual({
       remaining: 1_000,
       overage_enabled: true,
       self_serve: true,
     });
-    expect(summary.credits?.bonus).toEqual({
+    expect(summary.prepaid_credits?.bonus).toEqual({
       remaining: 500,
       next_expiry_at: '2026-12-01T00:00:00.000Z',
     });
+    expect(summary.usage_windows).toEqual(['session', 'weekly', 'weeklyFlagship', 'period']);
+    const wire = JSON.stringify(summary);
+    expect(wire).not.toMatch(/allowance|"used"|"remaining":1900|"remaining":440/);
     expect(summary.usage_allocation).toBe('provisioned');
     expect(summary.effective_plan_tier).toBe('pro');
   });
 
-  it('keeps Ultra usable beyond its former session allowance and omits that window from the wire contract', async () => {
+  it('keeps Ultra usable beyond its former session allowance and states no session window', async () => {
     mockResolveEffectiveSubscription.mockResolvedValue(subscription('max_15x'));
     mockGetBalance.mockResolvedValue({
       credits_allocated_microusd: credits(20_000),
@@ -188,11 +167,12 @@ describe('managed usage summary, stated in credits', () => {
     });
     const summary = await getManagedUsageSummary(db, 'user-1');
     const parsed = parseManagedUsageSummaryResponse(JSON.parse(JSON.stringify(summary)));
-    expect(parsed.credits?.five_hour).toBeNull();
+    expect(parsed.credits).toBeUndefined();
+    expect(parsed.usage_windows).not.toContain('session');
     expect(parsed.session_reset_at).toBeNull();
     expect(parsed.has_usage_remaining).toBe(true);
-    expect(parsed.credits?.weekly).toMatchObject({ allowance: 5_000, remaining: 3_500 });
-    expect(parsed.credits?.monthly).toMatchObject({ allowance: 20_000, remaining: 18_500 });
+    expect(parsed.weekly_usage_percentage).toBe(30);
+    expect(parsed.prepaid_credits?.purchased.remaining).toBe(1_000);
   });
 
   it('leaves nothing to spend in a month whose credit period never opened, as the gate does', async () => {
@@ -210,10 +190,7 @@ describe('managed usage summary, stated in credits', () => {
 
     expect(summary.usage_allocation).toBe('pending');
     expect(summary.has_usage_remaining).toBe(false);
-    expect(summary.credits?.monthly).toMatchObject({
-      allowance: MANAGED_USAGE_LIMITS.max_15x.monthlyCredits,
-      remaining: 0,
-    });
+    expect(summary).not.toHaveProperty('credits');
   });
 
   it('states the entitled tier beside the subscription row tier when the row has lapsed', async () => {
@@ -263,56 +240,38 @@ describe('managed usage summary, stated in credits', () => {
     expect(summary.subscription_status).toBe('past_due');
     expect(summary.has_usage_remaining).toBe(false);
     expect(summary.usage_percentage).toBe(100);
-    expect(summary.credits?.monthly).toMatchObject({ allowance: 2_000, remaining: 0 });
+    expect(summary).not.toHaveProperty('credits');
     expect(summary).not.toHaveProperty('usage_allocation');
     expect(mockGetRollingUsage).not.toHaveBeenCalled();
   });
 
-  it('states an India web Basic subscriber in the budget their rupee price pays for', async () => {
-    mockResolveEffectiveSubscription.mockResolvedValue({
-      ...subscription('basic'),
-      stripe_price_id: INR_BASIC_PRICE_ID,
-    });
-    mockGetBalance.mockResolvedValue({
-      credits_allocated_microusd: credits(100),
-      credits_used_microusd: 0,
-      credits_remaining_microusd: credits(100),
-      period_start: null,
-      period_end: null,
-    });
+  it.each([
+    ['an earlier rupee price', INR_BASIC_PRICE_ID],
+    ['a price no catalog names', 'price_fixture_unregistered'],
+  ])(
+    'meters a Basic subscriber on %s against the Basic catalog allowance',
+    async (_label, priceId) => {
+      mockResolveEffectiveSubscription.mockResolvedValue({
+        ...subscription('basic'),
+        stripe_price_id: priceId,
+      });
+      mockGetBalance.mockResolvedValue({
+        credits_allocated_microusd: credits(400),
+        credits_used_microusd: 0,
+        credits_remaining_microusd: credits(400),
+        period_start: null,
+        period_end: null,
+      });
 
-    const summary = await getManagedUsageSummary(db, 'user-1');
-    const effective = getEffectivePlanCreditAllowance('basic', null, {
-      channel: 'web',
-      currency: 'inr',
-    });
+      const summary = await getManagedUsageSummary(db, 'user-1');
 
-    expect(effective.monthly).toBeLessThan(MANAGED_USAGE_LIMITS.basic.monthlyCredits);
-    expect(summary.credits?.monthly.allowance).toBe(effective.monthly);
-    expect(summary.credits?.weekly.allowance).toBe(effective.weekly);
-    expect(summary.credits?.five_hour?.allowance).toBe(effective.fiveHour);
-  });
+      expect(summary).not.toHaveProperty('credits');
+      expect(summary.usage_percentage).toBe(0);
+      expect(summary.prepaid_credits).not.toBeNull();
+    },
+  );
 
-  it('states a subscriber with no known region in the US budget', async () => {
-    mockResolveEffectiveSubscription.mockResolvedValue({
-      ...subscription('basic'),
-      stripe_price_id: 'price_fixture_unregistered',
-    });
-    mockGetBalance.mockResolvedValue({
-      credits_allocated_microusd: credits(400),
-      credits_used_microusd: 0,
-      credits_remaining_microusd: credits(400),
-      period_start: null,
-      period_end: null,
-    });
-
-    const summary = await getManagedUsageSummary(db, 'user-1');
-
-    expect(summary.credits?.monthly.allowance).toBe(MANAGED_USAGE_LIMITS.basic.monthlyCredits);
-    expect(summary.credits?.five_hour?.allowance).toBe(MANAGED_USAGE_LIMITS.basic.fiveHourCredits);
-  });
-
-  it('states the Free windows in credits, measured on the Free ledger', async () => {
+  it('states the Free windows as percentages measured on the Free ledger, with no credit figure', async () => {
     mockResolveEffectiveSubscription.mockResolvedValue(subscription('free'));
     mockGetBalance.mockResolvedValue(null);
     mockGetFreeTrialPublicUsage.mockResolvedValue({
@@ -330,24 +289,7 @@ describe('managed usage summary, stated in credits', () => {
 
     const summary = await getManagedUsageSummary(db, 'user-2');
 
-    expect(summary.credits?.monthly).toEqual({
-      allowance: 2_000,
-      used: 5,
-      remaining: 1_995,
-      reset_at: '2026-10-01T00:00:00.000Z',
-    });
-    expect(summary.credits?.weekly).toEqual({
-      allowance: 1_500,
-      used: 3,
-      remaining: 1_497,
-      reset_at: '2026-10-03T00:00:00.000Z',
-    });
-    expect(summary.credits?.five_hour).toEqual({
-      allowance: 200,
-      used: 1,
-      remaining: 199,
-      reset_at: '2026-09-27T15:00:00.000Z',
-    });
+    expect(summary).not.toHaveProperty('credits');
     expect(summary.usage_percentage).toBe(25);
     expect(summary.session_usage_percentage).toBe(50);
     expect(summary.weekly_usage_percentage).toBe(20);
@@ -362,7 +304,8 @@ describe('managed usage summary, stated in credits', () => {
 
     const summary = await getManagedUsageSummary(db, 'user-3');
 
-    expect(summary.credits).toBeUndefined();
+    expect(summary).not.toHaveProperty('credits');
+    expect(summary.prepaid_credits).toBeUndefined();
   });
 
   it('reports unreadable bonus and purchased balances as unknown rather than none', async () => {
@@ -378,9 +321,9 @@ describe('managed usage summary, stated in credits', () => {
 
     const summary = await getManagedUsageSummary(db, 'user-4');
 
-    expect(summary.credits?.purchased.remaining).toBeNull();
-    expect(summary.credits?.bonus).toBeNull();
-    expect(summary.credits?.purchase_expiry).toBeNull();
+    expect(summary.prepaid_credits?.purchased.remaining).toBeNull();
+    expect(summary.prepaid_credits?.bonus).toBeNull();
+    expect(summary.prepaid_credits?.purchase_expiry).toBeNull();
   });
 });
 

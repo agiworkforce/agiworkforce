@@ -15,7 +15,8 @@ export interface VoiceSessionRecord {
   id: string;
   userId: string;
   organizationId: string | null;
-  conversationId: string;
+  /** Null once the conversation was deleted; only a closed session can lose it (0435). */
+  conversationId: string | null;
   provider: string;
   providerSessionId: string;
   modelId: string;
@@ -30,7 +31,25 @@ export interface VoiceSessionRecord {
   startedAt: string;
   lastSeenAt: string;
   closedAt: string | null;
+  /** Seconds from `startedAt` the session's reservation or allowance covers; null before 0433. */
+  fundedSeconds: number | null;
+  providerEndedAt: string | null;
+  providerEndResult: VoiceProviderEndResult | null;
+  providerUsageSeconds: number | null;
+  /** The provider's active and standby split of its usage, as reported; null before 0450 or when it reported none. */
+  providerActiveSeconds: number | null;
+  providerStandbySeconds: number | null;
+  providerEndAttempts: number;
+  billedSeconds: number | null;
+  settledAt: string | null;
+  /** The backend the session delegates to now; null before 0447. */
+  backendModelId: string | null;
+  /** The costliest backend it has delegated to, which prices it; null before 0447. */
+  backendPriceModelId: string | null;
 }
+
+export type VoiceProviderEndResult =
+  'closed' | 'not_found' | 'unconfirmed' | 'unreachable' | 'not_attempted';
 
 export interface CreateVoiceSessionInput {
   db: VoiceSessionDb;
@@ -47,6 +66,10 @@ export interface CreateVoiceSessionInput {
   language: string | null;
   pace: number;
   activeTools: readonly string[];
+  /** The time the first block covers, recorded so the server can end the session when it runs out. */
+  fundedSeconds: number;
+  /** The backend the session delegates to; it also prices the session until a costlier one. */
+  backendModelId: string;
 }
 
 export interface UpdateVoiceSessionInput {
@@ -63,7 +86,7 @@ interface VoiceSessionRow {
   id: string;
   user_id: string;
   organization_id: string | null;
-  conversation_id: string;
+  conversation_id: string | null;
   provider: string;
   provider_session_id: string;
   model_id: string;
@@ -78,11 +101,37 @@ interface VoiceSessionRow {
   started_at: string;
   last_seen_at: string;
   closed_at: string | null;
+  funded_seconds: number | string | null;
+  provider_ended_at: string | null;
+  provider_end_result: VoiceProviderEndResult | null;
+  provider_usage_seconds: number | string | null;
+  provider_active_seconds: number | string | null;
+  provider_standby_seconds: number | string | null;
+  provider_end_attempts: number | string | null;
+  billed_seconds: number | string | null;
+  settled_at: string | null;
+  backend_model_id: string | null;
+  backend_price_model_id: string | null;
 }
 
 const COLUMNS = `id, user_id, organization_id, conversation_id, provider, provider_session_id,
                  model_id, surface, voice, language, pace, active_tools, last_turn_id, status,
-                 close_reason, started_at, last_seen_at, closed_at`;
+                 close_reason, started_at, last_seen_at, closed_at, funded_seconds,
+                 provider_ended_at, provider_end_result, provider_usage_seconds,
+                 provider_active_seconds, provider_standby_seconds, provider_end_attempts, billed_seconds, settled_at, backend_model_id,
+                 backend_price_model_id`;
+
+function reportedOrNull(value: number | string | null): number | null {
+  if (value === null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function wholeOrNull(value: number | string | null): number | null {
+  if (value === null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
+}
 
 export function clampVoicePace(pace: number | null | undefined): number {
   if (typeof pace !== 'number' || !Number.isFinite(pace)) return VOICE_PACE_DEFAULT;
@@ -109,6 +158,17 @@ function toRecord(row: VoiceSessionRow): VoiceSessionRecord {
     startedAt: row.started_at,
     lastSeenAt: row.last_seen_at,
     closedAt: row.closed_at,
+    fundedSeconds: wholeOrNull(row.funded_seconds),
+    providerEndedAt: row.provider_ended_at,
+    providerEndResult: row.provider_end_result,
+    providerUsageSeconds: wholeOrNull(row.provider_usage_seconds),
+    providerActiveSeconds: reportedOrNull(row.provider_active_seconds),
+    providerStandbySeconds: reportedOrNull(row.provider_standby_seconds),
+    providerEndAttempts: wholeOrNull(row.provider_end_attempts) ?? 0,
+    billedSeconds: wholeOrNull(row.billed_seconds),
+    settledAt: row.settled_at,
+    backendModelId: row.backend_model_id,
+    backendPriceModelId: row.backend_price_model_id,
   };
 }
 
@@ -118,8 +178,9 @@ export async function createVoiceSession(
   const [row] = await input.db.query<VoiceSessionRow>(
     `insert into public.voice_sessions
        (id, user_id, organization_id, conversation_id, provider, provider_session_id, model_id,
-        surface, voice, language, pace, active_tools)
-     values ($12, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb)
+        surface, voice, language, pace, active_tools, funded_seconds, backend_model_id,
+        backend_price_model_id)
+     values ($12, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $13, $14, $14)
      on conflict (provider, provider_session_id) do nothing
      returning ${COLUMNS}`,
     [
@@ -135,7 +196,32 @@ export async function createVoiceSession(
       clampVoicePace(input.pace),
       JSON.stringify([...input.activeTools]),
       input.id,
+      Math.max(1, Math.trunc(input.fundedSeconds)),
+      input.backendModelId,
     ],
+  );
+  return row ? toRecord(row) : null;
+}
+
+/**
+ * Moves an open session to another backend. The price model only rises: when
+ * the new backend is costlier it becomes the one the session is priced at.
+ */
+export async function updateVoiceSessionBackend(input: {
+  db: VoiceSessionDb;
+  userId: string;
+  providerSessionId: string;
+  backendModelId: string;
+  priceModelId: string;
+}): Promise<VoiceSessionRecord | null> {
+  const [row] = await input.db.query<VoiceSessionRow>(
+    `update public.voice_sessions
+        set backend_model_id = $3,
+            backend_price_model_id = $4,
+            last_seen_at = now()
+      where user_id = $1 and provider_session_id = $2 and status = 'active'
+      returning ${COLUMNS}`,
+    [input.userId, input.providerSessionId, input.backendModelId, input.priceModelId],
   );
   return row ? toRecord(row) : null;
 }
@@ -327,4 +413,160 @@ export async function listVoiceSessionHistory(
     [userId, Math.min(Math.max(limit, 1), 200)],
   );
   return rows.map(toRecord);
+}
+
+/**
+ * Raises a running session's funded time to cover `fundedSeconds` from its
+ * start, once its next block is reserved or granted. Never lowers it, so a
+ * late or repeated extension cannot shorten what was already funded.
+ */
+export async function fundVoiceSessionThrough(input: {
+  db: VoiceSessionDb;
+  userId: string;
+  voiceSessionId: string;
+  fundedSeconds: number;
+}): Promise<VoiceSessionRecord | null> {
+  const [row] = await input.db.query<VoiceSessionRow>(
+    `update public.voice_sessions
+        set funded_seconds = greatest(coalesce(funded_seconds, 0), $3),
+            last_seen_at = now()
+      where user_id = $1 and id = $2 and status = 'active'
+      returning ${COLUMNS}`,
+    [input.userId, input.voiceSessionId, Math.max(1, Math.trunc(input.fundedSeconds))],
+  );
+  return row ? toRecord(row) : null;
+}
+
+/**
+ * Closes running sessions whose funded time, plus the grace, has passed, at
+ * the end of their funded time: the account is billed for what it funded and
+ * no more, whatever its tab still has open. The provider session is ended by
+ * the caller, which finds these rows without a provider end.
+ */
+export async function closeVoiceSessionsPastFunding(input: {
+  db: VoiceSessionDb;
+  /** One user's sessions, or null for every user's on a sweep. */
+  userId: string | null;
+  voiceSessionId?: string | null;
+  /** What a row written before funded time was recorded is read as. */
+  blockSeconds: number;
+  graceSeconds: number;
+  limit?: number;
+}): Promise<VoiceSessionRecord[]> {
+  const rows = await input.db.query<VoiceSessionRow>(
+    `update public.voice_sessions
+        set status = 'closed',
+            close_reason = 'funded_time_ended',
+            closed_at = least(
+              now(),
+              started_at + make_interval(secs => coalesce(funded_seconds, $3))
+            ),
+            last_seen_at = now()
+      where id in (
+        select id
+          from public.voice_sessions
+         where ($1::text is null or user_id = $1)
+           and ($2::uuid is null or id = $2)
+           and status = 'active'
+           and started_at + make_interval(secs => coalesce(funded_seconds, $3) + $4) <= now()
+         order by started_at
+         limit $5
+         for update skip locked
+      )
+      returning ${COLUMNS}`,
+    [
+      input.userId,
+      input.voiceSessionId ?? null,
+      Math.max(1, Math.trunc(input.blockSeconds)),
+      Math.max(0, Math.trunc(input.graceSeconds)),
+      Math.max(1, Math.trunc(input.limit ?? 100)),
+    ],
+  );
+  return rows.map(toRecord);
+}
+
+/** Closed sessions still to be ended at the provider or settled, oldest first. */
+export async function listUnfinishedVoiceSessions(input: {
+  db: VoiceSessionDb;
+  userId: string | null;
+  voiceSessionId?: string | null;
+  limit?: number;
+}): Promise<VoiceSessionRecord[]> {
+  const rows = await input.db.query<VoiceSessionRow>(
+    `select ${COLUMNS}
+       from public.voice_sessions
+      where ($1::text is null or user_id = $1)
+        and ($2::uuid is null or id = $2)
+        and status = 'closed'
+        and (provider_ended_at is null or settled_at is null)
+      order by closed_at
+      limit $3`,
+    [input.userId, input.voiceSessionId ?? null, Math.max(1, Math.trunc(input.limit ?? 100))],
+  );
+  return rows.map(toRecord);
+}
+
+/** Counts one failed attempt at ending the provider session; returns the new count. */
+export async function recordVoiceProviderEndAttempt(input: {
+  db: VoiceSessionDb;
+  record: Pick<VoiceSessionRecord, 'id' | 'userId'>;
+}): Promise<number | null> {
+  const [row] = await input.db.query<{ provider_end_attempts: number | string }>(
+    `update public.voice_sessions
+        set provider_end_attempts = provider_end_attempts + 1
+      where user_id = $1 and id = $2 and status = 'closed' and provider_ended_at is null
+      returning provider_end_attempts`,
+    [input.record.userId, input.record.id],
+  );
+  return row ? Number(row.provider_end_attempts) : null;
+}
+
+/** Records how the provider session ended, once; a second report changes nothing. */
+export async function recordVoiceProviderEnd(input: {
+  db: VoiceSessionDb;
+  record: Pick<VoiceSessionRecord, 'id' | 'userId'>;
+  result: VoiceProviderEndResult;
+  usageSeconds: number | null;
+  /** The provider's own split, stored as reported; evidence only, never priced. */
+  activeSeconds?: number | null;
+  standbySeconds?: number | null;
+  countAttempt: boolean;
+}): Promise<VoiceSessionRecord | null> {
+  const reported = (value: number | null | undefined) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+  const [row] = await input.db.query<VoiceSessionRow>(
+    `update public.voice_sessions
+        set provider_ended_at = now(),
+            provider_end_result = $3,
+            provider_usage_seconds = $4,
+            provider_end_attempts = provider_end_attempts + case when $5::boolean then 1 else 0 end,
+            provider_active_seconds = $6,
+            provider_standby_seconds = $7
+      where user_id = $1 and id = $2 and status = 'closed' and provider_ended_at is null
+      returning ${COLUMNS}`,
+    [
+      input.record.userId,
+      input.record.id,
+      input.result,
+      input.usageSeconds === null ? null : Math.max(0, Math.ceil(input.usageSeconds)),
+      input.countAttempt,
+      reported(input.activeSeconds),
+      reported(input.standbySeconds),
+    ],
+  );
+  return row ? toRecord(row) : null;
+}
+
+/** Marks a closed session settled at what it billed, once. */
+export async function markVoiceSessionSettled(input: {
+  db: VoiceSessionDb;
+  record: Pick<VoiceSessionRecord, 'id' | 'userId'>;
+  billedSeconds: number;
+}): Promise<void> {
+  await input.db.query(
+    `update public.voice_sessions
+        set settled_at = now(), billed_seconds = $3
+      where user_id = $1 and id = $2 and status = 'closed' and settled_at is null`,
+    [input.record.userId, input.record.id, Math.max(0, Math.ceil(input.billedSeconds))],
+  );
 }

@@ -73,10 +73,18 @@ function Choice({ label }: { label: string }) {
 
 function VideoComposer() {
   return (
-    <div className="agi-app-composer agi-video-composer">
-      <span className="agi-app-placeholder">Describe the video you want</span>
-      <div className="agi-app-composer-row">
-        <Plus className="agi-app-icon agi-app-icon--lg" />
+    <>
+      <div className="agi-app-composer agi-video-composer">
+        <span className="agi-app-placeholder">Describe the video you want</span>
+        <div className="agi-app-composer-row">
+          <Plus className="agi-app-icon agi-app-icon--lg" />
+          <Mic className="agi-app-icon agi-app-icon--lg agi-app-end" />
+          <span className="agi-app-send">
+            <AudioLines className="agi-app-icon" />
+          </span>
+        </div>
+      </div>
+      <div className="agi-video-pills">
         <span className="agi-video-mode">
           <Video className="agi-app-icon" />
           Video
@@ -96,12 +104,8 @@ function VideoComposer() {
           {VIDEO_MODEL?.name ?? 'No video model available'}
           <ChevronDown className="agi-app-icon agi-app-icon--sm" />
         </span>
-        <Mic className="agi-app-icon agi-app-icon--lg" />
-        <span className="agi-app-send">
-          <AudioLines className="agi-app-icon" />
-        </span>
       </div>
-    </div>
+    </>
   );
 }
 

@@ -70,6 +70,12 @@ interface GlobalSearchDialogProps {
 
 const EMPTY_SHORTCUT_IDS: string[] = [];
 const LOCAL_CODE_CATEGORY = { id: 'local-code', label: 'Local Code' } as const;
+
+const ROLE_LABELS: Readonly<Record<string, string>> = {
+  user: 'Your message',
+  assistant: 'Reply',
+  system: 'System',
+};
 const SEARCH_RESULT_LIMIT = 50;
 type SearchCategory = GlobalSearchCategory | typeof LOCAL_CODE_CATEGORY.id;
 
@@ -79,7 +85,7 @@ const FOOTER_KEY_CLASS =
 const RESULT_TYPE_LABELS: Partial<Record<SearchResult['type'], string>> = {
   project: 'Project',
   file: 'File',
-  session: 'Title',
+  session: 'Chat title',
   artifact: 'Artifact',
   research_report: 'Report',
   developer_session: 'Code session',
@@ -388,7 +394,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             part.toLowerCase() === match.toLowerCase() ? (
               <mark
                 key={`highlight-${partIndex}-${part.slice(0, 10)}`}
-                className="bg-warning-fill/10 font-semibold"
+                className="bg-warning-fill/30 font-semibold text-foreground"
               >
                 {part}
               </mark>
@@ -443,16 +449,12 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                 only visible content. */}
             <DialogHeader className="sr-only">
               <DialogTitle>Search unavailable</DialogTitle>
-              <DialogDescription>
-                Something went wrong. Please close and try again.
-              </DialogDescription>
+              <DialogDescription>Close search and try again.</DialogDescription>
             </DialogHeader>
             <div className="flex flex-col items-center justify-center p-8 text-center">
               <Search className="mb-3 h-12 w-12 text-muted-foreground opacity-30" />
               <p className="text-sm font-medium">Search unavailable</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Something went wrong. Please close and try again.
-              </p>
+              <p className="mt-1 text-xs text-muted-foreground">Close search and try again.</p>
             </div>
           </DialogContent>
         </Dialog>
@@ -460,7 +462,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
     >
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="max-h-[80vh] max-w-3xl p-0"
+          className="top-[10dvh] max-h-[80dvh] max-w-3xl translate-y-0 p-0"
           onOpenAutoFocus={(event) => {
             // React applies `autoFocus` during commit, before DialogContent
             // reads what to restore on close, so the field autofocused itself
@@ -479,7 +481,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                 describes the dialog for assistive tech (silences the Radix
                 "Missing Description" warning). */}
             <DialogDescription className="sr-only">
-              Search sessions, Code, artifacts, projects, and schedules.
+              Search chats, code, artifacts, projects and schedules.
             </DialogDescription>
           </DialogHeader>
 
@@ -557,7 +559,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
               <div className="mt-4 space-y-4 rounded-lg border bg-background p-4">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <div className="space-y-2">
-                    <Label className="text-xs">Message Type</Label>
+                    <Label className="text-xs">Message type</Label>
                     <Select
                       value={roleFilter}
                       onValueChange={(value: 'all' | 'user' | 'assistant' | 'system') =>
@@ -655,9 +657,14 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
               {canFilterConversations && (
                 <>
                   {' '}
-                  ({stats.sessionMatches} conversations, {stats.messageMatches} messages
+                  ({stats.sessionMatches}{' '}
+                  {stats.sessionMatches === 1 ? 'conversation' : 'conversations'}
+                  {stats.messageMatches > 0 ? `, ${stats.messageMatches} messages` : ''}
                   {stats.projectMatches > 0 ? `, ${stats.projectMatches} projects` : ''}
                   {stats.fileMatches > 0 ? `, ${stats.fileMatches} files` : ''}
+                  {stats.documentMatches > 0
+                    ? `, ${stats.documentMatches} project ${stats.documentMatches === 1 ? 'source' : 'sources'}`
+                    : ''}
                   {stats.scheduleMatches ? `, ${stats.scheduleMatches} schedules` : ''})
                 </>
               )}
@@ -837,7 +844,8 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                       <Badge variant="outline" className="px-1.5 py-0 text-caption">
                         {localCode
                           ? LOCAL_CODE_CATEGORY.label
-                          : (RESULT_TYPE_LABELS[result.type] ?? result.role)}
+                          : (RESULT_TYPE_LABELS[result.type] ??
+                            (result.role ? (ROLE_LABELS[result.role] ?? result.role) : 'Message'))}
                       </Badge>
                     </div>
                   </button>

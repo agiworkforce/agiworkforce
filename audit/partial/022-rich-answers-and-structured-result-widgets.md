@@ -110,6 +110,22 @@ Code: `apps/web/lib/maps/map-tile-provider.ts:93-93`
 
 Code: `apps/web/lib/config/optional-features.ts:118-118`
 
+## S22.15: Market-price charts.
+
+- Done when: Stock/market price answers render a price chart widget.
+- Wave: 3
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| web | partial | Native or web card renders a supplied stock chart. Verify that the configured market-data provider returns a chart and a second range in a signed-in Cloud conversation. | states |
+| desktop | missing | Not built on this surface. |  |
+| mobile | partial | Native or web card renders a supplied stock chart. Verify that the configured market-data provider returns a chart and a second range in a signed-in Cloud conversation. | states |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+Code: `apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx:372-372`, `apps/web/features/chat/components/messages/InteractiveCardBlock.tsx:82-82`, `apps/mobile/src/features/chat/components/cards/StockQuoteCard.tsx:425-425`, `apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx:1199-1199`
+
 ## S22.17: Product comparison cards.
 
 - Done when: Product comparisons render as side-by-side comparison cards.
@@ -122,6 +138,17 @@ Code: `apps/web/lib/config/optional-features.ts:118-118`
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+## S22.19: Travel itinerary cards.
+
+- Done when: Trip plans render as a structured itinerary card (days, stops, times).
+- Wave: 3
+- Already works on: web, desktop, mobile, chrome
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
 
 ## S22.25: Email draft widgets.
 
@@ -189,6 +216,32 @@ Code: `apps/web/lib/config/optional-features.ts:118-118`
 
 | Surface | Status | What is left | Gap |
 | --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S22.34: Flashcards.
+
+- Done when: Study answers can render as flip-style flashcards in the chat.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S22.35: Quizzes.
+
+- Done when: Quiz answers render as an interactive quiz with answer checking.
+- Wave: 3
+- Already works on: web, mobile
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
 | cli | missing | Not built on this surface. |  |
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |

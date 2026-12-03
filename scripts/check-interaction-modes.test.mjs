@@ -245,3 +245,28 @@ test('an empty registry is refused', () => {
 test('the repository itself satisfies the guard', () => {
   assert.deepEqual(collectViolations(REPO_ROOT), []);
 });
+
+function violationsWithContractRead(source) {
+  const root = fixture({
+    research: baseMode({
+      label: 'Deep Research',
+      selector: { file: SELECTOR_FILE, marker: 'onToggleResearch', label: 'Deep Research' },
+    }),
+  });
+  write(root, SELECTOR_FILE, source);
+  return collectViolations(root);
+}
+
+test('a selector that reads its own label from the contract renders it', () => {
+  const violations = violationsWithContractRead(
+    "const ROW_LABEL_RESEARCH = interactionMode('research').label;\nconst onToggleResearch = () => {};\n",
+  );
+  assert.deepEqual(violations, []);
+});
+
+test('a selector that reads another mode label from the contract does not render this one', () => {
+  const violations = violationsWithContractRead(
+    "const ROW_LABEL_RESEARCH = interactionMode('image').label;\nconst onToggleResearch = () => {};\n",
+  );
+  assert.ok(violations.some((entry) => entry.includes('selector label "Deep Research"')));
+});

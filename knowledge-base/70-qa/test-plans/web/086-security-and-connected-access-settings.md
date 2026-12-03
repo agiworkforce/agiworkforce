@@ -206,10 +206,10 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user can set the default approval posture for agent actions (ask every time, auto-approve safe, autonomous) and it is enforced.
 - **Code:** done. Evidence present: apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:125; apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:76; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:108
 - **Where to find it:** Settings > Capabilities > Default approval for tool actions (labels found in the code)
-- **Needs:** a signed-in account (Skip approvals is blocked when the workspace does not allow it)
+- **Needs:** a signed-in account (Run actions without asking is blocked when the workspace does not allow it)
 - **Steps:**
   1. Open Settings and click Capabilities.
-  2. Find Default approval for tool actions and pick Ask before every action, Run read-only actions without asking, or Skip approvals.
+  2. Find Default approval for tool actions and pick Ask before every action, Run read-only actions without asking, or Run actions without asking.
   3. Read the Saved and Synced to your account status after each change.
   4. Start a chat that runs a tool and check whether it asks. Compare with Expected.
 

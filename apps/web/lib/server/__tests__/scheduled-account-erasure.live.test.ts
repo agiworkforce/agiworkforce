@@ -29,6 +29,31 @@ const fixture = {
 
 let client: PostgresDatabaseAdapter;
 
+/** The Free budget lines an early-access OpenAI turn counts against (0440). */
+const FREE_LINES = ['early_access_credit_month', 'early_access_all_day'];
+const FREE_SETTLED_MICROUSD = 1_000;
+const FREE_OPEN_HOLD_MICROUSD = 2_000;
+
+interface FreeCounter {
+  line_id: string;
+  held: string;
+  spent: string;
+}
+
+async function freeCounters(): Promise<Map<string, { held: number; spent: number }>> {
+  const rows = await client.query<FreeCounter>(
+    `select counter.line_id, counter.held_microusd::text as held, counter.spent_microusd::text as spent
+       from public.free_usage_budget_counters counter
+       join public.free_usage_budget_lines line on line.id = counter.line_id
+      where counter.line_id = any($1::text[])
+        and counter.period_start = public.free_usage_period_start(line.period, now())`,
+    [FREE_LINES],
+  );
+  return new Map(
+    rows.map((row) => [row.line_id, { held: Number(row.held), spent: Number(row.spent) }]),
+  );
+}
+
 async function seed(): Promise<void> {
   await client.query(
     `insert into public.profiles
@@ -87,9 +112,39 @@ async function seed(): Promise<void> {
      values ($1, $2, $3, 'managed', 'probe', 'probe-model', 1, 1, 0.01, 0.02, 0.01)`,
     [fixture.organizationUsageId, fixture.organizationId, fixture.userId],
   );
+  // One settled early-access turn and one still holding its reservation: the
+  // erasure cascade deletes both rows.
+  await client.query(
+    `insert into public.free_daily_usage_reservations
+       (user_id, request_id, window_started_at, reserved_microusd, actual_cost_microusd,
+        outcome, settled_at, provider, funding_class, feature)
+     values ($1, 'erasure-probe-settled', now(), $2, $2, 'completed', now(), 'openai',
+             'early_access', 'chat'),
+            ($1, 'erasure-probe-open', now(), $3, null, null, null, 'openai',
+             'early_access', 'chat')`,
+    [fixture.userId, FREE_SETTLED_MICROUSD, FREE_OPEN_HOLD_MICROUSD],
+  );
+  // The plan breaker's bookkeeping (0441) names the account too.
+  await client.query(
+    `insert into public.managed_usage_plan_daily_accounts (plan_tier, day, user_id, legitimate_microusd)
+     values ('pro', current_date, $1, 1000)`,
+    [fixture.userId],
+  );
+  await client.query(
+    `insert into public.managed_usage_plan_breaker_holds
+       (user_id, idempotency_key, plan_tier, day, admitted_microusd)
+     values ($1, $2, 'pro', current_date, 1000)`,
+    [fixture.userId, `erasure-probe:${fixture.userId}`],
+  );
 }
 
 async function cleanup(): Promise<void> {
+  await client.query('delete from public.managed_usage_plan_daily_accounts where user_id = $1', [
+    fixture.userId,
+  ]);
+  await client.query('delete from public.managed_usage_plan_breaker_holds where user_id = $1', [
+    fixture.userId,
+  ]);
   await client.query('delete from public.provider_cost_events where id = $1', [
     fixture.providerCostEventId,
   ]);
@@ -122,6 +177,8 @@ describe.skipIf(!live)('scheduled account erasure, live PostgreSQL', () => {
 
   it('deletes subject stores, anonymizes retained financial records and closes the tombstone', async () => {
     const { eraseScheduledAccount } = await import('../scheduled-account-erasure');
+    const freeBefore = await freeCounters();
+    expect(freeBefore.size).toBe(FREE_LINES.length);
 
     await expect(eraseScheduledAccount(fixture.userId)).resolves.toEqual({
       status: 'purged',
@@ -151,6 +208,27 @@ describe.skipIf(!live)('scheduled account erasure, live PostgreSQL', () => {
       [fixture.userId, fixture.email],
     );
     expect(related[0]).toEqual({ identities: '0', credits: '0', betaApplications: '0' });
+
+    const breaker = await client.query<{ dailyAccounts: string; holds: string }>(
+      `select
+         (select count(*)::text from public.managed_usage_plan_daily_accounts where user_id = $1)
+           as "dailyAccounts",
+         (select count(*)::text from public.managed_usage_plan_breaker_holds where user_id = $1)
+           as holds`,
+      [fixture.userId],
+    );
+    expect(breaker[0]).toEqual({ dailyAccounts: '0', holds: '0' });
+
+    // The settled turn's spend was paid and stays counted on every line; only
+    // the open hold the erased account no longer reserves is released.
+    const freeAfter = await freeCounters();
+    for (const line of FREE_LINES) {
+      const before = freeBefore.get(line);
+      expect(freeAfter.get(line), line).toEqual({
+        held: (before?.held ?? 0) - FREE_OPEN_HOLD_MICROUSD,
+        spent: before?.spent ?? 0,
+      });
+    }
 
     const retained = await client.query<{
       providerCostUserId: string | null;

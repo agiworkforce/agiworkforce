@@ -48,7 +48,7 @@ export default function ModelRolloutPanel() {
         <h2 id="model-rollout-title" className="text-h5">
           Model rollout
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Which rollout stages this deployment runs, the slots that declare a canary or a shadow,
           and what each candidate measured per lifecycle stage. Cohort regressions in quality,
           latency or cost page on call; a candidate is pulled with the kill switch on its routing
@@ -71,7 +71,7 @@ export default function ModelRolloutPanel() {
             <dl className="grid gap-3 sm:grid-cols-3">
               {(Object.keys(STAGE_LABEL) as (keyof RolloutView['stages'])[]).map((stage) => (
                 <div key={stage}>
-                  <dt className="text-xs text-muted-foreground">{STAGE_LABEL[stage]}</dt>
+                  <dt className="text-sm text-muted-foreground">{STAGE_LABEL[stage]}</dt>
                   <dd className="mt-1 text-sm">{view.stages[stage] ? 'On' : 'Withdrawn'}</dd>
                 </div>
               ))}
@@ -101,15 +101,15 @@ export default function ModelRolloutPanel() {
                 ) : null}
                 {view.slots.map((slot) => (
                   <tr key={slot.slotId} className="border-t border-border">
-                    <td className="p-3 font-mono text-xs">{slot.slotId}</td>
-                    <td className="p-3 font-mono text-xs">{slot.modelKey}</td>
-                    <td className="p-3 font-mono text-xs">{slot.canaryModelKey ?? NONE}</td>
+                    <td className="p-3 font-mono text-sm">{slot.slotId}</td>
+                    <td className="p-3 font-mono text-sm">{slot.modelKey}</td>
+                    <td className="p-3 font-mono text-sm">{slot.canaryModelKey ?? NONE}</td>
                     <td className="p-3 tabular-nums">
                       {slot.canaryTrafficFraction === null
                         ? NONE
                         : formatRate(slot.canaryTrafficFraction)}
                     </td>
-                    <td className="p-3 font-mono text-xs">{slot.shadowModelKey ?? NONE}</td>
+                    <td className="p-3 font-mono text-sm">{slot.shadowModelKey ?? NONE}</td>
                     <td className="p-3 tabular-nums">{slot.shadowDailyRequestCap ?? NONE}</td>
                   </tr>
                 ))}
@@ -145,16 +145,16 @@ export default function ModelRolloutPanel() {
                     key={`${row.modelKey}:${row.cohort}:${row.slotId ?? ''}:${row.windowStart}`}
                     className="border-t border-border"
                   >
-                    <td className="p-3 font-mono text-xs">{row.modelKey}</td>
-                    <td className="p-3 text-xs">{row.lifecycleStage}</td>
-                    <td className="p-3 text-xs">{row.cohort}</td>
+                    <td className="p-3 font-mono text-sm">{row.modelKey}</td>
+                    <td className="p-3 text-sm">{row.lifecycleStage}</td>
+                    <td className="p-3 text-sm">{row.cohort}</td>
                     <td className="p-3 tabular-nums">{row.sampleCount}</td>
                     <td className="p-3 tabular-nums">
                       {row.failureRate === null ? NONE : formatRate(row.failureRate)}
                     </td>
                     <td className="p-3 tabular-nums">{row.latencyP50Ms ?? NONE}</td>
                     <td className="p-3 tabular-nums">{row.costPerRequestMicrousd ?? NONE}</td>
-                    <td className="p-3 text-xs">{formatDateTime(row.windowEnd)}</td>
+                    <td className="p-3 text-sm">{formatDateTime(row.windowEnd)}</td>
                   </tr>
                 ))}
               </tbody>

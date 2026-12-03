@@ -1,5 +1,5 @@
 {
-  "placeholder": "Enviar mensagem para AGI...",
+  "placeholder": "Pergunte ao AGI",
   "thinking": "Pensando...",
   "searching": "Pesquisando...",
   "writing": "Escrevendo...",
@@ -57,7 +57,7 @@
   "compactMode": "Modo Compacto",
   "compactModeEnabled": "Modo compacto ativado",
   "compactModeDisabled": "Modo compacto desativado",
-  "placeholderEmpty": "Como posso ajudar você hoje?",
+  "placeholderEmpty": "Pergunte ao AGI",
   "shareConversation": "Compartilhar conversa",
   "openNavigation": "Abrir navegação",
   "openPanels": "Painéis",
@@ -117,6 +117,10 @@
     "newChatInProject": "Novo chat no projeto",
     "newChatInProjectNamed": "Novo chat em {{name}}",
     "newProject": "Novo projeto",
+    "navMore": "Mais",
+    "navMoreUpdates": "Novidades",
+    "pinNavItem": "Fixar {{label}}",
+    "unpinNavItem": "Desafixar {{label}}",
     "noArchivedConversations": "Nenhuma conversa arquivada",
     "noConversations": "Ainda não há conversas",
     "noConversationsFound": "Nenhuma conversa encontrada",
@@ -172,7 +176,6 @@
     "projectOrFolder": "Projeto ou pasta",
     "queueHint": "Mensagem na fila · será enviada quando a resposta atual terminar",
     "queueMessage": "Adicionar mensagem à fila",
-    "reply": "Responder…",
     "searchProjects": "Buscar projetos",
     "selectModelToStart": "Selecione um modelo para começar",
     "send": "Enviar",
@@ -342,6 +345,12 @@
     "sources_other": "{{count}} fontes",
     "intermediateSteps_one": "{{count}} etapa intermediária",
     "intermediateSteps_other": "{{count}} etapas intermediárias",
+    "createdFiles_one": "criou um arquivo",
+    "createdFiles_other": "criou {{count}} arquivos",
+    "sharedFiles_one": "compartilhou um arquivo",
+    "sharedFiles_other": "compartilhou {{count}} arquivos",
+    "moreSteps_one": "mais {{count}} etapa",
+    "moreSteps_other": "mais {{count}} etapas",
     "conversations_one": "{{count}} conversa",
     "conversations_other": "{{count}} conversas",
     "tools_one": "{{count}} ferramenta",
@@ -526,7 +535,8 @@
   },
   "streaming": {
     "reconnecting": "Reconectando…",
-    "stopping": "Parando a tarefa na nuvem…"
+    "stopping": "Parando…",
+    "stoppingTask": "Parando a tarefa de {{product}}…"
   },
   "toolSummary": {
     "list": "{{items}} e {{last}}",
@@ -550,5 +560,16 @@
     "paused": "Pausada",
     "callTime": "Duração da chamada {{time}}",
     "voiceSettings": "Configurações de voz"
+  },
+  "effort": {
+    "description": {
+      "none": "Sem raciocínio extra; o mais rápido.",
+      "minimal": "Muito pouco raciocínio; respostas rápidas.",
+      "low": "Algum raciocínio; respostas ágeis.",
+      "medium": "Raciocínio e velocidade em equilíbrio.",
+      "high": "Mais raciocínio; mais lento, mais uso.",
+      "xhigh": "Muito mais raciocínio; mais lento.",
+      "max": "O máximo de raciocínio; o mais lento."
+    }
   }
 }

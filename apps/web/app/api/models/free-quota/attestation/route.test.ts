@@ -29,6 +29,12 @@ const mocks = vi.hoisted(() => ({
   revalidateTag: vi.fn(),
 }));
 
+// These tests cover the allowance's other gates, so the direct transport's legal hold is
+// lifted here; free-quota-transport-hold.test.ts keeps it.
+vi.mock('@agiworkforce/model-registry', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  providerTransportQualified: () => true,
+}));
 vi.mock('next/cache', async (importOriginal) => ({
   ...(await importOriginal<ScanModule6>()),
   revalidateTag: mocks.revalidateTag,
@@ -137,7 +143,15 @@ async function configuredStatus() {
   return body;
 }
 
+/**
+ * The inventory's quota rows expire on fixed dates, so the file runs on the day
+ * the inventory was observed rather than on whatever day the suite runs.
+ */
+const INVENTORY_DAY_MS = Date.parse(`${loadFreePools().inventory!.observedOn}T12:00:00Z`);
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(INVENTORY_DAY_MS);
   vi.stubEnv('QWEN_API_KEY', API_KEY);
   mocks.store = createMemoryKeyValueStore();
   mocks.admin.mockResolvedValue({ userId: 'fixture-operator' });
@@ -147,6 +161,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });

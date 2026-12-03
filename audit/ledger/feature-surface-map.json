@@ -1,0 +1,4292 @@
+{
+  "why": "Seven technical surfaces implement one product across two continuity domains: Account Cloud for eligible consumer clients and Host Developer for Desktop Code, CLI, and VS Code. Until this file existed nobody could answer 'is Projects in the CLI' without reading the CLI. A cell says where that feature's code exists and names the files that show it is reached; it does not claim public availability, shared identity, synchronization, entitlement, or release. Retained internal Tauri reachability therefore does not make a feature part of the public Electron Desktop. A generous cell is worse than an empty one, so a cell the tree does not settle is unverified and says what would settle it.",
+  "surfacesFrom": {
+    "file": "packages/contracts/types/src/concept-registry.json",
+    "field": "originSurfaces"
+  },
+  "statesFrom": {
+    "file": "packages/contracts/types/src/model-catalog.ts",
+    "symbol": "FEATURE_MATURITIES",
+    "plus": ["unverified", "absent"]
+  },
+  "featureRegistry": "packages/contracts/types/src/feature-registry.json",
+  "surfaceNotes": {
+    "web": "The Next.js application. Its API routes are a separate surface below.",
+    "desktop": "The public Electron product plus retained internal Tauri code. A present cell may describe internal Tauri reachability and is not by itself a public Desktop claim. For Fast mode, the Desktop cell locates the web composer loaded by the default hosted Managed Cloud renderer in apps/desktop/electron/main.ts under apps/desktop/electron/config.ts.",
+    "mobile": "The React Native application under apps/mobile.",
+    "cli": "The Rust binary under apps/cli.",
+    "vscode": "The editor extension under apps/extension-vscode.",
+    "chrome": "The browser extension under apps/extension.",
+    "api": "The HTTP surface under apps/web/app/api that the other six and third parties call."
+  },
+  "releaseWorkflows": {
+    "web": ".github/workflows/deploy-production.yml",
+    "desktop": ".github/workflows/release-desktop-cloud.yml",
+    "mobile": ".github/workflows/release-mobile.yml",
+    "cli": ".github/workflows/release-cli.yml",
+    "vscode": ".github/workflows/release-vscode-extension.yml",
+    "chrome": ".github/workflows/release-chrome-extension.yml",
+    "api": ".github/workflows/deploy-production.yml"
+  },
+  "groups": [
+    {
+      "id": "core-consumer",
+      "title": "Core consumer"
+    },
+    {
+      "id": "advanced-ai",
+      "title": "Advanced AI"
+    },
+    {
+      "id": "integrations",
+      "title": "Integrations"
+    },
+    {
+      "id": "developer",
+      "title": "Developer"
+    },
+    {
+      "id": "native",
+      "title": "Native"
+    },
+    {
+      "id": "enterprise",
+      "title": "Enterprise"
+    }
+  ],
+  "features": [
+    {
+      "id": "chat",
+      "label": "Chat",
+      "group": "core-consumer",
+      "featureId": "chat",
+      "ledgerItems": [
+        "S12.01",
+        "S12.02",
+        "S12.03",
+        "S12.04",
+        "S12.05",
+        "S12.06",
+        "S12.07",
+        "S12.08",
+        "S12.09",
+        "S12.10",
+        "S12.11",
+        "S12.12",
+        "S12.13",
+        "S12.14",
+        "S12.15",
+        "S12.16",
+        "S12.17",
+        "S12.18",
+        "S12.19",
+        "S12.20",
+        "S12.21",
+        "S12.22",
+        "S12.23",
+        "S12.24",
+        "S13.01",
+        "S13.02",
+        "S13.03",
+        "S13.04",
+        "S13.05",
+        "S13.06",
+        "S13.07",
+        "S13.08",
+        "S13.09",
+        "S13.10",
+        "S13.11",
+        "S13.12",
+        "S13.13",
+        "S13.14",
+        "S13.15",
+        "S13.16",
+        "S13.17",
+        "S13.18",
+        "S13.19",
+        "S13.20",
+        "S13.21",
+        "S13.22",
+        "S13.23",
+        "S13.24",
+        "S13.25",
+        "S13.26",
+        "S13.27",
+        "S13.28",
+        "S13.29",
+        "S13.30",
+        "S13.31",
+        "S13.32",
+        "S13.33",
+        "S13.34",
+        "S13.35",
+        "S13.36",
+        "S13.37",
+        "S13.38",
+        "S13.39",
+        "S13.40",
+        "S13.41",
+        "S16.01",
+        "S16.02",
+        "S16.03",
+        "S16.04",
+        "S16.05",
+        "S16.06",
+        "S16.07",
+        "S16.08",
+        "S16.09",
+        "S16.10",
+        "S16.11",
+        "S16.12",
+        "S16.13",
+        "S16.14",
+        "S16.15",
+        "S16.16",
+        "S16.17",
+        "S16.18",
+        "S16.19",
+        "S16.20",
+        "S16.21",
+        "S16.22",
+        "S17.01",
+        "S17.02",
+        "S17.03",
+        "S17.04",
+        "S17.05",
+        "S17.06",
+        "S17.07",
+        "S17.08",
+        "S17.09",
+        "S17.10",
+        "S17.11",
+        "S17.12",
+        "S17.13",
+        "S17.14",
+        "S17.15",
+        "S17.16",
+        "S17.17",
+        "S17.18",
+        "S17.19",
+        "S17.20",
+        "S17.21",
+        "S17.22",
+        "S17.23",
+        "S17.24",
+        "S17.25",
+        "S17.26",
+        "S17.27",
+        "S17.28",
+        "S17.29",
+        "S17.30",
+        "S17.31",
+        "S17.32",
+        "S17.33",
+        "S17.34",
+        "S17.35",
+        "S17.36",
+        "S17.37",
+        "S17.38",
+        "S17.39",
+        "S17.40",
+        "S18.01",
+        "S18.02",
+        "S18.03",
+        "S18.04",
+        "S18.05",
+        "S18.06",
+        "S18.07",
+        "S18.08",
+        "S18.09",
+        "S18.10",
+        "S18.11",
+        "S18.12",
+        "S18.13",
+        "S18.14",
+        "S18.15",
+        "S18.16",
+        "S18.17",
+        "S18.18",
+        "S18.19",
+        "S18.20",
+        "S18.21",
+        "S18.22",
+        "S18.23",
+        "S18.24",
+        "S18.25",
+        "S18.26",
+        "S18.27",
+        "S18.28",
+        "S19.01",
+        "S19.02",
+        "S19.03",
+        "S19.04",
+        "S19.05",
+        "S19.06",
+        "S19.07",
+        "S19.08",
+        "S19.09",
+        "S19.10",
+        "S19.11",
+        "S19.12",
+        "S19.13",
+        "S19.14",
+        "S19.15",
+        "S19.16",
+        "S19.17",
+        "S19.18",
+        "S19.19",
+        "S19.20",
+        "S19.21",
+        "S19.22",
+        "S19.23",
+        "S19.24",
+        "S19.25",
+        "S19.26",
+        "S19.27",
+        "S19.28",
+        "S19.29"
+      ],
+      "surfaces": {
+        "web": {
+          "settledBy": "apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/v3/DesktopShellV3.tsx",
+            "mount": "apps/desktop/src/features/v3/index.ts"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/chat/[id].tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/tui/tui_app.rs",
+            "mount": "apps/cli/src/tui/mod.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
+            "mount": "apps/extension-vscode/src/providers/chatEditorPanel.ts"
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/side-panel/chat-state.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/llm/v1/chat/completions/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      }
+    },
+    {
+      "id": "history",
+      "label": "History",
+      "group": "core-consumer",
+      "featureId": "history",
+      "ledgerItems": ["S34.02", "S41.03", "S41.18", "S68.02", "S85.11"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/settings/sections/ArchivedChatsSection.tsx",
+            "mount": "apps/web/features/settings/components/WebSettingsModal.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/v3/ConversationRow.tsx",
+            "mount": "apps/desktop/src/features/v3/Sidebar.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/chats/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/conversations.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/trees/conversationTreeProvider.ts",
+            "mount": "apps/extension-vscode/src/features/trees/index.ts"
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/background/conversation-history.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/chat/conversations/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "projects",
+      "label": "Projects",
+      "group": "core-consumer",
+      "featureId": "projects",
+      "ledgerItems": [
+        "S23.01",
+        "S23.02",
+        "S23.03",
+        "S23.04",
+        "S23.05",
+        "S23.06",
+        "S23.07",
+        "S23.08",
+        "S23.09",
+        "S23.10",
+        "S23.11",
+        "S23.12",
+        "S23.13",
+        "S23.14",
+        "S23.15",
+        "S23.16",
+        "S23.17",
+        "S23.18",
+        "S23.19",
+        "S23.20",
+        "S23.21",
+        "S23.22",
+        "S23.23",
+        "S23.24",
+        "S23.25",
+        "S23.26",
+        "S23.27",
+        "S23.28",
+        "S23.29",
+        "S23.30",
+        "S23.31",
+        "S23.32",
+        "S23.33",
+        "S23.34",
+        "S23.35",
+        "S23.36",
+        "S23.37",
+        "S23.38"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/chat/projects/page.tsx",
+            "mount": "apps/web/app/chat/projects/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/v3/AgiWorkProjects.tsx",
+            "mount": "apps/desktop/src/features/v3/index.ts"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/(tabs)/projects.tsx",
+            "mount": "apps/mobile/app/(app)/(tabs)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/cloud/projects.rs",
+            "mount": "apps/cli/src/cloud/mod.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/projects/projectsTree.ts",
+            "mount": "apps/extension-vscode/src/features/projects/index.ts"
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/cloud-bridge/projectsClient.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/projects/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "files",
+      "label": "Files and artifacts",
+      "group": "core-consumer",
+      "featureId": "files",
+      "ledgerItems": [
+        "S24.01",
+        "S24.02",
+        "S24.03",
+        "S24.04",
+        "S24.05",
+        "S24.06",
+        "S24.07",
+        "S24.08",
+        "S24.09",
+        "S24.10",
+        "S24.11",
+        "S24.12",
+        "S24.13",
+        "S24.14",
+        "S24.15",
+        "S24.16",
+        "S24.17",
+        "S24.18",
+        "S24.19",
+        "S24.20",
+        "S24.21",
+        "S24.22",
+        "S24.23",
+        "S24.24",
+        "S24.25",
+        "S24.26",
+        "S24.27",
+        "S24.28",
+        "S24.29",
+        "S24.30",
+        "S24.31",
+        "S24.32",
+        "S24.33",
+        "S24.34",
+        "S24.35",
+        "S24.36",
+        "S24.37",
+        "S24.38",
+        "S24.39",
+        "S24.40",
+        "S25.01",
+        "S25.02",
+        "S25.03",
+        "S25.04",
+        "S25.05",
+        "S25.06",
+        "S25.07",
+        "S25.08",
+        "S25.09",
+        "S25.10",
+        "S25.11",
+        "S25.12",
+        "S25.13",
+        "S25.14",
+        "S25.15",
+        "S25.16",
+        "S25.17",
+        "S25.18",
+        "S25.19",
+        "S25.20",
+        "S25.21",
+        "S25.22",
+        "S25.23",
+        "S25.24",
+        "S25.25",
+        "S25.26",
+        "S25.27",
+        "S25.28",
+        "S25.29",
+        "S25.30",
+        "S25.31",
+        "S26.01",
+        "S26.02",
+        "S26.03",
+        "S26.04",
+        "S26.05",
+        "S26.06",
+        "S26.07",
+        "S26.08",
+        "S26.09",
+        "S26.10",
+        "S26.11",
+        "S26.12",
+        "S26.13",
+        "S26.14",
+        "S26.15",
+        "S26.16",
+        "S26.17",
+        "S26.18",
+        "S26.19",
+        "S26.20",
+        "S26.21",
+        "S26.22",
+        "S26.23",
+        "S26.24",
+        "S26.25",
+        "S26.26",
+        "S26.27",
+        "S26.28",
+        "S26.29",
+        "S26.30",
+        "S26.31",
+        "S26.32",
+        "S26.33",
+        "S26.34",
+        "S26.35",
+        "S26.36",
+        "S26.37",
+        "S26.38",
+        "S26.39",
+        "S26.40"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/stores/artifacts-store.ts",
+            "mount": "apps/web/app/gallery/GalleryClient.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/v3/AgiWorkArtifacts.tsx",
+            "mount": "apps/desktop/src/features/v3/index.ts"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/artifacts/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/cloud/artifacts.rs",
+            "mount": "apps/cli/src/cloud/mod.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/artifacts/artifactsTree.ts",
+            "mount": "apps/extension-vscode/src/features/artifacts/index.ts"
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/side-panel/artifactPanel.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/artifacts/index/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "library",
+      "label": "Library",
+      "group": "core-consumer",
+      "featureId": "library",
+      "ledgerItems": [
+        "S24.01",
+        "S24.11",
+        "S24.12",
+        "S24.13",
+        "S24.14",
+        "S24.15",
+        "S24.16",
+        "S24.17",
+        "S24.18",
+        "S24.19",
+        "S24.20",
+        "S24.24",
+        "S24.25",
+        "S24.27",
+        "S24.28",
+        "S24.29",
+        "S24.35",
+        "S24.36",
+        "S24.39",
+        "S24.40"
+      ],
+      "surfaces": {
+        "web": {
+          "settledBy": "apps/web/features/library/components/LibraryView.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/library/DesktopLibrary.tsx",
+            "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/library/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "absent": "The CLI has no library browser; a terminal session reaches generated files through the filesystem it already runs in."
+        },
+        "vscode": {
+          "absent": "The editor shows artifacts in its own tree; nothing in apps/extension-vscode/src reads the library collection."
+        },
+        "chrome": {
+          "absent": "The side panel shows artifacts for the open conversation; nothing under apps/extension/src reads the library collection."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/library/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "memory",
+      "label": "Memory",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S39.01",
+        "S39.02",
+        "S39.03",
+        "S39.04",
+        "S39.05",
+        "S39.06",
+        "S39.07",
+        "S39.08",
+        "S39.09",
+        "S39.10",
+        "S39.11",
+        "S39.12",
+        "S39.13",
+        "S39.14",
+        "S39.15",
+        "S39.16",
+        "S39.17",
+        "S39.18",
+        "S39.19",
+        "S39.20",
+        "S39.21",
+        "S39.22",
+        "S39.23",
+        "S39.24",
+        "S39.25",
+        "S39.26",
+        "S39.27",
+        "S39.28",
+        "S39.29",
+        "S39.30",
+        "S39.31",
+        "S39.32",
+        "S40.01",
+        "S40.02",
+        "S40.03",
+        "S40.04",
+        "S40.05",
+        "S40.06",
+        "S40.07",
+        "S40.08",
+        "S40.09",
+        "S40.10",
+        "S40.11",
+        "S40.12",
+        "S40.13",
+        "S40.14",
+        "S40.15",
+        "S40.16",
+        "S40.17",
+        "S40.18",
+        "S40.19",
+        "S40.20",
+        "S40.21",
+        "S40.22",
+        "S40.23",
+        "S40.24",
+        "S40.25",
+        "S40.26",
+        "S40.27",
+        "S40.28",
+        "S40.29",
+        "S40.30"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/services/memory-write-service.ts",
+            "mount": "apps/web/app/api/memory/route.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/api/cloudMemory.ts",
+            "mount": "apps/desktop/src/features/settings/tabs/Memory.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/settings/memory.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/cloud/memory.rs",
+            "mount": "apps/cli/src/cloud/mod.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/memory/accountMemoryStore.ts",
+            "mount": "apps/extension-vscode/src/core/chatSetup.ts"
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/cloud-bridge/memoryClient.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/memory/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      }
+    },
+    {
+      "id": "search",
+      "label": "Search",
+      "group": "core-consumer",
+      "featureId": "search",
+      "ledgerItems": [
+        "S34.01",
+        "S34.02",
+        "S34.03",
+        "S34.04",
+        "S34.05",
+        "S34.06",
+        "S34.07",
+        "S34.08",
+        "S34.09",
+        "S34.10",
+        "S34.11",
+        "S34.12",
+        "S34.13",
+        "S34.14",
+        "S34.15",
+        "S34.16",
+        "S34.17",
+        "S34.18",
+        "S34.19",
+        "S34.20",
+        "S34.21",
+        "S34.22",
+        "S34.23",
+        "S34.24",
+        "S34.25",
+        "S34.26",
+        "S34.27",
+        "S34.28",
+        "S34.29",
+        "S34.30",
+        "S34.31",
+        "S34.32"
+      ],
+      "surfaces": {
+        "web": {
+          "settledBy": "packages/ui/unified-chat/src/lib/slashCommands.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
+        },
+        "desktop": {
+          "settledBy": "A desktop entry point that selects the search interaction mode. packages/ui/unified-chat/src/lib/slashCommands.ts is shared, but nothing under apps/desktop/src was found importing it; a desktop composer test that sends work_mode search would settle it."
+        },
+        "mobile": {
+          "settledBy": "A mobile composer path that sends the search work mode. Nothing under apps/mobile was found naming the mode."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/tool_search.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "settledBy": "An editor path that selects the search interaction mode. apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts carries a browse-the-web affordance, which is the page tool rather than the mode."
+        },
+        "chrome": {
+          "settledBy": "A side-panel path that selects the search mode rather than the page tools. apps/extension/src/features/browser-tools reads the open page, which is a different capability."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/search/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      }
+    },
+    {
+      "id": "work",
+      "label": "Work",
+      "group": "core-consumer",
+      "featureId": "work",
+      "ledgerItems": [
+        "S60.01",
+        "S60.02",
+        "S60.03",
+        "S60.04",
+        "S60.05",
+        "S60.06",
+        "S60.07",
+        "S60.08",
+        "S60.09",
+        "S60.10",
+        "S60.11",
+        "S60.12",
+        "S60.13",
+        "S60.14",
+        "S60.15",
+        "S60.16",
+        "S60.17",
+        "S60.18",
+        "S60.19",
+        "S60.20",
+        "S60.21",
+        "S60.22",
+        "S60.23",
+        "S60.24",
+        "S60.25",
+        "S60.26",
+        "S60.27",
+        "S60.28",
+        "S60.29",
+        "S60.30",
+        "S60.31",
+        "S60.32",
+        "S60.33",
+        "S60.34"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/agi-work/page.tsx",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/tasks/DesktopTasks.tsx",
+            "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/tasks.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/agents.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts",
+            "mount": "apps/extension-vscode/src/features/cloud-tasks/index.ts"
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/background/scheduled-task-runs.ts",
+            "mount": "apps/extension/src/background.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/llm/v1/chat/completions/runs/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S84.01",
+        "S84.02",
+        "S84.03",
+        "S84.04",
+        "S84.05",
+        "S84.06",
+        "S84.07",
+        "S84.08",
+        "S84.09",
+        "S84.10",
+        "S84.11",
+        "S84.12",
+        "S84.13",
+        "S84.14",
+        "S84.15",
+        "S84.16",
+        "S84.17",
+        "S84.18",
+        "S84.19",
+        "S84.20",
+        "S84.21",
+        "S84.22",
+        "S84.23",
+        "S84.24",
+        "S84.25",
+        "S84.26",
+        "S84.27",
+        "S85.01",
+        "S85.02",
+        "S85.03",
+        "S85.04",
+        "S85.05",
+        "S85.06",
+        "S85.07",
+        "S85.08",
+        "S85.09",
+        "S85.10",
+        "S85.11",
+        "S85.12",
+        "S85.13",
+        "S85.14",
+        "S85.15",
+        "S85.16",
+        "S85.17",
+        "S85.18",
+        "S85.19",
+        "S85.20",
+        "S85.21",
+        "S85.22",
+        "S85.23",
+        "S85.24",
+        "S85.25",
+        "S85.26",
+        "S86.01",
+        "S86.02",
+        "S86.03",
+        "S86.04",
+        "S86.05",
+        "S86.06",
+        "S86.07",
+        "S86.08",
+        "S86.09",
+        "S86.10",
+        "S86.11",
+        "S86.12",
+        "S86.13",
+        "S86.14",
+        "S86.15",
+        "S86.16",
+        "S86.17",
+        "S86.18",
+        "S86.19",
+        "S86.20",
+        "S86.21",
+        "S86.22",
+        "S86.23",
+        "S86.24",
+        "S86.25",
+        "S86.26"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/settings/page.tsx",
+            "mount": "apps/web/app/settings/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/settings/SkillsPluginsSettings.tsx",
+            "mount": "apps/desktop/src/features/settings/tabs/Plugins/index.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/settings/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/config.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "settledBy": "apps/extension-vscode/src/features/settings is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "chrome": {
+          "settledBy": "apps/extension/src/options.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/settings/preferences/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "media-model-preference",
+      "label": "Media model preference",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S85.27"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/settings/components/MediaModelPreferenceRow.tsx",
+            "mount": "apps/web/features/settings/sections/GeneralSection.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/settings/components/MediaModelPreferenceRow.tsx",
+            "mount": "apps/web/features/settings/sections/GeneralSection.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "No control for it under apps/mobile. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207)."
+        },
+        "cli": {
+          "absent": "No control for it under apps/cli. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207)."
+        },
+        "vscode": {
+          "absent": "No control for it under apps/extension-vscode. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207)."
+        },
+        "chrome": {
+          "absent": "No control for it under apps/extension. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207)."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/me/routing-preferences/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      }
+    },
+    {
+      "id": "show-model-name",
+      "label": "Show model name under responses",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S85.28"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/settings/sections/GeneralSection.tsx",
+            "mount": "apps/web/features/settings/components/WebSettingsModal.tsx"
+          }
+        },
+        "desktop": {
+          "absent": "The desktop reply footer (packages/ui/unified-chat ProvenanceFooter, used by apps/desktop/src) takes a showModelName flag but nothing passes it the account preference yet (backlog E2E-45). The Electron window loads the hosted web app, whose replies do read it."
+        },
+        "mobile": {
+          "absent": "The mobile reply footer reads no show-model-name preference, so the account choice does not reach it. Backlog E2E-45."
+        },
+        "cli": {
+          "absent": "The CLI reads no show-model-name preference, so the account choice does not reach it."
+        },
+        "vscode": {
+          "absent": "The VS Code extension reads no show-model-name preference, so the account choice does not reach it."
+        },
+        "chrome": {
+          "absent": "The Chrome extension reads no show-model-name preference, so the account choice does not reach it."
+        },
+        "api": {
+          "absent": "A display preference stored in the settings document; no API behaviour reads it."
+        }
+      }
+    },
+    {
+      "id": "plan-status",
+      "label": "Plan status",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S81.01",
+        "S81.02",
+        "S81.03",
+        "S81.04",
+        "S81.05",
+        "S81.06",
+        "S81.07",
+        "S81.08",
+        "S81.09",
+        "S81.10",
+        "S81.11",
+        "S81.12",
+        "S81.13",
+        "S81.14",
+        "S81.15",
+        "S81.16",
+        "S81.17",
+        "S81.18",
+        "S81.19",
+        "S81.20",
+        "S81.21",
+        "S81.22",
+        "S81.23",
+        "S81.24",
+        "S81.25",
+        "S81.26",
+        "S81.27",
+        "S81.28",
+        "S82.01",
+        "S82.02",
+        "S82.03",
+        "S82.04",
+        "S82.05",
+        "S82.06",
+        "S82.07",
+        "S82.08",
+        "S82.09",
+        "S82.10",
+        "S82.11",
+        "S82.12",
+        "S82.13",
+        "S82.14",
+        "S82.15",
+        "S82.16",
+        "S82.17",
+        "S82.18",
+        "S82.19",
+        "S82.20",
+        "S82.21",
+        "S82.22",
+        "S82.23",
+        "S82.24",
+        "S82.25",
+        "S82.26",
+        "S82.27",
+        "S82.28",
+        "S82.29",
+        "S82.30",
+        "S82.31",
+        "S82.32",
+        "S82.33"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/billing/page.tsx",
+            "mount": "apps/web/app/billing/layout.tsx"
+          }
+        },
+        "desktop": {
+          "settledBy": "A desktop file that shows the plan status and that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/settings/cloud-billing.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/usage_summary.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/integrations/tierResolver.ts",
+            "mount": "apps/extension-vscode/src/extension.ts"
+          }
+        },
+        "chrome": {
+          "settledBy": "A side-panel element that shows the plan or the remaining quota. apps/extension/src/features/cloud-bridge reaches the account, but nothing was found rendering its plan."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/usage/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      }
+    },
+    {
+      "id": "help",
+      "label": "Help",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S4.44", "S5.30", "S88.01", "S88.02", "S88.03"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/support/help-articles.ts",
+            "mount": "apps/web/app/help/collections.ts"
+          }
+        },
+        "desktop": {
+          "settledBy": "A desktop entry point that opens help. apps/desktop/src-tauri/src/sys/support_bundle.rs collects diagnostics, which is not the help centre."
+        },
+        "mobile": {
+          "settledBy": "A mobile screen that opens help. apps/mobile/app/(app)/feedback.tsx sends feedback, which is a different affordance."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/doctor.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "settledBy": "apps/extension-vscode/src/features/onboarding is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/side-panel/optionsLinks.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/support/ask/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "fast-mode",
+      "label": "Fast mode",
+      "group": "advanced-ai",
+      "featureId": "fast_mode",
+      "ledgerItems": ["S15.23", "S76.36", "S79.05"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "The mobile composer has no Fast mode control, and InitialStreamRequest in apps/mobile/services/streaming.ts carries thinking and effort but no provider speed field."
+        },
+        "cli": {
+          "absent": "The CLI /fast command in apps/cli/src/repl/slash_commands.rs reaches AgentSession::toggle_fast_mode in apps/cli/src/agent/mod.rs and switches to a faster model within the current session authority. That is a different control from the registered same-model provider tier: managed_cloud_spec_for_base in apps/cli/src/models/streaming.rs sends no provider speed field."
+        },
+        "vscode": {
+          "absent": "The VS Code extension has no provider Fast mode control. buildCloudUtilityChatCompletionRequest in apps/extension-vscode/src/utils/api.ts sends thinking and effort but no provider speed field; the auto-speed model picker selects a routing profile instead."
+        },
+        "chrome": {
+          "absent": "The Chrome composer has no provider Fast mode control. The managed request body in apps/extension/src/features/cloud-bridge/freeTrialClient.ts sends thinking and effort but no provider speed field; model speed labels describe catalog metadata."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
+            "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "deep-research",
+      "label": "Deep Research",
+      "group": "advanced-ai",
+      "featureId": "research",
+      "ledgerItems": [
+        "S35.01",
+        "S35.02",
+        "S35.03",
+        "S35.04",
+        "S35.05",
+        "S35.06",
+        "S35.07",
+        "S35.08",
+        "S35.09",
+        "S35.10",
+        "S35.11",
+        "S35.12",
+        "S35.13",
+        "S35.14",
+        "S35.15",
+        "S35.16",
+        "S35.17",
+        "S35.18",
+        "S35.19",
+        "S35.20",
+        "S35.21",
+        "S35.22",
+        "S35.23",
+        "S35.24",
+        "S35.25",
+        "S35.26",
+        "S35.27",
+        "S35.28",
+        "S35.29",
+        "S35.30",
+        "S35.31",
+        "S35.32",
+        "S35.33",
+        "S35.34"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/research/ResearchPanel.tsx",
+            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/research/ResearchReport.tsx",
+            "mount": "apps/desktop/src/features/research/DeepResearchPage.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/reports/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src runs or reads a research report; the CLI is a coding surface."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src runs or reads a research report."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src runs or reads a research report."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts",
+            "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "study",
+      "label": "Study",
+      "group": "advanced-ai",
+      "featureId": "study",
+      "ledgerItems": [
+        "S38.01",
+        "S38.02",
+        "S38.03",
+        "S38.04",
+        "S38.05",
+        "S38.06",
+        "S38.07",
+        "S38.08",
+        "S38.09",
+        "S38.10",
+        "S38.11",
+        "S38.12",
+        "S38.13",
+        "S38.14",
+        "S38.15",
+        "S38.16",
+        "S38.17",
+        "S38.18",
+        "S38.19",
+        "S38.20",
+        "S38.21",
+        "S38.22",
+        "S38.23",
+        "S38.24",
+        "S38.25",
+        "S38.26",
+        "S38.27",
+        "S38.28",
+        "S38.29",
+        "S38.30",
+        "S38.31",
+        "S38.32",
+        "S38.33",
+        "S38.34",
+        "S38.35"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/study/components/StudyPage.tsx",
+            "mount": "apps/web/features/study/index.ts"
+          }
+        },
+        "desktop": {
+          "absent": "Nothing under apps/desktop/src implements the study mode."
+        },
+        "mobile": {
+          "absent": "Nothing under apps/mobile implements the study mode."
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src implements the study mode."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src implements the study mode."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src implements the study mode."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/study/server/study-session-store.ts",
+            "mount": "apps/web/app/api/study/sessions/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "desktop": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "analyze",
+      "label": "Analyze",
+      "group": "advanced-ai",
+      "featureId": null,
+      "ledgerItems": [
+        "S29.01",
+        "S29.02",
+        "S29.03",
+        "S29.04",
+        "S29.05",
+        "S29.06",
+        "S29.07",
+        "S29.08",
+        "S29.09",
+        "S29.10",
+        "S29.11",
+        "S29.12",
+        "S29.13",
+        "S29.14",
+        "S29.15",
+        "S29.16",
+        "S29.17",
+        "S29.18",
+        "S29.19",
+        "S29.20",
+        "S29.21",
+        "S29.22",
+        "S29.23",
+        "S29.24",
+        "S29.25",
+        "S29.26",
+        "S29.27",
+        "S29.28",
+        "S29.29",
+        "S29.30",
+        "S29.31",
+        "S29.32",
+        "S29.33",
+        "S29.34",
+        "S29.35",
+        "S29.36",
+        "S29.37",
+        "S29.38",
+        "S29.39",
+        "S29.40"
+      ],
+      "surfaces": {
+        "web": {
+          "settledBy": "An entry point that names an analyze mode. The checklist names it as a feature; the interaction-mode registry has no analyze member, so either the registry is missing one or the row names a capability that was folded into chat."
+        },
+        "desktop": {
+          "settledBy": "The same registry answer as web."
+        },
+        "mobile": {
+          "settledBy": "The same registry answer as web."
+        },
+        "cli": {
+          "settledBy": "The same registry answer as web."
+        },
+        "vscode": {
+          "settledBy": "The same registry answer as web."
+        },
+        "chrome": {
+          "settledBy": "The same registry answer as web."
+        },
+        "api": {
+          "settledBy": "The same registry answer as web."
+        }
+      }
+    },
+    {
+      "id": "image-generation",
+      "label": "Image generation",
+      "group": "advanced-ai",
+      "featureId": "image_generation",
+      "ledgerItems": [
+        "S44.01",
+        "S44.02",
+        "S44.03",
+        "S44.04",
+        "S44.05",
+        "S44.06",
+        "S44.07",
+        "S44.08",
+        "S44.09",
+        "S44.10",
+        "S44.11",
+        "S44.12",
+        "S44.13",
+        "S44.14",
+        "S44.15",
+        "S44.16",
+        "S44.17",
+        "S44.18",
+        "S44.19",
+        "S44.20",
+        "S44.21",
+        "S44.22",
+        "S44.23",
+        "S44.24",
+        "S44.25",
+        "S44.26",
+        "S44.27",
+        "S44.28",
+        "S44.29",
+        "S44.30",
+        "S44.31",
+        "S44.32",
+        "S44.33",
+        "S44.34",
+        "S44.35",
+        "S44.36"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/lib/imageGenerationOptions.ts",
+            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/desktop/src-tauri/src/core/llm/tool_executor/media_tools.rs",
+            "mount": "apps/desktop/src-tauri/src/core/llm/tool_executor/mod.rs"
+          }
+        },
+        "mobile": {
+          "settledBy": "A mobile composer path that requests an image. Nothing under apps/mobile was found naming the image work mode."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/cloud/image.rs",
+            "mount": "apps/cli/src/cloud/mod.rs"
+          }
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src requests an image."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src requests an image."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/media/image/generate/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "video-generation",
+      "label": "Video generation",
+      "group": "advanced-ai",
+      "featureId": "video_generation",
+      "ledgerItems": [
+        "S46.01",
+        "S46.02",
+        "S46.03",
+        "S46.04",
+        "S46.05",
+        "S46.06",
+        "S46.07",
+        "S46.08",
+        "S46.09",
+        "S46.10",
+        "S46.11",
+        "S46.12",
+        "S46.13",
+        "S46.14",
+        "S46.15",
+        "S46.16",
+        "S46.17",
+        "S46.18",
+        "S46.19",
+        "S46.20",
+        "S46.21",
+        "S46.22",
+        "S46.23",
+        "S46.24",
+        "S46.25",
+        "S46.26",
+        "S46.27",
+        "S46.28",
+        "S46.29",
+        "S46.30",
+        "S46.31",
+        "S46.32",
+        "S46.33",
+        "S46.34",
+        "S46.35",
+        "S46.36",
+        "S46.37"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/server/video-generation-jobs.ts",
+            "mount": "apps/web/app/api/media/video/cancel/route.ts"
+          }
+        },
+        "desktop": {
+          "absent": "Nothing under apps/desktop requests a video; the desktop composer does not carry the mode."
+        },
+        "mobile": {
+          "absent": "Nothing under apps/mobile requests a video."
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src requests a video."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src requests a video."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src requests a video."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/media/video/generate/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "desktop": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "voice",
+      "label": "Voice",
+      "group": "advanced-ai",
+      "featureId": "voice",
+      "ledgerItems": [
+        "S48.01",
+        "S48.02",
+        "S48.03",
+        "S48.04",
+        "S48.05",
+        "S48.06",
+        "S48.07",
+        "S48.08",
+        "S48.09",
+        "S48.10",
+        "S48.11",
+        "S48.12",
+        "S48.13",
+        "S48.14",
+        "S48.15",
+        "S48.16",
+        "S48.17",
+        "S48.18",
+        "S48.19",
+        "S48.20",
+        "S48.21",
+        "S48.22",
+        "S48.23",
+        "S48.24",
+        "S48.25",
+        "S48.26",
+        "S48.27",
+        "S48.28",
+        "S48.29",
+        "S48.30",
+        "S48.31",
+        "S48.32",
+        "S48.33",
+        "S48.34",
+        "S48.35",
+        "S48.36",
+        "S48.37",
+        "S48.38",
+        "S48.39",
+        "S48.40",
+        "S48.41",
+        "S49.01",
+        "S49.02",
+        "S49.03",
+        "S49.04",
+        "S49.05",
+        "S49.06",
+        "S49.07",
+        "S49.08",
+        "S49.09",
+        "S49.10",
+        "S49.11",
+        "S49.12",
+        "S49.13",
+        "S49.14",
+        "S49.15",
+        "S49.16",
+        "S49.17",
+        "S49.18",
+        "S49.19",
+        "S49.20",
+        "S49.21",
+        "S49.22",
+        "S49.23",
+        "S49.24",
+        "S49.25",
+        "S49.26",
+        "S49.27",
+        "S49.28",
+        "S49.29",
+        "S49.30"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/Composer/VoiceEntryButton.tsx",
+            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/electron/voiceDictation.ts",
+            "mount": "apps/desktop/electron/main.ts"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/voice.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/voice.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "absent": "A VS Code webview has no microphone, so the editor cannot record audio at all."
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/side-panel/voice.ts",
+            "mount": "apps/extension/src/side_panel.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/voice/live/sessions/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "label": "Camera",
+      "group": "advanced-ai",
+      "featureId": null,
+      "ledgerItems": ["S14.04", "S48.30", "S48.32", "S71.06", "S86.21", "S69.08"],
+      "surfaces": {
+        "web": {
+          "settledBy": "packages/ui/unified-chat/src/components/AttachmentMenu.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
+        },
+        "desktop": {
+          "settledBy": "A desktop entry point that opens a camera. The shared attachment menu carries the control and the capability table says desktop has a camera, but nothing under apps/desktop/src was found opening one."
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/camera.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "absent": "A terminal has no camera."
+        },
+        "vscode": {
+          "absent": "A VS Code webview cannot open a camera."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src opens a camera."
+        },
+        "api": {
+          "absent": "A camera is a device capability; the HTTP surface receives the image as an upload rather than opening one."
+        }
+      }
+    },
+    {
+      "id": "screen-sharing",
+      "label": "Screen sharing",
+      "group": "advanced-ai",
+      "featureId": null,
+      "ledgerItems": ["S48.31"],
+      "surfaces": {
+        "web": {
+          "absent": "Nothing under apps/web captures the screen; the capability table records canTakeScreenshot false for web."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/screen-capture/ScreenCaptureButton.tsx",
+            "mount": "apps/desktop/src/features/quick-query/index.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "The capability table records canTakeScreenshot false for mobile and nothing under apps/mobile captures the screen."
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src captures the screen."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src captures the screen."
+        },
+        "chrome": {
+          "settledBy": "A file under apps/extension/src that captures the screen or a tab. apps/extension/src/features/computer-use/browserControlConsent.ts is consent for driving the page, which is a different capability from sharing a screen."
+        },
+        "api": {
+          "absent": "Capturing a screen is a device capability; the HTTP surface receives the capture as an upload."
+        }
+      },
+      "ledgerDisagreements": {
+        "desktop": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "connectors",
+      "label": "Connectors",
+      "group": "integrations",
+      "featureId": "connectors",
+      "ledgerItems": [
+        "S55.01",
+        "S55.02",
+        "S55.03",
+        "S55.04",
+        "S55.05",
+        "S55.06",
+        "S55.07",
+        "S55.08",
+        "S55.09",
+        "S55.10",
+        "S55.11",
+        "S55.12",
+        "S55.13",
+        "S55.14",
+        "S55.15",
+        "S55.16",
+        "S55.17",
+        "S55.18",
+        "S55.19",
+        "S55.20",
+        "S55.21",
+        "S55.22",
+        "S55.23",
+        "S55.24",
+        "S55.25",
+        "S55.26",
+        "S55.27",
+        "S55.28",
+        "S55.29",
+        "S55.30",
+        "S55.31",
+        "S55.32",
+        "S56.01",
+        "S56.02",
+        "S56.03",
+        "S56.04",
+        "S56.05",
+        "S56.06",
+        "S56.07",
+        "S56.08",
+        "S56.09",
+        "S56.10",
+        "S56.11",
+        "S56.12",
+        "S56.13",
+        "S56.14",
+        "S56.15",
+        "S56.16",
+        "S56.17",
+        "S56.18",
+        "S56.19",
+        "S56.20",
+        "S56.21",
+        "S56.22",
+        "S56.23",
+        "S56.24",
+        "S56.25",
+        "S56.26",
+        "S56.27",
+        "S56.28",
+        "S56.29",
+        "S56.30",
+        "S56.31",
+        "S56.32",
+        "S56.33",
+        "S56.34",
+        "S56.35",
+        "S56.36",
+        "S56.37",
+        "S56.38",
+        "S56.39",
+        "S56.40",
+        "S56.41",
+        "S56.42",
+        "S56.43",
+        "S56.44",
+        "S56.45",
+        "S56.46",
+        "S56.47"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/connectors/page.tsx",
+            "mount": "apps/web/app/connectors/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/connectors/ConnectorGallery.tsx",
+            "mount": "apps/desktop/src/features/settings/tabs/Connectors/index.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/connectors/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src lists or authorizes a connector; the CLI reaches third parties through MCP instead."
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/connectors/connectorsTree.ts",
+            "mount": "apps/extension-vscode/src/features/connectors/index.ts"
+          }
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src lists or authorizes a connector."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/connectors/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "chrome": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "skills",
+      "label": "Skills",
+      "group": "integrations",
+      "featureId": "skills",
+      "ledgerItems": [
+        "S53.01",
+        "S53.02",
+        "S53.03",
+        "S53.04",
+        "S53.05",
+        "S53.06",
+        "S53.07",
+        "S53.08",
+        "S53.09",
+        "S53.10",
+        "S53.11",
+        "S53.12",
+        "S53.13",
+        "S53.14",
+        "S53.15",
+        "S53.16",
+        "S53.17",
+        "S53.18",
+        "S53.19",
+        "S53.20",
+        "S53.21",
+        "S53.22",
+        "S53.23",
+        "S53.24",
+        "S53.25",
+        "S53.26",
+        "S53.27",
+        "S53.28",
+        "S53.29",
+        "S53.30",
+        "S53.31",
+        "S53.32",
+        "S53.33",
+        "S53.34",
+        "S53.35",
+        "S53.36"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/services/skill-catalog-service.ts",
+            "mount": "apps/web/app/api/skills/route.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/api/cloudSkills.ts",
+            "mount": "apps/desktop/src/features/v3/DesktopShellV3.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/skills/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/skills.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src installs or runs a skill."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src installs or runs a skill."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/skills/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "chrome": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "plugins",
+      "label": "Plugins",
+      "group": "integrations",
+      "featureId": "plugins",
+      "ledgerItems": [
+        "S54.01",
+        "S54.02",
+        "S54.03",
+        "S54.04",
+        "S54.05",
+        "S54.06",
+        "S54.07",
+        "S54.08",
+        "S54.09",
+        "S54.10",
+        "S54.11",
+        "S54.12",
+        "S54.13",
+        "S54.14",
+        "S54.15",
+        "S54.16",
+        "S54.17",
+        "S54.18",
+        "S54.19",
+        "S54.20",
+        "S54.21",
+        "S54.22",
+        "S54.23",
+        "S54.24",
+        "S54.25",
+        "S54.26",
+        "S54.27",
+        "S54.28",
+        "S54.29",
+        "S54.30",
+        "S54.31",
+        "S54.32",
+        "S54.33",
+        "S54.34",
+        "S54.35",
+        "S54.36",
+        "S54.37",
+        "S54.38",
+        "S54.39",
+        "S54.40"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/services/plugin-lifecycle.ts",
+            "mount": "apps/web/app/plugins/[id]/page.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/settings/cloud/CloudPluginsSection.tsx",
+            "mount": "apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "The capability table records canUsePlugins false for mobile and nothing under apps/mobile installs a plugin."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/features/plugins/plugins.rs",
+            "mount": "apps/cli/src/features/plugins/mod.rs"
+          }
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src installs a plugin."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src installs a plugin."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/plugins/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "mcp",
+      "label": "MCP",
+      "group": "integrations",
+      "featureId": "mcp",
+      "ledgerItems": [
+        "S58.01",
+        "S58.02",
+        "S58.03",
+        "S58.04",
+        "S58.05",
+        "S58.06",
+        "S58.07",
+        "S58.08",
+        "S58.09",
+        "S58.10",
+        "S58.11",
+        "S58.12",
+        "S58.13",
+        "S58.14",
+        "S58.15",
+        "S58.16",
+        "S58.17",
+        "S58.18",
+        "S58.19",
+        "S58.20",
+        "S58.21",
+        "S58.22",
+        "S58.23",
+        "S58.24",
+        "S58.25",
+        "S58.26",
+        "S58.27",
+        "S58.28"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/mcp-tool-executor.ts",
+            "mount": "apps/web/lib/user-connector-tools.ts"
+          }
+        },
+        "desktop": {
+          "absent": "The public Electron desktop reports localMcp false and uses the hosted connector service."
+        },
+        "mobile": {
+          "absent": "The capability table records canUseLocalMcp false for mobile and nothing under apps/mobile dials an MCP server."
+        },
+        "cli": {
+          "settledBy": "apps/cli/src/mcp/mod.rs exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
+        },
+        "vscode": {
+          "settledBy": "An editor path that dials an MCP server of its own. apps/extension-vscode/src/integrations/localRuntimeClient.ts reaches the CLI runtime, which owns the MCP connection; whether the editor is a client in its own right is not decidable from the tree."
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/webmcp.ts",
+            "mount": "apps/extension/src/content.ts",
+            "missing": "the server connection lifecycle. apps/extension/src/webmcp.ts exposes the open page to a model as tools; nothing under apps/extension/src dials, authorizes or lists an MCP server, which is what the other surfaces mean by MCP."
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/settings/organization/mcp/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "desktop": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "approvals",
+      "label": "Tool approvals",
+      "group": "integrations",
+      "featureId": "approvals",
+      "ledgerItems": [
+        "S59.01",
+        "S59.02",
+        "S59.03",
+        "S59.04",
+        "S59.05",
+        "S59.06",
+        "S59.07",
+        "S59.08",
+        "S59.09",
+        "S59.10",
+        "S59.11",
+        "S59.12",
+        "S59.13",
+        "S59.14",
+        "S59.15",
+        "S59.16",
+        "S59.17",
+        "S59.18",
+        "S59.19",
+        "S59.20",
+        "S59.21",
+        "S59.22",
+        "S59.23",
+        "S59.24",
+        "S59.25",
+        "S59.26",
+        "S59.27",
+        "S59.28",
+        "S59.29",
+        "S59.30",
+        "S59.31"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
+            "mount": "apps/web/features/chat/pages/WebChatPage.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/services/approvalResolution.ts",
+            "mount": "apps/desktop/src/services/coworkDispatch.ts"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/settings/auto-approve.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "settledBy": "apps/cli/src/safety/approval.rs exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/permissions/approvalScope.ts",
+            "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts"
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/computer-use/approvalPolicy.ts",
+            "mount": "apps/extension/src/background.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts",
+            "mount": "apps/web/app/api/settings/preferences/route.ts"
+          }
+        }
+      }
+    },
+    {
+      "id": "artifact_connectors",
+      "label": "Connected apps in artifacts",
+      "group": "integrations",
+      "featureId": "artifact_connectors",
+      "ledgerItems": ["S110.17"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/shared-artifact/[token]/page.tsx",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        },
+        "desktop": {
+          "absent": "The desktop window keeps only product and sign-in paths; a published app opens in the system browser, where the web page serves it."
+        },
+        "mobile": {
+          "absent": "Nothing under apps/mobile hosts a published app's runtime; a published link opens in the browser."
+        },
+        "cli": {
+          "absent": "The CLI does not render published apps."
+        },
+        "vscode": {
+          "absent": "The VS Code extension does not render published apps."
+        },
+        "chrome": {
+          "absent": "The extension does not render published apps."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/artifacts/runtime/[token]/connectors/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "web": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "code-sessions",
+      "label": "Code sessions",
+      "group": "developer",
+      "featureId": "code",
+      "ledgerItems": [
+        "S66.01",
+        "S66.02",
+        "S66.03",
+        "S66.04",
+        "S66.05",
+        "S66.06",
+        "S66.07",
+        "S66.08",
+        "S66.09",
+        "S66.10",
+        "S66.11",
+        "S66.12",
+        "S66.13",
+        "S66.14",
+        "S66.15",
+        "S66.16",
+        "S66.17",
+        "S66.18",
+        "S66.19",
+        "S66.20",
+        "S66.21",
+        "S66.22",
+        "S66.23",
+        "S66.24",
+        "S66.25",
+        "S66.26",
+        "S66.27",
+        "S66.28",
+        "S66.29",
+        "S66.30",
+        "S66.31",
+        "S66.32",
+        "S66.33",
+        "S66.34",
+        "S66.35",
+        "S66.36",
+        "S66.37",
+        "S66.38",
+        "S66.39",
+        "S66.40",
+        "S66.41",
+        "S66.42",
+        "S66.43",
+        "S66.44",
+        "S66.45",
+        "S66.46",
+        "S66.47",
+        "S66.48",
+        "S66.49",
+        "S66.50",
+        "S66.51",
+        "S66.52",
+        "S67.01",
+        "S67.02",
+        "S67.03",
+        "S67.04",
+        "S67.05",
+        "S67.06",
+        "S67.07",
+        "S67.08",
+        "S67.09",
+        "S67.10",
+        "S67.11",
+        "S67.12",
+        "S67.13",
+        "S67.14",
+        "S67.15",
+        "S67.16",
+        "S67.17",
+        "S67.18",
+        "S67.19",
+        "S67.20",
+        "S67.21",
+        "S67.22",
+        "S67.23",
+        "S67.24",
+        "S67.25",
+        "S67.26",
+        "S67.27",
+        "S67.28",
+        "S67.29",
+        "S67.30",
+        "S67.31",
+        "S67.32",
+        "S67.33",
+        "S67.34",
+        "S67.35",
+        "S67.36",
+        "S67.37",
+        "S67.38",
+        "S67.39",
+        "S67.40",
+        "S67.41",
+        "S68.01",
+        "S68.02",
+        "S68.03",
+        "S68.04",
+        "S68.05",
+        "S68.06",
+        "S68.07",
+        "S68.08",
+        "S68.09",
+        "S68.10",
+        "S68.11",
+        "S68.12",
+        "S68.13",
+        "S68.14",
+        "S68.15",
+        "S68.16",
+        "S68.17",
+        "S68.18",
+        "S68.19",
+        "S68.20",
+        "S68.21",
+        "S68.22",
+        "S68.23",
+        "S68.24",
+        "S68.25",
+        "S68.26",
+        "S68.27",
+        "S68.28",
+        "S68.29",
+        "S68.30"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/services/cloud-code-session-service.ts",
+            "mount": "apps/web/app/api/code/sessions/route.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/electron/runtime/developerSessionService.ts",
+            "mount": "apps/desktop/electron/main.ts"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/companion/code/[threadId].tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/sessions.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/integrations/developerSessionHandoff.ts",
+            "mount": "apps/extension-vscode/src/core/commandSetup.ts"
+          }
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src opens a code session; the extension hands context off instead."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/code/sessions/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "chrome": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "repo-context",
+      "label": "Repository context",
+      "group": "developer",
+      "featureId": null,
+      "ledgerItems": [
+        "S66.01",
+        "S66.08",
+        "S66.09",
+        "S66.13",
+        "S66.14",
+        "S66.27",
+        "S66.31",
+        "S66.32",
+        "S66.34",
+        "S66.35",
+        "S66.36",
+        "S66.37",
+        "S66.38",
+        "S66.42",
+        "S66.47",
+        "S66.48",
+        "S66.50",
+        "S67.01",
+        "S67.03",
+        "S67.05",
+        "S67.06",
+        "S67.10",
+        "S67.12",
+        "S67.13",
+        "S67.20",
+        "S67.22",
+        "S67.27",
+        "S67.35",
+        "S67.37",
+        "S67.38",
+        "S67.40",
+        "S67.41"
+      ],
+      "surfaces": {
+        "web": {
+          "settledBy": "A web path that reads a repository tree. apps/web/lib/github-app.ts reaches GitHub for pull requests, which is not the same as carrying repository context into a turn."
+        },
+        "desktop": {
+          "settledBy": "apps/desktop/src/features/context-handoff is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "mobile": {
+          "absent": "Nothing under apps/mobile reads a repository; the capability table records canUseWorkingDirectory false for mobile."
+        },
+        "cli": {
+          "settledBy": "apps/cli/src/repo is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "vscode": {
+          "settledBy": "apps/extension-vscode/src/features/context-handoff is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "chrome": {
+          "absent": "A browser extension has no working directory."
+        },
+        "api": {
+          "settledBy": "Whether a request may carry repository context to the HTTP surface at all, which the chat request schema would answer."
+        }
+      },
+      "ledgerDisagreements": {
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "terminal",
+      "label": "Terminal",
+      "group": "developer",
+      "featureId": "terminal",
+      "ledgerItems": [
+        "S66.15",
+        "S66.16",
+        "S66.17",
+        "S72.01",
+        "S72.24",
+        "S72.29",
+        "S73.16",
+        "S11.28",
+        "S13.19"
+      ],
+      "surfaces": {
+        "web": {
+          "absent": "The capability table records canUseTerminal false for web."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/terminal/Terminal.tsx",
+            "mount": "apps/desktop/src/features/terminal/TerminalWorkspace.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "The capability table records canUseTerminal false for mobile."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/tui/tui_app.rs",
+            "mount": "apps/cli/src/tui/mod.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/providers/terminalProvider.ts",
+            "mount": "apps/extension-vscode/src/core/providerSetup.ts"
+          }
+        },
+        "chrome": {
+          "absent": "A browser extension has no terminal."
+        },
+        "api": {
+          "absent": "A terminal is a device capability; the HTTP surface runs commands in a sandbox instead."
+        }
+      },
+      "ledgerDisagreements": {
+        "web": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "git",
+      "label": "Git",
+      "group": "developer",
+      "featureId": "git",
+      "ledgerItems": [
+        "S66.02",
+        "S66.03",
+        "S66.36",
+        "S66.37",
+        "S66.50",
+        "S67.21",
+        "S67.29",
+        "S67.30",
+        "S67.31",
+        "S67.32",
+        "S67.41"
+      ],
+      "surfaces": {
+        "web": {
+          "absent": "Nothing under apps/web runs git; the web surface reads pull requests through the GitHub application instead."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/electron/runtime/gitService.ts",
+            "mount": "apps/desktop/electron/runtime/dispatcher.ts"
+          }
+        },
+        "mobile": {
+          "absent": "Nothing under apps/mobile runs git."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/platform/runtime/git.rs",
+            "mount": "apps/cli/src/platform/runtime/mod.rs"
+          }
+        },
+        "vscode": {
+          "settledBy": "An editor path that runs git itself. The editor shows diffs through its own decoration provider and delegates the repository to the local runtime, so whether it is a git client is not decidable from the tree."
+        },
+        "chrome": {
+          "absent": "A browser extension has no repository."
+        },
+        "api": {
+          "absent": "Git runs where the checkout is; the HTTP surface never has one."
+        }
+      },
+      "ledgerDisagreements": {
+        "web": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "diffs",
+      "label": "Diffs",
+      "group": "developer",
+      "featureId": "diffs",
+      "ledgerItems": ["S66.18", "S67.21", "S67.41", "S21.10"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/code/code-diff.ts",
+            "mount": "apps/web/features/code/components/CodeChangesPanel.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/code/DiffViewer.tsx",
+            "mount": "apps/desktop/src/features/code/CodeWorkspace.tsx"
+          }
+        },
+        "mobile": {
+          "settledBy": "A mobile screen that renders a diff. apps/mobile/app/(app)/companion/code/[threadId].tsx shows a code thread; whether it renders the patch is not decidable from the file list."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/tui/widgets/diff_review.rs",
+            "mount": "apps/cli/src/tui/widgets/mod.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/providers/diffDecorationProvider.ts",
+            "mount": "apps/extension-vscode/src/core/chatSetup.ts"
+          }
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src renders a diff."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/code-review/diff.ts",
+            "mount": "apps/web/lib/code-review/pipeline.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "browser-verification",
+      "label": "Browser verification",
+      "group": "developer",
+      "featureId": "browser",
+      "ledgerItems": [
+        "S64.01",
+        "S64.02",
+        "S64.03",
+        "S64.04",
+        "S64.05",
+        "S64.06",
+        "S64.07",
+        "S64.08",
+        "S64.09",
+        "S64.10",
+        "S64.11",
+        "S64.12",
+        "S64.13",
+        "S64.14",
+        "S64.15",
+        "S64.16",
+        "S64.17",
+        "S64.18",
+        "S64.19",
+        "S64.20",
+        "S64.21",
+        "S64.22",
+        "S64.23",
+        "S64.24",
+        "S64.25",
+        "S64.26",
+        "S64.27",
+        "S64.28",
+        "S64.29",
+        "S64.30",
+        "S64.31",
+        "S64.32"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/desktop-host/components/BrowserToolsDialog.tsx",
+            "mount": "apps/web/features/desktop-host/index.ts"
+          }
+        },
+        "desktop": {
+          "absent": "The desktop renderer's browser automation module (apps/desktop/src/lib/browserAutomation.ts) was unreachable from the shell and was deleted."
+        },
+        "mobile": {
+          "absent": "The capability table records canUseBrowserAutomation false for mobile."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/browser_bridge.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src drives a browser."
+        },
+        "chrome": {
+          "settledBy": "apps/extension/src/features/browser-tools is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "api": {
+          "settledBy": "Whether the HTTP surface exposes browser tools to a third party, which the tool registry would answer."
+        }
+      },
+      "ledgerDisagreements": {
+        "web": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "desktop": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "cloud-tasks",
+      "label": "Cloud tasks",
+      "group": "developer",
+      "featureId": "cloud_tasks",
+      "ledgerItems": ["S60.07", "S66.04", "S66.29", "S66.42", "S68.15", "S68.16", "S68.17"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/tasks/services/cloud-tasks-client.ts",
+            "mount": "apps/web/features/tasks/index.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/v3/useCloudTaskBadge.ts",
+            "mount": "apps/desktop/src/features/v3/Sidebar.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/companion/agent/[id].tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "settledBy": "apps/cli/src/cloud is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts",
+            "mount": "apps/extension-vscode/src/features/cloud-tasks/index.ts"
+          }
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src opens a cloud task."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/services/cloud-agent-run-service.ts",
+            "mount": "apps/web/app/api/mobile/agent-status/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "mobile": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "local-runtime",
+      "label": "Local runtime",
+      "group": "native",
+      "featureId": null,
+      "ledgerItems": ["S109.22"],
+      "surfaces": {
+        "web": {
+          "absent": "A browser cannot start a local process; the capability table records canRunLocalCode false for web."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/settings/tabs/ModelsKeys/LocalRuntimeSettings.tsx",
+            "mount": "apps/desktop/src/features/settings/tabs/ModelsKeys/index.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "The capability table records canRunLocalCode false for mobile."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/app_server.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/integrations/localRuntimePool.ts",
+            "mount": "apps/extension-vscode/src/extension.ts"
+          }
+        },
+        "chrome": {
+          "settledBy": "apps/extension/src/features/native-bridge is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "api": {
+          "absent": "The HTTP surface is the cloud side of the boundary; a local runtime is by definition not on it."
+        }
+      },
+      "ledgerDisagreements": {
+        "desktop": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "byok",
+      "label": "BYOK",
+      "group": "native",
+      "featureId": null,
+      "ledgerItems": ["S15.28", "S86.14", "S86.15"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/byok-providers.ts",
+            "mount": "apps/web/app/docs/byok-env/page.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/api/byok.ts",
+            "mount": "apps/desktop/src/features/settings/tabs/ModelsKeys/LocalRuntimeSettings.tsx"
+          }
+        },
+        "mobile": {
+          "settledBy": "A mobile screen that stores a provider key. apps/mobile/app/(app)/settings/cloud-privacy.tsx names the trust boundary; whether it accepts a key is not decidable from the file list."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/auth.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/integrations/providerSwitchGuard.ts",
+            "mount": "apps/extension-vscode/src/core/commandSetup.ts"
+          }
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src stores a provider key; the extension uses the managed account."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/settings/api-keys/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "global-voice",
+      "label": "Global voice",
+      "group": "native",
+      "featureId": "global_voice",
+      "ledgerItems": ["S48.12", "S70.05", "S109.07"],
+      "surfaces": {
+        "web": {
+          "absent": "A global hotkey needs a host process; a browser tab has none."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/hooks/useVoiceHotkey.ts",
+            "mount": "apps/desktop/src/App.tsx"
+          }
+        },
+        "mobile": {
+          "settledBy": "Whether apps/mobile/app/(app)/widget-setup.tsx reaches voice from outside the application, which the widget target would answer."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/voice.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "absent": "A VS Code webview has no microphone."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src binds a global voice hotkey."
+        },
+        "api": {
+          "absent": "A global hotkey is a device capability; the HTTP surface has no keyboard."
+        }
+      }
+    },
+    {
+      "id": "computer-use",
+      "label": "Computer use",
+      "group": "native",
+      "featureId": "computer_use",
+      "ledgerItems": [
+        "S65.01",
+        "S65.02",
+        "S65.03",
+        "S65.04",
+        "S65.05",
+        "S65.06",
+        "S65.07",
+        "S65.08",
+        "S65.09",
+        "S65.10",
+        "S65.11",
+        "S65.12",
+        "S65.13",
+        "S65.14",
+        "S65.15",
+        "S65.16",
+        "S65.17",
+        "S65.18",
+        "S65.19",
+        "S65.20",
+        "S65.21",
+        "S65.22",
+        "S65.23",
+        "S65.24",
+        "S65.25",
+        "S65.26",
+        "S65.27",
+        "S65.28",
+        "S65.29"
+      ],
+      "surfaces": {
+        "web": {
+          "absent": "The capability table records canUseDesktopAutomation false for web."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/electron/runtime/computerUseService.ts",
+            "mount": "apps/desktop/electron/main.ts"
+          }
+        },
+        "mobile": {
+          "absent": "The capability table records canUseDesktopAutomation false for mobile."
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src drives the desktop; the CLI runs commands instead."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src drives the desktop."
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/computer-use/approvalPolicy.ts",
+            "mount": "apps/extension/src/background.ts"
+          }
+        },
+        "api": {
+          "absent": "Driving a computer happens on the device; the HTTP surface carries the instruction, not the action."
+        }
+      },
+      "ledgerDisagreements": {
+        "web": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "filesystem",
+      "label": "Filesystem",
+      "group": "native",
+      "featureId": "filesystem",
+      "ledgerItems": ["S70.13", "S70.14"],
+      "surfaces": {
+        "web": {
+          "absent": "The capability table records canUseFileSystem false for web."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/electron/runtime/filesystemService.ts",
+            "mount": "apps/desktop/electron/runtime/dispatcher.ts"
+          }
+        },
+        "mobile": {
+          "absent": "The capability table records canUseFileSystem false for mobile."
+        },
+        "cli": {
+          "settledBy": "apps/cli/src/safety/filesystem_effect.rs exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this."
+        },
+        "vscode": {
+          "settledBy": "apps/extension-vscode/src/features/editor-utilities is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "chrome": {
+          "absent": "A browser extension has no filesystem."
+        },
+        "api": {
+          "absent": "The HTTP surface writes to storage, not to a user's filesystem."
+        }
+      }
+    },
+    {
+      "id": "updater",
+      "label": "Updater",
+      "group": "native",
+      "featureId": null,
+      "ledgerItems": ["S70.26", "S70.27", "S72.21", "S72.35", "S73.29", "S74.24"],
+      "surfaces": {
+        "web": {
+          "absent": "A web deployment updates itself; there is nothing for a user to update."
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/updates/useUpdater.ts",
+            "mount": "apps/desktop/src/features/updates/UpdatePill.tsx"
+          }
+        },
+        "mobile": {
+          "settledBy": "Whether the store build takes an over-the-air update, which apps/mobile/eas.json would answer."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/update_check.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "absent": "The marketplace updates the extension; nothing under apps/extension-vscode/src does."
+        },
+        "chrome": {
+          "absent": "The Chrome Web Store updates the extension; nothing under apps/extension/src does."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/releases/[target]/[version]/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "vscode": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "schedules",
+      "label": "Scheduled tasks",
+      "group": "native",
+      "featureId": "schedules",
+      "ledgerItems": ["S63.11", "S63.12", "S63.26", "S63.33"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/chat/schedules/page.tsx",
+            "mount": "apps/web/app/chat/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/v3/AgiWorkScheduled.tsx",
+            "mount": "apps/desktop/src/features/v3/index.ts"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/schedules/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/schedules.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/schedules/schedulesTree.ts",
+            "mount": "apps/extension-vscode/src/features/schedules/index.ts"
+          }
+        },
+        "chrome": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension/src/features/side-panel/schedulesSection.ts",
+            "mount": "apps/extension/src/options.ts"
+          }
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/services/schedule-service.ts",
+            "mount": "apps/web/app/api/schedules/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "agents",
+      "label": "Agents",
+      "group": "native",
+      "ledgerItems": ["S52.01", "S39.25"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/chat/agents/page.tsx",
+            "mount": "apps/web/app/chat/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/chat/agents/page.tsx",
+            "mount": "apps/web/app/chat/layout.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/agents/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src lists or talks to an account agent; phase 3 of docs/specs/agi-agents adds agi agents."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src shows an account agent; phase 3 of docs/specs/agi-agents adds the Agents tree."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src shows an account agent; phase 3 of docs/specs/agi-agents adds the side-panel agents."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/custom-agents/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "web": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "desktop": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "The ledger's CLI cell for the assistant manager is about local agent definitions; this cell is about account agents, which the CLI does not list until phase 3. Both can hold; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "hooks",
+      "label": "Hooks",
+      "group": "native",
+      "featureId": "hooks",
+      "ledgerItems": ["S54.18", "S66.46"],
+      "surfaces": {
+        "web": {
+          "absent": "A hook runs a local program; the capability table records canRunLocalCode false for web."
+        },
+        "desktop": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/desktop/src-tauri/src/sys/commands/hooks.rs",
+            "mount": "apps/desktop/src-tauri/src/sys/commands/mod.rs"
+          }
+        },
+        "mobile": {
+          "absent": "The capability table records canRunLocalCode false for mobile."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/features/hooks/hooks.rs",
+            "mount": "apps/cli/src/features/hooks/mod.rs"
+          }
+        },
+        "vscode": {
+          "settledBy": "Whether the editor runs hooks itself or inherits them from the local runtime it starts, which apps/extension-vscode/src/integrations/localRuntimePool.ts would answer."
+        },
+        "chrome": {
+          "absent": "A browser extension cannot run a local program."
+        },
+        "api": {
+          "absent": "A hook is a local program; the HTTP surface never runs one."
+        }
+      },
+      "ledgerDisagreements": {
+        "desktop": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "remote-control",
+      "label": "Remote control",
+      "group": "native",
+      "featureId": "remote_control",
+      "ledgerItems": ["S68.19", "S68.20", "S68.24", "S68.25"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/desktop-host/components/RemoteControlSection.tsx",
+            "mount": "apps/web/features/desktop-host/index.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/electron/remote/remoteControlService.ts",
+            "mount": "apps/desktop/electron/runtime/dispatcher.ts"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/companion/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/remote_control/host.rs",
+            "mount": "apps/cli/src/remote_control/mod.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/remote-control/remoteControlService.ts",
+            "mount": "apps/extension-vscode/src/features/remote-control/index.ts"
+          }
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src is a remote-control host or client."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/devices/heartbeat/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "cli": {
+          "kind": "ledger-has-no-support",
+          "reason": "The CLI hosts Remote Control (agi remote-control, apps/cli/src/remote_control), and the feature is Coming soon on every surface (packages/contracts/types/src/remote-control-release.ts), so the ledger's missing CLI cells are not yet wrong for users. Resolve the ledger cells when Remote Control is released."
+        },
+        "vscode": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "event-triggers",
+      "label": "Event triggers",
+      "group": "native",
+      "featureId": "event_triggers",
+      "ledgerItems": ["S63.15", "S63.16", "S63.17", "S63.18"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/triggers/trigger-fire.ts",
+            "mount": "apps/web/lib/jobs/job-handlers.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/stores/triggerStore.ts",
+            "mount": "apps/desktop/src/features/workflows/AutomationBuilder.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "Nothing under apps/mobile declares or fires a trigger."
+        },
+        "cli": {
+          "settledBy": "Whether apps/cli/src/agent_events.rs is a trigger source or only a transcript of a run, which its consumers would answer."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src declares or fires a trigger."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src declares or fires a trigger."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/app/api/github/webhook/webhook-router.ts",
+            "mount": "apps/web/app/api/github/webhook/route.ts"
+          }
+        }
+      }
+    },
+    {
+      "id": "sso",
+      "label": "SSO",
+      "group": "enterprise",
+      "featureId": null,
+      "ledgerItems": ["S87.10", "S87.11"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/server/sso/sso-access.ts",
+            "mount": "apps/web/lib/server/sso/sso-route-guard.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/services/desktopSocialSignIn.ts",
+            "mount": "apps/desktop/src/features/auth/NativeSignInCard.tsx"
+          }
+        },
+        "mobile": {
+          "settledBy": "Whether the mobile sign-in screen offers an organization's identity provider, which apps/mobile/app/(auth)/login.tsx would answer."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/oauth.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "settledBy": "apps/extension-vscode/src/features/account-auth is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "chrome": {
+          "settledBy": "apps/extension/src/features/auth is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/server/sso/sso-route-guard.ts",
+            "mount": "apps/web/app/api/admin/sso/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "cli": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "policy-effects",
+      "label": "Policy effects",
+      "group": "enterprise",
+      "featureId": null,
+      "ledgerItems": [
+        "S87.13",
+        "S87.14",
+        "S87.15",
+        "S87.16",
+        "S87.17",
+        "S87.22",
+        "S87.27",
+        "S87.39",
+        "S87.41"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/feature-flags/capability-gate.ts",
+            "mount": "apps/web/app/api/me/route.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/v3/useWorkspacePolicy.ts",
+            "mount": "apps/desktop/src/features/v3/Sidebar.tsx"
+          }
+        },
+        "mobile": {
+          "settledBy": "A mobile path that reads the workspace policy and withholds a control. apps/mobile/app/(app)/settings/workspace.tsx names the workspace; whether it enforces its policy is not decidable from the file list."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/permissions.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "settledBy": "apps/extension-vscode/src/features/config is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "chrome": {
+          "settledBy": "apps/extension/src/features/site-policy is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/plugins/server/directory/install-gate.ts",
+            "mount": "apps/web/app/api/plugins/uploads/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "model-restrictions",
+      "label": "Model restrictions",
+      "group": "enterprise",
+      "featureId": null,
+      "ledgerItems": ["S87.13", "S87.30", "S87.41"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/services/model-policy-gate.ts",
+            "mount": "apps/web/lib/managed-compute-gate.ts"
+          }
+        },
+        "desktop": {
+          "settledBy": "A desktop path that withholds a model the workspace disallows. apps/desktop/src/features/v3/useWorkspacePolicy.ts reads the policy; whether the model picker consumes it is not decidable from the file list."
+        },
+        "mobile": {
+          "settledBy": "Whether apps/mobile/app/(app)/models.tsx filters by the workspace's allowed models."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/model_reachability.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/model-picker/reachability.ts",
+            "mount": "apps/extension-vscode/src/core/commandSetup.ts"
+          }
+        },
+        "chrome": {
+          "settledBy": "Whether the side panel offers a model choice at all, and if so whether it filters it."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts",
+            "mount": "apps/web/lib/voice/live-voice-tools.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "cli": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "vscode": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "connector-restrictions",
+      "label": "Connector restrictions",
+      "group": "enterprise",
+      "featureId": null,
+      "ledgerItems": ["S87.16"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/plugins/server/directory/install-gate.ts",
+            "mount": "apps/web/app/api/plugins/uploads/route.ts"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/services/desktopCloudConnectorInstall.ts",
+            "mount": "apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx"
+          }
+        },
+        "mobile": {
+          "settledBy": "Whether apps/mobile/services/connectors.ts refuses a connector the workspace disallows rather than only listing what the server returns."
+        },
+        "cli": {
+          "absent": "The CLI has no connectors, so it has nothing to restrict."
+        },
+        "vscode": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/extension-vscode/src/features/connectors/connectorsClient.ts",
+            "mount": "apps/extension-vscode/src/features/connectors/index.ts"
+          }
+        },
+        "chrome": {
+          "absent": "The extension has no connectors, so it has nothing to restrict."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts",
+            "mount": "apps/web/app/api/llm/v1/chat/completions/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "vscode": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "sharing-restrictions",
+      "label": "Sharing restrictions",
+      "group": "enterprise",
+      "featureId": null,
+      "ledgerItems": ["S87.19", "S87.20"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/share/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        },
+        "desktop": {
+          "settledBy": "A desktop path that creates or refuses a share link. Nothing under apps/desktop/src was found doing either."
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/settings/shared-links.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src creates a share link."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src creates a share link."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src creates a share link."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/share/[token]/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "mobile": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "audit-visibility",
+      "label": "Audit visibility",
+      "group": "enterprise",
+      "featureId": null,
+      "ledgerItems": ["S87.28", "S87.29"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/workspace-audit.ts",
+            "mount": "apps/web/app/api/skills/route.ts"
+          }
+        },
+        "desktop": {
+          "absent": "Nothing under apps/desktop/src reads the audit log; the desktop only uploads automation audit rows through apps/desktop/src/services/automationAuditOutbox.ts, and the log is read on the web surface."
+        },
+        "mobile": {
+          "absent": "Nothing under apps/mobile reads the audit log; administration happens on the web surface."
+        },
+        "cli": {
+          "reach": {
+            "via": "module",
+            "entry": "apps/cli/src/approval_audit.rs",
+            "mount": "apps/cli/src/lib.rs"
+          }
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src reads the audit log."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src reads the audit log."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/services/audit-streaming-proxy.ts",
+            "mount": "apps/web/lib/services/audit-streaming-service.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "desktop": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "cli": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "managed-compute-restrictions",
+      "label": "Managed-compute restrictions",
+      "group": "enterprise",
+      "featureId": null,
+      "ledgerItems": ["S87.25", "S87.27", "S87.33", "S87.38", "S87.41"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/runtime/memory-capability.ts",
+            "mount": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/desktop/src/features/v3/LocalCloudToggle.tsx",
+            "mount": "apps/desktop/src/features/v3/Sidebar.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/settings/cloud-privacy.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "settledBy": "apps/cli/src/trust is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "vscode": {
+          "settledBy": "apps/extension-vscode/src/features/config is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "chrome": {
+          "settledBy": "apps/extension/src/features/privacy is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both."
+        },
+        "api": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/lib/feature-flags/capability-gate.ts",
+            "mount": "apps/web/app/api/me/route.ts"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "mobile": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
+      "id": "admin",
+      "label": "Administration",
+      "group": "enterprise",
+      "featureId": null,
+      "ledgerItems": [
+        "S87.01",
+        "S87.02",
+        "S87.03",
+        "S87.04",
+        "S87.05",
+        "S87.06",
+        "S87.07",
+        "S87.08",
+        "S87.09",
+        "S87.10",
+        "S87.11",
+        "S87.12",
+        "S87.13",
+        "S87.14",
+        "S87.15",
+        "S87.16",
+        "S87.17",
+        "S87.18",
+        "S87.19",
+        "S87.20",
+        "S87.21",
+        "S87.22",
+        "S87.23",
+        "S87.24",
+        "S87.25",
+        "S87.26",
+        "S87.27",
+        "S87.28",
+        "S87.29",
+        "S87.30",
+        "S87.31",
+        "S87.32",
+        "S87.33",
+        "S87.34",
+        "S87.35",
+        "S87.36",
+        "S87.37",
+        "S87.38",
+        "S87.39",
+        "S87.40",
+        "S87.41",
+        "S87.42"
+      ],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/admin/page.tsx",
+            "mount": "apps/web/app/admin/layout.tsx"
+          }
+        },
+        "desktop": {
+          "absent": "Administration is a web surface; nothing under apps/desktop/src reaches an administrative route."
+        },
+        "mobile": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/mobile/src/features/team/WorkspaceAdministration.tsx",
+            "mount": "apps/mobile/app/(app)/settings/workspace.tsx"
+          }
+        },
+        "cli": {
+          "absent": "Administration is a web surface; nothing under apps/cli/src reaches an administrative route."
+        },
+        "vscode": {
+          "absent": "Administration is a web surface; nothing under apps/extension-vscode/src reaches an administrative route."
+        },
+        "chrome": {
+          "absent": "Administration is a web surface; nothing under apps/extension/src reaches an administrative route."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/admin/observability/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "desktop": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        },
+        "chrome": {
+          "kind": "ledger-says-present",
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
+        }
+      }
+    }
+  ]
+}

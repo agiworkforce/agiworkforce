@@ -5,9 +5,10 @@ import { ArticleSupportCards } from '@/features/docs/components/ArticleSupportCa
 import { CopyPageButton } from '@/features/docs/components/CopyPageButton';
 import { DocsArticleBody } from '@/features/docs/components/DocsArticleBody';
 import { DocsShell } from '@/features/docs/components/DocsShell';
+import { UpdatedLabel } from '@/features/docs/components/UpdatedLabel';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import {
-  DOCS_HOME_PATH,
+  HELP_HOME_PATH,
   docsGroupFor,
   docsNavGroups,
   docsNeighbours,
@@ -124,7 +125,7 @@ export default async function HelpArticlePage({ params, searchParams }: ArticleP
       <article className="break-words">
         <Breadcrumb
           items={[
-            { label: 'Documentation', href: DOCS_HOME_PATH },
+            { label: 'Help', href: HELP_HOME_PATH },
             ...(group ? [{ label: group.label }] : []),
             { label: article.title },
           ]}
@@ -139,7 +140,9 @@ export default async function HelpArticlePage({ params, searchParams }: ArticleP
         </div>
         {article.description ? <p className="dx-desc">{article.description}</p> : null}
         <ul className="dx-meta">
-          <li>{`Updated ${article.updated}`}</li>
+          <li>
+            <UpdatedLabel date={article.updated} initialNow={Date.now()} />
+          </li>
           {metadata ? (
             <>
               <li>{describeReleaseState(metadata)}</li>

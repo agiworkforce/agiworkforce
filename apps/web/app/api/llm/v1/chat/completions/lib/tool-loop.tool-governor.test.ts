@@ -47,6 +47,8 @@ vi.mock('@/lib/server/code-execution-policy', () => ({
 }));
 
 import { runToolLoop } from './tool-loop';
+
+const SANDBOX_OWNER = 'user-sandbox-owner';
 import type { ProcessedRequest } from './request-processor';
 import { webSearchToolDef, WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
 import {
@@ -58,6 +60,7 @@ import { functionToolName } from './tool-loop-routing';
 import { nativeSearchToolName } from '@/lib/web-search/required-search';
 import { resolveNativeSearchMaxUses } from './request-processor';
 import { MANAGED_TOOL_INVENTORY_MESSAGE_NAME } from './managed-tool-inventory';
+import { resolveTurnToolCallCap, turnToolCapMessage } from './tool-turn-governor';
 import {
   CHAT_SYSTEM_PROMPT_PINNED_VERSION,
   chatSystemPromptSections,
@@ -213,7 +216,9 @@ describe('tool loop · repeated query breaker', () => {
 
     try {
       const output = await collect(
-        runToolLoop(makeProcessed([webSearchToolDef()]), { approvalMode: 'auto' }),
+        runToolLoop(makeProcessed([webSearchToolDef()]), {
+          approvalMode: 'auto',
+        }),
       );
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -238,7 +243,10 @@ describe('tool loop · unavailable tool withdrawal', () => {
       .mockResolvedValueOnce(finalAnswerStream('Answered without running code.'));
 
     const output = await collect(
-      runToolLoop(makeProcessed(e2bExecutionToolDefs()), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed(e2bExecutionToolDefs()), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+      }),
     );
 
     expect(output).toContain(
@@ -258,7 +266,10 @@ describe('tool loop · unavailable tool withdrawal', () => {
       .mockResolvedValueOnce(finalAnswerStream('Answered without running code.'));
 
     const output = await collect(
-      runToolLoop(makeProcessed(e2bExecutionToolDefs()), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed(e2bExecutionToolDefs()), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+      }),
     );
 
     expect(output).toContain('code execution is not configured on this deployment');
@@ -275,7 +286,10 @@ describe('tool loop · unavailable tool withdrawal', () => {
       .mockResolvedValueOnce(finalAnswerStream('Answered without running code.'));
 
     const output = await collect(
-      runToolLoop(makeProcessed(e2bExecutionToolDefs()), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed(e2bExecutionToolDefs()), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+      }),
     );
 
     const offeredFirst = offeredToolNames(0);
@@ -323,7 +337,9 @@ describe('tool loop · native search cap', () => {
     factoryMocks.streamRequest.mockResolvedValueOnce(groundedStream(cap));
 
     const output = await collect(
-      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), {
+        approvalMode: 'auto',
+      }),
     );
 
     expect(offeredToolNames(0)).toContain('anthropic-server');
@@ -337,7 +353,9 @@ describe('tool loop · native search cap', () => {
     factoryMocks.streamRequest.mockResolvedValueOnce(groundedStream(cap - 1));
 
     const output = await collect(
-      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), {
+        approvalMode: 'auto',
+      }),
     );
 
     expect(output).not.toContain('Search limit reached');
@@ -346,7 +364,11 @@ describe('tool loop · native search cap', () => {
   it('leaves grounding on offer for a turn that never grounded', async () => {
     factoryMocks.streamRequest.mockResolvedValue(finalAnswerStream('Answered from memory.'));
 
-    await collect(runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), { approvalMode: 'auto' }));
+    await collect(
+      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), {
+        approvalMode: 'auto',
+      }),
+    );
 
     expect(offeredToolNames(0)).toContain('anthropic-server');
   });
@@ -373,5 +395,66 @@ describe('tool loop · a tool the turn did not offer', () => {
     expect(output).not.toContain('approval-requested');
     expect(output).toContain('is not available on this turn and was not run');
     expect(output).toContain('Here is the plan instead.');
+  });
+});
+
+describe('tool loop · per-turn tool call cap', () => {
+  function manyCallsStream(count: number): ReadableStream<Uint8Array> {
+    return sseStream([
+      {
+        choices: [
+          {
+            delta: {
+              tool_calls: Array.from({ length: count }, (_, index) => ({
+                index,
+                id: `call_${index + 1}`,
+                type: 'function',
+                function: {
+                  name: WEB_SEARCH_TOOL,
+                  arguments: JSON.stringify({ query: `distinct query ${index + 1}` }),
+                },
+              })),
+            },
+            index: 0,
+          },
+        ],
+        model: 'test-model',
+      },
+      { choices: [{ delta: {}, finish_reason: 'tool_calls', index: 0 }], model: 'test-model' },
+    ]);
+  }
+
+  it('answers a call past the cap with a result the model reads, not by dropping it', async () => {
+    const cap = resolveTurnToolCallCap(false);
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(manyCallsStream(cap + 1))
+      .mockResolvedValueOnce(finalAnswerStream('Here is what I found.'));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => searchResponse()),
+    );
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const output = await collect(
+        runToolLoop(makeProcessed([webSearchToolDef()]), { approvalMode: 'auto' }),
+      );
+      const next = factoryMocks.streamRequest.mock.calls[1]?.[2] as
+        | { messages?: Array<{ role: string; tool_call_id?: string; content?: unknown }> }
+        | undefined;
+      const results = (next?.messages ?? []).filter((message) => message.role === 'tool');
+      expect(results.map((message) => message.tool_call_id)).toEqual(
+        Array.from({ length: cap + 1 }, (_, index) => `call_${index + 1}`),
+      );
+      const overCap = results.find((message) => message.tool_call_id === `call_${cap + 1}`);
+      expect(String(overCap?.content)).toBe(turnToolCapMessage(cap));
+      expect(
+        results.filter((message) => String(message.content).startsWith('Tool budget reached')),
+      ).toHaveLength(1);
+      expect(output).toContain('Here is what I found.');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

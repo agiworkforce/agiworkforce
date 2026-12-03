@@ -5,12 +5,14 @@ import { Button } from '@agiworkforce/ui';
 import type { ManagedUsageWarning } from '@agiworkforce/types';
 import { cn } from '../lib/utils';
 import { useBrowserActivity } from '../hooks/useBrowserActivity';
+import { ComposerNoticeBar } from './ComposerNoticeBar';
 
 export interface UsageWarningBannerProps {
   warning: ManagedUsageWarning | null;
   onUpgrade?: () => void;
   upgradeLabel?: string;
   onDismiss?: () => void;
+  attached?: boolean;
   className?: string;
 }
 
@@ -19,6 +21,7 @@ export function UsageWarningBanner({
   onUpgrade,
   upgradeLabel = 'Get more usage',
   onDismiss,
+  attached = false,
   className,
 }: UsageWarningBannerProps) {
   const active = useBrowserActivity();
@@ -27,18 +30,14 @@ export function UsageWarningBanner({
   const critical = warning.severity === 'critical';
 
   return (
-    <div
+    <ComposerNoticeBar
       role="status"
       data-testid="usage-warning-banner"
       data-severity={warning.severity}
       data-bucket={warning.bucket}
-      className={cn(
-        'flex items-center gap-3 rounded-t-xl border-x border-t px-4 py-2',
-        critical
-          ? 'border-warning-fill/40 bg-warning-fill/10'
-          : 'border-[var(--chat-border)] bg-[var(--chat-surface-hover)]',
-        className,
-      )}
+      tone={critical ? 'warning' : 'neutral'}
+      attached={attached}
+      className={className}
     >
       {/* min-w-0 so a long headline truncates instead of pushing the actions
           out of the container. */}
@@ -51,6 +50,11 @@ export function UsageWarningBanner({
         >
           {warning.headline}
         </p>
+        {warning.note ? (
+          <p className="line-clamp-2 text-caption text-[var(--chat-text-secondary)]">
+            {warning.note}
+          </p>
+        ) : null}
         {warning.resetLabel ? (
           <p className="truncate text-caption text-[var(--chat-text-muted)]">
             {warning.resetLabel}
@@ -75,11 +79,11 @@ export function UsageWarningBanner({
           size="icon"
           onClick={onDismiss}
           aria-label="Dismiss usage warning"
-          className="h-6 w-6 shrink-0 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-overlay)] hover:text-[var(--chat-text-primary)]"
+          className="relative h-6 w-6 shrink-0 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-overlay)] hover:text-[var(--chat-text-primary)] pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"
         >
           <X size={14} aria-hidden="true" />
         </Button>
       ) : null}
-    </div>
+    </ComposerNoticeBar>
   );
 }

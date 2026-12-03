@@ -3,7 +3,7 @@ import 'server-only';
 import { X509Certificate } from 'node:crypto';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { creditsFromCents, formatCredits } from '@agiworkforce/types';
+import { creditsFromMicrousd, formatCredits } from '@agiworkforce/types';
 
 import {
   auditStreamContinuity,
@@ -101,7 +101,7 @@ interface AuditDestinationRow {
 }
 
 interface SpendLimitRow {
-  monthly_cap_cents: number;
+  monthly_cap_microusd: string | number;
   enforcement: 'off' | 'notify' | 'block';
 }
 
@@ -275,7 +275,8 @@ export async function readWorkspacePosture(
       [organizationId],
     ),
     db.query<SpendLimitRow>(
-      `select monthly_cap_cents, enforcement
+      `select coalesce(monthly_cap_microusd, monthly_cap_cents::bigint * 10000) as monthly_cap_microusd,
+              enforcement
          from public.organization_spend_limits
         where organization_id = $1
         limit 1`,
@@ -664,8 +665,8 @@ export async function readWorkspacePosture(
             spendLimit === null
               ? 'None'
               : spendLimit.enforcement === 'block'
-                ? `${formatCredits(creditsFromCents(spendLimit.monthly_cap_cents))} a month, enforced`
-                : `${formatCredits(creditsFromCents(spendLimit.monthly_cap_cents))} a month, ${spendLimit.enforcement}`,
+                ? `${formatCredits(creditsFromMicrousd(Number(spendLimit.monthly_cap_microusd)))} a month, enforced`
+                : `${formatCredits(creditsFromMicrousd(Number(spendLimit.monthly_cap_microusd)))} a month, ${spendLimit.enforcement}`,
           state: spendLimit === null ? 'attention' : 'ok',
           enforcement:
             spendLimit === null

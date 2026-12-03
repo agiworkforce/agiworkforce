@@ -103,6 +103,7 @@ const overview = () => ({
       requestedAt: '2026-11-01',
       expiresAt: '2026-11-08',
       toolCalls: [{ id: 'tool-a', name: 'web', summary: 'Search', input: null }],
+      generation: 'a'.repeat(64),
     },
   ],
 });

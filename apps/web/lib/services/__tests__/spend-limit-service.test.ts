@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 const alertMocks = vi.hoisted(() => ({
   dispatchSpendAlertIfDue: vi.fn(async () => ({ dispatched: false, reason: 'not_due' })),
+  announceSpendCeilingCrossings: vi.fn(async () => 0),
 }));
-vi.mock('@/lib/services/spend-alert-service', () => ({
+vi.mock('@/lib/services/spend-alert-service', async (importOriginal) => ({
+  ...(await importOriginal<SpendAlertServiceModule>()),
   dispatchSpendAlertIfDue: alertMocks.dispatchSpendAlertIfDue,
+  announceSpendCeilingCrossings: alertMocks.announceSpendCeilingCrossings,
 }));
 const neon = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
@@ -26,8 +30,12 @@ import {
   readPersonalSpendState,
   readSpendState,
   SPEND_CACHE_TTL_MS,
+  upsertSpendLimit,
   upsertPersonalSpendLimit,
 } from '../spend-limit-service';
+
+type LoggerModule = typeof import('@/lib/logger');
+type SpendAlertServiceModule = typeof import('@/lib/services/spend-alert-service');
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const MICROUSD_PER_LEDGER_CENT = 10_000;
@@ -38,16 +46,26 @@ function harness({
   threshold = 80,
   spent = 5_000 as number | string,
   throws = false,
+  ceilingCents = null as number | null,
+  billingState = 'not_invoiced',
+  noRow = false,
 } = {}) {
   const query = vi.fn(async (_sql?: string, _params?: unknown[]) => {
     if (throws) throw new Error('billing table unavailable');
-    if (cap === null) return [];
+    if (noRow) return [];
+    const governed = cap !== null && enforcement === 'block';
+    const ceiling = ceilingCents ?? (governed ? cap : null);
     return [
       {
-        monthly_cap_cents: cap,
-        enforcement,
-        alert_threshold_pct: threshold,
+        monthly_cap_microusd: cap === null ? null : cap * MICROUSD_PER_LEDGER_CENT,
+        enforcement: cap === null ? null : enforcement,
+        alert_threshold_pct: cap === null ? null : threshold,
         spent_microusd: typeof spent === 'string' ? spent : spent * MICROUSD_PER_LEDGER_CENT,
+        governed: ceiling !== null,
+        billing_state: billingState,
+        ceiling_microusd: ceiling === null ? null : ceiling * MICROUSD_PER_LEDGER_CENT,
+        ceiling_source:
+          ceiling === null ? null : ceilingCents !== null ? 'contract' : 'customer_limit',
       },
     ];
   });
@@ -70,13 +88,33 @@ describe('readSpendState', () => {
     expect(h.query).toHaveBeenCalledTimes(1);
   });
 
-  it('sums only settled turns, within the calendar month', async () => {
+  it('counts in-flight holds as well as settled spend, from the funding organization', async () => {
+    // Settled cost alone let every member's in-flight turn run past the cap.
     const h = harness();
     await readSpendState(ORG);
     const sql = String(h.query.mock.calls[0]?.[0]);
 
-    expect(sql).toContain("status = 'completed'");
-    expect(sql).toContain("date_trunc('month', now())");
+    expect(sql).toContain('organization_month_spend_microusd($1::uuid)');
+    expect(sql).toContain('spend.settled_microusd + spend.held_microusd');
+    expect(sql).toContain('organization_spend_ceiling_microusd($1::uuid)');
+  });
+
+  it('throws when the state returns no row rather than reporting no limit', async () => {
+    harness({ noRow: true });
+    await expect(readSpendState(ORG)).rejects.toThrow();
+  });
+
+  it('reports the organization ceiling and billing state beside the customer limit', async () => {
+    harness({ cap: null, ceilingCents: 20_000, spent: 5_000, billingState: 'activation_pending' });
+    const state = await readSpendState(ORG);
+
+    expect(state.configured).toBe(false);
+    expect(state.ceiling).toEqual({
+      ceilingCredits: creditsFromCents(20_000),
+      source: 'contract',
+      billingState: 'activation_pending',
+      usedPct: 25,
+    });
   });
 
   it('reports an unconfigured workspace rather than a zero cap', async () => {
@@ -91,14 +129,35 @@ describe('readSpendState', () => {
   });
 
   it('states the cap and the month-to-date spend in credits, never in money', async () => {
-    const h = harness({ cap: 10_000, spent: 5_000 });
+    harness({ cap: 10_000, spent: 5_000 });
     const state = await readSpendState(ORG);
 
     expect(state.monthlyCapCredits).toBe(creditsFromCents(10_000));
     expect(state.spentCredits).toBe(creditsFromCents(5_000));
     expect(state).not.toHaveProperty('monthlyCapCents');
     expect(state).not.toHaveProperty('spentCents');
-    expect(String(h.query.mock.calls[0]?.[0])).toContain('m.actual_cost_microusd');
+  });
+
+  it('reads a cap of an odd number of credits exactly, in micro-dollars', async () => {
+    // A credit is half a cent: a cap stored in whole cents turned 5 credits into 6.
+    const h = harness();
+    h.query.mockResolvedValueOnce([
+      {
+        monthly_cap_microusd: microusdFromCredits(5),
+        enforcement: 'block',
+        alert_threshold_pct: 80,
+        spent_microusd: microusdFromCredits(5),
+        governed: true,
+        billing_state: 'not_invoiced',
+        ceiling_microusd: microusdFromCredits(5),
+        ceiling_source: 'customer_limit',
+      },
+    ]);
+    const state = await readSpendState(ORG);
+
+    expect(state.monthlyCapCredits).toBe(5);
+    expect(state.overCap).toBe(true);
+    expect(String(h.query.mock.calls[0]?.[0])).toContain('l.monthly_cap_microusd');
   });
 
   it('computes the used percentage against the cap', async () => {
@@ -175,14 +234,39 @@ describe('evaluateSpendLimit', () => {
     expect((await evaluateSpendLimit(ORG)).allowed).toBe(true);
   });
 
-  it('does not refuse work when the billing lookup fails', async () => {
-    // Refusing every member's work because the spend table blipped is worse
-    // than briefly overshooting a cap.
-    harness({ throws: true });
+  it('refuses work when the billing lookup fails, and does not cache the refusal', async () => {
+    // A turn that cannot be shown to be within budget must not start spending.
+    const h = harness({ throws: true });
+    const decision = await evaluateSpendLimit(ORG, { now: 1_000 });
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.code).toBe('unavailable');
+    await evaluateSpendLimit(ORG, { now: 1_001 });
+    expect(h.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses an organization whose managed spend is suspended for billing', async () => {
+    harness({ cap: null, ceilingCents: 0, billingState: 'suspended', spent: 0 });
+    const decision = await evaluateSpendLimit(ORG);
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.code).toBe('billing_restricted');
+  });
+
+  it('refuses an organization at its contract ceiling with no customer limit', async () => {
+    harness({ cap: null, ceilingCents: 10_000, billingState: 'active', spent: 10_000 });
+    const decision = await evaluateSpendLimit(ORG);
+
+    expect(decision.allowed).toBe(false);
+    expect(decision.code).toBe('over_cap');
+  });
+
+  it('admits an organization under its contract ceiling', async () => {
+    harness({ cap: null, ceilingCents: 10_000, billingState: 'active', spent: 9_000 });
     const decision = await evaluateSpendLimit(ORG);
 
     expect(decision.allowed).toBe(true);
-    expect(decision.code).toBe('ungoverned');
+    expect(decision.code).toBe('allowed');
   });
 
   it('reuses a decision within the cache window rather than re-summing', async () => {
@@ -347,3 +431,32 @@ describe('personal spend limit', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/server/neon-db');
+
+describe('upsertSpendLimit', () => {
+  it('stores the cap in micro-dollars, so an odd number of credits is kept exactly', async () => {
+    const query = vi.fn(async (_sql?: string, _params?: unknown[]) => [
+      {
+        organization_id: ORG,
+        monthly_cap_microusd: String(microusdFromCredits(5)),
+        enforcement: 'block',
+        alert_threshold_pct: 80,
+        updated_by_user_id: 'user_admin',
+        updated_at: new Date('2026-11-30T00:00:00Z'),
+      },
+    ]);
+    const db = { query, execute: vi.fn() } as unknown as DatabaseAdapter;
+
+    const limit = await upsertSpendLimit(
+      db,
+      ORG,
+      { monthlyCapMicrousd: microusdFromCredits(5), enforcement: 'block', alertThresholdPct: 80 },
+      'user_admin',
+    );
+
+    expect(String(query.mock.calls[0]?.[0])).toContain('monthly_cap_microusd');
+    // A cap written in micro-dollars clears the cents an older release wrote.
+    expect(String(query.mock.calls[0]?.[0])).toMatch(/monthly_cap_cents\s*= null/);
+    expect(query.mock.calls[0]?.[1]?.[1]).toBe(microusdFromCredits(5));
+    expect(limit.monthlyCapMicrousd).toBe(microusdFromCredits(5));
+  });
+});

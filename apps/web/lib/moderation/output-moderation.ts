@@ -1,8 +1,12 @@
 import 'server-only';
 
+import { randomUUID } from 'node:crypto';
 import type { ProviderMessage, StreamChunk } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
-import { sideCallProviderAllowed } from '@/lib/server/side-call-training-policy';
+import { recordProviderCostEvent } from '@/lib/services/cogs-ledger-service';
+import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
+import { LLMCostCalculator, type TokenUsage } from '@/lib/services/llm-cost-calculator';
+import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
 import { matchDenylistedSha256, sha256Hex, sha256HexFromFile } from './hash-denylist';
 import { inspectImageBytes, type ImageStructureRejection } from './image-structure';
@@ -23,6 +27,8 @@ export type OutputModerationReason =
 
 interface GeneratedMediaModerationSubject {
   userId: string;
+  /** The workspace whose rules bind the classifier call; null is personal scope. */
+  organizationId?: string | null | undefined;
   media: GeneratedMediaKind;
   operation: string;
   mimeType?: string | undefined;
@@ -188,7 +194,16 @@ async function classifyGeneratedImage(
 
   const model = resolveOutputClassifierModel();
   if (!model) return null;
-  if (!(await sideCallProviderAllowed(null, input.userId, model.providerId))) return null;
+  // The generated image is the user's content, so the classifier is admitted on
+  // its exact route under the account's rules and the operator switches. A
+  // refusal skips the classifier as an outage does; the deterministic checks
+  // above have run.
+  const admission = await admitManagedCloudRoute({
+    kind: 'fixed_model',
+    account: { db: null, userId: input.userId, organizationId: input.organizationId ?? null },
+    need: { modelKey: model.catalogModelId, provider: model.providerId },
+  });
+  if (admission.status === 'refused') return null;
 
   const mediaType = input.mimeType ?? 'image/png';
   const messages: ProviderMessage[] = [
@@ -211,6 +226,7 @@ async function classifyGeneratedImage(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLASSIFIER_TIMEOUT_MS);
   input.signal?.addEventListener('abort', () => controller.abort(), { once: true });
+  let usage: TokenUsage | null = null;
   try {
     const adapter = buildServerProviderAdapter(model.providerId);
     let text = '';
@@ -224,6 +240,7 @@ async function classifyGeneratedImage(
       },
       controller.signal,
     )) {
+      if (chunk.type === 'usage') usage = classifierUsage(chunk);
       const delta = textDelta(chunk);
       if (delta) text += delta;
       if (text.length > 4096) break;
@@ -239,6 +256,73 @@ async function classifyGeneratedImage(
     return null;
   } finally {
     clearTimeout(timer);
+    await recordClassifierCost({ userId: input.userId, model, usage, operation: input.operation });
+  }
+}
+
+function classifierUsage(chunk: Extract<StreamChunk, { type: 'usage' }>): TokenUsage {
+  const promptTokens = chunk.inputTokens ?? 0;
+  const completionTokens = chunk.outputTokens ?? 0;
+  return {
+    promptTokens,
+    completionTokens,
+    totalTokens: promptTokens + completionTokens,
+    ...(chunk.cacheReadTokens === undefined ? {} : { cacheReadInputTokens: chunk.cacheReadTokens }),
+    ...(chunk.reasoningTokens === undefined ? {} : { reasoningTokens: chunk.reasoningTokens }),
+  };
+}
+
+/**
+ * The classifier is the company's own safety check on a generated image, so no
+ * customer pays for it. Its spend is bounded by the image generations it
+ * follows, one call each, which the account's plan windows already meter; this
+ * makes that spend visible in the cost ledger as company-funded. A call that
+ * reported no usage is logged rather than guessed at.
+ */
+async function recordClassifierCost(input: {
+  userId: string;
+  model: { providerId: string; catalogModelId: string };
+  usage: TokenUsage | null;
+  operation: string;
+}): Promise<void> {
+  if (!input.usage) {
+    logger.warn(
+      { event: 'output_classifier_usage_unreported', modelId: input.model.catalogModelId },
+      '[moderation] output classifier call reported no usage; its cost is not recorded',
+    );
+    return;
+  }
+  try {
+    const providerCostMicrousd = LLMCostCalculator.calculateCostMicrousd(
+      input.model.providerId,
+      input.model.catalogModelId,
+      input.usage,
+    );
+    await recordProviderCostEvent({
+      userId: input.userId,
+      capability: 'chat',
+      provider: input.model.providerId,
+      model: input.model.catalogModelId,
+      unitBasis: 'token',
+      units: input.usage.totalTokens,
+      providerCostCents: ledgerCentsFromMicrousd(providerCostMicrousd),
+      providerEstimatedCostMicrousd: providerCostMicrousd,
+      customerCanonicalMicrousd: 0,
+      billedCents: 0,
+      sourceRef: `output_moderation:${randomUUID()}`,
+      inputTokens: input.usage.promptTokens,
+      outputTokens: input.usage.completionTokens,
+      metadata: {
+        kind: 'output_moderation',
+        funding: 'company',
+        operation: input.operation,
+      },
+    });
+  } catch (error) {
+    logger.error(
+      { event: 'output_classifier_cost_unrecorded', error, modelId: input.model.catalogModelId },
+      '[moderation] output classifier cost could not be recorded',
+    );
   }
 }
 

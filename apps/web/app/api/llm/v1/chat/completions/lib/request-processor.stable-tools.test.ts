@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getDefaultModelFor } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/managed-content-safety-service');
@@ -54,12 +54,14 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 import { CreditService } from '@/lib/services/credit-service';
 import { CLARIFY_TOOL_NAME } from '@/lib/services/clarify-tool-service';
 import { MAP_SEARCH_TOOL_NAME } from '@/lib/services/map-search-tool-service';
+import { QUIZ_CARD_KIND, QUIZ_TOOL_NAME } from '@/lib/services/quiz-tool-service';
 import { isMemoryTool, memoryToolDefinitions } from '@/lib/server/tools/memory-tools';
 import type { AuthGateSuccess } from './auth-gate';
 import { toCanonicalChatRequest } from './canonical-request';
 import { applyAnswerUiCapability, processRequest } from './request-processor';
 import { ANSWER_UI_TOOL_NAME, ITINERARY_TOOL_NAME } from '@agiworkforce/types';
 import { withheldToolsTurnNotice } from './turn-tool-offer';
+import { STABLE_TURN_TOOLS_ENV } from './stable-turn-tools';
 import { EMPTY_ASSISTANT_TURN_HISTORY_TEXT } from '@/features/chat/lib/assistant-history-turn';
 
 const DISABLED_POLICY = {
@@ -151,6 +153,20 @@ beforeEach(() => {
   vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(true);
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+function switchStableTurnToolsOff(): void {
+  beforeEach(() => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
+  });
+}
+
+function listsTool(inventoryLines: readonly string[], name: string): boolean {
+  return inventoryLines.some((line) => line === `- ${name}` || line.startsWith(`- ${name}, `));
+}
+
 function toolNames(tools: readonly unknown[] | undefined): Array<string | undefined> {
   return (tools ?? []).map((tool) => (tool as { function?: { name?: string } }).function?.name);
 }
@@ -160,8 +176,10 @@ const SUMMARY_REQUEST =
   'Summarize the following note: the team met on Tuesday and agreed to move the launch.';
 
 describe.each(['chrome', 'web', 'mobile'] as const)(
-  'the server tool list on the %s surface, held to the turn',
+  'the server tool list on the %s surface, held to the turn with stable turn tools off',
   (surface) => {
+    switchStableTurnToolsOff();
+
     async function turn(key: string, message: string | ChatTurnMessage[]) {
       const result = await processRequest(
         chatRequest(`${surface}-${key}`, surface, message),
@@ -241,7 +259,8 @@ describe.each(['chrome', 'web', 'mobile'] as const)(
   },
 );
 
-describe('the memory tools offer with Memory on', () => {
+describe('the memory tools offer with Memory on and stable turn tools off', () => {
+  switchStableTurnToolsOff();
   const MEMORY_TOOL_NAMES = memoryToolDefinitions().map((tool) => tool.function.name);
 
   async function memoryTurn(key: string, message: string) {
@@ -255,7 +274,7 @@ describe('the memory tools offer with Memory on', () => {
     const inventoryLines = String(inventory?.content ?? '').split('\n');
     return {
       offered: toolNames(result.llmRequest.tools).filter((name) => isMemoryTool(name ?? '')),
-      toldModel: MEMORY_TOOL_NAMES.filter((name) => inventoryLines.includes(`- ${name}`)),
+      toldModel: MEMORY_TOOL_NAMES.filter((name) => listsTool(inventoryLines, name)),
     };
   }
 
@@ -274,6 +293,86 @@ describe('the memory tools offer with Memory on', () => {
     const { offered, toldModel } = await memoryTurn(message.length.toString(), message);
     expect(offered).toEqual(MEMORY_TOOL_NAMES);
     expect(toldModel).toEqual(MEMORY_TOOL_NAMES);
+  });
+});
+
+describe.each(['chrome', 'web', 'mobile'] as const)(
+  'the server tool list on the %s surface, held to the conversation with stable turn tools on',
+  (surface) => {
+    async function turn(key: string, message: string | ChatTurnMessage[]) {
+      const result = await processRequest(
+        chatRequest(`${surface}-on-${key}`, surface, message),
+        auth({ boundSurface: surface }),
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error('request was refused');
+      return result;
+    }
+
+    it('offers every card tool the client renders to every turn, whatever it says', async () => {
+      const question = await turn('stable-1', SHORT_QUESTION);
+      const summary = await turn('stable-2', SUMMARY_REQUEST);
+
+      expect(toolNames(summary.llmRequest.tools)).toEqual(toolNames(question.llmRequest.tools));
+      expect(JSON.stringify(summary.llmRequest.tools)).toBe(
+        JSON.stringify(question.llmRequest.tools),
+      );
+      for (const name of [CLARIFY_TOOL_NAME, MAP_SEARCH_TOOL_NAME, ANSWER_UI_TOOL_NAME]) {
+        expect(toolNames(summary.llmRequest.tools)).toContain(name);
+      }
+      expect(summary.turnWithheldTools).toBeUndefined();
+    });
+
+    it('keeps history byte-identical and the turn text where the user wrote it', async () => {
+      const history: ChatTurnMessage[] = [
+        { role: 'user', content: 'Which language is the repo in?' },
+        { role: 'assistant', content: 'TypeScript and Rust.' },
+      ];
+      const question = await turn('notice-1', [
+        ...history,
+        { role: 'user', content: SHORT_QUESTION },
+      ]);
+      const summary = await turn('notice-2', [
+        ...history,
+        { role: 'user', content: SUMMARY_REQUEST },
+      ]);
+
+      const questionWire = toCanonicalChatRequest(question);
+      const summaryWire = toCanonicalChatRequest(summary);
+      expect(JSON.stringify(summaryWire.tools)).toBe(JSON.stringify(questionWire.tools));
+      expect(summaryWire.system).toBe(questionWire.system);
+      const prefix = (wire: typeof questionWire) =>
+        JSON.stringify({ messages: wire.messages.slice(0, -1) });
+      expect(prefix(summaryWire)).toBe(prefix(questionWire));
+      expect(JSON.stringify(summaryWire.messages.at(-1))).toContain(SUMMARY_REQUEST);
+    });
+  },
+);
+
+describe('the memory tools offer with Memory on and stable turn tools on', () => {
+  const MEMORY_TOOL_NAMES = memoryToolDefinitions().map((tool) => tool.function.name);
+
+  it.each([
+    ['a plain message', 'Explain compound interest.'],
+    ['a message that asks to remember something', 'Remember that I prefer metric units.'],
+  ])('offers the memory tools to %s and says so', async (_label, message) => {
+    mocks.loadPolicy.mockResolvedValue({ ...DISABLED_POLICY, enabled: true });
+    const result = await processRequest(
+      chatRequest(`memory-on-${message.length}`, 'web', message),
+      auth(),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('request was refused');
+    const inventory = result.llmRequest.messages.find(
+      (entry) => (entry as { name?: string }).name === 'managed_tool_inventory',
+    );
+    const inventoryLines = String(inventory?.content ?? '').split('\n');
+    expect(toolNames(result.llmRequest.tools).filter((name) => isMemoryTool(name ?? ''))).toEqual(
+      MEMORY_TOOL_NAMES,
+    );
+    expect(MEMORY_TOOL_NAMES.filter((name) => listsTool(inventoryLines, name))).toEqual(
+      MEMORY_TOOL_NAMES,
+    );
   });
 });
 
@@ -309,5 +408,57 @@ describe('the answer UI tool offer', () => {
     expect(
       applyAnswerUiCapability(request(['answer-ui.v1'], false) as never, { toolsCapable: true }),
     ).toBe(false);
+  });
+});
+
+describe('card tools on a Work turn with stable turn tools on', () => {
+  function workTurn(key: string, message: string, workMode: 'agiwork' | 'chat') {
+    return processRequest(
+      new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': `work-cards-${key}`,
+          'x-agi-surface': 'web',
+        },
+        body: JSON.stringify({
+          model: PRO_CHAT_MODEL,
+          messages: [{ role: 'user', content: message }],
+          stream: true,
+          work_mode: workMode,
+          ...(workMode === 'agiwork' ? { agi_work_goal: { goal: message } } : {}),
+          x_interactive_cards: { supported: [...CARD_KINDS, QUIZ_CARD_KIND], canRespond: true },
+        }),
+      }),
+      auth(),
+    );
+  }
+
+  async function offered(key: string, message: string, workMode: 'agiwork' | 'chat') {
+    const result = await workTurn(key, message, workMode);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('request was refused');
+    expect(result.chatRequest.work_mode).toBe(workMode);
+    return toolNames(result.llmRequest.tools);
+  }
+
+  it('does not offer a card to a Work task that never asked for one', async () => {
+    const names = await offered('haiku', 'Write one haiku about herons.', 'agiwork');
+    for (const name of [QUIZ_TOOL_NAME, MAP_SEARCH_TOOL_NAME, ITINERARY_TOOL_NAME]) {
+      expect(names).not.toContain(name);
+    }
+    expect(names).toContain(CLARIFY_TOOL_NAME);
+  });
+
+  it('offers the quiz card to a Work task that asks for a quiz', async () => {
+    expect(await offered('quiz', 'Quiz me on herons with three questions.', 'agiwork')).toContain(
+      QUIZ_TOOL_NAME,
+    );
+  });
+
+  it('keeps the quiz card on every chat turn', async () => {
+    expect(await offered('chat', 'Write one haiku about herons.', 'chat')).toContain(
+      QUIZ_TOOL_NAME,
+    );
   });
 });

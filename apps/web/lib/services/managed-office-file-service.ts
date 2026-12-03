@@ -15,10 +15,12 @@ import {
   Paragraph,
   Table,
   TableCell,
+  TableOfContents,
   TableRow,
   TextRun,
   WidthType,
 } from 'docx';
+import { estimatePageNumbers } from 'docx/layout';
 import { jsPDF } from 'jspdf';
 import PptxGenJS from 'pptxgenjs';
 import { z } from 'zod';
@@ -51,6 +53,12 @@ const PPTX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.presentati
 const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const PDF_MIME_TYPE = 'application/pdf';
 const CSV_MIME_TYPE = 'text/csv';
+const TXT_MIME_TYPE = 'text/plain';
+const MD_MIME_TYPE = 'text/markdown';
+
+export const TEXT_FILE_FORMATS = ['txt', 'md', 'csv'] as const;
+export const OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE =
+  'Word, Excel, PowerPoint and PDF files need a paid plan. Upgrade to create one, or I can make a .txt, .md or .csv file.';
 
 const FileNameSchema = z
   .string()
@@ -101,6 +109,18 @@ const SheetSchema = z.object({
     .max(31)
     .refine((name) => !/[\\/?*[\]:]/.test(name)),
   rows: z.array(z.array(CellSchema).max(200)).min(1).max(20_000),
+  column_formats: z
+    .array(
+      z.object({
+        column: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z]{1,3}$/),
+        format: z.string().trim().min(1).max(64),
+      }),
+    )
+    .max(200)
+    .optional(),
   chart: ChartSchema.optional(),
 });
 
@@ -204,6 +224,22 @@ const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
       rows: z.array(z.array(CellSchema).max(200)).min(1).max(20_000),
     })
     .strict(),
+  z
+    .object({
+      format: z.literal('txt'),
+      filename: FileNameSchema,
+      title: z.string().trim().min(1).max(200).optional(),
+      content: z.string().min(1).max(100_000),
+    })
+    .strict(),
+  z
+    .object({
+      format: z.literal('md'),
+      filename: FileNameSchema,
+      title: z.string().trim().min(1).max(200).optional(),
+      content: z.string().min(1).max(100_000),
+    })
+    .strict(),
 ]);
 
 type ManagedOfficeFileInput = z.infer<typeof ManagedOfficeFileInputSchema>;
@@ -218,17 +254,62 @@ export type GeneratedManagedOfficeFile = {
     | typeof PPTX_MIME_TYPE
     | typeof XLSX_MIME_TYPE
     | typeof PDF_MIME_TYPE
-    | typeof CSV_MIME_TYPE;
+    | typeof CSV_MIME_TYPE
+    | typeof TXT_MIME_TYPE
+    | typeof MD_MIME_TYPE;
 };
 
 export type ManagedOfficeFileGenerationFailure = {
   ok: false;
-  code: 'invalid_office_file_request' | 'office_file_generation_failed';
+  code:
+    | 'invalid_office_file_request'
+    | 'office_file_generation_failed'
+    | 'office_format_needs_paid_plan';
   message: string;
 };
 
 export type ManagedOfficeFileGenerationResult =
   GeneratedManagedOfficeFile | ManagedOfficeFileGenerationFailure;
+
+export function createTextFileToolDefinition() {
+  return {
+    type: 'function' as const,
+    function: {
+      name: MANAGED_OFFICE_FILE_TOOL_NAME,
+      description:
+        'Create and attach a downloadable text file: plain text (.txt), Markdown (.md) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. txt and md take content, the complete text of the file; csv takes rows and never content. Word, Excel, PowerPoint and PDF files are not available on this plan.',
+      parameters: {
+        type: 'object',
+        properties: {
+          format: {
+            type: 'string',
+            enum: [...TEXT_FILE_FORMATS],
+            description: 'The file format to create.',
+          },
+          filename: {
+            type: 'string',
+            maxLength: 120,
+            description: 'Download name only, such as summary.txt, notes.md or data.csv.',
+          },
+          title: { type: 'string', maxLength: 200, description: 'Optional title of the file.' },
+          content: {
+            type: 'string',
+            maxLength: 100_000,
+            description: 'txt and md only. The complete text of the file.',
+          },
+          rows: {
+            type: 'array',
+            maxItems: 20_000,
+            description: 'csv only: rows of cells, the first row usually the headers.',
+            items: { type: 'array', maxItems: 200, items: { type: ['string', 'number'] } },
+          },
+        },
+        required: ['format', 'filename'],
+        additionalProperties: false,
+      },
+    },
+  };
+}
 
 export function createManagedOfficeFileToolDefinition(
   format?: ChatOutputFormat,
@@ -273,7 +354,7 @@ export function createManagedOfficeFileToolDefinition(
             type: 'string',
             maxLength: 100_000,
             description:
-              'DOCX and PDF only. Leave it out for every other format. Document content with optional # headings, - bullet lines, and | pipe | tables |.',
+              'DOCX and PDF only. Leave it out for every other format. Document content with optional # headings, - bullet lines, and | pipe | tables |. In DOCX, a line [TOC] writes a real Word contents field over the headings.',
           },
           verify_render: {
             type: 'boolean',
@@ -357,10 +438,24 @@ export function createManagedOfficeFileToolDefinition(
                   type: 'array',
                   minItems: 1,
                   description:
-                    'Rows of cells from row 1. A string starting with = is written as a real formula, such as =SUM(B2:B5).',
+                    'Rows of cells from row 1, the first row being the header, such as [["Category", "Amount"], ["Rent", "1200.00"], ["Food", "400.50"], ["Total", "=SUM(B2:B3)"]]. A string starting with = is written as a real formula. Write a value as a string in the form it should show: "400.50" keeps two decimals, "$1,200.50" is currency, "15%" a percentage and "2026-11-26" a date; a JSON number drops trailing zeros. A formula shows in the format of the cells it reads.',
                   items: {
                     type: 'array',
                     items: { type: ['string', 'number'] },
+                  },
+                },
+                column_formats: {
+                  type: 'array',
+                  description:
+                    'Optional Excel number format per column for its numbers and formulas, such as [{"column": "B", "format": "#,##0.00"}] or "$#,##0.00" or "0.0%". The header row keeps its text.',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      column: { type: 'string', description: 'Column letter.' },
+                      format: { type: 'string', maxLength: 64, description: 'Excel format code.' },
+                    },
+                    required: ['column', 'format'],
+                    additionalProperties: false,
                   },
                 },
                 chart: {
@@ -396,7 +491,7 @@ export function createManagedOfficeFileToolDefinition(
             type: 'array',
             minItems: 1,
             description:
-              'CSV only, and required for csv: rows of cells, the first row being the header, such as [["Fruit", "Price"], ["Apple", 0.5]].',
+              'CSV only, and required for csv: rows of cells, the first row being the header, such as [["Fruit", "Price"], ["Apple", "0.50"]]. Write a value as a string when its exact form matters, such as a price, a leading zero or an ID: a JSON number drops trailing zeros.',
             items: { type: 'array', items: { type: ['string', 'number'] } },
           },
         },
@@ -483,8 +578,46 @@ function documentTable(rows: string[][]): Table {
   });
 }
 
-function documentParagraphs(title: string, content: string): (Paragraph | Table)[] {
-  const paragraphs: (Paragraph | Table)[] = [
+const TOC_MARKER = /^\[{1,2}toc\]{1,2}$/i;
+const TABLE_OF_CONTENTS_LINE = /^(?:#{1,3}\s+)?(?:\*\*|__)?table of contents:?(?:\*\*|__)?$/i;
+const CONTENTS_LINE = /^(?:#{1,3}\s+)?(?:\*\*|__)?contents:?(?:\*\*|__)?$/i;
+const LIST_LINE = /^(?:[-*+]\s+|\d+[.)]\s+)/;
+const HEADING_LINE = /^(#{1,3})\s+(.+)$/;
+
+function entryText(line: string): string {
+  return stripInlineMarkdown(line.replace(LIST_LINE, ''))
+    .replace(/[\s.\u00b7\u2026]+\d+$/, '')
+    .trim()
+    .toLocaleLowerCase();
+}
+
+/**
+ * The typed list under a contents label, when every entry is one of the document's own
+ * headings, so the field replaces it. A list that names anything else is the author's content.
+ */
+function typedContentsList(
+  lines: readonly string[],
+  labelAt: number,
+  headings: ReadonlySet<string>,
+): { last: number } | null {
+  let last = labelAt;
+  let entries = 0;
+  for (let index = labelAt + 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    if (line === '') continue;
+    if (!LIST_LINE.test(line)) break;
+    if (!headings.has(entryText(line))) return null;
+    entries += 1;
+    last = index;
+  }
+  return entries > 0 ? { last } : null;
+}
+
+function documentParagraphs(
+  title: string,
+  content: string,
+): (Paragraph | Table | TableOfContents)[] {
+  const paragraphs: (Paragraph | Table | TableOfContents)[] = [
     new Paragraph({
       text: title,
       heading: HeadingLevel.TITLE,
@@ -493,6 +626,22 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
   ];
 
   const lines = content.split(/\r?\n/).map((line) => line.trim());
+  const firstLine = lines.findIndex((line) => line !== '');
+  const leadingHeading = /^#{1,3}\s+(.+)$/.exec(lines[firstLine] ?? '');
+  if (
+    leadingHeading &&
+    stripInlineMarkdown(leadingHeading[1] ?? '').toLocaleLowerCase() ===
+      title.trim().toLocaleLowerCase()
+  ) {
+    lines.splice(0, firstLine + 1);
+  }
+  const headings = new Set(
+    lines.flatMap((line) => {
+      const heading = HEADING_LINE.exec(line);
+      const text = heading ? stripInlineMarkdown(heading[2] ?? '').toLocaleLowerCase() : '';
+      return text && !CONTENTS_LINE.test(line) && !TABLE_OF_CONTENTS_LINE.test(line) ? [text] : [];
+    }),
+  );
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
 
@@ -508,6 +657,37 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
         paragraphs.push(documentTable(rows));
         paragraphs.push(new Paragraph({ text: '', spacing: { after: 120 } }));
       }
+      continue;
+    }
+
+    const marker = TOC_MARKER.test(line);
+    const explicit = TABLE_OF_CONTENTS_LINE.test(line);
+    const typed =
+      !marker && (explicit || CONTENTS_LINE.test(line))
+        ? typedContentsList(lines, index, headings)
+        : null;
+    if (marker || explicit || typed) {
+      if (!marker) {
+        // Not a Heading style, so the field does not list its own title.
+        paragraphs.push(
+          new Paragraph({
+            spacing: { before: 320, after: 160 },
+            keepNext: true,
+            children: [
+              new TextRun({
+                text: stripInlineMarkdown(line.replace(/^#+\s+/, '')),
+                bold: true,
+                size: 32,
+                color: '2E74B5',
+              }),
+            ],
+          }),
+        );
+      }
+      paragraphs.push(
+        new TableOfContents('Table of Contents', { hyperlink: true, headingStyleRange: '1-3' }),
+      );
+      if (typed) index = typed.last;
       continue;
     }
 
@@ -554,7 +734,13 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
 }
 
 async function generateDocx(input: Extract<ManagedOfficeFileInput, { format: 'docx' }>) {
+  const body = documentParagraphs(input.title, input.content ?? '');
   const document = new Document({
+    // The page numbers of a contents field are laid out as Word lays them out, and left for
+    // Word to fill in where the layout cannot be worked out.
+    ...(body.some((child) => child instanceof TableOfContents)
+      ? { pageNumbers: estimatePageNumbers }
+      : {}),
     creator: 'AGI',
     title: input.title,
     description: 'Created by AGI managed cloud',
@@ -651,104 +837,135 @@ async function generateDocx(input: Extract<ManagedOfficeFileInput, { format: 'do
             ],
           }),
         },
-        children: documentParagraphs(input.title, input.content ?? ''),
+        children: body,
       },
     ],
   });
   return Packer.toBuffer(document);
 }
 
+const DECK_THEME = {
+  headFont: 'Aptos Display',
+  bodyFont: 'Aptos',
+  accent: '5B5BD6',
+  ink: '16181D',
+  body: '343842',
+  page: 'F7F8FC',
+  titleBackground: '16181D',
+  titleText: 'FFFFFF',
+  titleSubtext: 'C9CCD6',
+} as const;
+
+type DeckSlideSource = Extract<ManagedOfficeFileInput, { format: 'pptx' }>['slides'][number];
+
+function addTitleSlide(presentation: PptxGenJS, source: DeckSlideSource): void {
+  const slide = presentation.addSlide();
+  slide.background = { color: DECK_THEME.titleBackground };
+  slide.addShape(presentation.ShapeType.line, {
+    x: 0.9,
+    y: 4.15,
+    w: 1.4,
+    h: 0,
+    line: { color: DECK_THEME.accent, width: 4 },
+  });
+  slide.addText(source.title, {
+    x: 0.9,
+    y: 1.9,
+    w: 11.5,
+    h: 2.0,
+    fontFace: DECK_THEME.headFont,
+    fontSize: 44,
+    bold: true,
+    color: DECK_THEME.titleText,
+    margin: 0,
+    fit: 'shrink',
+    valign: 'bottom',
+  });
+  if (source.bullets.length > 0) {
+    slide.addText(source.bullets.join('\n'), {
+      x: 0.9,
+      y: 4.45,
+      w: 11.5,
+      h: 1.9,
+      fontFace: DECK_THEME.bodyFont,
+      fontSize: 20,
+      color: DECK_THEME.titleSubtext,
+      margin: 0,
+      fit: 'shrink',
+      valign: 'top',
+    });
+  }
+  if (source.speaker_notes) slide.addNotes(source.speaker_notes);
+}
+
+function addContentSlide(presentation: PptxGenJS, source: DeckSlideSource): void {
+  const slide = presentation.addSlide();
+  slide.background = { color: DECK_THEME.page };
+  slide.addShape(presentation.ShapeType.rect, {
+    x: 0,
+    y: 0,
+    w: 0.18,
+    h: 7.5,
+    line: { color: DECK_THEME.accent, transparency: 100 },
+    fill: { color: DECK_THEME.accent },
+  });
+  slide.addText(source.title, {
+    x: 0.65,
+    y: 0.7,
+    w: 11.8,
+    h: 1.15,
+    fontFace: DECK_THEME.headFont,
+    fontSize: 30,
+    bold: true,
+    color: DECK_THEME.ink,
+    margin: 0,
+    breakLine: false,
+    fit: 'shrink',
+    valign: 'middle',
+  });
+  slide.addShape(presentation.ShapeType.line, {
+    x: 0.65,
+    y: 2.0,
+    w: 1.15,
+    h: 0,
+    line: { color: DECK_THEME.accent, width: 3 },
+  });
+  slide.addText(
+    source.bullets.map((text, bulletIndex) => ({
+      text,
+      options: {
+        bullet: { indent: 24 },
+        breakLine: bulletIndex < source.bullets.length - 1,
+        paraSpaceAfterPt: 16,
+      },
+    })),
+    {
+      x: 0.9,
+      y: 2.4,
+      w: 11.15,
+      h: 4.4,
+      fontFace: DECK_THEME.bodyFont,
+      fontSize: 21,
+      color: DECK_THEME.body,
+      margin: 0.08,
+      breakLine: false,
+      fit: 'shrink',
+      valign: 'top',
+    },
+  );
+  if (source.speaker_notes) slide.addNotes(source.speaker_notes);
+}
+
 async function generatePptx(input: Extract<ManagedOfficeFileInput, { format: 'pptx' }>) {
   const presentation = new PptxGenJS();
   presentation.layout = 'LAYOUT_WIDE';
-  presentation.author = 'AGI';
-  presentation.company = 'AGI Workforce';
   presentation.subject = input.title;
   presentation.title = input.title;
-  presentation.theme = {
-    headFontFace: 'Aptos Display',
-    bodyFontFace: 'Aptos',
-  };
+  presentation.theme = { headFontFace: DECK_THEME.headFont, bodyFontFace: DECK_THEME.bodyFont };
 
   for (const [index, source] of input.slides.entries()) {
-    const slide = presentation.addSlide();
-    slide.background = { color: index % 2 === 0 ? 'F7F8FC' : 'F2F5F9' };
-    slide.addShape(presentation.ShapeType.rect, {
-      x: 0,
-      y: 0,
-      w: 0.18,
-      h: 7.5,
-      line: { color: '5B5BD6', transparency: 100 },
-      fill: { color: '5B5BD6' },
-    });
-    slide.addText(source.title, {
-      x: 0.65,
-      y: 1.05,
-      w: 11.8,
-      h: 1.15,
-      fontFace: 'Aptos Display',
-      fontSize: 30,
-      bold: true,
-      color: '16181D',
-      margin: 0,
-      breakLine: false,
-      fit: 'shrink',
-      valign: 'middle',
-    });
-    slide.addText('AGI', {
-      x: 0.65,
-      y: 0.5,
-      w: 1.2,
-      h: 0.3,
-      fontFace: 'Aptos',
-      fontSize: 11,
-      bold: true,
-      color: '5B5BD6',
-      charSpacing: 2,
-      margin: 0,
-    });
-    slide.addShape(presentation.ShapeType.line, {
-      x: 0.65,
-      y: 2.35,
-      w: 1.15,
-      h: 0,
-      line: { color: '5B5BD6', width: 3 },
-    });
-    slide.addText(
-      source.bullets.map((text, bulletIndex) => ({
-        text,
-        options: {
-          bullet: { indent: 24 },
-          breakLine: bulletIndex < source.bullets.length - 1,
-          paraSpaceAfterPt: 16,
-        },
-      })),
-      {
-        x: 0.9,
-        y: 2.75,
-        w: 11.15,
-        h: 3.75,
-        fontFace: 'Aptos',
-        fontSize: 21,
-        color: '343842',
-        margin: 0.08,
-        breakLine: false,
-        fit: 'shrink',
-        valign: 'top',
-      },
-    );
-    slide.addText(`${index + 1} / ${input.slides.length}`, {
-      x: 11.45,
-      y: 6.95,
-      w: 1.15,
-      h: 0.25,
-      fontFace: 'Aptos',
-      fontSize: 9,
-      color: '777C87',
-      align: 'right',
-      margin: 0,
-    });
-    if (source.speaker_notes) slide.addNotes(source.speaker_notes);
+    if (index === 0) addTitleSlide(presentation, source);
+    else addContentSlide(presentation, source);
   }
 
   const output = await presentation.write({ outputType: 'uint8array', compression: true });
@@ -773,6 +990,7 @@ function generateXlsx(
   const sheets: WorkbookSheet[] = input.sheets.map((sheet) => ({
     name: sheet.name,
     rows: sheet.rows,
+    ...(sheet.column_formats ? { columnFormats: sheet.column_formats } : {}),
     ...(sheet.chart
       ? {
           chart: {
@@ -933,9 +1151,20 @@ export async function generateManagedOfficeFile(
     attachments?: readonly TurnAttachment[];
     executor?: () => Promise<E2BExecutor | null>;
     signal?: AbortSignal;
+    textFilesOnly?: boolean;
   } = {},
 ): Promise<ManagedOfficeFileGenerationResult> {
   const request = withoutOtherFormatFields(value);
+  if (options.textFilesOnly) {
+    const requested = (request as Record<string, unknown> | null)?.['format'];
+    if (!(TEXT_FILE_FORMATS as readonly unknown[]).includes(requested)) {
+      return {
+        ok: false,
+        code: 'office_format_needs_paid_plan',
+        message: OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
+      };
+    }
+  }
   const parsed = ManagedOfficeFileInputSchema.safeParse(request);
   if (!parsed.success) {
     return invalidOfficeFileRequest(describeInvalidRequest(request, parsed.error));
@@ -1061,6 +1290,14 @@ export async function generateManagedOfficeFile(
           data: generateCsv(parsed.data.rows),
           filename,
           mimeType: CSV_MIME_TYPE,
+        };
+      case 'txt':
+      case 'md':
+        return {
+          ok: true,
+          data: Buffer.from(parsed.data.content, 'utf8'),
+          filename,
+          mimeType: parsed.data.format === 'md' ? MD_MIME_TYPE : TXT_MIME_TYPE,
         };
     }
   } catch (error) {

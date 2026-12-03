@@ -136,8 +136,23 @@ describe('credit top-up settlement', () => {
       5_000_000,
       'Credit top-up purchase cs_topup_123',
       'purchase',
-      JSON.stringify({ charged_cents: 2_000, charged_currency: 'usd' }),
+      expect.any(String),
     ]);
+    const calls = db.execute.mock.calls as unknown as Array<[string, unknown[]]>;
+    const addCredits = calls.find(([sql]) => sql.includes('add_credits'));
+    const metadata = JSON.parse(String(addCredits?.[1][5])) as Record<string, unknown>;
+    // A web pack with no billing country still expires on the 12-month web rule (owner decision 2026-12-02).
+    expect(metadata).toMatchObject({
+      purchase_country: 'ZZ',
+      charged_cents: 2_000,
+      charged_currency: 'usd',
+    });
+    const expiresAt = new Date(String(metadata['purchase_expires_at']));
+    const inTwelveMonths = new Date();
+    inTwelveMonths.setUTCMonth(inTwelveMonths.getUTCMonth() + 12);
+    expect(Math.abs(expiresAt.getTime() - inTwelveMonths.getTime())).toBeLessThan(
+      2 * 24 * 60 * 60 * 1000,
+    );
   });
 
   it('credits a yearly plan pack into its open monthly period', async () => {

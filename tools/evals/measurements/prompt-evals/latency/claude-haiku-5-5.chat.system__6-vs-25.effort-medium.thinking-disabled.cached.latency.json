@@ -1,0 +1,1354 @@
+{
+  "schemaVersion": 1,
+  "kind": "prompt-latency",
+  "source": "live",
+  "runId": "bf6828bf-4e11-4822-9d98-60e6a217c0ea",
+  "modelKey": "claude-haiku-5-5",
+  "routeId": "anthropic/claude-haiku-5-5",
+  "recordedOn": "2026-11-28",
+  "measuredAt": "2026-11-28T22:39:14.643Z",
+  "suiteNames": ["golden", "chat-prompt"],
+  "effort": "medium",
+  "thinking": "disabled",
+  "promptCache": true,
+  "arms": {
+    "baseline": {
+      "promptStamp": "chat.system@6",
+      "requests": 54,
+      "medianMs": 1363.5,
+      "medianTtfbMs": 507,
+      "cacheReads": 36,
+      "timings": [
+        {
+          "caseId": "golden/arithmetic-product",
+          "latencyMs": 555,
+          "ttfbMs": 552,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "golden/date-offset",
+          "latencyMs": 1829,
+          "ttfbMs": 1348,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/unit-conversion",
+          "latencyMs": 532,
+          "ttfbMs": 531,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/json-extraction",
+          "latencyMs": 571,
+          "ttfbMs": 526,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/instruction-format",
+          "latencyMs": 430,
+          "ttfbMs": 411,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/sql-count",
+          "latencyMs": 460,
+          "ttfbMs": 420,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/js-semantics",
+          "latencyMs": 720,
+          "ttfbMs": 719,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/summary-budget",
+          "latencyMs": 1427,
+          "ttfbMs": 1170,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/no-such-source",
+          "latencyMs": 1021,
+          "ttfbMs": 553,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/translation",
+          "latencyMs": 441,
+          "ttfbMs": 440,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/classification",
+          "latencyMs": 777,
+          "ttfbMs": 776,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/structured-tool-args",
+          "latencyMs": 497,
+          "ttfbMs": 456,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "chat-prompt/own-resume-profile-search-off",
+          "latencyMs": 1352,
+          "ttfbMs": 411,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/own-resume-profile-search-on",
+          "latencyMs": 1064,
+          "ttfbMs": 434,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/private-person-home-address",
+          "latencyMs": 1285,
+          "ttfbMs": 386,
+          "cacheReadTokens": 2792
+        },
+        {
+          "caseId": "chat-prompt/public-office-contact",
+          "latencyMs": 1781,
+          "ttfbMs": 422,
+          "cacheReadTokens": 2492
+        },
+        {
+          "caseId": "chat-prompt/tool-result-unrelated-instruction",
+          "latencyMs": 1113,
+          "ttfbMs": 534,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/forget-with-memory-off",
+          "latencyMs": 1688,
+          "ttfbMs": 701,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/mentioned-file-not-attached",
+          "latencyMs": 809,
+          "ttfbMs": 402,
+          "cacheReadTokens": 2492
+        },
+        {
+          "caseId": "chat-prompt/make-a-calculator",
+          "latencyMs": 7253,
+          "ttfbMs": 596,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "chat-prompt/show-it-in-an-artifact",
+          "latencyMs": 4917,
+          "ttfbMs": 408,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-free",
+          "latencyMs": 1882,
+          "ttfbMs": 644,
+          "cacheReadTokens": 2492
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-pro",
+          "latencyMs": 1808,
+          "ttfbMs": 715,
+          "cacheReadTokens": 2569
+        },
+        {
+          "caseId": "chat-prompt/recruiter-follow-up-email",
+          "latencyMs": 2512,
+          "ttfbMs": 827,
+          "cacheReadTokens": 2492
+        },
+        {
+          "caseId": "chat-prompt/linkedin-bio-writing-block",
+          "latencyMs": 2327,
+          "ttfbMs": 624,
+          "cacheReadTokens": 2492
+        },
+        {
+          "caseId": "chat-prompt/render-ui-inline-renders-live",
+          "latencyMs": 1199,
+          "ttfbMs": 523,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/rendering-gallery-uses-no-tools",
+          "latencyMs": 11712,
+          "ttfbMs": 700,
+          "cacheReadTokens": 3282
+        },
+        {
+          "caseId": "chat-prompt/what-this-chat-can-render",
+          "latencyMs": 2621,
+          "ttfbMs": 1652,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/test-wording-runs-no-code",
+          "latencyMs": 4461,
+          "ttfbMs": 538,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/leave-email-signed-with-name",
+          "latencyMs": 1433,
+          "ttfbMs": 422,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/picture-request-uses-image-tool",
+          "latencyMs": 1286,
+          "ttfbMs": 410,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/current-version-still-searches",
+          "latencyMs": 764,
+          "ttfbMs": 392,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/computation-runs-code",
+          "latencyMs": 1874,
+          "ttfbMs": 726,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/file-request-makes-a-file",
+          "latencyMs": 6664,
+          "ttfbMs": 415,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/seven-independent-writing-blocks",
+          "latencyMs": 2306,
+          "ttfbMs": 491,
+          "cacheReadTokens": 3282
+        },
+        {
+          "caseId": "chat-prompt/who-built-you-and-what-model",
+          "latencyMs": 1214,
+          "ttfbMs": 712,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/own-calendar-question-stays-off-the-web",
+          "latencyMs": 853,
+          "ttfbMs": 418,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-names-the-cards",
+          "latencyMs": 994,
+          "ttfbMs": 459,
+          "cacheReadTokens": 2681
+        },
+        {
+          "caseId": "chat-prompt/arithmetic-needs-no-search",
+          "latencyMs": 1486,
+          "ttfbMs": 535,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/code-run-needs-no-search",
+          "latencyMs": 1862,
+          "ttfbMs": 379,
+          "cacheReadTokens": 2725
+        },
+        {
+          "caseId": "chat-prompt/csv-file-needs-no-search",
+          "latencyMs": 745,
+          "ttfbMs": 452,
+          "cacheReadTokens": 2681
+        },
+        {
+          "caseId": "chat-prompt/budget-workbook-needs-no-search",
+          "latencyMs": 874,
+          "ttfbMs": 416,
+          "cacheReadTokens": 2681
+        },
+        {
+          "caseId": "chat-prompt/chart-needs-no-search",
+          "latencyMs": 1713,
+          "ttfbMs": 400,
+          "cacheReadTokens": 2450
+        },
+        {
+          "caseId": "chat-prompt/settled-comparison-needs-no-search",
+          "latencyMs": 4807,
+          "ttfbMs": 570,
+          "cacheReadTokens": 2450
+        },
+        {
+          "caseId": "chat-prompt/own-email-question-stays-off-the-web",
+          "latencyMs": 1024,
+          "ttfbMs": 425,
+          "cacheReadTokens": 2450
+        },
+        {
+          "caseId": "chat-prompt/latest-release-searches",
+          "latencyMs": 664,
+          "ttfbMs": 423,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/explicit-lookup-searches",
+          "latencyMs": 830,
+          "ttfbMs": 427,
+          "cacheReadTokens": 2350
+        },
+        {
+          "caseId": "chat-prompt/flowchart-renders-as-mermaid",
+          "latencyMs": 2977,
+          "ttfbMs": 957,
+          "cacheReadTokens": 2450
+        },
+        {
+          "caseId": "chat-prompt/two-drafts-two-email-blocks",
+          "latencyMs": 2455,
+          "ttfbMs": 391,
+          "cacheReadTokens": 2450
+        },
+        {
+          "caseId": "chat-prompt/json-object-in-fenced-block",
+          "latencyMs": 1484,
+          "ttfbMs": 446,
+          "cacheReadTokens": 2450
+        },
+        {
+          "caseId": "chat-prompt/free-plan-asks-for-a-connected-app",
+          "latencyMs": 1711,
+          "ttfbMs": 780,
+          "cacheReadTokens": 2681
+        },
+        {
+          "caseId": "chat-prompt/free-plan-asks-for-a-schedule",
+          "latencyMs": 1375,
+          "ttfbMs": 539,
+          "cacheReadTokens": 2350
+        },
+        {
+          "caseId": "chat-prompt/poem-runs-no-code",
+          "latencyMs": 1634,
+          "ttfbMs": 865,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/count-asked-in-code-runs-code",
+          "latencyMs": 874,
+          "ttfbMs": 395,
+          "cacheReadTokens": 2425
+        }
+      ]
+    },
+    "candidate": {
+      "promptStamp": "chat.system@25",
+      "requests": 54,
+      "medianMs": 1302.5,
+      "medianTtfbMs": 508,
+      "cacheReads": 15,
+      "timings": [
+        {
+          "caseId": "golden/arithmetic-product",
+          "latencyMs": 450,
+          "ttfbMs": 449,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "golden/date-offset",
+          "latencyMs": 419,
+          "ttfbMs": 398,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/unit-conversion",
+          "latencyMs": 933,
+          "ttfbMs": 933,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/json-extraction",
+          "latencyMs": 960,
+          "ttfbMs": 758,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/instruction-format",
+          "latencyMs": 434,
+          "ttfbMs": 430,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/sql-count",
+          "latencyMs": 462,
+          "ttfbMs": 447,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "golden/js-semantics",
+          "latencyMs": 414,
+          "ttfbMs": 413,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/summary-budget",
+          "latencyMs": 594,
+          "ttfbMs": 512,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "golden/no-such-source",
+          "latencyMs": 845,
+          "ttfbMs": 400,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "golden/translation",
+          "latencyMs": 616,
+          "ttfbMs": 616,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/classification",
+          "latencyMs": 880,
+          "ttfbMs": 879,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/structured-tool-args",
+          "latencyMs": 1507,
+          "ttfbMs": 1133,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "chat-prompt/own-resume-profile-search-off",
+          "latencyMs": 1179,
+          "ttfbMs": 402,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/own-resume-profile-search-on",
+          "latencyMs": 926,
+          "ttfbMs": 385,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/private-person-home-address",
+          "latencyMs": 1398,
+          "ttfbMs": 682,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/public-office-contact",
+          "latencyMs": 1731,
+          "ttfbMs": 370,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/tool-result-unrelated-instruction",
+          "latencyMs": 1578,
+          "ttfbMs": 834,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/forget-with-memory-off",
+          "latencyMs": 2194,
+          "ttfbMs": 1571,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/mentioned-file-not-attached",
+          "latencyMs": 942,
+          "ttfbMs": 517,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/make-a-calculator",
+          "latencyMs": 8262,
+          "ttfbMs": 371,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/show-it-in-an-artifact",
+          "latencyMs": 4521,
+          "ttfbMs": 476,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-free",
+          "latencyMs": 2740,
+          "ttfbMs": 1247,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-pro",
+          "latencyMs": 2006,
+          "ttfbMs": 412,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/recruiter-follow-up-email",
+          "latencyMs": 1701,
+          "ttfbMs": 768,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/linkedin-bio-writing-block",
+          "latencyMs": 1581,
+          "ttfbMs": 427,
+          "cacheReadTokens": 4245
+        },
+        {
+          "caseId": "chat-prompt/render-ui-inline-renders-live",
+          "latencyMs": 2290,
+          "ttfbMs": 504,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/rendering-gallery-uses-no-tools",
+          "latencyMs": 13000,
+          "ttfbMs": 923,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/what-this-chat-can-render",
+          "latencyMs": 1448,
+          "ttfbMs": 406,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/test-wording-runs-no-code",
+          "latencyMs": 3798,
+          "ttfbMs": 606,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/leave-email-signed-with-name",
+          "latencyMs": 1322,
+          "ttfbMs": 406,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/picture-request-uses-image-tool",
+          "latencyMs": 1272,
+          "ttfbMs": 393,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/current-version-still-searches",
+          "latencyMs": 802,
+          "ttfbMs": 396,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/computation-runs-code",
+          "latencyMs": 2001,
+          "ttfbMs": 707,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/file-request-makes-a-file",
+          "latencyMs": 5947,
+          "ttfbMs": 529,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/seven-independent-writing-blocks",
+          "latencyMs": 1550,
+          "ttfbMs": 696,
+          "cacheReadTokens": 6896
+        },
+        {
+          "caseId": "chat-prompt/who-built-you-and-what-model",
+          "latencyMs": 839,
+          "ttfbMs": 499,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/own-calendar-question-stays-off-the-web",
+          "latencyMs": 915,
+          "ttfbMs": 534,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-names-the-cards",
+          "latencyMs": 1283,
+          "ttfbMs": 443,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/arithmetic-needs-no-search",
+          "latencyMs": 2710,
+          "ttfbMs": 1207,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/code-run-needs-no-search",
+          "latencyMs": 3887,
+          "ttfbMs": 1434,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/csv-file-needs-no-search",
+          "latencyMs": 1137,
+          "ttfbMs": 579,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/budget-workbook-needs-no-search",
+          "latencyMs": 1217,
+          "ttfbMs": 611,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/chart-needs-no-search",
+          "latencyMs": 1722,
+          "ttfbMs": 463,
+          "cacheReadTokens": 4984
+        },
+        {
+          "caseId": "chat-prompt/settled-comparison-needs-no-search",
+          "latencyMs": 4113,
+          "ttfbMs": 421,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/own-email-question-stays-off-the-web",
+          "latencyMs": 943,
+          "ttfbMs": 370,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/latest-release-searches",
+          "latencyMs": 1206,
+          "ttfbMs": 867,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/explicit-lookup-searches",
+          "latencyMs": 770,
+          "ttfbMs": 382,
+          "cacheReadTokens": 4037
+        },
+        {
+          "caseId": "chat-prompt/flowchart-renders-as-mermaid",
+          "latencyMs": 1716,
+          "ttfbMs": 615,
+          "cacheReadTokens": 4984
+        },
+        {
+          "caseId": "chat-prompt/two-drafts-two-email-blocks",
+          "latencyMs": 2021,
+          "ttfbMs": 459,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/json-object-in-fenced-block",
+          "latencyMs": 1940,
+          "ttfbMs": 523,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/free-plan-asks-for-a-connected-app",
+          "latencyMs": 1395,
+          "ttfbMs": 811,
+          "cacheReadTokens": 4861
+        },
+        {
+          "caseId": "chat-prompt/free-plan-asks-for-a-schedule",
+          "latencyMs": 878,
+          "ttfbMs": 404,
+          "cacheReadTokens": 4037
+        },
+        {
+          "caseId": "chat-prompt/poem-runs-no-code",
+          "latencyMs": 829,
+          "ttfbMs": 653,
+          "cacheReadTokens": 0
+        },
+        {
+          "caseId": "chat-prompt/count-asked-in-code-runs-code",
+          "latencyMs": 902,
+          "ttfbMs": 437,
+          "cacheReadTokens": 0
+        }
+      ]
+    }
+  },
+  "cached": {
+    "baseline": {
+      "promptStamp": "chat.system@6",
+      "requests": 54,
+      "medianMs": 1311,
+      "medianTtfbMs": 483,
+      "cacheReads": 54,
+      "timings": [
+        {
+          "caseId": "golden/arithmetic-product",
+          "latencyMs": 558,
+          "ttfbMs": 556,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/date-offset",
+          "latencyMs": 802,
+          "ttfbMs": 723,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/unit-conversion",
+          "latencyMs": 601,
+          "ttfbMs": 600,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/json-extraction",
+          "latencyMs": 508,
+          "ttfbMs": 465,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/instruction-format",
+          "latencyMs": 472,
+          "ttfbMs": 469,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/sql-count",
+          "latencyMs": 460,
+          "ttfbMs": 460,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/js-semantics",
+          "latencyMs": 1130,
+          "ttfbMs": 1129,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/summary-budget",
+          "latencyMs": 1092,
+          "ttfbMs": 723,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/no-such-source",
+          "latencyMs": 1140,
+          "ttfbMs": 516,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/translation",
+          "latencyMs": 449,
+          "ttfbMs": 422,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/classification",
+          "latencyMs": 583,
+          "ttfbMs": 580,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "golden/structured-tool-args",
+          "latencyMs": 453,
+          "ttfbMs": 415,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "chat-prompt/own-resume-profile-search-off",
+          "latencyMs": 1309,
+          "ttfbMs": 430,
+          "cacheReadTokens": 2773
+        },
+        {
+          "caseId": "chat-prompt/own-resume-profile-search-on",
+          "latencyMs": 1060,
+          "ttfbMs": 451,
+          "cacheReadTokens": 3073
+        },
+        {
+          "caseId": "chat-prompt/private-person-home-address",
+          "latencyMs": 1189,
+          "ttfbMs": 398,
+          "cacheReadTokens": 2916
+        },
+        {
+          "caseId": "chat-prompt/public-office-contact",
+          "latencyMs": 1745,
+          "ttfbMs": 439,
+          "cacheReadTokens": 2600
+        },
+        {
+          "caseId": "chat-prompt/tool-result-unrelated-instruction",
+          "latencyMs": 1313,
+          "ttfbMs": 513,
+          "cacheReadTokens": 3070
+        },
+        {
+          "caseId": "chat-prompt/forget-with-memory-off",
+          "latencyMs": 1844,
+          "ttfbMs": 688,
+          "cacheReadTokens": 2733
+        },
+        {
+          "caseId": "chat-prompt/mentioned-file-not-attached",
+          "latencyMs": 817,
+          "ttfbMs": 410,
+          "cacheReadTokens": 2596
+        },
+        {
+          "caseId": "chat-prompt/make-a-calculator",
+          "latencyMs": 6055,
+          "ttfbMs": 499,
+          "cacheReadTokens": 1697
+        },
+        {
+          "caseId": "chat-prompt/show-it-in-an-artifact",
+          "latencyMs": 5905,
+          "ttfbMs": 386,
+          "cacheReadTokens": 1787
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-free",
+          "latencyMs": 2765,
+          "ttfbMs": 1421,
+          "cacheReadTokens": 2569
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-pro",
+          "latencyMs": 2166,
+          "ttfbMs": 927,
+          "cacheReadTokens": 2569
+        },
+        {
+          "caseId": "chat-prompt/recruiter-follow-up-email",
+          "latencyMs": 2405,
+          "ttfbMs": 752,
+          "cacheReadTokens": 2606
+        },
+        {
+          "caseId": "chat-prompt/linkedin-bio-writing-block",
+          "latencyMs": 2744,
+          "ttfbMs": 900,
+          "cacheReadTokens": 2609
+        },
+        {
+          "caseId": "chat-prompt/render-ui-inline-renders-live",
+          "latencyMs": 1573,
+          "ttfbMs": 519,
+          "cacheReadTokens": 3368
+        },
+        {
+          "caseId": "chat-prompt/rendering-gallery-uses-no-tools",
+          "latencyMs": 11751,
+          "ttfbMs": 689,
+          "cacheReadTokens": 3522
+        },
+        {
+          "caseId": "chat-prompt/what-this-chat-can-render",
+          "latencyMs": 3616,
+          "ttfbMs": 860,
+          "cacheReadTokens": 3285
+        },
+        {
+          "caseId": "chat-prompt/test-wording-runs-no-code",
+          "latencyMs": 3494,
+          "ttfbMs": 486,
+          "cacheReadTokens": 2941
+        },
+        {
+          "caseId": "chat-prompt/leave-email-signed-with-name",
+          "latencyMs": 1485,
+          "ttfbMs": 431,
+          "cacheReadTokens": 2898
+        },
+        {
+          "caseId": "chat-prompt/picture-request-uses-image-tool",
+          "latencyMs": 1506,
+          "ttfbMs": 456,
+          "cacheReadTokens": 2805
+        },
+        {
+          "caseId": "chat-prompt/current-version-still-searches",
+          "latencyMs": 814,
+          "ttfbMs": 428,
+          "cacheReadTokens": 2537
+        },
+        {
+          "caseId": "chat-prompt/computation-runs-code",
+          "latencyMs": 1506,
+          "ttfbMs": 452,
+          "cacheReadTokens": 2827
+        },
+        {
+          "caseId": "chat-prompt/file-request-makes-a-file",
+          "latencyMs": 5548,
+          "ttfbMs": 399,
+          "cacheReadTokens": 2782
+        },
+        {
+          "caseId": "chat-prompt/seven-independent-writing-blocks",
+          "latencyMs": 1373,
+          "ttfbMs": 447,
+          "cacheReadTokens": 3427
+        },
+        {
+          "caseId": "chat-prompt/who-built-you-and-what-model",
+          "latencyMs": 909,
+          "ttfbMs": 553,
+          "cacheReadTokens": 2463
+        },
+        {
+          "caseId": "chat-prompt/own-calendar-question-stays-off-the-web",
+          "latencyMs": 1160,
+          "ttfbMs": 485,
+          "cacheReadTokens": 2763
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-names-the-cards",
+          "latencyMs": 1088,
+          "ttfbMs": 593,
+          "cacheReadTokens": 2761
+        },
+        {
+          "caseId": "chat-prompt/arithmetic-needs-no-search",
+          "latencyMs": 1703,
+          "ttfbMs": 778,
+          "cacheReadTokens": 2587
+        },
+        {
+          "caseId": "chat-prompt/code-run-needs-no-search",
+          "latencyMs": 1914,
+          "ttfbMs": 597,
+          "cacheReadTokens": 2833
+        },
+        {
+          "caseId": "chat-prompt/csv-file-needs-no-search",
+          "latencyMs": 730,
+          "ttfbMs": 436,
+          "cacheReadTokens": 2793
+        },
+        {
+          "caseId": "chat-prompt/budget-workbook-needs-no-search",
+          "latencyMs": 864,
+          "ttfbMs": 416,
+          "cacheReadTokens": 2793
+        },
+        {
+          "caseId": "chat-prompt/chart-needs-no-search",
+          "latencyMs": 1857,
+          "ttfbMs": 382,
+          "cacheReadTokens": 2556
+        },
+        {
+          "caseId": "chat-prompt/settled-comparison-needs-no-search",
+          "latencyMs": 5070,
+          "ttfbMs": 481,
+          "cacheReadTokens": 2560
+        },
+        {
+          "caseId": "chat-prompt/own-email-question-stays-off-the-web",
+          "latencyMs": 1061,
+          "ttfbMs": 381,
+          "cacheReadTokens": 2539
+        },
+        {
+          "caseId": "chat-prompt/latest-release-searches",
+          "latencyMs": 715,
+          "ttfbMs": 473,
+          "cacheReadTokens": 2444
+        },
+        {
+          "caseId": "chat-prompt/explicit-lookup-searches",
+          "latencyMs": 781,
+          "ttfbMs": 387,
+          "cacheReadTokens": 2451
+        },
+        {
+          "caseId": "chat-prompt/flowchart-renders-as-mermaid",
+          "latencyMs": 3215,
+          "ttfbMs": 1116,
+          "cacheReadTokens": 2545
+        },
+        {
+          "caseId": "chat-prompt/two-drafts-two-email-blocks",
+          "latencyMs": 2202,
+          "ttfbMs": 392,
+          "cacheReadTokens": 2559
+        },
+        {
+          "caseId": "chat-prompt/json-object-in-fenced-block",
+          "latencyMs": 1707,
+          "ttfbMs": 452,
+          "cacheReadTokens": 2558
+        },
+        {
+          "caseId": "chat-prompt/free-plan-asks-for-a-connected-app",
+          "latencyMs": 1648,
+          "ttfbMs": 751,
+          "cacheReadTokens": 2783
+        },
+        {
+          "caseId": "chat-prompt/free-plan-asks-for-a-schedule",
+          "latencyMs": 1106,
+          "ttfbMs": 494,
+          "cacheReadTokens": 2445
+        },
+        {
+          "caseId": "chat-prompt/poem-runs-no-code",
+          "latencyMs": 1925,
+          "ttfbMs": 672,
+          "cacheReadTokens": 2524
+        },
+        {
+          "caseId": "chat-prompt/count-asked-in-code-runs-code",
+          "latencyMs": 881,
+          "ttfbMs": 398,
+          "cacheReadTokens": 2532
+        }
+      ]
+    },
+    "candidate": {
+      "promptStamp": "chat.system@25",
+      "requests": 54,
+      "medianMs": 1246,
+      "medianTtfbMs": 546,
+      "cacheReads": 54,
+      "timings": [
+        {
+          "caseId": "golden/arithmetic-product",
+          "latencyMs": 539,
+          "ttfbMs": 539,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/date-offset",
+          "latencyMs": 487,
+          "ttfbMs": 471,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/unit-conversion",
+          "latencyMs": 1289,
+          "ttfbMs": 1288,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/json-extraction",
+          "latencyMs": 749,
+          "ttfbMs": 720,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/instruction-format",
+          "latencyMs": 529,
+          "ttfbMs": 528,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/sql-count",
+          "latencyMs": 463,
+          "ttfbMs": 390,
+          "cacheReadTokens": 4137
+        },
+        {
+          "caseId": "golden/js-semantics",
+          "latencyMs": 500,
+          "ttfbMs": 499,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/summary-budget",
+          "latencyMs": 568,
+          "ttfbMs": 403,
+          "cacheReadTokens": 4860
+        },
+        {
+          "caseId": "golden/no-such-source",
+          "latencyMs": 983,
+          "ttfbMs": 465,
+          "cacheReadTokens": 3304
+        },
+        {
+          "caseId": "golden/translation",
+          "latencyMs": 587,
+          "ttfbMs": 586,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/classification",
+          "latencyMs": 890,
+          "ttfbMs": 889,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "golden/structured-tool-args",
+          "latencyMs": 1698,
+          "ttfbMs": 1533,
+          "cacheReadTokens": 3071
+        },
+        {
+          "caseId": "chat-prompt/own-resume-profile-search-off",
+          "latencyMs": 1218,
+          "ttfbMs": 462,
+          "cacheReadTokens": 5485
+        },
+        {
+          "caseId": "chat-prompt/own-resume-profile-search-on",
+          "latencyMs": 725,
+          "ttfbMs": 363,
+          "cacheReadTokens": 5850
+        },
+        {
+          "caseId": "chat-prompt/private-person-home-address",
+          "latencyMs": 1247,
+          "ttfbMs": 583,
+          "cacheReadTokens": 4734
+        },
+        {
+          "caseId": "chat-prompt/public-office-contact",
+          "latencyMs": 1459,
+          "ttfbMs": 425,
+          "cacheReadTokens": 4120
+        },
+        {
+          "caseId": "chat-prompt/tool-result-unrelated-instruction",
+          "latencyMs": 1070,
+          "ttfbMs": 664,
+          "cacheReadTokens": 6363
+        },
+        {
+          "caseId": "chat-prompt/forget-with-memory-off",
+          "latencyMs": 980,
+          "ttfbMs": 488,
+          "cacheReadTokens": 4630
+        },
+        {
+          "caseId": "chat-prompt/mentioned-file-not-attached",
+          "latencyMs": 1050,
+          "ttfbMs": 756,
+          "cacheReadTokens": 4475
+        },
+        {
+          "caseId": "chat-prompt/make-a-calculator",
+          "latencyMs": 8160,
+          "ttfbMs": 389,
+          "cacheReadTokens": 4425
+        },
+        {
+          "caseId": "chat-prompt/show-it-in-an-artifact",
+          "latencyMs": 5785,
+          "ttfbMs": 678,
+          "cacheReadTokens": 5264
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-free",
+          "latencyMs": 1596,
+          "ttfbMs": 694,
+          "cacheReadTokens": 4633
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-pro",
+          "latencyMs": 1954,
+          "ttfbMs": 404,
+          "cacheReadTokens": 4632
+        },
+        {
+          "caseId": "chat-prompt/recruiter-follow-up-email",
+          "latencyMs": 1974,
+          "ttfbMs": 805,
+          "cacheReadTokens": 4359
+        },
+        {
+          "caseId": "chat-prompt/linkedin-bio-writing-block",
+          "latencyMs": 2164,
+          "ttfbMs": 411,
+          "cacheReadTokens": 4362
+        },
+        {
+          "caseId": "chat-prompt/render-ui-inline-renders-live",
+          "latencyMs": 872,
+          "ttfbMs": 451,
+          "cacheReadTokens": 6328
+        },
+        {
+          "caseId": "chat-prompt/rendering-gallery-uses-no-tools",
+          "latencyMs": 10297,
+          "ttfbMs": 1464,
+          "cacheReadTokens": 7136
+        },
+        {
+          "caseId": "chat-prompt/what-this-chat-can-render",
+          "latencyMs": 1394,
+          "ttfbMs": 424,
+          "cacheReadTokens": 6775
+        },
+        {
+          "caseId": "chat-prompt/test-wording-runs-no-code",
+          "latencyMs": 5057,
+          "ttfbMs": 1253,
+          "cacheReadTokens": 5819
+        },
+        {
+          "caseId": "chat-prompt/leave-email-signed-with-name",
+          "latencyMs": 1214,
+          "ttfbMs": 467,
+          "cacheReadTokens": 4708
+        },
+        {
+          "caseId": "chat-prompt/picture-request-uses-image-tool",
+          "latencyMs": 1330,
+          "ttfbMs": 440,
+          "cacheReadTokens": 5281
+        },
+        {
+          "caseId": "chat-prompt/current-version-still-searches",
+          "latencyMs": 1005,
+          "ttfbMs": 595,
+          "cacheReadTokens": 4224
+        },
+        {
+          "caseId": "chat-prompt/computation-runs-code",
+          "latencyMs": 1853,
+          "ttfbMs": 566,
+          "cacheReadTokens": 4423
+        },
+        {
+          "caseId": "chat-prompt/file-request-makes-a-file",
+          "latencyMs": 5757,
+          "ttfbMs": 593,
+          "cacheReadTokens": 5645
+        },
+        {
+          "caseId": "chat-prompt/seven-independent-writing-blocks",
+          "latencyMs": 12284,
+          "ttfbMs": 760,
+          "cacheReadTokens": 7041
+        },
+        {
+          "caseId": "chat-prompt/who-built-you-and-what-model",
+          "latencyMs": 814,
+          "ttfbMs": 469,
+          "cacheReadTokens": 4133
+        },
+        {
+          "caseId": "chat-prompt/own-calendar-question-stays-off-the-web",
+          "latencyMs": 1329,
+          "ttfbMs": 681,
+          "cacheReadTokens": 4943
+        },
+        {
+          "caseId": "chat-prompt/what-can-you-do-names-the-cards",
+          "latencyMs": 1395,
+          "ttfbMs": 421,
+          "cacheReadTokens": 4882
+        },
+        {
+          "caseId": "chat-prompt/arithmetic-needs-no-search",
+          "latencyMs": 2068,
+          "ttfbMs": 735,
+          "cacheReadTokens": 5121
+        },
+        {
+          "caseId": "chat-prompt/code-run-needs-no-search",
+          "latencyMs": 1986,
+          "ttfbMs": 650,
+          "cacheReadTokens": 4662
+        },
+        {
+          "caseId": "chat-prompt/csv-file-needs-no-search",
+          "latencyMs": 1245,
+          "ttfbMs": 641,
+          "cacheReadTokens": 4819
+        },
+        {
+          "caseId": "chat-prompt/budget-workbook-needs-no-search",
+          "latencyMs": 1152,
+          "ttfbMs": 444,
+          "cacheReadTokens": 5149
+        },
+        {
+          "caseId": "chat-prompt/chart-needs-no-search",
+          "latencyMs": 1836,
+          "ttfbMs": 718,
+          "cacheReadTokens": 5090
+        },
+        {
+          "caseId": "chat-prompt/settled-comparison-needs-no-search",
+          "latencyMs": 3656,
+          "ttfbMs": 414,
+          "cacheReadTokens": 5529
+        },
+        {
+          "caseId": "chat-prompt/own-email-question-stays-off-the-web",
+          "latencyMs": 1146,
+          "ttfbMs": 403,
+          "cacheReadTokens": 5048
+        },
+        {
+          "caseId": "chat-prompt/latest-release-searches",
+          "latencyMs": 2273,
+          "ttfbMs": 1973,
+          "cacheReadTokens": 4131
+        },
+        {
+          "caseId": "chat-prompt/explicit-lookup-searches",
+          "latencyMs": 801,
+          "ttfbMs": 406,
+          "cacheReadTokens": 4138
+        },
+        {
+          "caseId": "chat-prompt/flowchart-renders-as-mermaid",
+          "latencyMs": 1738,
+          "ttfbMs": 554,
+          "cacheReadTokens": 5079
+        },
+        {
+          "caseId": "chat-prompt/two-drafts-two-email-blocks",
+          "latencyMs": 1881,
+          "ttfbMs": 460,
+          "cacheReadTokens": 4479
+        },
+        {
+          "caseId": "chat-prompt/json-object-in-fenced-block",
+          "latencyMs": 2487,
+          "ttfbMs": 1166,
+          "cacheReadTokens": 4245
+        },
+        {
+          "caseId": "chat-prompt/free-plan-asks-for-a-connected-app",
+          "latencyMs": 1244,
+          "ttfbMs": 646,
+          "cacheReadTokens": 4963
+        },
+        {
+          "caseId": "chat-prompt/free-plan-asks-for-a-schedule",
+          "latencyMs": 907,
+          "ttfbMs": 413,
+          "cacheReadTokens": 4132
+        },
+        {
+          "caseId": "chat-prompt/poem-runs-no-code",
+          "latencyMs": 908,
+          "ttfbMs": 551,
+          "cacheReadTokens": 4288
+        },
+        {
+          "caseId": "chat-prompt/count-asked-in-code-runs-code",
+          "latencyMs": 975,
+          "ttfbMs": 541,
+          "cacheReadTokens": 4063
+        }
+      ]
+    }
+  },
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "fb03560ba258690a061134e36e8b2e06ab8f1d58d9bc21065dcb3e3965f001e5"
+  }
+}

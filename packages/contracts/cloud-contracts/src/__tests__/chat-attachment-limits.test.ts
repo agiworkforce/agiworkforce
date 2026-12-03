@@ -277,6 +277,8 @@ describe('large chat file policy', () => {
       cardMaxTokens: 1500,
       passageWindows: 10,
       passageChars: 1400,
+      inlineTextTokens: 32_000,
+      inlineTextHeadTokens: 4000,
     });
     expect(CHAT_LARGE_FILE_POLICY.intake).toEqual({
       maxScanAttempts: 4,

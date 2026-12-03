@@ -112,7 +112,7 @@ describe('a provider the workspace disabled', () => {
 
   it('is never chosen by Auto, on any task or tier', () => {
     const organizationPolicy = policy({ blockedProviders: [DISABLED_PROVIDER] });
-    for (const subscriptionTier of ['plus', 'pro', 'max', 'enterprise']) {
+    for (const subscriptionTier of ['team', 'pro', 'max', 'enterprise']) {
       for (const taskType of TASKS) {
         const decision = resolveAutoRoute({
           ...BASE,

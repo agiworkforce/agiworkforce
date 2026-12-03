@@ -6,6 +6,7 @@ import {
 } from '@agiworkforce/types';
 import { RETRIEVAL_EMBEDDING_DIMENSIONS } from '@agiworkforce/data-layer/search';
 type ScanModule0 = typeof import('@/lib/server/side-call-training-policy');
+type OriginalModule1 = typeof import('@/lib/server/managed-cloud-routing/admission');
 
 const mocks = vi.hoisted(() => ({
   reserve: vi.fn(),
@@ -16,6 +17,12 @@ const mocks = vi.hoisted(() => ({
   available: vi.fn(),
   trainingOptOut: vi.fn(),
   noTrainingProviderIds: vi.fn(),
+  admit: vi.fn(),
+}));
+
+vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
+  admitManagedCloudRoute: (...args: unknown[]) => mocks.admit(...args),
 }));
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
@@ -78,6 +85,48 @@ beforeEach(() => {
   mocks.reserve.mockResolvedValue({ idempotencyKey: 'key', leaseToken: 'lease' });
   mocks.finalize.mockResolvedValue({});
   mocks.started.mockResolvedValue(undefined);
+  mocks.admit.mockResolvedValue({ status: 'admitted' });
+});
+
+describe('embedTextsMetered under managed admission', () => {
+  it('admits the exact embedding route for the account before anything is reserved', async () => {
+    mocks.gatewayEmbed.mockResolvedValue({ vectors: [[0.1]], promptTokens: 1 });
+    await embedTextsMetered({
+      db,
+      userId: 'user-1',
+      organizationId: 'org-1',
+      texts: ['hello'],
+      purpose: 'query',
+      operationKey: 'op',
+      forceNoTraining: true,
+    }).catch(() => undefined);
+    expect(mocks.admit).toHaveBeenCalledWith({
+      kind: 'fixed_model',
+      account: { db, userId: 'user-1', organizationId: 'org-1' },
+      need: { modelKey: EMBEDDING_MODEL, provider: 'vercel_gateway', keepOutOfTraining: true },
+    });
+  });
+
+  it('refuses without reserving or calling the provider when no route is admitted', async () => {
+    for (const reason of ['no_route', 'policy_unreadable']) {
+      vi.clearAllMocks();
+      mocks.trainingOptOut.mockResolvedValue(true);
+      mocks.available.mockReturnValue(new Set(['vercel_gateway']));
+      mocks.admit.mockResolvedValue({ status: 'refused', reason, code: null });
+      await expect(
+        embedTextsMetered({
+          db,
+          userId: 'user-1',
+          organizationId: 'org-1',
+          texts: ['hello'],
+          purpose: 'query',
+          operationKey: 'op',
+        }),
+      ).rejects.toMatchObject({ code: 'no_route' });
+      expect(mocks.reserve).not.toHaveBeenCalled();
+      expect(mocks.gatewayEmbed).not.toHaveBeenCalled();
+    }
+  });
 });
 
 describe('resolveRetrievalEmbeddingRoute', () => {

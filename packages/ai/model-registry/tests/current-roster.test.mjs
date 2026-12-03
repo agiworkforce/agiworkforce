@@ -55,11 +55,11 @@ const anthropicComplexModelKey = anthropicProvider.taskRouting.complex_reasoning
 const anthropicPremiumModelKey = registry.policies.auto.slots.flagship_coding.modelKey;
 const currentAnthropic = {
   [anthropicComplexModelKey]: {
-    input: 10,
+    input: 8,
     cacheRead: curation.models[anthropicComplexModelKey].costOverride.cached_input,
-    cacheWrite5m: 12.5,
-    cacheWrite1h: 20,
-    output: 50,
+    cacheWrite5m: 10,
+    cacheWrite1h: 16,
+    output: 40,
     context: 1_000_000,
     maxOutput: 128_000,
   },
@@ -127,6 +127,10 @@ test('compiles the routed OpenAI reasoning family from one canonical curation re
       registry.pricing[modelKey].cacheWritePerMillion,
       curated.costOverride.cached_write,
     );
+    assert.equal(
+      registry.pricing[modelKey].cacheWrite12hPerMillion,
+      curated.costOverride.cached_write_12h,
+    );
     assert.equal(registry.pricing[modelKey].outputPerMillion, curated.costOverride.outputCost);
     assert.equal(compatibility.models[modelKey].longContext, undefined);
     assert.deepEqual(
@@ -141,6 +145,7 @@ test('compiles the routed OpenAI reasoning family from one canonical curation re
         inputPerMillion: tier.inputCost,
         cacheReadPerMillion: tier.cached_input,
         cacheWritePerMillion: tier.cached_write,
+        cacheWrite12hPerMillion: tier.cached_write_12h,
         outputPerMillion: tier.outputCost,
       })),
     );
@@ -198,7 +203,7 @@ test('publishes the current Anthropic roster with canonical API IDs, limits, and
   assert.equal(premium.tierPolicy.minTier, 'max');
   assert.equal(premium.promptCacheMinimumTokens, 512);
   assert.deepEqual(premium.providerCompatibility, {
-    nativeWebFetch: false,
+    nativeWebFetch: true,
     forcedToolChoice: false,
   });
   assert.deepEqual(premium.reasoning.supportedEfforts, ['low', 'medium', 'high', 'xhigh', 'max']);
@@ -278,12 +283,14 @@ test('records only verified openness metadata and leaves the rest unknown', () =
     });
   }
 
+  // Owner rule of 2026-12-01: a Qwen row carries openness only where Alibaba
+  // states it (verificationLog), and no license, since no published repository
+  // is tied to an API model name.
   for (const modelKey of registry.providerModelKeys.qwen) {
-    assert.deepEqual(openness(modelKey), {
-      openWeight: undefined,
-      license: undefined,
-      commercialRestrictions: undefined,
-    });
+    const authored = authoredOpenness(modelKey);
+    assert.deepEqual(openness(modelKey), authored, `${modelKey} must publish what was authored`);
+    assert.equal(authored.license, undefined, `${modelKey} must not claim a license`);
+    assert.equal(authored.commercialRestrictions, undefined);
   }
 });
 
@@ -325,7 +332,15 @@ test('selects the founder-approved roster and subscription bands', () => {
   }
   const basicRoster = new Set(compatibility.tierAllowedModels.economy);
   assert.equal(basicRoster.has(currentOpenAI.economy.modelKey), true);
-  assert.equal(basicRoster.has(compatibility.providers.google.defaultModel), true);
+  // Placement by plan, 2026-12-01: Google's default (the gemini-flash family)
+  // lasts about two hours of a five-hour window only from Premium.
+  assert.equal(basicRoster.has(compatibility.providers.google.defaultModel), false);
+  assert.equal(
+    compatibility.tierAllowedModels.pro_additions.includes(
+      compatibility.providers.google.defaultModel,
+    ),
+    true,
+  );
   assert.equal(basicRoster.has(currentOpenAI.balanced.modelKey), false);
   const anthropicModelKeys = new Set(registry.providerModelKeys.anthropic);
   const fastAnthropicFamilies = Object.values(registry.families).filter(
@@ -378,6 +393,9 @@ test('selects the founder-approved roster and subscription bands', () => {
   const openAITextModels = Object.values(compatibility.models)
     .filter((model) => model.modelType === 'chat' || model.modelType === 'reasoning')
     .filter((model) => model.provider === 'openai')
+    // A coming_soon model is held out of every tier list and slot by the availability invariant,
+    // so it cannot be reached yet and is not an orphan.
+    .filter((model) => (model.availability ?? 'live') === 'live')
     .map((model) => model.id);
   const openAIOwned = new Set([compatibility.providers.openai.defaultModel, ...openAIRoutes]);
   for (const modelKey of openAIOwned) {
@@ -397,10 +415,19 @@ test('selects the founder-approved roster and subscription bands', () => {
   const openAICanonicalizationTargets = Object.values(
     compatibility.providers.openai.canonicalization,
   );
+  // A live voice session opened on the retired live model can outlast a deploy, so its id aliases to
+  // the live slot's model and settles at that model's per-minute rate.
+  const liveAliasTarget = registry.policies.auto.slots.voice_live.modelKey;
   assert.equal(
-    openAICanonicalizationTargets.every((modelKey) => currentOpenAIKeys.has(modelKey)),
+    openAICanonicalizationTargets.every(
+      (modelKey) => currentOpenAIKeys.has(modelKey) || modelKey === liveAliasTarget,
+    ),
     true,
-    'OpenAI aliases may target only the current three-model reasoning roster',
+    'OpenAI aliases may target only the current three-model reasoning roster and the live model',
+  );
+  assert.ok(
+    Object.values(compatibility.providers.openai.canonicalization).includes(liveAliasTarget),
+    'a retired live model id must still resolve to the live slot model',
   );
   const anthropicRoutes = Object.values(compatibility.providers.anthropic.taskRouting);
   assert.equal(

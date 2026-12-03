@@ -54,6 +54,17 @@ export interface SidebarNavItem {
   onClick: () => void;
   isActive?: boolean;
   badge?: string | number;
+  /**
+   * A status dot after the label, as an agent's Working or Needs input. The
+   * label is read out with it, so the dot never carries meaning by colour alone.
+   */
+  indicator?: SidebarNavIndicator;
+  group?: 'more';
+}
+
+export interface SidebarNavIndicator {
+  label: string;
+  tone: 'info' | 'attention' | 'muted';
 }
 
 export type SidebarIconComponent = (props: {

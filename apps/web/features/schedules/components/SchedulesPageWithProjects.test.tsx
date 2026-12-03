@@ -10,9 +10,10 @@ const billing = vi.hoisted(() => ({
   },
 }));
 const schedulePageProps = vi.hoisted(() => vi.fn());
+const routerPush = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: routerPush }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -49,6 +50,7 @@ import { SchedulesPageWithProjects } from './SchedulesPageWithProjects';
 beforeEach(() => {
   billing.state = { subscription: null, isLoading: true, initialized: false };
   schedulePageProps.mockClear();
+  routerPush.mockClear();
 });
 
 describe('SchedulesPageWithProjects billing hydration', () => {
@@ -72,6 +74,18 @@ describe('SchedulesPageWithProjects billing hydration', () => {
     expect(schedulePageProps).toHaveBeenCalledWith(
       expect.objectContaining({ subscriptionTier: 'enterprise' }),
     );
+  });
+
+  it('opens the run chat by its id, not a new chat with the instructions typed in', () => {
+    billing.state = { subscription: { tier: 'pro' }, isLoading: false, initialized: true };
+
+    render(<SchedulesPageWithProjects />);
+    const props = schedulePageProps.mock.calls.at(-1)?.[0] as {
+      onOpenChat: (conversationId: string) => void;
+    };
+    props.onOpenChat('5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f');
+
+    expect(routerPush).toHaveBeenCalledWith('/chat/5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f');
   });
 
   it('keeps the local routine draft mounted while cloud billing becomes ready', () => {

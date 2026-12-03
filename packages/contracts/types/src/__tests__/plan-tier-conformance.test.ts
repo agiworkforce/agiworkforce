@@ -27,7 +27,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BILLING_PLAN_CAPABILITY_TIERS,
   BILLING_PLAN_PRICING,
-  LEGACY_BILLING_PLAN_TIER_ALIASES,
+  isUnrecognizedBillingPlanError,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   canUseBillingPlanCapability,
   isBillingPlanTier,
@@ -101,7 +101,6 @@ const MEDIA_CAPABILITIES: readonly BillingPlanCapability[] = [
   'video_generation',
 ];
 
-const UNNAMED_SAMPLE_COUNT = 3;
 const UNNAMED_SAMPLE_IDS = [
   'unnamed_routed_cheapest',
   'unnamed_routed_median',
@@ -109,6 +108,9 @@ const UNNAMED_SAMPLE_IDS = [
 ] as const;
 
 const ADDITIONAL_SPELLINGS: readonly { spelling: string; kind: string }[] = [
+  { spelling: 'hobby', kind: 'retired' },
+  { spelling: 'pro_plus', kind: 'retired' },
+  { spelling: 'max_20x', kind: 'retired' },
   { spelling: 'pro+', kind: 'ui_alias' },
   { spelling: 'max+', kind: 'model_side_alias' },
   { spelling: 'max_plus', kind: 'model_side_alias' },
@@ -176,8 +178,10 @@ function modelSamples(): ModelSample[] {
       const price = (id: string) => catalogModels[id]!.inputCost + catalogModels[id]!.outputCost;
       return price(left) - price(right) || codeUnitOrder(left, right);
     });
-  if (unnamed.length < UNNAMED_SAMPLE_COUNT) {
-    throw new Error('the generated catalog names fewer unnamed chat models than the samples need');
+  // The three samples are the cheapest, the median and the dearest, as in the Rust copies, so a
+  // catalog with fewer than three unnamed models repeats one; none at all leaves nothing to record.
+  if (unnamed.length === 0) {
+    throw new Error('the generated catalog names no unnamed managed chat model for the samples');
   }
   const unnamedPicks = [0, Math.floor(unnamed.length / 2), unnamed.length - 1].map(
     (index) => unnamed[index]!,
@@ -206,9 +210,6 @@ function modelSamples(): ModelSample[] {
 function spellingList(): { spelling: string; kind: string }[] {
   const listed = new Map<string, string>();
   for (const spelling of Object.keys(BILLING_PLAN_PRICING)) listed.set(spelling, 'canonical');
-  for (const spelling of Object.keys(LEGACY_BILLING_PLAN_TIER_ALIASES)) {
-    listed.set(spelling, 'legacy_alias');
-  }
   const registry = modelRegistry as unknown as {
     policies: { auto: { tierAllowedSlots: Record<string, unknown> } };
   };
@@ -381,6 +382,18 @@ function planLabel(plan: string | null): Json {
     : BILLING_PLAN_PRICING[plan as keyof typeof BILLING_PLAN_PRICING].label;
 }
 
+const REFUSED = 'refused';
+
+/** A reader that refuses a key the catalog does not name answers "refused", never a tier. */
+function answer(read: () => Json): Json {
+  try {
+    return read();
+  } catch (error) {
+    if (isUnrecognizedBillingPlanError(error)) return REFUSED;
+    throw error;
+  }
+}
+
 function spellingAnswers(spelling: string, samples: readonly ModelSample[]): Answers {
   const billing = normalizeBillingPlanTier(spelling);
   const ui = normalizeUIPlanTier(spelling);
@@ -389,13 +402,17 @@ function spellingAnswers(spelling: string, samples: readonly ModelSample[]): Ans
     (modelRegistry as unknown as { policies: { auto: { aliases: Record<string, unknown> } } })
       .policies.auto.aliases,
   ).sort(codeUnitOrder);
-  const policy = getTierPolicy(spelling);
+  const policy = answer(() => getTierPolicy(spelling) as unknown as Json);
+  const policyOf = <T>(read: (value: ReturnType<typeof getTierPolicy>) => T): Json =>
+    policy === REFUSED
+      ? REFUSED
+      : (read(policy as unknown as ReturnType<typeof getTierPolicy>) as Json);
   const answers: Answers = {
     'ts.billing.normalize': billing,
     'ts.ui.normalize': ui,
     'ts.billing.isPlan': isBillingPlanTier(spelling),
-    'ts.access.normalize': normalizeSubscriptionAccessTier(spelling),
-    'ts.product.normalize': policy.tier,
+    'ts.access.normalize': answer(() => normalizeSubscriptionAccessTier(spelling)),
+    'ts.product.normalize': policyOf((value) => value.tier),
     'ts.ui.atLeast': universe.filter((required) => tierAtLeast(ui, required)),
     'ts.billing.upgradeLadderIndex': (
       SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER as readonly string[]
@@ -406,23 +423,27 @@ function spellingAnswers(spelling: string, samples: readonly ModelSample[]): Ans
     'ts.billing.capabilities': capabilitiesOf(spelling),
     'ts.billing.capabilitiesNormalised': capabilitiesOf(billing),
     'ts.billing.media': mediaOf(capabilitiesOf(billing)),
-    'ts.product.media': MEDIA_CAPABILITIES.filter((capability) =>
-      capability === 'image_generation'
-        ? policy.allowImageGeneration === true
-        : policy.allowVideoGeneration === true,
+    'ts.product.media': policyOf((value) =>
+      MEDIA_CAPABILITIES.filter((capability) =>
+        capability === 'image_generation'
+          ? value.allowImageGeneration === true
+          : value.allowVideoGeneration === true,
+      ),
     ),
-    'ts.product.manualSelection': canAccessManualModelSelection(spelling),
-    'ts.product.allowedSlots': [...policy.allowedSlots].sort(codeUnitOrder),
-    'ts.product.defaultModelSameAs': sameDefaultsAs(spelling),
+    'ts.product.manualSelection': answer(() => canAccessManualModelSelection(spelling)),
+    'ts.product.allowedSlots': policyOf((value) => [...value.allowedSlots].sort(codeUnitOrder)),
+    'ts.product.defaultModelSameAs': answer(() => sameDefaultsAs(spelling)),
     'ts.ui.canSwitchProvider': canSwitchProviderInThread(ui),
   };
   for (const sample of samples) {
-    answers[`ts.access.canAccessModel${SAMPLE_SEPARATOR}${sample.selection}`] =
-      canAccessModelForSubscriptionTier(sample.modelId, spelling);
+    answers[`ts.access.canAccessModel${SAMPLE_SEPARATOR}${sample.selection}`] = answer(() =>
+      canAccessModelForSubscriptionTier(sample.modelId, spelling),
+    );
   }
   for (const alias of registryAliases) {
-    answers[`ts.autoProfile.canAccess${SAMPLE_SEPARATOR}${alias}`] =
-      canAccessAutoRoutingProfileForTier(alias, spelling);
+    answers[`ts.autoProfile.canAccess${SAMPLE_SEPARATOR}${alias}`] = answer(() =>
+      canAccessAutoRoutingProfileForTier(alias, spelling),
+    );
   }
   return answers;
 }

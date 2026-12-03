@@ -16,14 +16,13 @@ import {
   CreditCard,
   Download,
   Eye,
+  FilePlus2,
   FileText,
   Folder,
-  FolderDown,
   Gavel,
   Globe,
   Image as ImageIcon,
   KeyRound,
-  ListChecks,
   Mail,
   Maximize2,
   MoreHorizontal,
@@ -32,7 +31,6 @@ import {
   Pin,
   Play,
   PlugZap,
-  Plus,
   Puzzle,
   ScrollText,
   Search,
@@ -54,9 +52,9 @@ import {
   MANAGED_MEMORY_MAX_CONTENT_CHARS,
   TOOL_APPROVAL_ACTION_LABELS,
   type ManagedMemoryCreateRequest,
-  type ResearchDeliverableDepth,
   type ResearchStep,
 } from '@agiworkforce/types';
+import { RESEARCH_PLAN_AUTOSTART_SECONDS } from '@/features/chat/utils/research-plan';
 import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
 import { WRITE_FILE_TOOL } from '@/lib/e2b/execution-tools';
 import {
@@ -112,10 +110,10 @@ function SceneShell({
   );
 }
 
-function Tick({ on = false, round = false }: { on?: boolean; round?: boolean }) {
+function Tick({ on = false }: { on?: boolean }) {
   return (
-    <span className="agi-scene-tick" data-on={on || undefined} data-round={round || undefined}>
-      {on && !round ? <Check className="agi-scene-tick-mark" /> : null}
+    <span className="agi-scene-tick" data-on={on || undefined}>
+      {on ? <Check className="agi-scene-tick-mark" /> : null}
     </span>
   );
 }
@@ -233,20 +231,25 @@ export const ARTIFACT_SCENE_MESSAGES: Record<ArtifactSceneExample, string> = {
   checklist: artifactSceneMessage(ARTIFACT_EXAMPLES.checklist.pages),
 };
 export const ARTIFACT_SCENE_MESSAGE = ARTIFACT_SCENE_MESSAGES.notes;
-const ARTIFACT_ACTIONS: readonly LucideIcon[] = [Copy, Globe, Maximize2, MoreHorizontal, X];
+export const ARTIFACT_SCENE_ACTIONS: readonly { label: string; icon: LucideIcon }[] = [
+  { label: 'Download artifact', icon: Download },
+  { label: 'Enter fullscreen', icon: Maximize2 },
+  { label: 'New from template', icon: FilePlus2 },
+  { label: 'More artifact actions', icon: MoreHorizontal },
+  { label: 'Close artifact viewer', icon: X },
+];
 
-function SceneArtifactCard({ title, shownInPanel }: { title: string; shownInPanel: boolean }) {
+function SceneArtifactFrame({ page }: { page: ArtifactPage }) {
   return (
-    <span className="agi-scene-card" data-in-panel={shownInPanel ? 'true' : undefined}>
-      <span className="agi-scene-card-icon">
-        <Globe className="agi-scene-icon" />
+    <span className="agi-scene-frame">
+      <span className="agi-scene-frame-bar">
+        <span className="agi-scene-card-title">{page.title}</span>
+        <PanelRightOpen className="agi-scene-icon agi-scene-frame-icon" />
       </span>
-      <span className="agi-scene-card-text">
-        <span className="agi-scene-card-title">{title}</span>
-        <span className="agi-scene-card-sub">Artifact</span>
+      <span className="agi-scene-frame-page">
+        <span className="agi-scene-frame-heading">{page.title}</span>
+        <span className="agi-scene-frame-text">{page.body}</span>
       </span>
-      <Download className="agi-scene-icon agi-scene-card-download" />
-      <span className="agi-scene-card-open">{shownInPanel ? 'Hide' : 'Open'}</span>
     </span>
   );
 }
@@ -277,18 +280,8 @@ export function ArtifactScenePreview({
               <p>{reply}</p>
               <div className="agi-scene-cards">
                 {pages.map((page) => (
-                  <SceneArtifactCard
-                    key={page.title}
-                    title={page.title}
-                    shownInPanel={page === open}
-                  />
+                  <SceneArtifactFrame key={page.title} page={page} />
                 ))}
-                {several ? (
-                  <span className="agi-scene-ghost">
-                    <FolderDown className="agi-scene-icon" />
-                    Download all
-                  </span>
-                ) : null}
               </div>
               <ReplyActions />
             </div>
@@ -296,17 +289,19 @@ export function ArtifactScenePreview({
           <AppComposer placeholder={WEB_COMPOSER_PLACEHOLDER.thread} />
         </div>
         <aside className="agi-scene-artifacts">
-          <div className="agi-scene-artifacts-strip">
-            <PanelRightOpen className="agi-app-icon agi-app-quiet" />
-            <span className="agi-scene-artifacts-title">Artifacts</span>
-            <span className="agi-scene-count">{pages.length}</span>
-            {several ? (
-              <span className="agi-scene-strip-action agi-app-end">
-                <FolderDown className="agi-scene-icon" />
-                Download all
-              </span>
-            ) : null}
-          </div>
+          {several ? (
+            <div className="agi-scene-artifacts-strip">
+              {pages.map((page) => (
+                <span
+                  key={page.title}
+                  className="agi-scene-file-tab"
+                  data-on={page === open ? 'true' : undefined}
+                >
+                  {page.title}
+                </span>
+              ))}
+            </div>
+          ) : null}
           <div className="agi-scene-artifacts-bar">
             <span className="agi-scene-viewtoggle">
               <span data-on="true" data-view="Preview">
@@ -329,8 +324,8 @@ export function ArtifactScenePreview({
               </span>
             </span>
             <span className="agi-scene-artifact-actions agi-app-end">
-              {ARTIFACT_ACTIONS.map((Icon, index) => (
-                <span key={index}>
+              {ARTIFACT_SCENE_ACTIONS.map(({ label, icon: Icon }) => (
+                <span key={label} data-action={label}>
                   <Icon className="agi-scene-icon" />
                 </span>
               ))}
@@ -369,7 +364,7 @@ export function WebProofPreview() {
           <p>{reply}</p>
           <div className="agi-scene-cards">
             <PreviewMarker n={1} block>
-              <SceneArtifactCard title={pages[0].title} shownInPanel={false} />
+              <SceneArtifactFrame page={pages[0]} />
             </PreviewMarker>
           </div>
           <ReplyActions markMore={2} />
@@ -759,63 +754,31 @@ export const RESEARCH_SCENE_PLAN = [
   },
 ] as const satisfies readonly ResearchStep[];
 
-export const RESEARCH_SCENE_DEPTH: ResearchDeliverableDepth = 'executive-summary';
-
-const RESEARCH_DEPTHS: ReadonlyArray<readonly [ResearchDeliverableDepth, string]> = [
-  ['executive-summary', 'Executive summary'],
-  ['full-report', 'Full report'],
-];
-
 function ResearchPlanBlock({ plan }: { plan: readonly ResearchStep[] }) {
   return (
     <div className="agi-scene-research">
-      <div className="agi-scene-research-status">
-        <ListChecks className="agi-scene-icon" />
-        Review the plan to start searching
-      </div>
-      <div className="agi-scene-research-sources">
-        Searching the whole web. Add a source to narrow it.
-      </div>
       <div className="agi-scene-research-plan">
-        <div>
-          <span className="agi-scene-research-heading">Research plan</span>
-          <span className="agi-scene-help">
-            Edit any step before it runs. What you start here is exactly what gets searched, and it
-            spends your budget.
-          </span>
-        </div>
+        <span className="agi-scene-research-heading">Research plan</span>
         <div className="agi-scene-research-steps">
-          {plan.map((step, index) => (
+          {plan.map((step) => (
             <span key={step.id} className="agi-scene-research-step" data-status={step.status}>
-              <i>{index + 1}</i>
-              <span className="agi-scene-input">{step.description}</span>
-              <X className="agi-scene-icon" />
+              <i aria-hidden="true" />
+              <span className="agi-scene-research-text">{step.description}</span>
             </span>
           ))}
         </div>
-        <span className="agi-scene-research-add">
-          <Plus className="agi-app-icon agi-app-icon--sm" />
-          Add a step
-        </span>
-        <div className="agi-scene-fieldset" data-legend="Deliverable">
-          <span className="agi-scene-radios">
-            {RESEARCH_DEPTHS.map(([depth, label]) => (
-              <span key={depth} data-depth={depth}>
-                <Tick round on={depth === RESEARCH_SCENE_DEPTH} />
-                {label}
-              </span>
-            ))}
-          </span>
-          <span className="agi-scene-help">
-            The answer in a page, only what changes a decision.
-          </span>
-        </div>
-        <span className="agi-scene-btnrow">
-          <span className="agi-scene-btn" data-ink="true" data-size="sm">
-            Start research
-          </span>
+        <span className="agi-scene-research-actions">
           <span className="agi-scene-btn" data-size="sm">
-            Cancel
+            Edit
+          </span>
+          <span className="agi-scene-btnrow">
+            <span className="agi-scene-btn" data-size="sm">
+              Cancel
+            </span>
+            <span className="agi-scene-btn" data-ink="true" data-size="sm">
+              Start
+              <span className="agi-scene-research-count">{RESEARCH_PLAN_AUTOSTART_SECONDS}</span>
+            </span>
           </span>
         </span>
       </div>
@@ -947,7 +910,7 @@ export function ResearchReportPreview() {
                 </i>
               ))}
             </span>
-            Sources
+            Sources{report.sources > 1 ? ` · ${report.sources}` : ''}
           </span>
           <ReplyActions />
         </div>

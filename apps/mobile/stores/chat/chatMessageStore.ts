@@ -31,6 +31,7 @@ import { visibleThreadFor } from '@/src/features/chat/utils/conversationThread';
 import type { ChatMessage, ConversationSummary, MessageAttachment } from '@/types/chat';
 import { reconcileLoadedCloudMessages } from './reconcileCloudMessages';
 import { hydrateStoredCloudMessage } from './hydrateCloudMessage';
+import { storableMessage, storableMessageMap } from './storableMessage';
 import { settleRunningSteps } from './conversationTurnState';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import {
@@ -1729,6 +1730,11 @@ export const useChatMessageStore = create<MessageState>()(
       name: 'chat-message-store-local',
       storage: createJSONStorage(() => mmkvStorage),
       skipHydration: true,
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<typeof currentState>;
+        const messages = storableMessageMap(persisted.messages);
+        return { ...currentState, ...persisted, ...(messages ? { messages } : {}) };
+      },
       onRehydrateStorage: () => (_state, error) => {
         if (error) console.warn('[chatMessageStore] Hydration failed:', error);
       },
@@ -1742,7 +1748,11 @@ export const useChatMessageStore = create<MessageState>()(
           if (conversationIds.has(id)) {
             messages[id] = msgs
               .filter((m) => !m.isStreaming || m.role === 'assistant')
-              .map((m) => resolveInterruptedGeneration(m.isStreaming ? stoppedByAppExit(m) : m));
+              .map((m) =>
+                storableMessage(
+                  resolveInterruptedGeneration(m.isStreaming ? stoppedByAppExit(m) : m),
+                ),
+              );
           }
         }
         return { conversations, messages, currentConversationId: state.currentConversationId };

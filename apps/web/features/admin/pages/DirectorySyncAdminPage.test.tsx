@@ -66,6 +66,9 @@ function jsonResponse(body: unknown, status = 200): Response {
     ok: status >= 200 && status < 300,
     status,
     json: async () => body,
+    clone() {
+      return this;
+    },
   } as Response;
 }
 

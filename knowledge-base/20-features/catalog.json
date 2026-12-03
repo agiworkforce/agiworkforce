@@ -42628,11 +42628,11 @@
     "ask_every_time",
     "auto_approve_read_only",
     "autonomous",
-    "Skip approvals",
+    "Run actions without asking",
     "Plan mode",
     "Bypass permissions"
    ],
-   "description": "One setting decides how tools run: ask before every action, run read-only actions without asking, or skip approvals. Web and Mobile cloud accounts start on Skip approvals unless a value was saved; the safe default only applies on errors or when the workspace forbids skipping. The CLI, VS Code and Chrome have their own mode lists.",
+   "description": "One setting decides how tools run: ask before every action, run read-only actions without asking, or skip approvals. Web and Mobile cloud accounts start on Run actions without asking unless a value was saved; the safe default only applies on errors or when the workspace forbids skipping. The CLI, VS Code and Chrome have their own mode lists.",
    "area": "59",
    "area_title": "Approvals and human-in-the-loop UI",
    "implementation": {
@@ -47225,7 +47225,6 @@
     "Context window bar",
     "Plan usage limits",
     "CodeUsageWarning",
-    "CodeUsageDashboard",
     "Context-usage indicator (S66.27)",
     "Usage/cost indicator (S66.28)",
     "token counter"

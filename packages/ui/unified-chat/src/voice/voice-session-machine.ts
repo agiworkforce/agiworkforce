@@ -31,6 +31,19 @@ export const VOICE_SESSION_EVENT = {
   exit: 'exit',
 } as const;
 
+/**
+ * Whether a microphone is held for the call. A start that could not get one
+ * (refused, missing, in use, or a browser without capture) leaves the call
+ * without a microphone to turn off, so the control must not offer that.
+ */
+export const VOICE_MICROPHONE = {
+  pending: 'pending',
+  live: 'live',
+  unavailable: 'unavailable',
+} as const;
+
+export type VoiceMicrophone = (typeof VOICE_MICROPHONE)[keyof typeof VOICE_MICROPHONE];
+
 export type VoiceSessionEvent =
   | { type: typeof VOICE_SESSION_EVENT.enter }
   | { type: typeof VOICE_SESSION_EVENT.ready; listening: boolean }
@@ -45,7 +58,11 @@ export type VoiceSessionEvent =
   | { type: typeof VOICE_SESSION_EVENT.assistantSpeech; active: boolean }
   | { type: typeof VOICE_SESSION_EVENT.mute }
   | { type: typeof VOICE_SESSION_EVENT.unmute }
-  | { type: typeof VOICE_SESSION_EVENT.fail; message: string }
+  | {
+      type: typeof VOICE_SESSION_EVENT.fail;
+      message: string;
+      microphoneUnavailable?: boolean;
+    }
   | { type: typeof VOICE_SESSION_EVENT.retry }
   | { type: typeof VOICE_SESSION_EVENT.exit };
 
@@ -54,6 +71,13 @@ export interface VoiceSessionState {
   readonly muted: boolean;
   readonly pendingUtterance: string | null;
   readonly error: string | null;
+  readonly microphone: VoiceMicrophone;
+  /**
+   * A provider session is running. Set when the session starts and cleared
+   * when it fails or ends; a typed turn while no session exists does not set
+   * it, so nothing that measures a call (its clock) runs without one.
+   */
+  readonly connected: boolean;
 }
 
 export const INITIAL_VOICE_SESSION_STATE: VoiceSessionState = {
@@ -61,6 +85,8 @@ export const INITIAL_VOICE_SESSION_STATE: VoiceSessionState = {
   muted: false,
   pendingUtterance: null,
   error: null,
+  microphone: VOICE_MICROPHONE.pending,
+  connected: false,
 };
 
 const TURN_IN_FLIGHT: readonly VoiceSessionStatus[] = [
@@ -91,6 +117,8 @@ function resume(state: VoiceSessionState): VoiceSessionState {
     muted: state.muted,
     pendingUtterance: null,
     error: null,
+    microphone: state.microphone,
+    connected: state.connected,
   };
 }
 
@@ -114,6 +142,8 @@ export function voiceSessionReducer(
             muted: !event.listening,
             pendingUtterance: null,
             error: null,
+            microphone: VOICE_MICROPHONE.live,
+            connected: true,
           }
         : state;
 
@@ -143,6 +173,8 @@ export function voiceSessionReducer(
             muted: state.muted,
             pendingUtterance: null,
             error: null,
+            microphone: state.microphone,
+            connected: state.connected,
           }
         : state;
 
@@ -160,6 +192,8 @@ export function voiceSessionReducer(
             muted: false,
             pendingUtterance: null,
             error: null,
+            microphone: state.microphone,
+            connected: state.connected,
           }
         : state;
 
@@ -190,6 +224,10 @@ export function voiceSessionReducer(
             muted: state.muted,
             pendingUtterance: null,
             error: event.message,
+            microphone: event.microphoneUnavailable
+              ? VOICE_MICROPHONE.unavailable
+              : state.microphone,
+            connected: false,
           }
         : state;
 
@@ -336,8 +374,13 @@ export function voiceCallElapsedMs(clock: VoiceCallClock, now: number): number {
   );
 }
 
-export function voiceCallClockRunning(status: VoiceSessionStatus, paused: boolean): boolean {
+export function voiceCallClockRunning(
+  status: VoiceSessionStatus,
+  paused: boolean,
+  connected: boolean,
+): boolean {
   return (
+    connected &&
     !paused &&
     status !== VOICE_SESSION_STATUS.exited &&
     status !== VOICE_SESSION_STATUS.entering &&

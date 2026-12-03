@@ -1,4 +1,20 @@
-const CONTINUABLE_FINISH_REASONS = new Set(['length', 'max_tokens', 'stopped', 'pause_turn']);
+/** The turn's time ran out after part of the answer was written; Continue picks it up. */
+export const TIME_LIMIT_FINISH_REASON = 'time_limit';
+
+/**
+ * A plan limit stopped the turn between steps. The work so far is kept and
+ * Continue picks it up once the limit allows, or after credits or an upgrade.
+ */
+export const USAGE_LIMIT_FINISH_REASON = 'usage_limit';
+
+const CONTINUABLE_FINISH_REASONS = new Set([
+  'length',
+  'max_tokens',
+  'stopped',
+  'pause_turn',
+  TIME_LIMIT_FINISH_REASON,
+  USAGE_LIMIT_FINISH_REASON,
+]);
 
 export function isContinuableFinishReason(reason: unknown): boolean {
   return typeof reason === 'string' && CONTINUABLE_FINISH_REASONS.has(reason);

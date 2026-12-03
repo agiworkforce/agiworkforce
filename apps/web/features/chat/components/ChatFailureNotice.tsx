@@ -45,17 +45,17 @@ export function ChatFailureNotice({ error, onRetry }: ChatFailureNoticeProps) {
   const description = offline
     ? t(
         'chatFailure.offlineDescription',
-        'This conversation cannot load while your connection is down. Your messages are saved, reconnect and try again.',
+        "This conversation can't load while you're offline. Your messages are saved. Reconnect and try again.",
       )
     : network
       ? t(
           'chatFailure.networkDescription',
-          '{{network}} Your messages are saved, try again, or open a different conversation.',
+          '{{network}} Your messages are saved. Try again or open a different conversation.',
           { network },
         )
       : t(
           'chatFailure.description',
-          'Something went wrong while rendering this conversation. Your messages are saved, try again, or open a different conversation.',
+          "This conversation didn't display. Your messages are saved. Try again or open a different conversation.",
         );
 
   return (

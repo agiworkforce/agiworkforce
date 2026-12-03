@@ -4,7 +4,8 @@ vi.mock('server-only', () => ({}));
 // Pause and terminal boundaries now announce to mobile. The wiring itself is
 // covered in cloud-agent-run-notifications.test.ts; stub it here so these
 // cases keep asserting storage behaviour against a mocked database only.
-vi.mock('./agent-notification-service', () => ({
+vi.mock('./agent-notification-service', async (importOriginal) => ({
+  ...(await importOriginal<AgentNotificationServiceModule>()),
   notifyAgentRunEvent: vi.fn(async () => ({ pushed: false })),
   trackAgentRunOutcome: vi.fn(),
 }));
@@ -12,6 +13,7 @@ vi.mock('./agent-notification-service', () => ({
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { TERMINAL_AGENT_TASK_STATES, AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
+import { checkToolApprovalActions } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import {
   APPROVAL_CHECKPOINT_TTL_HOURS,
   EXECUTOR_HELD_TASK_STATES,
@@ -37,6 +39,8 @@ import {
   takeCloudAgentRunSteers,
   withdrawCloudAgentRunSteer,
 } from './cloud-agent-run-service';
+
+type AgentNotificationServiceModule = typeof import('./agent-notification-service');
 
 const TERMINAL_STATE_VALUES = [...TERMINAL_AGENT_TASK_STATES];
 
@@ -183,7 +187,7 @@ describe('cloud agent run service', () => {
     expect(run.id).toBe(RUN_ROW.id);
     expect(run.originSurface).toBe('web');
     const createSql = vi.mocked(db.query).mock.calls[0]![0];
-    expect(createSql).toMatch(/values\s*\(\$1, \$2, \$3, \$4, \$5, 'running', \$6, \$7\)/i);
+    expect(createSql).toMatch(/values\s*\(\s*\$1, \$2, \$3, \$4, \$5, 'running', \$6, \$7,/i);
     expect(createSql).toMatch(/on conflict\s*\(user_id, request_id\)\s*do nothing/i);
     expect(db.query).toHaveBeenCalledWith(
       expect.stringMatching(/insert into public\.cloud_agent_runs/i),
@@ -195,6 +199,7 @@ describe('cloud agent run service', () => {
         'agiwork',
         'anthropic',
         'claude-test',
+        null,
       ],
     );
   });
@@ -444,6 +449,43 @@ describe('cloud agent run service', () => {
       });
     });
 
+    it('names each pending call by the hash the approval route accepts', async () => {
+      const pause = { sessionId: 'session-1', turnId: 'turn-1', completedSteps: 2 };
+      vi.mocked(db.query).mockResolvedValueOnce([
+        {
+          ...PENDING_ROW,
+          pending_approval_session_id: pause.sessionId,
+          pending_approval_turn_id: pause.turnId,
+          pending_approval_completed_steps: String(pause.completedSteps),
+        },
+      ]);
+
+      const result = await listCloudAgentRuns(db, { userId: 'user-1', states: ['awaiting_input'] });
+
+      const call = result.runs[0]?.pendingApproval?.toolCalls[0];
+      const pending = PENDING_ROW.pending_approval_tool_calls[0]!;
+      expect(call?.actionHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(
+        checkToolApprovalActions(
+          pause,
+          [pending],
+          [{ tool_call_id: 'call-1', decision: 'approved', action_hash: call?.actionHash }],
+          { requireHash: true },
+        ),
+      ).toEqual({ ok: true });
+    });
+
+    it('reads the pause point from the same checkpoint row as the pending calls', async () => {
+      vi.mocked(db.query).mockResolvedValueOnce([PENDING_ROW]);
+
+      await listCloudAgentRuns(db, { userId: 'user-1', states: ['awaiting_input'] });
+
+      const [sql] = vi.mocked(db.query).mock.calls[0]!;
+      expect(sql).toMatch(/pending\.session_id as pending_approval_session_id/);
+      expect(sql).toMatch(/pending\.turn_id as pending_approval_turn_id/);
+      expect(sql).toMatch(/pending\.completed_steps as pending_approval_completed_steps/);
+    });
+
     it('truncates the argument preview server-side rather than shipping whole tool payloads', async () => {
       vi.mocked(db.query).mockResolvedValueOnce([
         {
@@ -606,6 +648,7 @@ describe('cloud agent run service', () => {
         2,
         null,
         null,
+        expect.arrayContaining(['completed']),
       ],
     );
   });
@@ -634,6 +677,7 @@ describe('cloud agent run service', () => {
       2,
       null,
       null,
+      expect.arrayContaining(['completed']),
     ]);
   });
 
@@ -659,6 +703,7 @@ describe('cloud agent run service', () => {
               outputTokens: 340,
               reasoningTokens: 64,
               costCents: 7,
+              funding: 'credits',
               settledAt: '2026-07-17T20:00:05.000Z',
             },
             'agi.chat.web.turn-1.resume-1': {
@@ -667,6 +712,7 @@ describe('cloud agent run service', () => {
               outputTokens: 210,
               reasoningTokens: 0,
               costCents: 4,
+              funding: 'credits',
               settledAt: '2026-07-17T20:09:00.000Z',
             },
           },
@@ -685,8 +731,35 @@ describe('cloud agent run service', () => {
         outputTokens: 550,
         reasoningTokens: 64,
         costCents: 11,
+        funding: 'credits',
         settledAt: '2026-07-17T20:09:00.000Z',
       });
+    });
+
+    it('states no cost in credits for a settlement the plan paid, and reads one that predates the funding mark as plan-paid', async () => {
+      const entry = (costCents: number, funding?: 'plan' | 'credits') => ({
+        providerCalls: 1,
+        inputTokens: 500,
+        outputTokens: 120,
+        reasoningTokens: 0,
+        costCents,
+        ...(funding ? { funding } : {}),
+        settledAt: '2026-07-17T20:00:05.000Z',
+      });
+      vi.mocked(db.query)
+        .mockResolvedValueOnce([
+          { ...RUN_ROW, settled_usage: { 'agi.chat.web.turn-1': entry(9, 'plan') } },
+        ])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ ...RUN_ROW, settled_usage: { 'agi.chat.web.turn-2': entry(9) } }])
+        .mockResolvedValueOnce([]);
+
+      const plan = await getCloudAgentRun(db, { userId: 'user-1', runId: RUN_ROW.id });
+      expect(plan?.run.usage).toMatchObject({ costCents: null, funding: 'plan' });
+
+      const old = await getCloudAgentRun(db, { userId: 'user-1', runId: RUN_ROW.id });
+      expect(old?.run.usage?.costCents).toBeNull();
+      expect(old?.run.usage?.funding).toBe('plan');
     });
 
     it('reports no charge when every settlement was metered against a free trial', async () => {
@@ -720,6 +793,7 @@ describe('cloud agent run service', () => {
         outputTokens: 340,
         reasoningTokens: 0,
         costCents: 7,
+        funding: 'credits',
         settledAt: '2026-07-17T20:00:05.000Z',
       };
       vi.mocked(db.query).mockResolvedValueOnce([
@@ -736,6 +810,7 @@ describe('cloud agent run service', () => {
           outputTokens: 340,
           reasoningTokens: 0,
           costCents: 7,
+          fundedByCredits: true,
         },
       });
 
@@ -752,6 +827,7 @@ describe('cloud agent run service', () => {
         outputTokens: 340,
         reasoningTokens: 0,
         costCents: 7,
+        funding: 'credits',
       });
       expect(run?.usage).toMatchObject({ costCents: 7, providerCalls: 2 });
     });

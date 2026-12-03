@@ -1,9 +1,19 @@
-import { URL } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { URL, fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { chromeArtifactParentOrigin, configureSandboxParent } from './configure.mjs';
+import {
+  chromeArtifactParentOrigin,
+  assertWorkerObservabilityOff,
+  cloudflareHeadersFile,
+  cloudflareWranglerConfig,
+  configureSandboxParent,
+  parseCloudflareHeadersFile,
+  writeCloudflareBundle,
+} from './configure.mjs';
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const configuration = JSON.parse(await readFile(new URL('./vercel.json', import.meta.url), 'utf8'));
 const extensionId = 'a'.repeat(32);
@@ -42,6 +52,17 @@ test('the configured exact extension origin reaches both framing and actual rend
   assert(result.html.includes('event.source !== window.parent'));
 });
 
+test('the deployed header admits no developer machine as a parent', () => {
+  // These bytes ship unchanged to production, where a localhost parent is any
+  // user's own machine; the page's own check already refuses one.
+  const policy = configuration.headers
+    .flatMap((rule) => rule.headers)
+    .find((header) => header.key === 'Content-Security-Policy').value;
+  const ancestors = /frame-ancestors ([^;]+)/u.exec(policy)?.[1] ?? '';
+  assert.doesNotMatch(ancestors, /localhost|127\.0\.0\.1|\[::1\]/u);
+  assert.match(ancestors, /https:\/\/agiworkforce\.com/u);
+});
+
 test('refuses wildcard, URL, missing and malformed extension identities', () => {
   for (const id of [
     undefined,
@@ -69,6 +90,21 @@ test('configuration replaces stale extension admission and preserves unrelated i
         .find((header) => header.key === original.key),
       original,
     );
+});
+
+test('the configured renderer still forbids every form target in its header and its own policy', () => {
+  const result = configureSandboxParent(html, configuration, extensionId);
+  const header = result.configuration.headers
+    .flatMap((rule) => rule.headers)
+    .find((entry) => entry.key === 'Content-Security-Policy').value;
+  const meta = result.html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/u)[1];
+  for (const policy of [header, meta]) {
+    const formAction = policy
+      .split(';')
+      .map((directive) => directive.trim())
+      .filter((directive) => directive.startsWith('form-action '));
+    assert.deepEqual(formAction, ["form-action 'none'"]);
+  }
 });
 
 test('fails closed if either policy owner is absent or ambiguous', () => {
@@ -298,4 +334,164 @@ test('the React renderer leaves a replaced render alone when its runtime finishe
   renderer.loadRuntime(first.scripts);
   assert.equal(renderer.transforms.length, 0);
   assert.equal(renderer.mounted.length, 0);
+});
+
+test('the Cloudflare _headers file serves exactly the headers vercel.json declares', () => {
+  for (const input of [
+    configuration,
+    configureSandboxParent(html, configuration, extensionId).configuration,
+  ]) {
+    const rendered = cloudflareHeadersFile(input);
+    const served = parseCloudflareHeadersFile(rendered);
+    const declared = new Map(
+      input.headers.flatMap((rule) =>
+        rule.headers.map(({ key, value }) => [key.toLowerCase(), value]),
+      ),
+    );
+    assert.deepEqual([...served], [...declared]);
+    assert.equal(rendered.split('\n').filter((line) => line.startsWith('/')).length, 1);
+    for (const line of rendered.split('\n')) assert(line.length <= 2000);
+  }
+});
+
+test('the Cloudflare headers carry the injected extension origin and nothing stale', () => {
+  const first = configureSandboxParent(html, configuration, extensionId);
+  const second = configureSandboxParent(first.html, first.configuration, 'b'.repeat(32));
+  const served = parseCloudflareHeadersFile(cloudflareHeadersFile(second.configuration));
+  const policy = served.get('content-security-policy');
+  assert(policy.includes(second.origin));
+  assert(!policy.includes(first.origin));
+  assert.equal(policy.match(/frame-ancestors [^;]+/u)[0].match(/chrome-extension:/gu).length, 1);
+});
+
+test('the Cloudflare renderer refuses anything it could not serve unchanged', () => {
+  const headers = configuration.headers[0].headers;
+  for (const bad of [
+    { headers: [] },
+    { headers: [{ source: '/api/(.*)', headers }] },
+    {
+      headers: [
+        { source: '/(.*)', headers },
+        { source: '/(.*)', headers },
+      ],
+    },
+    { headers: [{ source: '/(.*)', headers: [...headers, headers[0]] }] },
+    { headers: [{ source: '/(.*)', headers: [{ key: 'X-A', value: 'a\nb' }] }] },
+    { headers: [{ source: '/(.*)', headers: [{ key: 'X A', value: 'a' }] }] },
+    { headers: [{ source: '/(.*)', headers: [{ key: 'X-A', value: 'a'.repeat(2000) }] }] },
+  ])
+    assert.throws(() => cloudflareHeadersFile(bad));
+  assert.throws(() => parseCloudflareHeadersFile('/api/*\n  X-A: a\n'));
+});
+
+test('the Worker config matches cleanUrls and is assets only', async () => {
+  const base = JSON.parse(await readFile(new URL('./wrangler.json', import.meta.url), 'utf8'));
+  assert.equal(base.name, 'agiworkforce-sandbox');
+  assert.equal(base.main, undefined);
+  assert.equal(base.account_id, undefined);
+  assert.equal(base.assets.html_handling, 'drop-trailing-slash');
+  assert.equal(base.assets.not_found_handling, 'none');
+  assert.equal(base.assets.directory, './public');
+  assert.equal(configuration.cleanUrls, true);
+  assert.equal(configuration.trailingSlash, false);
+  assert.deepEqual(base.routes, [{ pattern: 'sandbox.agiworkforce.com', custom_domain: true }]);
+
+  const before = cloudflareWranglerConfig(base, { attachDomain: false });
+  assert.equal(before.routes, undefined);
+  assert.equal(before.workers_dev, true);
+  const after = cloudflareWranglerConfig(base, { attachDomain: true });
+  assert.deepEqual(after.routes, base.routes);
+  assert.equal(after.workers_dev, false);
+  assert.deepEqual(base.routes.length, 1);
+});
+
+test('the bundle holds only the page and its headers, and refuses a used directory', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'sandbox-bundle-'));
+  try {
+    const here = fileURLToPath(new URL('.', import.meta.url));
+    const out = join(directory, 'out');
+    const configured = await writeCloudflareBundle(here, out, extensionId, { attachDomain: false });
+    assert.deepEqual((await readdir(out)).sort(), ['public', 'wrangler.json']);
+    assert.deepEqual((await readdir(join(out, 'public'))).sort(), ['_headers', 'index.html']);
+    const served = parseCloudflareHeadersFile(
+      await readFile(join(out, 'public', '_headers'), 'utf8'),
+    );
+    assert.deepEqual(
+      [...served],
+      [
+        ...new Map(
+          configured.configuration.headers.flatMap((rule) =>
+            rule.headers.map(({ key, value }) => [key.toLowerCase(), value]),
+          ),
+        ),
+      ],
+    );
+    assert.equal(await readFile(join(out, 'public', 'index.html'), 'utf8'), configured.html);
+    await assert.rejects(writeCloudflareBundle(here, out, extensionId, { attachDomain: false }));
+    await assert.rejects(writeCloudflareBundle(here, join(directory, 'two'), undefined, {}));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('every file beside the page is stripped from the Vercel origin or is the page', async () => {
+  const workflow = await readFile(
+    new URL('../../.github/workflows/deploy-production.yml', import.meta.url),
+    'utf8',
+  );
+  const servedByVercel = new Set(['index.html', 'vercel.json']);
+  // `pnpm install` creates node_modules here; the Vercel CLI never uploads it.
+  const neverUploaded = new Set(['node_modules']);
+  for (const name of await readdir(new URL('.', import.meta.url))) {
+    if (servedByVercel.has(name) || neverUploaded.has(name) || name === 'package.json') continue;
+    assert(workflow.includes(name), `${name} would be served from the Vercel origin`);
+  }
+});
+
+test('the workflow and the runbook pin the same wrangler', async () => {
+  const workflow = await readFile(
+    new URL('../../.github/workflows/deploy-production.yml', import.meta.url),
+    'utf8',
+  );
+  const runbook = await readFile(
+    new URL('../../docs/runbooks/artifact-sandbox-cloudflare.md', import.meta.url),
+    'utf8',
+  );
+  const pinned = (text) => new Set(text.match(/wrangler@\d+\.\d+\.\d+/gu));
+  assert.equal(pinned(workflow).size, 1);
+  assert.deepEqual([...pinned(runbook)], [...pinned(workflow)]);
+});
+
+test('the Worker never turns on logs, traces, Logpush or a tail consumer', async () => {
+  const base = JSON.parse(await readFile(new URL('./wrangler.json', import.meta.url), 'utf8'));
+  assert.deepEqual(base.observability, {
+    enabled: false,
+    logs: { enabled: false, invocation_logs: false },
+    traces: { enabled: false },
+  });
+  assert.equal(base.logpush, false);
+  for (const attachDomain of [false, true]) {
+    const config = cloudflareWranglerConfig(base, { attachDomain });
+    assert.doesNotThrow(() => assertWorkerObservabilityOff(config));
+    assert.equal(config.observability.enabled, false);
+    assert.equal(config.logpush, false);
+  }
+  const without = { ...base };
+  delete without.observability;
+  for (const bad of [
+    without,
+    { ...base, observability: { ...base.observability, enabled: true } },
+    { ...base, observability: { ...base.observability, logs: { enabled: true } } },
+    {
+      ...base,
+      observability: { ...base.observability, logs: { enabled: false, invocation_logs: true } },
+    },
+    { ...base, observability: { ...base.observability, traces: { enabled: true } } },
+    { ...base, logpush: true },
+    { ...base, logpush: undefined },
+    { ...base, tail_consumers: [{ service: 'collector' }] },
+  ]) {
+    assert.throws(() => assertWorkerObservabilityOff(bad));
+    assert.throws(() => cloudflareWranglerConfig(bad, { attachDomain: true }));
+  }
 });

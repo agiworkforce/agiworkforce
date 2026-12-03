@@ -62,7 +62,7 @@ export function ArtifactMoreMenu({ items }: { items: readonly ArtifactMenuItem[]
         type="button"
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          'inline-flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground sm:h-7 sm:w-7',
+          'inline-flex h-7 min-h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground pointer-coarse:h-9 pointer-coarse:w-9',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
           open && 'bg-[var(--chat-surface-hover)] text-foreground',
         )}
@@ -94,6 +94,7 @@ export function ArtifactMoreMenu({ items }: { items: readonly ArtifactMenuItem[]
                     className={cn(
                       'px-2.5 pb-1 pt-2 text-xs font-medium text-muted-foreground',
                       index > 0 && 'mt-1 border-t border-[var(--chat-border)]',
+                      item.className,
                     )}
                   >
                     {item.group}

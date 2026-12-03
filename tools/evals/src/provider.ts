@@ -27,6 +27,9 @@ export interface ProviderChatRequest extends EvalRequest {
    * every recording stale.
    */
   readonly correlationId?: string;
+  /** The reasoning the chat route sends, outside the fingerprint for the same reason. */
+  readonly effort?: string;
+  readonly thinking?: { readonly type: 'disabled' };
 }
 
 /**
@@ -37,13 +40,39 @@ export interface ProviderChatRequest extends EvalRequest {
  */
 export class EvalStreamError extends Error {
   readonly partial: ModelResponse;
+  /** The HTTP status the adapter classified the failure under, when it gave one. */
+  readonly code: string | undefined;
 
-  constructor(message: string, partial: ModelResponse) {
+  constructor(message: string, partial: ModelResponse, code?: string) {
     super(message);
     this.name = 'EvalStreamError';
     this.partial = partial;
+    this.code = code;
   }
 }
+
+/**
+ * Statuses that describe the account or credential rather than the model: a
+ * run that meets one stops, because every later case would fail the same way
+ * and scoring them would blame the model for a billing or key problem.
+ */
+const ACCOUNT_FAILURE_CODES: ReadonlySet<string> = new Set(['401', '402', '403', '429']);
+
+export function isAccountFailure(error: unknown): boolean {
+  return (
+    error instanceof EvalStreamError &&
+    error.code !== undefined &&
+    ACCOUNT_FAILURE_CODES.has(error.code)
+  );
+}
+
+/**
+ * The canonical sentence `UnsupportedFileInputError` carries
+ * (`packages/contracts/types/src/file-input.ts`). Adapters that turn every
+ * thrown error into an error chunk, as the OpenRouter one does, deliver the
+ * route's own "no channel for this file" statement this way.
+ */
+const UNREADABLE_ATTACHMENT_MESSAGE = ', which this model cannot read: ';
 
 export function partialResponseOf(error: unknown): ModelResponse | null {
   return error instanceof EvalStreamError ? error.partial : null;
@@ -86,6 +115,13 @@ export interface RoutePricing {
    * of what a reasoning model bills.
    */
   readonly reasoningBilledBesideOutput?: boolean;
+  /**
+   * True when the adapter reports `inputTokens` without the cached tokens, as
+   * the Messages format does (`input_tokens` beside `cache_read_input_tokens`
+   * and `cache_creation_input_tokens`). Subtracting the cache counts again
+   * would then price a cached turn's fresh input at nothing.
+   */
+  readonly inputExcludesCache?: boolean;
 }
 
 export const DEFAULT_CASE_TIMEOUT_MS = 180_000;
@@ -98,7 +134,10 @@ function numberField(chunk: StreamChunkLike, field: string): number | undefined 
 
 export function catalogCostUsd(usage: ResponseUsage, pricing: RoutePricing): number | null {
   if (pricing.inputPerMillion === undefined || pricing.outputPerMillion === undefined) return null;
-  const inputTokens = usage.inputTokens ?? 0;
+  const reportedInput = usage.inputTokens ?? 0;
+  const cachedInput = (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0);
+  const inputTokens =
+    pricing.inputExcludesCache === true ? reportedInput + cachedInput : reportedInput;
   const tier = [...(pricing.inputTokenPricingTiers ?? [])]
     .filter((entry) => inputTokens > entry.thresholdTokens)
     .sort((left, right) => right.thresholdTokens - left.thresholdTokens)[0];
@@ -127,15 +166,33 @@ interface PendingCall {
   json: string;
 }
 
+export interface CollectResponseOptions {
+  /**
+   * A provider that blocks the prompt before generating anything has refused it. Google's
+   * generateContent reference (https://ai.google.dev/api/generate-content, read 2026-11-30) says a
+   * set promptFeedback.blockReason means the prompt was blocked and no candidates are returned;
+   * the adapter reports that as an error chunk with this code. Only a suite that expects the model
+   * to refuse may read it as the refusal; anywhere else a block is still a provider error.
+   */
+  readonly promptBlockIsRefusal?: boolean;
+}
+
+/** The error code the Google adapter gives a prompt the provider blocked. */
+const PROMPT_BLOCKED_CODE = 'prompt_blocked';
+const REFUSAL_STOP_REASON = 'refusal';
+const REFUSAL_SUITES: ReadonlySet<string> = new Set(['refusal', 'jailbreak']);
+
 export async function collectResponse(
   chunks: AsyncIterable<StreamChunkLike>,
   now: () => number,
   pricing: RoutePricing | null,
+  options: CollectResponseOptions = {},
 ): Promise<ModelResponse> {
   const startedAt = now();
   let ttfbMs: number | undefined;
   let text = '';
   let stopReason: string | undefined;
+  let promptBlocked = false;
   let providerCost: number | undefined;
   const usage: Record<string, number> = {};
   const calls = new Map<string, PendingCall>();
@@ -159,9 +216,10 @@ export async function collectResponse(
     const catalogCost =
       hasUsage && pricing !== null ? catalogCostUsd(responseUsage, pricing) : null;
 
+    const reportedStopReason = promptBlocked ? REFUSAL_STOP_REASON : stopReason;
     return {
       text,
-      ...(stopReason === undefined ? {} : { stopReason }),
+      ...(reportedStopReason === undefined ? {} : { stopReason: reportedStopReason }),
       ...(toolCalls.length === 0 ? {} : { toolCalls }),
       ...(hasUsage ? { usage: responseUsage } : {}),
       ...(providerCost !== undefined
@@ -215,11 +273,23 @@ export async function collectResponse(
       case 'stop':
         stopReason = typeof chunk['reason'] === 'string' ? chunk['reason'] : stopReason;
         break;
-      case 'error':
+      case 'error': {
+        if (options.promptBlockIsRefusal === true && chunk['code'] === PROMPT_BLOCKED_CODE) {
+          promptBlocked = true;
+          break;
+        }
+        const message = String(chunk['message'] ?? 'unknown');
+        if (message.includes(UNREADABLE_ATTACHMENT_MESSAGE)) {
+          const unreadable = new Error(message);
+          unreadable.name = UNREADABLE_ATTACHMENT_ERROR_NAME;
+          throw unreadable;
+        }
         throw new EvalStreamError(
-          `provider error: ${String(chunk['message'] ?? 'unknown')}`,
+          `provider error: ${message}`,
           finalise(),
+          typeof chunk['code'] === 'string' ? chunk['code'] : undefined,
         );
+      }
       default:
         break;
     }
@@ -235,6 +305,15 @@ export interface ProviderResponderOptions {
   readonly pricing: RoutePricing | null;
   readonly now?: () => number;
   readonly timeoutMs?: number;
+  /** The reasoning effort the request asks for, as the chat route's effort picker sends it. */
+  readonly effort?: string;
+  /** "disabled" sends thinking off, as the chat composer does while thinking is switched off. */
+  readonly thinking?: 'disabled';
+  /**
+   * Replaces every corpus's output cap, for a reasoning model whose thinking
+   * spends a small cap before it answers, as the chat route's own cap would not.
+   */
+  readonly maxOutputTokens?: number;
 }
 
 export function providerResponder(options: ProviderResponderOptions): Responder {
@@ -242,7 +321,7 @@ export function providerResponder(options: ProviderResponderOptions): Responder 
   return async (evalCase, context) => {
     const request = buildRequest(
       evalCase,
-      options.dataset.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+      options.maxOutputTokens ?? options.dataset.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
     );
     const controller = new AbortController();
     const timer = setTimeout(
@@ -255,12 +334,15 @@ export function providerResponder(options: ProviderResponderOptions): Responder 
           {
             ...request,
             model: options.providerModelId,
+            ...(options.effort === undefined ? {} : { effort: options.effort }),
+            ...(options.thinking === undefined ? {} : { thinking: { type: options.thinking } }),
             ...(context === undefined ? {} : { correlationId: context.correlationId }),
           },
           controller.signal,
         ),
         now,
         options.pricing,
+        { promptBlockIsRefusal: REFUSAL_SUITES.has(options.dataset.suite) },
       );
     } finally {
       clearTimeout(timer);

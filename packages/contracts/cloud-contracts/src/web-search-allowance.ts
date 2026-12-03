@@ -11,6 +11,8 @@ export const WebSearchAllowanceSchema = z.discriminatedUnion('status', [
     used: CountSchema,
     limit: CountSchema,
     windowDays: WindowSchema,
+    /** When an exhausted count starts again: 00:00 UTC on the window's next day, week or month. */
+    resetsAt: z.string().datetime().optional(),
   }),
   z.object({ status: z.literal('unknown'), limit: CountSchema, windowDays: WindowSchema }),
   z.object({ status: z.literal('paid') }),

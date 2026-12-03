@@ -9,6 +9,7 @@ import {
   type ConversationSharesRevoked,
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import type { InteractiveCard } from '@agiworkforce/types';
 import { stripCitationMarkup } from '@agiworkforce/provider-protocol';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { readJsonBody } from '@/lib/read-json-body';
@@ -25,7 +26,13 @@ import { inspectOutboundContent } from '@/lib/security/outbound-content-inspecti
 import { resolveSecretHandlingPolicy } from '@/lib/services/organization-policy-gate';
 import { TEMPORARY_CHAT_SHARE_REFUSAL } from '@/lib/temporary-chat-policy';
 import { SITE_URL } from '@/lib/seo/site';
-import { withoutSystemMessages } from '@features/chat/lib/shared-conversation-snapshot';
+import {
+  SHARED_CARD_SUMMARIES_FIELD,
+  SHARED_CARDS_FIELD,
+  snapshotAnswerContent,
+  snapshotInteractiveCards,
+  withoutSystemMessages,
+} from '@features/chat/lib/shared-conversation-snapshot';
 import { clientMessageRole } from '@/lib/server/client-message-role';
 import { withoutStoredCitationMarkup } from '@/lib/server/stored-assistant-text';
 import {
@@ -210,6 +217,7 @@ interface StoredTranscriptRow {
   content: string | null;
   model: string | null;
   provider: string | null;
+  metadata: unknown;
 }
 
 interface VerifiedSnapshot {
@@ -263,11 +271,56 @@ function snapshotArtifactContents(messages: Array<Record<string, unknown>>): str
   });
 }
 
-function takeOne(counts: Map<string, number>, key: string): boolean {
-  const remaining = counts.get(key) ?? 0;
-  if (remaining === 0) return false;
-  counts.set(key, remaining - 1);
-  return true;
+const PRIVATE_FILE_REFERENCE = /^\/api\/files\/[^/?#\s]+$/;
+
+function isPrivateFileArtifact(artifact: unknown): boolean {
+  if (!artifact || typeof artifact !== 'object') return false;
+  const content = (artifact as Record<string, unknown>)['content'];
+  return typeof content === 'string' && PRIVATE_FILE_REFERENCE.test(content.trim());
+}
+
+function withoutPrivateFileArtifacts(
+  messages: Array<Record<string, unknown>>,
+): Array<Record<string, unknown>> {
+  return messages.map((message) => {
+    const artifacts = message['artifacts'];
+    if (!Array.isArray(artifacts) || !artifacts.some(isPrivateFileArtifact)) return message;
+    const kept = artifacts.filter((artifact: unknown) => !isPrivateFileArtifact(artifact));
+    if (kept.length > 0) return { ...message, artifacts: kept };
+    const { artifacts: _dropped, ...rest } = message;
+    return rest;
+  });
+}
+
+function takeOne(
+  rows: Map<string, StoredTranscriptRow[]>,
+  key: string,
+): StoredTranscriptRow | undefined {
+  return rows.get(key)?.shift();
+}
+
+/**
+ * The cards in a published turn come from the stored row it matched, never from
+ * the submitted snapshot, so a share shows only cards the chat produced. The
+ * answer text is the stored answer as the chat presents it, without the notes
+ * the model wrote before its tool steps.
+ */
+function withStoredCards(
+  message: Record<string, unknown>,
+  row: StoredTranscriptRow,
+): Record<string, unknown> {
+  const {
+    [SHARED_CARDS_FIELD]: _cards,
+    [SHARED_CARD_SUMMARIES_FIELD]: _summaries,
+    ...submitted
+  } = message;
+  if (row.role !== 'assistant') return submitted;
+  const answer = snapshotAnswerContent(row.content ?? '', row.metadata);
+  return {
+    ...submitted,
+    ...(answer === null ? {} : { content: answer }),
+    ...snapshotInteractiveCards(row.metadata),
+  };
 }
 
 // Clients receive a stored system row as an assistant turn. A submitted turn that
@@ -276,20 +329,21 @@ function publishableStoredMessages(
   messages: Array<Record<string, unknown>>,
   stored: readonly StoredTranscriptRow[],
 ): Array<Record<string, unknown>> | null {
-  const storedTurns = new Map<string, number>();
-  const storedSystemRows = new Map<string, number>();
+  const storedTurns = new Map<string, StoredTranscriptRow[]>();
+  const storedSystemRows = new Map<string, StoredTranscriptRow[]>();
   for (const row of stored) {
     if (typeof row.role !== 'string') continue;
     const key = transcriptKey(clientMessageRole(row.role), row.content ?? '');
     if (key === null) continue;
-    const counts = row.role === 'system' ? storedSystemRows : storedTurns;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const rows = row.role === 'system' ? storedSystemRows : storedTurns;
+    rows.set(key, [...(rows.get(key) ?? []), row]);
   }
   const publishable: Array<Record<string, unknown>> = [];
   for (const message of messages) {
     const key = transcriptKey(message['role'], message['content']);
     if (key === null) return null;
-    if (takeOne(storedTurns, key)) publishable.push(message);
+    const turn = takeOne(storedTurns, key);
+    if (turn) publishable.push(withStoredCards(message, turn));
     else if (!takeOne(storedSystemRows, key)) return null;
   }
   return publishable;
@@ -333,7 +387,7 @@ async function verifySnapshotAgainstStored(
   messages: Array<Record<string, unknown>>,
 ): Promise<VerifiedSnapshot> {
   const stored = await db.query<StoredTranscriptRow>(
-    `select message.role, message.content, message.model, message.provider
+    `select message.role, message.content, message.model, message.provider, message.metadata
        from web_messages message
        join web_conversations conversation on conversation.id = message.conversation_id
       where message.conversation_id = $1
@@ -344,7 +398,7 @@ async function verifySnapshotAgainstStored(
       order by message.created_at asc, message.id asc`,
     [conversationId, userId, conversation.organizationId],
   );
-  const publishable = publishableStoredMessages(messages, stored);
+  const publishable = publishableStoredMessages(withoutPrivateFileArtifacts(messages), stored);
   if (
     !publishable ||
     !(await artifactsMatchStored(
@@ -370,8 +424,35 @@ async function verifySnapshotAgainstStored(
     title: title || DEFAULT_SHARE_TITLE,
     modelId: answeredBy?.model ?? conversation.model,
     provider: answeredBy?.provider ?? null,
-    messages: publishable,
+    messages: withinShareSize(publishable),
   };
+}
+
+/**
+ * Cards come from the stored rows, so they can take a snapshot past the bound
+ * the submitted one passed. A snapshot that would then be too large to scan
+ * keeps each card's headline and text and drops the drawn cards.
+ */
+function withinShareSize(messages: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+  if (JSON.stringify(messages).length <= MAX_SHARE_SERIALIZED_CHARS) return messages;
+  logger.warn(
+    { messageCount: messages.length },
+    '[share] snapshot with cards exceeds the size limit; sharing card summaries only',
+  );
+  return messages.map((message) => {
+    const { [SHARED_CARDS_FIELD]: cards, ...rest } = message;
+    if (!Array.isArray(cards)) return message;
+    const summaries = cards.flatMap((card: unknown) => {
+      if (!card || typeof card !== 'object') return [];
+      const { cardId, kind, fallback } = card as InteractiveCard;
+      return [{ cardId, kind, headline: fallback.headline, text: fallback.text }];
+    });
+    const existing = rest[SHARED_CARD_SUMMARIES_FIELD];
+    return {
+      ...rest,
+      [SHARED_CARD_SUMMARIES_FIELD]: [...summaries, ...(Array.isArray(existing) ? existing : [])],
+    };
+  });
 }
 
 type LiveLinkRow = { id: string; visibility: string; organization_id: string | null };

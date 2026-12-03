@@ -140,8 +140,10 @@ describe('the Artifacts and Inline visualizations switches in the chat system pr
 
   it('drops the artifact runtime from the pinned version when artifacts are off', () => {
     const pinned = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION);
-    const runtime = chatSystemPromptSection(pinned, 'artifact_runtime');
-    const turn: ChatTurnState = { toolNames: [], artifactMarkers: MARKERS };
+    const runtimeKey =
+      pinned['artifact_runtime'] === undefined ? 'artifact_apps' : 'artifact_runtime';
+    const runtime = chatSystemPromptSection(pinned, runtimeKey);
+    const turn: ChatTurnState = { toolNames: [], artifactMarkers: MARKERS, artifactApps: true };
 
     expect(runtime.length).toBeGreaterThan(0);
     expect(body(turn, ALL_ON, CHAT_SYSTEM_PROMPT_PINNED_VERSION)).toContain(runtime);

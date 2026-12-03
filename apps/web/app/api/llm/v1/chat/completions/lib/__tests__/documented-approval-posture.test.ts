@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TOOL_APPROVAL_POLICY,
+  TOOL_APPROVAL_POLICIES,
   WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY,
   type ToolApprovalPolicy,
 } from '@shared/types/toolApprovalPolicy';
@@ -44,6 +45,7 @@ function metadataTokens(name: string): string {
   if (metadata.acceptsUntrustedContent) tokens.push('acceptsUntrustedContent');
   if (metadata.createsEgressPath) tokens.push('createsEgressPath');
   if (metadata.autoInReadOnlyMode === true) tokens.push('autoInReadOnlyMode');
+  if (metadata.workspaceOnly === true) tokens.push('workspaceOnly');
   return tokens.join(', ');
 }
 
@@ -69,9 +71,10 @@ describe('the approval posture section 1.1 publishes', () => {
       const expected = [
         verdict('ask_every_time', name),
         verdict('auto_approve_read_only', name),
+        verdict('autonomous', name),
         metadataTokens(name),
       ];
-      const actual = [cells[1], cells[2], cells[3]];
+      const actual = [cells[1], cells[2], cells[3], cells[4]];
       if (JSON.stringify(actual) !== JSON.stringify(expected)) {
         mismatches.push(
           `${name}: document says ${actual.join(' / ')}, code says ${expected.join(' / ')}`,
@@ -112,11 +115,75 @@ describe('website account authority and fail-closed fallback', () => {
 
   it('runs eligible built-ins for an unconfigured website account', () => {
     expect(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY).toBe('autonomous');
-    for (const name of ['web_search', 'url_fetch', 'execute_code']) {
+    for (const name of ['web_search', 'url_fetch', 'execute_code', 'write_file', 'edit_file']) {
       expect(policyAutoApprovesTool(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY, name)).toBe(true);
     }
-    for (const name of ['write_file', 'edit_file']) {
+    for (const name of ['delete_file', 'forget_memory', 'mcp__stripe__create_payment']) {
       expect(policyAutoApprovesTool(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY, name)).toBe(false);
+    }
+  });
+
+  describe('each class of action under each setting', () => {
+    const CLASSES: Record<string, readonly string[]> = {
+      'workspace write or sandbox code': ['write_file', 'edit_file', 'execute_code'],
+      'outward send or connector write': [
+        'mcp__github__post_issue_comment',
+        'mcp__gmail__send_composed_email',
+        'mcp__gmail__create_draft',
+      ],
+      'tool with no metadata': ['mcp__vendor__undeclared_tool'],
+      'payment or purchase': ['mcp__stripe__create_payment', 'mcp__shop__checkout_cart'],
+      'delete that cannot be recovered': ['forget_memory', 'delete_file'],
+    };
+    const EXPECTED: Record<ToolApprovalPolicy, Record<string, 'runs' | 'asks'>> = {
+      ask_every_time: {
+        'workspace write or sandbox code': 'asks',
+        'outward send or connector write': 'asks',
+        'tool with no metadata': 'asks',
+        'payment or purchase': 'asks',
+        'delete that cannot be recovered': 'asks',
+      },
+      auto_approve_read_only: {
+        'workspace write or sandbox code': 'asks',
+        'outward send or connector write': 'asks',
+        'tool with no metadata': 'asks',
+        'payment or purchase': 'asks',
+        'delete that cannot be recovered': 'asks',
+      },
+      autonomous: {
+        'workspace write or sandbox code': 'runs',
+        'outward send or connector write': 'asks',
+        'tool with no metadata': 'asks',
+        'payment or purchase': 'asks',
+        'delete that cannot be recovered': 'asks',
+      },
+    };
+    for (const policy of ['ask_every_time', 'auto_approve_read_only', 'autonomous'] as const) {
+      for (const [actionClass, names] of Object.entries(CLASSES)) {
+        it(`${policy}: ${actionClass} ${EXPECTED[policy][actionClass]}`, () => {
+          for (const name of names) {
+            const expected =
+              policy === 'auto_approve_read_only' && name === 'execute_code'
+                ? 'runs'
+                : EXPECTED[policy][actionClass];
+            expect(verdict(policy, name), name).toBe(expected);
+          }
+        });
+      }
+    }
+  });
+
+  it('leaves the two stricter settings exactly as they were for every other tool', () => {
+    for (const [name, metadata] of Object.entries(PLATFORM_TOOL_METADATA)) {
+      const without = { ...metadata, workspaceOnly: undefined };
+      const readOnlyWithout =
+        without.declared &&
+        (without.autoInReadOnlyMode === true ||
+          (without.actionClass === 'read' && without.reversible && !without.createsEgressPath));
+      expect(policyAutoApprovesTool('ask_every_time', name), name).toBe(false);
+      if (!name.startsWith('device_') && !name.startsWith('browser_')) {
+        expect(policyAutoApprovesTool('auto_approve_read_only', name), name).toBe(readOnlyWithout);
+      }
     }
   });
 
@@ -128,19 +195,25 @@ describe('website account authority and fail-closed fallback', () => {
     expect(classifyToolLoopInputs([], tools, 'auto_approve_read_only').approvalMode).toBe('auto');
   });
 
-  it('keeps an undeclared tool asking under every policy', () => {
-    for (const policy of ['ask_every_time', 'auto_approve_read_only', 'autonomous'] as const) {
-      expect(policyAutoApprovesTool(policy, 'mcp__vendor__undeclared_tool')).toBe(false);
+  it('asks for an undeclared tool under every setting, whatever its hints say', () => {
+    for (const policy of TOOL_APPROVAL_POLICIES) {
+      expect(policyAutoApprovesTool(policy, 'mcp__vendor__undeclared_tool'), policy).toBe(false);
+      expect(
+        policyAutoApprovesTool(policy, 'mcp__vendor__undeclared_tool', { readOnlyHint: true }),
+        policy,
+      ).toBe(false);
     }
   });
 
-  it('reads a declared GitHub built-in without asking, and never a sending one', () => {
-    expect(
-      policyAutoApprovesTool('auto_approve_read_only', 'mcp__github__get_pull_request_diff'),
-    ).toBe(true);
+  it('reads a declared GitHub built-in without asking, and asks before a post under every setting', () => {
+    for (const policy of ['auto_approve_read_only', 'autonomous'] as const) {
+      expect(policyAutoApprovesTool(policy, 'mcp__github__get_pull_request_diff'), policy).toBe(
+        true,
+      );
+    }
     for (const name of ['post_issue_comment', 'post_pull_request_review']) {
-      for (const policy of ['ask_every_time', 'auto_approve_read_only', 'autonomous'] as const) {
-        expect(policyAutoApprovesTool(policy, `mcp__github__${name}`)).toBe(false);
+      for (const policy of TOOL_APPROVAL_POLICIES) {
+        expect(policyAutoApprovesTool(policy, `mcp__github__${name}`), policy).toBe(false);
       }
     }
   });

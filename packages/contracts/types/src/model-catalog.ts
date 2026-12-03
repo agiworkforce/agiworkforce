@@ -18,6 +18,7 @@
  *   - apps/mobile/ (via API responses)
  */
 
+import type { ImageGenerationMetadata } from './image-generation';
 import modelsCatalogJson from './models.json' with { type: 'json' };
 
 export type ProviderOfferingCategory = 'chat' | 'image' | 'video' | 'audio' | 'embedding';
@@ -149,18 +150,30 @@ export interface RegistryRoute {
   isDefault: boolean;
   commercialStatus: RouteCommercialStatus;
   responseFormats?: readonly HarnessResponseFormat[];
+  /** Privacy, legal, security and operational standing, apart from commercial terms. */
+  qualification: {
+    status: 'qualified' | 'restricted' | 'unreviewed' | 'disabled';
+    reasons: readonly string[];
+  };
+  /** Who developed the model, who operates its inference and which gateway carries it. */
+  developer: string | null;
+  operator: string | null;
+  gateway: string | null;
+  downstream: { mode: 'pinned' | 'unconstrained'; operators: readonly string[] } | null;
+  processingLocations: readonly string[] | null;
+  storageLocations: readonly string[] | null;
 }
 
 export function getRegistryRoute(routeId: string): RegistryRoute | null {
   const routes = modelRegistry.routes as Readonly<Record<string, RegistryRoute>>;
   return routes[routeId] ?? null;
 }
-import { normalizeBillingPlanTier } from './billing-catalog';
+import { requireBillingPlanTier, type BillingPlanTier } from './billing-catalog';
 import { CENTS_PER_USD, MICROUSD_PER_USD } from './credits';
 import type { Provider } from './provider';
 import type { ModelInfo } from './provider-adapter';
 import type { SubscriptionTier } from './user';
-import type { Effort } from './design-system/effort';
+import { ANTHROPIC_THINKING_BUDGET, isEffort, type Effort } from './design-system/effort';
 export type { Provider };
 
 export type { ModelCapabilityName, ModelCapabilityValue };
@@ -416,7 +429,17 @@ export interface ModelReasoning {
   capable: boolean;
   control: ReasoningControl;
   supportedEfforts?: Effort[];
+  /**
+   * The effort the provider's API runs at when a request sends none. Anthropic
+   * per-message effort counts from it, and it caps a plan without manual model
+   * selection, so it must stay the provider's own value.
+   */
   defaultEffort?: Effort;
+  /**
+   * The stop the chat composer starts on when the person has not picked one,
+   * matching the leaders' default for the model; absent, `defaultEffort`.
+   */
+  chatDefaultEffort?: Effort;
   canDisableThinking?: boolean;
   thinkingDefault?: 'disabled' | 'adaptive' | 'enabled';
   supportsManualThinking?: boolean;
@@ -460,6 +483,11 @@ export interface ModelTierPolicy {
   retainOnNextGenGA?: boolean;
   retireFromSelectableOn?: string;
   keepForBudgetTier?: boolean;
+  /**
+   * An everyday model Auto uses on every plan: it keeps the plan's whole
+   * allowance although its weights are closed (see `isFlagshipModel`).
+   */
+  everyday?: boolean;
 }
 
 export interface ModelPricingWindow {
@@ -471,6 +499,7 @@ export interface ModelPricingWindow {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  cached_write_12h?: number;
 }
 
 export interface EffectiveModelPricing {
@@ -479,6 +508,7 @@ export interface EffectiveModelPricing {
   cached_input?: number | undefined;
   cached_write?: number | undefined;
   cached_write_1h?: number | undefined;
+  cached_write_12h?: number | undefined;
 }
 
 export type PricingTierThresholdBoundary = 'inclusive' | 'exclusive';
@@ -491,6 +521,7 @@ export interface InputTokenPricingTier {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  cached_write_12h?: number;
 }
 
 /** Pricing-carrying subset of {@link ModelMetadata} that the resolver needs. */
@@ -501,6 +532,7 @@ export type PricedModel = Pick<
   | 'cached_input'
   | 'cached_write'
   | 'cached_write_1h'
+  | 'cached_write_12h'
   | 'pricingSchedule'
   | 'promo_expires_at'
   | 'post_promo_prices'
@@ -514,16 +546,14 @@ function toIsoDay(asOf: Date): string | null {
   return asOf.toISOString().slice(0, 10);
 }
 
-export function resolveEffectiveModelPricing(
-  model: PricedModel,
-  asOf: Date,
-): EffectiveModelPricing {
+function resolveScheduledModelPricing(model: PricedModel, asOf: Date): EffectiveModelPricing {
   const base: EffectiveModelPricing = {
     inputCost: model.inputCost,
     outputCost: model.outputCost,
     cached_input: model.cached_input,
     cached_write: model.cached_write,
     cached_write_1h: model.cached_write_1h,
+    cached_write_12h: model.cached_write_12h,
   };
 
   const schedule = model.pricingSchedule;
@@ -545,6 +575,33 @@ export function resolveEffectiveModelPricing(
     cached_input: window.cached_input ?? base.cached_input,
     cached_write: window.cached_write ?? base.cached_write,
     cached_write_1h: window.cached_write_1h ?? base.cached_write_1h,
+    cached_write_12h: window.cached_write_12h ?? base.cached_write_12h,
+  };
+}
+
+/**
+ * The rates in force on `asOf`: the dated schedule window that covers it, then
+ * the post-promotion rates once the model's promotion has expired. Every
+ * consumer that prices or ranks a model by cost reads this, never the top-level
+ * fields, which hold the rates of the day the catalog was generated.
+ */
+export function resolveEffectiveModelPricing(
+  model: PricedModel,
+  asOf: Date,
+): EffectiveModelPricing {
+  const dated = resolveScheduledModelPricing(model, asOf);
+  const postPromo =
+    model.post_promo_prices && isModelPromoExpired(model, asOf)
+      ? model.post_promo_prices
+      : undefined;
+  if (!postPromo) return dated;
+  return {
+    inputCost: postPromo.input ?? dated.inputCost,
+    outputCost: postPromo.output ?? dated.outputCost,
+    cached_input: postPromo.cached_input ?? dated.cached_input,
+    cached_write: postPromo.cached_write ?? dated.cached_write,
+    cached_write_1h: postPromo.cached_write_1h ?? dated.cached_write_1h,
+    cached_write_12h: postPromo.cached_write_12h ?? dated.cached_write_12h,
   };
 }
 
@@ -553,22 +610,7 @@ export function resolveEffectiveModelPricingForInputTokens(
   asOf: Date,
   inputTokens: number,
 ): EffectiveModelPricing {
-  const dated = resolveEffectiveModelPricing(model, asOf);
-  const postPromo =
-    model.post_promo_prices && isModelPromoExpired(model, asOf)
-      ? model.post_promo_prices
-      : undefined;
-  return applyInputTokenPricingTiers(
-    model,
-    {
-      inputCost: postPromo?.input ?? dated.inputCost,
-      outputCost: postPromo?.output ?? dated.outputCost,
-      cached_input: postPromo?.cached_input ?? dated.cached_input,
-      cached_write: postPromo?.cached_write ?? dated.cached_write,
-      cached_write_1h: postPromo?.cached_write_1h ?? dated.cached_write_1h,
-    },
-    inputTokens,
-  );
+  return applyInputTokenPricingTiers(model, resolveEffectiveModelPricing(model, asOf), inputTokens);
 }
 
 export function isModelPromoExpired(
@@ -627,6 +669,7 @@ export function applyInputTokenPricingTiers(
     cached_input: tier.cached_input ?? base.cached_input,
     cached_write: tier.cached_write ?? base.cached_write,
     cached_write_1h: tier.cached_write_1h ?? base.cached_write_1h,
+    cached_write_12h: tier.cached_write_12h ?? base.cached_write_12h,
   };
 }
 
@@ -674,11 +717,19 @@ export interface ModelMetadata {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  /**
+   * Price per million tokens of a cache write with a 12-hour lifetime (OpenAI
+   * Responses `ttl: "12h"`), a multiple of the input rate above the 30-minute
+   * `cached_write`. Absent on a model with no 12-hour retention.
+   */
+  cached_write_12h?: number;
   imagePerImageCost?: number;
   /** Published price for one minute of a live session, for models the provider bills by session duration rather than by token. */
   sessionPerMinuteCost?: number;
   imageApi?: 'gemini' | 'imagen' | 'openai' | 'stability';
   imageOutputMimeType?: 'image/jpeg' | 'image/png' | 'image/webp';
+  /** Per execution path, what the image model documents and what AGI offers. See `image-generation.ts`. */
+  imageGeneration?: ImageGenerationMetadata;
   videoPerSecondCost?: number;
   videoPerSecondCostByResolution?: Partial<Record<'480p' | '720p' | '1080p' | '4k', number>>;
   videoGeneration?: VideoGenerationMetadata;
@@ -704,6 +755,7 @@ export interface ModelMetadata {
     cached_input?: number;
     cached_write?: number;
     cached_write_1h?: number;
+    cached_write_12h?: number;
   };
   /** Tokenizer drift multiplier vs the catalog baseline (cost/latency estimation safety). */
   tokenizer_drift_factor?: number;
@@ -715,6 +767,14 @@ export interface ModelMetadata {
   requiresEnvironment?: 'e2b' | 'local-runtime';
   reasoning?: ModelReasoning;
   promptCacheMinimumTokens?: number;
+  /**
+   * Anthropic documents prompt caching as eligible for zero data retention on
+   * its own API for every model except its Covered Models, which require 30-day
+   * retention and are not available under zero retention at all. Declared on
+   * every Anthropic row, so a model added without it fails the registry test
+   * rather than inheriting a default.
+   */
+  zeroRetentionPromptCache?: boolean;
   providerCompatibility?: {
     nativeWebFetch?: boolean;
     /**
@@ -773,6 +833,11 @@ export interface ModelMetadata {
     readDiscount: number;
     minCacheLifeMin: number;
     explicitBreakpoints: boolean;
+    /**
+     * The provider changes reasoning effort mid-conversation with an input item
+     * (OpenAI `configuration_update`) that leaves the cached prefix intact.
+     */
+    effortUpdates?: boolean;
   };
 }
 
@@ -857,6 +922,9 @@ export interface ProviderConfig {
   defaultModel?: string;
   taskRouting?: TaskRouting;
   canonicalization?: Record<string, string>;
+  outputLimitIncludesReasoning?: boolean;
+  /** False when the provider refuses a forced tool choice on a request with manual thinking on. */
+  forcedToolChoiceWithManualThinking?: boolean;
 }
 
 export interface TierAllowedModels {
@@ -963,7 +1031,7 @@ export function canAccessAutoRoutingProfileForTier(
   if (!alias) return false;
   const minTier = alias.tierPolicy?.minTier;
   if (!minTier) return true;
-  const plan = normalizeBillingPlanTier(subscriptionTier);
+  const plan = requireBillingPlanTier(subscriptionTier);
   // BYOK and local-only bring their own capacity instead of drawing on a
   // managed plan's model allowance, so a managed-plan floor says nothing about
   // them. Everything else is measured on the subscription ladder.
@@ -1537,6 +1605,11 @@ const NON_TEXT_OUTPUT_TOKENS = 1_024;
  * from - so the number has to follow the model.
  */
 export function resolveMaxOutputTokens(modelId: string | null | undefined): number {
+  return Math.max(1, Math.min(ANSWER_TOKEN_CEILING, resolveModelOutputTokenLimit(modelId)));
+}
+
+/** The most output the model itself accepts in one request, within its context window. */
+export function resolveModelOutputTokenLimit(modelId: string | null | undefined): number {
   const metadata = getModelMetadataById(modelId);
   if (!metadata) return UNDECLARED_OUTPUT_TOKENS;
   if (!TEXT_PRODUCING_MODEL_TYPES.has(metadata.modelType)) return NON_TEXT_OUTPUT_TOKENS;
@@ -1547,8 +1620,97 @@ export function resolveMaxOutputTokens(modelId: string | null | undefined): numb
     typeof contextWindow === 'number' && contextWindow > 0
       ? Math.min(declared, contextWindow)
       : declared;
+  return Math.max(1, withinContext);
+}
 
-  return Math.max(1, Math.min(ANSWER_TOKEN_CEILING, withinContext));
+/**
+ * Room for reasoning on top of the answer ceiling, per effort. The figures are
+ * the thinking budgets the product already grants at each effort, so a turn
+ * reasons in the same room whichever provider serves it.
+ */
+const REASONING_OUTPUT_ALLOWANCE: Readonly<Record<Effort, number>> = Object.freeze({
+  none: 0,
+  minimal: ANTHROPIC_THINKING_BUDGET.low,
+  ...ANTHROPIC_THINKING_BUDGET,
+});
+
+export interface ReasoningOutputInput {
+  /** The effort the request carries; absent means the provider's default for the model. */
+  effort?: Effort | undefined;
+  /** The `thinking.type` the request carries, when it carries one. */
+  thinkingType?: string | undefined;
+  /** An explicit thinking budget the request carries, which replaces the effort's room. */
+  thinkingBudgetTokens?: number | undefined;
+}
+
+function reasonsByDefault(reasoning: ModelReasoning): boolean {
+  return (
+    reasoning.canDisableThinking === false ||
+    reasoning.control === 'always_on' ||
+    reasoning.thinkingDefault === 'adaptive' ||
+    reasoning.thinkingDefault === 'enabled'
+  );
+}
+
+/**
+ * Output tokens to add to the answer ceiling because the provider counts the
+ * model's reasoning against the same cap. Zero when the model will not reason
+ * on this request, or when its provider is not known to count reasoning there:
+ * adding room a provider spends on the answer would let a plain answer run on.
+ */
+export function resolveReasoningOutputAllowance(
+  modelId: string | null | undefined,
+  input: ReasoningOutputInput,
+): number {
+  const metadata = getModelMetadataById(modelId);
+  if (!metadata || !TEXT_PRODUCING_MODEL_TYPES.has(metadata.modelType)) return 0;
+  if (getProviderConfig(metadata.provider)?.outputLimitIncludesReasoning !== true) return 0;
+  const reasoning = metadata.reasoning;
+  if (!reasoning?.capable || reasoning.control === 'none') return 0;
+  if (input.effort === 'none') return 0;
+  const mayDisable = reasoning.canDisableThinking !== false;
+  if (input.thinkingType === 'disabled' && mayDisable) return 0;
+  const effortSwitchesItOn = input.effort !== undefined && !reasoning.request?.togglePath;
+  const explicitlyOn =
+    input.thinkingType === 'enabled' || input.thinkingType === 'adaptive' || effortSwitchesItOn;
+  if (!explicitlyOn && !reasonsByDefault(reasoning)) return 0;
+
+  const budget = input.thinkingBudgetTokens;
+  if (typeof budget === 'number' && Number.isSafeInteger(budget) && budget > 0) return budget;
+  const effort = input.effort ?? reasoning.defaultEffort;
+  return effort && isEffort(effort) ? REASONING_OUTPUT_ALLOWANCE[effort] : 0;
+}
+
+/**
+ * The output cap to send for a turn whose answer may be `answerTokens` long:
+ * the answer plus the reasoning the request asks for, within the model's own
+ * limit. The answer ceiling itself never grows.
+ */
+export function resolveTurnOutputTokens(
+  modelId: string | null | undefined,
+  answerTokens: number,
+  input: ReasoningOutputInput,
+): number {
+  const allowance = resolveReasoningOutputAllowance(modelId, input);
+  if (allowance === 0) return answerTokens;
+  return Math.max(
+    answerTokens,
+    Math.min(resolveModelOutputTokenLimit(modelId), answerTokens + allowance),
+  );
+}
+
+/**
+ * How far a retry after an output-limit stop with nothing written may raise the
+ * cap. When reasoning shares the cap the whole model limit is available, since
+ * the stop means the reasoning, not the answer, ran out of room.
+ */
+export function resolveOutputLimitRetryCeiling(
+  modelId: string | null | undefined,
+  input: ReasoningOutputInput,
+): number {
+  return resolveReasoningOutputAllowance(modelId, input) > 0
+    ? resolveModelOutputTokenLimit(modelId)
+    : resolveMaxOutputTokens(modelId);
 }
 
 export const modelsById: Record<string, ModelMetadata> = (() => {
@@ -1690,27 +1852,22 @@ export function requireProviderDefaultModel(provider: Provider | string): string
   return modelId;
 }
 
+/** The product tier each plan's model policy follows; every plan is listed, so a new plan is a compile error. */
+const PRODUCT_TIER_BY_PLAN: Readonly<Record<BillingPlanTier, ProductTier>> = Object.freeze({
+  'local-only': 'free',
+  byok: 'free',
+  free: 'free',
+  basic: 'pro',
+  pro: 'pro',
+  team: 'pro',
+  max: 'max',
+  max_15x: 'max',
+  team_premium: 'max',
+  enterprise: 'enterprise',
+});
+
 function normalizeProductTier(tier: string | null | undefined): ProductTier {
-  switch ((tier ?? '').toLowerCase()) {
-    case 'pro':
-    case 'team':
-    case 'basic':
-    case 'hobby':
-      return 'pro';
-    case 'max':
-    case 'max+':
-    case 'max_plus':
-    case 'max-plus':
-    case 'max_15x':
-    case 'max-15x':
-    case 'max15x':
-    case 'team_premium':
-      return 'max';
-    case 'enterprise':
-      return 'enterprise';
-    default:
-      return 'free';
-  }
+  return PRODUCT_TIER_BY_PLAN[requireBillingPlanTier(tier)];
 }
 
 export function getProviderSurface(provider: Provider | string): ProviderSurface {
@@ -1850,7 +2007,6 @@ export interface ModelRegistryFacts {
   releasedOn: string | null;
   stage: string | null;
   replacedBy: string | null;
-  residencyRegions: readonly string[] | null;
   capabilities: NormalizedModelCapabilities;
 }
 
@@ -1863,7 +2019,6 @@ interface RegistryModelRecord {
     aliases?: string[];
   };
   lifecycle: { releasedOn?: string | null; stage?: string | null; replacedBy?: string | null };
-  residencyRegions?: string[] | null;
 }
 
 export function getModelRegistryFacts(modelId: string): ModelRegistryFacts | null {
@@ -1884,7 +2039,6 @@ export function getModelRegistryFacts(modelId: string): ModelRegistryFacts | nul
     releasedOn: entry.lifecycle.releasedOn ?? null,
     stage: entry.lifecycle.stage ?? null,
     replacedBy: entry.lifecycle.replacedBy ?? null,
-    residencyRegions: entry.residencyRegions ? Object.freeze([...entry.residencyRegions]) : null,
     capabilities: capabilities ?? {},
   };
 }
@@ -1969,28 +2123,31 @@ const SUBSCRIPTION_ACCESS_TIER_ORDER: readonly SubscriptionAccessTier[] = Object
   'enterprise',
 ]);
 
-export function normalizeSubscriptionAccessTier(tier: string): SubscriptionAccessTier {
-  switch (tier.toLowerCase()) {
-    case 'basic':
-    case 'hobby':
-      return 'basic';
-    case 'pro':
-    case 'team':
-      return 'pro';
-    case 'max':
-    case 'max_15x':
-    case 'max-15x':
-    case 'max15x':
-    case 'max+':
-    case 'max_plus':
-    case 'max-plus':
-    case 'team_premium':
-      return 'max';
-    case 'enterprise':
-      return 'enterprise';
-    default:
-      return 'free';
-  }
+/** The model-access tier each plan buys; every plan is listed, so a new plan is a compile error. */
+export const SUBSCRIPTION_ACCESS_TIER_BY_PLAN: Readonly<
+  Record<BillingPlanTier, SubscriptionAccessTier>
+> = Object.freeze({
+  'local-only': 'free',
+  byok: 'free',
+  free: 'free',
+  basic: 'basic',
+  pro: 'pro',
+  team: 'pro',
+  max: 'max',
+  max_15x: 'max',
+  team_premium: 'max',
+  enterprise: 'enterprise',
+});
+
+/**
+ * The model-access tier of a plan key, read through the one plan parser. No
+ * plan is Free; a key the catalog does not name throws
+ * (`UnrecognizedBillingPlanError`) rather than being served as Free.
+ */
+export function normalizeSubscriptionAccessTier(
+  tier: string | null | undefined,
+): SubscriptionAccessTier {
+  return SUBSCRIPTION_ACCESS_TIER_BY_PLAN[requireBillingPlanTier(tier)];
 }
 
 export const CHAT_MODEL_TYPES = [
@@ -2019,9 +2176,29 @@ export interface ModelPriceBand {
   scale: number;
 }
 
-function blendedModelPrice(model: ModelMetadata): number | null {
-  if (!Number.isFinite(model.inputCost) || !Number.isFinite(model.outputCost)) return null;
-  return model.inputCost + model.outputCost;
+function blendedModelPrice(model: ModelMetadata, asOf: Date): number | null {
+  const { inputCost, outputCost } = resolveEffectiveModelPricing(model, asOf);
+  if (!Number.isFinite(inputCost) || !Number.isFinite(outputCost)) return null;
+  return inputCost + outputCost;
+}
+
+/**
+ * Plan ceilings and price bands are derived from prices that change on a date
+ * (a promotion ending, a scheduled window), so their cache is valid for one UTC
+ * day and for one count of expired promotions, whichever moves first. A process
+ * that runs across a price change recomputes instead of serving yesterday's.
+ */
+let promotionPricedModels: readonly ModelMetadata[] | null = null;
+
+function pricingEpoch(now: Date): string {
+  promotionPricedModels ??= Object.values(modelsCatalog.models).filter(
+    (model) => model.post_promo_prices,
+  );
+  let expired = 0;
+  for (const model of promotionPricedModels) {
+    if (isModelPromoExpired(model, now)) expired += 1;
+  }
+  return `${toIsoDay(now)}:${expired}`;
 }
 
 /**
@@ -2029,13 +2206,13 @@ function blendedModelPrice(model: ModelMetadata): number | null {
  * which is plan independent, so a band never moves when a plan changes. Lazy
  * because the servable population is itself an admission answer.
  */
-let servablePriceBands: ReadonlyMap<string, ModelPriceBand> | null = null;
+let servablePriceBands: { epoch: string; bands: ReadonlyMap<string, ModelPriceBand> } | null = null;
 
-function computeServablePriceBands(): ReadonlyMap<string, ModelPriceBand> {
+function computeServablePriceBands(now: Date): ReadonlyMap<string, ModelPriceBand> {
   const prices = new Map<string, number>();
   for (const model of listChatModels()) {
     if (getMinimumRequiredTier(model.id) === null) continue;
-    const price = blendedModelPrice(model);
+    const price = blendedModelPrice(model, now);
     if (price !== null) prices.set(model.id, price);
   }
   const ladder = [...new Set(prices.values())].sort((left, right) => left - right);
@@ -2056,8 +2233,12 @@ function computeServablePriceBands(): ReadonlyMap<string, ModelPriceBand> {
 export function getModelPriceBand(modelId: string): ModelPriceBand | null {
   const canonicalModelId = normalizeModelId(modelId);
   if (!canonicalModelId) return null;
-  servablePriceBands ??= computeServablePriceBands();
-  return servablePriceBands.get(canonicalModelId) ?? null;
+  const now = new Date();
+  const epoch = pricingEpoch(now);
+  if (servablePriceBands?.epoch !== epoch) {
+    servablePriceBands = { epoch, bands: computeServablePriceBands(now) };
+  }
+  return servablePriceBands.bands.get(canonicalModelId) ?? null;
 }
 
 const MANAGED_TRAFFIC_COMMERCIAL_STATUSES: ReadonlySet<string> = Object.freeze(
@@ -2073,6 +2254,7 @@ interface RegistryRouteRecord {
   isDefault: boolean;
   commercialStatus: string;
   dataRetention: string;
+  qualification?: { status: string };
 }
 
 export interface ManagedModelRoute {
@@ -2085,12 +2267,16 @@ export interface ManagedModelRoute {
 }
 
 const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
+const QUALIFIED_ROUTE_STATUS = 'qualified';
 
 function routePermitsManagedTraffic(route: RegistryRouteRecord): boolean {
   return (
     route.selectable &&
     route.trustModes.includes(MANAGED_CLOUD_TRUST_MODE) &&
-    MANAGED_TRAFFIC_COMMERCIAL_STATUSES.has(route.commercialStatus)
+    MANAGED_TRAFFIC_COMMERCIAL_STATUSES.has(route.commercialStatus) &&
+    // Commercial terms and qualification are separate records; a route held
+    // on privacy, legal or operational grounds carries no managed traffic.
+    (route.qualification?.status ?? QUALIFIED_ROUTE_STATUS) === QUALIFIED_ROUTE_STATUS
   );
 }
 
@@ -2161,14 +2347,19 @@ const NAMED_TIER_PLAN_FLOOR = [
  * allow list names at that plan. Cumulative so the ladder cannot invert when a
  * dearer model is named at a lower plan than a cheaper one.
  */
-let namedPlanCeilings: readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[] | null = null;
+let namedPlanCeilings: {
+  epoch: string;
+  ceilings: readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[];
+} | null = null;
 
-function computeNamedPlanCeilings(): readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[] {
+function computeNamedPlanCeilings(
+  now: Date,
+): readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[] {
   let running = 0;
   return NAMED_TIER_PLAN_FLOOR.map(({ tier, plan }) => {
     for (const modelId of getAllowedModelsForTier(tier)) {
       const metadata = getModelMetadataById(modelId);
-      const price = metadata ? blendedModelPrice(metadata) : null;
+      const price = metadata ? blendedModelPrice(metadata, now) : null;
       if (price !== null && price > running) running = price;
     }
     return { plan, ceiling: running };
@@ -2186,11 +2377,16 @@ function deriveMinimumRequiredTier(canonicalModelId: string): 'basic' | 'pro' | 
   if (!metadata) return null;
   const types = new Set<string>(CHAT_MODEL_TYPES);
   if (!types.has(metadata.modelType)) return null;
-  const price = blendedModelPrice(metadata);
+  const now = new Date();
+  const price = blendedModelPrice(metadata, now);
   if (price === null) return null;
-  namedPlanCeilings ??= computeNamedPlanCeilings();
-  const covering = namedPlanCeilings.find((entry) => price <= entry.ceiling);
-  return covering?.plan ?? namedPlanCeilings[namedPlanCeilings.length - 1]!.plan;
+  const epoch = pricingEpoch(now);
+  if (namedPlanCeilings?.epoch !== epoch) {
+    namedPlanCeilings = { epoch, ceilings: computeNamedPlanCeilings(now) };
+  }
+  const { ceilings } = namedPlanCeilings;
+  const covering = ceilings.find((entry) => price <= entry.ceiling);
+  return covering?.plan ?? ceilings[ceilings.length - 1]!.plan;
 }
 
 export function getMinimumRequiredTier(modelId: string): 'free' | 'basic' | 'pro' | 'max' | null {
@@ -2211,6 +2407,32 @@ export function getMinimumRequiredTier(modelId: string): 'free' | 'basic' | 'pro
       : 'basic';
   }
   return deriveMinimumRequiredTier(canonicalModelId);
+}
+
+/**
+ * The one definition of a model that draws on the proprietary share: a model
+ * some plan can reach whose weights are not published, other than the everyday
+ * models Auto uses on every plan (`tierPolicy.everyday`). Owner rule of
+ * 2026-12-01: such a model may use at most `FLAGSHIP_OF_WEEKLY_BUDGET_RATIO` of
+ * each paid plan's week, and past that it runs only on usage credits; an
+ * open-weight model keeps the whole allowance. The name and the stored
+ * `is_flagship` ledger flag predate the rule and are kept so no data moves.
+ *
+ * Every surface that meters the share asks this and nothing else, so a model
+ * cannot be shown as open in the picker and metered as proprietary on the turn.
+ * A model with no plan floor (an image, video or voice model the plans do not
+ * name) is not counted, as before.
+ *
+ * Deliberately not a routing-slot test: a model sits in several slots and a
+ * slot lookup returns only the first, which silently missed the very models
+ * the share exists for.
+ */
+export function isFlagshipModel(modelId: string | null | undefined): boolean {
+  if (!modelId) return false;
+  if (getMinimumRequiredTier(modelId) === null) return false;
+  const metadata = getModelMetadataById(modelId);
+  if (!metadata) return false;
+  return metadata.openWeight !== true && metadata.tierPolicy?.everyday !== true;
 }
 
 export function canAccessModelForSubscriptionTier(
@@ -2588,6 +2810,28 @@ export function getModelReasoning(modelId: string | null | undefined): ModelReas
   return meta?.reasoning ?? { capable: false, control: 'none' };
 }
 
+/**
+ * Where an effort sits among the efforts above a model's default, for a model
+ * that always reasons: `step` of `steps`, the top effort being the last step.
+ * Null for a model that can stop reasoning, and for an effort at or below the
+ * default, so a caller that waits longer for deeper thinking asks the model's
+ * own effort ladder instead of keeping a table of effort names.
+ */
+export function getLongReasoningEffortStep(
+  modelId: string | null | undefined,
+  effort: string | null | undefined,
+): { step: number; steps: number } | null {
+  const reasoning = getModelReasoning(modelId);
+  if (!reasoning.capable || reasoning.canDisableThinking !== false) return null;
+  const supported = reasoning.supportedEfforts ?? [];
+  const engaged = effort ?? reasoning.defaultEffort;
+  const defaultIndex = reasoning.defaultEffort ? supported.indexOf(reasoning.defaultEffort) : -1;
+  if (!engaged || !isEffort(engaged) || defaultIndex < 0) return null;
+  const above = supported.slice(defaultIndex + 1);
+  const index = above.indexOf(engaged);
+  return index < 0 ? null : { step: index + 1, steps: above.length };
+}
+
 export function getModelEffortOptions(modelId: string | null | undefined): readonly Effort[] {
   const reasoning = getModelReasoning(modelId);
   const request = reasoning.request;
@@ -2674,9 +2918,12 @@ export function resolveModelEffort(
 ): Effort | undefined {
   const options = getModelEffortOptions(modelId);
   if (requested && options.includes(requested as Effort)) return requested as Effort;
-  const defaultEffort = getModelReasoning(modelId).defaultEffort;
-  if (defaultEffort && options.includes(defaultEffort)) return defaultEffort;
-  return options[0];
+  const reasoning = getModelReasoning(modelId);
+  return (
+    [reasoning.chatDefaultEffort, reasoning.defaultEffort].find(
+      (effort): effort is Effort => effort !== undefined && options.includes(effort),
+    ) ?? options[0]
+  );
 }
 
 export function getDisplayModels(): ModelMetadata[] {

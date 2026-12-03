@@ -12,6 +12,7 @@ import {
 } from '@/lib/server/neon-chat';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { restorableScopeSql } from '@/lib/resources/lifecycle-sql';
+import { notAgentScheduleRunChatSql } from '@/lib/agents/schedule-run-chat-visibility';
 import { buildPage, decodeKeysetCursor, keysetSql } from '@/lib/identity/pagination';
 import { assertSessionInvariants } from '@agiworkforce/types';
 import {
@@ -81,6 +82,7 @@ async function handleGetConversations(request: NextRequest) {
       // saw a temporary chat only if a writer slipped. Then it stays hidden.
       'coalesce(is_temporary, false) = false',
       'exists (select 1 from web_messages where web_messages.conversation_id = web_conversations.id and web_messages.deleted_at is null)',
+      notAgentScheduleRunChatSql('web_conversations'),
     ];
     where.push(
       deletedFilter === 'only' ? restorableScopeSql('web_conversations') : 'deleted_at is null',

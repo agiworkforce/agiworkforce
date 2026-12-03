@@ -26,13 +26,10 @@ import {
 } from './localized-pricing';
 import { isReleased, SURFACE_NAMES } from '@/lib/surface-status';
 import { formatBytes } from '@shared/utils/format';
+import { planCodeFeatureLabel } from './plan-display';
 import { pricingSurfaceStatus } from '@/features/marketing/components/pricing/developer-surface-presentation';
 
 export type PricingT = TFunction<'pricing'>;
-
-export function withIncludedTax(base: string, tax: string | null, t: PricingT): string {
-  return tax ? `${base} · ${t('taxIncluded', { tax })}` : base;
-}
 
 export const INDIVIDUAL_PLAN_CARDS = [
   'free',
@@ -54,18 +51,14 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
   free: ['cardLimitedChat', 'cardLimitedProjects', 'cardLimitedUploads', 'freeFeature2'],
   basic: [
     'basicFeature2',
+    'cardResearchAndImages',
     'cardExpandedProjects',
     'cardStandardChats',
-    'cardScheduledWork',
     'basicFeature3',
   ],
-  pro: [
-    'cardExpandedUsage',
-    'proFeature5',
-    'cardExpandedProjects',
-    'cardMoreChats',
-    'cardExpandedScheduling',
-  ],
+  // No usage claim: Free is more generous than Basic and Premium in their
+  // shorter windows until the plan numbers are revised (D-2026-12-02-05).
+  pro: ['proFeature5', 'cardExpandedProjects', 'cardMoreChats', 'cardExpandedScheduling'],
   max: [
     'cardExtendedUsage',
     'cardFlagshipModels',
@@ -224,6 +217,7 @@ export function individualPlanFeatures(
         projectsWithStorageFeature('basic', t),
         concurrencyFeature('basic', 'basicFeature5', t),
         scheduledTasksAndSandboxesFeature('basic', t),
+        planCodeFeatureLabel('basic'),
         t('basicFeature3'),
       ]);
     case 'pro':
@@ -233,6 +227,7 @@ export function individualPlanFeatures(
         projectsWithStorageFeature('pro', t),
         concurrencyFeature('pro', 'proFeature2', t),
         scheduledTasksAndSandboxesFeature('pro', t),
+        planCodeFeatureLabel('pro'),
       ]);
     case 'max':
       return presentCopy([
@@ -241,6 +236,7 @@ export function individualPlanFeatures(
         projectsAndStorageFeature('max', 'maxFeature4', t),
         concurrencyFeature('max', 'maxFeature5', t),
         scheduledTasksAndSandboxesFeature('max', t),
+        planCodeFeatureLabel('max'),
       ]);
     case 'max_15x':
       return presentCopy([
@@ -249,6 +245,7 @@ export function individualPlanFeatures(
         projectsAndStorageFeature('max_15x', 'max15xFeature4', t),
         concurrencyFeature('max_15x', 'max15xFeature5', t),
         scheduledTasksAndSandboxesFeature('max_15x', t),
+        planCodeFeatureLabel('max_15x'),
       ]);
   }
 }
@@ -367,7 +364,7 @@ export function pricingUsageExplainer(t: PricingT): string {
   return `${t('usageWindowsExplainer', { sessionExemptPlan: BILLING_PLAN_PRICING.max_15x.label })} ${t(
     'flagshipShare',
     {
-      baseline: BILLING_PLAN_PRICING.pro.label,
+      baseline: BILLING_PLAN_PRICING.basic.label,
       percent: Math.round(FLAGSHIP_OF_WEEKLY_BUDGET_RATIO * 100),
     },
   )}`;

@@ -1,32 +1,43 @@
 'use client';
 
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { Button, useConfirmAction } from '@agiworkforce/ui';
 import {
   TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
-  TOOL_APPROVAL_NO_PARAMETERS,
+  TOOL_APPROVAL_EXPIRED,
   TOOL_APPROVAL_RISK_LABELS,
   TOOL_APPROVAL_SCOPE_DECISIONS,
   TOOL_APPROVAL_SCOPE_LABELS,
   TOOL_APPROVAL_SESSION_SCOPE_NOTE,
+  TOOL_APPROVAL_TASK_DECISION,
+  TOOL_APPROVAL_TASK_SCOPE_LABEL,
+  toolApprovalTaskScopeConfirmation,
   effectiveToolApprovalReview,
-  toolApprovalParameterRows,
   toolApprovalRawParameters,
+  toolApprovalReasonText,
+  cloudComputerApprovalNotice,
   toolApprovalScopeConfirmation,
+  type ToolApprovalRequestContext,
   type ToolApprovalReview,
   type ToolApprovalRiskTier,
   type ToolApprovalScope,
 } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
+import { ToolApprovalActionDetails } from './ToolApprovalActionDetails';
 import type { ToolApprovalDecision } from '@/lib/hooks/useChatStream';
 
-const RISK_TEXT: Readonly<Record<ToolApprovalRiskTier, string>> = {
+export const RISK_TEXT: Readonly<Record<ToolApprovalRiskTier, string>> = {
   low: 'text-muted-foreground',
   medium: 'text-warning-text',
   high: 'text-danger-text',
   critical: 'text-danger-text',
 };
+
+const EXPIRY_FORMAT = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 
 export interface ToolApprovalCardProps {
   toolCallId: string;
@@ -36,6 +47,8 @@ export interface ToolApprovalCardProps {
   toolLabel?: string;
   parameters?: Record<string, unknown>;
   review?: ToolApprovalReview;
+  /** The agent, reason and expiry the server sent with the request. */
+  request?: ToolApprovalRequestContext;
   decided: boolean;
   onDecide: (toolCallId: string, decision: ToolApprovalDecision) => void;
 }
@@ -47,15 +60,31 @@ export function ToolApprovalCard({
   toolLabel,
   parameters,
   review,
+  request,
   decided,
   onDecide,
 }: ToolApprovalCardProps) {
   const effective = effectiveToolApprovalReview(review);
   const { confirm, dialog } = useConfirmAction();
-  const entries = useMemo(() => toolApprovalParameterRows(parameters), [parameters]);
   const raw = useMemo(() => toolApprovalRawParameters(parameters), [parameters]);
+  const expiresAt = request?.expiresAt ? new Date(request.expiresAt) : null;
+  const expired = expiresAt !== null && expiresAt.getTime() <= Date.now();
+  const closed = decided || expired;
+  const agentName = request?.agent?.name;
 
   const decide = (decision: ToolApprovalDecision) => onDecide(toolCallId, decision);
+
+  const allowForTask = () => {
+    if (!effective.destructive) return decide(TOOL_APPROVAL_TASK_DECISION);
+    const confirmation = toolApprovalTaskScopeConfirmation(label);
+    confirm({
+      title: confirmation.title,
+      description: confirmation.message,
+      confirmLabel: confirmation.confirmLabel,
+      destructive: true,
+      onConfirm: () => decide(TOOL_APPROVAL_TASK_DECISION),
+    });
+  };
 
   const allow = (scope: ToolApprovalScope) => {
     if (scope !== 'once' && effective.destructive) {
@@ -91,25 +120,29 @@ export function ToolApprovalCard({
           {TOOL_APPROVAL_RISK_LABELS[effective.riskTier]}
         </span>
       </div>
+      {agentName ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          Agent <span className="font-medium text-foreground">{agentName}</span>
+        </p>
+      ) : null}
+      {request?.reason ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {toolApprovalReasonText(request.reason, agentName)}
+        </p>
+      ) : null}
+      {request?.cloudComputer ? (
+        <p className="mt-2 break-words text-foreground">
+          {cloudComputerApprovalNotice(request.cloudComputer)}
+        </p>
+      ) : null}
       {effective.destructive ? (
-        <p className="mt-1 text-xs text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>
       ) : null}
 
-      {entries.length > 0 ? (
-        <dl className="mt-3 grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-          {entries.map(({ key, value }) => (
-            <div key={key} className="contents">
-              <dt className="truncate font-mono text-muted-foreground">{key}</dt>
-              <dd className="break-words font-mono text-foreground">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="mt-3 text-xs text-muted-foreground">{TOOL_APPROVAL_NO_PARAMETERS}</p>
-      )}
+      <ToolApprovalActionDetails parameters={parameters} />
 
       {raw ? (
-        <details className="mt-2 text-xs">
+        <details className="mt-2 text-sm">
           <summary className="cursor-pointer rounded-compact text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
             Raw JSON
           </summary>
@@ -125,29 +158,46 @@ export function ToolApprovalCard({
         className="mt-3 flex flex-wrap items-center gap-2"
       >
         {effective.scopes.map((scope) => (
-          <Button
-            key={scope}
-            type="button"
-            size="sm"
-            variant={scope === 'once' ? 'default' : 'outline'}
-            disabled={decided}
-            onClick={() => allow(scope)}
-          >
-            {TOOL_APPROVAL_SCOPE_LABELS[scope]}
-          </Button>
+          <Fragment key={scope}>
+            <Button
+              type="button"
+              size="sm"
+              variant={scope === 'once' ? 'default' : 'outline'}
+              disabled={closed}
+              onClick={() => allow(scope)}
+            >
+              {TOOL_APPROVAL_SCOPE_LABELS[scope]}
+            </Button>
+            {scope === 'once' && request?.taskScope ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={closed}
+                onClick={allowForTask}
+              >
+                {TOOL_APPROVAL_TASK_SCOPE_LABEL}
+              </Button>
+            ) : null}
+          </Fragment>
         ))}
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          disabled={decided}
+          disabled={closed}
           onClick={() => decide('rejected')}
         >
           {TOOL_APPROVAL_ACTION_LABELS.deny}
         </Button>
       </div>
+      {expiresAt ? (
+        <p className="mt-2 text-sm text-muted-foreground">
+          {expired ? TOOL_APPROVAL_EXPIRED : `Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
+        </p>
+      ) : null}
       {effective.scopes.includes('session') ? (
-        <p className="mt-2 text-xs text-muted-foreground">{TOOL_APPROVAL_SESSION_SCOPE_NOTE}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{TOOL_APPROVAL_SESSION_SCOPE_NOTE}</p>
       ) : null}
       {dialog}
     </section>

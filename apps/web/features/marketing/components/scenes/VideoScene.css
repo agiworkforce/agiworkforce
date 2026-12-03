@@ -144,6 +144,17 @@
   gap: calc(var(--u) * 8);
 }
 
+[data-design='agi'] .agi-video-pills {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  inline-size: 100%;
+  max-inline-size: calc(var(--u) * var(--app-content-w));
+  padding-inline: calc(var(--u) * 16);
+}
+
 [data-design='agi'] .agi-video-mode,
 [data-design='agi'] .agi-video-choice {
   display: inline-flex;

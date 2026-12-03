@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { orderInteractiveCards } from '@agiworkforce/types';
+import { readPersistedInteractiveCards } from '../interactive-cards';
 
 import {
   MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
@@ -262,6 +264,44 @@ describe('projectPersistedMessageMetadata', () => {
     expect(activity.entries[0]?.sources[0]?.snippet).toHaveLength(1_000);
   });
 
+  it('keeps every step of a long run when their inputs overflow the activity budget', () => {
+    const tool = (index: number) => ({
+      kind: 'tool',
+      id: `tool:call-${index}`,
+      toolCallId: `call-${index}`,
+      name: index % 2 === 0 ? 'execute_code' : 'skill',
+      category: index % 2 === 0 ? 'code-execution' : 'skill',
+      summary: `Step ${index}`,
+      status: 'completed',
+      startedAtMs: index * 10,
+      completedAtMs: index * 10 + 5,
+      input: { code: 'c'.repeat(2_000) },
+      command: 'k'.repeat(2_000),
+    });
+    const entries = Array.from({ length: 14 }, (_, index) => tool(index));
+    const projected = projectPersistedMessageMetadata({
+      agentActivity: {
+        schemaVersion: 1,
+        sessionId: 'session-1',
+        turnId: 'turn-1',
+        lastSequence: 90,
+        status: 'completed',
+        startedAtMs: 1,
+        updatedAtMs: 200,
+        completedAtMs: 200,
+        entries,
+      },
+    });
+    const stored = projected?.['agentActivity'] as { entries: Array<{ toolCallId: string }> };
+
+    expect(stored.entries.map((entry) => entry.toolCallId)).toEqual(
+      entries.map((entry) => entry.toolCallId),
+    );
+    expect(managedCloudMetadataLength(projected)).toBeLessThanOrEqual(
+      MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
+    );
+  });
+
   it('keeps the approval identity when one tool entry exceeds the activity budget', () => {
     const projected = projectPersistedMessageMetadata({
       agentActivity: {
@@ -307,5 +347,112 @@ describe('projectPersistedMessageMetadata', () => {
     expect(managedCloudMetadataLength(projected)).toBeLessThanOrEqual(
       MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
     );
+  });
+});
+
+describe('interactive cards in a saved message', () => {
+  function stockCard(cardId: string, points: number) {
+    return {
+      schemaVersion: 1,
+      cardId,
+      kind: 'stock-quote.v1',
+      createdAt: '2026-11-26T00:00:00.000Z',
+      fallback: { headline: 'NVIDIA (NVDA)', text: 'NVDA $149.30' },
+      producedBy: { toolCallId: cardId, toolName: 'get_stock_quote' },
+      body: {
+        symbol: 'NVDA',
+        name: 'NVIDIA Corporation',
+        currency: 'USD',
+        price: 149.3,
+        change: -6.08,
+        changePercent: -3.91,
+        asOf: '2026-11-25T21:00:00.000Z',
+        session: 'closed',
+        chart: {
+          range: '1D',
+          timeZone: 'America/New_York',
+          points: Array.from({ length: points }, (_, i) => [
+            1795600800 + i * 300,
+            140 + (i % 17) / 3,
+          ]),
+        },
+        stats: [{ label: 'Market cap', value: '$3.6T' }],
+        source: { name: 'Financial Modeling Prep', url: 'https://financialmodelingprep.com' },
+      },
+    };
+  }
+
+  it('keeps a card larger than a few thousand characters readable after saving', () => {
+    const card = stockCard('call_big', 190);
+    expect(JSON.stringify(card).length).toBeGreaterThan(3_000);
+    const projected = projectPersistedMessageMetadata({ interactiveCards: [card] });
+    const cards = readPersistedInteractiveCards(projected);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.recognized).toBe(true);
+  });
+
+  it('keeps the plan the user asked for when the extra cards overflow the share', () => {
+    const plan = {
+      schemaVersion: 1,
+      cardId: 'call_plan',
+      kind: 'itinerary.v1',
+      createdAt: '2026-11-28T00:00:00.000Z',
+      fallback: { headline: 'Three days in Lisbon', text: '1. Castelo de São Jorge (Day 1)' },
+      producedBy: { toolCallId: 'call_plan', toolName: 'plan_itinerary' },
+      body: {
+        title: 'Three days in Lisbon',
+        summary: '',
+        summarySources: [],
+        region: { label: 'Lisbon, Portugal', timeZone: 'Europe/Lisbon' },
+        places: [{ status: 'unresolved', query: 'Castelo de São Jorge', reason: 'not_looked_up' }],
+        stops: [
+          {
+            id: 's1',
+            pin: 1,
+            placeIndex: 0,
+            dayLabel: 'Day 1',
+            startTimeLabel: '9:00',
+            note: '',
+            sources: [],
+          },
+        ],
+        route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+      },
+    };
+    const projected = projectPersistedMessageMetadata({
+      interactiveCards: [
+        stockCard('call_a', 190),
+        stockCard('call_b', 190),
+        stockCard('call_c', 190),
+        plan,
+      ],
+    });
+    const cards = readPersistedInteractiveCards(projected);
+    expect(cards.length).toBeLessThan(4);
+    expect(cards.map((card) => card.cardId)).toContain('call_plan');
+    expect(cards.find((card) => card.cardId === 'call_plan')?.recognized).toBe(true);
+
+    const fitting = [stockCard('call_a', 20), plan];
+    const reopened = readPersistedInteractiveCards(
+      projectPersistedMessageMetadata({ interactiveCards: fitting }),
+    );
+    expect(reopened.map((card) => card.cardId)).toEqual(
+      orderInteractiveCards(fitting).map((card) => card.cardId),
+    );
+  });
+
+  it('drops a trailing card whole rather than leaving a broken one', () => {
+    const projected = projectPersistedMessageMetadata({
+      interactiveCards: [
+        stockCard('call_a', 190),
+        stockCard('call_b', 190),
+        stockCard('call_c', 190),
+      ],
+    });
+    const raw = (projected?.['interactiveCards'] ?? []) as unknown[];
+    const cards = readPersistedInteractiveCards(projected);
+    expect(cards.length).toBe(raw.length);
+    expect(cards.length).toBeGreaterThanOrEqual(1);
+    expect(cards.every((card) => card.recognized)).toBe(true);
   });
 });

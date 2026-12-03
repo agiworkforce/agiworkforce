@@ -238,6 +238,29 @@ describe('email.schedule-completed', () => {
     );
   });
 
+  it('links the email to the task chat when it has one, and to the schedule when not', async () => {
+    mocks.sendScheduleCompletionEmail.mockResolvedValue({
+      delivered: true,
+      providerMessageId: 'm2',
+    });
+    mocks.loadSchedulePreferences.mockResolvedValueOnce({
+      push: false,
+      email: true,
+      email_address: 'user@example.test',
+      chatId: '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f',
+    });
+
+    await handler(context(notice));
+    expect(mocks.sendScheduleCompletionEmail.mock.calls.at(-1)?.[0]).toMatchObject({
+      scheduleUrl: expect.stringMatching(/\/open\/chat\/5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f$/),
+    });
+
+    await handler(context(notice));
+    expect(mocks.sendScheduleCompletionEmail.mock.calls.at(-1)?.[0]).toMatchObject({
+      scheduleUrl: expect.stringMatching(/\/open\/schedule\/[^/]+$/),
+    });
+  });
+
   it('does nothing for an account that turned the email off after the run', async () => {
     mocks.loadSchedulePreferences.mockResolvedValue({
       push: false,
@@ -578,6 +601,7 @@ describe('the registry', () => {
         'notifications.product-update',
         'notifications.schedule-completed',
         'research.settle-report-cost',
+        'voice.funding-check',
         'webhooks.audit-stream-delivery',
         'webhooks.developer-delivery',
         'webhooks.identity-account-status',

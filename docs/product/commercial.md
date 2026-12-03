@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + commercial/platform lead
-Last updated: 2026-11-11
+Last updated: 2026-11-28
 
 ## Bootstrap Rule
 
@@ -11,7 +11,9 @@ launch first because users bring their own compute or provider key. Managed Free
 compute is in public alpha and enabled for signed-in Free users (founder
 decision, 2026-06-27); `AGI_MANAGED_COMPUTE_PRIVATE_BETA` is an
 incident-response kill-switch only. Paid upgrades remain waitlist/access-code
-gated until the founder opens purchasing. The ability to meter cost, prevent
+gated until the founder opens purchasing. The founder said on 2026-11-15 that users cannot buy
+subscriptions until 2027-01-01. The web gate is the upgrade waitlist plus
+`STRIPE_CHECKOUT_ENABLED` (`apps/web/lib/server/billing-waitlist-access.ts`). The ability to meter cost, prevent
 abuse, and survive refunds and disputes must keep pace with Free usage and must
 pass the paid-launch gate before self-serve paid acquisition opens.
 

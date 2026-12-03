@@ -92,6 +92,7 @@ fn encode(decision: &AutoRouteDecision) -> String {
                 Code::RuntimeProfileUnavailable => "runtime_profile_unavailable",
                 Code::RuntimeProfileMismatch => "runtime_profile_mismatch",
                 Code::ExplicitModelIneligible => "explicit_model_ineligible",
+                Code::ModelNotAvailableInRegion => "model_not_available_in_region",
                 Code::NoEligibleRoute => "no_eligible_route",
             };
             format!(
@@ -114,6 +115,22 @@ fn decide(case: &str) -> String {
             us_only: *us_only == "us_only",
             ..Default::default()
         },
+        ["region_alias", selection, task, tier, region] => AutoRoutingRequest {
+            selection: Some(selection),
+            task_type: task_type(task),
+            subscription_tier: Some(tier),
+            trust_mode: TrustMode::ManagedCloud,
+            region: Some(region),
+            ..Default::default()
+        },
+        ["region_explicit", model_key, region] => AutoRoutingRequest {
+            selection: Some(model_key),
+            task_type: RoutingTaskType::General,
+            subscription_tier: Some("max"),
+            trust_mode: TrustMode::ManagedCloud,
+            region: Some(region),
+            ..Default::default()
+        },
         ["explicit", model_key, trust] => AutoRoutingRequest {
             selection: Some(model_key),
             task_type: RoutingTaskType::General,
@@ -128,6 +145,24 @@ fn decide(case: &str) -> String {
             trust_mode: TrustMode::Byok,
             current_model_key: Some(model_key),
             previous_task_type: Some(RoutingTaskType::Coding),
+            ..Default::default()
+        },
+        ["premium_continuity", model_key] => AutoRoutingRequest {
+            selection: Some("auto"),
+            task_type: RoutingTaskType::SimpleChat,
+            subscription_tier: Some("pro"),
+            trust_mode: TrustMode::ManagedCloud,
+            current_model_key: Some(model_key),
+            previous_task_type: Some(RoutingTaskType::SimpleChat),
+            ..Default::default()
+        },
+        ["pick_continuity", tier, model_key] => AutoRoutingRequest {
+            selection: Some("auto"),
+            task_type: RoutingTaskType::SimpleChat,
+            subscription_tier: Some(tier),
+            trust_mode: TrustMode::ManagedCloud,
+            current_model_key: Some(model_key),
+            previous_task_type: Some(RoutingTaskType::SimpleChat),
             ..Default::default()
         },
         _ => panic!("unrecognized conformance case: {case}"),

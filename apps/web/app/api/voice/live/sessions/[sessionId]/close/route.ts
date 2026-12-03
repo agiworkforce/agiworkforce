@@ -10,55 +10,18 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
-import { getVoiceLiveBackendModel } from '@agiworkforce/types';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { voiceJsonError } from '../../lib/voice-session-budget';
 import { settleVoiceSession } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
+import { scheduleVoiceSessionFinish } from '@/app/api/voice/live/sessions/lib/voice-session-schedule';
+import { LiveVoiceCloseRequestSchema } from '@agiworkforce/cloud-contracts';
+import { voiceSessionSettlementBackend } from '@/app/api/voice/live/sessions/lib/voice-session-backend';
 import {
   closeVoiceSession,
   getVoiceSessionByProviderId,
   meteredVoiceSessionSeconds,
   type VoiceSessionRecord,
 } from '../../lib/voice-session-store';
-
-const CloseLiveSessionSchema = z.object({
-  seconds: z
-    .number()
-    .min(0)
-    .max(24 * 60 * 60),
-  reason: z.string().max(64).optional(),
-  lastTurnId: z.string().min(1).max(128).optional(),
-  /**
-   * What the delegated backend responses model spent during the session, which
-   * the provider bills separately from the per-minute session rate. Optional,
-   * because a session that never delegated has none, and a client that does not
-   * send it still settles the session itself correctly.
-   */
-  backend: z
-    .object({
-      inputTokens: z.number().int().min(0).optional(),
-      outputTokens: z.number().int().min(0).optional(),
-      cachedTokens: z.number().int().min(0).optional(),
-      webSearchCalls: z.number().int().min(0).optional(),
-    })
-    .optional(),
-});
-
-async function resolveSessionBackendModel(
-  db: Parameters<typeof resolveEntitlementBundle>[0],
-  userId: string,
-): Promise<string> {
-  try {
-    return getVoiceLiveBackendModel((await resolveEntitlementBundle(db, userId)).plan);
-  } catch (error) {
-    logger.error(
-      { error, userId },
-      'Live voice plan could not be read at close; the backend is priced at the free-tier model',
-    );
-    return getVoiceLiveBackendModel(null);
-  }
-}
 
 async function handleCloseLiveSession(
   request: NextRequest,
@@ -72,9 +35,9 @@ async function handleCloseLiveSession(
   const { sessionId } = await context.params;
   const headers = { ...getCorsHeaders(request), ...getSecurityHeaders() };
 
-  let body: z.infer<typeof CloseLiveSessionSchema>;
+  let body: z.infer<typeof LiveVoiceCloseRequestSchema>;
   try {
-    body = CloseLiveSessionSchema.parse(await request.json());
+    body = LiveVoiceCloseRequestSchema.parse(await request.json());
   } catch {
     return NextResponse.json(
       { error: { message: 'A usage report is required.', type: 'invalid_request_error' } },
@@ -140,10 +103,15 @@ async function handleCloseLiveSession(
     );
   }
 
+  // The tab's word that it hung up is not proof the call ended: the server
+  // ends the provider session itself, and retries the settlement below if it
+  // fails, so a closed row is never left unbilled or still talking.
+  await scheduleVoiceSessionFinish({ db: scoped.db, record: closedRecord });
+
   const settlement = await settleVoiceSession({
     db: scoped.db,
     record: closedRecord,
-    backendModelId: await resolveSessionBackendModel(scoped.db, userId),
+    backendModelId: await voiceSessionSettlementBackend(scoped.db, closedRecord),
     reason: body.reason ?? 'close_requested',
     reportedSeconds,
     backend: body.backend ?? null,

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { getOptionalEnv } from '@shared/utils/env';
 import { validateBaseUrl } from '@agiworkforce/provider-runtime';
-import { createGatewayAdapter } from '@agiworkforce/providers-factory';
+import { createGatewayAdapter, type GatewayAdapterOptions } from '@agiworkforce/providers-factory';
 import {
   GATEWAY_BACKED_HARNESS_IDS,
   listGatewayRoutes,
@@ -53,7 +53,10 @@ export function admittedHarnessIds(): readonly string[] | undefined {
   return gatewayRoutesEnabled() ? undefined : NON_GATEWAY_HARNESS_IDS;
 }
 
-export function buildGatewayRouteAdapter(providerId: string): ProviderAdapter {
+export function buildGatewayRouteAdapter(
+  providerId: string,
+  options: GatewayAdapterOptions = {},
+): ProviderAdapter {
   const harness = GATEWAY_ROUTE_HARNESSES.get(providerId);
   if (!harness) {
     throw new Error(`Provider "${providerId}" declares no gateway route.`);
@@ -80,5 +83,9 @@ export function buildGatewayRouteAdapter(providerId: string): ProviderAdapter {
         `the registry declares for it (${validated.reason}).`,
     );
   }
-  return createGatewayAdapter(gateway, { ...process.env, [gateway.baseUrlEnv]: validated.url });
+  return createGatewayAdapter(
+    gateway,
+    { ...process.env, [gateway.baseUrlEnv]: validated.url },
+    options,
+  );
 }

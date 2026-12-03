@@ -40,7 +40,16 @@ import {
 } from '@/lib/server/free-model-promotion';
 import { freeModelPromotionHasCapacity } from '@/lib/server/free-model-promotion-ledger';
 import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
+import {
+  resolveManagedAvailability,
+  type AutoRoutingRequest,
+  type ModeAvailability,
+} from '@agiworkforce/routing';
 import { managedCloudDataRegion } from '@/lib/server/data-region';
+import {
+  managedCloudRoutingRequest,
+  type ManagedCloudAccount,
+} from '@/lib/server/managed-cloud-routing/admission';
 
 export const ANONYMOUS_PLAN_TIER = normalizeBillingPlanTier(null);
 
@@ -67,6 +76,12 @@ interface RouteContext {
   poolsByRouteId: ReadonlyMap<string, FreePoolDecision>;
   eventPromotion: EventPromotion;
   freeModelPromotion: Pick<FreeModelPromotion, 'modelId' | 'endsAtMs'> | null;
+  /**
+   * The managed request the chat request processor would build for this viewer,
+   * without a selection. Null when the viewer's rules could not be read, which
+   * admits nothing rather than guessing.
+   */
+  managedRequest: Omit<AutoRoutingRequest, 'selection'> | null;
 }
 
 function freeInventoryOf(
@@ -108,9 +123,25 @@ async function offeredFreeModelPromotion(
   return promotion && (await freeModelPromotionHasCapacity(promotion, nowMs)) ? promotion : null;
 }
 
+async function managedAvailabilityRequest(
+  planTier: string,
+  account: ManagedCloudAccount | null,
+): Promise<RouteContext['managedRequest']> {
+  const ready = await managedCloudRoutingRequest({
+    kind: 'platform',
+    account,
+    planTier,
+    need: { taskType: 'general', exactSelection: true },
+  });
+  if (ready.status !== 'ready') return null;
+  const { selection: _selection, ...request } = ready.request;
+  return request;
+}
+
 async function buildRouteContext(
   models: readonly ModelMetadata[],
   planTier: string,
+  account: ManagedCloudAccount | null,
 ): Promise<RouteContext> {
   const nowMs = Date.now();
   const providers = new Set<string>();
@@ -125,8 +156,19 @@ async function buildRouteContext(
     ),
     eventPromotion: readEventPromotion(nowMs),
     freeModelPromotion: await offeredFreeModelPromotion(planTier, nowMs),
+    managedRequest: await managedAvailabilityRequest(planTier, account),
   };
 }
+
+const UNSERVABLE: ModeAvailability = {
+  available: false,
+  reason: 'no_route',
+  minimumPlan: null,
+  keyProviders: [],
+};
+
+/** Reasons a listed model cannot be used that the viewer should be told, not sold. */
+export type ModelCatalogueUnavailableReason = 'region' | 'workspace_policy';
 
 export type ModelCatalogueCapabilities = Readonly<
   Partial<Record<ModelPickerFilterCapability, boolean>>
@@ -191,6 +233,12 @@ export interface ModelCatalogueEntry {
   minimumPlanLabel: string | null;
   minimumPlan: UpgradeablePlanTier | null;
   availability: ModelAvailability;
+  /**
+   * Why a listed model cannot be used by this viewer when no plan would change
+   * that: it runs only outside the viewer's data region, or the workspace turned
+   * it off. Null when it is usable or an upgrade would make it usable.
+   */
+  unavailableReason: ModelCatalogueUnavailableReason | null;
   requiresEnvironment: ModelEnvironment | null;
   /**
    * The date this model stops being offered, while it is still selectable.
@@ -238,16 +286,30 @@ function toCatalogueEntry(
   // proves the model is configured, so it is reported rather than removed. An
   // event never promotes a model nobody can currently reach.
   const temporarilyUnavailable = !announced && routes.every((route) => route.status === 'degraded');
+  // The same resolver, on the same request, that the chat request processor
+  // asks. A model it would refuse is never offered as selectable, and an upgrade
+  // is offered only when the model's plan floor is a plan it would serve.
+  const managed = announced
+    ? UNSERVABLE
+    : context.managedRequest
+      ? resolveManagedAvailability({ modelKey: model.id, managedRequest: context.managedRequest })
+      : UNSERVABLE;
+  const servableOnSomePlan = managed.available || managed.reason === 'plan';
+  const unavailableReason: ModelCatalogueUnavailableReason | null =
+    managed.reason === 'region' || managed.reason === 'workspace_policy' ? managed.reason : null;
+  if (!announced && !servableOnSomePlan && !unavailableReason) return null;
   const eventAllowed =
-    !announced &&
+    servableOnSomePlan &&
     !temporarilyUnavailable &&
     eventAllowsModel(model.id, planTier, context.eventPromotion);
-  const permanentlyAllowed = !announced && canAccessModelForSubscriptionTier(model.id, planTier);
+  const permanentlyAllowed =
+    managed.available && canAccessModelForSubscriptionTier(model.id, planTier);
   const promotionAllowed =
-    !announced && !temporarilyUnavailable && context.freeModelPromotion?.modelId === model.id;
+    servableOnSomePlan &&
+    !temporarilyUnavailable &&
+    context.freeModelPromotion?.modelId === model.id;
   const admitted = (permanentlyAllowed || eventAllowed || promotionAllowed) && routes.length > 0;
-  const minimumTier = announced ? null : getMinimumRequiredTier(model.id);
-  if (!announced && !admitted && !minimumTier) return null;
+  const minimumTier = managed.reason === 'plan' ? getMinimumRequiredTier(model.id) : null;
   return {
     id: model.id,
     displayName: model.name,
@@ -280,6 +342,7 @@ function toCatalogueEntry(
     minimumPlan:
       admitted || !minimumTier || isFreeBillingPlanTier(minimumTier) ? null : minimumTier,
     availability,
+    unavailableReason: admitted ? null : unavailableReason,
     requiresEnvironment: model.requiresEnvironment ?? null,
     deprecatedOn: model.deprecation_date ?? null,
   };
@@ -296,9 +359,10 @@ export async function buildCatalogueEntries(
   developerJurisdictions: ReadonlySet<string> | null = allowedDeveloperJurisdictions(
     managedCloudDataRegion() ?? DEFAULT_DATA_REGION,
   ),
+  account: ManagedCloudAccount | null = null,
 ): Promise<CatalogueEntry[]> {
   const pickerModels = listPickerChatModels(developerJurisdictions);
-  const context = await buildRouteContext(pickerModels, planTier);
+  const context = await buildRouteContext(pickerModels, planTier, account);
   return pickerModels
     .map((model) => toCatalogueEntry(model, planTier, context))
     .filter((entry): entry is CatalogueEntry => entry !== null);

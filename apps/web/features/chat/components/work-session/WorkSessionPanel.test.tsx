@@ -234,7 +234,7 @@ describe('WorkSessionPanel', () => {
     ).toBeVisible();
     expect(screen.getByText('Sources')).toBeVisible();
     expect(screen.getByText('Outputs')).toBeVisible();
-    expect(screen.getByText('Context')).toBeVisible();
+    expect(screen.getByText('Used in this session')).toBeVisible();
     expect(screen.getByText('Pricing page')).not.toBeVisible();
     const sources = screen.getByTestId('task-dock-sources');
     expect(sources).not.toHaveAttribute('open');
@@ -261,13 +261,16 @@ describe('WorkSessionPanel', () => {
     expect(screen.getByText(/Worked for/)).toBeVisible();
     const steps = screen.getByRole('list', { name: 'session steps' });
     expect(steps).toBeVisible();
+    // A finished run folds its older steps behind "N earlier steps".
+    fireEvent.click(screen.getByTestId('task-dock-earlier-steps'));
     expect(screen.getByText('Plan the report')).toBeVisible();
   });
 
-  it('keeps Progress, Outputs and Context with empty states for a run that has produced nothing yet', () => {
+  it('keeps Progress and Used in this session open and hides Outputs until a file exists', () => {
     render(<WorkSessionPanel messages={idleRun()} open onClose={vi.fn()} agiWork />);
 
-    for (const label of ['Progress', 'Outputs', 'Context']) {
+    expect(screen.queryByText('Outputs')).toBeNull();
+    for (const label of ['Progress', 'Used in this session']) {
       const header = screen.getByText(label);
       expect(header.closest('summary')).not.toBeNull();
       expect(header.closest('details')).toHaveAttribute('open');
@@ -276,27 +279,16 @@ describe('WorkSessionPanel', () => {
     expect(screen.getByText(/Working for/)).toBeVisible();
     expect(screen.getByText('Steps appear here once the session plans its work')).toBeVisible();
     expect(
-      screen.getByText('Files this session creates show up here to view and open.'),
-    ).toBeVisible();
+      screen.queryByText('Files this session creates show up here to view and open.'),
+    ).toBeNull();
     expect(screen.getByText('Tools and files this session uses show up here.')).toBeVisible();
-  });
-
-  it('collapses an empty Outputs section like a filled one', () => {
-    render(<WorkSessionPanel messages={idleRun()} open onClose={vi.fn()} agiWork />);
-
-    const header = screen.getByText('Outputs');
-    fireEvent.click(header);
-    expect(header.closest('details')).not.toHaveAttribute('open');
-    expect(
-      screen.getByText('Files this session creates show up here to view and open.'),
-    ).not.toBeVisible();
   });
 
   it('still hides empty Outputs and Context in a plain chat dock', () => {
     render(<WorkSessionPanel messages={idleRun()} open onClose={vi.fn()} />);
 
     expect(screen.queryByText('Outputs')).toBeNull();
-    expect(screen.queryByText('Context')).toBeNull();
+    expect(screen.queryByText('Used in this session')).toBeNull();
   });
 
   it('names the running step beside the elapsed time in the Progress row', () => {
@@ -392,7 +384,7 @@ describe('WorkSessionPanel · section disclosure and context actions', () => {
     render(<WorkSessionPanel messages={workMessages()} open onClose={vi.fn()} agiWork />);
 
     expect(screen.getByText('Progress').closest('summary')).not.toBeNull();
-    expect(screen.getByText('Context').closest('summary')).not.toBeNull();
+    expect(screen.getByText('Used in this session').closest('summary')).not.toBeNull();
   });
 
   it('offers no context actions where neither folder route exists', () => {
@@ -416,7 +408,7 @@ describe('WorkSessionPanel · section disclosure and context actions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add working folder' }));
 
     expect(pickFolder).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Context').closest('details')).toHaveAttribute('open');
+    expect(screen.getByText('Used in this session').closest('details')).toHaveAttribute('open');
     useCoworkFolderStore.setState({ pickFolder: original });
   });
 

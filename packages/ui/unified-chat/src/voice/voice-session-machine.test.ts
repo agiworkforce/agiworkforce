@@ -22,6 +22,7 @@ import {
   voiceCallClockRunning,
   voiceCallElapsedMs,
   voiceSessionReducer,
+  VOICE_MICROPHONE,
   VOICE_SESSION_EVENT,
   VOICE_SESSION_STATUS,
   type VoiceSessionEvent,
@@ -209,6 +210,24 @@ describe('voiceSessionReducer', () => {
     );
   });
 
+  it('records that a start without a microphone has none to turn off', () => {
+    const failed = run([
+      ENTER,
+      { type: VOICE_SESSION_EVENT.fail, message: 'denied', microphoneUnavailable: true },
+    ]);
+    expect(failed.microphone).toBe(VOICE_MICROPHONE.unavailable);
+    expect(run([{ type: VOICE_SESSION_EVENT.retry }], failed).microphone).toBe(
+      VOICE_MICROPHONE.pending,
+    );
+  });
+
+  it('holds the microphone from ready through a later failure that is not about it', () => {
+    const live = run([ENTER, READY_LIVE]);
+    expect(live.microphone).toBe(VOICE_MICROPHONE.live);
+    const dropped = run([{ type: VOICE_SESSION_EVENT.fail, message: 'lost' }], live);
+    expect(dropped.microphone).toBe(VOICE_MICROPHONE.live);
+  });
+
   it('exits from every active status', () => {
     for (const status of Object.values(VOICE_SESSION_STATUS)) {
       const state: VoiceSessionState = { ...INITIAL_VOICE_SESSION_STATE, status };
@@ -331,13 +350,34 @@ describe('call clock', () => {
   });
 
   it('runs while a call is connected and stops while connecting, failed, paused or ended', () => {
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.listening, false)).toBe(true);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.speaking, false)).toBe(true);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.muted, false)).toBe(true);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.listening, true)).toBe(false);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.entering, false)).toBe(false);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.error, false)).toBe(false);
-    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.exited, false)).toBe(false);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.listening, false, true)).toBe(true);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.speaking, false, true)).toBe(true);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.muted, false, true)).toBe(true);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.listening, true, true)).toBe(false);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.entering, false, true)).toBe(false);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.error, false, true)).toBe(false);
+    expect(voiceCallClockRunning(VOICE_SESSION_STATUS.exited, false, true)).toBe(false);
+  });
+
+  it('never runs without a provider session, even after a typed turn leaves the view listening', () => {
+    const failed = run([
+      ENTER,
+      { type: VOICE_SESSION_EVENT.fail, message: 'denied', microphoneUnavailable: true },
+    ]);
+    const afterTyped = run(
+      [
+        { type: VOICE_SESSION_EVENT.typedSubmit },
+        { type: VOICE_SESSION_EVENT.replyComplete, spoken: false },
+      ],
+      failed,
+    );
+    expect(afterTyped.status).not.toBe(VOICE_SESSION_STATUS.error);
+    expect(afterTyped.connected).toBe(false);
+    expect(voiceCallClockRunning(afterTyped.status, false, afterTyped.connected)).toBe(false);
+
+    const live = run([ENTER, READY_LISTENING]);
+    expect(live.connected).toBe(true);
+    expect(run([{ type: VOICE_SESSION_EVENT.fail, message: 'lost' }], live).connected).toBe(false);
   });
 
   it('reads as minutes and seconds, adding hours only once an hour has passed', () => {

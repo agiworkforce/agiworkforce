@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { signIn } from './qa-capability-harness';
+import { signIn, signInAsDevAccount } from './qa-capability-harness';
 
 /**
  * The browser runs the real AGI Code page. GitHub and the sandbox stay mocked:
@@ -217,6 +217,34 @@ async function panelFit(panel: ReturnType<Page['locator']>) {
 }
 
 test.describe('AGI Code GitHub connection and repository URL', () => {
+  test('keeps the browser draft open in a separate GitHub authorization tab', async ({ page }) => {
+    await installCodeRoutes(page, 'authorization-pending');
+    await signInAsDevAccount(page, 'lane-desktop');
+    await skipFirstRun(page);
+    await page.context().route('**/api/github/install/start?*', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<h1>GitHub authorization test handoff</h1>',
+      }),
+    );
+    await openCode(page);
+    await expect(page.getByTestId('code-home')).toBeEmpty();
+    const composer = page.getByRole('textbox', { name: 'Describe a task or ask a question' });
+    await composer.fill('Keep this draft during authorization');
+    await openPicker(page);
+    const authorization = page.getByRole('link', { name: 'Finish GitHub authorization' });
+    await expect(authorization).toHaveAttribute('rel', 'noopener noreferrer');
+    const newTabPromise = page.context().waitForEvent('page');
+    await authorization.click();
+    const newTab = await newTabPromise;
+    await expect(
+      newTab.getByRole('heading', { name: 'GitHub authorization test handoff' }),
+    ).toBeVisible();
+    await newTab.close();
+    await expect(page).toHaveURL(/\/code$/);
+    await expect(composer).toHaveValue('Keep this draft during authorization');
+  });
+
   test('lists repositories when GitHub is already connected', async ({ page }) => {
     await installCodeRoutes(page, 'connected');
     await signIn(page);

@@ -31,7 +31,12 @@ import { useChatStore, getSystemPromptForMode } from '../stores/chatStore';
 import { CLOUD_FALLBACK_MODELS, useModelStore } from '../stores/modelStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { defaultBrowserStorage, enqueuePrompt, getSendQueue } from '../queue/sendQueue';
-import { getFollowUps, resolveFollowUpState, useFollowUpStore } from '../queue/followUps';
+import {
+  getFollowUps,
+  resolveFollowUpState,
+  useFollowUpStore,
+  type AgentRedirect,
+} from '../queue/followUps';
 import { readTodoWriteItems, useTurnTodoStore } from '../components/TurnTodoPanel';
 import { useAgentQuestionStore } from '../components/AgentQuestionCard';
 import { useTurnNoticeStore } from '../components/TurnNotices';
@@ -136,6 +141,8 @@ const TURN_STARTED: TurnStart = { started: true };
 const NO_RUNTIME_REASON = 'This chat is not connected yet.';
 const REPLY_RUNNING_REASON = 'A reply is still running.';
 const NO_CONVERSATION_REASON = 'Open a conversation before sending a follow-up.';
+const REDIRECT_ATTACHMENTS_REASON =
+  'Files cannot be added to a run that is working. Send them when it finishes.';
 const SEND_QUEUE_EMPTY_REASON = 'The message could not be handed to the send queue.';
 
 function turnNotStarted(reason: string): TurnStart {
@@ -153,6 +160,8 @@ interface UseChatOptions {
   externalAddMessage?: (msg: { role: string; content: string; id?: string }) => void;
   sendQueue?: MessageQueue;
   surfaceId?: string;
+  /** Set in an agent's thread; see {@link AgentRedirect}. */
+  redirect?: AgentRedirect;
 }
 
 const TERMINAL_CLOUD_RUN_STATES = new Set<string>([
@@ -191,6 +200,8 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
   externalAddMessageRef.current = options?.externalAddMessage;
   const hostBridgeRef = useRef(options?.hostBridge ?? null);
   hostBridgeRef.current = options?.hostBridge ?? null;
+  const redirectRef = useRef(options?.redirect);
+  redirectRef.current = options?.redirect;
   const cloudAgentRunRef = useRef<{ runId: string; runPath: string } | null>(null);
 
   const surfaceIdRef = useRef(options?.surfaceId ?? 'default');
@@ -1041,16 +1052,18 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
       const store = useChatStore.getState();
 
       const userMessageId = crypto.randomUUID();
+      const sentAsWork = (workMode ?? replacement?.replay?.workMode) === 'agiwork';
       addMsg({
         id: userMessageId,
         role: 'user',
         content,
-        ...(skillName || localToolScope
+        ...(skillName || localToolScope || sentAsWork
           ? {
               metadata: {
                 sendReplay: {
                   ...(skillName ? { hasSkillInstruction: true, skillName } : {}),
                   ...(localToolScope === 'web_search' ? { webSearchEnabled: true } : {}),
+                  ...(sentAsWork ? { workMode: 'agiwork' as const } : {}),
                 },
               },
             }
@@ -1311,15 +1324,64 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
     [runtime, addMsg],
   );
 
+  /**
+   * Hands a follow-up to the agent's active run. The text stays in the queue,
+   * as steering, until the run has it; a refusal keeps it, with why, and it is
+   * never sent as a turn on its own.
+   */
+  const steerRun = useCallback((conversationId: string, id: string, content: string) => {
+    const redirect = redirectRef.current;
+    if (!redirect) return;
+    const followUpStore = useFollowUpStore.getState();
+    followUpStore.update(conversationId, id, { state: 'steering', heldReason: undefined });
+    let steered: Promise<void>;
+    try {
+      steered = redirect.onSteer(content);
+    } catch (err) {
+      steered = Promise.reject(err);
+    }
+    steered.then(
+      () => useFollowUpStore.getState().remove(conversationId, id),
+      (err: unknown) =>
+        useFollowUpStore.getState().update(conversationId, id, {
+          state: 'queued',
+          heldReason:
+            err instanceof SteerRefusedError
+              ? err.reason
+              : toUserMessage(
+                  err,
+                  'Your message was not sent. The agent keeps working without it.',
+                ),
+        }),
+    );
+  }, []);
+
+  const redirectToRun = useCallback(
+    (args: Parameters<typeof startTurn>): TurnStart | null => {
+      if (!redirectRef.current?.active) return null;
+      const conversationId = useChatStore.getState().activeConversationId;
+      if (!conversationId) return turnNotStarted(NO_CONVERSATION_REASON);
+      const [content, , , attachments] = args;
+      if (attachments?.length) return turnNotStarted(REDIRECT_ATTACHMENTS_REASON);
+      const id = crypto.randomUUID();
+      useFollowUpStore.getState().add(conversationId, { id, content, state: 'steering', args });
+      steerRun(conversationId, id, content);
+      return TURN_STARTED;
+    },
+    [steerRun],
+  );
+
   const sendMessage = useCallback(
     (...args: Parameters<typeof startTurn>): TurnStart => {
       if (!runtime) return turnNotStarted(NO_RUNTIME_REASON);
+      const redirected = redirectToRun(args);
+      if (redirected) return redirected;
       if (isStreamingRef.current) return turnNotStarted(REPLY_RUNNING_REASON);
       const conversationId = useChatStore.getState().activeConversationId;
       if (conversationId) useFollowUpStore.getState().release(conversationId);
       return startTurn(...args);
     },
-    [runtime, startTurn],
+    [runtime, startTurn, redirectToRun],
   );
 
   /**
@@ -1413,6 +1475,8 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
       const conversationId = useChatStore.getState().activeConversationId;
       if (!runtime) return turnNotStarted(NO_RUNTIME_REASON);
       if (!conversationId) return turnNotStarted(NO_CONVERSATION_REASON);
+      const redirected = redirectToRun(args);
+      if (redirected) return redirected;
       const [content, , , attachments] = args;
       const followUpStore = useFollowUpStore.getState();
       const state = resolveFollowUpState(
@@ -1464,7 +1528,7 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
         });
       return TURN_STARTED;
     },
-    [runtime, placeSteeredMessage],
+    [runtime, placeSteeredMessage, redirectToRun],
   );
 
   const editFollowUp = useCallback((id: string, content: string) => {
@@ -1520,10 +1584,16 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
   const sendFollowUpNow = useCallback(
     (id: string) => {
       const conversationId = useChatStore.getState().activeConversationId;
-      if (!conversationId || isStreamingRef.current) return;
+      if (!conversationId) return;
+      if (redirectRef.current?.active) {
+        const followUp = getFollowUps(conversationId).find((item) => item.id === id);
+        if (followUp?.state === 'queued') steerRun(conversationId, id, followUp.content);
+        return;
+      }
+      if (isStreamingRef.current) return;
       sendFollowUpById(conversationId, id);
     },
-    [sendFollowUpById],
+    [sendFollowUpById, steerRun],
   );
 
   const stopGeneration = useCallback(() => {

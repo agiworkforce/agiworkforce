@@ -7,8 +7,16 @@ import {
   microusdFromCredits,
 } from '@agiworkforce/types';
 
-vi.mock('@/lib/server/claimed-user-scope-db', () => ({
+type ClaimedUserScopeDbModule = typeof import('@/lib/server/claimed-user-scope-db');
+type ScheduleRunChatModule = typeof import('./schedule-run-chat');
+
+vi.mock('@/lib/server/claimed-user-scope-db', async (importOriginal) => ({
+  ...(await importOriginal<ClaimedUserScopeDbModule>()),
   createClaimedUserScopedDb: vi.fn((db: DatabaseAdapter) => db),
+}));
+vi.mock('./schedule-run-chat', async (importOriginal) => ({
+  ...(await importOriginal<ScheduleRunChatModule>()),
+  writeScheduleRunIntoChat: vi.fn(async () => null),
 }));
 
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
@@ -348,6 +356,37 @@ describe('schedule service persistence', () => {
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toMatch(/where user_id = \$1 and project_id = \$2/i);
     expect(params).toEqual(['user-1', 'project-1', 50, 0]);
+  });
+
+  it('filters the owner schedule list to one agent for its Upcoming tab', async () => {
+    const agentId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const query = vi.fn().mockResolvedValue([{ ...taskRow, agent_id: agentId }]);
+
+    const schedules = await listSchedules(database(query), 'user-1', {
+      limit: 50,
+      offset: 0,
+      agentId,
+    });
+
+    expect(schedules).toEqual([expect.objectContaining({ agentId })]);
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/where user_id = \$1 and agent_id = \$2/i);
+    expect(params).toEqual(['user-1', agentId, 50, 0]);
+  });
+
+  it('filters by project and agent together', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+
+    await listSchedules(database(query), 'user-1', {
+      limit: 50,
+      offset: 0,
+      projectId: 'project-1',
+      agentId: 'agent-1',
+    });
+
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/project_id = \$2 and agent_id = \$3/i);
+    expect(params).toEqual(['user-1', 'project-1', 'agent-1', 50, 0]);
   });
 
   it('gets a schedule through an object-level owner predicate', async () => {
@@ -1542,6 +1581,8 @@ describe('routine credit caps', () => {
     ]);
     const [sql] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('charge.scheduled_task_run_id = paged_runs.id');
+    // A run is priced in credits only where credits paid for it, never the plan.
+    expect(sql).toContain('filter (where charge.is_overage)');
     expect(sql).toContain("charge.status = 'completed'");
   });
 });

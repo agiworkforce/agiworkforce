@@ -1,5 +1,5 @@
 {
-  "placeholder": "给 AGI 发消息...",
+  "placeholder": "询问 AGI",
   "thinking": "思考中...",
   "searching": "搜索中...",
   "writing": "写作中...",
@@ -57,7 +57,7 @@
   "compactMode": "紧凑模式",
   "compactModeEnabled": "紧凑模式已启用",
   "compactModeDisabled": "紧凑模式已禁用",
-  "placeholderEmpty": "今天我能帮你做什么？",
+  "placeholderEmpty": "询问 AGI",
   "shareConversation": "分享对话",
   "openNavigation": "打开导航",
   "openPanels": "面板",
@@ -117,6 +117,10 @@
     "newChatInProject": "在项目中新建对话",
     "newChatInProjectNamed": "在 {{name}} 中新建对话",
     "newProject": "新建项目",
+    "navMore": "更多",
+    "navMoreUpdates": "有更新",
+    "pinNavItem": "固定{{label}}",
+    "unpinNavItem": "取消固定{{label}}",
     "noArchivedConversations": "没有已归档的对话",
     "noConversations": "暂无对话",
     "noConversationsFound": "未找到对话",
@@ -172,7 +176,6 @@
     "projectOrFolder": "项目或文件夹",
     "queueHint": "消息已排队 · 将在当前回复完成后发送",
     "queueMessage": "将消息加入队列",
-    "reply": "回复…",
     "searchProjects": "搜索项目",
     "selectModelToStart": "选择一个模型以开始",
     "send": "发送",
@@ -342,6 +345,12 @@
     "sources_other": "{{count}} 个来源",
     "intermediateSteps_one": "{{count}} 个中间步骤",
     "intermediateSteps_other": "{{count}} 个中间步骤",
+    "createdFiles_one": "创建了 1 个文件",
+    "createdFiles_other": "创建了 {{count}} 个文件",
+    "sharedFiles_one": "分享了 1 个文件",
+    "sharedFiles_other": "分享了 {{count}} 个文件",
+    "moreSteps_one": "还有 {{count}} 个步骤",
+    "moreSteps_other": "还有 {{count}} 个步骤",
     "conversations_one": "{{count}} 个对话",
     "conversations_other": "{{count}} 个对话",
     "tools_one": "{{count}} 个工具",
@@ -526,7 +535,8 @@
   },
   "streaming": {
     "reconnecting": "正在重新连接…",
-    "stopping": "正在停止云端任务…"
+    "stopping": "正在停止…",
+    "stoppingTask": "正在停止 {{product}} 任务…"
   },
   "toolSummary": {
     "list": "{{items}}和{{last}}",
@@ -550,5 +560,16 @@
     "paused": "已暂停",
     "callTime": "通话时长 {{time}}",
     "voiceSettings": "语音设置"
+  },
+  "effort": {
+    "description": {
+      "none": "不额外推理；最快。",
+      "minimal": "极少推理；回复较快。",
+      "low": "少量推理；回复迅速。",
+      "medium": "推理与速度平衡。",
+      "high": "更多推理；较慢，消耗更多使用额度。",
+      "xhigh": "大量推理；更慢。",
+      "max": "最多推理；最慢。"
+    }
   }
 }

@@ -62,7 +62,8 @@ const FILL_FORM_PARAMETERS = {
     fields: FORM_FIELDS_PARAMETERS,
     replaceExisting: { type: 'boolean', description: 'Allow requested edits.' },
   },
-  oneOf: [{ required: ['profile'] }, { required: ['fields'] }],
+  // Profile or fields: parseChatBrowserToolCall enforces it. A top-level oneOf
+  // here made Anthropic refuse every request that carried this tool.
   additionalProperties: false as const,
 };
 
@@ -71,7 +72,7 @@ const AUTOFILL_DEFINITION: ToolDefinition = {
   function: {
     name: CHAT_AUTOFILL_TOOL,
     description:
-      'Native batch; selectionRequired uses browser_task. Trust verifiedValue; only leftovers. No protected fields or submit.',
+      'Send profile or fields. Native batch; selectionRequired uses browser_task. Trust verifiedValue; only leftovers. No protected fields or submit.',
     parameters: FILL_FORM_PARAMETERS,
   },
 };

@@ -20,6 +20,7 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/services/managed-usage-request-service', () => ({
+  recordAbsorbedManagedUsage: vi.fn(async () => null),
   estimateMicrousdOf: (source: { estimatedCostMicrousd?: number; estimatedCostCents: number }) =>
     source.estimatedCostMicrousd ?? Math.round(source.estimatedCostCents) * 10_000,
 
@@ -352,6 +353,36 @@ describe('managed usage accounting', () => {
         .mocked(LLMCostCalculator.calculateCostDollars)
         .mock.calls.map((call) => call[2].promptTokens),
     ).toEqual([75, 75, 150]);
+  });
+
+  it('finalizes a stopped turn as charged and stopped, and a failed one as neither', async () => {
+    const pricing = { provider: 'anthropic', model: ANTHROPIC_MODEL };
+    const usage = createObservedProviderUsage();
+    accumulateObservedProviderUsage(usage, { inputTokens: 100, outputTokens: 20 }, pricing);
+
+    await finalizeObservedManagedUsage({
+      reservation,
+      ...pricing,
+      usage,
+      reason: 'fixture_stopped',
+      cancelled: true,
+      stopped: true,
+    });
+    expect(vi.mocked(finalizeManagedUsageRequest).mock.calls.at(-1)?.[0]).toMatchObject({
+      outcome: 'completed',
+      stopped: true,
+    });
+
+    await finalizeObservedManagedUsage({
+      reservation,
+      ...pricing,
+      usage,
+      reason: 'fixture_failed',
+      cancelled: true,
+    });
+    expect(vi.mocked(finalizeManagedUsageRequest).mock.calls.at(-1)?.[0]).not.toHaveProperty(
+      'stopped',
+    );
   });
 
   it('bills the observed usage at list and reports the served route as provider cost', async () => {

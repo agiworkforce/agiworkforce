@@ -6,7 +6,11 @@ import {
   listCanonicalModels,
   type ModelMetadata,
 } from '@agiworkforce/types';
-import { getRoutePricingForModel } from '@agiworkforce/model-registry';
+import {
+  getRoutePricingForModel,
+  getRouteUpstreamPin,
+  modelRegistry,
+} from '@agiworkforce/model-registry';
 import {
   toCanonicalChatRequest,
   toCanonicalThinking,
@@ -16,6 +20,7 @@ import {
   buildGoogleChatRequest,
   computeAnthropicCacheConfig,
   resolveWebOpenAIReasoningEffort,
+  openRouterPriceCeiling,
 } from './canonical-request';
 import type { ProcessedRequest } from './request-processor';
 
@@ -38,8 +43,12 @@ function isPricedOpenRouterRoute(route: ReturnType<typeof getRoutePricingForMode
     !!route.outputPerMillion
   );
 }
+// An unpinned route, so the ceiling is the only OpenRouter routing the request carries;
+// a pinned route's endpoint order is covered in canonical-request.upstream-pin.test.ts.
 const OPENROUTER_PRICED_MODEL = requireCatalogModel((model) =>
-  getRoutePricingForModel(model.id).some(isPricedOpenRouterRoute),
+  getRoutePricingForModel(model.id).some(
+    (route) => isPricedOpenRouterRoute(route) && getRouteUpstreamPin(route.routeId) === null,
+  ),
 );
 const DISTINCT_API_MODEL = requireCatalogModel(
   (model) => !!model.apiModelId && model.apiModelId !== model.id && model.modelType !== 'video',
@@ -210,7 +219,9 @@ describe('toCanonicalChatRequest', () => {
   });
 
   it('sends the registry OpenRouter route price as the max_price ceiling on an OpenRouter dispatch', () => {
-    const sheet = getRoutePricingForModel(OPENROUTER_PRICED_MODEL.id).find(isPricedOpenRouterRoute);
+    const sheet = getRoutePricingForModel(OPENROUTER_PRICED_MODEL.id).find(
+      (route) => isPricedOpenRouterRoute(route) && getRouteUpstreamPin(route.routeId) === null,
+    );
     if (!sheet?.inputPerMillion || !sheet.outputPerMillion) {
       throw new Error('Canonical request test needs a priced OpenRouter route');
     }
@@ -224,6 +235,64 @@ describe('toCanonicalChatRequest', () => {
         maxPrice: { prompt: sheet.inputPerMillion, completion: sheet.outputPerMillion },
       },
     });
+  });
+
+  it('caps an OpenRouter route at its post-promotion rate once the introductory price ends', () => {
+    const pricedRoutes = listCanonicalModels()
+      .flatMap((model) => getRoutePricingForModel(model.id))
+      .filter(isPricedOpenRouterRoute);
+    // An introductory price is a dated fact, so the catalog often runs none on OpenRouter. When it
+    // runs none, one priced route carries a doubling promotion for the length of this test.
+    const standIn = pricedRoutes.some((route) => route.promoExpiresAt && route.postPromoPrices)
+      ? null
+      : pricedRoutes[0];
+    const standInPricing = standIn
+      ? (
+          modelRegistry.routes as unknown as Record<
+            string,
+            { pricing: { promoExpiresAt?: string; postPromoPrices?: object } }
+          >
+        )[standIn.routeId]?.pricing
+      : undefined;
+    if (standIn && standInPricing) {
+      standInPricing.promoExpiresAt = '2030-01-01T00:00:00Z';
+      standInPricing.postPromoPrices = {
+        input: (standIn.inputPerMillion ?? 0) * 2,
+        output: (standIn.outputPerMillion ?? 0) * 2,
+      };
+    }
+    try {
+      const promoted = listCanonicalModels()
+        .flatMap((model) => getRoutePricingForModel(model.id))
+        .find(
+          (route) =>
+            isPricedOpenRouterRoute(route) && route.promoExpiresAt && route.postPromoPrices?.input,
+        );
+      if (!promoted?.promoExpiresAt || !promoted.postPromoPrices) {
+        throw new Error(
+          'Canonical request test needs an OpenRouter route with an introductory price',
+        );
+      }
+      const ends = Date.parse(promoted.promoExpiresAt);
+      expect(openRouterPriceCeiling(promoted.modelKey, new Date(ends - 1))).toEqual({
+        openRouterProviderRouting: {
+          maxPrice: { prompt: promoted.inputPerMillion, completion: promoted.outputPerMillion },
+        },
+      });
+      expect(openRouterPriceCeiling(promoted.modelKey, new Date(ends))).toEqual({
+        openRouterProviderRouting: {
+          maxPrice: {
+            prompt: promoted.postPromoPrices.input,
+            completion: promoted.postPromoPrices.output,
+          },
+        },
+      });
+    } finally {
+      if (standInPricing) {
+        delete standInPricing.promoExpiresAt;
+        delete standInPricing.postPromoPrices;
+      }
+    }
   });
 
   it('sends no OpenRouter ceiling on a non-OpenRouter dispatch', () => {

@@ -21,6 +21,7 @@ import {
   isAutoModeModelId,
   normalizeModelId,
   type ArtifactManifest,
+  type ClarifyQuestion,
   type ComputeSession,
   type GeneratedFile,
 } from '@agiworkforce/types';
@@ -30,7 +31,7 @@ import type {
   CloudAgentWorkMode,
   CloudToolApprovalProjection,
   ManagedCloudAgentRunReference,
-  ToolApprovalReview,
+  WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
 import type {
   InteractiveCard,
@@ -47,6 +48,7 @@ import type { ManagedMediaImageAspectRatio } from '@agiworkforce/cloud-contracts
 import type {
   PaywallSlot,
   SendReplayMetadata,
+  ToolEntry,
   WebSearchResults,
 } from '@/features/chat/types/message-metadata';
 import {
@@ -102,6 +104,21 @@ export interface ComposerToggleState {
   } | null;
   agiWorkScope: AgiWorkComposerScope | null;
   deviceStepsEnabled?: boolean;
+  /**
+   * Image mode's model, shape and transparency. Held here, not in component
+   * state, so the first send of a new chat (which remounts the composer under
+   * the new conversation) keeps them; the pending bucket is adopted as a whole.
+   */
+  imageSettings?: ComposerImageSettings;
+}
+
+export interface ComposerImageSettings {
+  /** The model shown and sent; '' is Automatic, the server's choice. */
+  modelId: string;
+  /** The model the user picked, restored when a refresh briefly drops it. */
+  explicitModelId: string;
+  aspectRatio: 'auto' | ManagedMediaImageAspectRatio;
+  transparent: boolean;
 }
 
 export interface AgiWorkComposerScope {
@@ -158,6 +175,11 @@ export interface MessageResearchState {
   /** Deduped source count. */
   sources?: number;
   elapsedMs?: number;
+  /** The gathering round in progress, counted from 1, and how many the run may take. */
+  round?: number;
+  maxRounds?: number;
+  /** The request the run's report is stored under, for its settled cost. */
+  requestId?: string;
   startedAt?: string;
   /** AGI credits the Cloud usage ledger settled for the run, once it has. */
   credits?: number;
@@ -180,6 +202,10 @@ export interface MessageResearchState {
   runConfig?: ResearchRunConfig;
   /** Clarifying questions the plan asked; answered before the run searches. */
   questions?: string[];
+  /** The same questions with choices, asked on a card before the plan is shown. */
+  clarify?: ClarifyQuestion[];
+  /** A short title the planning turn gave the research. */
+  planTitle?: string;
 }
 
 // Types
@@ -222,6 +248,8 @@ export interface GeneratedFileMetadataEntry {
 export interface MessageMetadata {
   contentSaveConflict?: boolean;
   assistantContentEdit?: string;
+  /** The model id the composer asked for, so a reloaded turn still says Auto picked its answer. */
+  requestedModel?: string;
   artifactDerivation?: ArtifactDerivationPolicy;
   /**
    * D-2026-09-05-06. The model Auto left, and why, when this turn escalated off
@@ -230,6 +258,10 @@ export interface MessageMetadata {
    */
   movedFromModel?: string;
   movedReason?: string;
+  /** The reasoning effort this turn ran at, from `X-AGI-Effort-Applied`. */
+  appliedEffort?: string;
+  /** The effort the person picked, present only when the turn ran below it. */
+  requestedEffort?: string;
   /** User-pinned message flag; persisted to messages.metadata and synced cross-device. */
   isPinned?: boolean;
   /** Explicit trust-boundary labels for cross-mode handoff and persisted evidence. */
@@ -243,6 +275,10 @@ export interface MessageMetadata {
   provider?: string;
   /** The routing lane that served this turn, when the router explicitly named one. */
   routeLane?: string;
+  /** The server would have run this turn as Work on a plan that includes it. */
+  workWithheld?: WorkWithheldReason;
+  /** The router read this turn as research; the answer offers a Deep Research run. */
+  researchOffer?: boolean;
   /** The substitution code of a reply another model wrote, saved once that reply has text. */
   fallbackReason?: string;
   /**
@@ -325,6 +361,12 @@ export interface MessageMetadata {
    * they never asked for.
    */
   webSearchAskedInText?: boolean;
+  /**
+   * True when the user asked for the sources to be listed in the answer itself,
+   * stamped at send time, so the renderer keeps that list instead of dropping it
+   * as a copy of the one drawn under the answer.
+   */
+  sourceListAskedInText?: boolean;
   /** Safe replay metadata used to regenerate a turn without storing raw skill bodies. */
   sendReplay?: SendReplayMetadata;
   /**
@@ -348,6 +390,8 @@ export interface MessageMetadata {
   isExecutingCode?: boolean;
   /** Tool activity timeline rendered below assistant messages. */
   tools?: MessageToolEntry[];
+  /** What a voice answer said aloud; the content keeps the written answer. */
+  voiceCaption?: string;
   /**
    * Canonical Cloud agent-run activity projected from validated
    * `delta.x_agent_event` envelopes. New clients render this one inline spine;
@@ -367,6 +411,10 @@ export interface MessageMetadata {
    */
   interactiveCards?: InteractiveCard[];
   interactiveCardTextOffsets?: Record<string, number>;
+  /** Reply text length when each tool step started; text before a step is a status note. */
+  toolTextOffsets?: number[];
+  /** Reply text length when each provider-run tool started; read only by the bubble. */
+  providerToolTextOffsets?: number[];
   interactiveCardsResumed?: boolean;
   interactiveCardSubmissionErrors?: Record<string, string>;
   /**
@@ -457,6 +505,8 @@ export interface MessageMetadata {
   imageGenAspect?: string;
   /** Model id used for image generation. */
   imageGenModel?: string;
+  /** Where an image turn is while it runs; the result replaces it. */
+  imageStage?: 'sending' | 'generating' | 'saving';
   /** Bounded ISO instant before which provider-directed image retry should stay disabled. */
   imageRetryAt?: string;
   /** Durable server job that Try again resumes on its existing reservation instead of starting a new generation. */
@@ -492,50 +542,8 @@ export interface MessageMetadata {
   videoRetryable?: boolean;
 }
 
-export interface MessageToolEntry {
-  id?: string;
-  name: string;
-  status:
-    | 'pending'
-    | 'running'
-    | 'completed'
-    | 'failed'
-    | 'awaiting_approval'
-    | 'awaiting_device'
-    | 'awaiting_input';
-  durationMs?: number;
-  args?: string;
-  parameters?: Record<string, unknown>;
-  parallelGroup?: string;
-  error?: string;
-  connectorId?: string;
-  inputRequests?: Record<string, unknown>;
-  /** When true, this tool call is blocked on user approval before execution. */
-  requiresApproval?: boolean;
-  /** Approval decision recorded by the user (true = approved, false = rejected). */
-  approved?: boolean;
-  /** Raw tool_call_id from the model, used for the approval round-trip. */
-  toolCallId?: string;
-  /** The server's risk review of a call awaiting approval, and the scopes it may be granted for. */
-  approvalReview?: ToolApprovalReview;
-  /** JSON-serialized args from the model, for display in the approval card. */
-  rawArgs?: Record<string, unknown>;
-  /** Tool result content after execution. */
-  result?: string;
-  /** Playful action phrase shown in the timeline running-state header (e.g. "Running code"). */
-  statusPhrase?: string;
-  /** Host-authored one line naming what a device step runs and where. */
-  summary?: string;
-  /** Which machine a device step is waiting on, for the surfaces that are not it. */
-  deviceName?: string;
-  /**
-   * The picture a screen step returned, as a data URL. Held only here, on the
-   * machine that captured it: it travels to the model as the step's result and
-   * is never persisted with the transcript, so a reload shows the step without
-   * it rather than a stale image of someone's desktop.
-   */
-  resultImage?: string;
-}
+// One shape for a tool call in a message, owned by the message metadata types.
+export type MessageToolEntry = ToolEntry;
 
 export interface Message {
   id: string;
@@ -564,7 +572,7 @@ export interface Message {
   routeLane?: string;
   /**
    * The model id the composer asked for, kept beside the served `model` so a
-   * turn can say Auto picked its answer. Per-turn and not persisted.
+   * turn can say Auto picked its answer. Saved in the turn's metadata.
    */
   requestedModel?: string;
   /**
@@ -766,13 +774,10 @@ interface ChatState {
   memoryDisabledByConversation: Record<string, boolean>;
 
   /**
-   * Per-conversation Chat/Work override, mirrored out of
-   * `composerTogglesByConversation.workMode` for the one field of that bucket
-   * that is NOT next-turn ephemeral. PERSISTED like
-   * `disabledConnectorIdsByConversation` (see `partialize` below): which axis
-   * a conversation runs on is a standing fact about that conversation, the
-   * way claude.ai's Cowork and ChatGPT's Work stay on across a reload, not a
-   * default that should reset the instant the tab reloads.
+   * Conversations a turn of which ran as Work, as the server reported it or
+   * the person asked for it. PERSISTED (see `partialize` below) so the Work
+   * label and panel survive a reload before the conversation list refetches.
+   * Never seeds the composer: the "run as a task" choice lasts one send.
    */
   workModeByConversation: Record<string, CloudWorkMode>;
 
@@ -978,6 +983,8 @@ interface ChatState {
   ) => void;
   /** Move the new-chat toggles onto the conversation the first send created. */
   adoptPendingComposerToggles: (conversationId: string | null | undefined) => void;
+  /** Record that a turn in this conversation ran as Work; a later chat turn never clears it. */
+  markConversationWork: (conversationId: string | null | undefined) => void;
 
   // Actions - Per-conversation connector opt-outs
   /** Connector ids disabled for one conversation ([] when none are). */
@@ -1258,7 +1265,10 @@ export const useChatStore = create<ChatState>()(
         addConversation: (conversation) =>
           set(
             (state) => ({
-              conversations: [conversation, ...state.conversations],
+              conversations: [
+                conversation,
+                ...state.conversations.filter(({ id }) => id !== conversation.id),
+              ],
             }),
             undefined,
             'chat/addConversation',
@@ -1432,6 +1442,11 @@ export const useChatStore = create<ChatState>()(
                 delete draftsByConversation[fromId];
                 delete draftOwnersByConversation[fromId];
               }
+              const { [fromId]: fromWorkMode, ...otherWorkModes } = state.workModeByConversation;
+              const workModeByConversation =
+                fromWorkMode === undefined
+                  ? state.workModeByConversation
+                  : { ...otherWorkModes, [toId]: fromWorkMode };
               const streamingConversationIds = state.streamingConversationIds.map((id) =>
                 id === fromId ? toId : id,
               );
@@ -1445,6 +1460,7 @@ export const useChatStore = create<ChatState>()(
                 activeLeafByConversation,
                 draftsByConversation,
                 draftOwnersByConversation,
+                workModeByConversation,
                 streamingConversationIds,
                 loadingConversationIds,
                 activeConversationId,
@@ -1948,15 +1964,7 @@ export const useChatStore = create<ChatState>()(
           const targetId =
             conversationId === undefined ? state.activeConversationId : conversationId;
           const key = conversationKey(targetId);
-          const stored = state.composerTogglesByConversation[key];
-          if (stored) return stored;
-          // A reload starts this bucket empty (composerTogglesByConversation is
-          // not persisted); the persisted workMode is the one field of it that
-          // must still come back.
-          const persistedWorkMode = state.workModeByConversation[key];
-          return persistedWorkMode
-            ? { ...DEFAULT_COMPOSER_TOGGLES, workMode: persistedWorkMode }
-            : { ...DEFAULT_COMPOSER_TOGGLES };
+          return state.composerTogglesByConversation[key] ?? { ...DEFAULT_COMPOSER_TOGGLES };
         },
 
         setComposerToggles: (updates, conversationId) =>
@@ -1973,17 +1981,6 @@ export const useChatStore = create<ChatState>()(
                   ...state.composerTogglesByConversation,
                   [key]: { ...current, ...updates },
                 },
-                // The pending (not-yet-created) bucket is excluded: its mode is
-                // a draft, not yet a standing fact about any real conversation,
-                // and adoptPendingComposerToggles carries it over once one exists.
-                ...(updates.workMode !== undefined && key !== PENDING_CONVERSATION_KEY
-                  ? {
-                      workModeByConversation: {
-                        ...state.workModeByConversation,
-                        [key]: updates.workMode,
-                      },
-                    }
-                  : {}),
               };
             },
             undefined,
@@ -2043,13 +2040,16 @@ export const useChatStore = create<ChatState>()(
                   ...rest,
                   [targetKey]: {
                     ...pending,
+                    workMode: DEFAULT_COMPOSER_TOGGLES.workMode,
                     ...(existingTargetToggles ?? {}),
                   },
                 };
-                update.workModeByConversation = {
-                  ...state.workModeByConversation,
-                  [targetKey]: existingTargetToggles?.workMode ?? pending.workMode,
-                };
+                if (pending.workMode === AGI_WORK_MODE) {
+                  update.workModeByConversation = {
+                    ...state.workModeByConversation,
+                    [targetKey]: AGI_WORK_MODE,
+                  };
+                }
               }
               if (pendingDisabledConnectors) {
                 const { [PENDING_CONVERSATION_KEY]: _pendingIds, ...rest } =
@@ -2074,6 +2074,20 @@ export const useChatStore = create<ChatState>()(
             },
             undefined,
             'chat/adoptPendingComposerToggles',
+          ),
+
+        markConversationWork: (conversationId) =>
+          set(
+            (state) => {
+              if (!conversationId) return {};
+              const key = conversationKey(conversationId);
+              if (state.workModeByConversation[key] === AGI_WORK_MODE) return {};
+              return {
+                workModeByConversation: { ...state.workModeByConversation, [key]: AGI_WORK_MODE },
+              };
+            },
+            undefined,
+            'chat/markConversationWork',
           ),
 
         getDisabledConnectorIds: (conversationId) => {
@@ -2178,29 +2192,17 @@ export const useChatStore = create<ChatState>()(
             ...parkedSends,
           };
         },
-        // `getComposerToggles` falls back to `workModeByConversation` when the
-        // ephemeral bucket has no entry, but every component reads the toggle
-        // state directly off `composerTogglesByConversation` through a plain
-        // selector for reactivity, not through that helper. Rehydration is
-        // the one place that runs before any component mounts, so seeding the
-        // ephemeral bucket for every conversation with a persisted mode here
-        // is what makes both read paths agree, instead of duplicating the
-        // fallback into each selector.
         merge: (persistedState, currentState) => {
           const persisted = (persistedState ?? {}) as Partial<ChatState>;
           const parkedSends = pruneParkedSends(
             persisted.parkedSendsByFingerprint,
             persisted.parkedSendCreatedAtByFingerprint,
           );
-          const composerTogglesByConversation = { ...currentState.composerTogglesByConversation };
-          for (const [key, workMode] of Object.entries(persisted.workModeByConversation ?? {})) {
-            composerTogglesByConversation[key] ??= { ...DEFAULT_COMPOSER_TOGGLES, workMode };
-          }
           return {
             ...currentState,
             ...persisted,
             ...parkedSends,
-            composerTogglesByConversation,
+            composerTogglesByConversation: currentState.composerTogglesByConversation,
           };
         },
         migrate: (persisted: unknown) => {

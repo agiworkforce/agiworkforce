@@ -65,6 +65,10 @@
     {
       "table": "work_plan_revisions",
       "why": "An append-only revision history of one plan, ordered by the sequence and reached only through the plan."
+    },
+    {
+      "table": "managed_usage_plan_daily_spend_changes",
+      "why": "An append-only queue of signed plan-day spend changes, written by settlement triggers and deleted when admission folds them into the plan-day row (0459). It has forced row-level security and no grants, no application statement reads it, and no route returns or addresses a change by id."
     }
   ],
   "keylessTables": [],
@@ -89,6 +93,10 @@
     {
       "table": "device_refresh_token_families",
       "mintedBy": "device_refresh_tokens.family_id, minted by crypto.randomUUID() in apps/web/app/api/auth/device/token/route.ts when a device is first signed in; the family row copies it from the token rows"
+    },
+    {
+      "table": "live_voice_admissions",
+      "mintedBy": "voice_sessions.id, minted by crypto.randomUUID() in apps/web/app/api/voice/live/sessions/route.ts before the start is admitted; the admission row is keyed by the session it admits"
     },
     {
       "table": "organization_admin_policies",

@@ -53,6 +53,41 @@ describe('createXAIAdapter', () => {
     ).toBe(true);
   });
 
+  // docs.x.ai/developers/advanced-api-usage/prompt-caching/maximizing-cache-hits
+  // (read 2026-11-30): prompt_cache_key in the body routes requests with the
+  // same key to the same server, which holds the cache; Chat Completions takes
+  // it, and it outranks the x-grok-conv-id header.
+  it('sends the tenant-scoped prompt_cache_key xAI routes cache hits by', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const adapter = createXAIAdapter({
+      apiKey: 'test-key',
+      fetch: async (_input, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return new Response('data: [DONE]\n\n', {
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' },
+        });
+      },
+    });
+    const turn = (user: string) => ({
+      model: 'any-model',
+      system: 'You are a helpful assistant.',
+      messages: [{ role: 'user' as const, content: 'ping' }],
+      promptCache: { organizationId: 'org_1', userId: user },
+    });
+
+    for (const user of ['user_a', 'user_a', 'user_b']) {
+      for await (const _chunk of adapter.stream(turn(user), new AbortController().signal)) {
+        void _chunk;
+      }
+    }
+
+    const [first, again, other] = bodies.map((body) => body['prompt_cache_key']);
+    expect(typeof first).toBe('string');
+    expect(again).toBe(first);
+    expect(other).not.toBe(first);
+  });
+
   it('surfaces cacheReadTokens from the standard prompt_tokens_details.cached_tokens field', async () => {
     const adapter = createXAIAdapter({
       apiKey: 'test-key',

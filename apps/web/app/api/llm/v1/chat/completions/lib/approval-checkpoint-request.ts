@@ -1,3 +1,5 @@
+import { withGatedPageFetch } from '@/lib/url-fetch/url-fetch-tool';
+import { hasUntrustedContext } from './turn-trust-context';
 import { z } from 'zod';
 import {
   CONTEXT_POLICY_SNAPSHOT_KEY,
@@ -31,6 +33,7 @@ const CHECKPOINT_MODEL_SELECTION_KEY = 'x_model_selection';
 const CHECKPOINT_TURN_TOOL_PROHIBITION_KEY = 'x_turn_tool_prohibition';
 export const CHECKPOINT_LARGE_FILE_TURN_KEY = 'x_large_file_turn';
 const CHECKPOINT_UNTRUSTED_CONTEXT_KEY = 'x_untrusted_context_present';
+const CHECKPOINT_USER_MESSAGE_KEY = 'user_message';
 const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   CONTEXT_POLICY_SNAPSHOT_KEY,
   CHECKPOINT_TURN_ATTACHMENTS_KEY,
@@ -39,6 +42,7 @@ const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   TOOL_SCHEMA_STATE_CHECKPOINT_KEY,
   CHECKPOINT_LARGE_FILE_TURN_KEY,
   CHECKPOINT_UNTRUSTED_CONTEXT_KEY,
+  CHECKPOINT_USER_MESSAGE_KEY,
 ];
 
 const CheckpointLargeFileTurnSchema = z.object({
@@ -205,6 +209,14 @@ export function restoreCheckpointedTurn(
   processed.largeFileTurn = checkpointLargeFileTurn(checkpoint.request);
   restoreUntrustedContext(processed, checkpoint.request);
   restoreLargeFileTools(processed);
+  restoreCheckpointMessages(processed, checkpoint);
+  restoreGatedPageFetch(processed);
+}
+
+function restoreCheckpointMessages(
+  processed: ProcessedRequest,
+  checkpoint: Pick<CloudAgentApprovalCheckpoint, 'request' | 'messages'>,
+): void {
   const renderedModel = checkpoint.request['model'];
   const selection = CheckpointModelSelectionSchema.safeParse(
     checkpoint.request[CHECKPOINT_MODEL_SELECTION_KEY],
@@ -219,4 +231,15 @@ export function restoreCheckpointedTurn(
     { chatRequest: { model: renderedModel }, modelSelection: selection.data },
     processed.chatRequest.model,
   );
+}
+
+/**
+ * Request processing chose the page fetch from the text-only resume request,
+ * which cannot show the upload or outside content the paused turn held. Once
+ * the turn's own messages and mark are back, a provider-run fetch gives way to
+ * the gated one, as it did on the first leg.
+ */
+function restoreGatedPageFetch(processed: ProcessedRequest): void {
+  if (!hasUntrustedContext(processed, processed.llmRequest.messages)) return;
+  processed.llmRequest.tools = withGatedPageFetch(processed.llmRequest.tools);
 }

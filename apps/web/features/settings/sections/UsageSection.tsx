@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { IDEMPOTENCY_KEY_HEADER } from '@agiworkforce/cloud-contracts';
 import {
@@ -12,34 +12,32 @@ import {
 } from '@agiworkforce/ui';
 import { getUsageUrgency } from '@agiworkforce/unified-chat';
 import {
-  estimateVoiceMinutes,
-  formatCreditWindowUsage,
-  formatCredits,
-  formatPlanCreditAllowanceLine,
+  formatCreditAmount,
   formatResetsAvailable,
   formatUpliftLine,
   formatUsageRemaining,
   formatUsageResetIn,
-  getBillingPlanPricing,
-  getModelMetadataById,
   MONTHLY_METERED_UNIT_COPY,
   type MonthlyMeteredUnit,
-  isBillingPlanTier,
   isContractPricedPlan,
   isFreeBillingPlanTier,
+  MANAGED_USAGE_BUCKET_COPY,
   managedUsageBucketLabel,
   normalizeUsagePercentage,
   parseAccountUsageHistoryResponse,
   parseAccountUsageLimitsResponse,
+  prepaidCreditsOfUsageSummary,
+  purchasedCreditLifetimeLine,
+  usageWindowsOfSummary,
   type AccountUsageHistoryResponse,
   type AccountUsageLimitsResponse,
-  type ManagedUsageCreditWindow,
-  type ManagedUsageSummaryResponse,
+  type ManagedUsagePrepaidCredits,
   type TierUnitUsage,
   type UsageLimitPromotionState,
 } from '@agiworkforce/types';
 import type { PersonalSpendLimitResponse } from '@/app/api/settings/spend-limit/route';
 import { AutoReloadSettingsSchema } from '@/features/billing/lib/billing-account-types';
+import { OTHER_USAGE_LABEL } from '@/lib/billing/usage-labels';
 import { usageWorkloadLabel } from '@/lib/billing/usage-attribution';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
@@ -54,7 +52,7 @@ type HistoryRow = Pick<
   AccountUsageHistoryResponse['byModel'][number],
   'key' | 'label' | 'requests' | 'credits'
 >;
-type AccountCredits = NonNullable<ManagedUsageSummaryResponse['credits']>;
+type AccountCredits = ManagedUsagePrepaidCredits;
 
 const MINUTE_MS = 60 * 1000;
 const HISTORY_ROW_LIMIT = 8;
@@ -171,10 +169,6 @@ function usageStatus(percents: readonly number[]): UsageStatus {
   if (highest >= 90) return 'close';
   if (highest <= 0) return 'none';
   return 'on-track';
-}
-
-function formatCreditAmount(value: number): string {
-  return formatCredits(value, { maximumFractionDigits: value > 0 && value < 10 ? 2 : 1 });
 }
 
 const UNIT_COUNT_KEYS: Readonly<Record<MonthlyMeteredUnit, string>> = {
@@ -297,18 +291,20 @@ function LoadingNotice({ label }: { label: string }) {
 }
 
 const PERIOD_NOT_RENEWED_DETAIL =
-  'Your billing period ended and has not renewed yet, so there are no credits to use. Check Billing.';
+  'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.';
 
 function UsageBar({
   label,
   percent,
   detail,
+  note,
   unknown = false,
   unknownDetail = 'Could not read your usage. Retry to load it.',
 }: {
   label: string;
   percent: number;
   detail: string;
+  note?: string | undefined;
   unknown?: boolean;
   unknownDetail?: string;
 }) {
@@ -336,20 +332,15 @@ function UsageBar({
         style={{ background: 'var(--chat-border-strong)' }}
       />
       <span style={DETAIL}>{unknown ? unknownDetail : detail}</span>
+      {note ? <span style={DETAIL}>{note}</span> : null}
     </div>
   );
 }
 
-function usageDetail(
-  percentRemaining: number,
-  resetAt: string | null,
-  nowMs: number,
-  window?: ManagedUsageCreditWindow | null,
-): string {
+/** A plan window as a share left and its reset; never in credits (owner decision 2026-12-02). */
+function usageDetail(percentRemaining: number, resetAt: string | null, nowMs: number): string {
   if (percentRemaining <= 0 && resetAt) return `Resets at ${formatResetMoment(resetAt, nowMs)}`;
-  const remaining = window
-    ? formatCreditWindowUsage(window.used, window.allowance)
-    : formatUsageRemaining(percentRemaining);
+  const remaining = formatUsageRemaining(percentRemaining);
   const resets = formatUsageResetIn(resetAt, nowMs);
   if (!resets || !resetAt) return remaining;
   return `${remaining} · ${resets} (${formatAbsolute(resetAt)})`;
@@ -357,12 +348,20 @@ function usageDetail(
 
 function BalanceRow({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-      <div style={ROW}>
-        <dt style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-2)' }}>{label}</dt>
-        <dd style={{ fontSize: 14, color: 'var(--text-1)', margin: 0 }}>{value}</dd>
-      </div>
-      <dd style={{ ...DETAIL, margin: 0 }}>{detail}</dd>
+    // A dl group may be one div whose children are dt and dd only, so the label and
+    // value share the first grid row and the detail spans the second.
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr auto',
+        alignItems: 'baseline',
+        columnGap: 'var(--space-3)',
+        rowGap: 'var(--space-1)',
+      }}
+    >
+      <dt style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-2)' }}>{label}</dt>
+      <dd style={{ fontSize: 14, color: 'var(--text-1)', margin: 0, textAlign: 'end' }}>{value}</dd>
+      <dd style={{ ...DETAIL, margin: 0, gridColumn: '1 / -1' }}>{detail}</dd>
     </div>
   );
 }
@@ -399,8 +398,8 @@ function purchasedRow(
     value: purchased.remaining > 0 ? formatCreditAmount(purchased.remaining) : 'None',
     detail:
       expiry && expiry.expiring_credits > 0 && expiry.next_expiry_at
-        ? `${formatCreditAmount(expiry.expiring_credits)} expire as local law requires where they were bought, the next on ${formatAbsolute(expiry.next_expiry_at)}. The rest don't expire.`
-        : "Purchased credits don't expire.",
+        ? `${formatCreditAmount(expiry.expiring_credits)} bought on the web expire, the next on ${formatAbsolute(expiry.next_expiry_at)}.${expiry.expiring_credits < purchased.remaining ? ' Credits bought in the app don’t expire.' : ''}`
+        : purchasedCreditLifetimeLine('web'),
   };
 }
 
@@ -783,35 +782,6 @@ function AllowanceRow({ unit }: { unit: TierUnitUsage }) {
   );
 }
 
-function VoiceEstimateRow({
-  credits,
-  minuteCredits,
-}: {
-  credits: AccountCredits | null;
-  minuteCredits: number | null;
-}) {
-  if (!credits) return null;
-  const minutes = estimateVoiceMinutes(
-    [
-      credits.weekly.remaining,
-      credits.monthly.remaining,
-      ...(credits.five_hour ? [credits.five_hour.remaining] : []),
-    ],
-    minuteCredits,
-  );
-  if (minutes === null) return null;
-  return (
-    <div style={ROW} data-testid="usage-voice-estimate">
-      <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-2)' }}>Voice</span>
-      <span style={DETAIL}>
-        {minutes > 0
-          ? `About ${formatCount(minutes, 'counts.usageMinutes', 'minute', 'minutes')} of voice left at today's price`
-          : 'No voice left until a limit above resets'}
-      </span>
-    </div>
-  );
-}
-
 function RunningResponsesRow({ reading }: { reading: AccountUsageLimitsResponse['responses'] }) {
   if (!reading) return null;
   return (
@@ -857,7 +827,11 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
                   Images
                 </span>
                 <span style={DETAIL}>
-                  {`${formatCount(data.images.images, 'counts.usageImages', 'image', 'images')} · ${formatCreditAmount(data.images.credits)}`}
+                  {`${formatCount(data.images.images, 'counts.usageImages', 'image', 'images')}${
+                    data.images.credits > 0
+                      ? ` · ${formatCreditAmount(data.images.credits)} from your credits`
+                      : ''
+                  }`}
                 </span>
               </div>
             )}
@@ -866,6 +840,16 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
       </div>
     </section>
   );
+}
+
+/**
+ * Requests, and credits only where bought or given credits paid: a plan's
+ * usage is never stated in credits (owner decision 2026-12-02), so the history
+ * says nothing of cost for requests the plan covered.
+ */
+function requestsAndCredits(requests: number, credits: number): string {
+  const count = formatCount(requests, 'counts.usageRequests', 'request', 'requests');
+  return credits > 0 ? `${count} · ${formatCreditAmount(credits)} from your credits` : count;
 }
 
 function HistoryRows({
@@ -890,9 +874,7 @@ function HistoryRows({
           <span style={{ color: 'var(--text-2)', minWidth: 0, overflowWrap: 'anywhere' }}>
             {labelFor(row)}
           </span>
-          <span style={{ flexShrink: 0 }}>
-            {`${formatCount(row.requests, 'counts.usageRequests', 'request', 'requests')} · ${formatCreditAmount(row.credits)}`}
-          </span>
+          <span style={{ flexShrink: 0 }}>{requestsAndCredits(row.requests, row.credits)}</span>
         </div>
       ))}
     </div>
@@ -1005,7 +987,7 @@ function DiscrepancyReportForm({
           <option value={REPORT_WINDOW}>{`Everything shown (${formatWindow(history)})`}</option>
           {periods.map((period) => (
             <option key={period.start} value={period.start}>
-              {`${formatPeriod(period.start, history.granularity)} · ${formatCreditAmount(period.credits)}`}
+              {`${formatPeriod(period.start, history.granularity)} · ${requestsAndCredits(period.requests, period.credits)}`}
             </option>
           ))}
         </select>
@@ -1128,7 +1110,7 @@ function UsageHistorySection({ enabled }: { enabled: boolean }) {
         {shown && shown.totals.requests > 0 && (
           <>
             <span style={{ fontSize: 14, color: 'var(--text-2)' }}>
-              {`${formatCount(shown.totals.requests, 'counts.usageRequests', 'request', 'requests')} · ${formatCreditAmount(shown.totals.credits)}`}
+              {requestsAndCredits(shown.totals.requests, shown.totals.credits)}
             </span>
             <HistoryRows
               caption={GRANULARITY_CAPTION[shown.granularity]}
@@ -1144,7 +1126,7 @@ function UsageHistorySection({ enabled }: { enabled: boolean }) {
             <HistoryRows
               caption="By model"
               rows={shown.byModel}
-              labelFor={(row) => row.label ?? getModelMetadataById(row.key)?.name ?? row.key}
+              labelFor={(row) => row.label ?? OTHER_USAGE_LABEL}
             />
             <HistoryRows
               caption="By project"
@@ -1201,6 +1183,11 @@ export function UsageSection() {
   const { usage, loading, error, lastUpdatedAt, stale, refresh } = useManagedUsageSummary();
   const { closeSettings } = useSettingsModal();
 
+  const openedWithReading = useRef(lastUpdatedAt !== null);
+  useEffect(() => {
+    if (openedWithReading.current) void refresh();
+  }, [refresh]);
+
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), MINUTE_MS);
@@ -1219,11 +1206,13 @@ export function UsageSection() {
     usage?.flagship_weekly_usage_percentage,
   );
 
-  const credits = usage?.credits ?? null;
+  const credits = usage ? prepaidCreditsOfUsageSummary(usage) : null;
+  const planWindows = usage ? usageWindowsOfSummary(usage) : null;
   const limitPromotions = usage?.limit_promotions ?? null;
   const isFreePlan = usage ? isFreeBillingPlanTier(usage.plan_tier) : false;
   const contractPriced = usage ? isContractPricedPlan(usage.plan_tier) : false;
-  const showFlagship = credits ? credits.flagship_weekly !== null : true;
+  const showSession = planWindows ? planWindows.includes('session') : true;
+  const showFlagship = planWindows ? planWindows.includes('weeklyFlagship') : true;
   const limits = useUsageResource(
     usage !== null && !contractPriced && !isFreePlan ? '/api/usage/limits' : null,
     parseAccountUsageLimitsResponse,
@@ -1241,17 +1230,6 @@ export function UsageSection() {
             ...(showFlagship ? [flagshipWeeklyUsedPercent] : []),
           ])
         ];
-
-  const planAllowanceLine = useMemo(() => {
-    if (!usage || !credits) return null;
-    const tier = usage.plan_tier.trim().toLowerCase();
-    const planLabel = isBillingPlanTier(tier) ? getBillingPlanPricing(tier).label : usage.plan_tier;
-    return formatPlanCreditAllowanceLine(planLabel, {
-      monthly: credits.monthly.allowance,
-      weekly: credits.weekly.allowance,
-      fiveHour: credits.five_hour?.allowance ?? null,
-    });
-  }, [credits, usage]);
 
   const lastUpdatedLabel = useMemo(() => {
     if (!lastUpdatedAt) return loading ? 'Loading…' : 'Never';
@@ -1310,9 +1288,8 @@ export function UsageSection() {
       <section aria-labelledby="usage-limits-heading" style={CARD}>
         <div style={CARD_HEADER}>
           <h2 id="usage-limits-heading" style={CARD_TITLE}>
-            {isFreePlan ? 'Upgrade for higher capacity' : 'Plan usage limits'}
+            {isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}
           </h2>
-          {!isFreePlan && planAllowanceLine && <p style={CARD_NOTE}>{planAllowanceLine}</p>}
         </div>
 
         <div style={CARD_BODY}>
@@ -1353,7 +1330,7 @@ export function UsageSection() {
                   {formatUpliftLine(uplift, formatAbsolute(uplift.ends_at))}
                 </p>
               ))}
-              {credits?.five_hour !== null && (
+              {showSession && (
                 <UsageBar
                   unknown={usageUnknown}
                   label={managedUsageBucketLabel('session')}
@@ -1362,7 +1339,6 @@ export function UsageSection() {
                     100 - sessionUsedPercent,
                     usage?.session_reset_at ?? null,
                     nowMs,
-                    credits?.five_hour,
                   )}
                 />
               )}
@@ -1370,23 +1346,18 @@ export function UsageSection() {
                 unknown={usageUnknown}
                 label={managedUsageBucketLabel('weekly')}
                 percent={weeklyUsedPercent}
-                detail={usageDetail(
-                  100 - weeklyUsedPercent,
-                  usage?.weekly_reset_at ?? null,
-                  nowMs,
-                  credits?.weekly,
-                )}
+                detail={usageDetail(100 - weeklyUsedPercent, usage?.weekly_reset_at ?? null, nowMs)}
               />
               {showFlagship && (
                 <UsageBar
                   unknown={usageUnknown}
                   label={managedUsageBucketLabel('weeklyFlagship')}
+                  note={MANAGED_USAGE_BUCKET_COPY.weeklyFlagship.note}
                   percent={flagshipWeeklyUsedPercent}
                   detail={usageDetail(
                     100 - flagshipWeeklyUsedPercent,
                     usage?.flagship_weekly_reset_at ?? null,
                     nowMs,
-                    credits?.flagship_weekly,
                   )}
                 />
               )}
@@ -1395,16 +1366,7 @@ export function UsageSection() {
                 {...(periodLapsed ? { unknownDetail: PERIOD_NOT_RENEWED_DETAIL } : {})}
                 label={managedUsageBucketLabel('period')}
                 percent={usedPercent}
-                detail={usageDetail(
-                  100 - usedPercent,
-                  usage?.usage_reset_at ?? null,
-                  nowMs,
-                  credits?.monthly,
-                )}
-              />
-              <VoiceEstimateRow
-                credits={credits}
-                minuteCredits={limits.data?.voiceMinuteCredits ?? null}
+                detail={usageDetail(100 - usedPercent, usage?.usage_reset_at ?? null, nowMs)}
               />
               <RunningResponsesRow reading={limits.data?.responses ?? null} />
             </>

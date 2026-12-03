@@ -23,6 +23,7 @@ import {
   DELETED_MEMORY_ASSIGNMENTS,
   MemoryIneligibleError,
   activeMemoryPredicate,
+  loadManagedMemoryPolicy,
   parseMemoryExpiry,
   workspaceMemoryPredicate,
   writeConsolidatedMemory,
@@ -72,6 +73,7 @@ async function handleGetMemories(request: NextRequest) {
         and c.deleted_at is null
         and coalesce(c.is_temporary, false) = false
        where m.user_id = $1 and ${activeMemoryPredicate('m.')}
+         and m.agent_id is null
          and ${workspaceMemoryPredicate(4, 'm.')}
        order by m.pinned desc, m.updated_at desc, m.id desc
        limit $2 offset $3`,
@@ -82,9 +84,19 @@ async function handleGetMemories(request: NextRequest) {
     throw createError.internal('Failed to fetch memories');
   }
   const data = rows.slice(0, limit);
+  // Lets a client say memory is off before someone types a memory it will refuse.
+  // A failed read leaves the field out, so the list still loads and a client
+  // treats the switch as unknown rather than off.
+  const memoryEnabled = await loadManagedMemoryPolicy(db, { userId, organizationId })
+    .then((policy) => policy.enabled)
+    .catch((error: unknown) => {
+      logger.warn({ error, userId }, 'Memory list could not read the memory switch');
+      return undefined;
+    });
 
   return NextResponse.json({
     hasMore: rows.length > limit,
+    ...(memoryEnabled === undefined ? {} : { memoryEnabled }),
     memories: data.map((m) => ({
       id: m.id,
       content: m.content,
@@ -204,6 +216,7 @@ async function handleDeleteAllMemories(request: NextRequest) {
       `update user_memories
           set ${DELETED_MEMORY_ASSIGNMENTS}
         where user_id = $1 and is_deleted = false
+          and agent_id is null
           and ${workspaceMemoryPredicate(2)}`,
       [userId, organizationId ?? null],
     );

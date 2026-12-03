@@ -34,8 +34,8 @@ function folderApproval(
       toolName: 'folder_access',
       arguments: {
         requesting_tool: 'file_read',
-        paths: ['/Users/sid/Projects/notes.txt', '/Users/sid/Research/paper.pdf'],
-        directories: ['/Users/sid/Projects', '/Users/sid/Research'],
+        paths: ['/Users/someone/Projects/notes.txt', '/Users/someone/Research/paper.pdf'],
+        directories: ['/Users/someone/Projects', '/Users/someone/Research'],
         capabilities: ['read', 'modify', 'execute'],
         ...argumentOverrides,
       },
@@ -64,10 +64,10 @@ describe('GAP-002 folder access consent', () => {
     const approval = folderApproval();
     render(<FolderAccessConsentDialog approval={approval} pendingCount={2} />);
 
-    expect(screen.getByText('/Users/sid/Projects/notes.txt')).toBeInTheDocument();
-    expect(screen.getByText('/Users/sid/Research/paper.pdf')).toBeInTheDocument();
-    expect(screen.getByText('/Users/sid/Projects')).toBeInTheDocument();
-    expect(screen.getByText('/Users/sid/Research')).toBeInTheDocument();
+    expect(screen.getByText('/Users/someone/Projects/notes.txt')).toBeInTheDocument();
+    expect(screen.getByText('/Users/someone/Research/paper.pdf')).toBeInTheDocument();
+    expect(screen.getByText('/Users/someone/Projects')).toBeInTheDocument();
+    expect(screen.getByText('/Users/someone/Research')).toBeInTheDocument();
     expect(screen.getByText('Read files')).toBeInTheDocument();
     expect(screen.getByText('Modify files')).toBeInTheDocument();
     expect(screen.getByText('Run commands')).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('GAP-002 folder access consent', () => {
     const user = userEvent.setup();
     const approval = folderApproval({}, { capabilities: ['modify'] });
     approvalActionsMock.resolveApproval.mockResolvedValue({
-      allowedDirectories: ['/Users/sid/Projects', '/Users/sid/Research'],
+      allowedDirectories: ['/Users/someone/Projects', '/Users/someone/Research'],
     });
     render(<FolderAccessConsentDialog approval={approval} pendingCount={1} />);
 
@@ -99,8 +99,8 @@ describe('GAP-002 folder access consent', () => {
     });
     await waitFor(() => {
       expect(useSettingsStore.getState().allowedDirectories).toEqual([
-        '/Users/sid/Projects',
-        '/Users/sid/Research',
+        '/Users/someone/Projects',
+        '/Users/someone/Research',
       ]);
     });
   });

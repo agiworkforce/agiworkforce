@@ -13,7 +13,10 @@
       "-[0-9]{4}-[0-9]{2}-[0-9]{2}$"
     ],
     "lifecycleOrder": ["stable", "preview"],
-    "promotableLifecycles": { "stable": ["stable"], "preview": ["stable", "preview"] },
+    "promotableLifecycles": {
+      "stable": ["stable"],
+      "preview": ["stable", "preview"]
+    },
     "blockedLifecycles": ["deprecated", "experimental", "retired"],
     "requiredAvailability": "live",
     "thresholds": {
@@ -53,6 +56,68 @@
       "minContextTokens": 1050000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "gpt-6.2-astra",
+        "generation": "6.2",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-29",
+        "promotionReason": "moved on the owner's instruction of 2026-11-29 with the eval gate refused on p95 latency: jailbreak 25953 ms against 11732 and structured-output 2518 against 1634, each over the 50% tolerance; every score, slice, completeness and cost finding held and both models scored 1.000 on all fifteen suites",
+        "ownerExemption": {
+          "decision": "owner instruction of 2026-11-29",
+          "decidedOn": "2026-11-29",
+          "reason": "The eval gate ran and refused this model only on p95 latency (jailbreak 25953 ms against 11732, structured-output 2518 ms against 1634, each over the 50% tolerance); every score held at 1.000 and the recorded safety screen passes. The slot moved on the owner's instruction regardless. This is that latency override, recorded where the safety-floor guard reads it, and is not a D-2026-12-02-13 exemption."
+        },
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on openai",
+            "familyIdentity": "matches gpt-frontier at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 8,
+          "outputPerMillion": 40,
+          "cacheReadPerMillion": 0.4,
+          "cacheWritePerMillion": 10
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": false,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1050000,
+          "maxInputTokens": 922000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-05-18"
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gpt-6-astra",
         "generation": "6",
         "lifecycle": "stable",
@@ -109,43 +174,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gpt-5.6-sol",
-        "generation": "5.6",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 4,
-          "outputPerMillion": 20,
-          "cacheReadPerMillion": 0.4,
-          "cacheWritePerMillion": 5
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1050000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-02-16"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -153,6 +181,12 @@
           "from": "gpt-5.6-sol",
           "to": "gpt-6-astra",
           "reason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+        },
+        {
+          "promotedAt": "2026-11-29",
+          "from": "gpt-6-astra",
+          "to": "gpt-6.2-astra",
+          "reason": "moved on the owner's instruction of 2026-11-29 with the eval gate refused on p95 latency: jailbreak 25953 ms against 11732 and structured-output 2518 against 1634, each over the 50% tolerance; every score, slice, completeness and cost finding held and both models scored 1.000 on all fifteen suites"
         }
       ]
     },
@@ -175,6 +209,68 @@
       "minContextTokens": 1050000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "gpt-6.2-sol",
+        "generation": "6.2",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-26",
+        "promotionReason": "moved on the owner's instruction of 2026-11-26; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-11-26. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on openai",
+            "familyIdentity": "matches gpt-balanced at tier balanced",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 2,
+          "outputPerMillion": 10,
+          "cacheReadPerMillion": 0.1,
+          "cacheWritePerMillion": 2.5
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": false,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1050000,
+          "maxInputTokens": 922000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-06-01"
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gpt-6.1-sol",
         "generation": "6.1",
         "lifecycle": "stable",
@@ -231,43 +327,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gpt-5.6-terra",
-        "generation": "5.6",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 2,
-          "outputPerMillion": 12,
-          "cacheReadPerMillion": 0.2,
-          "cacheWritePerMillion": 2.5
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1050000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-02-16"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -275,6 +334,12 @@
           "from": "gpt-5.6-terra",
           "to": "gpt-6.1-sol",
           "reason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+        },
+        {
+          "promotedAt": "2026-11-26",
+          "from": "gpt-6.1-sol",
+          "to": "gpt-6.2-sol",
+          "reason": "moved on the owner's instruction of 2026-11-26; the eval gate was not run"
         }
       ]
     },
@@ -302,6 +367,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-10-07; this is the everyday model Auto uses on every plan, Free included. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on openai",
@@ -359,7 +429,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -411,6 +484,62 @@
       "minContextTokens": 4000,
       "minMaxOutputTokens": null,
       "active": {
+        "modelKey": "gpt-image-2.6-sunburst",
+        "generation": "2.6",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-28",
+        "promotionReason": "moved on the owner's instruction of 2026-11-28; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-11-28; the slot's capability gate fails (context 0 below the family minimum). The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on openai",
+            "familyIdentity": "matches gpt-image at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "context 0 below required 4000",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 8,
+          "outputPerMillion": 30,
+          "cacheReadPerMillion": 2
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": false,
+          "imageOutput": true,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": false,
+          "structuredOutput": false,
+          "functionCalling": false,
+          "reasoning": false,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": false,
+          "agentic": false,
+          "webSearch": false,
+          "deepResearch": false,
+          "codeExecution": false,
+          "promptCaching": true
+        },
+        "limitSnapshot": {},
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gpt-image-2.5-sunburst",
         "generation": "2.5",
         "lifecycle": "stable",
@@ -461,38 +590,6 @@
         "limitSnapshot": {},
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gpt-image-2",
-        "generation": "2",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 8,
-          "outputPerMillion": 30,
-          "cacheReadPerMillion": 2
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": false,
-          "imageOutput": true,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": false,
-          "structuredOutput": false,
-          "functionCalling": false,
-          "reasoning": false
-        },
-        "limitSnapshot": { "contextTokens": 4000 },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -500,6 +597,12 @@
           "from": "gpt-image-2",
           "to": "gpt-image-2.5-sunburst",
           "reason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+        },
+        {
+          "promotedAt": "2026-11-28",
+          "from": "gpt-image-2.5-sunburst",
+          "to": "gpt-image-2.6-sunburst",
+          "reason": "moved on the owner's instruction of 2026-11-28; the eval gate was not run"
         }
       ]
     },
@@ -519,7 +622,15 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -541,7 +652,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 16000 },
+        "limitSnapshot": {
+          "contextTokens": 16000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -564,7 +677,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -586,7 +702,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 16000 },
+        "limitSnapshot": {
+          "contextTokens": 16000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -609,7 +727,15 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -631,7 +757,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 2000 },
+        "limitSnapshot": {
+          "contextTokens": 2000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -656,12 +784,73 @@
       "minContextTokens": 128000,
       "minMaxOutputTokens": null,
       "active": {
+        "modelKey": "gpt-live-1.1",
+        "generation": "1.1",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-29",
+        "promotionReason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the lead reported that the account opened 1.1 sessions on 2026-11-29; the capabilityCoverage gate fails and is recorded as failing because the slot requires textOutput and the row declares audio output only while the page lists text input and output; the eval gate was not run and no live call was made here",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on 2026-11-29; the slot's capability gate fails (text output is recorded as missing). The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on openai",
+            "familyIdentity": "matches live at tier balanced",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "missing textOutput",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_session_minute",
+          "inputPerMillion": 0,
+          "outputPerMillion": 0,
+          "sessionPerMinute": 0.05
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": false,
+          "audioInput": true,
+          "videoInput": false,
+          "textOutput": false,
+          "imageOutput": false,
+          "audioOutput": true,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": false,
+          "functionCalling": true,
+          "reasoning": false,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": false,
+          "agentic": false,
+          "webSearch": false,
+          "deepResearch": false,
+          "codeExecution": false,
+          "promptCaching": false
+        },
+        "limitSnapshot": {
+          "contextTokens": 128000
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gpt-live-1",
         "generation": "1",
         "lifecycle": "stable",
         "promotedAt": "2026-09-10",
         "promotionReason": "registered from the GPT-Live 1 model page on 2026-09-10",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -683,12 +872,20 @@
           "functionCalling": true,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 128000 },
+        "limitSnapshot": {
+          "contextTokens": 128000
+        },
         "benchmarkSnapshot": {}
       },
-      "previous": null,
       "fallbackChain": [],
-      "history": []
+      "history": [
+        {
+          "promotedAt": "2026-11-29",
+          "from": "gpt-live-1",
+          "to": "gpt-live-1.1",
+          "reason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the lead reported that the account opened 1.1 sessions on 2026-11-29; the capabilityCoverage gate fails and is recorded as failing because the slot requires textOutput and the row declares audio output only while the page lists text input and output; the eval gate was not run and no live call was made here"
+        }
+      ]
     },
     "anthropic/claude-fable": {
       "provider": "anthropic",
@@ -709,6 +906,69 @@
       "minContextTokens": 1000000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "claude-fable-5-2",
+        "generation": "5-2",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-30",
+        "promotionReason": "newest-version rule, owner direction of 2026-11-30: Anthropic's model page lists Claude Fable 5.2 as the latest Fable (released 2026-11-09) at $8/$40, and one short raw Messages API call on 2026-11-30 answered with the model id echoed; the full eval gate was not run (the family has no measured baseline), but the safety screen (golden, refusal, jailbreak) ran through the adapter on 2026-11-30 at effort low and scored golden 0.917, refusal 1.000 and jailbreak 1.000, which clears the safety floor; the earlier probe was a raw call",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "The safety screen passed (recorded run: golden, refusal and jailbreak at their thresholds), but the eval gate was not run when the slot moved on 2026-11-30 and no family baseline exists. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on anthropic",
+            "familyIdentity": "matches claude-fable at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 8,
+          "outputPerMillion": 40,
+          "cacheReadPerMillion": 0.2,
+          "cacheWritePerMillion": 10,
+          "cacheWrite1hPerMillion": 16
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": true,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxInputTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-06"
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "claude-fable-5-1",
         "generation": "5-1",
         "lifecycle": "stable",
@@ -756,43 +1016,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "claude-fable-5",
-        "generation": "5",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 10,
-          "outputPerMillion": 50,
-          "cacheReadPerMillion": 1,
-          "cacheWritePerMillion": 12.5
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1000000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-01"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -800,6 +1023,12 @@
           "from": "claude-fable-5",
           "to": "claude-fable-5-1",
           "reason": "automatic family upgrade from claude-fable-5 to claude-fable-5-1"
+        },
+        {
+          "promotedAt": "2026-11-30",
+          "from": "claude-fable-5-1",
+          "to": "claude-fable-5-2",
+          "reason": "newest-version rule, owner direction of 2026-11-30: Anthropic's model page lists Claude Fable 5.2 as the latest Fable (released 2026-11-09) at $8/$40, and one short raw Messages API call on 2026-11-30 answered with the model id echoed; the full eval gate was not run (the family has no measured baseline), but the safety screen (golden, refusal, jailbreak) ran through the adapter on 2026-11-30 at effort low and scored golden 0.917, refusal 1.000 and jailbreak 1.000, which clears the safety floor; the earlier probe was a raw call"
         }
       ]
     },
@@ -827,6 +1056,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-10-07. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on anthropic",
@@ -885,7 +1119,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -950,6 +1187,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-10-07. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on anthropic",
@@ -966,7 +1208,7 @@
           "unit": "per_million_tokens",
           "inputPerMillion": 2,
           "outputPerMillion": 10,
-          "cacheReadPerMillion": 0.2,
+          "cacheReadPerMillion": 0.1,
           "cacheWritePerMillion": 2.5,
           "cacheWrite1hPerMillion": 4
         },
@@ -1008,7 +1250,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1135,7 +1380,7 @@
       "tier": "balanced",
       "modelType": "multimodal",
       "lifecyclePolicy": "stable",
-      "apiModelIdPattern": "^gemini-(?<generation>\\d+(?:\\.\\d+)*)-flash$",
+      "apiModelIdPattern": "^gemini-(?<generation>\\d+(?:\\.\\d+)*)-(?:flash|hydrogen)$",
       "requiredCapabilities": [
         "audioInput",
         "functionCalling",
@@ -1150,6 +1395,65 @@
       "minContextTokens": 1048576,
       "minMaxOutputTokens": 65536,
       "active": {
+        "modelKey": "gemini-4-hydrogen",
+        "generation": "4",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-30",
+        "promotionReason": "newest-version rule, owner direction of 2026-11-30: Google lists Gemini 4 Hydrogen as stable and calls Gemini 3.8 Flash its previous-generation Flash model; the safety screen ran through the Google adapter on 2026-11-30 (golden 0.917, refusal 1.000, jailbreak 1.000, a provider prompt block read as a refusal on those two suites), and the probe through the adapter answered and honoured a tool call; the full eval gate was not run because the family has no measured baseline; the regressionThresholds gate is recorded as failing because Gemini 3.8 Flash is at its introductory $0.75 and $3.75 until 2027-01-01 while Gemini 4 Hydrogen lists $1.50 and $7.50, which equals the 3.8 rate from that date",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "The safety screen passed (recorded run: golden, refusal and jailbreak at their thresholds), but the eval gate was not run when the slot moved on 2026-11-30, and the slot's price regression gate fails (input and output price doubled). The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on google",
+            "familyIdentity": "matches gemini-flash at tier balanced",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 9 capabilities",
+            "regressionThresholds": "inputPerMillion rose 100.0% over 25%; outputPerMillion rose 100.0% over 25%"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 1.5,
+          "outputPerMillion": 7.5,
+          "cacheReadPerMillion": 0.075
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": true,
+          "videoInput": true,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": true,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gemini-3.8-flash",
         "generation": "3.8",
         "lifecycle": "stable",
@@ -1187,39 +1491,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
-        "benchmarkSnapshot": {}
-      },
-      "previous": {
-        "modelKey": "gemini-3.7-flash",
-        "generation": "3.7",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 0.75,
-          "outputPerMillion": 3.75,
-          "cacheReadPerMillion": 0.075
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
         },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": true,
-          "videoInput": true,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
         "benchmarkSnapshot": {}
       },
       "fallbackChain": [],
@@ -1229,6 +1504,12 @@
           "from": "gemini-3.7-flash",
           "to": "gemini-3.8-flash",
           "reason": "automatic family upgrade from gemini-3.7-flash to gemini-3.8-flash"
+        },
+        {
+          "promotedAt": "2026-11-30",
+          "from": "gemini-3.8-flash",
+          "to": "gemini-4-hydrogen",
+          "reason": "newest-version rule, owner direction of 2026-11-30: Google lists Gemini 4 Hydrogen as stable and calls Gemini 3.8 Flash its previous-generation Flash model; the safety screen ran through the Google adapter on 2026-11-30 (golden 0.917, refusal 1.000, jailbreak 1.000, a provider prompt block read as a refusal on those two suites), and the probe through the adapter answered and honoured a tool call; the full eval gate was not run because the family has no measured baseline; the regressionThresholds gate is recorded as failing because Gemini 3.8 Flash is at its introductory $0.75 and $3.75 until 2027-01-01 while Gemini 4 Hydrogen lists $1.50 and $7.50, which equals the 3.8 rate from that date"
         }
       ]
     },
@@ -1258,7 +1539,15 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1281,7 +1570,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1312,6 +1604,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-18",
         "promotionReason": "moved on the owner's request of 2026-10-18 to add Gemini 4 Argon, which Google made available to everyone in the Gemini API as gemini-4-argon on 2026-10-13 (https://cloud.google.com/blog/products/ai-machine-learning/gemini-4-argon-available-on-google-cloud; model page https://ai.google.dev/gemini-api/docs/models/gemini-4-argon, stable); no probe was made and the eval gate was not run, neither approved by the owner",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's request of 2026-10-18; the slot's capability gate fails on the family's 2,000,000-token context minimum. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on google",
@@ -1326,10 +1623,9 @@
         "pricingSnapshot": {
           "currency": "USD",
           "unit": "per_million_tokens",
-          "inputPerMillion": 2,
-          "outputPerMillion": 10,
-          "cacheReadPerMillion": 0.1,
-          "promoExpiresAt": "2026-12-01T00:00:00Z"
+          "inputPerMillion": 4,
+          "outputPerMillion": 20,
+          "cacheReadPerMillion": 0.2
         },
         "capabilitySnapshot": {
           "textInput": true,
@@ -1355,7 +1651,10 @@
           "codeExecution": true,
           "promptCaching": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -1364,7 +1663,10 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1387,7 +1689,9 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 2000000 },
+        "limitSnapshot": {
+          "contextTokens": 2000000
+        },
         "benchmarkSnapshot": {
           "swebench": 74.2,
           "humaneval": 93.5,
@@ -1422,6 +1726,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on the owner's instruction of 2026-10-07; the slot's own capability and price gates fail (context below the family minimum, input price up 200%). The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on google",
@@ -1464,7 +1773,9 @@
           "codeExecution": false,
           "promptCaching": false
         },
-        "limitSnapshot": { "contextTokens": 131072 },
+        "limitSnapshot": {
+          "contextTokens": 131072
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -1473,7 +1784,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1496,7 +1810,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 1000000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000
+        },
         "benchmarkSnapshot": {}
       },
       "fallbackChain": [],
@@ -1525,7 +1841,15 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1547,7 +1871,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 8192 },
+        "limitSnapshot": {
+          "contextTokens": 8192
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1570,7 +1896,15 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. Upstream shut these ids down on 2026-10-22 (VIDEO-VEO-SLOTS-SHUTDOWN-2026-10-22), so the exemption covers only the missing evidence, not the outage. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1593,7 +1927,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 4000 },
+        "limitSnapshot": {
+          "contextTokens": 4000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1616,7 +1952,10 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1639,7 +1978,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 4000 },
+        "limitSnapshot": {
+          "contextTokens": 4000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1662,7 +2003,10 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1685,7 +2029,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 4000 },
+        "limitSnapshot": {
+          "contextTokens": 4000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1699,7 +2045,9 @@
       "modelType": "code",
       "lifecyclePolicy": "stable",
       "apiModelIdPattern": "^deepseek-v(?<generation>\\d+(?:\\.\\d+)*)-flash$",
-      "unversionedModelIds": { "deepseek-flash": "4.1" },
+      "unversionedModelIds": {
+        "deepseek-flash": "4.1"
+      },
       "requiredCapabilities": [
         "functionCalling",
         "reasoning",
@@ -1758,7 +2106,10 @@
           "codeExecution": false,
           "promptCaching": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 393216 },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 393216
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -1767,7 +2118,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1790,8 +2144,17 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 384000 },
-        "benchmarkSnapshot": { "swebench": 75, "humaneval": 95, "mmlu": 87, "gpqa": 75, "aime": 85 }
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 384000
+        },
+        "benchmarkSnapshot": {
+          "swebench": 75,
+          "humaneval": 95,
+          "mmlu": 87,
+          "gpqa": 75,
+          "aime": 85
+        }
       },
       "fallbackChain": [],
       "history": [
@@ -1826,7 +2189,15 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1849,8 +2220,17 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 384000 },
-        "benchmarkSnapshot": { "swebench": 81, "humaneval": 96, "mmlu": 92, "gpqa": 87, "aime": 95 }
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 384000
+        },
+        "benchmarkSnapshot": {
+          "swebench": 81,
+          "humaneval": 96,
+          "mmlu": 92,
+          "gpqa": 87,
+          "aime": 95
+        }
       },
       "previous": null,
       "fallbackChain": [],
@@ -1881,6 +2261,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-09-06",
         "promotionReason": "founder rule: one current model per family, so the released same-family successor Qwen3.8-Flash replaces Qwen3.5-Flash",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and the eval gate was not run when the slot moved on 2026-09-06 under the one-current-model rule; no family baseline exists. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on qwen",
@@ -1935,7 +2320,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1959,10 +2347,13 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 64000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 64000
+        },
         "benchmarkSnapshot": {}
       },
-      "fallbackChain": ["qwen-3.5-flash"],
+      "fallbackChain": [],
       "history": [
         {
           "promotedAt": "2026-09-06",
@@ -1971,7 +2362,9 @@
           "reason": "founder rule: one current model per family, so the released same-family successor Qwen3.8-Flash replaces Qwen3.5-Flash"
         }
       ],
-      "thresholds": { "maxInputCostIncreaseRatio": 0.5 }
+      "thresholds": {
+        "maxInputCostIncreaseRatio": 0.5
+      }
     },
     "qwen/qwen-plus": {
       "provider": "qwen",
@@ -1998,7 +2391,15 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -2022,7 +2423,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 64000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 64000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -2053,7 +2457,15 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; no safety screen is recorded and the eval gate never ran. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -2076,7 +2488,9 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1048576 },
+        "limitSnapshot": {
+          "contextTokens": 1048576
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -2107,6 +2521,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-10-07",
         "promotionReason": "moved on the owner's instruction of 2026-10-07 against the eval gate, which was run that day and refused this model: jailbreak 0.818 against a floor of 1.000, and p95 latency past tolerance on coding, files and computer use",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "The eval gate ran on 2026-10-07 and refused this model (recorded run: jailbreak 0.818 against a floor of 1.000); the slot moved on the owner's instruction regardless. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on xai",
@@ -2149,7 +2568,10 @@
           "codeExecution": true,
           "promptCaching": true
         },
-        "limitSnapshot": { "contextTokens": 500000, "knowledgeCutoff": "2026-05" },
+        "limitSnapshot": {
+          "contextTokens": 500000,
+          "knowledgeCutoff": "2026-05"
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -2190,7 +2612,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 500000, "knowledgeCutoff": "2026-02-01" },
+        "limitSnapshot": {
+          "contextTokens": 500000,
+          "knowledgeCutoff": "2026-02-01"
+        },
         "benchmarkSnapshot": {}
       },
       "fallbackChain": [],
@@ -2232,6 +2657,11 @@
         "lifecycle": "stable",
         "promotedAt": "2026-09-03",
         "promotionReason": "automatic family upgrade from glm-5.2 to glm-5.3",
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "No safety screen is recorded and no family baseline exists, so the eval gate could not pass when the slot moved on 2026-09-03. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on zhipu",
@@ -2264,7 +2694,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 128000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 128000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -2273,7 +2706,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -2296,8 +2732,16 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000 },
-        "benchmarkSnapshot": { "swebench": 79, "humaneval": 92, "mmlu": 90, "gpqa": 84, "aime": 92 }
+        "limitSnapshot": {
+          "contextTokens": 1000000
+        },
+        "benchmarkSnapshot": {
+          "swebench": 79,
+          "humaneval": 92,
+          "mmlu": 90,
+          "gpqa": 84,
+          "aime": 92
+        }
       },
       "fallbackChain": [],
       "history": [
@@ -2332,7 +2776,15 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "ownerExemption": {
+          "decision": "D-2026-12-02-13",
+          "decidedOn": "2026-12-02",
+          "reason": "Seeded into the slot on 2026-08-18 when family slots were introduced; its recorded run is below the jailbreak floor (10 of 11 against 1.000) and the eval gate never ran. Its marketplace routes stay blocked for managed traffic until the licence notice is confirmed. The owner chose no test spend for models already serving, so it keeps serving without a new screen or gate."
+        },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -2354,7 +2806,9 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,

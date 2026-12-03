@@ -229,16 +229,22 @@ test('a declared additional route compiles to a second priced route on the same 
   }
 });
 
-test('every route takes its data retention from its provider governance record', () => {
+test('every route takes its data retention from its provider governance record, narrowed only by an endpoint pin', () => {
   const routes = Object.entries(registry.routes);
   assert.ok(routes.length > 0, 'the catalog must exercise at least one route');
   for (const [routeId, route] of routes) {
     const entry = registry.governance[route.provider];
     assert.ok(entry, `${routeId} provider ${route.provider} has no governance record`);
-    assert.equal(
-      route.dataRetention,
-      entry.dataRetentionClass,
-      `${routeId} must carry the retention class its provider declares`,
+    if (route.dataRetention === entry.dataRetentionClass) continue;
+    // A route held to named endpoints may state their stricter-to-admit class,
+    // never a looser one.
+    assert.ok(
+      ['provider_default', 'unknown'].includes(route.dataRetention),
+      `${routeId} must carry the retention class its provider declares, or narrow it`,
+    );
+    assert.ok(
+      route.upstreamPin?.endpoints?.length > 0,
+      `${routeId} narrows its retention class without an endpoint pin`,
     );
   }
 });
@@ -346,5 +352,64 @@ test('a marketplace or third-party host stays experimental until its commercial 
     if (!['deepinfra', 'together', 'novita'].includes(route.provider)) continue;
     assert.equal(route.commercialStatus, 'experimental_only', routeId);
     assert.ok(!route.trustModes.includes('byok'), routeId);
+  }
+});
+
+test('the Model Studio route of a model it serves for others caches implicitly and prices the read', () => {
+  for (const [modelKey, readPerMillion] of [
+    ['kimi-k3', 0.6],
+    ['deepseek-v4-pro', 2.4],
+  ]) {
+    const routes = routesForModel(modelKey).filter(([, route]) => route.provider === 'qwen');
+    assert.equal(routes.length, 1, `${modelKey} has one Model Studio route`);
+    const [, route] = routes[0];
+    assert.equal(route.cacheClass, 'provider_implicit_prompt_cache');
+    assert.equal(route.pricing.cacheReadPerMillion, readPerMillion);
+    assert.equal(
+      route.pricing.cacheWritePerMillion,
+      route.pricing.inputPerMillion,
+      `${modelKey}: implicit creation bills at the input rate`,
+    );
+  }
+});
+
+test('OpenRouter routes cache the way the endpoint they pin does', () => {
+  // https://openrouter.ai/api/v1/models/<slug>/endpoints, read 2026-11-30: Qwen 3.7 Plus lists no
+  // implicit caching and a write price, so it caches on explicit breakpoints; the pinned Alibaba
+  // endpoint of Qwen 3.8 Flash caches implicitly and prices no write. The same flag reads false
+  // for Gemini, and for OpenAI models that cache automatically, so it settles nothing for them and
+  // the Gemini routes keep the implicit class OpenRouter's guide gives Gemini 2.5 and newer.
+  const route = (modelKey) => registry.routes[`open_router/${modelKey}`];
+  assert.equal(route('qwen-3.7-plus').cacheClass, 'provider_explicit_prompt_cache');
+  for (const modelKey of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']) {
+    assert.equal(route(modelKey).cacheClass, 'provider_implicit_prompt_cache', modelKey);
+  }
+  const flash = route('qwen-3.8-flash');
+  assert.equal(flash.cacheClass, 'provider_implicit_prompt_cache');
+  assert.equal(flash.pricing.cacheWritePerMillion, flash.pricing.inputPerMillion);
+});
+
+test('Kimi bills its 5-minute cache write on the Messages route', () => {
+  assert.equal(registry.routes['moonshot_anthropic/kimi-k3'].pricing.cacheWritePerMillion, 3);
+});
+
+test('a route publishes the storage and processing location only where its operator documents one', () => {
+  // Anthropic's data residency page: workspace geo, where data is stored at rest, is us only.
+  // Groq's data page: all customer data sits in US Google Cloud buckets, with no inference region.
+  // DeepInfra's privacy policy names the United States as the one place it processes and stores.
+  const routesOf = (provider) =>
+    Object.values(registry.routes).filter((route) => route.provider === provider);
+  for (const route of routesOf('anthropic')) assert.deepEqual(route.storageLocations, ['us']);
+  for (const route of routesOf('groq')) {
+    assert.deepEqual(route.storageLocations, ['us']);
+    assert.equal(route.processingLocations, null);
+  }
+  for (const route of routesOf('deepinfra')) {
+    assert.deepEqual(route.storageLocations, ['us']);
+    assert.deepEqual(route.processingLocations, ['us']);
+  }
+  // A provider that documents nothing stays unknown, which a restriction refuses.
+  for (const provider of ['openai', 'google', 'xai', 'workers_ai', 'together']) {
+    for (const route of routesOf(provider)) assert.equal(route.storageLocations, null, provider);
   }
 });

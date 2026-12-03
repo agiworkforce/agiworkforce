@@ -257,6 +257,9 @@ export interface ResearchStep {
 
   /** Why a step was dropped, failed, or completed only in part. */
   note?: string;
+
+  /** The search a plain-language step runs, when the two differ. */
+  query?: string;
 }
 
 /**
@@ -464,8 +467,14 @@ export interface ResearchReport {
 
   totalDurationMs?: number;
 
-  /** What the managed usage ledger settled for the run, in microUSD. */
+  /**
+   * What the managed usage ledger settled for a run that bought or given
+   * credits paid for, in microUSD; never sent for a run the plan paid for.
+   */
   settledCostMicrousd?: number;
+
+  /** What the plan paid for the run, as a whole percentage of its week (0 is under 1%). */
+  planSharePercent?: number;
 
   keyFindings?: string[];
 

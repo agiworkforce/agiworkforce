@@ -38,16 +38,9 @@ export interface ConnectorSetupRequirement {
 
 const GITHUB_CONNECTOR_ID = 'github';
 const OAUTH2_SCHEME = 'oauth2';
-const LIST_SEPARATOR = ', ';
-const LIST_LAST_SEPARATOR = ' and ';
 
-function joinNames(names: readonly string[]): string {
-  if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(LIST_SEPARATOR)}${LIST_LAST_SEPARATOR}${names[names.length - 1]}`;
-}
-
-function needsEnvMessage(displayName: string, missingEnv: readonly string[]): string {
-  return `${displayName} needs ${joinNames(missingEnv)} on this deployment.`;
+function notSetUpMessage(displayName: string): string {
+  return `Connecting ${displayName} needs setup by the operator of this deployment.`;
 }
 
 function requirement(
@@ -65,12 +58,7 @@ function tokenStorageRequirement(
 ): ConnectorSetupRequirement | null {
   if (isConnectorTokenStorageAvailable()) return null;
   const missingEnv = [CUSTOM_CONNECTOR_TOKEN_ENCRYPTION_KEY_ENV];
-  return requirement(
-    connectorId,
-    'token-storage',
-    missingEnv,
-    needsEnvMessage(displayName, missingEnv),
-  );
+  return requirement(connectorId, 'token-storage', missingEnv, notSetUpMessage(displayName));
 }
 
 function redirectBaseRequirement(
@@ -82,7 +70,7 @@ function redirectBaseRequirement(
     connectorId,
     'oauth-redirect-base',
     [CONNECTOR_OAUTH_REDIRECT_BASE_ENV],
-    `${displayName} needs ${CONNECTOR_OAUTH_REDIRECT_BASE_ENV} set to a public HTTPS origin on this deployment.`,
+    notSetUpMessage(displayName),
   );
 }
 
@@ -114,26 +102,16 @@ function clientPairRequirement(
       connectorId,
       'oauth-client-pair',
       [names.clientId, names.clientSecret],
-      `${displayName} has ${names.clientId} and ${names.clientSecret} on this deployment but its ${CONNECTOR_OAUTH_PROVIDERS_ENV} entry is disabled or invalid.`,
+      notSetUpMessage(displayName),
     );
   }
-  return requirement(
-    connectorId,
-    'oauth-client-pair',
-    missingEnv,
-    needsEnvMessage(displayName, missingEnv),
-  );
+  return requirement(connectorId, 'oauth-client-pair', missingEnv, notSetUpMessage(displayName));
 }
 
 function githubRequirement(displayName: string): ConnectorSetupRequirement | null {
   const missingEnv = missingGitHubInstallationLinkingVars();
   if (missingEnv.length === 0) return null;
-  return requirement(
-    GITHUB_CONNECTOR_ID,
-    'github-app',
-    missingEnv,
-    needsEnvMessage(displayName, missingEnv),
-  );
+  return requirement(GITHUB_CONNECTOR_ID, 'github-app', missingEnv, notSetUpMessage(displayName));
 }
 
 function plaidRequirement(displayName: string): ConnectorSetupRequirement | null {
@@ -143,7 +121,7 @@ function plaidRequirement(displayName: string): ConnectorSetupRequirement | null
       BANK_ACCOUNTS_CONNECTOR_ID,
       'vendor-credentials',
       missingEnv,
-      needsEnvMessage(displayName, missingEnv),
+      notSetUpMessage(displayName),
     );
   }
   return tokenStorageRequirement(BANK_ACCOUNTS_CONNECTOR_ID, displayName);

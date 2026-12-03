@@ -5,16 +5,33 @@
       "additionalRoutes": [
         {
           "provider": "open_router",
-          "harnessId": "open-router/chat-completions",
+          "harnessId": "open-router/chat-completions-managed",
           "upstreamModelId": "google/gemini-4-argon",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
           "pricing": {
             "inputPerMillion": 4,
             "outputPerMillion": 20,
-            "cacheReadPerMillion": 0.2
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 0.375
           },
-          "pricingNote": "OpenRouter lists google/gemini-4-argon from Google at the introductory $2/$10 with a $0.10 cache read, read from https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints on 2026-10-18. A route sheet cannot carry a promotion end date, so it is priced at Google's rates from 2026-12-01, $4/$20 with a $0.20 cache read, and never bills below cost after the promotion ends; until then it overstates the cost by half. The OpenRouter adapter sends this model no cache_control (providerCompatibility.explicitPromptCache), so the cache write is left to default to the input price."
+          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. The standard google-ai-studio endpoint lists 4/20/0.2/0.375 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints, read 2026-12-02, equal to the direct route; the 2/10/0.1/0.1875 read there on 2026-11-29 was the introductory rate, which ended 2026-11-30 and is now charged only by the google-ai-studio/flex tier, which the pin does not name. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness.",
+          "upstreamPin": {
+            "endpoints": ["google-ai-studio"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://aistudio.google.com/docs/terms"
+            ],
+            "verifiedOn": "2026-11-29"
+          }
         }
       ]
     },
@@ -44,6 +61,13 @@
             "outputPerMillion": 2.5,
             "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned with Vercel only to google and vertex, both Google's own endpoints (headquarters US, has_no_training; vertex has_zdr) per https://ai-gateway.vercel.sh/v1/models/google/gemini-3.5-flash-lite/endpoints, read 2026-11-29, at the listed 0.30/2.50/0.03. No inferenceRegion is sent, since no policy names one. A zero-retention request is held by Vercel to vertex. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["google", "vertex"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/google/gemini-3.5-flash-lite/endpoints",
+            "verifiedOn": "2026-11-29"
           }
         },
         {
@@ -53,7 +77,7 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "experientiallabs",
@@ -66,52 +90,55 @@
             "outputPerMillion": 2.5,
             "cacheReadPerMillion": 0.03
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gemini-3.5-flash-lite (gemini at $0.3/$2.5, openrouter at $0.3/$2.5); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gemini-3.5-flash-lite on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gemini-3.5-flash-lite (gemini at $0.3/$2.5, openrouter at $0.3/$2.5); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gemini-3.5-flash-lite on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         }
       ]
     },
-    "gemini-3.8-flash": {
+    "gemini-4-hydrogen": {
       "additionalRoutes": [
-        {
-          "provider": "open_router",
-          "harnessId": "open-router/chat-completions",
-          "upstreamModelId": "google/gemini-3.8-flash",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 1.5,
-            "outputPerMillion": 7.5,
-            "cacheReadPerMillion": 0.15,
-            "cacheWritePerMillion": 0.0834
-          },
-          "pricingNote": "Google prices gemini-3.8-flash at an introductory $0.75/$3.75 with a $0.075 cache read until 2027-01-01 and at $1.50/$7.50/$0.15 from then. A route sheet cannot carry a promotion end date, so this route is priced at the rates from 2027-01-01, which overstates the cost until then and never understates it after."
-        },
         {
           "provider": "vercel_gateway",
           "harnessId": "vercel_gateway/chat-completions",
-          "upstreamModelId": "google/gemini-3.8-flash",
+          "upstreamModelId": "google/gemini-4-hydrogen",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 1.5,
             "outputPerMillion": 7.5,
-            "cacheReadPerMillion": 0.15,
+            "cacheReadPerMillion": 0.075,
             "cacheWritePerMillion": 0
           },
-          "pricingNote": "Google prices gemini-3.8-flash at an introductory $0.75/$3.75 with a $0.075 cache read until 2027-01-01 and at $1.50/$7.50/$0.15 from then. A route sheet cannot carry a promotion end date, so this route is priced at the rates from 2027-01-01, which overstates the cost until then and never understates it after."
+          "pricingNote": "Listed by Vercel at $1.50/$7.50/$0.075 on both the google and vertex endpoints (https://ai-gateway.vercel.sh/v1/models/google/gemini-4-hydrogen/endpoints, read 2026-11-30); implicit caching, no write price. No endpoint is pinned."
         },
         {
-          "provider": "experientiallabs",
-          "harnessId": "experientiallabs/chat-completions",
-          "upstreamModelId": "gemini-3.8-flash",
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "google/gemini-4-hydrogen",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
           "pricing": {
             "inputPerMillion": 1.5,
             "outputPerMillion": 7.5,
-            "cacheReadPerMillion": 0.15
+            "cacheReadPerMillion": 0.075,
+            "cacheWritePerMillion": 0.0833
           },
-          "pricingNote": "Priced at Google's rates from 2027-01-01, $1.50/$7.50 with a $0.15 cache read, because a route sheet cannot carry the promotion end date; this overstates the cost until then and never understates it after. Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gemini-3.8-flash (gemini at $0.75/$3.75, openrouter at $0.75/$3.75); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gemini-3.8-flash on 2026-09-06."
+          "pricingNote": "Pinned to the google-ai-studio endpoint with fallbacks off, which is Google's own Gemini API. Listed 1.5/7.5/0.075 (input/output/cache read per 1M) with a 0.0833 cache write on https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints, read 2026-11-30, equal to the model's list price. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["google-ai-studio"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints",
+            "verifiedOn": "2026-11-30"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://aistudio.google.com/docs/terms"
+            ],
+            "verifiedOn": "2026-11-29"
+          }
         }
       ]
     },
@@ -119,16 +146,25 @@
       "additionalRoutes": [
         {
           "provider": "open_router",
-          "harnessId": "open-router/chat-completions",
-          "upstreamModelId": "deepseek/deepseek-v4-pro",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "deepseek/deepseek-v4-pro-0813",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 1.0423,
-            "outputPerMillion": 2.0845,
-            "cacheReadPerMillion": 0.0869,
-            "cacheWritePerMillion": 1.0423
-          }
+            "inputPerMillion": 1.3,
+            "outputPerMillion": 2.6,
+            "cacheReadPerMillion": 0.1,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to deepinfra/fp8 with fallbacks off. DeepSeek's own API is on the legal exclusion list, so the route is held to a downstream host chosen by three rules: the operator is not in an excluded jurisdiction and not excluded pending counsel in the provider terms review (DeepInfra: Deep Infra Inc., US, per https://openrouter.ai/api/v1/providers and the review of 2026-11-29); the endpoint is on https://openrouter.ai/api/v1/endpoints/zdr, so it serves the data_collection deny every managed request sends; and it is the cheapest that qualifies on the cost guard's reference turn. Listed 1.30/2.60/0.10 on https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-pro-0813/endpoints, read 2026-11-29. No second host fits: every other qualifying host (Pearl Research, Wafer us, CoreWeave, Nebius, DigitalOcean, Parasail) raises the route's price sheet, which must cover the dearest pinned host, above the list price on the reference turn, and Pearl Research is in a different jurisdiction from DeepInfra. DeepInfra's own terms (s11(a)) need a Service Order for end-user access when contracted directly; here the contract is with OpenRouter. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). The pin's region is us because DeepInfra's privacy policy (https://deepinfra.com/privacy, read 2026-11-30) names the United States as the one place it processes and stores data; OpenRouter itself does not state the slug's geography.",
+          "upstreamPin": {
+            "endpoints": ["deepinfra/fp8"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-pro-0813/endpoints",
+            "verifiedOn": "2026-11-29",
+            "region": "us"
+          },
+          "quantization": "fp8"
         },
         {
           "provider": "vercel_gateway",
@@ -150,7 +186,7 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "deepseek_anthropic",
@@ -169,13 +205,14 @@
           "provider": "qwen",
           "harnessId": "qwen/chat-completions",
           "upstreamModelId": "deepseek-v4-pro",
-          "cacheClass": "no_provider_cache",
+          "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "agi_direct",
           "pricing": {
             "inputPerMillion": 2.4,
-            "outputPerMillion": 4.8
+            "outputPerMillion": 4.8,
+            "cacheReadPerMillion": 2.4
           },
-          "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for deepseek-v4-pro, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Cached-token rates are published only in the Model Studio console, so no cache price is claimed. This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
+          "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for deepseek-v4-pro, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Implicit cache is on and cannot be turned off, and this adapter sends no cache_control, so no explicit write is incurred and creation bills at 1.0x input. Alibaba says the hit rate is not 20% of input and publishes it only in the Model Studio console (https://www.alibabacloud.com/help/en/model-studio/context-cache, read 2026-11-29), so the read is held at the input rate, a ceiling that claims no discount; lower it when the console figure is read. This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
         },
         {
           "provider": "deepinfra",
@@ -190,20 +227,6 @@
             "cacheReadPerMillion": 0.1
           },
           "pricingNote": "Serverless list price per 1M tokens for deepseek-ai/DeepSeek-V4-Pro, verified against https://deepinfra.com/models on 2026-09-06."
-        },
-        {
-          "provider": "together",
-          "harnessId": "together/chat-completions",
-          "upstreamModelId": "deepseek-ai/DeepSeek-V4-Pro-0813",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 1.32,
-            "outputPerMillion": 3.96,
-            "cacheReadPerMillion": 0.13
-          },
-          "pricingNote": "Serverless list price per 1M tokens for deepseek-ai/DeepSeek-V4-Pro-0813, verified against https://www.together.ai/pricing on 2026-09-06."
         },
         {
           "provider": "novita",
@@ -230,7 +253,7 @@
             "outputPerMillion": 3.48,
             "cacheReadPerMillion": 0.145
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug deepseek-v4-pro (azure_openai at $1.74/$3.48, openrouter at $0.413772/$0.827544, qwen at $1.44/$2.88, tencent at $1.44/$2.88); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/deepseek-v4-pro on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug deepseek-v4-pro (azure_openai at $1.74/$3.48, openrouter at $0.413772/$0.827544, qwen at $1.44/$2.88, tencent at $1.44/$2.88); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/deepseek-v4-pro on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         },
         {
           "provider": "workers_ai",
@@ -246,50 +269,28 @@
         }
       ]
     },
-    "qwen-3.5-flash": {
-      "additionalRoutes": [
-        {
-          "provider": "open_router",
-          "harnessId": "open-router/chat-completions-managed",
-          "upstreamModelId": "qwen/qwen3.5-flash-02-23",
-          "cacheClass": "no_provider_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 0.065,
-            "outputPerMillion": 0.26,
-            "cacheReadPerMillion": 0,
-            "cacheWritePerMillion": 0
-          }
-        },
-        {
-          "provider": "vercel_gateway",
-          "harnessId": "vercel_gateway/chat-completions",
-          "upstreamModelId": "alibaba/qwen3.5-flash",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 0.1,
-            "outputPerMillion": 0.4,
-            "cacheReadPerMillion": 0.001,
-            "cacheWritePerMillion": 0.125
-          }
-        }
-      ]
-    },
     "qwen-3.7-plus": {
       "additionalRoutes": [
         {
           "provider": "open_router",
           "harnessId": "open-router/chat-completions-managed",
           "upstreamModelId": "qwen/qwen3.7-plus",
-          "cacheClass": "provider_implicit_prompt_cache",
+          "cacheClass": "provider_explicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 0.32,
             "outputPerMillion": 1.28,
             "cacheReadPerMillion": 0.064,
             "cacheWritePerMillion": 0.4
-          }
+          },
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["alibaba/us-east-1"],
+            "operatorJurisdiction": "SG",
+            "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). The pin records SG, the headquarters OpenRouter lists for the host, as the 3.8 Flash pin does; whether the Chinese parent makes it a covered operator under the legal exclusion list stays open in POLICY-QWEN-LEGAL-PENDING-01, and recording CN here would refuse the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. OpenRouter's endpoints API (https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints, read 2026-11-30) lists supports_implicit_caching false on both Alibaba endpoints and prices a cache write at 1.25x input, so this route caches explicitly with cache_control breakpoints, as the synced row for the same wire id already says."
         },
         {
           "provider": "vercel_gateway",
@@ -315,11 +316,19 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 1.4,
-            "outputPerMillion": 4.4,
-            "cacheReadPerMillion": 0.14,
+            "inputPerMillion": 0.179,
+            "outputPerMillion": 1.4,
+            "cacheReadPerMillion": 0.178,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Pinned to wafer/us, then wafer/fp4, with fallbacks off, by the same three rules as DeepSeek V4 Pro and Kimi K3: Z.ai's own API is excluded pending counsel, Wafer has US headquarters per https://openrouter.ai/api/v1/providers, both endpoints are on https://openrouter.ai/api/v1/endpoints/zdr, and they are the cheapest that qualify on the cost guard's reference turn (0.0699/1.40/0.0689 and 0.179/1.40/0.178 on https://openrouter.ai/api/v1/models/z-ai/glm-5.3/endpoints, read 2026-11-29; the sheet is the dearer endpoint's). Relace is cheaper but publishes no headquarters. Both endpoints serve fp4 weights. Until 2026-11-29 this route was unpinned and could reach any operator OpenRouter chose. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["wafer/us", "wafer/fp4"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp4"
         },
         {
           "provider": "vercel_gateway",
@@ -327,12 +336,21 @@
           "upstreamModelId": "zai/glm-5.3",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
           "pricing": {
-            "inputPerMillion": 0.7,
-            "outputPerMillion": 2.2,
-            "cacheReadPerMillion": 0.13,
+            "inputPerMillion": 0.5625,
+            "outputPerMillion": 2.5,
+            "cacheReadPerMillion": 0.125,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Held to the deepinfra provider with the gateway's only list (owner direction of 2026-12-02: open models on US-operated hosts); before 2026-12-02 the route named no provider and managed admission refused it. The AI Gateway listing (https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3/endpoints, read 2026-12-02) gives deepinfra a US headquarters, fp4 weights and 0.5625/2.50/0.125, under the 1.40/4.40/0.26 list, and Deep Infra Inc. names the United States as where it stores and processes data (https://deepinfra.com/privacy, read 2026-12-02). Wafer, cheaper on the same listing, is left out: its privacy policy (https://compliance.wafer.ai/en/documents/privacy-policy, read 2026-12-02) says its GPU inference nodes may be in any country, and Vercel's provider slug names no region. Vercel does not list deepinfra as zero-retention for this model, so the route declares provider_default and a zero-retention workspace is served by the OpenRouter route.",
+          "upstreamPin": {
+            "endpoints": ["deepinfra"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp4"
         },
         {
           "provider": "cheaperinference",
@@ -341,7 +359,7 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "zhipu_anthropic",
@@ -409,7 +427,7 @@
             "outputPerMillion": 4.4,
             "cacheReadPerMillion": 0.26
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug glm-5.3 (fireworks at $1.4/$4.4, zai at $1.4/$4.4, openrouter at $1.4/$4.4, tencent at $1.4/$4.4, wafer at $1.19/$4.4); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/glm-5.3 on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug glm-5.3 (fireworks at $1.4/$4.4, zai at $1.4/$4.4, openrouter at $1.4/$4.4, tencent at $1.4/$4.4, wafer at $1.19/$4.4); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/glm-5.3 on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         },
         {
           "provider": "workers_ai",
@@ -434,11 +452,20 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 0.075,
-            "outputPerMillion": 0.25,
-            "cacheReadPerMillion": 0.015,
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0
-          }
+          },
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["wafer/us"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "nvfp4",
+          "pricingNote": "Pinned to the wafer/us endpoint with fallbacks off. The sheet stays at the list price as the request's max-price ceiling; the endpoint listed 0.042/0.184/0.041 on 2026-12-02 and is on https://openrouter.ai/api/v1/endpoints/zdr. Wafer is Herdora Corp (dba Wafer AI), a United States controller, whose privacy policy (https://compliance.wafer.ai/en/documents/privacy-policy, version 1.2 published 2026-11-23, rendered and read 2026-12-02) says all inference traffic is processed in memory only and is neither logged nor stored, and that its GPU inference nodes may be in any country, so the us region rests on the endpoint slug."
         },
         {
           "provider": "vercel_gateway",
@@ -446,12 +473,21 @@
           "upstreamModelId": "zai/glm-5.3-flash",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
           "pricing": {
-            "inputPerMillion": 0.15,
-            "outputPerMillion": 0.5,
-            "cacheReadPerMillion": 0.03,
+            "inputPerMillion": 0.09,
+            "outputPerMillion": 0.3,
+            "cacheReadPerMillion": 0.018,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Held to the deepinfra provider with the gateway's only list (owner direction of 2026-12-02: open models on US-operated hosts); before 2026-12-02 the route named no provider and managed admission refused it. The AI Gateway listing (https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3-flash/endpoints, read 2026-12-02) gives deepinfra a US headquarters, fp4 weights and 0.09/0.30/0.018, and Deep Infra Inc. names the United States as where it stores and processes data (https://deepinfra.com/privacy, read 2026-12-02). Wafer is left out: its privacy policy (https://compliance.wafer.ai/en/documents/privacy-policy, read 2026-12-02) says its GPU inference nodes may be in any country, and Vercel's provider slug names no region. Vercel does not list deepinfra as zero-retention for this model, so the route declares provider_default and a zero-retention workspace is served by the OpenRouter route.",
+          "upstreamPin": {
+            "endpoints": ["deepinfra"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3-flash/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp4"
         },
         {
           "provider": "cheaperinference",
@@ -460,7 +496,7 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "zhipu_anthropic",
@@ -469,9 +505,9 @@
           "cacheClass": "provider_explicit_prompt_cache",
           "commercialStatus": "agi_direct",
           "pricing": {
-            "inputPerMillion": 0.075,
-            "outputPerMillion": 0.25,
-            "cacheReadPerMillion": 0.015,
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0
           }
         },
@@ -483,11 +519,11 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "experimental_only",
           "pricing": {
-            "inputPerMillion": 0.075,
-            "outputPerMillion": 0.25,
-            "cacheReadPerMillion": 0.015
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.03
           },
-          "pricingNote": "Serverless list price per 1M tokens for zai-org/GLM-5.3-Flash, verified against https://deepinfra.com/models on 2026-09-06."
+          "pricingNote": "Serverless price per 1M tokens for zai-org/GLM-5.3-Flash at list (DeepInfra currently shows a 40% discount below it) read at https://deepinfra.com/zai-org/GLM-5.3-Flash on 2026-11-28."
         },
         {
           "provider": "together",
@@ -510,11 +546,11 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "experimental_only",
           "pricing": {
-            "inputPerMillion": 0.075,
-            "outputPerMillion": 0.25,
-            "cacheReadPerMillion": 0.015
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.03
           },
-          "pricingNote": "Serverless list price per 1M tokens for zai-org/glm-5.3-flash, verified against https://novita.ai/pricing on 2026-09-06."
+          "pricingNote": "Serverless list price per 1M tokens for zai-org/glm-5.3-flash, verified against https://novita.ai/pricing on 2026-11-28."
         },
         {
           "provider": "experientiallabs",
@@ -527,7 +563,7 @@
             "outputPerMillion": 0.5,
             "cacheReadPerMillion": 0.03
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug glm-5.3-flash (fireworks at $0.15/$0.5, zai at $0.15/$0.5, openrouter at $0.075/$0.25, wafer at $0.1/$0.35); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/glm-5.3-flash on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug glm-5.3-flash (fireworks at $0.15/$0.5, zai at $0.15/$0.5, openrouter at $0.075/$0.25, wafer at $0.1/$0.35); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/glm-5.3-flash on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         },
         {
           "provider": "workers_ai",
@@ -547,7 +583,7 @@
       "additionalRoutes": [
         {
           "provider": "open_router",
-          "harnessId": "open-router/chat-completions",
+          "harnessId": "open-router/chat-completions-managed",
           "upstreamModelId": "moonshotai/kimi-k3",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
@@ -556,7 +592,16 @@
             "outputPerMillion": 15,
             "cacheReadPerMillion": 0.3,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Pinned to baseten/fp8 with fallbacks off. Managed routes must serve at least fp8 weights unless an eval shows parity, and every Kimi K3 endpoint on OpenRouter's zero-retention list (https://openrouter.ai/api/v1/endpoints/zdr, read 2026-11-30) publishes fp4 or mxfp4 weights (wafer/us, the previous first pin, serves mxfp4) or no precision at all (digitalocean, the previous second pin). baseten/fp8 is the one endpoint that publishes fp8; Baseten Labs, Inc. is headquartered in San Francisco and its terms bar training on content (s6.3) (program provider-terms, read 2026-11-29). Listed 3/15/0.3 (input/output/cache read per 1M) on https://openrouter.ai/api/v1/models/moonshotai/kimi-k3/endpoints, read 2026-11-30, equal to the model's list price, so the route costs what a turn is charged. baseten/fp8 is not on the zero-retention list, so the route declares provider_default retention and a workspace that requires zero data retention is not sent here; managed Kimi K3 for such a workspace waits for an fp8 zero-retention endpoint or an eval showing an fp4 one at parity. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["baseten/fp8"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/moonshotai/kimi-k3/endpoints",
+            "verifiedOn": "2026-11-30"
+          },
+          "quantization": "fp8",
+          "dataRetention": "provider_default"
         },
         {
           "provider": "vercel_gateway",
@@ -578,7 +623,7 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "moonshot_anthropic",
@@ -590,20 +635,22 @@
             "inputPerMillion": 3,
             "outputPerMillion": 15,
             "cacheReadPerMillion": 0.3,
-            "cacheWritePerMillion": 0
-          }
+            "cacheWritePerMillion": 3
+          },
+          "pricingNote": "Moonshot bills a cache write separately, $3.00 per 1M for the default 5-minute lifetime ($6.00 for 1 hour) on kimi-k3, per https://platform.kimi.ai/docs/guide/context-caching read 2026-11-30; the write rate had been recorded as 0. The Messages API accepts a 1-hour lifetime only through a top-level cache_control field, and ignores cache_control markers inside messages, so this route is priced at the 5-minute rate (https://platform.kimi.ai/docs/api/messages.md)."
         },
         {
           "provider": "qwen",
           "harnessId": "qwen/chat-completions",
           "upstreamModelId": "kimi-k3",
-          "cacheClass": "no_provider_cache",
+          "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "agi_direct",
           "pricing": {
             "inputPerMillion": 3,
-            "outputPerMillion": 15
+            "outputPerMillion": 15,
+            "cacheReadPerMillion": 0.6
           },
-          "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for kimi-k3, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Cached-token rates are published only in the Model Studio console, so no cache price is claimed. This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
+          "pricingNote": "Alibaba Model Studio Singapore/International list price per 1M tokens for kimi-k3, verified against https://www.alibabacloud.com/help/en/model-studio/model-pricing on 2026-09-06. Implicit cache is on and cannot be turned off, and this adapter sends no cache_control, so no explicit write is ever incurred: a hit bills at 20% of input, which is a ceiling because the pricing page prints a 10% hit for the newer kimi-k3.1-pro and none for kimi-k3, and creation bills at 1.0x input (https://www.alibabacloud.com/help/en/model-studio/context-cache, read 2026-11-29). This model id also carries an independent promotional free quota on the company account (see apps/web/config/free-pools.json)."
         },
         {
           "provider": "deepinfra",
@@ -658,7 +705,7 @@
             "outputPerMillion": 16.5,
             "cacheReadPerMillion": 0.33
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug kimi-k3 (azure_openai at $3.3/$16.5, fireworks at $3/$15, openrouter at $3/$15, tencent at $3/$15, wafer at $3/$12.75); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/kimi-k3 on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug kimi-k3 (azure_openai at $3.3/$16.5, fireworks at $3/$15, openrouter at $3/$15, tencent at $3/$15, wafer at $3/$12.75); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/kimi-k3 on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         }
       ]
     },
@@ -706,93 +753,74 @@
             "cacheReadPerMillion": 0.056
           },
           "pricingNote": "Serverless list price per 1M tokens for MiniMaxAI/MiniMax-M3, verified against https://deepinfra.com/models on 2026-09-06."
-        },
-        {
-          "provider": "together",
-          "harnessId": "together/chat-completions",
-          "upstreamModelId": "MiniMaxAI/MiniMax-M3",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.3,
-            "outputPerMillion": 1.2,
-            "cacheReadPerMillion": 0.06
-          },
-          "pricingNote": "Serverless list price per 1M tokens for MiniMaxAI/MiniMax-M3, verified against https://www.together.ai/pricing on 2026-09-06."
-        },
-        {
-          "provider": "novita",
-          "harnessId": "novita/chat-completions",
-          "upstreamModelId": "minimax/minimax-m3",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.3,
-            "outputPerMillion": 1.2,
-            "cacheReadPerMillion": 0.06
-          },
-          "pricingNote": "Serverless list price per 1M tokens for minimax/minimax-m3, verified against https://novita.ai/pricing on 2026-09-06."
         }
       ]
     },
-    "claude-fable-5-1": {
+    "claude-fable-5-2": {
       "additionalRoutes": [
         {
           "provider": "open_router",
           "harnessId": "open-router/chat-completions",
-          "upstreamModelId": "anthropic/claude-fable-5.1",
+          "upstreamModelId": "anthropic/claude-fable-5.2",
           "cacheClass": "gateway_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 10,
-            "outputPerMillion": 50,
-            "cacheReadPerMillion": 0.25,
-            "cacheWritePerMillion": 12.5,
-            "cacheWrite1hPerMillion": 20
-          }
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 10,
+            "cacheWrite1hPerMillion": 16
+          },
+          "pricingNote": "Read from the OpenRouter model list at https://openrouter.ai/api/v1/models on 2026-11-28; it equals Anthropic's own list price."
         },
         {
           "provider": "vercel_gateway",
           "harnessId": "vercel_gateway/chat-completions",
-          "upstreamModelId": "anthropic/claude-fable-5.1",
+          "upstreamModelId": "anthropic/claude-fable-5.2",
           "cacheClass": "gateway_prompt_cache",
           "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
           "pricing": {
-            "inputPerMillion": 10,
-            "outputPerMillion": 50,
-            "cacheReadPerMillion": 0.25,
-            "cacheWritePerMillion": 12.5
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 10
+          },
+          "pricingNote": "Pinned with Vercel only to anthropic, Anthropic's own endpoint (headquarters US) per https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.2/endpoints, read 2026-11-30, at the listed 8/40/0.2/10; the same listing prices bedrock and vertexAnthropic identically and neither is allowed. No inferenceRegion is sent. The endpoint does not have zero data retention there, so the route declares provider_default and a zero-retention workspace is never sent here. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["anthropic"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.2/endpoints",
+            "verifiedOn": "2026-11-30"
           }
         },
         {
           "provider": "cheaperinference_anthropic",
           "harnessId": "cheaperinference-anthropic/messages",
-          "upstreamModelId": "claude-fable-5.1",
+          "upstreamModelId": "claude-fable-5.2",
           "cacheClass": "provider_explicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 10,
-            "outputPerMillion": 50,
-            "cacheReadPerMillion": 0.25,
-            "cacheWritePerMillion": 12.5
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 10
           },
-          "pricingNote": "The Anthropic Messages dialect carries no minimum-discount control in this registry, so the route is priced at the canonical list price; any marketplace discount lowers the bill but is never assumed."
+          "pricingNote": "The Anthropic Messages dialect carries no minimum-discount control in this registry, so the route is priced at the canonical list price; any marketplace discount lowers the bill but is never assumed. Listed at $8/$40 with cache reads at 0.025x and writes at 1.25x on https://www.cheaperinference.com/models, read 2026-11-30. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "experientiallabs_anthropic",
           "harnessId": "experientiallabs-anthropic/messages",
-          "upstreamModelId": "claude-fable-5.1",
+          "upstreamModelId": "claude-fable-5.2",
           "cacheClass": "provider_explicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 10.0,
-            "outputPerMillion": 50.0,
-            "cacheReadPerMillion": 0.25,
-            "cacheWritePerMillion": 12.5
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 10
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug claude-fable-5.1 (anthropic at $10/$50, openrouter at $10/$50); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. Cache reads are the rung ceiling and the cache write is Anthropic's list write price, which every rung bills at. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/claude-fable-5.1 on 2026-09-06."
+          "pricingNote": "The gateway's default waterfall for slug claude-fable-5.2 has one platform-funded rung, anthropic, at $8/$40 with cache reads at $0.20 and the cache write at Anthropic's list write price (https://api.experientiallabs.ai/api/models/claude-fable-5.2, read 2026-11-30); the gateway adds no markup, so the effective bill is at or below this sheet. Retention verdict not_zdr. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         }
       ]
     },
@@ -822,6 +850,13 @@
             "outputPerMillion": 6,
             "cacheReadPerMillion": 0.5,
             "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned with Vercel only to xai, xAI's own endpoint (headquarters US, has_zdr) per https://ai-gateway.vercel.sh/v1/models/spacexai/grok-4.7/endpoints, read 2026-11-29, at the listed 2/6/0.50. No inferenceRegion is sent. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["xai"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/spacexai/grok-4.7/endpoints",
+            "verifiedOn": "2026-11-29"
           }
         }
       ]
@@ -837,9 +872,25 @@
           "pricing": {
             "inputPerMillion": 0.15,
             "outputPerMillion": 0.47,
-            "cacheReadPerMillion": 0.016,
-            "cacheWritePerMillion": 0.2
-          }
+            "cacheReadPerMillion": 0.016
+          },
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["alibaba/us-east-1"],
+            "operatorJurisdiction": "SG",
+            "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/api/frontend/v1/public/catalog/all-providers",
+              "https://www.alibabacloud.com/help/en/model-studio/privacy-notice"
+            ],
+            "verifiedOn": "2026-12-02"
+          },
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). The pin records SG, the headquarters OpenRouter lists for the host, which is the source every other pin here uses for its operator; the parent is the Chinese company, whether that makes it a covered operator under the legal exclusion list stays open in POLICY-QWEN-LEGAL-PENDING-01, and recording CN here would refuse the route for every managed request. Training: OpenRouter's provider data policy for the Alibaba host (https://openrouter.ai/api/frontend/v1/public/catalog/all-providers, read 2026-12-02) states training false, and the Model Studio privacy notice states Alibaba Cloud will never use the data for model training (read 2026-12-02). The endpoint is not on OpenRouter's zero-data-retention list. The pinned alibaba/us-east-1 endpoint lists supports_implicit_caching true and no cache write price on https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints (read 2026-11-30), so the route caches implicitly and creation bills at the input rate; the other Alibaba endpoint, which prices a write, is not pinned. The synced row for the same wire id declares explicit caching because it carries no pin."
         },
         {
           "provider": "together",
@@ -869,32 +920,6 @@
         }
       ]
     },
-    "gpt-6-astra": {
-      "additionalRoutes": [
-        {
-          "provider": "experientiallabs",
-          "harnessId": "experientiallabs/chat-completions",
-          "upstreamModelId": "gpt-6-astra",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 10.0,
-            "outputPerMillion": 50.0,
-            "cacheReadPerMillion": 1.0
-          },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gpt-6-astra (openai at $10/$50); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gpt-6-astra on 2026-09-06."
-        },
-        {
-          "provider": "cheaperinference",
-          "harnessId": "cheaperinference/chat-completions",
-          "upstreamModelId": "gpt-6-astra",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
-        }
-      ]
-    },
     "qwen-3.8-27b": {
       "additionalRoutes": [
         {
@@ -908,7 +933,7 @@
             "outputPerMillion": 3.2,
             "cacheReadPerMillion": 0.99
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug qwen3.8-27b (experiential_cloud at $0.32/$2.4, openrouter at $0.45/$3.2, cerebras at $0.99/$1.49); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/qwen3.8-27b on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug qwen3.8-27b (experiential_cloud at $0.32/$2.4, openrouter at $0.45/$3.2, cerebras at $0.99/$1.49); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/qwen3.8-27b on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         },
         {
           "provider": "cheaperinference",
@@ -917,7 +942,7 @@
           "cacheClass": "no_provider_cache",
           "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "workers_ai",
@@ -946,6 +971,286 @@
             "outputPerMillion": 0
           },
           "pricingNote": "Vercel AI Gateway lists google/gemini-embedding-2 at $0.0000002 per input token through GET https://ai-gateway.vercel.sh/v1/models, retrieved 2026-09-17, and its OpenAI-compatible /v1/embeddings endpoint maps the root-level dimensions field to the provider (vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions/embeddings)."
+        }
+      ]
+    },
+    "sonar": {
+      "defaultRoute": {
+        "commercialStatus": "experimental_only"
+      }
+    },
+    "sonar-reasoning-pro": {
+      "defaultRoute": {
+        "commercialStatus": "experimental_only"
+      }
+    },
+    "sonar-pro": {
+      "defaultRoute": {
+        "commercialStatus": "experimental_only"
+      }
+    },
+    "sonar-deep-research": {
+      "defaultRoute": {
+        "commercialStatus": "experimental_only"
+      }
+    },
+    "deepseek-flash": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "deepseek/deepseek-v4.1-flash",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "pricing": {
+            "inputPerMillion": 0.3,
+            "outputPerMillion": 1.2,
+            "cacheReadPerMillion": 0.007,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to deepinfra/fp8, then baseten/us, with fallbacks off, so the gateway reaches only those two US-operated hosts (owner direction of 2026-12-02: open models on the cheapest US-operated hosts). DeepInfra is first because it is the cheapest standard endpoint whose operator states US operation and retention on its own page: Deep Infra Inc. of Palo Alto names the United States as where data is stored and processed and says it does not store API data (https://deepinfra.com/privacy, last modified 2026-08-15, read 2026-12-02); it listed 0.14/0.42/0.0042 at fp8. Baseten Labs, Inc. of San Francisco (https://www.baseten.co/privacy-policy/, read 2026-12-02) states zero data retention for Model APIs inputs and outputs and no training on customer content (https://www.baseten.co/security-practices/, updated 2026-11-12, read 2026-12-02); that page says workloads run in several regions, so the us region rests on the endpoint slug. baseten/us listed 0.30/1.20/0.007 (https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash/endpoints, read 2026-12-02), and the sheet is that dearer host's, so the request's max-price ceiling covers both. Both endpoints are on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-12-02). The cache read is 0.007 against the list's 0.006, about 0.2% over on the guard's reference turn, so the route is on allowAboveCreditPriceRoutes on purpose. DeepSeek's own API is operated from China and refused for managed traffic by the legal exclusion, so it is not a failover here.",
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["deepinfra/fp8", "baseten/us"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash/endpoints",
+            "verifiedOn": "2026-12-02"
+          }
+        }
+      ]
+    },
+    "minimax-m3.1-flash": {
+      "defaultRoute": {
+        "commercialStatus": "customer_byok"
+      },
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "minimax/minimax-m3.1-flash",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "blocked",
+          "pricing": {
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.6,
+            "cacheReadPerMillion": 0.015,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to the inference-net/fp4/us endpoint with fallbacks off. Blocked until the owner confirms the MiniMax licence notice and attribution; the endpoint is on https://openrouter.ai/api/v1/endpoints/zdr, read 2026-11-29.",
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["inference-net/fp4/us"],
+            "source": "https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "quantization": "fp4"
+        }
+      ]
+    },
+    "claude-opus-5-5": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "anthropic/claude-opus-5.5",
+          "cacheClass": "provider_explicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 4,
+            "outputPerMillion": 20,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 5,
+            "cacheWrite1hPerMillion": 8
+          },
+          "pricingNote": "Developer-pinned failover: OpenRouter's anthropic endpoint is Anthropic's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 4/20/0.2/5 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/anthropic/claude-opus-5.5/endpoints, read 2026-11-29, equal to the direct route. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["anthropic"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/anthropic/claude-opus-5.5/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://www.anthropic.com/legal/commercial-terms"
+            ],
+            "verifiedOn": "2026-11-29"
+          }
+        }
+      ]
+    },
+    "claude-sonnet-5-5": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "anthropic/claude-sonnet-5.5",
+          "cacheClass": "provider_explicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 2,
+            "outputPerMillion": 10,
+            "cacheReadPerMillion": 0.1,
+            "cacheWritePerMillion": 2.5,
+            "cacheWrite1hPerMillion": 4
+          },
+          "pricingNote": "Developer-pinned failover: OpenRouter's anthropic endpoint is Anthropic's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 2/10/0.1/2.5 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/anthropic/claude-sonnet-5.5/endpoints, read 2026-11-29, equal to the direct route. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["anthropic"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/anthropic/claude-sonnet-5.5/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://www.anthropic.com/legal/commercial-terms"
+            ],
+            "verifiedOn": "2026-11-29"
+          }
+        }
+      ]
+    },
+    "claude-haiku-5-5": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "anthropic/claude-haiku-5.5",
+          "cacheClass": "provider_explicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 0.1,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.01,
+            "cacheWritePerMillion": 0.125,
+            "cacheWrite1hPerMillion": 0.2
+          },
+          "pricingNote": "Developer-pinned failover: OpenRouter's anthropic endpoint is Anthropic's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 0.1/0.5/0.01/0.125 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints, read 2026-11-29, equal to the direct route. Above 100,000 input tokens OpenRouter bills the higher tier the direct route lists; a route sheet carries no tiers, so this sheet states the base rate. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["anthropic"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://www.anthropic.com/legal/commercial-terms"
+            ],
+            "verifiedOn": "2026-11-29"
+          }
+        }
+      ]
+    },
+    "gpt-6.2-astra": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "openai/gpt-6.2-astra",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.4,
+            "cacheWritePerMillion": 10
+          },
+          "pricingNote": "Developer-pinned failover: OpenRouter's openai endpoint is OpenAI's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 8/40/0.4/10 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/openai/gpt-6.2-astra/endpoints, read 2026-11-29, equal to the direct route. Above 272,000 prompt tokens OpenRouter bills 16/60/0.8/20, the tier the direct route lists; a route sheet carries no tiers, so this sheet states the base rate. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["openai"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/openai/gpt-6.2-astra/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://developers.openai.com/api/docs/guides/your-data"
+            ],
+            "verifiedOn": "2026-11-29"
+          }
+        }
+      ]
+    },
+    "gpt-6.2-sol": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "openai/gpt-6.2-sol",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 2,
+            "outputPerMillion": 10,
+            "cacheReadPerMillion": 0.1,
+            "cacheWritePerMillion": 2.5
+          },
+          "pricingNote": "Developer-pinned failover: OpenRouter's openai endpoint is OpenAI's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 2/10/0.1/2.5 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/openai/gpt-6.2-sol/endpoints, read 2026-11-29, equal to the direct route. Above 272,000 prompt tokens OpenRouter bills 4/15/0.2/5, the tier the direct route lists; a route sheet carries no tiers, so this sheet states the base rate. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["openai"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/openai/gpt-6.2-sol/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://developers.openai.com/api/docs/guides/your-data"
+            ],
+            "verifiedOn": "2026-11-29"
+          }
+        }
+      ]
+    },
+    "gpt-6-luna": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "openai/gpt-6-luna",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 0.1,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.01,
+            "cacheWritePerMillion": 0.125
+          },
+          "pricingNote": "Developer-pinned failover: OpenRouter's openai endpoint is OpenAI's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 0.1/0.5/0.01/0.125 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/openai/gpt-6-luna/endpoints, read 2026-11-29, equal to the direct route. Above 272,000 prompt tokens OpenRouter bills 0.2/0.75/0.02/0.25, the tier the direct route lists; a route sheet carries no tiers, so this sheet states the base rate. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["openai"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/openai/gpt-6-luna/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/docs/features/provider-routing",
+              "https://developers.openai.com/api/docs/guides/your-data"
+            ],
+            "verifiedOn": "2026-11-29"
+          }
         }
       ]
     }

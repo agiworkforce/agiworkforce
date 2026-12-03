@@ -102,13 +102,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can pick a permission mode (ask every time / auto for low risk / skip approvals) that governs how every tool runs.
 - **Code:** done. Evidence moved: apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5309; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4573 (quoted code not found in the file now); apps/web/lib/voice/live-voice-tools.ts:315; apps/web/lib/services/scheduled-agent-executor.ts:305
-- **Where to find it:** Settings > Capabilities > Tool approvals > radio buttons: Ask before every action, Run read-only actions without asking, Skip approvals (labels found in the code)
+- **Where to find it:** Settings > Capabilities > Tool approvals > radio buttons: Ask before every action, Run read-only actions without asking, Run actions without asking (labels found in the code)
 - **Needs:** a Free or paid account; a tool that needs approval
 - **Steps:**
   1. Open Settings > Capabilities.
   2. Select Ask before every action, then start a chat and ask for a read such as a search: it waits for approval.
-  3. Select Skip approvals and run the same request: tools run without waiting.
-  4. Look: destructive or unknown actions still ask under Skip approvals, as the option text says.
+  3. Select Run actions without asking and run the same request: tools run without waiting.
+  4. Look: destructive or unknown actions still ask under Run actions without asking, as the option text says.
 
 ## S59.09 Read-only mode.
 

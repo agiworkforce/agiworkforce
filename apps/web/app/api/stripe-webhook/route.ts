@@ -9,6 +9,7 @@ import { getStripeWebhookDb } from '@/lib/server/neon-db';
 import { logger } from '@/lib/logger';
 import { withSpan, type ActiveSpan } from '@/lib/observability/span';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
+import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { checkRateLimit, verifyStripeSignature } from './lib/verify';
 import { checkIdempotency, markEventSucceeded, markEventFailed } from './lib/idempotency';
 import { dispatchStripeEvent } from './lib/handlers';
@@ -68,6 +69,10 @@ async function handleStripeWebhook(request: NextRequest, span: ActiveSpan) {
     }
     return NextResponse.json({ received: true, message: 'Event already processed' });
   }
+
+  // Price ids resolve to plans through the account's own price list; a price
+  // this snapshot misses is refused and the event retried, never guessed.
+  await loadStripePriceRegistry(stripe);
 
   try {
     await db.transaction(async (tx) => {

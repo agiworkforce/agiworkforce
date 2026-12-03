@@ -221,6 +221,12 @@ pub struct ModelEntry {
     /// Dated pricing windows. Empty for the (usual) single-price model.
     #[serde(default)]
     pub pricing_schedule: Vec<PricingWindowEntry>,
+    /// UTC instant at which an introductory price ends. The top-level rates are
+    /// the introductory ones until then, and `post_promo_prices` apply from it.
+    #[serde(default, rename = "promo_expires_at")]
+    pub promo_expires_at: Option<String>,
+    #[serde(default, rename = "post_promo_prices")]
+    pub post_promo_prices: Option<PostPromoPrices>,
     #[serde(default)]
     pub cache_policy: Option<CachePolicyEntry>,
     /// Ordered request-wide token-pricing bands. The greatest threshold that
@@ -262,6 +268,37 @@ pub struct EffectivePricing {
     pub cached_write_1h: Option<f64>,
 }
 
+/// Rates that replace an introductory price once its promotion has ended. A
+/// rate left out keeps the one in force before.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct PostPromoPrices {
+    #[serde(default)]
+    pub input: Option<f64>,
+    #[serde(default)]
+    pub output: Option<f64>,
+    #[serde(default)]
+    pub cached_input: Option<f64>,
+    #[serde(default)]
+    pub cached_write: Option<f64>,
+    #[serde(default)]
+    pub cached_write_1h: Option<f64>,
+}
+
+/// The first day on which the post-promotion rates apply. A promotion that ends
+/// at a UTC midnight changes the price on that day; one that ends mid-day keeps
+/// its price through that day, because pricing here resolves by calendar day.
+pub fn promotion_first_post_day(expires_at: &str) -> Option<NaiveDate> {
+    let at = chrono::DateTime::parse_from_rfc3339(expires_at)
+        .ok()?
+        .with_timezone(&chrono::Utc);
+    let day = at.date_naive();
+    if at.time() == chrono::NaiveTime::MIN {
+        Some(day)
+    } else {
+        day.succ_opt()
+    }
+}
+
 impl PricingWindowEntry {
     /// Whether this window covers `as_of`. Both bounds are inclusive; an absent
     /// bound is open-ended. A bound that is not a parseable `YYYY-MM-DD` date
@@ -283,6 +320,19 @@ impl PricingWindowEntry {
 }
 
 impl ModelEntry {
+    /// Whether a request may be sent to this model: not deprecated, and not
+    /// listed as `unavailable` or `coming_soon`. The catalog keeps a disabled
+    /// integration as a row with one of those availabilities instead of
+    /// removing it, so the deprecated flag alone does not say it is servable.
+    /// Same rule as the CLI's `is_servable_availability`.
+    pub fn is_servable(&self) -> bool {
+        self.deprecated != Some(true)
+            && !matches!(
+                self.availability.as_deref(),
+                Some("unavailable" | "coming_soon")
+            )
+    }
+
     /// Greatest catalog token-pricing threshold strictly below this request.
     pub fn input_token_pricing_tier(&self, input_tokens: u64) -> Option<&LongContextPricing> {
         let tiers = if self.input_token_pricing_tiers.is_empty() {
@@ -302,6 +352,25 @@ impl ModelEntry {
     /// schedule (the usual case) or no covering window, the model's top-level
     /// fields, which always hold the enduring/standard price, are returned.
     pub fn effective_pricing(&self, as_of: NaiveDate) -> EffectivePricing {
+        let scheduled = self.scheduled_pricing(as_of);
+        let (Some(expires_at), Some(after)) = (&self.promo_expires_at, &self.post_promo_prices)
+        else {
+            return scheduled;
+        };
+        match promotion_first_post_day(expires_at) {
+            Some(first_day) if as_of >= first_day => EffectivePricing {
+                input_cost: after.input.unwrap_or(scheduled.input_cost),
+                output_cost: after.output.unwrap_or(scheduled.output_cost),
+                cached_input: after.cached_input.or(scheduled.cached_input),
+                cached_write: after.cached_write.or(scheduled.cached_write),
+                cached_write_1h: after.cached_write_1h.or(scheduled.cached_write_1h),
+            },
+            _ => scheduled,
+        }
+    }
+
+    /// The dated schedule window that covers `as_of`, else the top-level rates.
+    fn scheduled_pricing(&self, as_of: NaiveDate) -> EffectivePricing {
         let base = EffectivePricing {
             input_cost: self.input_cost,
             output_cost: self.output_cost,
@@ -400,13 +469,25 @@ pub fn config() -> &'static ModelsConfig {
     &CONFIG
 }
 
-/// Default model for a provider (by provider string ID).
+/// Whether a model a provider entry names may be sent a request. An ID the
+/// catalog does not list (a local runtime's model) is not the catalog's to
+/// refuse, so only a listed, unservable entry is rejected.
+fn names_servable_model(model_id: &str) -> bool {
+    !model_id.is_empty()
+        && CONFIG
+            .models
+            .get(model_id)
+            .is_none_or(ModelEntry::is_servable)
+}
+
+/// Default model for a provider (by provider string ID). A default the catalog
+/// marks unservable counts as no default.
 pub fn get_default_model(provider: &Provider) -> &'static str {
     CONFIG
         .providers
         .get(provider.as_string())
         .and_then(|p| p.default_model.as_deref())
-        .filter(|model_id| !model_id.is_empty())
+        .filter(|model_id| names_servable_model(model_id))
         .unwrap_or_else(|| match provider {
             // Local runtimes have no fixed default model. Returning an empty
             // value forces callers to use provider discovery instead of
@@ -444,7 +525,12 @@ fn catalog_fallback_model() -> &'static str {
         .iter()
         .filter_map(|provider_id| CONFIG.providers.get(provider_id))
         .filter_map(|p| p.default_model.as_deref())
-        .find(|model_id| !model_id.is_empty() && CONFIG.models.contains_key(*model_id))
+        .find(|model_id| {
+            CONFIG
+                .models
+                .get(*model_id)
+                .is_some_and(ModelEntry::is_servable)
+        })
         .unwrap_or("")
 }
 
@@ -470,7 +556,7 @@ pub fn get_model_by_type_and_tier(
             entry.provider == provider_str
                 && entry.model_type == model_type
                 && entry.quality_tier == quality_tier
-                && entry.deprecated != Some(true)
+                && entry.is_servable()
         })
         .min_by(|a, b| {
             a.input_cost
@@ -481,7 +567,8 @@ pub fn get_model_by_type_and_tier(
 }
 
 /// Model for a specific task type (snake_case task name).
-/// Falls back to the provider's default model.
+/// Falls back to the provider's default model, also when the routed model is
+/// unservable.
 pub fn get_task_model(provider: &Provider, task: &str) -> &'static str {
     let provider_str = provider.as_string();
     CONFIG
@@ -489,7 +576,7 @@ pub fn get_task_model(provider: &Provider, task: &str) -> &'static str {
         .get(provider_str)
         .and_then(|p| p.task_routing.as_ref())
         .and_then(|tr| tr.get_model(task))
-        .filter(|model_id| !model_id.is_empty())
+        .filter(|model_id| names_servable_model(model_id))
         .unwrap_or_else(|| get_default_model(provider))
 }
 
@@ -768,6 +855,61 @@ mod tests {
         NaiveDate::from_ymd_opt(year, month, day).expect("valid calendar date")
     }
 
+    #[test]
+    fn introductory_prices_end_on_their_published_days() {
+        let expiries: std::collections::BTreeSet<&str> = CONFIG
+            .models
+            .values()
+            .filter_map(|model| model.promo_expires_at.as_deref())
+            .collect();
+        assert!(
+            !expiries.is_empty(),
+            "the catalog carries no introductory price to check"
+        );
+        for expiry in expiries {
+            let first_day_after = promotion_first_post_day(expiry).expect("an RFC 3339 expiry");
+            let last_day_before = first_day_after.pred_opt().expect("a day before the expiry");
+            let ending: Vec<&ModelEntry> = CONFIG
+                .models
+                .values()
+                .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
+                .collect();
+            for model in ending {
+                let before = model.effective_pricing(last_day_before);
+                let after = model.effective_pricing(first_day_after);
+                let promo = model.post_promo_prices.as_ref().expect("post-promo rates");
+                assert_eq!(before.input_cost, model.input_cost, "{}", model.id);
+                assert_eq!(
+                    after.input_cost,
+                    promo.input.expect("input"),
+                    "{}",
+                    model.id
+                );
+                assert_eq!(
+                    after.output_cost,
+                    promo.output.expect("output"),
+                    "{}",
+                    model.id
+                );
+                assert_eq!(after.input_cost, before.input_cost * 2.0, "{}", model.id);
+                assert_eq!(after.output_cost, before.output_cost * 2.0, "{}", model.id);
+            }
+        }
+    }
+
+    #[test]
+    fn a_promotion_ending_mid_day_keeps_its_price_through_that_day() {
+        assert_eq!(
+            promotion_first_post_day("2026-09-09T16:00:00Z"),
+            Some(day(2026, 9, 10))
+        );
+        assert_eq!(
+            promotion_first_post_day("2026-12-01T00:00:00Z"),
+            Some(day(2026, 12, 1))
+        );
+        assert_eq!(promotion_first_post_day("not a date"), None);
+    }
+
     fn active_catalog_model(
         provider: &str,
         predicate: impl Fn(&ModelEntry) -> bool,
@@ -775,9 +917,7 @@ mod tests {
         CONFIG
             .models
             .values()
-            .find(|entry| {
-                entry.provider == provider && entry.deprecated != Some(true) && predicate(entry)
-            })
+            .find(|entry| entry.provider == provider && entry.is_servable() && predicate(entry))
             .expect("catalog must contain an active model matching the test predicate")
     }
 
@@ -813,6 +953,8 @@ mod tests {
         model.cached_write_1h = Some(6.0);
         model.input_token_pricing_tiers.clear();
         model.long_context = None;
+        model.promo_expires_at = None;
+        model.post_promo_prices = None;
         model.pricing_schedule = vec![
             PricingWindowEntry {
                 effective_from: None,
@@ -871,7 +1013,11 @@ mod tests {
         let model = CONFIG
             .models
             .values()
-            .find(|entry| entry.context_window.is_some() && entry.pricing_schedule.is_empty())
+            .find(|entry| {
+                entry.context_window.is_some()
+                    && entry.pricing_schedule.is_empty()
+                    && entry.promo_expires_at.is_none()
+            })
             .expect("catalog must include a scheduleless prompt-consuming model");
         let early = model.effective_pricing(day(2020, 1, 1));
         let late = model.effective_pricing(day(2099, 12, 31));
@@ -1102,19 +1248,59 @@ mod tests {
             "resolved stt model must be an stt entry"
         );
 
-        let fast_search = get_model_by_type_and_tier(&Provider::Perplexity, "search", "fast")
-            .expect("perplexity must expose a fast search model");
-        let deep_search = get_model_by_type_and_tier(&Provider::Perplexity, "search", "best")
-            .expect("perplexity must expose a best-tier search model");
-        assert_ne!(
-            fast_search, deep_search,
-            "quick search and deep research must not collapse onto one model"
-        );
+        // The catalog keeps Perplexity's search models as a disabled integration
+        // (availability unavailable), so the lookup must answer nothing rather than
+        // a model the app cannot serve.
+        for tier in ["fast", "balanced", "best"] {
+            assert!(
+                get_model_by_type_and_tier(&Provider::Perplexity, "search", tier).is_none(),
+                "no live perplexity search model remains for tier {tier}"
+            );
+        }
 
         assert!(
             get_model_by_type_and_tier(&Provider::Anthropic, "stt", "balanced").is_none(),
             "anthropic ships no stt model, the lookup must not invent one"
         );
+    }
+
+    #[test]
+    fn an_unservable_catalog_row_is_never_a_default_or_a_task_model() {
+        let unservable = CONFIG
+            .models
+            .values()
+            .find(|entry| !entry.is_servable())
+            .expect("the catalog keeps at least one disabled row");
+        assert!(!names_servable_model(&unservable.id));
+        assert!(names_servable_model("not-in-the-catalog"));
+        assert!(!names_servable_model(""));
+
+        for provider_id in CONFIG.providers.keys() {
+            let Some(provider) = Provider::from_string(provider_id) else {
+                continue;
+            };
+            let mut picked = vec![get_default_model(&provider)];
+            for task in [
+                "fast_completion",
+                "code_generation",
+                "complex_reasoning",
+                "chat",
+                "vision",
+                "long_context",
+                "computer_use",
+            ] {
+                picked.push(get_task_model(&provider, task));
+            }
+            for model_id in picked {
+                assert!(
+                    CONFIG
+                        .models
+                        .get(model_id)
+                        .is_none_or(ModelEntry::is_servable),
+                    "{provider_id} picked the unservable {model_id}"
+                );
+            }
+        }
     }
 
     #[test]

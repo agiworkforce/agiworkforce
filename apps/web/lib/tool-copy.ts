@@ -18,6 +18,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Looks up businesses and places by name or kind near a location, with ratings and opening hours, and shows them in the conversation.',
   },
+  search_images: {
+    label: 'Image search',
+    description:
+      'Finds photos on the web for a place, person, product or thing and shows them as a row of images, each linked to the site it came from. It reads search results and changes nothing.',
+  },
   ask_clarifying_questions: {
     label: 'Ask you a question',
     description:
@@ -27,6 +32,36 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     label: 'Map search',
     description:
       'Looks up a place or a route and renders a map card in the conversation. A search, not a verified place identity and not turn-by-turn navigation.',
+  },
+  show_translation: {
+    label: 'Translation',
+    description:
+      'Shows translations into one or more languages, one line each, with a copy button and a romanization for other scripts.',
+  },
+  world_time: {
+    label: 'World clock',
+    description:
+      'Shows the local time in other places, or converts a time between time zones, next to your own time.',
+  },
+  convert_currency: {
+    label: 'Currency converter',
+    description:
+      'Converts between currencies at the latest central-bank reference rate and shows a converter with a 30-day trend. It reads rates and moves no money.',
+  },
+  create_quiz: {
+    label: 'Quiz',
+    description:
+      'Shows a multiple-choice quiz you answer one question at a time, with feedback and a score, or as flashcards.',
+  },
+  get_stock_quote: {
+    label: 'Stock quote',
+    description:
+      'Gets the live price, chart and key stats for a stock or fund and shows them as a stock card. It reads market data and trades nothing.',
+  },
+  get_weather: {
+    label: 'Weather',
+    description:
+      'Gets the live current conditions and forecast for a place and shows them as a weather card. It reads forecast data and changes nothing.',
   },
   plan_itinerary: {
     label: 'Plan an itinerary',
@@ -70,6 +105,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
   list_files: {
     label: 'List files',
     description: 'Lists what is in that sandbox workspace. Reads nothing outside it.',
+  },
+  render_pages: {
+    label: 'Check document pages',
+    description:
+      'Turns a document in that sandbox workspace into page pictures so the assistant can check its layout. Classified as accepting untrusted content, because the file can hold text from anywhere.',
   },
   read_file: {
     label: 'Read a file',

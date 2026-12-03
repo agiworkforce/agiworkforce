@@ -1,7 +1,13 @@
 import { isAllowedItineraryRouteUrl } from '@agiworkforce/cloud-contracts';
 import {
   CLARIFY_OTHER_MAX_LENGTH,
+  GOOGLE_MAPS_ATTRIBUTION,
+  GOOGLE_PLACES_PROVIDER_ID,
   isResolvedPlace,
+  itineraryDays,
+  itineraryPlaceNotice,
+  itineraryRouteNotice,
+  placeIdentityLabel,
   type ClarifyAnswer,
   type ClarifyCardBody,
   type InteractiveCard,
@@ -25,8 +31,6 @@ import {
 } from '../../assets/icons';
 import { t } from '../../i18n';
 import { el } from './dom';
-import { type AnswerFileAccess } from './generatedFiles';
-import { buildPointsMapPreview, fittedMapView, type MapPreviewPoint } from './mapPreview';
 import { sourceHost } from './sources';
 
 function newTabHint(): HTMLElement {
@@ -58,20 +62,22 @@ function itineraryDirectionsLabel(mode: ItineraryTravelMode): string {
 }
 
 function itineraryRouteMessage(route: ItineraryRoute): string | null {
-  if (route.status === 'available' || route.reason === 'too_few_stops') return null;
-  if (route.reason === 'unresolved_stops') {
+  const notice = itineraryRouteNotice(route);
+  if (notice === 'missing_places' && route.status === 'unavailable') {
     return route.unresolvedStopCount === 1
       ? t('spItineraryRouteMissingOne')
       : t('spItineraryRouteMissingMany', [String(route.unresolvedStopCount)]);
   }
-  return t('spItineraryRouteUnavailable');
+  return notice === 'unavailable' ? t('spItineraryRouteUnavailable') : null;
 }
 
-function unresolvedPlaceLabel(place: PlaceIdentity | undefined): string {
-  return place?.status === 'unresolved' &&
-    (place.reason === 'provider_error' || place.reason === 'rate_limited')
+function unresolvedPlaceLabel(place: PlaceIdentity | undefined): string | null {
+  const notice = itineraryPlaceNotice(place);
+  return notice === 'lookup_failed'
     ? t('spItineraryPlaceLookupFailed')
-    : t('spItineraryPlaceNotFound');
+    : notice === 'not_found'
+      ? t('spItineraryPlaceNotFound')
+      : null;
 }
 
 function buildItineraryStop(
@@ -86,19 +92,16 @@ function buildItineraryStop(
   if (stop.startTimeLabel) {
     detail.appendChild(el('div', { class: 'sp-itinerary__time' }, stop.startTimeLabel));
   }
-  detail.appendChild(
-    el(
-      'div',
-      { class: 'sp-itinerary__place' },
-      place?.status === 'resolved' ? place.displayName : (place?.query ?? ''),
-    ),
-  );
+  detail.appendChild(el('div', { class: 'sp-itinerary__place' }, placeIdentityLabel(place, '')));
+  const unresolved = unresolvedPlaceLabel(place);
   if (place?.status === 'resolved') {
-    detail.appendChild(el('div', { class: 'sp-itinerary__address' }, place.formattedAddress));
-  } else {
+    if (place.formattedAddress) {
+      detail.appendChild(el('div', { class: 'sp-itinerary__address' }, place.formattedAddress));
+    }
+  } else if (unresolved) {
     const missing = el('div', { class: 'sp-itinerary__missing' });
     missing.appendChild(renderIcon(CircleAlert, 13));
-    missing.appendChild(document.createTextNode(unresolvedPlaceLabel(place)));
+    missing.appendChild(document.createTextNode(unresolved));
     detail.appendChild(missing);
   }
   if (stop.note) detail.appendChild(el('div', { class: 'sp-itinerary__note' }, stop.note));
@@ -106,10 +109,11 @@ function buildItineraryStop(
   return item;
 }
 
-export function buildItineraryCard(
-  body: ItineraryCardBody,
-  access: AnswerFileAccess | undefined,
-): HTMLElement {
+/**
+ * A plan's stops in order, with route links out. No map is drawn: the stops come from Google
+ * Places, whose terms allow its content beside Google's own map or with none.
+ */
+export function buildItineraryCard(body: ItineraryCardBody): HTMLElement {
   const section = el('section', {
     class: 'sp-interactive-card sp-interactive-card--itinerary',
     'aria-label': body.title,
@@ -120,45 +124,31 @@ export function buildItineraryCard(
   if (body.summary) {
     section.appendChild(el('div', { class: 'sp-interactive-card__text' }, body.summary));
   }
-
-  const pinsByPlace = new Map<number, number[]>();
-  for (const stop of body.stops) {
-    pinsByPlace.set(stop.placeIndex, [...(pinsByPlace.get(stop.placeIndex) ?? []), stop.pin]);
-  }
-  const points: MapPreviewPoint[] = body.places.flatMap((place, index) =>
-    place.status === 'resolved'
-      ? [
-          {
-            latitude: place.lat,
-            longitude: place.lng,
-            label: (pinsByPlace.get(index) ?? []).join(', '),
-          },
-        ]
-      : [],
-  );
-  const view = fittedMapView(points);
-  if (view && access) {
+  // A plan drawn without a places provider: every stop is a name the model gave, none was looked up.
+  if (
+    body.places.length > 0 &&
+    body.places.every((place) => place.status === 'unresolved' && place.reason === 'not_looked_up')
+  ) {
     section.appendChild(
-      buildPointsMapPreview(
-        {
-          label: t('spItineraryMapLabel', [body.title]),
-          unavailableText: t('spItineraryMapUnavailable'),
-          view,
-          points,
-        },
-        access,
+      el(
+        'div',
+        { class: 'sp-interactive-card__meta', 'data-itinerary-not-checked': '' },
+        t('spItineraryNotChecked'),
       ),
     );
   }
 
-  const stops = el('ol', {
-    class: 'sp-itinerary__stops',
-    'aria-label': t('spItineraryStopsLabel'),
-  });
-  for (const stop of body.stops) {
-    stops.appendChild(buildItineraryStop(stop, body.places[stop.placeIndex]));
+  for (const day of itineraryDays(body.stops)) {
+    if (day.label) section.appendChild(el('div', { class: 'sp-itinerary__day' }, day.label));
+    const stops = el('ol', {
+      class: 'sp-itinerary__stops',
+      'aria-label': day.label ?? t('spItineraryStopsLabel'),
+    });
+    for (const stop of day.stops) {
+      stops.appendChild(buildItineraryStop(stop, body.places[stop.placeIndex]));
+    }
+    section.appendChild(stops);
   }
-  section.appendChild(stops);
 
   const legs =
     body.route.status === 'available'
@@ -188,9 +178,14 @@ export function buildItineraryCard(
     if (message) section.appendChild(el('div', { class: 'sp-interactive-card__meta' }, message));
   }
 
-  const attribution = body.places.find(isResolvedPlace)?.attribution;
-  if (attribution) {
-    const line = el('div', { class: 'sp-interactive-card__meta' }, attribution.providerLabel);
+  const resolvedPlace = body.places.find(isResolvedPlace);
+  const attribution = resolvedPlace?.attribution;
+  if (resolvedPlace && attribution) {
+    const label =
+      resolvedPlace.provider === GOOGLE_PLACES_PROVIDER_ID
+        ? GOOGLE_MAPS_ATTRIBUTION
+        : attribution.providerLabel;
+    const line = el('div', { class: 'sp-interactive-card__meta', translate: 'no' }, label);
     if (attribution.providerUrl?.startsWith('https://')) {
       line.appendChild(document.createTextNode(' · '));
       const terms = externalLink(attribution.providerUrl, 'sp-interactive-card__link');

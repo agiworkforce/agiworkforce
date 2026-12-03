@@ -10,7 +10,7 @@ import {
 import type { CustomInstructionScope, InstructionContextSnapshot } from '../instructions';
 import { MAX_CUSTOM_INSTRUCTION_CHARS } from '../instructions';
 import type { AccountIdentity, TierInfo } from '../../utils/api';
-import type { CreditWindowRow, UsageHistorySummary } from '../../data/usagePresentation';
+import type { UsageHistorySummary, UsageWindowRow } from '../../data/usagePresentation';
 
 export const SETTINGS_SECTIONS = [
   'general',
@@ -134,6 +134,9 @@ const settingValueSchemas = {
   'agent.mode': z.enum(['ask', 'auto', 'plan', 'bypass']),
   'agent.effort': z.enum(DEVELOPER_REASONING_EFFORTS),
   'agent.thinking': z.boolean(),
+  'agent.requireShellApproval': z.boolean(),
+  'context.warningPercent': z.number().int().min(0).max(100),
+  archiveInactiveSessionsDays: z.number().int().min(0).max(365),
   activateOnStartup: z.boolean(),
   useTerminal: z.boolean(),
   'terminal.usePythonEnvironment': z.boolean(),
@@ -197,7 +200,7 @@ export type SettingsWebviewMessage =
 
 export interface SettingsPlanUsage {
   planLabel: string;
-  windows: CreditWindowRow[];
+  windows: UsageWindowRow[];
   credits: {
     label: string;
     balance: string;

@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   MANAGED_USAGE_BUCKET_COPY,
   MANAGED_USAGE_BUCKET_ORDER,
-  formatCreditWindowUsage,
-  formatPlanCreditAllowanceLine,
+  USAGE_WARNING_DISMISSAL_FALLBACK_MS,
+  dismissUsageWarning,
   formatUsageRemaining,
   formatUsageResetIn,
+  isUsageWarningDismissed,
   managedUsageBucketLabel,
+  parseUsageWarningDismissals,
   selectUsageWarning,
+  usageWarningLevel,
 } from '../usage-vocabulary';
 
 describe('managed usage vocabulary', () => {
@@ -79,6 +82,30 @@ describe('formatUsageRemaining', () => {
 });
 
 describe('selectUsageWarning', () => {
+  it('says a used-up window now draws on extra usage when extra usage is on', () => {
+    const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], Date.now(), {
+      planTier: 'pro',
+      extraUsageCredits: 999.7994,
+    });
+    expect(warning).toMatchObject({
+      severity: 'warning',
+      headline: "You've used all of your current session limit",
+      note: 'Now using extra usage · 999.8 credits left',
+    });
+  });
+
+  it('keeps the limit warning when extra usage has nothing left', () => {
+    const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], Date.now(), {
+      planTier: 'pro',
+      extraUsageCredits: 0,
+    });
+    expect(warning).toMatchObject({
+      severity: 'critical',
+      headline: "You've used all of your current session limit",
+    });
+    expect(warning?.note).toBeUndefined();
+  });
+
   const AT = '2026-08-05T12:00:00.000Z';
   const NOW = Date.parse('2026-08-05T09:00:00.000Z');
 
@@ -157,36 +184,16 @@ describe('selectUsageWarning', () => {
   });
 });
 
-describe('usage copy stated in credits', () => {
-  it('names the amount and the window rather than a share', () => {
-    const warning = selectUsageWarning([
-      { bucket: 'session', percentRemaining: 8, allowanceCredits: 25, usedCredits: 23 },
-    ]);
-    expect(warning?.headline).toBe('You have used 23 of your 25 credits for this 5-hour window');
-    expect(warning?.headline).not.toContain('%');
-    expect(warning?.headline).not.toContain('$');
-  });
-
-  it('drops the "of" clause once the window is spent', () => {
-    const warning = selectUsageWarning([
-      { bucket: 'session', percentRemaining: 0, allowanceCredits: 25, usedCredits: 25 },
-    ]);
-    expect(warning?.headline).toBe('You have used your 25 credits for this 5-hour window');
-  });
-
-  it('falls back to the share wording when the server names no allowance', () => {
+describe('usage copy for a plan (owner decision 2026-12-02)', () => {
+  it('states a plan limit as a share, never in credits', () => {
     const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 8 }]);
     expect(warning?.headline).toBe("You've used 92% of your current session limit");
+    expect(warning?.headline).not.toMatch(/credit|\$/);
   });
 
-  it('keeps a fractional credit visible in a bar label', () => {
-    expect(formatCreditWindowUsage(1.25, 3.75)).toBe('Used 1.3 of 3.8 credits · 2.5 left');
-  });
-
-  it('states a plan allowance across all three windows', () => {
-    expect(formatPlanCreditAllowanceLine('Pro', { monthly: 500, weekly: 125, fiveHour: 25 })).toBe(
-      'Pro · 500 credits/month · 125 credits/week · 25 credits per 5 hours',
-    );
+  it('says the window is used up without an amount', () => {
+    const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }]);
+    expect(warning?.headline).toBe("You've used all of your current session limit");
   });
 });
 
@@ -201,8 +208,6 @@ describe('usage warnings on the Free plan', () => {
           bucket: 'session',
           percentRemaining: 0,
           resetAt: RESET,
-          allowanceCredits: 2,
-          usedCredits: 2,
         },
       ],
       NOW,
@@ -215,22 +220,91 @@ describe('usage warnings on the Free plan', () => {
   });
 
   it('says the Free limit is near without a share or an amount', () => {
-    const warning = selectUsageWarning(
-      [{ bucket: 'weekly', percentRemaining: 20, allowanceCredits: 10, usedCredits: 8 }],
-      NOW,
-      { planTier: 'free' },
-    );
+    const warning = selectUsageWarning([{ bucket: 'weekly', percentRemaining: 20 }], NOW, {
+      planTier: 'free',
+    });
 
     expect(warning?.headline).toBe("You're close to the Free limit for now");
   });
 
-  it('keeps stating paid limits in credits', () => {
-    const warning = selectUsageWarning(
-      [{ bucket: 'session', percentRemaining: 0, allowanceCredits: 25, usedCredits: 25 }],
-      NOW,
-      { planTier: 'pro' },
-    );
+  it('states a reached paid limit without a credit figure', () => {
+    const warning = selectUsageWarning([{ bucket: 'session', percentRemaining: 0 }], NOW, {
+      planTier: 'pro',
+    });
 
-    expect(warning?.headline).toBe('You have used your 25 credits for this 5-hour window');
+    expect(warning?.headline).toBe("You've used all of your current session limit");
+  });
+});
+
+describe('usage warning dismissals', () => {
+  const now = Date.UTC(2026, 10, 28, 12, 0, 0);
+  const resetAt = new Date(now + 3 * 24 * 60 * 60_000).toISOString();
+  const warnAt = (percentRemaining: number) => ({
+    readings: [{ bucket: 'weekly' as const, percentRemaining, resetAt }],
+    warning: selectUsageWarning([{ bucket: 'weekly', percentRemaining, resetAt }], now)!,
+  });
+
+  it('keeps a dismissed warning hidden until its window resets', () => {
+    const { readings, warning } = warnAt(20);
+    const dismissals = dismissUsageWarning({}, warning, readings, now);
+
+    expect(isUsageWarningDismissed(dismissals, warning, now + 60_000)).toBe(true);
+    expect(isUsageWarningDismissed(dismissals, warning, new Date(resetAt).getTime() + 1)).toBe(
+      false,
+    );
+  });
+
+  it('shows the warning again when usage crosses the next threshold', () => {
+    const first = warnAt(20);
+    const dismissals = dismissUsageWarning({}, first.warning, first.readings, now);
+
+    const critical = warnAt(8).warning;
+    const exhausted = warnAt(0).warning;
+    expect([first.warning, critical, exhausted].map(usageWarningLevel)).toEqual([0, 1, 2]);
+    expect(isUsageWarningDismissed(dismissals, first.warning, now)).toBe(true);
+    expect(isUsageWarningDismissed(dismissals, critical, now)).toBe(false);
+    expect(isUsageWarningDismissed(dismissals, exhausted, now)).toBe(false);
+  });
+
+  it('keeps one bucket dismissed without hiding another', () => {
+    const { readings, warning } = warnAt(20);
+    const dismissals = dismissUsageWarning({}, warning, readings, now);
+    const session = selectUsageWarning([{ bucket: 'session', percentRemaining: 20 }], now)!;
+
+    expect(isUsageWarningDismissed(dismissals, session, now)).toBe(false);
+  });
+
+  it('falls back to a day when the window has no known reset', () => {
+    const warning = selectUsageWarning([{ bucket: 'weekly', percentRemaining: 20 }], now)!;
+    const dismissals = dismissUsageWarning({}, warning, [], now);
+
+    expect(dismissals.weekly?.until).toBe(now + USAGE_WARNING_DISMISSAL_FALLBACK_MS);
+  });
+
+  it('drops expired or malformed stored entries', () => {
+    expect(
+      parseUsageWarningDismissals(
+        {
+          weekly: { level: 1, until: now + 1000 },
+          session: { level: 1, until: now - 1 },
+          period: { level: 7, until: now + 1000 },
+          weeklyFlagship: 'x',
+        },
+        now,
+      ),
+    ).toEqual({ weekly: { level: 1, until: now + 1000 } });
+    expect(parseUsageWarningDismissals(null, now)).toEqual({});
+    expect(parseUsageWarningDismissals('x', now)).toEqual({});
+  });
+});
+
+describe('formatPlanShare', () => {
+  it('states a plan share as a part of the week, never in credits', async () => {
+    const { formatPlanShare } = await import('../usage-vocabulary');
+    expect(formatPlanShare(3)).toBe('About 3% of this week');
+    expect(formatPlanShare(3.9)).toBe('About 3% of this week');
+    expect(formatPlanShare(0)).toBe('Under 1% of this week');
+    expect(formatPlanShare(null)).toBe('Uses your plan');
+    expect(formatPlanShare(undefined)).toBe('Uses your plan');
   });
 });

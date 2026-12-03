@@ -238,8 +238,12 @@ describe('resolveInteractiveTurnContext: past chats', () => {
 
     await resolveInteractiveTurnContext({ query }, recallInput());
 
-    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    // The turn first asks which agent owns the conversation, so the recall
+    // statement is found by what it reads rather than by its position.
+    const recall = query.mock.calls.find(([text]) => String(text).includes('from web_messages'));
+    const [sql, params] = recall as [string, unknown[]];
     expect(sql).toContain('c.user_id = $1');
+    expect(sql).toContain('c.agent_id is null');
     expect(sql).toContain('($3::uuid is null or c.id <> $3::uuid)');
     expect(params[0]).toBe('user-1');
     expect(params[2]).toBe('conversation-current');
@@ -290,6 +294,48 @@ describe('resolveInteractiveTurnContext: past chats', () => {
 
     expect(context.pastChatSources).toEqual([]);
     expect(query).not.toHaveBeenCalled();
+  });
+
+  describe('the CLI session memory switch (memory_enabled on the managed request)', () => {
+    const FULL_POLICY: ManagedMemoryPolicy = { ...RECALL_POLICY, enabled: true };
+    const cliInput = (memoryEnabled: boolean | undefined) =>
+      turnContextInput({
+        surface: 'cli',
+        memoryEnabled,
+        policy: FULL_POLICY,
+        query: PAST_CHAT_QUERY,
+        conversationId: 'conversation-current',
+      });
+
+    it('reads no account memory and searches no past chat when the session switched memory off', async () => {
+      const query = vi.fn();
+
+      const context = await resolveInteractiveTurnContext({ query }, cliInput(false));
+
+      expect(query).not.toHaveBeenCalled();
+      expect(context.memoryPrompt).toBeNull();
+      expect(context.memories).toEqual([]);
+      expect(context.pastChatPrompt).toBeNull();
+      expect(context.pastChatSources).toEqual([]);
+    });
+
+    it('still reads both for a CLI session that left memory on, so the switch is what withheld them', async () => {
+      const query = vi.fn(async (sql: string) => {
+        if (sql.includes('from web_messages')) return [pastChatRow(0)];
+        if (sql.includes('from user_memories')) {
+          return [{ content: 'I prefer morning meetings.', category: 'preference', pinned: true }];
+        }
+        return [];
+      });
+
+      const context = await resolveInteractiveTurnContext(
+        { query: query as never },
+        cliInput(undefined),
+      );
+
+      expect(context.memories).toHaveLength(1);
+      expect(context.pastChatSources).toHaveLength(1);
+    });
   });
 
   it('tells the turn the app links the source chats only when its client draws those links (MEM-4)', async () => {

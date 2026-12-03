@@ -11,6 +11,8 @@ import {
 import { parseFormFillPlan } from './formFillPlan';
 import { fillNativeFormBatch } from './formBatch';
 
+const PASSWORD_WORD = /\bpassw(?:or)?d\b/i;
+
 let latestFormSnapshot: {
   id: string;
   url: string;
@@ -60,15 +62,42 @@ export function capturePageObservation(expectedUrl: string): {
   let omittedControls = false;
   for (const field of findPageElements(undefined, true)) {
     const element = document.querySelector(field.selector);
+    if (!(
+      element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement ||
+      element instanceof HTMLSelectElement
+    ))
+      continue;
+    // A password or other protected field is listed so the reader knows it is
+    // there, but with no value, selector, placeholder or options, and it stays
+    // out of the snapshot that form filling works from.
     if (
-      !(
-        element instanceof HTMLInputElement ||
-        element instanceof HTMLTextAreaElement ||
-        element instanceof HTMLSelectElement
-      ) ||
       isSensitiveField(element) ||
-      (element instanceof HTMLInputElement &&
-        ['hidden', 'file', 'password', 'submit', 'reset', 'button', 'image'].includes(element.type))
+      (element instanceof HTMLInputElement && element.type === 'password')
+    ) {
+      // Page-text redaction drops any line naming a password, and this list is
+      // one line, so the stub says "secret" and leaves such a label out.
+      const stub = {
+        role: field.role,
+        ...(field.name && !PASSWORD_WORD.test(field.name) ? { name: field.name } : {}),
+        kind:
+          element instanceof HTMLInputElement && element.type === 'password'
+            ? 'secret'
+            : 'sensitive',
+        protected: true,
+      };
+      const size = JSON.stringify(stub).length;
+      if (size > remaining) {
+        omittedControls = true;
+        break;
+      }
+      controls.push(stub);
+      remaining -= size;
+      continue;
+    }
+    if (
+      element instanceof HTMLInputElement &&
+      ['hidden', 'file', 'submit', 'reset', 'button', 'image'].includes(element.type)
     )
       continue;
     const control = {

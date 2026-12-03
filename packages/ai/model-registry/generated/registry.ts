@@ -34,6 +34,7 @@ interface RoutePricingRecord {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  cacheWrite12hPerMillion?: number;
   promoExpiresAt?: string;
   postPromoPrices?: RoutePostPromoPrices;
   inputTokenPricingTiers?: readonly RouteInputTokenPricingTier[];
@@ -45,6 +46,7 @@ export interface RoutePostPromoPrices {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  cached_write_12h?: number;
 }
 
 export interface RouteInputTokenPricingTier {
@@ -55,6 +57,7 @@ export interface RouteInputTokenPricingTier {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  cacheWrite12hPerMillion?: number;
 }
 
 export interface RouteDiscountRecord {
@@ -77,6 +80,34 @@ interface RouteRecord {
   dataRetention: RouteDataRetention;
   pricing: RoutePricingRecord;
   discount?: RouteDiscountRecord;
+  upstreamPin?: RouteUpstreamPin;
+  quantization?: RouteQuantization;
+}
+
+/** Where a gateway route is held to run, sent to the gateway with fallbacks off. */
+export interface RouteUpstreamPin {
+  /** Absent on an endpoints pin whose location is not published. */
+  region?: string;
+  endpoints?: readonly string[];
+  /** Country of the company that operates the pinned endpoints, when the pin names them. */
+  operatorJurisdiction?: string;
+  source: string;
+  verifiedOn: string;
+}
+
+export type RouteQuantization =
+  'int4' | 'int8' | 'fp4' | 'mxfp4' | 'nvfp4' | 'fp6' | 'fp8' | 'mxfp8' | 'fp16' | 'bf16' | 'fp32';
+
+/** Harness features an adapter declares when it sends a route pin with fallbacks off. */
+export const UPSTREAM_REGION_PIN_FEATURE = 'upstreamRegionPin';
+export const UPSTREAM_ENDPOINT_PIN_FEATURE = 'upstreamEndpointPin';
+
+export function getRouteUpstreamPin(routeId: string): RouteUpstreamPin | null {
+  return routeRecords[routeId]?.upstreamPin ?? null;
+}
+
+export function getRouteQuantization(routeId: string): RouteQuantization | null {
+  return routeRecords[routeId]?.quantization ?? null;
 }
 
 export interface RoutePriceSheet {
@@ -96,6 +127,7 @@ export interface RoutePriceSheet {
   cacheReadPerMillion: number | null;
   cacheWritePerMillion: number | null;
   cacheWrite1hPerMillion: number | null;
+  cacheWrite12hPerMillion: number | null;
   promoExpiresAt: string | null;
   postPromoPrices: RoutePostPromoPrices | null;
   inputTokenPricingTiers: readonly RouteInputTokenPricingTier[];
@@ -123,6 +155,7 @@ function toPriceSheet(routeId: string, route: RouteRecord): RoutePriceSheet {
     cacheReadPerMillion: pricing.cacheReadPerMillion ?? null,
     cacheWritePerMillion: pricing.cacheWritePerMillion ?? null,
     cacheWrite1hPerMillion: pricing.cacheWrite1hPerMillion ?? null,
+    cacheWrite12hPerMillion: pricing.cacheWrite12hPerMillion ?? null,
     promoExpiresAt: pricing.promoExpiresAt ?? null,
     postPromoPrices: pricing.postPromoPrices ?? null,
     inputTokenPricingTiers: pricing.inputTokenPricingTiers ?? [],
@@ -145,10 +178,51 @@ export type CacheTokenBillingClass = 'additional_to_input' | 'included_in_input'
 
 export type ProviderTrainingPolicy = 'never' | 'opt_in' | 'opt_out' | 'varies_by_route' | 'unknown';
 
+export type InferenceLocationScope = 'fixed' | 'route_pin' | 'undocumented';
+
+export interface InferenceLocation {
+  scope: InferenceLocationScope;
+  regions?: readonly string[];
+  source: string;
+  verifiedOn: string;
+  note?: string;
+}
+
+export type TransportZeroDataRetentionMode =
+  'default' | 'per_request_sent' | 'per_request_unsent' | 'none' | 'unknown';
+
+export interface TransportOperatorJurisdiction {
+  country: string;
+  source: string;
+  verifiedOn: string;
+  note?: string;
+}
+
+export type TransportQualificationStatus = 'qualified' | 'restricted' | 'unreviewed' | 'disabled';
+
+export interface TransportQualification {
+  status: TransportQualificationStatus;
+  reasons: readonly string[];
+  reviewedOn: string | null;
+  source: string | null;
+  note?: string;
+}
+
+export interface TransportZeroDataRetention {
+  mode: TransportZeroDataRetentionMode;
+  source: string;
+  verifiedOn: string;
+  note?: string;
+}
+
 interface ProviderGovernanceRecord {
   cacheTokenBillingClass?: CacheTokenBillingClass;
   reasoningTokenBillingClass?: ReasoningTokenBillingClass;
   trainsOnInputs?: ProviderTrainingPolicy;
+  inferenceLocation?: InferenceLocation;
+  operatorJurisdiction?: TransportOperatorJurisdiction;
+  zeroDataRetention?: TransportZeroDataRetention;
+  qualification?: TransportQualification;
 }
 
 const governanceRecords = registry.governance as unknown as Readonly<
@@ -159,6 +233,11 @@ export function getProviderCacheTokenBillingClass(providerId: string): CacheToke
   return governanceRecords[providerId]?.cacheTokenBillingClass ?? 'unknown';
 }
 
+/** Where a transport runs inference, or null when no source has been read for it. */
+export function getProviderInferenceLocation(providerId: string): InferenceLocation | null {
+  return governanceRecords[providerId]?.inferenceLocation ?? null;
+}
+
 export function getProviderTrainingPolicy(providerId: string): ProviderTrainingPolicy {
   return governanceRecords[providerId]?.trainsOnInputs ?? 'unknown';
 }
@@ -166,6 +245,21 @@ export function getProviderTrainingPolicy(providerId: string): ProviderTrainingP
 export function providerKeepsInputsOutOfTraining(providerId: string): boolean {
   const policy = getProviderTrainingPolicy(providerId);
   return policy === 'never' || policy === 'opt_in';
+}
+
+/** A transport's own qualification for managed traffic, or null when the catalog records none. */
+export function getProviderQualification(providerId: string): TransportQualification | null {
+  return governanceRecords[providerId]?.qualification ?? null;
+}
+
+/**
+ * Whether managed traffic may be sent to a transport at all. Every path that dials a
+ * provider on AGI's key outside route admission must ask this, so a held transport is
+ * held everywhere, not only where routing reads the route's copy of the hold.
+ */
+export function providerTransportQualified(providerId: string): boolean {
+  const qualification = getProviderQualification(providerId);
+  return qualification === null || qualification.status === 'qualified';
 }
 
 export type ReasoningTokenBillingClass = 'included_in_output' | 'additional_to_output';

@@ -24,7 +24,7 @@ interface WorkflowStreamChoiceDelta {
 }
 
 interface WorkflowStreamPayload {
-  choices?: Array<{ delta?: WorkflowStreamChoiceDelta }>;
+  choices?: Array<{ delta?: WorkflowStreamChoiceDelta; finish_reason?: unknown }>;
   usage?: unknown;
 }
 
@@ -92,6 +92,14 @@ export function projectCloudAgentWorkflowChunk(
       continue;
     }
 
+    // How the turn ended is the one thing an OpenAI-compatible client reads
+    // from `finish_reason`. Its chunk usually has an empty delta, which the
+    // loop below drops, so the CLI saw every finished answer as cut short. It
+    // is forwarded after the line's other parts.
+    const finishReason = payload.choices?.find(
+      (choice) => typeof choice.finish_reason === 'string' && choice.finish_reason,
+    )?.finish_reason as string | undefined;
+
     for (const choice of payload.choices ?? []) {
       const delta = choice.delta;
       if (!delta) continue;
@@ -117,6 +125,12 @@ export function projectCloudAgentWorkflowChunk(
         (key) => !RECONSTRUCTED_DELTA_KEYS.has(key) && !DUPLICATED_ANSWER_DELTA_KEYS.has(key),
       );
       if (isForwardable) projected.push({ sse: `${line}\n\n` });
+    }
+
+    if (finishReason) {
+      projected.push({
+        sse: `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: finishReason }] })}\n\n`,
+      });
     }
   }
 

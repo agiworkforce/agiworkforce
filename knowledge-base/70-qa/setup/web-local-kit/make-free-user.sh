@@ -3,7 +3,7 @@
 # sign in as a first-time Free user without the sign-up form's human check. Refuses a live key.
 # Usage: make-free-user.sh <email>
 set -u
-ENVF=${AGI_CHECKOUT:-$HOME/Desktop/agiworkforce}/apps/web/.env.local
+ENVF=${AGI_CHECKOUT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}/apps/web/.env.local
 KEY=$(grep -E '^CLERK_SECRET_KEY=' "$ENVF" | tail -1 | cut -d= -f2- | tr -d '"')
 if [[ "$KEY" != sk_test_* ]]; then echo "refusing: not a development key"; exit 2; fi
 EMAIL="$1"

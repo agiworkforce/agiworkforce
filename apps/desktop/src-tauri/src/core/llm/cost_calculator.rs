@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use chrono::NaiveDate;
 
-use crate::core::llm::models_config::{LongContextPricing, ModelEntry, PricingWindowEntry};
+use crate::core::llm::models_config::{
+    promotion_first_post_day, LongContextPricing, ModelEntry, PostPromoPrices, PricingWindowEntry,
+};
 use crate::core::llm::Provider;
 
 /// Anthropic's published cache-WRITE surcharge, applied only when the catalog
@@ -32,6 +34,9 @@ struct Pricing {
     /// Dated pricing windows from the catalog's `pricingSchedule`. Empty for
     /// the usual single-price model.
     schedule: Vec<PricingWindowEntry>,
+    /// The introductory price's end and the rates that follow it, from the
+    /// catalog's `promo_expires_at` and `post_promo_prices`.
+    promotion: Option<(String, PostPromoPrices)>,
     /// Ordered request-wide token-pricing bands from the catalog. The greatest
     /// threshold strictly below a request wins.
     input_token_pricing_tiers: Vec<LongContextPricing>,
@@ -45,6 +50,24 @@ impl Pricing {
     /// This model's rates on `as_of`. Returns `self` unchanged when the model
     /// has no dated schedule, so the common path allocates nothing new.
     fn as_of(&self, as_of: NaiveDate) -> Pricing {
+        let scheduled = self.scheduled_as_of(as_of);
+        let Some((expires_at, after)) = &self.promotion else {
+            return scheduled;
+        };
+        match promotion_first_post_day(expires_at) {
+            Some(first_day) if as_of >= first_day => Pricing {
+                input_per_million: after.input.unwrap_or(scheduled.input_per_million),
+                output_per_million: after.output.unwrap_or(scheduled.output_per_million),
+                cache_read_per_million: after.cached_input.or(scheduled.cache_read_per_million),
+                cache_write_per_million: after.cached_write.or(scheduled.cache_write_per_million),
+                promotion: None,
+                ..scheduled
+            },
+            _ => scheduled,
+        }
+    }
+
+    fn scheduled_as_of(&self, as_of: NaiveDate) -> Pricing {
         if self.schedule.is_empty() {
             return self.clone();
         }
@@ -62,6 +85,7 @@ impl Pricing {
             cache_write_multiplier: self.cache_write_multiplier,
             cache_write_per_million: window.cached_write.or(self.cache_write_per_million),
             schedule: Vec::new(),
+            promotion: self.promotion.clone(),
             input_token_pricing_tiers: self.input_token_pricing_tiers.clone(),
             cache_tokens_disjoint_from_input: self.cache_tokens_disjoint_from_input,
         }
@@ -133,6 +157,10 @@ fn catalog_pricing(model: &ModelEntry) -> Pricing {
             .and_then(|policy| policy.write_multiplier),
         cache_write_per_million: model.cached_write,
         schedule: model.pricing_schedule.clone(),
+        promotion: model
+            .promo_expires_at
+            .clone()
+            .zip(model.post_promo_prices.clone()),
         input_token_pricing_tiers,
         cache_tokens_disjoint_from_input: Provider::from_string(&model.provider)
             == Some(Provider::Anthropic),
@@ -188,6 +216,7 @@ impl CostCalculator {
                             .default_pricing
                             .cache_write_per_million,
                         schedule: Vec::new(),
+                        promotion: None,
                         input_token_pricing_tiers: Vec::new(),
                         cache_tokens_disjoint_from_input: provider == Provider::Anthropic,
                     },
@@ -443,6 +472,7 @@ mod tests {
             cache_write_multiplier: None,
             cache_write_per_million: None,
             schedule: Vec::new(),
+            promotion: None,
             input_token_pricing_tiers: Vec::new(),
             cache_tokens_disjoint_from_input: false,
         };
@@ -494,6 +524,7 @@ mod tests {
                     cached_write_1h: None,
                 },
             ],
+            promotion: None,
             input_token_pricing_tiers: Vec::new(),
             cache_tokens_disjoint_from_input: true,
         };
@@ -513,6 +544,7 @@ mod tests {
             cache_write_multiplier: None,
             cache_write_per_million: Some(1.25),
             schedule: Vec::new(),
+            promotion: None,
             input_token_pricing_tiers: vec![
                 LongContextPricing {
                     threshold_tokens: 128,
@@ -585,6 +617,48 @@ mod tests {
         assert!((cost(29) - above_threshold).abs() < 1e-12);
     }
 
+    #[test]
+    fn calculated_cost_follows_an_introductory_price_across_its_end() {
+        let flat_promotional = |model: &&ModelEntry| {
+            model.input_token_pricing_tiers.is_empty() && model.long_context.is_none()
+        };
+        let expiries: std::collections::BTreeSet<&str> = super::super::models_config::config()
+            .models
+            .values()
+            .filter(flat_promotional)
+            .filter_map(|model| model.promo_expires_at.as_deref())
+            .collect();
+        assert!(
+            !expiries.is_empty(),
+            "the catalog carries no flat introductory price to check"
+        );
+        for expiry in expiries {
+            let first_day_after = super::super::models_config::promotion_first_post_day(expiry)
+                .expect("an RFC 3339 expiry");
+            let last_day_before = first_day_after.pred_opt().expect("a day before the expiry");
+            let ending: Vec<&ModelEntry> = super::super::models_config::config()
+                .models
+                .values()
+                .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
+                .filter(flat_promotional)
+                .collect();
+            let calc = CostCalculator::new();
+            for model in ending {
+                let provider = Provider::from_string(&model.provider)
+                    .expect("a promotional catalog model maps to a native provider");
+                let cost = |date| calc.calculate(provider, &model.id, 1_000_000, 1_000_000, date);
+                let before = cost(last_day_before);
+                let after = cost(first_day_after);
+                assert!(
+                    (before - (model.input_cost + model.output_cost)).abs() < 1e-9,
+                    "{} before",
+                    model.id
+                );
+                assert!((after - before * 2.0).abs() < 1e-9, "{} after", model.id);
+            }
+        }
+    }
+
     fn catalog_token_pricing_model(
         provider: Option<Provider>,
     ) -> (&'static ModelEntry, &'static LongContextPricing, Provider) {
@@ -618,9 +692,7 @@ mod tests {
             .models
             .values()
             .find(|entry| {
-                entry.provider == provider.as_string()
-                    && entry.deprecated != Some(true)
-                    && predicate(entry)
+                entry.provider == provider.as_string() && entry.is_servable() && predicate(entry)
             })
             .expect("catalog must contain an active model matching the test capability")
     }

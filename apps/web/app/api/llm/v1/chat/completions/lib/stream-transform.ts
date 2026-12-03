@@ -8,10 +8,12 @@ import { getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { toOtelAttributes } from '@/lib/cost-tracker';
 import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
+import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
+import { addWorkModeHeaders } from './turn-work-mode';
 import {
   observeFreeLaneSettlement,
   recordRouteOutcome,
@@ -31,8 +33,12 @@ import {
   isErrorCategory,
   type ClassifiedError,
 } from '@agiworkforce/provider-runtime';
-import { mapClassifiedUpstreamError, streamErrorFrame } from './upstream-error-copy';
-import { isEmptyTurnOutput, isTurnTruncated } from './turn-completeness';
+import {
+  mapClassifiedUpstreamError,
+  streamErrorFrame,
+  type StreamErrorFrame,
+} from './upstream-error-copy';
+import { classifyEmptyTurn, isEmptyTurnOutput, isTurnTruncated } from './turn-completeness';
 import type { ProcessedRequest } from './request-processor';
 import {
   canPersistAssistantTurn,
@@ -44,6 +50,7 @@ import { AssistantTurnSourceCollector } from './assistant-turn-sources';
 import {
   ManagedUsageRequestError,
   finalizeManagedUsageRequest,
+  recordManagedUsageSpend,
   markManagedUsageClientDelivered,
   estimateMicrousdOf,
 } from '@/lib/services/managed-usage-request-service';
@@ -78,6 +85,7 @@ interface StreamBillingUsage {
   cacheReadInputTokens?: number;
   cacheCreationInputTokens?: number;
   cacheCreation1hInputTokens?: number;
+  cacheCreation12hInputTokens?: number;
   providerReportedCostUsd?: number;
   webSearchRequests?: number;
   webFetchRequests?: number;
@@ -95,6 +103,7 @@ function streamBillingUsage(usage: UsageAccumulator, streamStartedAt: number): S
     cacheReadInputTokens: usage.cacheReadInputTokens,
     cacheCreationInputTokens: usage.cacheCreationInputTokens,
     cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
+    cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens,
     providerReportedCostUsd: usage.providerReportedCostUsd,
     webSearchRequests: usage.webSearchRequests,
     webFetchRequests: usage.webFetchRequests,
@@ -194,6 +203,12 @@ export async function settleStreamBilling(input: {
   provider: string;
   model: string;
   usage: StreamBillingUsage;
+  /**
+   * What a failed turn's provider produced, when it differs from the reported
+   * counts. It prices only the absorbed cost-of-goods row: no allowance, Free
+   * pool or charge is computed from it.
+   */
+  absorbedUsage?: StreamBillingUsage;
   outcome?: 'completed' | 'failed';
   cancelled?: boolean;
   errorClass?: string | undefined;
@@ -242,6 +257,7 @@ export async function settleStreamBilling(input: {
       cacheReadInputTokens: usage.cacheReadInputTokens,
       cacheCreationInputTokens: usage.cacheCreationInputTokens,
       cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
+      cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens,
       speed: usage.speed,
     };
     await settleFreeTrialRequest({
@@ -258,6 +274,21 @@ export async function settleStreamBilling(input: {
               toolMicrousd: 0,
               ...(serverTools.providerMicrousd > 0
                 ? { serverToolMicrousd: serverTools.providerMicrousd }
+                : {}),
+              // The account is not charged for a failed turn, but the provider
+              // billed the tokens it produced: AGI absorbs them, and the Free
+              // budget lines count them.
+              ...(totalTokens > 0
+                ? {
+                    absorbedMicrousd:
+                      LLMCostCalculator.calculateCostMicrousd(
+                        provider,
+                        model,
+                        freeTokenUsage,
+                        undefined,
+                        buildServingRouteId(provider, model),
+                      ) + serverTools.providerMicrousd,
+                  }
                 : {}),
             }
           : {
@@ -284,11 +315,36 @@ export async function settleStreamBilling(input: {
   let providerCostMicrousd: number;
   let billedCostMicrousd: number;
   let costSource: 'provider_reported' | 'estimated';
+  // A turn that failed after the provider produced tokens is not charged, but
+  // the provider billed them: that spend is recorded as absorbed cost of goods.
+  let absorbedProviderCostMicrousd = 0;
 
   if (billedOutcome === 'failed') {
     providerCostMicrousd = 0;
     billedCostMicrousd = 0;
     costSource = 'estimated';
+    const produced = input.absorbedUsage ?? usage;
+    const producedTokens = produced.inputTokens + produced.outputTokens;
+    if (producedTokens > 0) {
+      absorbedProviderCostMicrousd =
+        LLMCostCalculator.calculateCostMicrousd(
+          provider,
+          model,
+          {
+            promptTokens: produced.inputTokens,
+            completionTokens: produced.outputTokens,
+            totalTokens: producedTokens,
+            reasoningTokens: produced.reasoningOutputTokens || undefined,
+            cacheReadInputTokens: produced.cacheReadInputTokens || undefined,
+            cacheCreationInputTokens: produced.cacheCreationInputTokens || undefined,
+            cacheCreation1hInputTokens: produced.cacheCreation1hInputTokens || undefined,
+            cacheCreation12hInputTokens: produced.cacheCreation12hInputTokens || undefined,
+            speed: produced.speed,
+          },
+          undefined,
+          buildServingRouteId(provider, model),
+        ) + serverTools.providerMicrousd;
+    }
   } else if (totalTokens > 0) {
     const tokenUsage = {
       promptTokens: usage.inputTokens,
@@ -298,6 +354,7 @@ export async function settleStreamBilling(input: {
       cacheReadInputTokens: usage.cacheReadInputTokens || undefined,
       cacheCreationInputTokens: usage.cacheCreationInputTokens || undefined,
       cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens || undefined,
+      cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens || undefined,
       speed: usage.speed,
     };
     const estimateCostMicrousd = LLMCostCalculator.calculateCostMicrousd(
@@ -331,12 +388,29 @@ export async function settleStreamBilling(input: {
   }
 
   if (processed.managedUsage) {
+    if (billedOutcome === 'completed' && totalTokens > 0 && billedCostMicrousd > 0) {
+      await recordManagedUsageSpend(processed.managedUsage, billedCostMicrousd).catch(
+        (error: unknown) => {
+          logger.warn(
+            { error, userId, requestId: processed.requestId },
+            'Managed usage spend could not be recorded before finalization',
+          );
+        },
+      );
+    }
     await finalizeManagedUsageRequest({
       ...processed.managedUsage,
       outcome: billedOutcome,
       attempt,
+      ...(input.cancelled === true ? { stopped: true } : {}),
       actualCostMicrousd: billedCostMicrousd,
       providerCostMicrousd,
+      ...(absorbedProviderCostMicrousd > 0
+        ? {
+            absorbedProviderCostMicrousd,
+            absorbedReason: 'provider_failed_after_output',
+          }
+        : {}),
       usage: {
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
@@ -344,6 +418,7 @@ export async function settleStreamBilling(input: {
         cacheReadTokens: usage.cacheReadInputTokens,
         cacheWriteTokens: usage.cacheCreationInputTokens,
         cacheWrite1hTokens: usage.cacheCreation1hInputTokens,
+        cacheWrite12hTokens: usage.cacheCreation12hInputTokens,
         ...(usage.speed === 'fast' ? { speed: 'fast' as const } : {}),
         ...(usage.webSearchRequests ? { webSearchRequests: usage.webSearchRequests } : {}),
         ...(usage.webFetchRequests ? { webFetchRequests: usage.webFetchRequests } : {}),
@@ -534,6 +609,31 @@ export async function buildAdapterStreamResponse(
       ),
     });
 
+  /**
+   * Why a turn with nothing to show ended, in the copy every other path uses:
+   * a refusal says the model declined, an output-limit stop says so, and only
+   * a truly silent stream is an empty response.
+   */
+  const emptyTurnFailure = (): StreamErrorFrame => {
+    const classified = classifyEmptyTurn({
+      finishReason: lastStopReason,
+      ...(assembler.lastError !== null
+        ? {
+            providerError: {
+              message: assembler.lastError,
+              ...(lastErrorCode ? { code: lastErrorCode } : {}),
+            },
+          }
+        : {}),
+    });
+    return streamErrorFrame(
+      mapClassifiedUpstreamError(classified, providerUsed, {
+        requestedModel: processed.requestedModel,
+      }),
+      classified.retryable,
+    );
+  };
+
   const stoppedUsage = (): UsageAccumulator =>
     stoppedTurnUsage({
       usage,
@@ -568,10 +668,17 @@ export async function buildAdapterStreamResponse(
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
         truncated,
+        // A turn that ended with nothing the reader can keep is stored as the
+        // failure it was, never as an empty reply that merely ran short.
+        ...(truncated && !stoppedByReader && turnDeliveredNothing()
+          ? { streamError: emptyTurnFailure() }
+          : {}),
         ...(lastWireFinishReason !== null || !stoppedByReader
           ? { finishReason: lastWireFinishReason }
           : {}),
-        ...(sourceCollector.snapshot() ? { sources: sourceCollector.snapshot() } : {}),
+        ...(sourceCollector.snapshot()
+          ? { sources: sourceCollector.snapshot(assembler.canonicalText()) }
+          : {}),
         ...(sourceCollector.citationSnapshot()
           ? { citations: sourceCollector.citationSnapshot() }
           : {}),
@@ -737,6 +844,10 @@ export async function buildAdapterStreamResponse(
               request.signal.aborted ? stoppedUsage() : usage,
               streamStartedAt,
             ),
+            // The provider reports counts only as its stream ends, so what a
+            // failed stream cost is priced on the prompt estimate and the text
+            // that arrived. It is recorded as absorbed spend, never charged.
+            absorbedUsage: streamBillingUsage(stoppedUsage(), streamStartedAt),
             outcome: 'failed',
             errorClass: classifyError(streamError).category,
             ...(request.signal.aborted ? { cancelled: true } : {}),
@@ -838,6 +949,9 @@ export async function buildAdapterStreamResponse(
           provider: providerUsed,
           model: modelUsed,
           usage: streamBillingUsage(usage, streamStartedAt),
+          ...(assembler.lastError === null
+            ? {}
+            : { absorbedUsage: streamBillingUsage(stoppedUsage(), streamStartedAt) }),
           outcome: assembler.lastError === null ? 'completed' : 'failed',
           errorClass: lastErrorCode,
           ...(firstTokenTimestampMs !== null ? { latencyMs: firstTokenTimestampMs } : {}),
@@ -886,6 +1000,21 @@ export async function buildAdapterStreamResponse(
             },
             'Provider stream ended without an answer the reader could keep',
           );
+          if (turnDeliveredNothing()) {
+            // The provider ended cleanly and sent nothing, a refusal among
+            // them: say why on the wire, rather than ending a 200 with an
+            // empty answer. A stream that reported its own error already did.
+            controller.enqueue(
+              encoder.encode(
+                sseDataFrames([
+                  {
+                    choices: [{ index: 0, delta: { x_stream_error: emptyTurnFailure() } }],
+                    model: responseModelName,
+                  },
+                ]),
+              ),
+            );
+          }
         }
         await persistAssistantTurnSnapshot(true);
       }
@@ -901,6 +1030,7 @@ export async function buildAdapterStreamResponse(
           cacheReadInputTokens: usage.cacheReadInputTokens,
           cacheCreationInputTokens: usage.cacheCreationInputTokens,
           cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
+          cacheCreation12hInputTokens: usage.cacheCreation12hInputTokens,
         };
         logger.info(
           {
@@ -965,9 +1095,14 @@ export async function buildAdapterStreamResponse(
   }
   addFallbackReasonHeader(streamHeaders, processed);
   addModelEscalationHeaders(streamHeaders, processed);
+  addAppliedEffortHeaders(streamHeaders, {
+    appliedEffort: processed.llmRequest.effort ?? null,
+    requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
+  });
   addSecretRedactionNoticeHeader(streamHeaders, processed);
   addAttachmentTruncationHeader(streamHeaders, processed);
   addProjectSourcesHeader(streamHeaders, processed);
   addRouteLaneHeader(streamHeaders, processed);
+  addWorkModeHeaders(streamHeaders, processed);
   return new NextResponse(withSseHeartbeat(body), { headers: streamHeaders });
 }

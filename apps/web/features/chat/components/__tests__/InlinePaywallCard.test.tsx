@@ -59,7 +59,7 @@ describe('InlinePaywallCard', () => {
     // $99.99/month"), read via the same getBillingPlanPricing/getPlanPriceUsd
     // call the component already made for the tier label.
     const cases: Array<[PaywallFeature, RequiredTier, string]> = [
-      ['web_search', 'basic', 'Upgrade to Basic, $7/mo for web search'],
+      ['web_search', 'basic', 'Upgrade to Basic, $8/mo for web search'],
       [
         'video_generation',
         'max_15x',
@@ -69,11 +69,11 @@ describe('InlinePaywallCard', () => {
       ['computer_use', 'pro', `Upgrade to ${PLAN_LABEL.pro}, $20/mo for computer use`],
       ['deep_research', 'max', `Upgrade to ${PLAN_LABEL.max}, $100/mo for deep research`],
       ['image_quota', 'pro', `Upgrade to ${PLAN_LABEL.pro}, $20/mo for more image generation`],
-      // "usage", not "token": Desktop Cloud said "higher usage limits" for the
-      // same refusal, and usage is what every meter in the product is labelled.
-      // Both cards now read PAYWALL_FEATURE_COPY.
-      ['token_cap', 'basic', 'Upgrade to Basic, $7/mo for higher usage limits'],
-      ['mcp', 'basic', 'Upgrade to Basic, $7/mo for MCP server support'],
+      // Models and features, not more usage: Free is more generous than the
+      // entry plan until the plan numbers are revised (D-2026-12-02-05).
+      // Both cards read PAYWALL_FEATURE_COPY.
+      ['token_cap', 'basic', 'Upgrade to Basic, $8/mo for more models and features'],
+      ['mcp', 'basic', 'Upgrade to Basic, $8/mo for MCP server support'],
     ];
 
     it.each(cases)(

@@ -186,6 +186,54 @@ describe('tables', () => {
     }
   });
 
+  it('keeps a figure whole, so a minus sign never wraps away from its digits', () => {
+    const figures = [
+      '-$2,954.48',
+      '\u2212$2,954.48',
+      '($2,281.10)',
+      '-4.26%',
+      '+12.5%',
+      '$420,000',
+      '3.9 h',
+    ];
+    const container = renderMarkdown(
+      [
+        `| Year | Cash flow | Note |`,
+        '| --- | --- | --- |',
+        ...figures.map(
+          (figure) => `| 1 | ${figure} | Cash flow after debt service and the reserve |`,
+        ),
+      ].join('\n'),
+    );
+
+    const rows = Array.from(container.querySelectorAll('tbody tr'));
+    expect(rows).toHaveLength(figures.length);
+    rows.forEach((row, index) => {
+      const [year, figure, note] = Array.from(row.querySelectorAll('td'), (cell) => cell.className);
+      expect(figure, figures[index]).toContain('whitespace-nowrap');
+      expect(figure).toContain('break-words');
+      expect(figure).toContain('min-w-18');
+      expect(year).toContain('whitespace-nowrap');
+      expect(note).not.toContain('whitespace-nowrap');
+    });
+    expect(container.querySelector('[data-markdown-table-scroll]')?.className).toContain(
+      'overflow-x-auto',
+    );
+  });
+
+  it('still wraps a cell that holds words or a number inside a sentence', () => {
+    const container = renderMarkdown(
+      '| Item | Detail |\n| --- | --- |\n| Rent | 3 months in advance, then -$2,954.48 monthly |\n| Total | n/a |',
+    );
+
+    const [word, sentence, label, text] = Array.from(container.querySelectorAll('td'), (cell) =>
+      cell.className.split(/\s+/),
+    );
+    for (const classes of [word, sentence, label, text]) {
+      expect(classes).not.toContain('whitespace-nowrap');
+    }
+  });
+
   it('lets only a token too long to keep whole break anywhere, above a readable floor', () => {
     const longToken = 'a'.repeat(25);
     const longestWord = 'b'.repeat(24);
@@ -262,39 +310,42 @@ describe('math', () => {
 });
 
 describe('code blocks', () => {
-  const LANGUAGES = [
-    'python',
-    'typescript',
-    'tsx',
-    'rust',
-    'go',
-    'java',
-    'csharp',
-    'sql',
-    'bash',
-    'json',
-    'yaml',
-    'html',
-    'css',
-    'ruby',
-    'swift',
-    'kotlin',
-    'php',
-    'diff',
+  const LANGUAGES: ReadonlyArray<readonly [string, string]> = [
+    ['python', 'Python'],
+    ['typescript', 'TypeScript'],
+    ['tsx', 'TSX'],
+    ['rust', 'Rust'],
+    ['go', 'Go'],
+    ['java', 'Java'],
+    ['csharp', 'C#'],
+    ['sql', 'SQL'],
+    ['bash', 'Bash'],
+    ['json', 'JSON'],
+    ['yaml', 'YAML'],
+    ['html', 'HTML'],
+    ['css', 'CSS'],
+    ['ruby', 'Ruby'],
+    ['swift', 'Swift'],
+    ['kotlin', 'Kotlin'],
+    ['php', 'PHP'],
+    ['diff', 'Diff'],
   ];
 
-  it.each(LANGUAGES)('labels a %s block and hands the language to the highlighter', (language) => {
-    const container = renderMarkdown(`\`\`\`${language}\nline one\n\`\`\``);
+  it.each(LANGUAGES)(
+    'labels a %s block %s and hands the language to the highlighter',
+    (language, label) => {
+      const container = renderMarkdown(`\`\`\`${language}\nline one\n\`\`\``);
 
-    expect(container.querySelector('.code-block-lang-label')?.textContent).toBe(language);
-    expect(screen.getByTestId('highlighted').getAttribute('data-language')).toBe(language);
-  });
+      expect(container.querySelector('.code-block-lang-label')?.textContent).toBe(label);
+      expect(screen.getByTestId('highlighted').getAttribute('data-language')).toBe(language);
+    },
+  );
 
   it('renders a one-line fence with no language as a code block, like a multi-line one', () => {
     const container = renderMarkdown('```\nline one\n```');
 
     expect(container.querySelector('.code-block-container')).not.toBeNull();
-    expect(container.querySelector('.code-block-lang-label')?.textContent).toBe('text');
+    expect(container.querySelector('.code-block-lang-label')?.textContent).toBe('Plain text');
     expect(container.querySelector('p code')).toBeNull();
     expect(container.textContent).toContain('line one');
   });
@@ -313,7 +364,7 @@ describe('code blocks', () => {
     const container = renderMarkdown('```rust\nfn main() {}\n```');
 
     expect(container.querySelector('.code-block-body pre')?.getAttribute('aria-label')).toBe(
-      'rust code block',
+      'Rust code block',
     );
   });
 });

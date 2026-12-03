@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { getProviderOffering } from '@agiworkforce/types';
+import freePoolsDocument from '@/config/free-pools.json';
 
 import {
-  FREE_AUTO_ROUTE_ORDERS,
   eligibleFreeEligibility,
   evaluateFreePoolEntry,
-  freeAutoQuotaFirstRoute,
   loadFreePools,
   parseFreePoolsDocument,
   reviewedQuotaOfferingKeys,
@@ -171,72 +170,10 @@ describe('the shipped configuration', () => {
     expect(reviewedQuotaOfferingKeys(inventory, review.expiresAtMs).size).toBe(0);
   });
 
-  it('ranks the Free Auto fallback over observed chat offerings, each named once', () => {
-    const pools = loadFreePools();
-    const inventory = pools.inventory!;
-    const fallback = inventory.freeAutoFallback!;
-    expect(fallback.offeringKeys.length).toBeGreaterThan(0);
-    expect(
-      fallback.offeringKeys.every((key) => getProviderOffering(key)?.quotaProbeProtocol === 'chat'),
-    ).toBe(true);
-    const imageKey = inventory.entries.find(
-      (candidate) => getProviderOffering(candidate.offeringKey)?.category === 'image',
-    )!.offeringKey;
-    for (const offeringKeys of [
-      [...fallback.offeringKeys, fallback.offeringKeys[0]!],
-      ['qwen-quota-unobserved'],
-      [imageKey],
-    ]) {
-      expect(() =>
-        parseFreePoolsDocument({
-          ...pools,
-          inventory: { ...inventory, freeAutoFallback: { ...fallback, offeringKeys } },
-        }),
-      ).toThrow();
-    }
-  });
-
-  it('names which of the free quota lane and the Free plan model a Free Auto turn tries first', () => {
-    const pools = loadFreePools();
-    const inventory = pools.inventory!;
-    const route = inventory.freeAutoRoute!;
-    expect(FREE_AUTO_ROUTE_ORDERS).toContain(route.order);
-    expect(route.quotaFirstByteTimeoutMs).toBeGreaterThan(0);
-    for (const order of FREE_AUTO_ROUTE_ORDERS) {
-      expect(
-        parseFreePoolsDocument({
-          ...pools,
-          inventory: { ...inventory, freeAutoRoute: { ...route, order } },
-        }).inventory?.freeAutoRoute?.order,
-      ).toBe(order);
-    }
-    for (const freeAutoRoute of [
-      { ...route, order: 'qwen_first' },
-      { ...route, order: undefined },
-      { order: route.order },
-      { ...route, quotaFirstByteTimeoutMs: 0 },
-      { ...route, quotaFirstByteTimeoutMs: 1.5 },
-      { ...route, firstByteTimeoutMs: 1000 },
-    ]) {
-      expect(() =>
-        parseFreePoolsDocument({ ...pools, inventory: { ...inventory, freeAutoRoute } }),
-      ).toThrow();
-    }
-  });
-
-  it('tries the free quota lane first only when the order says so, and the Free plan model otherwise', () => {
-    const { freeAutoRoute: route, ...unordered } = loadFreePools().inventory!;
-    expect(freeAutoQuotaFirstRoute(undefined)).toBeNull();
-    expect(freeAutoQuotaFirstRoute(unordered)).toBeNull();
-    expect(
-      freeAutoQuotaFirstRoute({
-        ...unordered,
-        freeAutoRoute: { ...route!, order: 'router_first' },
-      }),
-    ).toBeNull();
-    expect(
-      freeAutoQuotaFirstRoute({ ...unordered, freeAutoRoute: { ...route!, order: 'quota_first' } }),
-    ).toEqual({ ...route!, order: 'quota_first' });
+  it('carries no Free Auto quota route or fallback ranking', () => {
+    const shipped = freePoolsDocument.inventory as Record<string, unknown>;
+    expect(shipped).not.toHaveProperty('freeAutoRoute');
+    expect(shipped).not.toHaveProperty('freeAutoFallback');
   });
 
   it('clears only named offerings during a favorable, current review window', () => {

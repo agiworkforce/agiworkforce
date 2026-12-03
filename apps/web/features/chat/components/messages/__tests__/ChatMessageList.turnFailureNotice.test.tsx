@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@/features/chat/lib/follow-up-timing';
 import { ChatMessageList } from '../ChatMessageList';
 
 const GENERIC_NOTICE = /returned no response for this turn/i;
@@ -60,8 +61,16 @@ describe('transcript turn-failure notice', () => {
     expect(screen.queryByText(GENERIC_NOTICE)).toBeNull();
   });
 
-  it('offers follow-up questions on a turn no notice owns', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('offers follow-up questions on a turn no notice owns', async () => {
+    vi.useFakeTimers();
     renderTranscript({ messages: answeredTurn() });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS);
+    });
 
     expect(screen.queryByTestId('follow-up-suggestions-shell')).not.toBeNull();
   });

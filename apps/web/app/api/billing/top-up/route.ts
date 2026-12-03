@@ -3,6 +3,8 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
+  BILLING_BASE_CURRENCY,
+  BILLING_BASE_PRICE_TAX_BEHAVIOR,
   DAILY_TOP_UP_LIMIT_USD,
   MAX_TOP_UP_AMOUNT_USD,
   MIN_TOP_UP_AMOUNT_USD,
@@ -14,9 +16,8 @@ import {
   isFreeBillingPlanTier,
   quoteTopUp,
 } from '@agiworkforce/types';
-import { getOptionalEnv } from '@shared/utils/env';
 import { resolveCheckoutReturnOrigin } from '@/lib/server/checkout-return-origin';
-import { buildCheckoutTaxParams } from '@/lib/billing/tax-policy';
+import { buildCheckoutLocalizationParams, buildCheckoutTaxParams } from '@/lib/billing/tax-policy';
 import {
   withdrawalConsentMessage,
   withdrawalConsentMetadata,
@@ -27,6 +28,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { IDEMPOTENCY_KEY_HEADER } from '@/lib/api-gateway-policy';
 import { BILLING_API_ROUTE_DEADLINE_MS } from '@/lib/deadline-policy';
 import { createError } from '@/lib/errors';
+import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { assertPlanChangeAllowed } from '@/lib/services/billing-plan-change-gate';
@@ -45,21 +47,6 @@ const TopUpRequestSchema = z
     amountUsd: z.number().int().min(MIN_TOP_UP_AMOUNT_USD).max(MAX_TOP_UP_AMOUNT_USD),
   })
   .strict();
-
-async function resolveSubscriptionCurrency(subscriptionId: string): Promise<string> {
-  try {
-    const subscription = await getStripeClient().subscriptions.retrieve(subscriptionId);
-    return subscription.currency.trim().toLowerCase();
-  } catch (error) {
-    logger.warn(
-      { error, subscriptionId },
-      'Top-up refused: could not read the subscription billing currency from Stripe',
-    );
-    throw createError.serviceUnavailable(
-      'Your billing currency could not be verified. No charge was made; please retry.',
-    );
-  }
-}
 
 async function resolveStoreBilledTopUpCustomer(
   db: UserScopedDb['db'],
@@ -92,22 +79,12 @@ async function resolveStoreBilledTopUpCustomer(
   }
 }
 
-function checkoutIsEnabled(): boolean {
-  const value = process.env['STRIPE_CHECKOUT_ENABLED']?.trim().toLowerCase();
-  return (
-    value !== '0' &&
-    value !== 'false' &&
-    value !== 'off' &&
-    Boolean(getOptionalEnv('STRIPE_SECRET_KEY'))
-  );
-}
-
 async function handleTopUp(request: NextRequest): Promise<NextResponse> {
   const { db, userId } = await getUserScopedDb(request);
   const csrfError = await requireCsrfToken(request, userId);
   if (csrfError) return csrfError as NextResponse;
 
-  if (!checkoutIsEnabled()) {
+  if (!(await checkoutChargesEnabled())) {
     throw createError
       .serviceUnavailable('Top-up checkout is not available right now.')
       .asUserSafe();
@@ -177,13 +154,6 @@ async function handleTopUp(request: NextRequest): Promise<NextResponse> {
         'Top-ups are available on active paid plans. Start or restore your plan first.',
       );
     }
-    const subscriptionCurrency = await resolveSubscriptionCurrency(billing.stripe_subscription_id);
-    if (subscriptionCurrency !== 'usd') {
-      throw createError.validation(
-        `Top-ups are billed in USD and your plan is billed in ${subscriptionCurrency.toUpperCase()}. ` +
-          'No charge was made. Upgrade your plan for more included usage, or contact support.',
-      );
-    }
     customerId = billing.stripe_customer_id;
   }
 
@@ -222,15 +192,15 @@ async function handleTopUp(request: NextRequest): Promise<NextResponse> {
     {
       mode: 'payment',
       locale: 'auto',
-      currency: 'usd',
       customer: customerId,
       client_reference_id: userId,
       line_items: [
         {
           quantity: 1,
           price_data: {
-            currency: 'usd',
+            currency: BILLING_BASE_CURRENCY,
             unit_amount: quote.priceCents,
+            tax_behavior: BILLING_BASE_PRICE_TAX_BEHAVIOR,
             product_data: {
               name: `AGI top-up, ${formatCredits(topUpUnits)}`,
               description:
@@ -248,6 +218,7 @@ async function handleTopUp(request: NextRequest): Promise<NextResponse> {
       consent_collection: { terms_of_service: 'required' },
       custom_text: { terms_of_service_acceptance: { message: withdrawalConsentMessage() } },
       ...buildCheckoutTaxParams({ hasExistingCustomer: true }),
+      ...buildCheckoutLocalizationParams(),
     },
     {
       idempotencyKey: `topup:${userId}:${amountUsd}:${idempotencyKey}`,

@@ -22,6 +22,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
 }));
 vi.mock('@/lib/security-audit', () => ({
   recordAuditEvent: vi.fn(async () => undefined),
+  logRateLimitExceeded: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',
 }));
 vi.mock('@/lib/observability/metrics', async (importOriginal) => ({
@@ -185,6 +186,35 @@ describe('tool loop observability', () => {
         ttftMs: 200,
         sloTargetMs: expect.any(Number),
         sloBreachMs: expect.any(Number),
+      }),
+    );
+  });
+
+  it('logs the effort, output cap, prompt versions and fallback the attempt was served with', async () => {
+    provider.stream.mockResolvedValueOnce(
+      stream([
+        { choices: [{ delta: { content: 'Done.' }, index: 0 }], model: 'fixture-model' },
+        { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }], model: 'fixture-model' },
+      ]),
+    );
+    const processed = makeProcessed([]);
+    processed.llmRequest.effort = 'xhigh';
+    processed.promptIds = ['chat-system@3'];
+    processed.usedFallback = true;
+    processed.fallbackReason = 'insufficient_credits';
+
+    await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+
+    expect(emitted).toContainEqual(
+      expect.objectContaining({
+        event: 'llm_ttft_observed',
+        effort: 'xhigh',
+        maxOutputTokens: 512,
+        promptIds: ['chat-system@3'],
+        usedFallback: true,
+        fallbackReason: 'insufficient_credits',
+        rotated: false,
+        searchPath: 'none',
       }),
     );
   });

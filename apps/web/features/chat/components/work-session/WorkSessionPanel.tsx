@@ -3,7 +3,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Brain,
-  ChartColumn,
   CheckCircle2,
   ChevronRight,
   Circle,
@@ -55,19 +54,17 @@ import {
 } from '@/features/desktop-host/components/PanelWindow';
 import type { PanelWindowControls } from '@/features/desktop-host/lib/panel-windows';
 import {
-  AGI_WORK_LABEL,
   CHAT_DOCK_FALLBACK_TITLE,
   CHAT_DOCK_PANEL_LABEL,
+  workDockTitle,
   TASK_DOCK_ARTIFACTS_LABEL,
   TASK_DOCK_BROWSER_ACTIVE,
   TASK_DOCK_CHIPS_OVERFLOW_LABEL,
   TASK_DOCK_CONNECTORS_LABEL,
   TASK_DOCK_CONTEXT_EMPTY,
   TASK_DOCK_CONTEXT_LABEL,
-  TASK_DOCK_FALLBACK_TITLE,
   TASK_DOCK_KNOWLEDGE_LABEL,
   TASK_DOCK_LABEL,
-  TASK_DOCK_OUTPUTS_EMPTY,
   TASK_DOCK_OUTPUTS_LABEL,
   TASK_DOCK_PANEL_LABEL,
   TASK_DOCK_PROGRESS_EMPTY,
@@ -216,6 +213,54 @@ interface StepGroup {
   header: TaskDockStep | null;
   rows: StepRow[];
   connectors: string[];
+}
+
+/** Completed steps kept in view above the current one; older ones fold away. */
+const EARLIER_STEPS_KEEP = 2;
+const EARLIER_STEPS_MIN_FOLD = 2;
+
+function earlierStepsLabel(count: number): string {
+  return count === 1 ? '1 earlier step' : `${count} earlier steps`;
+}
+
+interface ProgressItem {
+  key: string;
+  done: boolean;
+  node: React.ReactNode;
+}
+
+function progressItems(groups: readonly StepGroup[]): ProgressItem[] {
+  return groups.flatMap((group): ProgressItem[] => {
+    const groupDone =
+      group.rows.length > 0
+        ? group.rows.every((row) => row.step.status === 'completed')
+        : group.header?.status === 'completed';
+    if (group.header) {
+      return [
+        { key: group.id, done: groupDone, node: <StepGroupItem key={group.id} group={group} /> },
+      ];
+    }
+    return [
+      ...group.rows.map((row) => ({
+        key: row.step.id,
+        done: row.step.status === 'completed',
+        node: <StepRowView key={row.step.id} row={row} />,
+      })),
+      ...(group.connectors.length > 0
+        ? [
+            {
+              key: `${group.id}:connectors`,
+              done: groupDone,
+              node: (
+                <li key={`${group.id}:connectors`}>
+                  <ConnectorsChip names={group.connectors} />
+                </li>
+              ),
+            },
+          ]
+        : []),
+    ];
+  });
 }
 
 interface ActiveTool {
@@ -788,6 +833,13 @@ function TaskDockProgressSection({
 
   const showEmptySteps = summary.steps.length === 0 && agiWork && isRunning;
   const groups = useMemo(() => groupSteps(summary.steps, messages), [summary.steps, messages]);
+  const items = useMemo(() => progressItems(groups), [groups]);
+  const [showEarlier, setShowEarlier] = useState(false);
+  // Fold the leading run of finished steps; the current step and what follows stay in view.
+  const leadingDone = items.findIndex((item) => !item.done);
+  const finishedRun = leadingDone === -1 ? items.length : leadingDone;
+  const foldable = Math.max(0, finishedRun - EARLIER_STEPS_KEEP);
+  const hiddenCount = !showEarlier && foldable >= EARLIER_STEPS_MIN_FOLD ? foldable : 0;
   const knowledge = useMemo(() => collectRecalledKnowledge(messages), [messages]);
   const activeTool = activeToolOf(activity);
 
@@ -817,22 +869,19 @@ function TaskDockProgressSection({
 
       {groups.length > 0 && (
         <ol aria-label={TASK_DOCK_STEPS_LABEL} className="mt-2.5 space-y-2">
-          {groups.flatMap((group) =>
-            group.header ? (
-              <StepGroupItem key={group.id} group={group} />
-            ) : (
-              [
-                ...group.rows.map((row) => <StepRowView key={row.step.id} row={row} />),
-                ...(group.connectors.length > 0
-                  ? [
-                      <li key={`${group.id}:connectors`}>
-                        <ConnectorsChip names={group.connectors} />
-                      </li>,
-                    ]
-                  : []),
-              ]
-            ),
+          {hiddenCount > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setShowEarlier(true)}
+                className="rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-testid="task-dock-earlier-steps"
+              >
+                {earlierStepsLabel(hiddenCount)}
+              </button>
+            </li>
           )}
+          {items.slice(hiddenCount).map((item) => item.node)}
         </ol>
       )}
       {showEmptySteps && (
@@ -927,7 +976,7 @@ export function WorkSessionPanel({
   }, [conversationArtifacts, selectArtifact, setArtifactPanelOpen]);
 
   const dockTitle = agiWork
-    ? (summary.title ?? TASK_DOCK_FALLBACK_TITLE)
+    ? workDockTitle(activeConversationTitle, summary.title)
     : activeConversationTitle?.trim() || CHAT_DOCK_FALLBACK_TITLE;
   useDetachedWindowTitle(panelRef, dockTitle, detached);
 
@@ -1011,11 +1060,7 @@ export function WorkSessionPanel({
     );
 
   const outputsSection = (
-    <DockSection
-      label={TASK_DOCK_OUTPUTS_LABEL}
-      count={summary.outputs.length}
-      {...(agiWork ? { empty: { icon: ChartColumn, caption: TASK_DOCK_OUTPUTS_EMPTY } } : {})}
-    >
+    <DockSection label={TASK_DOCK_OUTPUTS_LABEL} count={summary.outputs.length}>
       <OutputsList outputs={summary.outputs} />
     </DockSection>
   );
@@ -1079,12 +1124,10 @@ export function WorkSessionPanel({
           <SidePanelResizeHandle label={`Resize ${panelLabel}`} />
         )}
         <div className="flex items-center gap-2 border-b border-border/30 px-4 py-3">
-          <PanelRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-h5 text-foreground" title={dockTitle}>
               {dockTitle}
             </h2>
-            {agiWork && <p className="text-caption text-muted-foreground">{AGI_WORK_LABEL}</p>}
           </div>
           {windowControls ? (
             <PanelWindowButton

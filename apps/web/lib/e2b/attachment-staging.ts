@@ -7,9 +7,10 @@
  */
 import { CHAT_LARGE_FILE_POLICY } from '@/lib/chat-attachment-policy';
 import type { E2BExecutor, StagedStorageFile } from './types';
+import { SANDBOX_WORKSPACE_ROOT } from './sandbox-paths';
 
 /** Matches WORKSPACE_ROOT in ./generated-files.ts, the cwd the sandbox starts in. */
-export const SANDBOX_WORKSPACE_ROOT = '/home/user';
+export { SANDBOX_WORKSPACE_ROOT };
 
 const MAX_STAGED_FILENAME_LENGTH = 96;
 

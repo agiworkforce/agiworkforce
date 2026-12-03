@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   Calendar,
@@ -37,6 +37,7 @@ import { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT } from './searchShortcut'
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
 import type {
   SidebarMode,
+  SidebarNavIndicator,
   SidebarNavItem,
   SidebarProject,
   SidebarSession,
@@ -104,6 +105,12 @@ export interface SidebarProps extends SessionItemHandlers {
   getSessionHref?: (session: SidebarSession) => string;
 
   navItems?: SidebarNavItem[];
+  /** Ids of `group: 'more'` destinations the person pinned to the main list. */
+  pinnedNavIds?: readonly string[];
+  /** Renders a pin control on each row under More. Omitted, the rows carry none. */
+  onToggleNavPin?: (id: string, pinned: boolean) => void;
+  navMoreOpen?: boolean;
+  onNavMoreOpenChange?: (open: boolean) => void;
   renderNavLink?: (item: SidebarNavItem) => React.ReactNode;
   navExtraSlot?: React.ReactNode;
   footerSlot?: React.ReactNode;
@@ -133,6 +140,11 @@ export { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT };
 export function openSearchShortcutLabel(isMac: boolean = isApplePlatform()): string {
   const { key, shift } = OPEN_SEARCH_SHORTCUT;
   return isMac ? `${shift ? '⇧' : ''}⌘${key}` : `${shift ? 'Shift+' : ''}Ctrl+${key}`;
+}
+
+export function openSearchAriaKeyShortcuts(isMac: boolean = isApplePlatform()): string {
+  const { key, shift } = OPEN_SEARCH_SHORTCUT;
+  return `${isMac ? 'Meta' : 'Control'}+${shift ? 'Shift+' : ''}${key}`;
 }
 
 export function toggleSidebarShortcutLabel(isMac: boolean = isApplePlatform()): string {
@@ -178,6 +190,10 @@ export function Sidebar(props: SidebarProps) {
     onProjectCreate,
     getSessionHref,
     navItems,
+    pinnedNavIds,
+    onToggleNavPin,
+    navMoreOpen,
+    onNavMoreOpenChange,
     renderNavLink,
     navExtraSlot,
     footerSlot,
@@ -196,6 +212,9 @@ export function Sidebar(props: SidebarProps) {
   } = props;
 
   const { t } = useUiTranslation('chat');
+  const usageLabel = t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', {
+    percent: Math.round(budgetPercent),
+  });
   const { t: tCommon } = useUiTranslation('common');
   const codeLabel = t('sidebar.codeAction', 'Code');
 
@@ -334,9 +353,12 @@ export function Sidebar(props: SidebarProps) {
     const rows = container.querySelectorAll<HTMLElement>('[data-sidebar-session-index]');
     rows.forEach((row) => {
       const index = Number(row.dataset['sidebarSessionIndex']);
-      const button = row.querySelector<HTMLElement>(ROW_FOCUSABLE_SELECTOR);
-      if (!button) return;
-      button.tabIndex = index === activeRowIndex ? 0 : -1;
+      // Every control in the row follows the row: otherwise each inactive
+      // row's "More options" stays a tab stop and Tab walks the whole list.
+      const tabIndex = index === activeRowIndex ? 0 : -1;
+      row.querySelectorAll<HTMLElement>(ROW_FOCUSABLE_SELECTOR).forEach((control) => {
+        control.tabIndex = tabIndex;
+      });
     });
     if (pendingFocusRef.current) {
       pendingFocusRef.current = false;
@@ -474,13 +496,42 @@ export function Sidebar(props: SidebarProps) {
         )}
       >
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="flex-1 text-start">{item.label}</span>
+        <span className="min-w-0 flex-1 truncate text-start">{item.label}</span>
+        {item.indicator ? (
+          <span
+            data-testid="nav-item-indicator"
+            data-tone={item.indicator.tone}
+            className={cn(
+              'h-2 w-2 shrink-0 rounded-full',
+              NAV_INDICATOR_TONE_CLASS[item.indicator.tone],
+            )}
+          >
+            <span className="sr-only">{item.indicator.label}</span>
+          </span>
+        ) : null}
         {item.badge != null && <span className="text-xs text-muted-foreground">{item.badge}</span>}
       </button>
     );
   }, []);
 
   const resolvedNavItems = navItems ?? EMPTY_NAV_ITEMS;
+  const [localNavMoreOpen, setLocalNavMoreOpen] = useState(false);
+  const navMoreListId = useId();
+  const moreOpen = navMoreOpen ?? localNavMoreOpen;
+  const setMoreOpen = (open: boolean) => {
+    setLocalNavMoreOpen(open);
+    onNavMoreOpenChange?.(open);
+  };
+  const pinnedNavSet = useMemo(() => new Set(pinnedNavIds ?? []), [pinnedNavIds]);
+  const moreNavItems = resolvedNavItems.filter((item) => item.group === 'more');
+  const directNavItems = resolvedNavItems.filter(
+    (item) => item.group !== 'more' || item.isActive || pinnedNavSet.has(item.id),
+  );
+  const directNavIds = new Set(directNavItems.map((item) => item.id));
+  const moreHasBadge = moreNavItems.some(
+    (item) => item.badge != null && !directNavIds.has(item.id),
+  );
+  const moreLabel = t('sidebar.navMore', 'More');
 
   if (collapsed) {
     const toggleLabel = t('sidebar.toggleSidebar', 'Toggle sidebar');
@@ -516,7 +567,7 @@ export function Sidebar(props: SidebarProps) {
               <RailButton label={codeLabel} icon={TerminalSquare} onClick={onOpenCode} />
             )}
             <RailButton label={tCommon('search', 'Search')} icon={Search} onClick={onOpenSearch} />
-            {resolvedNavItems.map((item) => (
+            {directNavItems.map((item) => (
               <RailButton
                 key={item.id}
                 label={item.label}
@@ -525,6 +576,35 @@ export function Sidebar(props: SidebarProps) {
                 onClick={item.onClick}
               />
             ))}
+            {moreNavItems.length > 0 && (
+              <RailButton
+                label={moreLabel}
+                accessibleName={
+                  moreHasBadge
+                    ? `${moreLabel}, ${t('sidebar.navMoreUpdates', 'Updates')}`
+                    : undefined
+                }
+                icon={MoreHorizontal}
+                onClick={() => setMoreOpen(!moreOpen)}
+                showsDot={moreHasBadge && !moreOpen}
+                expanded={moreOpen}
+                controls={navMoreListId}
+              />
+            )}
+            {moreNavItems.length > 0 && moreOpen && (
+              <div id={navMoreListId} className="flex flex-col items-center">
+                {moreNavItems
+                  .filter((item) => !directNavIds.has(item.id))
+                  .map((item) => (
+                    <RailButton
+                      key={item.id}
+                      label={item.label}
+                      icon={item.icon}
+                      onClick={item.onClick}
+                    />
+                  ))}
+              </div>
+            )}
           </div>
           {collapsedFooterSlot && (
             <div className="mt-auto flex flex-col items-center gap-1 border-t border-border py-3">
@@ -595,6 +675,30 @@ export function Sidebar(props: SidebarProps) {
               </TooltipProvider>
             )}
             <div className="ms-auto flex items-center gap-1.5">
+              <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={onOpenSearch}
+                      aria-label={tCommon('search', 'Search')}
+                      aria-keyshortcuts={openSearchAriaKeyShortcuts()}
+                      className={cn(
+                        'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
+                        FOCUS_RING,
+                      )}
+                    >
+                      <Search className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <TooltipLabel
+                      label={tCommon('search', 'Search')}
+                      shortcut={openSearchShortcutLabel()}
+                    />
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <button
                 type="button"
                 onClick={onNewChat}
@@ -605,7 +709,7 @@ export function Sidebar(props: SidebarProps) {
                 )}
               >
                 <SquarePen className="h-4 w-4" />
-                {t('newChat', 'New Chat')}
+                {t('sidebar.newChatAction', 'New chat')}
               </button>
             </div>
           </div>
@@ -636,20 +740,6 @@ export function Sidebar(props: SidebarProps) {
               </button>
             </div>
           )}
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            className={cn(
-              'flex w-full items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent pointer-coarse:min-h-11',
-              FOCUS_RING,
-            )}
-          >
-            <Search className="h-4 w-4" />
-            <span>{tCommon('search', 'Search')}</span>
-            <kbd className="ms-auto rounded-compact border border-border px-1.5 py-0.5 font-sans text-xs leading-none text-muted-foreground">
-              {openSearchShortcutLabel()}
-            </kbd>
-          </button>
         </div>
 
         {/* Nav rows, filters and the conversation list share one scroll region.
@@ -658,9 +748,82 @@ export function Sidebar(props: SidebarProps) {
             20px window that could not fit even its own "Recents" heading. */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">
           {/* Nav rows (Projects / Skills / surface-provided) */}
-          {!isSimpleMode && resolvedNavItems.length > 0 && (
+          {!isSimpleMode && directNavItems.length + moreNavItems.length > 0 && (
             <div className="shrink-0 space-y-0.5 border-b border-border px-2 py-1.5">
-              {resolvedNavItems.map((item) => (renderNavLink ?? defaultRenderNavLink)(item))}
+              {directNavItems.map((item) => (renderNavLink ?? defaultRenderNavLink)(item))}
+              {moreNavItems.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen(!moreOpen)}
+                    aria-expanded={moreOpen}
+                    aria-controls={navMoreListId}
+                    className={cn(
+                      'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11',
+                      FOCUS_RING,
+                    )}
+                  >
+                    <MoreHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1 text-start">{moreLabel}</span>
+                    {moreHasBadge && !moreOpen && (
+                      <span
+                        data-testid="nav-more-badge"
+                        className="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-info)]"
+                      >
+                        <span className="sr-only">{t('sidebar.navMoreUpdates', 'Updates')}</span>
+                      </span>
+                    )}
+                    <ChevronRight
+                      className={cn(
+                        'h-3 w-3 shrink-0 transition-transform',
+                        moreOpen && 'rotate-90',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {moreOpen && (
+                    <div id={navMoreListId} className="space-y-0.5">
+                      {moreNavItems.map((item) => {
+                        const pinned = pinnedNavSet.has(item.id);
+                        const shownDirectly = directNavIds.has(item.id);
+                        if (shownDirectly && !pinned) return null;
+                        return (
+                          <div key={item.id} className="group/navmore flex items-center gap-0.5">
+                            <div className="min-w-0 flex-1">
+                              {(renderNavLink ?? defaultRenderNavLink)(
+                                shownDirectly ? { ...item, isActive: false } : item,
+                              )}
+                            </div>
+                            {onToggleNavPin && (
+                              <button
+                                type="button"
+                                aria-pressed={pinned}
+                                aria-label={
+                                  pinned
+                                    ? t('sidebar.unpinNavItem', 'Unpin {{label}}', {
+                                        label: item.label,
+                                      })
+                                    : t('sidebar.pinNavItem', 'Pin {{label}}', {
+                                        label: item.label,
+                                      })
+                                }
+                                onClick={() => onToggleNavPin(item.id, !pinned)}
+                                className={cn(
+                                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-compact text-muted-foreground transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover/navmore:opacity-100 pointer-coarse:h-11 pointer-coarse:w-11 [@media(hover:none)]:opacity-100',
+                                  FOCUS_RING,
+                                  pinned ? 'text-foreground opacity-100' : 'opacity-0',
+                                )}
+                              >
+                                <Pin className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
 
@@ -670,33 +833,25 @@ export function Sidebar(props: SidebarProps) {
               on "All". Projects are reached from the rail and the Projects
               section below, which is also where claude.ai scopes them. */}
           {!isSimpleMode && archivedCount > 0 && (
-            <div className="flex shrink-0 items-center justify-end px-3 py-2">
+            <div className="shrink-0 px-2 pt-1.5">
               <button
                 type="button"
                 onClick={() => setArchivedViewRequested((v) => !v)}
                 aria-pressed={showArchived}
-                aria-label={
-                  showArchived
-                    ? t('sidebar.showActive', 'Show active')
-                    : t('sidebar.archivedCount', 'Archived ({{count}})', { count: archivedCount })
-                }
-                title={
-                  showArchived
-                    ? t('sidebar.showActive', 'Show active')
-                    : t('sidebar.archivedCount', 'Archived ({{count}})', { count: archivedCount })
-                }
                 className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-md transition-colors pointer-coarse:h-11 pointer-coarse:w-11',
+                  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
                   FOCUS_RING,
-                  // --chat-* rather than --warning-*: this component renders on
-                  // desktop too, which loads chat.css but not foundation.css.
-                  // Measured on the sidebar surface: 6.55:1 light, 8.34:1 dark.
                   showArchived
-                    ? 'bg-[var(--chat-warning-bg)] text-[var(--chat-warning-fg)]'
-                    : 'text-muted-foreground hover:text-foreground',
+                    ? 'bg-accent text-foreground'
+                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
               >
-                <Archive className="h-3.5 w-3.5" />
+                <Archive className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="flex-1 text-start">
+                  {showArchived
+                    ? t('sidebar.showActive', 'Show active')
+                    : t('sidebar.archivedCount', 'Archived ({{count}})', { count: archivedCount })}
+                </span>
               </button>
             </div>
           )}
@@ -885,7 +1040,7 @@ export function Sidebar(props: SidebarProps) {
                         {({ close }) => (
                           <>
                             {/* Non-interactive section label */}
-                            <div className="px-2 py-1 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+                            <div className="px-2 py-1 text-caption font-semibold text-muted-foreground">
                               {t('sidebar.organizeChats', 'Organize chats')}
                             </div>
                             <MenuSeparator />
@@ -1067,23 +1222,26 @@ export function Sidebar(props: SidebarProps) {
             <button
               type="button"
               onClick={onOpenUsage}
-              title={t('sidebar.budgetUsed', '{{percent}}% of token budget used', {
-                percent: Math.round(budgetPercent),
-              })}
-              aria-label={t('sidebar.budgetUsed', '{{percent}}% of token budget used', {
-                percent: Math.round(budgetPercent),
-              })}
+              title={usageLabel}
+              aria-label={usageLabel}
               className={cn(
-                'group flex min-h-6 w-full items-center gap-2 rounded-md px-1 py-1 transition-colors hover:bg-accent pointer-coarse:min-h-11',
+                'group flex min-h-6 w-full flex-col gap-1 rounded-md px-1 py-1 text-start transition-colors hover:bg-accent pointer-coarse:min-h-11',
                 FOCUS_RING,
               )}
             >
+              <span
+                data-testid="sidebar-usage-label"
+                aria-hidden="true"
+                className="w-full truncate text-caption tabular-nums text-muted-foreground"
+              >
+                {usageLabel}
+              </span>
               {/* `--muted` is 1.03:1 against the light sidebar, so at 0% the meter
                   rendered as nothing at all. The border token is the lightest
                   value in the palette that still reads as a track. */}
               <div
                 aria-hidden="true"
-                className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--chat-border-strong)]"
+                className="h-1 w-full overflow-hidden rounded-full bg-[var(--chat-border-strong)]"
               >
                 <div
                   className={cn(
@@ -1097,12 +1255,6 @@ export function Sidebar(props: SidebarProps) {
                   style={{ width: `${Math.min(Math.max(budgetPercent, 0), 100)}%` }}
                 />
               </div>
-              <span
-                aria-hidden="true"
-                className="shrink-0 text-caption tabular-nums text-muted-foreground"
-              >
-                {Math.round(budgetPercent)}%
-              </span>
             </button>
           )}
           <div className="flex items-center gap-1.5 overflow-hidden">
@@ -1204,6 +1356,8 @@ function RailButton({
   showsDot = false,
   shortcut,
   ariaKeyShortcuts,
+  expanded,
+  controls,
 }: {
   label: string;
   accessibleName?: string;
@@ -1213,6 +1367,8 @@ function RailButton({
   isActive?: boolean;
   shortcut?: string;
   ariaKeyShortcuts?: string;
+  expanded?: boolean;
+  controls?: string;
 }) {
   return (
     <Tooltip>
@@ -1223,6 +1379,8 @@ function RailButton({
           aria-label={accessibleName ?? label}
           aria-keyshortcuts={ariaKeyShortcuts}
           aria-current={isActive ? 'page' : undefined}
+          aria-expanded={expanded}
+          aria-controls={controls}
           className={cn(
             'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-accent hover:text-foreground',
             FOCUS_RING,
@@ -1247,6 +1405,12 @@ function RailButton({
 }
 
 const EMPTY_NAV_ITEMS: SidebarNavItem[] = [];
+
+const NAV_INDICATOR_TONE_CLASS: Record<SidebarNavIndicator['tone'], string> = {
+  info: 'bg-info-fill',
+  attention: 'bg-warning-fill',
+  muted: 'bg-muted-foreground',
+};
 
 const PROJECT_CHATS_SHOW_LIMIT = 5;
 
@@ -1346,7 +1510,10 @@ function ProjectRow({
         {/* Folder icon + project name, clicking toggles expand */}
         <button
           type="button"
-          className={cn('flex min-h-6 min-w-0 flex-1 items-center gap-2 text-start', FOCUS_RING)}
+          className={cn(
+            'flex min-h-6 min-w-0 flex-1 items-center gap-2 text-start pointer-coarse:min-h-11',
+            FOCUS_RING,
+          )}
           onClick={toggleExpand}
           aria-label={
             isExpanded

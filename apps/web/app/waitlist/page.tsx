@@ -107,7 +107,7 @@ export default function WaitlistPage() {
           lede={
             <>
               This list is for <strong>contract-scoped {ENTERPRISE_PLAN} access</strong>. SSO, SCIM,
-              audit export, and retention controls are live for entitled workspaces; leave your
+              audit export, and retention controls are built in for entitled workspaces; leave your
               email to discuss contracts, custom governance, and additional capabilities beyond
               self-serve {TEAM_PLAN}. You do not need this list to use AGI. The {FREE_PLAN} plan on
               Cloud is open by default:{' '}

@@ -980,6 +980,17 @@ describe('unavailable tool notices', () => {
     });
   });
 
+  it('shows a declined optional search as not needed, never as a failed tool', () => {
+    const entry = endWithError(
+      'This request can be answered from the conversation. Write or render the requested output without web search. No web search was performed.',
+      true,
+    );
+    expect(entry).toMatchObject({
+      unavailable: true,
+      summary: 'Web search was not needed for this request.',
+    });
+  });
+
   it('leaves a genuine tool failure styled as a failure', () => {
     const entry = endWithError('TypeError: x is not a function');
     expect(entry.unavailable).toBe(false);
@@ -1106,4 +1117,73 @@ it('preserves an existing partial outcome and closes unfinished partial work wit
   expect(finishAgentActivityLocally(partial, { status: 'completed', completedAtMs: 3000 })).toBe(
     partial,
   );
+});
+
+describe('generation progress phases', () => {
+  it('restarts the phase clock when the model moves from reasoning to writing', () => {
+    const envelope = (sequence: number, emittedAtMs: number, event: Record<string, unknown>) =>
+      ({
+        schemaVersion: 1,
+        sessionId: 's',
+        turnId: 't',
+        sequence,
+        emittedAtMs,
+        event,
+      }) as never;
+    let state = applyAgentActivityEvent(
+      undefined,
+      envelope(0, 1_000, { type: 'reasoning-delta', delta: 'a' }),
+    );
+    state = applyAgentActivityEvent(state, envelope(1, 11_000, { type: 'text-delta', delta: 'b' }));
+    const generation = state.entries.filter(
+      (entry) => entry.kind === 'progress' && entry.progressId === 'generation',
+    );
+    expect(generation).toHaveLength(1);
+    expect(generation[0]).toMatchObject({ summary: 'Writing response', startedAtMs: 11_000 });
+  });
+});
+
+describe('a web search step the turn budget refused', () => {
+  const BUDGET_REFUSAL =
+    'Search budget reached: this turn has already run its 8 allowed web searches. ' +
+    'No further searches will run. Answer now using the results you already have, ' +
+    'and say plainly which parts you could not confirm.';
+
+  function searchStep(output: string) {
+    let state = applyAgentActivityEvent(
+      undefined,
+      envelope(1, {
+        type: 'tool-execution-start',
+        toolCallId: 'search-9',
+        name: 'web_search',
+        category: 'web-search',
+        summary: 'Searching the web',
+        input: { query: 'ninth query' },
+      }),
+    );
+    state = applyAgentActivityEvent(
+      state,
+      envelope(2, {
+        type: 'tool-execution-end',
+        toolCallId: 'search-9',
+        name: 'web_search',
+        output,
+        isError: false,
+      }),
+    );
+    return state.entries[0];
+  }
+
+  it('says it was skipped because of the search limit, on one line, instead of Searched the web', () => {
+    const entry = searchStep(BUDGET_REFUSAL);
+
+    expect(entry).toMatchObject({ kind: 'tool', status: 'completed' });
+    expect(isToolEntry(entry) ? entry.summary : undefined).toBe('Skipped, search limit reached');
+  });
+
+  it('keeps the start summary for a search that ran', () => {
+    const entry = searchStep('3 results');
+
+    expect(isToolEntry(entry) ? entry.summary : undefined).toBe('Searching the web');
+  });
 });

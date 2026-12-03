@@ -17760,7 +17760,7 @@
                 },
                 {
                   "statement": "Remote Control is hidden in mobile v1 and review accounts need password sign-in.",
-                  "source": "(doc: owner memory, owner-product-decisions)"
+                  "source": "docs/decisions/2026-11-28-recorded-founder-instructions.md, R-02 and R-09"
                 }
               ],
               "acceptance_criteria": [
@@ -18191,7 +18191,7 @@
               "What the mobile Remote flow needs on the computer side (host not read).",
               "Whether Local-only users must sign in to appear in the registry.",
               "Test contents were not read, only file names.",
-              "Whether the relay for mobile remote control is deployed (owner memory says no Fly deploy until told)."
+              "Whether the relay for mobile remote control is deployed (R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md: no relay deploy until the founder says so)."
             ]
           },
           {
@@ -20375,9 +20375,9 @@
               "screens_and_controls": [
                 "Catalogue: search box (placeholder 'Search models'), developer rail tabs, capability filter chips, listbox 'Models', favourite and 'About <model>' buttons, a back button (ModelCatalogue.tsx:623-712).",
                 "Settings > General: select 'Default model' with option 'Last used' plus models; locked models read '<name> · Upgrade to use (<plan>)' (GeneralSection.tsx:386-418).",
-                "Settings > Usage: heading 'Usage', card 'Plan usage limits' or, on Free, 'Upgrade for higher capacity' with an 'Upgrade' button; 'Billing history' link; retry button 'Try again'; history granularity and export link (UsageSection.tsx:1224-1330,1174).",
+                "Settings > Usage: heading 'Usage', card 'Plan usage limits' or, on Free, 'Upgrade for more models and features' with an 'Upgrade' button; 'Billing history' link; retry button 'Try again'; history granularity and export link (UsageSection.tsx:1224-1330,1174).",
                 "Settings > Billing: 'Manage billing' button, invoices list, payment methods, credit history, overage switch labelled by 'overage-toggle-label' (BillingSection.tsx:890,1206-1233).",
-                "Mobile Usage: bars, history options 'Days', 'Weeks', 'Months'; Free shows 'Upgrade for higher capacity' with an 'Upgrade' button only when store purchases are compiled in (cloud-usage/index.tsx:956-1013)."
+                "Mobile Usage: bars, history options 'Days', 'Weeks', 'Months'; Free shows 'Upgrade for more models and features' with an 'Upgrade' button only when store purchases are compiled in (cloud-usage/index.tsx:956-1013)."
               ],
               "journey": [
                 "Web: open the composer model picker. The page calls GET /api/models/catalogue once and keeps the result (apps/web/features/chat/lib/use-model-catalogue.ts).",
@@ -20461,7 +20461,7 @@
                 },
                 {
                   "statement": "Sales of subscriptions on any surface are held until 2027-01-01 and mobile v1 sells nothing.",
-                  "source": "owner memory (owner-product-decisions); apps/mobile/src/features/billing/storePurchases.json"
+                  "source": "docs/product/commercial.md and R-07 in docs/decisions/2026-11-28-recorded-founder-instructions.md; apps/mobile/src/features/billing/storePurchases.json"
                 }
               ],
               "acceptance_criteria": [
@@ -20835,7 +20835,7 @@
                     "Sign in with a Free test account on web",
                     "Open /settings/usage"
                   ],
-                  "expected": "Redirects to /chat with the dialog on Usage; shows 'Upgrade for higher capacity' and an Upgrade button; no bars."
+                  "expected": "Redirects to /chat with the dialog on Usage; shows 'Upgrade for more models and features' and an Upgrade button; no bars."
                 },
                 {
                   "name": "Overage rollback",
@@ -47229,12 +47229,12 @@
               "prerequisites": [
                 "Device picker: a browser that supports output device switching (setSinkId) and at least two output devices (AudioRoutePicker.tsx:21-25, :99).",
                 "Approval card: a run that reaches a tool needing consent, and a handler provided by the host.",
-                "Mobile approvals: policy loaded; 'Skip approvals' is disabled when the workspace forbids it (auto-approve.tsx:60-71)."
+                "Mobile approvals: policy loaded; 'Run actions without asking' is disabled when the workspace forbids it (auto-approve.tsx:60-71)."
               ],
               "screens_and_controls": [
                 "Audio picker: menu 'Audio output device' with radio items; 'System default' for the default device (AudioRoutePicker.tsx:12-17, :133-160).",
                 "API key scopes: checkboxes 'Read model catalog', 'Run inference', 'Read usage' with descriptions (apps/web/lib/api-key-scopes.ts:8-24).",
-                "Approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (packages/contracts/types/src/tool-approval-policy.ts:52-76); 'Recommended' tag on the first.",
+                "Approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts:52-76); 'Recommended' tag on the first.",
                 "Approval card buttons: 'Allow', 'Allow for this chat', 'Deny' (tool-approval-policy.ts:23-31; ToolCallCard.tsx:412-437).",
                 "CLI overlay choices: y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All (approval_overlay.rs:18-19, :115-123)."
               ],
@@ -47312,7 +47312,7 @@
                 "On a high-risk approval 'Allow for this chat' is absent and the high-risk notice is shown.",
                 "An expired approval shows the expired message, no Allow or Deny buttons.",
                 "Allow resumes the run; Deny stops it and the decision is sent for every pending call.",
-                "Mobile 'Skip approvals' is disabled when the workspace forbids it.",
+                "Mobile 'Run actions without asking' is disabled when the workspace forbids it.",
                 "The CLI overlay answers No on Esc and High-risk calls are excluded from Allow All."
               ],
               "inferred": [
@@ -47513,7 +47513,7 @@
             },
             "access_and_usage": {
               "account": "Approval and API key features need a signed-in account; the CLI overlay works in local sessions too.",
-              "permissions": "Workspace can forbid skipping approvals; 'Workspace blocks and your Deny choices win' (tool-approval-policy.ts:73-74). Mobile disables 'Skip approvals' when forbidden.",
+              "permissions": "Workspace can forbid skipping approvals; 'Workspace blocks and your Deny choices win' (tool-approval-policy.ts:73-74). Mobile disables 'Run actions without asking' when forbidden.",
               "subscription": "API key creation shows an upgrade message when the plan lacks it (ApiKeys.tsx:233-246 'upgrade.message'). Approval and scope controls have no plan gate found.",
               "limits_and_metering": "none found in the code for the controls themselves.",
               "flags": "none found in the code.",
@@ -50286,7 +50286,7 @@
                 "Open Settings, Usage; read 'This week 62% used' and its reset.",
                 "See 'Next expiry <date>' under Bonus credits.",
                 "Press 'Buy credits' to go to Billing.",
-                "On Free, see 'Upgrade for higher capacity' with an Upgrade button."
+                "On Free, see 'Upgrade for more models and features' with an Upgrade button."
               ]
             },
             "user_experience": {
@@ -50308,7 +50308,7 @@
                 "'Refresh usage data' button and 'Updated <time>' text, with '(refresh failed)' when stale (UsageSection.tsx:1262, 1431).",
                 "Card 'Credit balances' with 'Buy credits' link, rows 'Bonus credits' and 'Purchased credits' (UsageSection.tsx:411-432).",
                 "Card for limit resets with 'Use reset' and confirm (UsageSection.tsx:482-502).",
-                "Free plan: heading 'Upgrade for higher capacity' and button 'Upgrade' (UsageSection.tsx:1313-1328)."
+                "Free plan: heading 'Upgrade for more models and features' and button 'Upgrade' (UsageSection.tsx:1313-1328)."
               ],
               "journey": [
                 "Open Settings and choose Usage.",
@@ -50393,7 +50393,7 @@
                 "At 90 percent the bar uses the warning colour; at 95 percent the critical colour and critical text.",
                 "Block the usage request on first load: bars show 'Unavailable' and an alert appears; Refresh retries.",
                 "With data shown, make a later refresh fail: the numbers stay and the update text says '(refresh failed)'.",
-                "On a Free plan: no meters, only 'Upgrade for higher capacity' and Upgrade.",
+                "On a Free plan: no meters, only 'Upgrade for more models and features' and Upgrade.",
                 "Credit balances lists Bonus credits with next expiry and Purchased credits with expiry text; Buy credits opens Billing.",
                 "A screen reader reads each bar as '<label> usage' with the detail as its value text.",
                 "CLI: run the account usage command signed in and see each window with credits used and left."
@@ -50692,7 +50692,7 @@
                     "Sign in on Free.",
                     "Open Usage."
                   ],
-                  "expected": "Only Upgrade for higher capacity and an Upgrade button."
+                  "expected": "Only Upgrade for more models and features and an Upgrade button."
                 },
                 {
                   "name": "Credits order",
@@ -115891,11 +115891,11 @@
                 "CLI and VS Code: none found."
               ],
               "prerequisites": [
-                "Cloud chat on the web, desktop, mobile or chrome surface; tool-capable streaming model; web search offered for product comparison; places key so itinerary stops can resolve."
+                "Cloud chat on the web, desktop, mobile or chrome surface; tool-capable streaming model; web search offered for product comparison. The itinerary card needs no places key: with one, stops are looked up and mapped; without one, the card lists the stops by day with times and notes only."
               ],
               "screens_and_controls": [
                 "Comparison: product tiles with name, best-for line, price with merchant or 'Price not found', buy link, spec table with 'Not listed' for unknown values, source list, checked date.",
-                "Itinerary: numbered stops, times, notes, place address, 'Not found on the map' or 'Could not be looked up', route legs with directions links.",
+                "Itinerary: stops grouped under day headings, numbered, with times and notes; with a places key also the place address, 'Not found on the map' or 'Could not be looked up', and route legs with directions links.",
                 "Web toggle 'View as recipe, comparison, steps, calculation' and 'Hide ... view' (MessageFormatCard.tsx:17-60)."
               ],
               "journey": [
@@ -115917,17 +115917,19 @@
             "current_implementation": {
               "working": [
                 "compare_products tool with grounded price, merchant and buy URLs, 2 to 4 products, 8 spec rows, 4 sources (apps/web/lib/services/product-comparison-tool-service.ts:25-45; packages/contracts/types/src/interactive-cards.ts:333-343).",
-                "plan_itinerary tool with up to 12 stops and routes (apps/web/lib/places/itinerary-tool.ts:36-66; interactive-cards.ts:207).",
+                "plan_itinerary tool with up to 12 stops, an optional day label per stop, and routes when places are looked up (apps/web/lib/places/itinerary-tool.ts). Without a places provider, or when the usage window cannot cover the charged lookups, it still draws the card: places are `not_looked_up`, the route is `provider_unavailable`, and nothing is charged. A refused call tells the model which field to fix (for example 13 stops for a limit of 12), so it can call again.",
+                "Shared presentation helpers `itineraryDays`, `itineraryPlaceNotice`, `itineraryRouteNotice` and `orderInteractiveCards` in packages/contracts/types/src/interactive-cards.ts keep the web, mobile and Chrome renderers in step.",
                 "Web, Mobile and Chrome renderers for both kinds (InteractiveCardBlock.tsx:38-55; mobile InteractiveCardBlock.tsx:1113-1124; apps/extension/src/features/side-panel/bubbles.ts:247-249).",
-                "Leading placement: comparison and itinerary render before prose (interactive-cards.ts:39-44).",
+                "Leading placement: comparison and itinerary render before prose. Cards show in one order on every surface, live and reopened: plan, places or comparison first, then utility cards such as weather and currency, then photo strips (`orderInteractiveCards` in packages/contracts/types/src/interactive-cards.ts).",
+                "One rule decides which four cards a reply keeps (`admitInteractiveCard` in the same file): when a reply is full, a new card replaces the newest card of a lower priority in that order. The web stream, the server's stored turn, the stored-card reader, Chrome and Mobile all use it, and the stored-metadata projection trims in the same order. Before 2026-11-28 the first four cards won, so a plan that arrived after the converter, the weather and the photos never showed.",
                 "Web text-heuristic comparison card behind a toggle (apps/web/features/chat/components/messages/MessageBubble.tsx:2200,2916)."
               ],
               "incomplete": [
                 "Price is shown but no availability or seller stock (ProductComparisonProduct has price, merchant and buyUrl only; interactive-cards.ts:351-360).",
-                "Itinerary stops need the places key to resolve; otherwise 'Not found on the map' [inferred from the places dependency in request-processor.ts:1378-1385]."
+                "A utility card emitted before the prose still sits above it rather than beside the paragraph that uses it; true in-text placement is not built."
               ],
               "disconnected_or_disabled": [
-                "The brief marks mobile comparison, Chrome itinerary and web itinerary as missing, but code exists and is wired; end-to-end live use was not verified here."
+                "The mapped itinerary path (places key set) was not used live; the local stack has no key."
               ],
               "not_available": [
                 "Reservation choices (S22.22) and calendar availability grids (S22.23): no code found.",
@@ -115971,7 +115973,7 @@
                 "Buy links not returned by search this turn are dropped.",
                 "An itinerary card with more than 12 stops is not produced.",
                 "Both cards appear above the text answer.",
-                "Unresolved itinerary places show 'Not found on the map' and the route says why it is missing.",
+                "Unresolved itinerary places show 'Not found on the map' and the route says why it is missing; a plan drawn without a places provider shows neither.",
                 "Reservation and calendar controls are absent (not built)."
               ],
               "inferred": [
@@ -116243,6 +116245,26 @@
                 {
                   "path": "apps/web/lib/places/places-tool.test.ts",
                   "covers": "Places lookups used by itinerary (file exists)"
+                },
+                {
+                  "path": "apps/web/lib/places/itinerary-tool.test.ts",
+                  "covers": "Plan without a places provider, the uncharged refusal path, day labels, the refused-input message"
+                },
+                {
+                  "path": "apps/web/features/chat/components/messages/cards/ItineraryCard.test.tsx",
+                  "covers": "Web days drawn without failure notes"
+                },
+                {
+                  "path": "apps/extension/__tests__/side-panel-itinerary.test.ts",
+                  "covers": "Chrome days drawn without failure notes"
+                },
+                {
+                  "path": "apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx",
+                  "covers": "A plan arriving after the four-card cap is still kept live"
+                },
+                {
+                  "path": "apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.test.ts",
+                  "covers": "A plan arriving after the four-card cap is still stored"
                 }
               ],
               "scenarios": [
@@ -116257,9 +116279,9 @@
                 {
                   "name": "Itinerary",
                   "steps": [
-                    "Ask for a one-day plan in a city."
+                    "Ask for a three-day trip with weather and a currency conversion (demo journey J1)."
                   ],
-                  "expected": "Card with numbered stops and route links appears above the prose."
+                  "expected": "The plan card leads, grouped by day, then the weather and currency cards when the model fetched them; without a places key the stops have no address, map or route and no failure notes."
                 },
                 {
                   "name": "Mobile Local",
@@ -116285,7 +116307,7 @@
               ],
               "diagnostics": [
                 "tool-loop logs for compare_products and plan_itinerary.",
-                "normalizeMessageMetadata drops cards beyond 4 (apps/web/lib/server/neon-chat.interactive-cards.test.ts)."
+                "`admitInteractiveCard` keeps four cards per reply by priority; a card past the cap is not shown (packages/contracts/types/src/__tests__/interactive-cards.types.test.ts)."
               ]
             },
             "gaps": [
@@ -116318,6 +116340,12 @@
                 "affects": "Desktop",
                 "evidence": "doc: docs/product/definition.md:452",
                 "work_needed": "Live check in Electron"
+              },
+              {
+                "gap": "A capped card is still described to the model",
+                "affects": "All apps",
+                "evidence": "known flaw WEB-CAPPED-CARD-STILL-DESCRIBED-01",
+                "work_needed": "Apply the cap in the tool loop and tell the model"
               },
               {
                 "gap": "Cards absent in Local and own-key chat",
@@ -146764,7 +146792,7 @@
             },
             "current_implementation": {
               "working": [
-                "Web: with a valid separate https sandbox address, the panel frames that address with sandbox 'allow-scripts allow-same-origin', waits for a ready message, then posts the render payload (SandboxedIframe.tsx:263-300, 399). The renderer shows HTML as a real nested document, React through a pinned in-page compiler (needs a default export or App), SVG through a sanitiser, Mermaid with security level 'strict' (infrastructure/sandbox/index.html:636, 694-810, 812, 841-854).",
+                "Web: with a valid separate https sandbox address, the panel frames that address with sandbox 'allow-scripts allow-same-origin allow-forms', waits for a ready message, then posts the render payload (SandboxedIframe.tsx:263-300, 399). The renderer shows HTML as a real nested document, React through a pinned in-page compiler (needs a default export or App), SVG through a sanitiser, Mermaid with security level 'strict' (infrastructure/sandbox/index.html:636, 694-810, 812, 841-854).",
                 "Web: Mermaid previews render client-side, not in the sandbox frame (ArtifactPreview.tsx:3282-3290 area; renderMermaidPreview).",
                 "Mobile: HTML, SVG, Mermaid and React render in a WebView under the shared content policy; JavaScript only for HTML, React and Mermaid, no storage, incognito (SafeArtifactPreview.tsx:99, 280-282; sandboxedArtifactHtml.ts:193-215). The brief says React is missing on mobile; the code has it.",
                 "Desktop Tauri: registers an 'artifact://' scheme for a dedicated renderer origin (apps/desktop/src-tauri/src/ui/artifact_sandbox.rs; lib.rs:220) and the shared panel routes previews there (packages/ui/unified-chat/src/lib/artifact-sandbox.ts:209-218).",

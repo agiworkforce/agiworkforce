@@ -14,7 +14,7 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 type ScanModule0 = typeof import('@/lib/voice/free-voice-allowance');
 type ScanModule1 = typeof import('@/lib/services/cogs-ledger-service');
-type ScanModule2 = typeof import('@/app/api/voice/live/sessions/lib/voice-session-settlement');
+type ScanModule2 = typeof import('@/app/api/voice/live/sessions/lib/voice-session-reconcile');
 
 const TRANSCRIPTION_MODEL = getModelMetadataById(getRoutingSlotModel('voice_transcription'))!;
 
@@ -34,6 +34,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/voice/free-voice-program', () => ({
+  // The Free program's voice admission runs against Postgres in
+  // free-usage-program.live.test.ts; these cases cover the allowance itself.
+  assertFreeVoiceAdmitted: vi.fn(async () => undefined),
+  recordFreeVoiceSpend: vi.fn(async () => null),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -74,6 +80,15 @@ vi.mock('@/lib/cors', async () => ({
   getCorsHeaders: vi.fn(() => ({})),
   getSecurityHeaders: vi.fn(() => ({})),
 }));
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', async () => {
+  // The route gate adds managed admission to the model policy; its own test covers that half.
+  const gate = await import('@/lib/managed-compute-gate');
+  return {
+    buildManagedRouteGateResponse: (
+      ...args: Parameters<typeof gate.buildModelPolicyGateResponse>
+    ) => gate.buildModelPolicyGateResponse(...args),
+  };
+});
 vi.mock('@/lib/managed-compute-gate', async () => ({
   ...(await vi.importActual<ManagedComputeGateModule>('@/lib/managed-compute-gate')),
 
@@ -122,7 +137,7 @@ vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
   grantFreeVoiceSeconds: (...args: unknown[]) => mocks.grantFree(...args),
   settleFreeVoiceSeconds: (...args: unknown[]) => mocks.settleFree(...args),
 }));
-vi.mock('@/app/api/voice/live/sessions/lib/voice-session-settlement', async (importOriginal) => ({
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   settleAbandonedVoiceSessions: (...args: unknown[]) => mocks.sweep(...args),
 }));
@@ -746,23 +761,45 @@ describe('POST /api/llm/v1/audio/transcriptions, adult eligibility', () => {
   });
 
   it.each([
-    ['unconfirmed', null, null],
-    ['legacy', 'eligible', LEGACY_MINIMUM_AGE],
-    ['ineligible', 'ineligible', 18],
+    ['unconfirmed', null, null, 'age_confirmation_required'],
+    ['legacy', 'eligible', LEGACY_MINIMUM_AGE, 'age_confirmation_required'],
+    ['ineligible', 'ineligible', 18, 'age_ineligible'],
   ])(
-    'does not ask a developer API key caller, whose owner agreed to the commercial terms (%s)',
-    async (_l, o, m) => {
+    'refuses a developer API key whose account is %s, reserving and sending nothing',
+    async (_l, o, m, code) => {
       ageDecision.row = { adult_eligibility_outcome: o, adult_eligibility_minimum_age: m };
       vi.mocked(getClerkAuthUser).mockResolvedValueOnce({ userId: 'user-1', apiKeyId: 'key-1' });
       providerReturns({ text: 'hello' });
 
       const response = await POST(transcriptionRequest({ authorization: 'Bearer sk_live_abc123' }));
 
-      expect(response.status).toBe(200);
-      expect(ageDecision.asked).toEqual([]);
-      expect(mocks.reserve).toHaveBeenCalledTimes(1);
+      expect(response.status).toBe(403);
+      expect(((await response.json()) as { error: { code: string } }).error.code).toBe(code);
+      expect(ageDecision.asked).toEqual(['user-1']);
+      expectNothingReservedOrSent();
     },
   );
+
+  it('refuses a developer API key with 503 when the decision cannot be read', async () => {
+    ageDecision.unreadable = true;
+    vi.mocked(getClerkAuthUser).mockResolvedValueOnce({ userId: 'user-1', apiKeyId: 'key-1' });
+
+    const response = await POST(transcriptionRequest({ authorization: 'Bearer sk_live_abc123' }));
+
+    expect(response.status).toBe(503);
+    expectNothingReservedOrSent();
+  });
+
+  it('serves a developer API key whose account has a current 18 and over decision', async () => {
+    vi.mocked(getClerkAuthUser).mockResolvedValueOnce({ userId: 'user-1', apiKeyId: 'key-1' });
+    providerReturns({ text: 'hello' });
+
+    const response = await POST(transcriptionRequest({ authorization: 'Bearer sk_live_abc123' }));
+
+    expect(response.status).toBe(200);
+    expect(ageDecision.asked).toEqual(['user-1']);
+    expect(mocks.reserve).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('POST /api/llm/v1/audio/transcriptions, outside the proxy', () => {

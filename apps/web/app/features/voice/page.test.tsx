@@ -156,7 +156,8 @@ describe('VoiceFeaturePage claims', () => {
     const { container } = render(<VoiceFeaturePage />);
 
     expect(VOICE_COMPOSER_SOURCE).toContain('onKeyDown={handleKeyDown}');
-    expect(VOICE_COMPOSER_SOURCE).toContain('if (value.trim()) return;');
+    expect(VOICE_COMPOSER_SOURCE).toContain('if (event.target !== fieldRef.current) return;');
+    expect(VOICE_COMPOSER_SOURCE).toContain('if (value.trim() || micUnavailable) return;');
     expect(container.textContent ?? '').toContain(
       `Space in the empty ${VOICE_SCENE_COPY.placeholder} field, mutes and unmutes you.`,
     );
@@ -188,13 +189,17 @@ describe('VoiceScene preview', () => {
     );
   });
 
-  it('opens the session without captions, which start switched off', () => {
+  it('opens a new session with captions on, as a new conversation does', () => {
     const { container } = render(<VoiceFeaturePage />);
     const preview = container.querySelector<HTMLElement>('figure[data-scene="voice-session"]');
 
     expect(VOICE_SURFACE_SOURCE).toContain(
-      'const [captionsOpen, setCaptionsOpen] = useState(false);',
+      'const captionsOpen = captionsChoice ?? variant === VOICE_SURFACE_VARIANT.empty;',
     );
-    expect(preview?.textContent ?? '').not.toMatch(/captions/iu);
+    const captions = preview?.querySelectorAll('.agi-voice-captions p') ?? [];
+    expect([...captions].map((line) => line.querySelector('span')?.textContent)).toEqual([
+      'You',
+      'Assistant',
+    ]);
   });
 });

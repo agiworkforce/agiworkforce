@@ -124,7 +124,7 @@ describe('Action approvals settings screen', () => {
     expect(useSettingsStore.getState().toolApprovalPolicy).toBe('autonomous');
   });
 
-  it('names the safest setting in the Safety default box and never presents Skip approvals as the default', () => {
+  it('names the safest setting in the Safety default box and never presents Run actions without asking as the default', () => {
     const ASK = TOOL_APPROVAL_POLICY_OPTIONS.find((option) => option.policy === 'ask_every_time')!;
     const { getByLabelText, getByText, queryByText } = render(<AutoApproveScreen />);
 

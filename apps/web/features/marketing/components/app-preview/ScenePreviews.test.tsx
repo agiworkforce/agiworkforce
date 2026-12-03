@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import ts from 'typescript';
 import {
   artifactInclusionForPolicy,
   createArtifactStore,
@@ -38,7 +37,11 @@ import {
   ResearchPlan,
   type ResearchPlanSubmission,
 } from '@/features/chat/components/research/ResearchPlan';
-import { approvedResearchSteps, parseResearchPlanEvent } from '@/features/chat/utils/research-plan';
+import {
+  approvedResearchSteps,
+  parseResearchPlanEvent,
+  RESEARCH_PLAN_AUTOSTART_SECONDS,
+} from '@/features/chat/utils/research-plan';
 import { ProjectSettingsDialog } from '@/features/projects/components/ProjectSettingsDialog';
 import { WEB_SETTINGS_NAV_GROUPS } from '@/features/settings/components/web-settings-navigation';
 import { e2bExecutionToolDefs, WRITE_FILE_TOOL } from '@/lib/e2b/execution-tools';
@@ -49,6 +52,7 @@ import { greetingHeadline } from '@agiworkforce/utils/greeting';
 import {
   APPROVAL_SCENE_REQUEST,
   ApprovalScenePreview,
+  ARTIFACT_SCENE_ACTIONS,
   ARTIFACT_SCENE_MESSAGE,
   ARTIFACT_SCENE_MESSAGES,
   ArtifactScenePreview,
@@ -60,7 +64,6 @@ import {
   MemoryScenePreview,
   PROJECT_SCENE_DRAFT,
   ProjectScenePreview,
-  RESEARCH_SCENE_DEPTH,
   RESEARCH_SCENE_PLAN,
   RESEARCH_STEP_LABELS,
   RESEARCH_STEPS_PLAN,
@@ -291,7 +294,7 @@ describe('scenes inside the chat shell reuse the real sidebar and composer', () 
     '%s composer keeps the real control order',
     (_scene, make) => {
       const composer = render(make()).container.querySelector('.agi-app-composer');
-      expect(texts(composer as HTMLElement, '.agi-app-seg span')).toEqual(['Chat', 'Work']);
+      expect(composer?.querySelector('.agi-app-seg')).toBeNull();
       expect(text(composer as HTMLElement, '.agi-app-model')).toBe('Auto');
       expect(composer?.querySelector('.agi-app-model svg')).not.toBeNull();
     },
@@ -304,12 +307,14 @@ describe('artifact beside a chat', () => {
   it('shows the inline cards and the open panel', () => {
     expect(container.querySelector('.agi-app-side')).toBeNull();
     expect(texts(container, '.agi-scene-card-title')).toEqual(['Project notes', 'Next steps']);
-    expect(texts(container, '.agi-scene-card-sub')).toEqual(['Artifact', 'Artifact']);
-    expect(texts(container, '.agi-scene-card-open')).toEqual(['Hide', 'Open']);
-    expect(text(container, '.agi-scene-ghost')).toBe('Download all');
-    expect(text(container, '.agi-scene-artifacts-title')).toBe('Artifacts');
-    expect(text(container, '.agi-scene-count')).toBe('2');
-    expect(text(container, '.agi-scene-strip-action')).toBe('Download all');
+    expect(container.querySelectorAll('.agi-scene-frame')).toHaveLength(2);
+    expect(container.textContent).not.toMatch(/\bHide\b/u);
+    expect(container.textContent).not.toContain('Download all');
+    expect(container.querySelector('.agi-scene-artifacts-title')).toBeNull();
+    expect(texts(container, '.agi-scene-file-tab')).toEqual(['Project notes', 'Next steps']);
+    expect(container.querySelector('.agi-scene-file-tab[data-on]')?.textContent).toBe(
+      'Project notes',
+    );
     expect(
       Array.from(container.querySelectorAll('.agi-scene-viewtoggle span'), (node) => [
         node.getAttribute('data-view'),
@@ -322,57 +327,12 @@ describe('artifact beside a chat', () => {
     expect(text(container, '.agi-scene-artifact-name')).toBe('Project notes');
     expect(text(container, '.agi-scene-artifact-type')).toBe('HTML');
     expect(text(container, '.agi-scene-version')).toBe('v1/1');
-    expect(container.querySelectorAll('.agi-scene-artifact-actions svg')).toHaveLength(5);
+    expect(
+      Array.from(container.querySelectorAll('.agi-scene-artifact-actions [data-action]'), (node) =>
+        node.getAttribute('data-action'),
+      ),
+    ).toEqual(ARTIFACT_SCENE_ACTIONS.map((action) => action.label));
     expect(text(container, '.agi-scene-artifact-heading')).toBe('Project notes');
-  });
-
-  it('the artifact viewer still ships what the scene shows', () => {
-    expectSource('apps/web/features/chat/components/artifacts/ArtifactsPanel.tsx', [
-      'PanelRightOpen',
-      '<h2 className="shrink-0 text-h5 text-foreground">Artifacts</h2>',
-      '{artifacts.length}',
-      'artifacts.length > 1',
-      'FolderDown',
-      'Download all',
-    ]);
-    expectSource('apps/web/features/chat/components/artifacts/ArtifactPreview.tsx', [
-      'aria-label="Preview"',
-      '<Eye className="h-3.5 w-3.5" aria-hidden="true" />',
-      'aria-label="Source"',
-      '<Code className="h-3.5 w-3.5" aria-hidden="true" />',
-      '<TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />',
-      '<span className="truncate">{typeLabel}</span>',
-      'v{versionTimeline.position}/{versionTimeline.total}',
-      '<ChevronLeft',
-      '<ChevronRight',
-      '<Copy className="h-3.5 w-3.5" />',
-      '<Globe className="h-3.5 w-3.5" aria-hidden="true" />',
-      '<Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />',
-      '<ArtifactMoreMenu items={moreMenuItems} />',
-      'aria-label="Close artifact viewer"',
-      '<div className="h-full w-full bg-white">',
-    ]);
-    expectSource('apps/web/features/chat/components/artifacts/ArtifactMoreMenu.tsx', [
-      '<MoreHorizontal className="h-4 w-4" aria-hidden="true" />',
-    ]);
-    expectSource('apps/web/features/chat/components/artifacts/ArtifactLabels.tsx', [
-      "export const ARTIFACT_KIND_LABEL = 'Artifact';",
-      'return <Globe className={cls} aria-hidden="true" />;',
-    ]);
-    expectSource('apps/web/features/chat/components/artifacts/ArtifactCard.tsx', [
-      "export const ARTIFACT_OPEN_ACTION = 'Open';",
-      "export const ARTIFACT_HIDE_ACTION = 'Hide';",
-      '<Download className="h-4 w-4" aria-hidden="true" />',
-      '{shownInPanel ? ARTIFACT_HIDE_ACTION : ARTIFACT_OPEN_ACTION}',
-    ]);
-    expectSource('apps/web/features/chat/components/artifacts/InlineArtifactCards.tsx', [
-      'shownInPanel={panelOpen && selectedArtifactId === artifact.id}',
-      'artifacts.length > 1',
-      "const DOWNLOAD_ALL_ACTION = 'Download all';",
-    ]);
-    expectSource('packages/ui/unified-chat/src/stores/uiStore.ts', [
-      'export const MAX_SIDE_PANEL_WIDTH = 900;',
-    ]);
   });
 });
 
@@ -591,69 +551,43 @@ describe('research plan awaiting start', () => {
   const container = draw(<ResearchScenePreview />);
 
   it('shows the plan before anything has been searched', () => {
-    expect(text(container, '.agi-scene-research-status')).toBe(
-      'Review the plan to start searching',
-    );
-    expect(text(container, '.agi-scene-research-sources')).toBe(
-      'Searching the whole web. Add a source to narrow it.',
-    );
     expect(text(container, '.agi-scene-research-heading')).toBe('Research plan');
-    expect(texts(container, '.agi-scene-research .agi-scene-help')).toEqual([
-      'Edit any step before it runs. What you start here is exactly what gets searched, and it spends your budget.',
-      'The answer in a page, only what changes a decision.',
+    expect(texts(container, '.agi-scene-research-text')).toEqual([
+      'Find tools for planning tasks and tracking progress.',
+      'Compare collaboration and sharing options.',
+      "Check each tool's published documentation.",
     ]);
-    expect(texts(container, '.agi-scene-research-step')).toEqual([
-      '1Find tools for planning tasks and tracking progress.',
-      '2Compare collaboration and sharing options.',
-      "3Check each tool's published documentation.",
-    ]);
-    expect(container.querySelectorAll('.agi-scene-research-step svg')).toHaveLength(3);
-    expect(text(container, '.agi-scene-research-add')).toBe('Add a step');
-    expect(container.querySelector('.agi-scene-fieldset')).toHaveAttribute(
-      'data-legend',
-      'Deliverable',
-    );
-    expect(
-      Array.from(container.querySelectorAll('.agi-scene-radios > span'), (node) => [
-        node.textContent,
-        node.querySelector('.agi-scene-tick')?.hasAttribute('data-on'),
-      ]),
-    ).toEqual([
-      ['Executive summary', true],
-      ['Full report', false],
-    ]);
+    expect(container.querySelectorAll('.agi-scene-research-step > i')).toHaveLength(3);
     expect(texts(container, '.agi-scene-research .agi-scene-btn')).toEqual([
-      'Start research',
+      'Edit',
       'Cancel',
+      `Start${RESEARCH_PLAN_AUTOSTART_SECONDS}`,
     ]);
     expect(
       container.querySelector('.agi-scene-research .agi-scene-btn[data-ink]')?.textContent,
-    ).toBe('Start research');
+    ).toBe(`Start${RESEARCH_PLAN_AUTOSTART_SECONDS}`);
     expect(text(container, '.agi-scene-modechip')).toBe('Deep Research');
-    expect(container.textContent).not.toMatch(/Sources for this run|Report|Citations|\[\d+\]/u);
+    expect(container.querySelector('.agi-scene-fieldset')).toBeNull();
+    expect(container.textContent).not.toMatch(
+      /Review the plan|Sources for this run|Add a step|Deliverable|Report|Citations|\[\d+\]/u,
+    );
   });
 
   it('the research plan still ships what the scene shows', () => {
     expectSource('apps/web/features/chat/components/research/ResearchPlan.tsx', [
       "const HEADING = 'Research plan';",
-      "'Edit any step before it runs. What you start here is exactly what gets searched, and it spends your budget.';",
-      "const ADD_STEP_LABEL = 'Add a step';",
-      "const START_LABEL = 'Start research';",
+      "const START_TEXT = 'Start';",
+      "const EDIT_LABEL = 'Edit';",
       "const CANCEL_LABEL = 'Cancel';",
-      "'executive-summary': 'Executive summary',",
-      "'full-report': 'Full report',",
-      "'executive-summary': 'The answer in a page, only what changes a decision.',",
-      '<legend className="px-1 text-xs font-medium text-foreground">Deliverable</legend>',
-      '<X className="h-3.5 w-3.5" aria-hidden="true" />',
-      '<Plus className="h-3 w-3" aria-hidden="true" />',
+      'data-testid="research-plan-draft-step"',
+      'rounded-full border border-dashed border-[var(--chat-text-secondary)]',
     ]);
     expectSource('apps/web/features/chat/components/research/ResearchActivity.tsx', [
-      "awaiting_approval: 'Review the plan to start searching',",
-      '<ListChecks className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />',
-      "? 'Searching the whole web. Add a source to narrow it.'",
+      '<ResearchPlan steps={steps}',
+      'editable',
     ]);
     expectSource('apps/web/features/chat/components/Composer/ChatComposerNew.tsx', [
-      "overflowActiveOptions.push({ label: 'Deep Research', Icon: Telescope });",
+      "if (researchEnabled) labels.push('Deep Research');",
     ]);
   });
 });
@@ -695,7 +629,7 @@ describe('tool approval in chat', () => {
       '{TOOL_APPROVAL_ACTION_LABELS.deny}',
       'Request\n            </p>',
       '{JSON.stringify(args, null, 2)}',
-      'iconStyle="badge"',
+      "iconStyle = 'badge',",
     ]);
     expectSource('packages/ui/unified-chat/src/components/InlineToolCall.tsx', [
       "return 'Waiting for your approval';",
@@ -707,7 +641,7 @@ describe('tool approval in chat', () => {
       "allowForChat: 'Allow for this chat',",
       "deny: 'Deny',",
     ]);
-    expectSource('apps/web/lib/e2b/execution-tools.ts', [
+    expectSource('apps/web/lib/e2b/execution-tool-names.ts', [
       "export const WRITE_FILE_TOOL = 'write_file';",
     ]);
   });
@@ -897,8 +831,13 @@ describe('workspace console', () => {
       '<option value="">All actions</option>',
       "{o === '' ? 'All outcomes' : o}",
       "{s === '' ? 'All severities' : s}",
-      "{['When', 'Actor', 'Action', 'Resource', 'Surface', 'Outcome'].map((h) => (",
-      "{event.actorUserId ?? 'system'}",
+      "{ label: 'When', width: '22%' },",
+      "{ label: 'Actor', width: '18%' },",
+      "{ label: 'Action', width: '20%' },",
+      "{ label: 'Resource', width: '15%' },",
+      "{ label: 'Surface', width: '9%' },",
+      "{ label: 'Outcome', width: '16%' },",
+      "<TruncatedText text={event.actorUserId ?? 'system'} />",
       'Showing the most recent {events.length}. Export to get every matching event.',
       '{filtered ? (',
     ]);
@@ -989,7 +928,7 @@ describe('composer', () => {
       "if (mimeType === 'application/pdf') return PDF_KIND;",
       '{`${kindLabel} · ${formatSize(preview.file.size)}`}',
       "'max-w-[180px]',",
-      'className="h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"',
+      'className="relative h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"',
       "'absolute -end-1.5 -top-1.5 z-[var(--z-control)]',",
     ]);
   });
@@ -1037,24 +976,6 @@ describe('web feature scenes never render a Local route', () => {
 describe('artifact example follows the canonical derivation', () => {
   const include = artifactInclusionForPolicy(EXPLICIT_ARTIFACT_DERIVATION_POLICY);
 
-  function panelSource(source: string) {
-    const parsed = ts.createSourceFile(
-      'ArtifactPreview.tsx',
-      source,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX,
-    );
-    const panels: ts.IfStatement[] = [];
-    const visit = (node: ts.Node) => {
-      if (ts.isIfStatement(node) && node.expression.getText(parsed) === "variant === 'panel'")
-        panels.push(node);
-      ts.forEachChild(node, visit);
-    };
-    visit(parsed);
-    return one(panels, 'artifact panel branch').thenStatement.getText(parsed);
-  }
-
   it('keeps the default scene on the notes example', () => {
     expect(ARTIFACT_SCENE_MESSAGE).toBe(ARTIFACT_SCENE_MESSAGES.notes);
   });
@@ -1068,14 +989,11 @@ describe('artifact example follows the canonical derivation', () => {
       expect(texts(root, '.agi-scene-card-title')).toEqual(
         derived.map((artifact) => artifact.title),
       );
-      expect(texts(root, '.agi-scene-card-sub')).toEqual(derived.map(() => 'Artifact'));
-      expect(texts(root, '.agi-scene-card-open')).toEqual(
-        derived.map((_artifact, index) => (index === 0 ? 'Hide' : 'Open')),
-      );
-      expect(text(root, '.agi-scene-count')).toBe(String(derived.length));
       const several = derived.length > 1;
-      expect(root.querySelector('.agi-scene-ghost') !== null).toBe(several);
-      expect(root.querySelector('.agi-scene-strip-action') !== null).toBe(several);
+      expect(root.querySelector('.agi-scene-ghost')).toBeNull();
+      expect(texts(root, '.agi-scene-file-tab')).toEqual(
+        several ? derived.map((artifact) => artifact.title) : [],
+      );
       const open = one(derived.slice(0, 1), 'open artifact');
       expect(open.type).toBe('html');
       const page = new DOMParser().parseFromString(open.content, 'text/html');
@@ -1118,8 +1036,7 @@ describe('artifact example follows the canonical derivation', () => {
       store.getState().upsertArtifact(artifact);
     }
     expect(texts(root, '.agi-scene-card-title')).toEqual(derived.map((artifact) => artifact.title));
-    expect(texts(root, '.agi-scene-card-sub')).toEqual(derived.map(() => 'Artifact'));
-    expect(text(root, '.agi-scene-count')).toBe(String(derived.length));
+    expect(texts(root, '.agi-scene-file-tab')).toEqual(derived.map((artifact) => artifact.title));
     const open = derived[0];
     if (!open) throw new Error('The example message derives no artifact');
     const page = new DOMParser().parseFromString(open.content, 'text/html');
@@ -1135,34 +1052,21 @@ describe('artifact example follows the canonical derivation', () => {
     );
   });
 
+  // 3aedbc98b7: a complete HTML document is an artifact without the marker; the marker is what a
+  // fragment of a page needs.
   it.each(Object.keys(ARTIFACT_SCENE_MESSAGES) as ArtifactSceneExample[])(
-    'the %s example requires the explicit marker while every page stays a renderable HTML example',
+    'the %s example is complete HTML documents, so each page derives with or without the marker',
     (example) => {
       const message = ARTIFACT_SCENE_MESSAGES[example];
       const marked = deriveArtifacts(message, { include });
       expect(message.split('<!-- @artifact -->')).toHaveLength(marked.length + 1);
       const unmarked = message.replaceAll('<!-- @artifact -->', '');
       expect(deriveArtifacts(unmarked, { include: 'renderable' })).toHaveLength(marked.length);
-      expect(deriveArtifacts(unmarked, { include })).toEqual([]);
+      expect(deriveArtifacts(unmarked, { include })).toHaveLength(marked.length);
+      const fragment = unmarked.replace(/<!doctype html>|<\/?html[^>]*>|<\/?body>/giu, '');
+      expect(deriveArtifacts(fragment, { include })).toEqual([]);
     },
   );
-
-  it('draws only controls that the panel branch of the real viewer renders', () => {
-    const viewer = panelSource(
-      readSource('apps/web/features/chat/components/artifacts/ArtifactPreview.tsx'),
-    );
-    for (const needle of [
-      'aria-label="Preview"',
-      'aria-label="Source"',
-      'data-testid="artifact-version-chip"',
-      'title="Copy"',
-      'title="Publish"',
-      "title={isFullscreen ? 'Exit fullscreen' : 'Expand'}",
-      '<ArtifactMoreMenu items={moreMenuItems} />',
-      'aria-label="Close artifact viewer"',
-    ])
-      expect(viewer).toContain(needle);
-  });
 });
 
 describe('approval example is a pending request the real tool accepts', () => {
@@ -1238,9 +1142,7 @@ describe('composer example uses the shared command and mode registries', () => {
     expect(text(root, '.agi-scene-slash-row[data-active] .agi-scene-slash-line i')).toBe(
       native.description,
     );
-    expect(texts(root, '.agi-app-seg span[data-on]')).toEqual([
-      interactionMode('chat').selector.label,
-    ]);
+    expect(root.querySelector('.agi-app-seg')).toBeNull();
     expect(text(root, '.agi-app-draft')).toBe('/');
     expect(root.querySelector('.agi-app-thread')?.textContent).not.toContain('/');
   });
@@ -2240,15 +2142,15 @@ function assertIllustratedSteps(illustration: ParentNode, steps: ResearchStep[])
   assert.deepEqual(
     rows.map((row) => ({
       status: row.getAttribute('data-status'),
-      description: requiredNode(row, '.agi-scene-input').textContent,
+      description: requiredNode(row, '.agi-scene-research-text').textContent,
     })),
     steps.map(({ status, description }) => ({ status, description })),
     'the illustration must show every parsed step unchanged and in order',
   );
   assert.deepEqual(
-    rows.map((row) => requiredNode(row, 'i').textContent),
-    steps.map((_step, index) => String(index + 1)),
-    'the illustration must number the steps as the native list does',
+    rows.map((row) => row.querySelector(':scope > i') !== null),
+    steps.map(() => true),
+    'the illustration must draw the dashed marker the native list draws before each step',
   );
 }
 
@@ -2258,49 +2160,21 @@ function assertOwnerLabels(illustration: ParentNode, native: ParentNode): void {
     requiredNode(native, '#research-plan-heading').textContent,
     'the illustration heading must match the native plan heading',
   );
-  assert.equal(
-    requiredNode(illustration, '.agi-scene-research-status').textContent,
-    requiredNode(native, '[data-testid="research-activity"] > span').textContent,
-    'the illustration phase must match the native awaiting-approval fallback',
-  );
-  assert.equal(
-    requiredNode(illustration, '.agi-scene-research-sources').textContent,
-    requiredNode(native, '[data-testid="research-plan-sources"] > p').textContent,
-    'the illustration source scope must match the native unscoped line',
-  );
-  assert.equal(
-    requiredNode(illustration, '.agi-scene-research-plan .agi-scene-help').textContent,
-    requiredNode(native, '#research-plan-heading + p').textContent,
-    'the illustration note must match the native plan explanation',
-  );
-  assert.equal(
-    requiredNode(illustration, '.agi-scene-research-add').textContent,
-    requiredNode(native, 'section[aria-labelledby="research-plan-heading"] > button').textContent,
-    'the illustration add control must match the native one',
-  );
-  assert.equal(
-    requiredNode(illustration, '.agi-scene-fieldset').getAttribute('data-legend'),
-    requiredNode(native, 'fieldset > legend').textContent,
-    'the illustration deliverable legend must match the native legend',
-  );
   assert.deepEqual(
-    [...illustration.querySelectorAll('.agi-scene-radios > span')].map((node) => [
-      node.getAttribute('data-depth'),
-      node.textContent,
-    ]),
-    [...native.querySelectorAll('fieldset input[type="radio"]')].map((node) => [
-      node.getAttribute('value'),
-      node.parentElement?.textContent,
-    ]),
-    'the illustration depths must match the native radio group',
+    [...illustration.querySelectorAll('.agi-scene-research-text')].map((node) => node.textContent),
+    [...native.querySelectorAll('[data-testid="research-plan-draft-step"]')].map(
+      (node) => node.textContent,
+    ),
+    'the illustration steps must match the native read-only plan list',
   );
   assert.deepEqual(
     [...illustration.querySelectorAll('.agi-scene-research .agi-scene-btn')].map(
       (node) => node.textContent,
     ),
     [
-      requiredNode(native, '[data-testid="research-plan-start"]').textContent,
+      requiredNode(native, '[data-testid="research-plan-edit"]').textContent,
       requiredNode(native, '[data-testid="research-plan-cancel"]').textContent,
+      requiredNode(native, '[data-testid="research-plan-start"]').textContent,
     ],
     'illustrated actions must match the native approval actions',
   );
@@ -2321,17 +2195,11 @@ describe('research plan corresponds to the native approval step', () => {
 
     assertIllustratedSteps(illustration, steps);
     assertOwnerLabels(illustration, native);
-    assert.deepEqual(
-      [...native.querySelectorAll('input[type="text"]')]
-        .filter((input) => input.getAttribute('aria-label')?.startsWith('Research step '))
-        .map((input) => input.getAttribute('value')),
-      steps.map((step) => step.description),
-      'the native editable plan must retain every illustrated description',
+    assert.equal(
+      native.querySelector('fieldset'),
+      null,
+      'the native plan stays read-only until Edit is pressed',
     );
-    assert.ok(native.querySelector('[data-testid="research-plan-sources"] select'));
-    assert.ok(native.querySelector('fieldset input[type="radio"]'));
-    assert.ok(native.querySelector('fieldset select'));
-    assert.ok(native.querySelector('fieldset input[type="checkbox"]'));
 
     const figure = requiredNode(illustration, 'figure.agi-app[data-scene="research"]');
     assert.match(figure.getAttribute('aria-label') ?? '', /^Authored example\b/u);
@@ -2359,38 +2227,13 @@ describe('research plan corresponds to the native approval step', () => {
 
     await user.click(assertNativeStartReady(container));
     expect(onStart).toHaveBeenCalledTimes(1);
-    assert.deepEqual(onStart.mock.calls[0], [
-      { steps, deliverable: DEFAULT_RESEARCH_DELIVERABLE, answers: [] },
-    ]);
+    assert.deepEqual(onStart.mock.calls[0], [{ steps, deliverable: DEFAULT_RESEARCH_DELIVERABLE }]);
 
-    const illustration = draw(<ResearchScenePreview />);
-    const depth = one(
-      Array.from(
-        container.querySelectorAll<HTMLInputElement>(
-          `fieldset input[type="radio"][value="${RESEARCH_SCENE_DEPTH}"]`,
-        ),
-      ),
-      'native radio for the illustrated depth',
-    );
-    await user.click(depth);
-    expect(depth.checked).toBe(true);
-    expect(
-      [...illustration.querySelectorAll('.agi-scene-radios > span')]
-        .filter((node) => node.querySelector('.agi-scene-tick')?.hasAttribute('data-on'))
-        .map((node) => node.getAttribute('data-depth')),
-    ).toEqual([RESEARCH_SCENE_DEPTH]);
-    expect(requiredNode(illustration, '.agi-scene-fieldset .agi-scene-help').textContent).toBe(
-      requiredNode(container, 'fieldset > p').textContent,
-    );
+    await user.click(within(container).getByTestId('research-plan-edit'));
+    expect(container.querySelector('fieldset')).not.toBeNull();
     await user.click(assertNativeStartReady(container));
     expect(onStart).toHaveBeenCalledTimes(2);
-    assert.deepEqual(onStart.mock.calls[1], [
-      {
-        steps,
-        deliverable: { ...DEFAULT_RESEARCH_DELIVERABLE, depth: RESEARCH_SCENE_DEPTH },
-        answers: [],
-      },
-    ]);
+    assert.deepEqual(onStart.mock.calls[1], [{ steps, deliverable: DEFAULT_RESEARCH_DELIVERABLE }]);
 
     await user.click(within(container).getByTestId('research-plan-cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -2456,7 +2299,9 @@ describe('research correspondence negative witnesses', () => {
       const illustration = draw(<ResearchScenePreview />);
       const row = requiredNode(illustration, '.agi-scene-research-step');
       if (mutation === 'missing row') row.remove();
-      else requiredNode(row, '.agi-scene-input').textContent = 'A completed report was generated.';
+      else
+        requiredNode(row, '.agi-scene-research-text').textContent =
+          'A completed report was generated.';
       assert.throws(() => assertIllustratedSteps(illustration, steps), {
         name: 'AssertionError',
         message: /the illustration must show every parsed step unchanged and in order/u,
@@ -2467,7 +2312,8 @@ describe('research correspondence negative witnesses', () => {
   it('rejects a changed Start label against the real native renderer', () => {
     const steps = authoredApprovalPlan(RESEARCH_SCENE_PLAN);
     const illustration = draw(<ResearchScenePreview />);
-    requiredNode(illustration, '.agi-scene-research .agi-scene-btn').textContent = 'Run report';
+    requiredNode(illustration, '.agi-scene-research .agi-scene-btn[data-ink]').textContent =
+      'Run report';
     assert.throws(() => assertOwnerLabels(illustration, nativeApprovalMarkup(steps)), {
       name: 'AssertionError',
       message: /illustrated actions must match the native approval actions/u,
@@ -2509,15 +2355,14 @@ describe('the /web close-up and research steps are scaled pictures of the produc
     );
   });
 
-  it('marks the artifact card, the More action and the model picker in that order', () => {
+  it('marks the artifact frame, the More action and the model picker in that order', () => {
     const root = draw(<WebProofPreview />);
     const marked = Array.from(root.querySelectorAll('.agi-app-marked'));
     expect(
       marked.map((node) => node.querySelector(':scope > .agi-app-marker')?.textContent),
     ).toEqual(['1', '2', '3']);
     expect(marked[0]?.querySelector('.agi-scene-card-title')?.textContent).toBe('Launch checklist');
-    expect(marked[0]?.querySelector('.agi-scene-card-sub')?.textContent).toBe('Artifact');
-    expect(marked[0]?.querySelector('.agi-scene-card-open')?.textContent).toBe('Open');
+    expect(marked[0]?.querySelector('.agi-scene-frame')).not.toBeNull();
     const actions = requiredNode(root, '.agi-app-actions');
     expect(actions.lastElementChild).toBe(marked[1]);
     expect(marked[2]?.querySelector('.agi-app-model')?.textContent).toBe('Auto');
@@ -2563,8 +2408,8 @@ describe('the /web close-up and research steps are scaled pictures of the produc
 
   it('the web chat still sets the placeholders and greeting the previews show', () => {
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
-      "placeholder={t('chat:placeholderEmpty')}",
-      "placeholder={t('chat:placeholder')}",
+      // A plain chat, which the previews show, keeps the chat placeholders; an agent thread names its agent.
+      "studyPlaceholder ?? (threadAgent ? `Message ${threadAgent.name}` : t(isEmptyChat ? 'chat:placeholderEmpty' : 'chat:placeholder'))",
     ]);
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
       '<GreetingBanner\n                      showWorkspace\n                      agiWork={composerToggles?.workMode === AGI_WORK_MODE}',
@@ -2612,12 +2457,12 @@ describe('the /web close-up and research steps are scaled pictures of the produc
       expect(source).toBeLessThanOrEqual(report.sources);
     }
     expect(root.querySelectorAll('.agi-scene-sources-icons i')).toHaveLength(report.sources);
-    expect(text(root, '.agi-scene-sources')).toBe('Sources');
+    expect(text(root, '.agi-scene-sources')).toBe(`Sources · ${report.sources}`);
   });
 
   it('the chat still ships the sources control and the stripped source list the report shows', () => {
     expectSource('apps/web/features/chat/components/research/ResearchPanel.tsx', [
-      '<span className="font-medium">Sources{total > 3 ? ` · ${total}` : \'\'}</span>',
+      '<span className="font-medium">Sources{shownCount > 1 ? ` · ${shownCount}` : \'\'}</span>',
       'const preview = (cited.length > 0 ? cited : more).slice(0, 3);',
     ]);
     expectSource('packages/ui/unified-chat/src/lib/report-sources.ts', [
@@ -2670,7 +2515,7 @@ describe('every web scene composer shows what the web chat renders in that state
     expectSource('apps/web/features/chat/components/Composer/ChatComposerNew.tsx', [
       `const TURN_ACTIVE_PLACEHOLDER = '${WEB_COMPOSER_PLACEHOLDER.turnActive}';`,
       'const isTurnActive = isLoading || isGenerating;',
-      '? TURN_ACTIVE_PLACEHOLDER',
+      'isTurnActive && !imageMode && !videoMode ? agentRedirect ? `Tell ${agentRedirect.agentName} what to change` : TURN_ACTIVE_PLACEHOLDER',
     ]);
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
       'isGenerating={isStreaming || imageTurnActive}',

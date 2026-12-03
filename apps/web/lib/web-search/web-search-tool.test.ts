@@ -81,6 +81,19 @@ describe('tool identity and definition', () => {
     expect((def.function.parameters['required'] as string[]).includes('query')).toBe(true);
   });
 
+  it('tells the model when a search is worth it and when to open a page instead', () => {
+    const def = webSearchToolDef();
+    expect(def.function.description).toContain('Do not search');
+    expect(def.function.description).toContain('url_fetch');
+    const parameters = def.function.parameters as {
+      properties: Record<string, { type?: string; description?: string }>;
+    };
+    expect(parameters.properties['language']?.type).toBe('string');
+    // The server picks the language from the user's words (C03); the argument
+    // is only for a user who asks for sources in another language.
+    expect((def.function.parameters['required'] as string[]).includes('language')).toBe(false);
+  });
+
   it('isWebSearchTool matches only the exact tool name', () => {
     expect(isWebSearchTool('web_search')).toBe(true);
     expect(isWebSearchTool('search_web')).toBe(false);
@@ -210,6 +223,43 @@ describe('executeWebSearch, happy path', () => {
     });
   });
 
+  it.each([
+    ['uses the turn default when the call names no count', {}, { defaultResults: 2 }, 2],
+    ['lets the model ask for breadth', { max_results: 4 }, { defaultResults: 2 }, 4],
+    [
+      'keeps the count inside the ceiling',
+      { max_results: 50 },
+      { defaultResults: 2 },
+      WEB_SEARCH_MAX_RESULTS,
+    ],
+    ['never asks for fewer than one', { max_results: 0 }, { defaultResults: 2 }, 1],
+    ['holds a Free ceiling over the model', { max_results: 5 }, { maxResults: 3 }, 3],
+  ])('sizes the request: %s', async (_name, extraArgs, overrides, expected) => {
+    const fetchImpl = fetchReturning(jsonResponse({ results: [] }));
+    await executeWebSearch(
+      { query: 'latest python release', ...extraArgs },
+      { fetchImpl, apiKey: 'k', ...overrides },
+    );
+    const call = (fetchImpl as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({
+      query: 'latest python release',
+      max_results: expected,
+    });
+  });
+
+  it('offers the model a bounded result count with guidance for single facts', () => {
+    const parameters = webSearchToolDef().function.parameters as {
+      properties: Record<string, { minimum?: number; maximum?: number; description?: string }>;
+      required: string[];
+    };
+    expect(parameters.properties['max_results']).toMatchObject({
+      minimum: 1,
+      maximum: WEB_SEARCH_MAX_RESULTS,
+    });
+    expect(parameters.properties['max_results']?.description).toContain('single fact');
+    expect(parameters.required).toEqual(['query']);
+  });
+
   it('returns an empty (still ok:true) result set when Perplexity finds nothing', async () => {
     const fetchImpl = fetchReturning(jsonResponse({ results: [] }));
     const outcome = await executeWebSearch({ query: 'x' }, { fetchImpl, apiKey: 'k' });
@@ -305,6 +355,23 @@ describe('formatWebSearchResultForModel', () => {
     expect(text).toContain('https://example.com/a');
     expect(text).toContain('snip a');
     expect(text).toContain('2. B');
+  });
+
+  it("tells the model how many of the turn's searches it has used, and when it used the last", () => {
+    const outcome: WebSearchOutcome = {
+      ok: true,
+      billableCalls: 1,
+      providerId: PROVIDER_ID,
+      retrievedAt: RETRIEVED_AT,
+      query: 'q',
+      results: [{ url: 'https://example.com/a', title: 'A', snippet: 's' }],
+    };
+    expect(formatWebSearchResultForModel(outcome, undefined, { used: 1, limit: 3 })).toContain(
+      'Search 1 of 3 this turn.',
+    );
+    const last = formatWebSearchResultForModel(outcome, undefined, { used: 3, limit: 3 });
+    expect(last).toContain("that was this turn's last search");
+    expect(last).toContain('url_fetch');
   });
 
   it('falls back to the url for the model-facing line when title is empty', () => {
@@ -1065,6 +1132,64 @@ describe('website rules on search and on the pages a search reads', () => {
     );
     expect(requestBody(fetchImpl)['search_domain_filter']).toEqual(['-blocked.example']);
     expect(outcome.ok && outcome.results.map((r) => r.url)).toEqual(['https://allowed.example/a']);
+  });
+
+  it('searches in the language the model names, so a page in another language is not returned', async () => {
+    const fetchImpl = searchReturning([
+      'https://www.ecb.europa.eu/press/calendars/html/index.en.html',
+    ]);
+    const outcome = await executeWebSearch(
+      { query: 'ECB monetary policy meeting calendar', language: 'EN' },
+      { fetchImpl, apiKey: 'k' },
+    );
+    expect(requestBody(fetchImpl)['search_language_filter']).toEqual(['en']);
+    expect(outcome.ok && outcome.language).toBe('en');
+  });
+
+  const ECB_QUESTION =
+    'What interest-rate decision did the European Central Bank announce at its most recent monetary policy meeting? Give the date and cite your sources.';
+  const ECB_EDITIONS = [
+    'https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.el.html',
+    'https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html',
+    'https://www.ecb.europa.eu/press/accounts/2026/html/ecb.mg261126~ccf28c8071.de.html',
+    'https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html',
+  ];
+
+  it('searches an English question in English and returns no Greek or German edition', async () => {
+    for (const language of [undefined, 'el', 'de']) {
+      const fetchImpl = searchReturning(ECB_EDITIONS);
+      const outcome = await executeWebSearch(
+        { query: 'ECB monetary policy decision', ...(language ? { language } : {}) },
+        { fetchImpl, apiKey: 'k', userMessage: ECB_QUESTION },
+      );
+      expect(requestBody(fetchImpl)['search_language_filter']).toEqual(['en']);
+      expect(outcome.ok && outcome.results.map((r) => r.url)).toEqual([
+        'https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html',
+        'https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html',
+      ]);
+    }
+  });
+
+  it('searches in the language the user asks the sources to be in', async () => {
+    const fetchImpl = searchReturning(ECB_EDITIONS);
+    const outcome = await executeWebSearch(
+      { query: 'EZB Zinsentscheidung', language: 'de' },
+      {
+        fetchImpl,
+        apiKey: 'k',
+        userMessage: 'Find German-language coverage of the latest ECB rate decision.',
+      },
+    );
+    expect(requestBody(fetchImpl)['search_language_filter']).toEqual(['de']);
+    expect(outcome.ok && outcome.results.map((r) => r.url)).toEqual([
+      'https://www.ecb.europa.eu/press/accounts/2026/html/ecb.mg261126~ccf28c8071.de.html',
+    ]);
+  });
+
+  it('ignores a language that is not a two-letter code', async () => {
+    const fetchImpl = searchReturning(['https://example.com/a']);
+    await executeWebSearch({ query: 'x', language: 'english' }, { fetchImpl, apiKey: 'k' });
+    expect(requestBody(fetchImpl)).not.toHaveProperty('search_language_filter');
   });
 
   it('keeps only allowed sites, and a block beats an allow', async () => {

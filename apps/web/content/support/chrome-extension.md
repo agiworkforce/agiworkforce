@@ -5,17 +5,16 @@ path: /chrome-extension
 category: surfaces
 tags: chrome, browser extension, browser companion, side panel, capture page, screenshot, tabs, browser automation, computer use
 platforms: chrome
-updated: 2026-11-16
+updated: 2026-11-30
 description: What the Chrome extension does, how it automates the browser and what to use without it.
 scope: public
 ---
 
 ## Availability
 
-The Chrome extension, agiworkforce, is {{STATUS.chrome}}. The
-[Chrome page](https://agiworkforce.com/chrome-extension) carries its status and
-the [download page](https://agiworkforce.com/download) keeps a notify list.
-Until it is released there is no Web Store listing to install from.
+The Chrome extension, agiworkforce, is {{STATUS.chrome}}. Open the
+[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose
+**Add to Chrome**.
 
 ## What the extension does
 

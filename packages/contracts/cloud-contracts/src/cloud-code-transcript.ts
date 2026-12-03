@@ -1,4 +1,5 @@
 import {
+  CLOUD_CODE_AGENT_TURN_REQUEST_LIMIT_MS,
   cloudCodeStopReasonIsRetryable,
   type CloudCodeAgentStep,
   type CloudCodeAgentStopReason,
@@ -30,6 +31,22 @@ export interface CodeTurnRecord {
   retryable: boolean;
 }
 
+/**
+ * Whether a stored turn is still being worked on. No healthy run outlives the
+ * route ceiling from its last row update, so an unfinished turn older than
+ * that was stranded by a killed run and is not shown as working. A record
+ * without an update time is taken at its word.
+ */
+export function isCloudCodeTurnLive(
+  turn: Pick<CloudCodeAgentTurnRecord, 'stopReason' | 'updatedAt'>,
+  now: number,
+): boolean {
+  if (turn.stopReason !== null) return false;
+  if (turn.updatedAt === undefined) return true;
+  const updatedAt = Date.parse(turn.updatedAt);
+  return Number.isNaN(updatedAt) || now - updatedAt < CLOUD_CODE_AGENT_TURN_REQUEST_LIMIT_MS;
+}
+
 export function toCodeTurnRecord(record: CloudCodeAgentTurnRecord): CodeTurnRecord {
   return {
     id: record.turnId,
@@ -56,7 +73,14 @@ export type CodeTranscriptItem =
       /** The turn this task began, when the session can rewind to before it. */
       rewindTurnId?: string;
     }
-  | { kind: 'steps'; id: string; at: string; steps: CloudCodeAgentStep[] }
+  | {
+      kind: 'steps';
+      id: string;
+      at: string;
+      steps: CloudCodeAgentStep[];
+      /** The server's id of the turn that ran them, which an undo names; absent for a turn still being started. */
+      turnId?: string;
+    }
   | {
       kind: 'reply';
       id: string;
@@ -100,7 +124,13 @@ export function buildCodeTranscript(
       mode: turn.mode,
     });
     if (turn.steps.length > 0) {
-      items.push({ kind: 'steps', id: `${turn.id}-steps`, at: turn.at, steps: turn.steps });
+      items.push({
+        kind: 'steps',
+        id: `${turn.id}-steps`,
+        at: turn.at,
+        steps: turn.steps,
+        ...(turn.turnId ? { turnId: turn.turnId } : {}),
+      });
     }
     if (!turn.stopReason) continue;
     const text = [turn.finalMessage, turn.errorMessage].filter(Boolean).join('\n\n');

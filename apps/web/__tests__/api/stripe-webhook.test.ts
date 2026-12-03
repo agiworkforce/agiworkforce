@@ -120,8 +120,15 @@ const mockStripeWebhooks = {
   }),
 };
 
+const mockPriceList = vi.fn((_params: { active: boolean }) =>
+  (async function* () {
+    yield* [];
+  })(),
+);
+
 class MockStripe {
   webhooks = mockStripeWebhooks;
+  prices = { list: mockPriceList };
   checkout = {
     sessions: {
       retrieve: vi.fn().mockResolvedValue({
@@ -291,6 +298,39 @@ describe('Stripe Webhook Security Tests', () => {
       const response = await POST(request);
 
       expect(response.status).toBe(200);
+    });
+
+    it('reads the account price list on a cold instance before it resolves any price', async () => {
+      const { POST } = await import('@/app/api/stripe-webhook/route');
+
+      const eventPayload = JSON.stringify({
+        id: 'evt_test_cold_registry',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_test_123',
+            customer: 'cus_test_123',
+            subscription: 'sub_test_123',
+            metadata: { user_id: 'user_123', plan_tier: 'pro' },
+            line_items: { data: [{ price: { id: 'price_test' } }] },
+          },
+        },
+      });
+      const { signature } = generateStripeSignature(eventPayload, mockEnv.STRIPE_WEBHOOK_SECRET);
+
+      const response = await POST(
+        new NextRequest('http://localhost/api/stripe-webhook', {
+          method: 'POST',
+          body: eventPayload,
+          headers: { 'content-type': 'application/json', 'stripe-signature': signature },
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(mockPriceList.mock.calls.map(([params]) => params.active).sort()).toEqual([
+        false,
+        true,
+      ]);
     });
 
     it('should reject replay attacks with old timestamps', async () => {
@@ -550,6 +590,31 @@ describe('Stripe Webhook Security Tests', () => {
       const response = await POST(request);
 
       expect(response.status).toBe(200);
+    });
+
+    it('leaves the plan alone when a failed invoice belongs to no subscription', async () => {
+      const { POST } = await import('@/app/api/stripe-webhook/route');
+
+      const eventPayload = JSON.stringify({
+        id: 'evt_payment_failed_one_off',
+        type: 'invoice.payment_failed',
+        data: { object: { id: 'in_test_one_off', customer: 'cus_test_123', subscription: null } },
+      });
+      const { signature } = generateStripeSignature(eventPayload, mockEnv.STRIPE_WEBHOOK_SECRET);
+
+      const response = await POST(
+        new NextRequest('http://localhost/api/stripe-webhook', {
+          method: 'POST',
+          body: eventPayload,
+          headers: { 'content-type': 'application/json', 'stripe-signature': signature },
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      const statusWrites = [...mockExecute.mock.calls, ...mockQuery.mock.calls].filter(
+        ([sql]) => typeof sql === 'string' && /update subscriptions set status/i.test(sql),
+      );
+      expect(statusWrites).toEqual([]);
     });
   });
 

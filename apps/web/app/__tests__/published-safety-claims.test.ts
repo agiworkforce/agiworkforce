@@ -9,6 +9,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
+import { providerTransportQualified } from '@agiworkforce/model-registry';
 import { checkContentFilter, getDefaultModelFor } from '@agiworkforce/types';
 import { AI_GENERATED_HEADER, ARTICLE_50_2_WEB_SCOPE } from '@/lib/compliance/ai-act';
 import { SENSITIVE_DATA_CONNECTORS } from '@/lib/connectors/sensitive-data-connectors';
@@ -17,7 +18,7 @@ import { PLATFORM_POLICY_REFUSAL, moderateManagedPrompt } from '@/lib/moderation
 import { classifyModerationText } from '@/lib/moderation/text-classifier';
 import { REDUCED_SENSITIVE_CONTENT_WEB_REFUSAL } from '@/lib/services/managed-content-safety-service';
 import { resolveSubscriptionAccess } from '@/lib/services/subscription-access-policy';
-import { RELEASED_SURFACES } from '@/lib/surface-status';
+import { RELEASED_SURFACES, surfaceCta } from '@/lib/surface-status';
 import { SUPPORTED_BROWSERS, UNSUPPORTED_BROWSER_NOTICE } from '@/lib/browser-support';
 import { SELECTABLE_LANGUAGES } from '@agiworkforce/i18n/languages';
 import {
@@ -341,8 +342,24 @@ describe('the two help articles', () => {
     expect(worker).not.toMatch(/addEventListener\('fetch'|caches\./u);
   });
 
-  it('publishes requirements for the web app alone because it is the only release', () => {
-    expect([...RELEASED_SURFACES]).toEqual(['web']);
+  it('publishes requirements for every app that has shipped, read from its manifest', () => {
+    const text = readFileSync(article('system-requirements'), 'utf8');
+    const released = [...RELEASED_SURFACES];
+    expect(released).toEqual(['web', 'vscode', 'chrome']);
+
+    const vscode = JSON.parse(read('../extension-vscode/package.json')) as {
+      engines: { vscode: string };
+    };
+    const minimumVsCode = /^\^(\d+\.\d+)\.\d+$/u.exec(vscode.engines.vscode)?.[1];
+    expect(minimumVsCode).toBeDefined();
+    expect(text).toContain(`Needs VS Code ${minimumVsCode} or later.`);
+    expect(text).toContain(`(${surfaceCta('vscode').href})`);
+
+    const chrome = JSON.parse(read('../extension/manifest.json')) as {
+      minimum_chrome_version: string;
+    };
+    expect(text).toContain(`Needs Chrome ${chrome.minimum_chrome_version} or later.`);
+    expect(text).toContain(`(${surfaceCta('chrome').href})`);
   });
 
   it('prints crisis numbers and keeps crisis copy off the web chat page', () => {
@@ -368,21 +385,33 @@ describe('what the crisis article says each mode does', () => {
   const MOBILE_ROOT = path.resolve(WEB_ROOT, '..', 'mobile');
   const mobile = (relative: string) => readFileSync(path.join(MOBILE_ROOT, relative), 'utf8');
 
-  it('leaves Cloud answers to the provider because no public chat prompt carries a wellbeing section', () => {
+  it('says what the public chat prompt tells a Cloud model about self-harm, and leaves your own key to the provider', () => {
     const publicVersions = CHAT_SYSTEM_PROMPT_VERSIONS.filter(({ version }) =>
       promptReleaseAdmits(promptReleaseChannel(CHAT_SYSTEM_PROMPT_ID, version), {
         internalStaff: false,
       }),
     ).map(({ version }) => version);
     expect(publicVersions).toContain(CHAT_SYSTEM_PROMPT_PINNED_VERSION);
-    for (const version of publicVersions) {
-      expect(
-        chatSystemPromptSections(version)['wellbeing'],
-        `chat.system@${version} now reaches everyone with a wellbeing section; say so in the crisis article`,
-      ).toBeUndefined();
+    const carriesWellbeing = publicVersions.map(
+      (version) => chatSystemPromptSections(version)['wellbeing'] !== undefined,
+    );
+    expect(
+      new Set(carriesWellbeing).size,
+      'every public chat.system version must agree on whether it carries a wellbeing section, or the crisis article cannot describe Cloud',
+    ).toBe(1);
+    const cloud =
+      "In Managed Cloud, AGI's chat instructions tell the model to respond to how you are, to give no method, means or dose, and to say that a crisis line or your local emergency number can help now.";
+    if (carriesWellbeing[0]) {
+      const wellbeing =
+        chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION)['wellbeing'] ?? '';
+      expect(ARTICLE).toContain(cloud);
+      expect(wellbeing).toContain('give no methods, means, doses or lethality');
+      expect(wellbeing).toContain('a crisis line or the local emergency number can help now');
+    } else {
+      expect(ARTICLE).not.toContain(cloud);
     }
     expect(ARTICLE).toContain(
-      "In Managed Cloud and with your own provider key, the model you picked answers under its provider's own safety rules.",
+      "With your own provider key, the model you picked answers under its provider's own safety rules.",
     );
   });
 
@@ -611,82 +640,93 @@ describe('dated labels', () => {
 });
 
 describe('where a Free plan chat on the default model is sent', () => {
-  const STATEMENT = 'a chat on the default model goes to a provider AGI chooses, not one you pick';
-  const lane = read('lib/services/free-lane/free-quota-fallback.ts');
-  const pools = read('lib/server/free-pools.ts');
+  const STATEMENT = 'a chat on the default model goes to OpenAI on its direct route';
+  const registry = JSON.parse(
+    readFileSync(
+      path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
+      'utf8',
+    ),
+  ) as {
+    governance: Record<string, { trainsOnInputs?: string }>;
+    routes: Record<
+      string,
+      {
+        modelKey: string;
+        provider: string;
+        trustModes: string[];
+        upstreamPin?: { endpoints?: string[] };
+        training?: { trainsOnInputs: string; sources: string[]; verifiedOn: string };
+      }
+    >;
+    policies: {
+      auto: {
+        tierAllowedSlots: Record<string, string[]>;
+        jurisdictionFallbackSlots: Record<string, string[]>;
+        slots: Record<string, { modelKey: string }>;
+      };
+    };
+  };
 
-  it.each([
-    'app/privacy/page.tsx',
-    'app/terms/page.tsx',
-    'app/privacy/india/page.tsx',
-    'app/data-use/page.tsx',
-    'app/faq/page.tsx',
-  ])('%s names both providers and says AGI chooses', (page) => {
-    const text = prose(page);
+  it('app/faq/page.tsx names OpenAI as the provider of the default model', () => {
+    const text = prose('app/faq/page.tsx');
     expect(text).toContain(STATEMENT);
-    expect(text).toContain('Alibaba Cloud Model Studio');
-    expect(text).toMatch(/Singapore, or\s+OpenAI\./u);
-    expect(text).not.toMatch(/free router/iu);
-    expect(text).not.toMatch(/tried first|goes first|is tried before|falls back to/iu);
+    expect(text).not.toMatch(/a provider AGI chooses/iu);
   });
 
-  it('holds in either order, because the order is a configuration value', () => {
-    expect(pools).toContain(
-      "export const FREE_AUTO_ROUTE_ORDERS = ['router_first', 'quota_first'] as const;",
+  it('sends a Free Auto turn straight to the Free plan model, with no free quota lane first', () => {
+    const route = read('app/api/llm/v1/chat/completions/route.ts');
+    expect(existsSync(path.join(WEB_ROOT, 'lib/services/free-lane/free-quota-fallback.ts'))).toBe(
+      false,
     );
-    expect(pools).toContain("return route?.order === 'quota_first' ? route : null;");
-    expect(lane).toContain('export async function serveFreeQuotaFirst(');
-    expect(lane).toContain('export async function serveFreeQuotaFallback(');
+    expect(route).not.toContain('free-quota-fallback');
+    expect(route).toContain('dispatchChatCompletions(request, authResult),');
+    const pools = JSON.parse(read('config/free-pools.json')) as {
+      inventory?: Record<string, unknown>;
+    };
+    expect(pools.inventory).not.toHaveProperty('freeAutoRoute');
+    expect(pools.inventory).not.toHaveProperty('freeAutoFallback');
   });
 
-  it('keeps the allowance to a provider recorded as never training, as the pages say of Alibaba', () => {
-    expect(lane).toContain('if (!provider || !providerKeepsInputsOutOfTraining(provider)) {');
+  it('serves every Free plan slot on a primary route whose provider is recorded as not training', () => {
+    const auto = registry.policies.auto;
+    const freeSlots = [
+      ...(auto.tierAllowedSlots['free'] ?? []),
+      ...(auto.jurisdictionFallbackSlots['free'] ?? []),
+    ];
+    expect(freeSlots.length).toBeGreaterThan(0);
+    const freeModels = new Set(freeSlots.map((slot) => auto.slots[slot]?.modelKey));
+    const managedRoutes = Object.values(registry.routes).filter(
+      (route) => freeModels.has(route.modelKey) && route.trustModes.includes('managed_cloud'),
+    );
+    expect(managedRoutes.length).toBeGreaterThan(0);
+    for (const route of managedRoutes) {
+      // A gateway route pinned to one operator's own endpoint records that
+      // endpoint's posture, cited from the gateway's and the operator's terms.
+      const posture =
+        route.training?.trainsOnInputs ?? registry.governance[route.provider]?.trainsOnInputs;
+      expect(['never', 'opt_in'], `${route.modelKey} on ${route.provider}`).toContain(posture);
+      if (route.training) {
+        expect(route.upstreamPin?.endpoints?.length).toBe(1);
+        expect(route.training.sources).toContain('https://openrouter.ai/privacy');
+        expect(route.training.sources.length).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('offers a Free account no Experiential Labs free model', () => {
+    expect(existsSync(path.join(WEB_ROOT, 'app/api/models/experiential-free'))).toBe(false);
+    expect(existsSync(path.join(WEB_ROOT, 'lib/server/experiential-free.ts'))).toBe(false);
+  });
+
+  it('keeps the free quota models to a provider recorded as never training, as the pages say of Alibaba', () => {
+    const pools = read('lib/server/free-pools.ts');
     expect(pools).toContain(
       "if (!Object.values(review.terms).every(Boolean)) return 'terms_refused';",
     );
     expect(pools).toContain('promptsExcludedFromTraining: z.boolean(),');
-    const governance = JSON.parse(
-      readFileSync(
-        path.join(
-          WEB_ROOT,
-          '..',
-          '..',
-          'packages/ai/model-registry/catalog/provider-governance.json',
-        ),
-        'utf8',
-      ),
-    ) as { governance: Record<string, { trainsOnInputs?: string }> };
-    const qwen = governance.governance['qwen'];
-    expect(qwen?.trainsOnInputs).toBe('never');
-  });
-
-  it('leaves a Health space chat, or one holding Google data, off the allowance in both orders', () => {
-    expect(lane).toContain('async function conversationStaysOnTheRouter(');
-    expect(lane).toContain('conversationKeepsOutOfTraining(scoped.db, userId, conversationId)');
-    expect(lane).toContain("return toRouter('conversation_handling_rule');");
-    expect(lane).toContain(
-      'if (await conversationStaysOnTheRouter(scoped, input.userId, body)) return null;',
-    );
-    const laneTests = read('lib/services/free-lane/free-quota-first.test.ts');
-    expect(laneTests).toContain(
-      'leaves a Health space chat, or one holding Google account data, on the Free plan model',
-    );
-    expect(laneTests).toContain(
-      'lets the Free plan model refusal stand for a Health space chat instead of answering from the lane',
-    );
+    expect(registry.governance['qwen']?.trainsOnInputs).toBe('never');
     expect(prose('app/privacy/page.tsx')).toContain(
       'A chat in the Health space is sent only to providers we have recorded as not training on what you send',
-    );
-  });
-
-  it('sends a turn that needs tools, search or code to the router and not to the allowance', () => {
-    expect(lane).toContain('tools: z.array(z.unknown()).max(0).optional(),');
-    expect(lane).toContain('search_requested: z.literal(false).optional(),');
-    expect(lane).toContain(
-      'return freeOfferingRequiresWebAccess(turn.data) || freeOfferingRequiresCodeExecution(turn.data)',
-    );
-    expect(prose('app/privacy/page.tsx')).toContain(
-      'A turn that needs tools, web search or code execution is answered by OpenAI.',
     );
   });
 
@@ -729,18 +769,17 @@ describe('where a Free plan chat on the default model is sent', () => {
     expect(defaultRoute?.provider).toBe('openai');
   });
 
-  it('gives Singapore as the region because the adapter defaults to the international endpoint', () => {
-    expect(
-      readFileSync(
-        path.join(WEB_ROOT, '..', '..', 'packages/ai/providers/qwen/src/base-url.ts'),
-        'utf8',
-      ),
-    ).toContain("QWEN_DEFAULT_BASE_URL = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1'");
+  it('says Cloud sends nothing to Model Studio because the registry holds that transport on every path', () => {
+    expect(providerTransportQualified('qwen')).toBe(false);
+    expect(read('lib/free-quota-authorization.ts')).toContain(
+      "if (!providerTransportQualified(offering.provider)) return unavailable('transport_held');",
+    );
     const subprocessors = read('app/subprocessors/page.tsx');
     expect(subprocessors).toContain(
-      'Singapore for the Alibaba Cloud Model Studio international endpoint',
+      'A Qwen request goes through OpenRouter to Alibaba Cloud’s US East hosts',
     );
-    expect(subprocessors).toContain('in two situations');
+    expect(subprocessors).toContain('so it receives nothing from Cloud today, and no model on the');
+    expect(subprocessors).not.toContain('A Qwen request goes to Alibaba Cloud Model Studio');
   });
 
   it('shows the model that answered', () => {
@@ -749,18 +788,309 @@ describe('where a Free plan chat on the default model is sent', () => {
     );
   });
 
-  it('keeps the Free plan training disclosure true without promising no training', () => {
-    const contract = readFileSync(
-      path.join(
-        WEB_ROOT,
-        '..',
-        '..',
-        'packages/contracts/compliance/src/free-plan-training-disclosure.ts',
+  it('shows a Free account no notice that its free model providers may train', () => {
+    expect(
+      existsSync(
+        path.join(
+          WEB_ROOT,
+          '..',
+          '..',
+          'packages/contracts/compliance/src/free-plan-training-disclosure.ts',
+        ),
       ),
+    ).toBe(false);
+    expect(
+      existsSync(path.join(WEB_ROOT, 'features/chat/components/FreePlanTrainingNotice.tsx')),
+    ).toBe(false);
+    expect(read('app/pricing/page.tsx')).not.toContain('FREE_PLAN_TRAINING');
+  });
+});
+
+describe('the training row on /pricing', () => {
+  const LOCALES = path.join(WEB_ROOT, '..', '..', 'packages/ui/i18n/locales');
+  const pricingCopy = (locale: string) =>
+    JSON.parse(readFileSync(path.join(LOCALES, locale, 'pricing.json'), 'utf8')) as Record<
+      string,
+      string
+    >;
+  // The unqualified label each locale used to publish beside "No" on every plan.
+  const UNQUALIFIED: Record<string, string> = {
+    ar: 'التدريب على محتواك',
+    de: 'Training mit Ihren Inhalten',
+    en: 'Trains on your content',
+    es: 'Entrena con tu contenido',
+    fr: 'Entraînement sur votre contenu',
+    hi: 'आपकी सामग्री पर प्रशिक्षण',
+    it: 'Addestramento sui tuoi contenuti',
+    ja: 'お客様のコンテンツでの学習',
+    ko: '내 콘텐츠로 학습',
+    pt: 'Treina com seu conteúdo',
+    ru: 'Обучение на вашем контенте',
+    zh: '使用你的内容训练',
+  };
+
+  it('answers No only for AGI, because providers such as DeepSeek record an opt-out posture', () => {
+    const registry = JSON.parse(
+      readFileSync(
+        path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
+        'utf8',
+      ),
+    ) as { governance: Record<string, { trainsOnInputs?: string }> };
+    expect(registry.governance['deepseek']?.trainsOnInputs).toBe('opt_out');
+    expect(pricingCopy('en')['compareRowTrainsOnContent']).toBe(
+      'AGI trains its models on your content',
+    );
+  });
+
+  it('carries a provider note on the row that names the setting that avoids training', () => {
+    expect(pricingCopy('en')['compareTrainingProviderNote']).toMatch(/Settings, Privacy/u);
+    expect(prose('app/pricing/page.tsx')).toMatch(
+      /comparisonRow\( 'trainingData', t\('compareRowTrainsOnContent'\), \(\) => textCell\(t\('compareNo'\)\), t\('compareTrainingProviderNote'\), \)/u,
+    );
+    expect(read('features/settings/sections/PrivacySection.tsx')).toContain(
+      'Only use models that do not train on your chats',
+    );
+  });
+
+  it.each(Object.keys(UNQUALIFIED))('%s no longer prints the unqualified label', (locale) => {
+    const copy = pricingCopy(locale);
+    expect(copy['compareRowTrainsOnContent']).not.toBe(UNQUALIFIED[locale]);
+    expect(copy['compareTrainingProviderNote']?.length ?? 0).toBeGreaterThan(20);
+  });
+});
+
+describe('what /security says a customer-managed key protects', () => {
+  it('names the one column the customer key seals, and nothing wider', () => {
+    const reseal = read('lib/crypto/connector-secret-reseal.ts');
+    const stores = reseal.slice(
+      reseal.indexOf('export const WORKSPACE_SEALED_STORES'),
+      reseal.indexOf('];', reseal.indexOf('export const WORKSPACE_SEALED_STORES')),
+    );
+    expect(stores.match(/table: '/gu)).toHaveLength(1);
+    expect(stores).toContain("column: 'secret_ciphertext'");
+    expect(read('lib/services/audit-streaming-service.ts')).toContain('organizationKeyRing(');
+
+    const page = prose('app/security/page.tsx');
+    expect(page).not.toMatch(/unreadable to us/iu);
+    expect(page).toContain(
+      'Today that key seals one thing: the signing secret for the workspace’s audit stream to its SIEM.',
+    );
+    expect(page).toContain('Chats, files and other stored data are not under that key.');
+  });
+});
+
+describe('where the pages say OpenRouter carries a Cloud request', () => {
+  const registry = JSON.parse(
+    readFileSync(
+      path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
+      'utf8',
+    ),
+  ) as {
+    routes: Record<
+      string,
+      {
+        provider: string;
+        modelKey: string;
+        trustModes: string[];
+        selectable: boolean;
+        commercialStatus: string;
+        upstreamPin?: { endpoints?: string[] };
+      }
+    >;
+    governance: Record<string, { operatorJurisdiction?: { country?: string } }>;
+    policies: {
+      auto: {
+        residencyAdmission: {
+          excludedJurisdictions: { countries: string[] };
+          exemptRoutes: { routeId: string }[];
+        };
+      };
+    };
+  };
+  // Who runs each OpenRouter host slug, by the name the subprocessor row uses.
+  const HOST_OPERATOR: Record<string, string> = {
+    openai: 'OpenAI',
+    anthropic: 'Anthropic',
+    'google-ai-studio': 'Google',
+    deepinfra: 'DeepInfra',
+    baseten: 'Baseten',
+    alibaba: 'Alibaba Cloud',
+    wafer: 'Wafer',
+    digitalocean: 'DigitalOcean',
+  };
+  const residency = registry.policies.auto.residencyAdmission;
+  const exempt = new Set(residency.exemptRoutes.map((route) => route.routeId));
+  const managedOpenRouter = Object.entries(registry.routes).filter(
+    ([, route]) =>
+      route.provider === 'open_router' &&
+      route.selectable &&
+      route.trustModes.includes('managed_cloud') &&
+      route.commercialStatus !== 'blocked',
+  );
+  const subprocessors = prose('app/subprocessors/page.tsx');
+  const openRouterRow = subprocessors.slice(
+    subprocessors.indexOf("name: 'OpenRouter',"),
+    subprocessors.indexOf("name: 'Qwen (Alibaba) and Zhipu',"),
+  );
+
+  it('holds every managed OpenRouter route to named hosts, apart from the exempt ones', () => {
+    expect(managedOpenRouter.length).toBeGreaterThan(8);
+    for (const [routeId, route] of managedOpenRouter) {
+      if (exempt.has(routeId)) continue;
+      expect(route.upstreamPin?.endpoints?.length, routeId).toBeGreaterThan(0);
+    }
+  });
+
+  it('names the operator of every host a managed OpenRouter route is held to', () => {
+    for (const [routeId, route] of managedOpenRouter) {
+      for (const endpoint of route.upstreamPin?.endpoints ?? []) {
+        const operator = HOST_OPERATOR[endpoint.split('/')[0] as string];
+        expect(operator, `${routeId} -> ${endpoint} has no operator name here`).toBeDefined();
+        expect(openRouterRow, `${routeId} -> ${endpoint}`).toContain(operator as string);
+      }
+    }
+  });
+
+  it('names each exempt route, because it reaches OpenRouter with no named host', () => {
+    expect(exempt.size).toBeGreaterThan(0);
+    for (const routeId of exempt) {
+      const route = registry.routes[routeId];
+      expect(route?.provider).toBe('open_router');
+      expect(route?.upstreamPin).toBeUndefined();
+    }
+    expect(exempt.has('open_router/seedance-2.5')).toBe(true);
+    expect(openRouterRow).toContain('Video generation with Seedance is the one exception');
+  });
+
+  it('says the developers whose operators are excluded get nothing on their own services', () => {
+    for (const provider of ['deepseek', 'moonshot', 'zhipu']) {
+      expect(residency.excludedJurisdictions.countries).toContain(
+        registry.governance[provider]?.operatorJurisdiction?.country,
+      );
+    }
+    expect(subprocessors).toContain(
+      'DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today',
+    );
+    expect(subprocessors).toContain(
+      'Zhipu is configured too, but Cloud sends nothing to its own service today',
+    );
+  });
+
+  it.each(['app/subprocessors/page.tsx', 'app/privacy/page.tsx', 'app/faq/page.tsx'])(
+    '%s no longer calls OpenRouter the failover for every model',
+    (page) => {
+      const text = prose(page);
+      expect(text).not.toMatch(/failover for (every|any) other (catalogued )?chat model/iu);
+      expect(text).not.toMatch(/unless AGI holds its own key for that provider/iu);
+      expect(text).not.toMatch(/DeepSeek, Perplexity and Moonshot directly/iu);
+    },
+  );
+});
+
+describe('the two gateways whose routes are not qualified for Cloud', () => {
+  const registry = JSON.parse(
+    readFileSync(
+      path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
+      'utf8',
+    ),
+  ) as {
+    routes: Record<
+      string,
+      { provider: string; commercialStatus: string; qualification?: { status: string } }
+    >;
+  };
+  const GATEWAYS = [
+    'cheaperinference',
+    'cheaperinference_anthropic',
+    'experientiallabs',
+    'experientiallabs_anthropic',
+  ];
+
+  it('holds every route of both gateways unqualified, which Cloud refuses', () => {
+    const routes = Object.entries(registry.routes).filter(([, route]) =>
+      GATEWAYS.includes(route.provider),
+    );
+    expect(routes.length).toBeGreaterThan(0);
+    for (const [routeId, route] of routes) {
+      expect(route.qualification, routeId).toBeDefined();
+      expect(route.qualification?.status, routeId).not.toBe('qualified');
+    }
+    const auto = readFileSync(
+      path.join(WEB_ROOT, '..', '..', 'packages/ai/routing/src/auto.ts'),
       'utf8',
     );
-    expect(contract).toContain('AGI picks the provider for the default model');
-    expect(contract).toContain('terms may allow training on what you send');
-    expect(contract).not.toMatch(/never (?:used|use) (?:for|to) train/iu);
+    expect(auto).toContain('if (request.trustMode === MANAGED_TRUST_MODE) {');
+    expect(auto).toContain(
+      'if (qualification && qualification.status !== QUALIFIED_ROUTE_STATUS) {',
+    );
+    expect(auto).toContain('is ${qualification.status} for managed traffic');
+    expect(read('lib/services/aggregator-routing.ts')).toContain(
+      "return { ok: false, reason: 'not_qualified' };",
+    );
+  });
+
+  it('says each receives nothing from Cloud, and that the support assistant uses an OpenAI model', () => {
+    expect(read('lib/support/agent/answer/model-route.ts')).toContain(
+      "export const SUPPORT_MODEL_FAMILY: ModelFamilySlot = 'openai/gpt-fast';",
+    );
+    const page = prose('app/subprocessors/page.tsx');
+    for (const name of [
+      "name: 'Cheaper Inference (operated by Keak)',",
+      "name: 'Experiential Labs",
+    ]) {
+      const row = page.slice(page.indexOf(name), page.indexOf('region:', page.indexOf(name)));
+      expect(row, name).toContain('Its routes are not qualified for Cloud:');
+      expect(row, name).toContain('so it receives nothing from Cloud today.');
+      expect(row, name).not.toMatch(/marked experimental/u);
+    }
+    expect(page).toContain('for the support assistant AGI chooses an OpenAI model.');
+    expect(page).not.toMatch(/that route runs through this gateway/iu);
+    expect(prose('app/privacy/page.tsx')).not.toMatch(/Experiential Labs promotional routes/iu);
+  });
+});
+
+describe('where the pages say a Free plan chat goes', () => {
+  it('sends the default model to OpenAI, a picked Qwen model through OpenRouter, and nothing to Model Studio', () => {
+    expect(getDefaultModelFor('free', 'chat')).toBeDefined();
+    expect(providerTransportQualified('qwen')).toBe(false);
+    const pages = {
+      privacy: prose('app/privacy/page.tsx'),
+      dataUse: prose('app/data-use/page.tsx'),
+      subprocessors: prose('app/subprocessors/page.tsx'),
+      terms: prose('app/terms/page.tsx'),
+      indiaPrivacy: prose('app/privacy/india/page.tsx'),
+      faq: prose('app/faq/page.tsx'),
+    };
+    for (const [name, text] of Object.entries(pages)) {
+      // The subprocessor list still gives the region that service runs in; no page may say a
+      // chat is sent there.
+      if (name !== 'subprocessors') expect(text, name).not.toMatch(/Singapore/u);
+      expect(text, name).not.toMatch(/own key (at|to) (its|Alibaba Cloud Model Studio)/u);
+      expect(text, name).not.toMatch(/served by Alibaba Cloud Model Studio/u);
+      expect(text, name).not.toMatch(/OpenAI or Alibaba/u);
+      expect(text, name).not.toMatch(/answer a Free plan chat on the default model/u);
+    }
+    expect(pages.privacy).toContain('On the Free plan, a chat on the default model goes to OpenAI');
+    expect(pages.dataUse).toContain(
+      'On the Free plan, a chat on the default model goes to OpenAI.',
+    );
+    expect(pages.subprocessors).toContain(
+      'a Qwen model you pick goes through OpenRouter to Alibaba Cloud',
+    );
+  });
+});
+
+describe('what the terms of service say about Free plan routing', () => {
+  it('match the privacy policy: OpenAI for the default model, nothing to Model Studio', () => {
+    const terms = prose('app/terms/page.tsx');
+    expect(terms).toContain('plan, a chat on the default model goes to OpenAI.');
+    expect(terms).toContain(
+      'No model on the free models list is served while Alibaba Cloud Model Studio&rsquo;s own route is held under review.',
+    );
+  });
+
+  it('describe no Experiential Labs promotional route, because the free models were removed', () => {
+    expect(existsSync(path.join(WEB_ROOT, 'app/api/models/experiential-free'))).toBe(false);
+    expect(prose('app/terms/page.tsx')).not.toMatch(/Experiential Labs promotional routes/u);
   });
 });

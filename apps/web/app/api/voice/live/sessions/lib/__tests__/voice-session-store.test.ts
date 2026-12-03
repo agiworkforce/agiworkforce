@@ -71,11 +71,17 @@ describe('createVoiceSession', () => {
       language: null,
       pace: 1,
       activeTools: ['web_search'],
+      fundedSeconds: 60,
+      backendModelId: 'backend-model',
     });
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[0]).toContain('insert into public.voice_sessions');
     expect(calls[0]?.[1]?.[11]).toBe('vs_1');
+    expect(calls[0]?.[1]?.[12]).toBe(60);
+    // The backend it delegates to also prices it until a dearer one (0447).
+    expect(calls[0]?.[1]?.[13]).toBe('backend-model');
+    expect(calls[0]?.[0]).toContain('$13, $14, $14)');
     expect(record).toMatchObject({
       id: 'vs_1',
       conversationId: 'conv_1',
@@ -101,6 +107,8 @@ describe('createVoiceSession', () => {
       language: 'fr',
       pace: 99,
       activeTools: [],
+      fundedSeconds: 60,
+      backendModelId: 'backend-model',
     });
     expect(calls[0]?.[1]?.[9]).toBe(4);
   });

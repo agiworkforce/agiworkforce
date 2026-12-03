@@ -80,7 +80,7 @@ describe('settlePerplexitySearchCall', () => {
       billableCalls: 1,
       answered: true,
       turnRef: 'turn-1',
-      callOrdinal: 2,
+      callRef: 'call_2',
       surface: 'web',
       db,
     });
@@ -97,7 +97,7 @@ describe('settlePerplexitySearchCall', () => {
       providerCostMicrousd: PUBLISHED_MICROUSD_PER_CALL,
       charged: true,
       delivered: true,
-      costRef: 'perplexity_search:turn-1:2',
+      costRef: 'perplexity_search:turn-1:call_2',
       taskRef: 'turn-1',
       surface: 'web',
       db,
@@ -111,7 +111,7 @@ describe('settlePerplexitySearchCall', () => {
       billableCalls: 1,
       answered: false,
       turnRef: 'turn-2',
-      callOrdinal: 1,
+      callRef: 'call_1',
       db,
     });
 
@@ -136,7 +136,7 @@ describe('settlePerplexitySearchCall', () => {
         billableCalls,
         answered: true,
         turnRef: 'turn-3',
-        callOrdinal: 1,
+        callRef: 'call_1',
         db,
       });
       expect(settleSearchCall).toHaveBeenCalledWith(

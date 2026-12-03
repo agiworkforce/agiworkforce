@@ -23,9 +23,14 @@ import {
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
 
 const PER_TIER_REGISTRY_FILES = [
+  // fecbc03ffa: the routing, product and access tiers became exhaustive tables
+  // so that a new plan is a compile error rather than a silent Free reading
+  // (docs/architecture/billing-and-pricing.md).
+  'packages/ai/routing/src/auto.ts',
   'packages/contracts/types/src/billing-catalog.ts',
   'packages/contracts/types/src/billing-plan-catalog.ts',
   'packages/contracts/types/src/managed-usage-limits.ts',
+  'packages/contracts/types/src/model-catalog.ts',
 ];
 
 const TIERS = Object.keys(BILLING_PLAN_PRICING) as BillingPlanTier[];

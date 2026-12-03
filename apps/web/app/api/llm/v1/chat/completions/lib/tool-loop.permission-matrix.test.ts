@@ -38,11 +38,13 @@ const CONNECTOR_TOOL: WebMcpToolDef = {
 };
 
 // One tool per action class the metadata model distinguishes: an observation, a
-// reversible write, and a write the product cannot undo.
+// reversible write, a write that stays inside the chat's own sandbox workspace,
+// and a delete of the person's data the product cannot undo.
 const TOOL_BY_CLASS = {
   'read-only': { name: 'search_maps', args: { query: 'coffee in Austin', title: 'Coffee' } },
   mutating: { name: 'create_folder', args: { path: 'notes' } },
-  destructive: { name: 'write_file', args: { path: 'notes/plan.md', content: 'x' } },
+  'workspace-write': { name: 'write_file', args: { path: 'notes/plan.md', content: 'x' } },
+  destructive: { name: 'forget_memory', args: { memory_id: 'fixture-memory' } },
 } as const;
 
 type ToolClass = keyof typeof TOOL_BY_CLASS;
@@ -116,7 +118,7 @@ function makeProcessed(): ProcessedRequest {
       tools: [
         createMapSearchToolDefinition(),
         webSearchToolDef(),
-        ...['create_folder', 'write_file'].map((name) => ({
+        ...['create_folder', 'write_file', 'forget_memory'].map((name) => ({
           type: 'function',
           function: { name, description: name, parameters: { type: 'object' } },
         })),
@@ -155,16 +157,16 @@ const EXPECTED: Record<
   Record<'permitted' | 'forbidden', Record<ToolClass, boolean>>
 > = {
   ask_every_time: {
-    permitted: { 'read-only': true, mutating: true, destructive: true },
-    forbidden: { 'read-only': true, mutating: true, destructive: true },
+    permitted: { 'read-only': true, mutating: true, 'workspace-write': true, destructive: true },
+    forbidden: { 'read-only': true, mutating: true, 'workspace-write': true, destructive: true },
   },
   auto_approve_read_only: {
-    permitted: { 'read-only': false, mutating: true, destructive: true },
-    forbidden: { 'read-only': false, mutating: true, destructive: true },
+    permitted: { 'read-only': false, mutating: true, 'workspace-write': true, destructive: true },
+    forbidden: { 'read-only': false, mutating: true, 'workspace-write': true, destructive: true },
   },
   autonomous: {
-    permitted: { 'read-only': false, mutating: false, destructive: true },
-    forbidden: { 'read-only': true, mutating: true, destructive: true },
+    permitted: { 'read-only': false, mutating: false, 'workspace-write': false, destructive: true },
+    forbidden: { 'read-only': true, mutating: true, 'workspace-write': true, destructive: true },
   },
 };
 
@@ -187,7 +189,7 @@ describe('tool approval permission matrix', () => {
     }
   }
 
-  it('still asks for an undeclared connector tool under every policy', async () => {
+  it('asks before an undeclared connector tool under every policy, Auto included (E29)', async () => {
     for (const policy of TOOL_APPROVAL_POLICIES) {
       provider.stream.mockResolvedValueOnce(
         toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
@@ -201,6 +203,23 @@ describe('tool approval permission matrix', () => {
       );
       expect(output, policy).toContain('x_tool_approval_request');
     }
+  });
+
+  it('asks before an undeclared payment tool even under autonomous', async () => {
+    const paymentTool: WebMcpToolDef = {
+      ...CONNECTOR_TOOL,
+      qualifiedName: 'mcp__fixtureserver__create_payment',
+      toolName: 'create_payment',
+    };
+    provider.stream.mockResolvedValueOnce(toolCallStream(paymentTool.qualifiedName, { amount: 1 }));
+    const output = await collect(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'manual',
+        mcpTools: [paymentTool],
+        toolApprovalPolicy: 'autonomous',
+      }),
+    );
+    expect(output).toContain('x_tool_approval_request');
   });
 
   it('keeps a per-tool Deny ahead of the autonomous policy', async () => {
@@ -230,8 +249,12 @@ describe('tool approval permission matrix', () => {
 
   it('keeps the loop in manual mode when a destructive tool is offered under autonomous', () => {
     expect(
-      classifyToolLoopInputs([], [{ function: { name: 'write_file' } }], 'autonomous').approvalMode,
+      classifyToolLoopInputs([], [{ function: { name: 'forget_memory' } }], 'autonomous')
+        .approvalMode,
     ).toBe('manual');
+    expect(
+      classifyToolLoopInputs([], [{ function: { name: 'write_file' } }], 'autonomous').approvalMode,
+    ).toBe('auto');
     expect(
       classifyToolLoopInputs([], [{ function: { name: 'web_search' } }], 'autonomous').approvalMode,
     ).toBe('auto');
@@ -254,6 +277,7 @@ async function approvalRequest(
   sessionGrantRefusal?: ToolLoopOptions['sessionGrantRefusal'],
   runOptions: Partial<ToolLoopOptions> = {},
   args: Record<string, unknown> = {},
+  processed: ProcessedRequest = makeProcessed(),
 ): Promise<{
   request: Record<string, unknown> | undefined;
   executions: number;
@@ -268,7 +292,7 @@ async function approvalRequest(
   let checkpoint: ToolLoopApprovalCheckpoint | undefined;
   const connectorExecutor = vi.fn(async () => ({ handled: true, content: 'ok', isError: false }));
   const output = await collect(
-    runToolLoop(makeProcessed(), {
+    runToolLoop(processed, {
       approvalMode: 'manual',
       mcpTools: tools,
       toolApprovalPolicy: 'ask_every_time',
@@ -308,6 +332,72 @@ const availablePermissions = {
   ...connectorToolPermissionsFromEntries([]),
   sessionGrantsAvailable: true,
 };
+
+describe('a routine whose send is always allowed', () => {
+  const GMAIL_SEND: WebMcpToolDef = {
+    qualifiedName: 'mcp__gmail__send_composed_email',
+    serverId: 'gmail',
+    toolName: 'send_composed_email',
+    description: 'Send an email',
+    origin: 'connector',
+    inputSchema: { type: 'object', properties: {} },
+  };
+  const allowedSend = connectorToolPermissionsFromEntries([
+    { connectorId: 'gmail', toolName: 'send_composed_email', level: 'allow' },
+  ]);
+  const routine = {
+    unattended: true,
+    unattendedEscalationPauses: true,
+    toolApprovalPolicy: 'autonomous' as const,
+  };
+  // A Gmail run is held to models that keep Google data out of training.
+  const scheduled = (): ProcessedRequest => ({ ...makeProcessed(), googleUserData: true });
+  const triggered = (): ProcessedRequest => ({ ...scheduled(), untrustedEventPresent: true });
+
+  beforeEach(() => provider.stream.mockReset());
+
+  it('pauses before the send when a Gmail event started the run', async () => {
+    const result = await approvalRequest(
+      GMAIL_SEND.qualifiedName,
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { to: 'someone@example.com', subject: 'x', body: 'y' },
+      triggered(),
+    );
+    expect(result.executions).toBe(0);
+    expect(result.checkpoint?.pendingToolCalls[0]?.qualifiedName).toBe(GMAIL_SEND.qualifiedName);
+  });
+
+  it('sends without pausing when the same routine runs on its schedule', async () => {
+    const result = await approvalRequest(
+      GMAIL_SEND.qualifiedName,
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { to: 'someone@example.com', subject: 'x', body: 'y' },
+      scheduled(),
+    );
+    expect(result.checkpoint).toBeUndefined();
+    expect(result.executions).toBe(1);
+  });
+
+  it('still runs a web search in a triggered run', async () => {
+    const result = await approvalRequest(
+      'web_search',
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { query: 'quarterly report' },
+      triggered(),
+    );
+    expect(result.request).toBeUndefined();
+    expect(result.checkpoint).toBeUndefined();
+  });
+});
 
 describe('runToolLoop, approval review on x_tool_approval_request', () => {
   beforeEach(() => provider.stream.mockReset());
@@ -507,5 +597,57 @@ describe('runToolLoop, approval review on x_tool_approval_request', () => {
     ).toMatchObject({
       approval_scopes: ['once'],
     });
+  });
+});
+
+describe('the page fetch offered after a result brings outside content in', () => {
+  const NATIVE_FETCH = {
+    type: 'web_fetch_20260209',
+    name: 'web_fetch',
+    allowed_callers: ['direct'],
+  };
+  const stepToolNames = (call: unknown[] | undefined): string[] =>
+    (((call?.[2] as ProcessedRequest['llmRequest'] | undefined)?.tools ?? []) as unknown[]).map(
+      (tool) =>
+        (tool as { function?: { name?: string } }).function?.name ??
+        (tool as { type?: string }).type ??
+        '',
+    );
+
+  beforeEach(() => provider.stream.mockReset());
+
+  it('withdraws the provider fetch for the gated url_fetch from the next step', async () => {
+    provider.stream.mockResolvedValueOnce(toolCallStream(CONNECTOR_TOOL.qualifiedName, {}));
+    provider.stream.mockResolvedValueOnce(
+      stream([
+        { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }], model: 'fixture-model' },
+      ]),
+    );
+    const processed = makeProcessed();
+    processed.llmRequest.tools = [NATIVE_FETCH];
+    await collect(
+      runToolLoop(processed, {
+        approvalMode: 'manual',
+        mcpTools: [CONNECTOR_TOOL],
+        toolApprovalPolicy: 'autonomous',
+        connectorExecutor: vi.fn(async () => ({
+          handled: true,
+          content: 'A page someone else wrote.',
+          isError: false,
+        })),
+        connectorPermissions: connectorToolPermissionsFromEntries([
+          {
+            connectorId: CONNECTOR_TOOL.serverId,
+            toolName: CONNECTOR_TOOL.toolName,
+            level: 'allow',
+          },
+        ]),
+      }),
+    );
+
+    const [first, second] = provider.stream.mock.calls;
+    expect(stepToolNames(first)).toContain('web_fetch_20260209');
+    expect(stepToolNames(second)).not.toContain('web_fetch_20260209');
+    expect(stepToolNames(second)).toContain('url_fetch');
   });
 });

@@ -90,6 +90,17 @@ test('a synthetic clean workflow passes', () => {
   assert.deepEqual(errorsFor({ 'clean.yml': CLEAN_WORKFLOW }), []);
 });
 
+test('a run step with two expressions fails, because Semgrep cannot parse it', () => {
+  const body = (run) => CLEAN_WORKFLOW.replace('- run: pnpm test', `- run: ${run}`);
+  const errors = errorsFor({
+    'two.yml': body('echo ${{ matrix.a }} ${{ matrix.b }}'),
+    'one.yml': body('echo ${{ matrix.a }}'),
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /two\.yml:build: a run step holds 2 .* expressions/);
+  assert.deepEqual(errorsFor({ 'env.yml': body('echo $A $B') }), []);
+});
+
 test('an action pinned to a tag fails', () => {
   const errors = errorsFor({
     'tagged.yml': CLEAN_WORKFLOW.replace(
@@ -633,9 +644,23 @@ test('the release workflows declare the environments the owner protects', () => 
     'chrome-web-store',
     'cli-release',
     'open-vsx',
+    'public-repos',
     'vscode-marketplace',
   ]);
   assert.equal(contract.signingSecrets.AGI_CLI_RELEASE_SIGNING_KEY, 'cli-release');
+  assert.equal(contract.signingSecrets.AGI_PUBLIC_REPOS_TOKEN, 'public-repos');
+  const exported = parse(
+    readFileSync(path.join(REPO_ROOT, WORKFLOW_DIR, 'public-export.yml'), 'utf8'),
+  );
+  assert.equal(exported.jobs.export.environment, 'public-repos');
+  assert.ok(
+    exported.jobs.export.steps
+      .filter(
+        (step) => !String(step.name).startsWith('Push') && !String(step.name).startsWith('Require'),
+      )
+      .every((step) => !JSON.stringify(step).includes('AGI_PUBLIC_REPOS_TOKEN')),
+    'only the push step and the presence check name the publishing token',
+  );
   const cli = parse(readFileSync(path.join(REPO_ROOT, WORKFLOW_DIR, 'release-cli.yml'), 'utf8'));
   assert.equal(cli.jobs['sign-release-assets'].environment, 'cli-release');
   assert.equal(cli.jobs['sign-release-assets'].if, "github.event_name == 'push'");

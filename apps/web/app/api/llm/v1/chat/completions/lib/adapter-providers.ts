@@ -114,7 +114,11 @@ function gatewayRouteProviders(): Record<string, AdapterProviderEntry> {
     const wire = PROTOCOL_WIRE[route.protocol];
     const { provider } = route;
     entries[provider] = {
-      buildAdapter: () => buildGatewayRouteAdapter(provider),
+      buildAdapter: (processed) =>
+        buildGatewayRouteAdapter(
+          provider,
+          wire.anthropicCache ? { anthropicCache: computeAnthropicCacheConfig(processed) } : {},
+        ),
       buildChatRequest: wire.buildChatRequest,
       mapError: makeUpstreamErrorMapper(provider),
       wireMode: wire.wireMode,

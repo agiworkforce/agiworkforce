@@ -34,7 +34,6 @@ const LOCALIZED_SOURCES = [
   'src/features/side-panel/mediaViewer.ts',
   'src/features/side-panel/commandPalette.ts',
   'src/features/side-panel/agiWorkPlanReview.ts',
-  'src/features/side-panel/freePlanNotices.ts',
   'src/features/side-panel/markdown.ts',
   'src/features/side-panel/usageWindows.ts',
   'src/features/side-panel/memorySheet.ts',

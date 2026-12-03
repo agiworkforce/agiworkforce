@@ -39,7 +39,7 @@ describe('tables with ragged rows', () => {
     );
 
     expect(screen.getByTestId('markdown-table')).toBeTruthy();
-    expect(screen.queryByLabelText('markdown code block')).toBeNull();
+    expect(screen.queryByLabelText('Markdown code block')).toBeNull();
     expect(screen.getByText('Ada')).toBeTruthy();
     expect(screen.getByText('Lead')).toBeTruthy();
     expect(screen.getByText('Grace')).toBeTruthy();

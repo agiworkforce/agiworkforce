@@ -7,7 +7,7 @@ import {
   connectorsAllowedWithoutRequest,
 } from '@/lib/connectors/connector-capability';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { randomUUID } from 'node:crypto';
 import { managedUsageIdempotencyKey } from '@/lib/services/managed-usage-idempotency';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -17,7 +17,7 @@ import {
   getModelMetadataById,
   getSlotForModel,
   getTierPolicy,
-  isFlagshipRoutingSlot,
+  isFlagshipModel,
   type PrivacyMode,
 } from '@agiworkforce/types';
 import { resolveOriginPrivacyMode } from '@agiworkforce/artifacts';
@@ -358,7 +358,7 @@ async function loadArtifactConnectorAccess(
     !(await connectorsAllowedForTurn(input.request, input.userId, {
       organizationId: input.organizationId,
       subscriptionTier: input.planTier,
-      chatSurface: resolveCloudChatSurface(input.request),
+      chatSurface: authenticatedRequestSurface(input.request),
     }))
   ) {
     return null;
@@ -571,7 +571,7 @@ async function runArtifactToolLoop(input: {
     resolvedSlot: getSlotForModel(input.route.modelKey),
     quotaFeature: 'chat',
     quotaWarningHeader: null,
-    isFlagshipRequest: isFlagshipRoutingSlot(getSlotForModel(input.route.modelKey)),
+    isFlagshipRequest: isFlagshipModel(input.route.modelKey),
     indicResult: detectIndicScript(input.prompt),
     llmRequest: {
       model: input.route.modelKey,
@@ -694,7 +694,7 @@ export async function completeArtifactPrompt(input: {
     estimatedCostMicrousd,
     leaseSeconds: plan ? 300 : 120,
     planTier: input.planTier,
-    isFlagship: isFlagshipRoutingSlot(getSlotForModel(route.modelKey)),
+    isFlagship: isFlagshipModel(route.modelKey),
     attribution: { workload: 'chat' },
     artifactSubject: input.subject,
   });

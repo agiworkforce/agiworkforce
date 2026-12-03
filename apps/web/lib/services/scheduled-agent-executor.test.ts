@@ -5,6 +5,7 @@ type ScanModule2 = typeof import('@/lib/services/llm-cost-calculator');
 type ScanModule3 = typeof import('@agiworkforce/provider-protocol');
 type ScanModule4 = typeof import('@/app/api/llm/v1/chat/completions/lib/capability-preamble');
 type ScanModule5 = typeof import('@/lib/services/organization-policy-gate');
+type OriginalModule1 = typeof import('@/lib/services/spend-limit-service');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@agiworkforce/routing', async (importOriginal) => {
@@ -20,8 +21,17 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
   return {
     ...actual,
     getSlotForModel: vi.fn(() => 'general_balanced_pro'),
+    isFlagshipModel: vi.fn(() => false),
   };
 });
+// 6048b47b6d made the pre-turn spend gate refuse a turn whose organization
+// spend state cannot be read. The executor reads it through the privileged
+// adapter, which a unit test must never reach, so each test states the answer.
+const spendLimit = vi.hoisted(() => ({ evaluateSpendLimit: vi.fn() }));
+vi.mock('@/lib/services/spend-limit-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
+  evaluateSpendLimit: spendLimit.evaluateSpendLimit,
+}));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: vi.fn() },
 }));
@@ -87,7 +97,7 @@ vi.mock('@agiworkforce/provider-protocol', async (importOriginal) => {
 });
 
 import { resolveAutoRoute } from '@agiworkforce/routing';
-import { getDefaultModelFor, getSlotForModel } from '@agiworkforce/types';
+import { getDefaultModelFor, getSlotForModel, isFlagshipModel } from '@agiworkforce/types';
 import {
   buildCapabilityPreamble,
   servingModelFor,
@@ -151,11 +161,18 @@ const executionScope = {
 describe('scheduled managed agent executor', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    spendLimit.evaluateSpendLimit.mockResolvedValue({
+      allowed: true,
+      code: 'allowed',
+      reason: 'Within the workspace spend limit.',
+      state: null,
+    });
     vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
       plan_tier: 'pro',
       status: 'active',
     } as never);
     vi.mocked(getSlotForModel).mockReturnValue('general_balanced_pro');
+    vi.mocked(isFlagshipModel).mockReturnValue(false);
     vi.mocked(resolveSecretHandlingPolicy).mockResolvedValue({
       mode: 'warn',
       organizationId: null,
@@ -270,6 +287,32 @@ describe('scheduled managed agent executor', () => {
     expect(result.cancellation).toEqual({
       reason: 'managed_compute_access_denied',
       code: 'subscription_inactive',
+      message: expect.any(String),
+    });
+    expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
+    expect(buildServerProviderAdapter).not.toHaveBeenCalled();
+  });
+
+  it('skips a run, without calling a provider, when the funding organization spend state cannot be read', async () => {
+    spendLimit.evaluateSpendLimit.mockResolvedValue({
+      allowed: false,
+      code: 'unavailable',
+      reason: 'Spend state unavailable.',
+      state: null,
+    });
+
+    const result = await executeScheduledAgent(
+      task,
+      new AbortController().signal,
+      'run-spend',
+      executionScope,
+    );
+
+    expect(spendLimit.evaluateSpendLimit).toHaveBeenCalledWith(ORGANIZATION_ID);
+    expect(result.billingStatus).toBe('billing_unavailable');
+    expect(result.cancellation).toEqual({
+      reason: 'managed_compute_access_denied',
+      code: 'billing_unavailable',
       message: expect.any(String),
     });
     expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
@@ -453,8 +496,9 @@ describe('scheduled managed agent executor', () => {
     expect(resolveAutoRoute).not.toHaveBeenCalled();
   });
 
+  // 5c75ce468f: flagship is the catalog's model-level definition, not a routing slot.
   it('classifies a scheduled flagship route for the rolling flagship ceiling', async () => {
-    vi.mocked(getSlotForModel).mockReturnValueOnce('flagship_general_pro_plus');
+    vi.mocked(isFlagshipModel).mockReturnValueOnce(true);
 
     await executeScheduledAgent(task, new AbortController().signal, 'run-flagship', executionScope);
 

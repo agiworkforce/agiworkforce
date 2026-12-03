@@ -227,7 +227,7 @@
     "model": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["identity", "lifecycle", "residencyRegions", "evidenceRefs"],
+      "required": ["identity", "lifecycle", "evidenceRefs"],
       "properties": {
         "identity": {
           "$ref": "#/definitions/modelIdentity"
@@ -245,14 +245,6 @@
         },
         "speed": {
           "enum": ["very-fast", "fast", "medium", "slow"]
-        },
-        "residencyRegions": {
-          "type": ["array", "null"],
-          "uniqueItems": true,
-          "description": "Regions this model can be processed in, projected from its serving provider's governance record. null when the provider has published no verified residency answer.",
-          "items": {
-            "$ref": "#/definitions/nonEmptyString"
-          }
         },
         "evidenceRefs": {
           "type": "array",
@@ -408,6 +400,129 @@
         }
       }
     },
+    "routeUpstreamPin": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where a gateway route is held to run. The gateway is told the region (Vercel inferenceRegion) or the exact upstream endpoints (OpenRouter provider.order), always with fallbacks off, so a request it cannot serve there fails instead of running elsewhere. A gateway route is in a region only through this pin.",
+      "required": ["source", "verifiedOn"],
+      "properties": {
+        "region": {
+          "$ref": "#/definitions/nonEmptyString",
+          "description": "Where the pinned upstream runs. Absent only on a pin that names exact endpoints and their operatorJurisdiction (compile enforces this), such as a developer's own endpoint that publishes no region; that pin never satisfies a named region."
+        },
+        "endpoints": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/nonEmptyString"
+          }
+        },
+        "operatorJurisdiction": {
+          "$ref": "#/definitions/countryCode",
+          "description": "Country of the company that operates the pinned endpoints, when the pin names them. The residency rule refuses a route whose host is operated from a country of concern."
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "verifiedOn": {
+          "$ref": "#/definitions/isoDate"
+        }
+      }
+    },
+    "countryCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 country code, upper case."
+    },
+    "routeQuantization": {
+      "description": "Weight precision the upstream serves, from OpenRouter's published quantization levels (https://openrouter.ai/docs/guides/routing/provider-selection, read 2026-11-29). Absent means the precision is not declared.",
+      "enum": [
+        "int4",
+        "int8",
+        "fp4",
+        "mxfp4",
+        "nvfp4",
+        "fp6",
+        "fp8",
+        "mxfp8",
+        "fp16",
+        "bf16",
+        "fp32"
+      ]
+    },
+    "inferenceLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where this transport runs inference. fixed: every request runs in the listed regions. route_pin: a gateway whose location depends on the upstream it picks, so a route's own upstreamPin places a request and an unpinned route runs in the listed regions, where the gateway publishes them. undocumented: no published statement of where inference runs.",
+      "required": ["scope", "source", "verifiedOn"],
+      "properties": {
+        "scope": {
+          "enum": ["fixed", "route_pin", "undocumented"]
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/nonEmptyString"
+          }
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "verifiedOn": {
+          "$ref": "#/definitions/isoDate"
+        },
+        "note": {
+          "$ref": "#/definitions/nonEmptyString"
+        }
+      }
+    },
+    "operatorJurisdiction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The country of the company that operates this transport's inference, read from a source. A transport operated from a country of concern is refused by the residency rule.",
+      "required": ["country", "source", "verifiedOn"],
+      "properties": {
+        "country": {
+          "$ref": "#/definitions/countryCode"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "verifiedOn": {
+          "$ref": "#/definitions/isoDate"
+        },
+        "note": {
+          "$ref": "#/definitions/nonEmptyString"
+        }
+      }
+    },
+    "transportZeroDataRetention": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Whether zero data retention applies to a managed request through this transport. default: the transport keeps nothing by default. per_request_sent: available per request and the adapter sends it on every managed request. per_request_unsent: available per request but the adapter sends it only for a workspace that requires it. none: not offered. unknown: nothing verified.",
+      "required": ["mode", "source", "verifiedOn"],
+      "properties": {
+        "mode": {
+          "enum": ["default", "per_request_sent", "per_request_unsent", "none", "unknown"]
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "verifiedOn": {
+          "$ref": "#/definitions/isoDate"
+        },
+        "note": {
+          "$ref": "#/definitions/nonEmptyString"
+        }
+      }
+    },
     "route": {
       "type": "object",
       "additionalProperties": false,
@@ -423,7 +538,14 @@
         "cacheClass",
         "commercialStatus",
         "dataRetention",
-        "pricing"
+        "pricing",
+        "developer",
+        "operator",
+        "gateway",
+        "downstream",
+        "processingLocations",
+        "storageLocations",
+        "qualification"
       ],
       "properties": {
         "modelKey": {
@@ -465,6 +587,29 @@
         "dataRetention": {
           "$ref": "#/definitions/routeDataRetention"
         },
+        "training": {
+          "type": "object",
+          "description": "The training posture of a route pinned to one operator's own endpoints on a gateway whose posture varies by route, with the gateway's and the operator's terms as sources. Absent: the gateway's own posture applies.",
+          "additionalProperties": false,
+          "required": ["trainsOnInputs", "sources", "verifiedOn"],
+          "properties": {
+            "trainsOnInputs": {
+              "enum": ["never"]
+            },
+            "sources": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "string",
+                "pattern": "^https://"
+              }
+            },
+            "verifiedOn": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        },
         "pricing": {
           "$ref": "#/definitions/pricing"
         },
@@ -477,6 +622,68 @@
           "items": {
             "enum": ["json_object", "json_schema"]
           }
+        },
+        "upstreamPin": {
+          "$ref": "#/definitions/routeUpstreamPin"
+        },
+        "quantization": {
+          "$ref": "#/definitions/routeQuantization"
+        },
+        "developer": {
+          "type": ["string", "null"],
+          "description": "The company that developed the model, from the catalog. Never a statement about where or by whom the route is served."
+        },
+        "operator": {
+          "type": ["string", "null"],
+          "description": "The company that runs inference for this route: the transport for a direct route, the single pinned downstream operator for a gateway route, null when a gateway may reach more than one or is unconstrained."
+        },
+        "gateway": {
+          "type": ["string", "null"],
+          "description": "The gateway transport that carries the route, null for a direct route."
+        },
+        "downstream": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode", "operators"],
+              "properties": {
+                "mode": {
+                  "enum": ["pinned", "unconstrained"]
+                },
+                "operators": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/definitions/nonEmptyString"
+                  }
+                }
+              }
+            }
+          ],
+          "description": "For a gateway route, the operators it is held to with fallbacks off (pinned) or none named (unconstrained)."
+        },
+        "processingLocations": {
+          "type": ["array", "null"],
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/nonEmptyString"
+          },
+          "description": "Where this route processes inference, from its pin region or its operator's fixed location; null when unpublished."
+        },
+        "storageLocations": {
+          "type": ["array", "null"],
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/nonEmptyString"
+          },
+          "description": "Where this route's operator stores content, from its governance record; null when unpublished."
+        },
+        "qualification": {
+          "$ref": "#/definitions/qualification"
         }
       }
     },
@@ -882,6 +1089,15 @@
             "$ref": "#/definitions/nonEmptyString"
           }
         },
+        "inferenceLocation": {
+          "$ref": "#/definitions/inferenceLocation"
+        },
+        "operatorJurisdiction": {
+          "$ref": "#/definitions/operatorJurisdiction"
+        },
+        "zeroDataRetention": {
+          "$ref": "#/definitions/transportZeroDataRetention"
+        },
         "source": {
           "$ref": "#/definitions/nonEmptyString"
         },
@@ -916,6 +1132,16 @@
         },
         "reasoningTokenBillingNote": {
           "$ref": "#/definitions/nonEmptyString"
+        },
+        "kind": {
+          "enum": ["operator", "gateway"],
+          "description": "operator runs inference itself; gateway resells other operators' endpoints, so a route through it is judged by the downstream operators it is held to. Absent means operator."
+        },
+        "qualification": {
+          "$ref": "#/definitions/qualification"
+        },
+        "storageLocations": {
+          "$ref": "#/definitions/storageLocations"
         }
       }
     },
@@ -1077,6 +1303,10 @@
           "type": "number",
           "minimum": 0
         },
+        "cacheWrite12hPerMillion": {
+          "type": "number",
+          "minimum": 0
+        },
         "imagePerImage": {
           "type": "number",
           "minimum": 0
@@ -1205,6 +1435,10 @@
         "cacheWrite1hPerMillion": {
           "type": "number",
           "minimum": 0
+        },
+        "cacheWrite12hPerMillion": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -1239,6 +1473,10 @@
           "minimum": 0
         },
         "cacheWrite1hPerMillion": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cacheWrite12hPerMillion": {
           "type": "number",
           "minimum": 0
         }
@@ -1447,6 +1685,7 @@
         "defaultAlias",
         "fallbackSlot",
         "semanticResponseAssessment",
+        "managedRouteCostGuard",
         "profileOrder",
         "tierMaximumProfiles",
         "tierAllowedSlots",
@@ -1484,14 +1723,32 @@
             "residencyRegions"
           ],
           "properties": {
-            "model": { "$ref": "#/definitions/nonEmptyString" },
-            "developer": { "$ref": "#/definitions/nonEmptyString" },
-            "transportProvider": { "$ref": "#/definitions/nonEmptyString" },
-            "upstreamProvider": { "$ref": "#/definitions/nonEmptyString" },
-            "harnessId": { "$ref": "#/definitions/nonEmptyString" },
-            "promptId": { "$ref": "#/definitions/nonEmptyString" },
-            "contextTokens": { "type": "integer", "minimum": 1 },
-            "promotionEndsOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "model": {
+              "$ref": "#/definitions/nonEmptyString"
+            },
+            "developer": {
+              "$ref": "#/definitions/nonEmptyString"
+            },
+            "transportProvider": {
+              "$ref": "#/definitions/nonEmptyString"
+            },
+            "upstreamProvider": {
+              "$ref": "#/definitions/nonEmptyString"
+            },
+            "harnessId": {
+              "$ref": "#/definitions/nonEmptyString"
+            },
+            "promptId": {
+              "$ref": "#/definitions/nonEmptyString"
+            },
+            "contextTokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "promotionEndsOn": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
             "pricing": {
               "type": "object",
               "additionalProperties": false,
@@ -1503,11 +1760,25 @@
                 "verifiedOn"
               ],
               "properties": {
-                "inputPerMillion": { "type": "number", "minimum": 0 },
-                "outputPerMillion": { "type": "number", "minimum": 0 },
-                "currency": { "const": "USD" },
-                "source": { "type": "string", "pattern": "^https://" },
-                "verifiedOn": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+                "inputPerMillion": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "outputPerMillion": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "currency": {
+                  "const": "USD"
+                },
+                "source": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "verifiedOn": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
               }
             },
             "limits": {
@@ -1522,19 +1793,42 @@
                 "minimumSelectedProbability"
               ],
               "properties": {
-                "maxStateBytes": { "type": "integer", "minimum": 1 },
-                "maxInputTokensPerRequest": { "type": "integer", "minimum": 1 },
-                "timeoutMs": { "type": "integer", "minimum": 1 },
-                "maxInFlight": { "type": "integer", "minimum": 1 },
-                "dailyInputTokenCap": { "type": "integer", "minimum": 1 },
-                "minimumSelectedProbability": { "type": "number", "minimum": 0, "maximum": 1 }
+                "maxStateBytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "maxInputTokensPerRequest": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "timeoutMs": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "maxInFlight": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "dailyInputTokenCap": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minimumSelectedProbability": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
               }
             },
-            "zeroDataRetentionVerified": { "type": "boolean" },
+            "zeroDataRetentionVerified": {
+              "type": "boolean"
+            },
             "residencyRegions": {
               "type": "array",
               "uniqueItems": true,
-              "items": { "$ref": "#/definitions/nonEmptyString" }
+              "items": {
+                "$ref": "#/definitions/nonEmptyString"
+              }
             }
           }
         },
@@ -1548,15 +1842,131 @@
           "type": "object",
           "additionalProperties": {
             "type": "array",
-            "items": { "type": "string", "minLength": 1 },
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
             "uniqueItems": true
+          }
+        },
+        "residencyAdmission": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Two checks. Legal exclusion, for every managed route: refused when the operator of its transport or pinned hosts, or its processing location, is in an excluded jurisdiction (pending counsel review). Region pin, only when an account policy names a region or the region is listed in enforcedRegions (empty by default): the route must be documented to run inference there. exemptRoutes keeps named routes outside both checks until the owner decides them.",
+          "required": ["note", "enforcedRegions", "excludedJurisdictions", "exemptRoutes"],
+          "properties": {
+            "note": {
+              "$ref": "#/definitions/nonEmptyString"
+            },
+            "enforcedRegions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/definitions/nonEmptyString"
+              }
+            },
+            "excludedJurisdictions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["countries", "source", "verifiedOn", "status"],
+              "properties": {
+                "countries": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/definitions/countryCode"
+                  }
+                },
+                "source": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "verifiedOn": {
+                  "$ref": "#/definitions/isoDate"
+                },
+                "status": {
+                  "$ref": "#/definitions/nonEmptyString"
+                },
+                "note": {
+                  "$ref": "#/definitions/nonEmptyString"
+                }
+              }
+            },
+            "exemptRoutes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["routeId", "reason", "decidedOn"],
+                "properties": {
+                  "routeId": {
+                    "$ref": "#/definitions/nonEmptyString"
+                  },
+                  "reason": {
+                    "$ref": "#/definitions/nonEmptyString"
+                  },
+                  "decidedOn": {
+                    "$ref": "#/definitions/isoDate"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "managedRouteCostGuard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "note",
+            "referenceInputTokens",
+            "referenceOutputTokens",
+            "cachedShareOfInput",
+            "allowAboveCreditPriceRoutes"
+          ],
+          "properties": {
+            "note": {
+              "$ref": "#/definitions/nonEmptyString"
+            },
+            "referenceInputTokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "referenceOutputTokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "cachedShareOfInput": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "allowAboveCreditPriceRoutes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/definitions/nonEmptyString"
+              }
+            }
+          }
+        },
+        "pickOnlySlots": {
+          "type": "array",
+          "description": "Slots that exist only to admit an explicit pick on the tiers that list them. No task, backup or fallback may name one, and no automatic path (Auto continuity, a caller's slot preference) may place a turn on one.",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/nonEmptyString"
           }
         },
         "slotBackups": {
           "type": "object",
           "additionalProperties": {
             "type": "array",
-            "items": { "type": "string", "minLength": 1 },
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
             "uniqueItems": true
           }
         },
@@ -1919,6 +2329,83 @@
         },
         "verifiedOn": {
           "$ref": "#/definitions/isoDate"
+        }
+      }
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Whether managed traffic may use an operator or a route on privacy, legal, security and operational grounds, apart from commercial terms (commercialStatus). Managed admission requires qualified. A route's compiled record is the strictest of its own and every operator it can reach; a route with no finding is qualified with a null source.",
+      "required": ["status", "reasons", "reviewedOn", "source"],
+      "properties": {
+        "status": {
+          "enum": ["qualified", "restricted", "unreviewed", "disabled"]
+        },
+        "reasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "terms",
+              "retention",
+              "training",
+              "location",
+              "legal_pending",
+              "funds",
+              "security",
+              "quality"
+            ]
+          }
+        },
+        "reviewedOn": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/isoDate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "$ref": "#/definitions/nonEmptyString"
+        }
+      }
+    },
+    "storageLocations": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where an operator stores request content, logs and retained data, as distinct from where it processes inference.",
+      "required": ["regions", "source", "verifiedOn"],
+      "properties": {
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/nonEmptyString"
+          }
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "verifiedOn": {
+          "$ref": "#/definitions/isoDate"
+        },
+        "note": {
+          "$ref": "#/definitions/nonEmptyString"
         }
       }
     }

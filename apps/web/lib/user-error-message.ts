@@ -5,6 +5,7 @@
 export {
   httpStatusMessage,
   networkErrorMessage,
+  offlineErrorMessage,
   toUserMessage,
   toUserMessageWithStatus,
 } from '@agiworkforce/unified-chat/network-error';

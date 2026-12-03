@@ -18,6 +18,7 @@ import {
 import {
   ManagedSkillsResponseSchema,
   type AgentConfig,
+  type AgentEnvironment,
   type AgentVisibility,
   type ManagedCloudAgent,
 } from '@agiworkforce/cloud-contracts';
@@ -27,9 +28,17 @@ import { useConnectors } from '@/features/connectors/hooks/use-connectors';
 import { getScheduleModelOptions } from '@/lib/schedules/schedule-models';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useBillingStore } from '@/shared/stores/web-auth-store';
+import { useChatStore } from '@shared/stores/web-chat-store';
 import { getAuthToken } from '@shared/lib/get-auth-token';
 import { agentsApi, type AgentsApi } from '../services/agents-client';
-import { AGENTS_HREF, agentCanChat, agentHref, agentStateLabel } from '../lib/agent-display';
+import {
+  AGENTS_HREF,
+  agentCanChat,
+  agentEditHref,
+  agentAudienceLabel,
+  agentThreadHref,
+} from '../lib/agent-display';
+import { useAgentRosterStore } from '../stores/agent-roster-store';
 import { NEW_AGENT_DRAFT, draftFromAgent, draftProblem, draftsEqual } from '../lib/agent-draft';
 import { AgentAvatar } from './AgentAvatar';
 import { AgentConfigForm, type AgentChoice, type AgentChoiceList } from './AgentConfigForm';
@@ -141,7 +150,16 @@ export function AgentEditorPage({
   const [draft, setDraft] = useState<AgentConfig>(NEW_AGENT_DRAFT);
   const [saved, setSaved] = useState<AgentConfig>(NEW_AGENT_DRAFT);
   const [saving, setSaving] = useState(false);
-  const [starting, setStarting] = useState(false);
+  const [environment, setEnvironment] = useState<AgentEnvironment>('cloud');
+  const computerAvailable = useAgentRosterStore((state) => state.cloudComputerAvailable);
+  useEffect(() => {
+    if (useAgentRosterStore.getState().loadedAt === 0) {
+      useAgentRosterStore
+        .getState()
+        .refresh(api)
+        .catch(() => undefined);
+    }
+  }, [api]);
   const [formError, setFormError] = useState<string | null>(null);
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -191,6 +209,7 @@ export function AgentEditorPage({
   });
 
   const acceptAgent = useCallback((next: ManagedCloudAgent) => {
+    useAgentRosterStore.getState().upsert(next);
     const config = draftFromAgent(next);
     setLoad({ status: 'ready', agent: next });
     setDraft(config);
@@ -198,6 +217,7 @@ export function AgentEditorPage({
   }, []);
 
   const acceptAgentState = useCallback((next: ManagedCloudAgent) => {
+    useAgentRosterStore.getState().upsert(next);
     setLoad({ status: 'ready', agent: next });
   }, []);
 
@@ -224,27 +244,15 @@ export function AgentEditorPage({
         acceptAgent(await api.update(agent.id, draft));
         toast.success('Draft saved.');
       } else {
-        const created = await api.create(draft);
+        const created = await api.create({ ...draft, environment });
         acceptAgent(created);
         toast.success(`Created ${created.name}.`);
-        router.replace(agentHref(created.id));
+        router.replace(agentEditHref(created.id));
       }
     } catch (reason) {
       setFormError(toUserMessage(reason, 'The agent could not be saved.'));
     } finally {
       setSaving(false);
-    }
-  };
-
-  const chat = async () => {
-    if (!agent) return;
-    setStarting(true);
-    try {
-      const conversationId = await api.startConversation(agent.id);
-      router.push(`/chat/${conversationId}`);
-    } catch (reason) {
-      toast.error(toUserMessage(reason, `A chat with ${agent.name} could not be started.`));
-      setStarting(false);
     }
   };
 
@@ -278,7 +286,7 @@ export function AgentEditorPage({
   }
 
   const stateLine = [
-    agent ? (agent.status === 'active' ? agentStateLabel(agent) : null) : 'Not saved yet',
+    agent ? (agent.status === 'active' ? agentAudienceLabel(agent) : null) : 'Not saved yet',
     dirty && !readOnly ? 'Unsaved changes' : null,
   ]
     .filter(Boolean)
@@ -292,6 +300,9 @@ export function AgentEditorPage({
       connectors={connectors}
       skills={skills}
       onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+      environment={agent ? (agent.environment ?? 'cloud') : environment}
+      showEnvironment={agent !== null || computerAvailable}
+      {...(agent || !computerAvailable ? {} : { onEnvironmentChange: setEnvironment })}
     />
   );
   const saveAction = !readOnly ? (
@@ -398,16 +409,11 @@ export function AgentEditorPage({
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {agent ? (
-              <Button
-                variant="outline"
-                className="pointer-coarse:min-h-11"
-                disabled={!agentCanChat(agent) || starting || dirty}
-                aria-busy={starting}
-                onClick={() => void chat()}
-              >
-                {starting ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
-                Chat
+            {agent && agentCanChat(agent) ? (
+              <Button asChild variant="outline" className="pointer-coarse:min-h-11">
+                <Link href={agentThreadHref(agent)} aria-label={`Chat with ${agent.name}`}>
+                  Chat
+                </Link>
               </Button>
             ) : null}
             {saveAction}
@@ -453,7 +459,15 @@ export function AgentEditorPage({
                   api={api}
                   agent={agent}
                   onAgentChange={acceptAgentState}
-                  onDeleted={() => router.push(AGENTS_HREF)}
+                  onDeleted={() => {
+                    const roster = useAgentRosterStore.getState();
+                    const threadId =
+                      agent.threadConversationId ??
+                      roster.agents?.find((entry) => entry.id === agent.id)?.threadConversationId;
+                    if (threadId) useChatStore.getState().deleteConversation(threadId);
+                    roster.remove(agent.id);
+                    router.push(AGENTS_HREF);
+                  }}
                   onTransferred={() => setAttempt((value) => value + 1)}
                 />
               ) : null}

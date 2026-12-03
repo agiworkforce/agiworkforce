@@ -40,6 +40,7 @@ export interface ChartSpecViewProps {
   fallback: React.ReactNode;
   loadingLabel: string;
   resetKey: string;
+  formatValue?: (value: number) => string;
 }
 
 export function ChartSpecView({
@@ -48,24 +49,45 @@ export function ChartSpecView({
   fallback,
   loadingLabel,
   resetKey,
+  formatValue,
 }: ChartSpecViewProps) {
   const mode = useDocumentTheme();
   const reducedMotion = useReducedMotion();
   const palette = useMemo(() => chartSeriesPalette(mode), [mode]);
   const chrome = useMemo(() => chartChrome(mode), [mode]);
   return (
-    <div style={{ height }} aria-hidden="true">
-      <ChartErrorBoundary resetKey={resetKey} fallback={fallback}>
-        <Suspense
-          fallback={
-            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-              {loadingLabel}
-            </div>
-          }
+    <div
+      style={{ height }}
+      aria-hidden="true"
+      className="flex flex-col font-[family-name:var(--chat-font-sans)]"
+    >
+      {spec.yLabel ? (
+        <p
+          className="pb-2 text-sm text-[var(--chat-text-secondary)]"
+          data-testid="chart-axis-title"
         >
-          <ChartCanvas spec={spec} palette={palette} chrome={chrome} animate={!reducedMotion} />
-        </Suspense>
-      </ChartErrorBoundary>
+          {spec.yLabel}
+        </p>
+      ) : null}
+      <div className="min-h-0 flex-1">
+        <ChartErrorBoundary resetKey={resetKey} fallback={fallback}>
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center text-sm text-[var(--chat-text-muted)]">
+                {loadingLabel}
+              </div>
+            }
+          >
+            <ChartCanvas
+              spec={spec}
+              palette={palette}
+              chrome={chrome}
+              animate={!reducedMotion}
+              formatValue={formatValue}
+            />
+          </Suspense>
+        </ChartErrorBoundary>
+      </div>
     </div>
   );
 }

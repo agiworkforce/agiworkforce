@@ -151,7 +151,7 @@ describe('header trust-boundary pill', () => {
   it.each([
     ['unbounded', 'local', 'Local', 'local', 'nothing leaves this machine'],
     ['user-api-key', 'byok', 'Your key', 'byok', 'straight to the provider'],
-    ['managed-plan', 'managed', 'Managed', 'cloud', 'sent to AGI infrastructure'],
+    ['managed-plan', 'managed', 'Cloud', 'cloud', 'sent to AGI infrastructure'],
   ] as const)(
     'waits for the CLI before reporting %s as "%s"',
     (source, trustMode, label, boundary, titleFragment) => {
@@ -189,7 +189,7 @@ describe('header trust-boundary pill', () => {
     expect(pill().label?.textContent).toBe('Local');
 
     postSessionBoundary('managed');
-    expect(pill().label?.textContent).toBe('Managed');
+    expect(pill().label?.textContent).toBe('Cloud');
     expect(pill().root?.dataset.boundary).toBe('cloud');
   });
 
@@ -205,12 +205,13 @@ describe('header trust-boundary pill', () => {
   it('shows the Managed Cloud plan owner in the stable identity', () => {
     executeWebviewScript();
     postUsageMeter('managed-plan');
-    postSessionBoundary('managed');
+    postSessionBoundary('managed', 'managed_cloud');
     postSignedInAccount();
 
     expect(pill().root?.title).toContain('Account: Ada Lovelace (ada@example.com)');
     expect(pill().root?.title).toContain('Pro plan');
-    expect(pill().root?.getAttribute('aria-label')).toContain('Managed');
+    expect(pill().root?.getAttribute('aria-label')).toContain('Cloud');
+    expect(pill().root?.title).not.toContain('Provider:');
   });
 
   it('identifies the signed-in account in BYOK without claiming it pays the provider', () => {

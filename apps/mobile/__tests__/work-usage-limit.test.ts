@@ -21,6 +21,8 @@ jest.mock('../services/usage', () => ({
   fetchUsageSnapshot: () => mockFetchUsageSnapshot(),
 }));
 
+const mockStoredStrings = new Map<string, string>();
+
 jest.mock('../lib/mmkv', () => ({
   whenMmkvReady: jest.fn((cb: () => void) => cb()),
   rehydrateWhenMmkvReady: jest.fn(),
@@ -29,7 +31,11 @@ jest.mock('../lib/mmkv', () => ({
     setItem: jest.fn(),
     removeItem: jest.fn(),
   },
-  storage: { getString: jest.fn(), set: jest.fn(), delete: jest.fn() },
+  storage: {
+    getString: (key: string) => mockStoredStrings.get(key),
+    set: (key: string, value: string) => mockStoredStrings.set(key, value),
+    delete: (key: string) => mockStoredStrings.delete(key),
+  },
 }));
 
 import {
@@ -44,14 +50,13 @@ import {
 } from '../src/features/auth/services/cloudAccountSession';
 import type { UsageSnapshot } from '../services/usage';
 
-type Credits = NonNullable<UsageSnapshot['credits']>;
+type Credits = NonNullable<UsageSnapshot['prepaidCredits']>;
 const OWNER = 'usage-limit-owner';
 
 function snapshot(
   overrides: Partial<UsageSnapshot> = {},
   credits: Partial<Credits> = {},
 ): UsageSnapshot {
-  const window = { allowance: 100, used: 100, remaining: 0, reset_at: null };
   return {
     planTier: 'pro',
     usagePercentage: 40,
@@ -67,13 +72,10 @@ function snapshot(
     flagshipWeeklyUsagePercentage: 0,
     flagshipWeeklyResetAt: null,
     usageAllocation: 'provisioned',
-    credits: {
-      monthly: window,
-      weekly: window,
-      five_hour: window,
-      flagship_weekly: null,
+    prepaidCredits: {
       purchased: { remaining: 0, overage_enabled: false },
       bonus: null,
+      purchase_expiry: null,
       ...credits,
     } as Credits,
     ...overrides,
@@ -112,6 +114,7 @@ describe('useWorkUsageLimit', () => {
     activateCloudAccount(OWNER);
     useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: true, clerkUserId: OWNER });
     useCloudUsageStore.getState().clear();
+    mockStoredStrings.clear();
     appStateListener = undefined;
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
       appStateListener = listener as (state: AppStateStatus) => void;
@@ -176,5 +179,36 @@ describe('useWorkUsageLimit', () => {
     });
     expect(mockFetchUsageSnapshot).not.toHaveBeenCalled();
     expect(appStateListener).toBeUndefined();
+  });
+
+  describe('dismissing the usage warning', () => {
+    const resetAt = () => new Date(Date.now() + 3 * 24 * 60 * 60_000).toISOString();
+    const nearLimit = (weeklyUsagePercentage: number) =>
+      snapshot({
+        hasUsageRemaining: true,
+        sessionUsagePercentage: 10,
+        weeklyUsagePercentage,
+        weeklyResetAt: resetAt(),
+      });
+
+    it('stays hidden after the app restarts until usage reaches the next threshold', async () => {
+      mockFetchUsageSnapshot.mockResolvedValue(nearLimit(80));
+      const first = renderHook(() => useWorkUsageLimit({ metered: true }));
+      await waitFor(() => expect(first.result.current.warning).not.toBeNull());
+      act(() => first.result.current.dismissWarning());
+      expect(first.result.current.warning).toBeNull();
+      first.unmount();
+      useCloudUsageStore.getState().clear();
+
+      const restarted = renderHook(() => useWorkUsageLimit({ metered: true }));
+      await waitFor(() => expect(restarted.result.current.snapshot).not.toBeNull());
+      expect(restarted.result.current.warning).toBeNull();
+      restarted.unmount();
+      useCloudUsageStore.getState().clear();
+
+      mockFetchUsageSnapshot.mockResolvedValue(nearLimit(95));
+      const escalated = renderHook(() => useWorkUsageLimit({ metered: true }));
+      await waitFor(() => expect(escalated.result.current.warning?.severity).toBe('critical'));
+    });
   });
 });

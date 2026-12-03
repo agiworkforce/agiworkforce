@@ -3,6 +3,8 @@
 import { useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
 
 import { useCallback, useEffect, useState } from 'react';
+import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { responseErrorMessage } from '@/shared/utils/api-error';
 
@@ -123,6 +125,7 @@ export default function DirectorySyncAdminPage({
   const { plural } = useUiTranslation('settings');
   const orgQuery = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : '';
   const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const [connections, setConnections] = useState<Connection[]>([]);
   const [events, setEvents] = useState<SyncEvent[]>([]);
   const [tokens, setTokens] = useState<TokenSummary[]>([]);
@@ -266,17 +269,24 @@ export default function DirectorySyncAdminPage({
     setError(null);
     setFreshToken(null);
     try {
-      const csrf = await getCsrfToken();
-      const response = await fetch('/api/admin/directory-sync/tokens', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
-        body: JSON.stringify({
-          connectionId: tokenConnectionId,
-          name: tokenName.trim(),
-          organizationId,
-        }),
-      });
+      // Minting a token asks for a fresh proof naming the workspace that owns the connection.
+      const tokenOrganizationId =
+        connections.find((connection) => connection.id === tokenConnectionId)?.organization_id ??
+        organizationId ??
+        null;
+      const response = await withStepUp(async (headers) => {
+        const csrf = await getCsrfToken();
+        return fetch('/api/admin/directory-sync/tokens', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { ...headers, 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+          body: JSON.stringify({
+            connectionId: tokenConnectionId,
+            name: tokenName.trim(),
+            organizationId,
+          }),
+        });
+      }, tokenOrganizationId);
       if (!response.ok) {
         setError(await responseErrorMessage(response));
         return;
@@ -285,6 +295,9 @@ export default function DirectorySyncAdminPage({
       setFreshToken(body.raw_token ?? null);
       setTokenName('');
       await load();
+    } catch (error) {
+      if (isStepUpCancelled(error)) return;
+      setError('Could not reach the directory sync API.');
     } finally {
       setBusy(false);
     }
@@ -294,13 +307,16 @@ export default function DirectorySyncAdminPage({
     setBusy(true);
     setError(null);
     try {
-      const csrf = await getCsrfToken();
-      const response = await fetch('/api/admin/directory-sync/groups', {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
-        body: JSON.stringify({ groupId, mappedRole, organizationId }),
-      });
+      // A mapping that grants or removes administration asks for a fresh proof naming the group.
+      const response = await withStepUp(async (headers) => {
+        const csrf = await getCsrfToken();
+        return fetch('/api/admin/directory-sync/groups', {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { ...headers, 'Content-Type': 'application/json', 'x-csrf-token': csrf },
+          body: JSON.stringify({ groupId, mappedRole, organizationId }),
+        });
+      }, groupId);
       if (!response.ok) {
         setError(await responseErrorMessage(response));
         return;
@@ -314,7 +330,8 @@ export default function DirectorySyncAdminPage({
       } else {
         await load();
       }
-    } catch {
+    } catch (error) {
+      if (isStepUpCancelled(error)) return;
       setError('Could not reach the directory sync API.');
     } finally {
       setBusy(false);
@@ -343,6 +360,7 @@ export default function DirectorySyncAdminPage({
   return (
     <div className="min-h-screen bg-background text-foreground">
       {confirmDialog}
+      {stepUpDialog}
       <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
           <h1 className="text-h1 text-foreground">Directory sync (SCIM 2.0)</h1>
@@ -407,7 +425,7 @@ export default function DirectorySyncAdminPage({
             <button
               type="button"
               onClick={() => setRemovalReceipt(null)}
-              className="rounded-compact border border-border px-3 py-1 text-xs text-foreground"
+              className="rounded-compact border border-border px-3 py-1 text-sm text-foreground"
             >
               Dismiss
             </button>
@@ -432,7 +450,7 @@ export default function DirectorySyncAdminPage({
                       {connection.display_name ?? connection.directory_id}{' '}
                       <span className="text-muted-foreground">({connection.provider})</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Directory {connection.directory_id} · last sync{' '}
                       {formatTimestamp(connection.last_sync_at)}
                     </p>
@@ -449,7 +467,7 @@ export default function DirectorySyncAdminPage({
                         onConfirm: () => deleteConnection(connection.id),
                       })
                     }
-                    className="rounded-compact border border-danger-fill/60 px-3 py-1 text-xs text-danger-text disabled:opacity-50"
+                    className="rounded-compact border border-danger-fill/60 px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                   >
                     Remove
                   </button>
@@ -459,7 +477,7 @@ export default function DirectorySyncAdminPage({
           )}
 
           <form onSubmit={createConnection} className="mt-5 flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Provider
               <select
                 value={provider}
@@ -473,7 +491,7 @@ export default function DirectorySyncAdminPage({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Directory ID
               <input
                 value={directoryId}
@@ -483,7 +501,7 @@ export default function DirectorySyncAdminPage({
                 className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Display name
               <input
                 value={displayName}
@@ -511,7 +529,7 @@ export default function DirectorySyncAdminPage({
 
           {freshToken ? (
             <div className="mt-4 rounded-compact border border-success-fill/40 bg-success-fill/10 p-3">
-              <p className="text-xs uppercase tracking-wide text-success-text">
+              <p className="text-sm uppercase tracking-wide text-success-text">
                 Copy this now, it will not be shown again
               </p>
               <code className="mt-2 block break-all text-sm text-success-text">{freshToken}</code>
@@ -530,13 +548,13 @@ export default function DirectorySyncAdminPage({
                       {token.name}{' '}
                       <span className="text-muted-foreground">scim_{token.token_prefix}_…</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Last used {formatTimestamp(token.last_used_at)}
                       {token.revoked_at ? ' · revoked' : ''}
                     </p>
                   </div>
                   {token.revoked_at ? (
-                    <span className="text-xs text-muted-foreground">Revoked</span>
+                    <span className="text-sm text-muted-foreground">Revoked</span>
                   ) : (
                     <button
                       type="button"
@@ -550,7 +568,7 @@ export default function DirectorySyncAdminPage({
                           onConfirm: () => revokeToken(token.id),
                         })
                       }
-                      className="rounded-compact border border-danger-fill/60 px-3 py-1 text-xs text-danger-text disabled:opacity-50"
+                      className="rounded-compact border border-danger-fill/60 px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                     >
                       Revoke
                     </button>
@@ -561,7 +579,7 @@ export default function DirectorySyncAdminPage({
           ) : null}
 
           <form onSubmit={mintToken} className="mt-5 flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Connection
               <select
                 value={tokenConnectionId}
@@ -577,7 +595,7 @@ export default function DirectorySyncAdminPage({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Token name
               <input
                 value={tokenName}
@@ -623,14 +641,14 @@ export default function DirectorySyncAdminPage({
                 >
                   <div>
                     <p className="text-sm text-foreground">{group.display_name}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {plural('counts.members', group.member_count, {
                         one: '{{count}} member',
                         other: '{{count}} members',
                       })}
                     </p>
                   </div>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                     Role for {group.display_name}
                     <select
                       value={group.mapped_role ?? ''}

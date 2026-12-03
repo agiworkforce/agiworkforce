@@ -10,7 +10,7 @@ import {
   resolveEffectiveModelPricingForInputTokens,
   type PlatformCapability,
 } from '@agiworkforce/types';
-import { resolveAutoRoute, runtimeProfileImplementsTask } from '../auto';
+import { explainRouteAdmission, resolveAutoRoute, runtimeProfileImplementsTask } from '../auto';
 import { modelRegistry } from '@agiworkforce/model-registry';
 
 const FAST_MODEL_ID = getRoutingSlotModel('workhorse_general');
@@ -27,7 +27,6 @@ const IMAGE_MODEL_ID = getRoutingSlotModel('image_generation');
 const OPENAI_DEFAULT_MODEL_ID = requireProviderDefaultModel('openai');
 const OPENAI_FAST_MODEL_ID = getTaskModelForProvider('openai', 'fast_completion');
 const OPENAI_CHAT_MODEL_ID = getTaskModelForProvider('openai', 'chat');
-const MINIMAX_MODEL_ID = requireProviderDefaultModel('minimax');
 
 if (!OPENAI_FAST_MODEL_ID || !OPENAI_CHAT_MODEL_ID) {
   throw new Error('Canonical OpenAI fast and chat routes must exist');
@@ -287,15 +286,29 @@ describe('resolveAutoRoute', () => {
     const substitutes = fallbacks.filter((entry) => entry.modelKey !== CODING_BALANCED_MODEL_ID);
     expect(fallbacks.indexOf(substitutes[0]!)).toBe(sameModel.length);
     // A fallback never repeats a provider, so a preferred substitute is offered
-    // only when some managed route serves it from outside the selected one.
-    const selectedProvider = result.status === 'selected' ? result.provider : null;
+    // only when an admitted managed route serves it through a provider neither
+    // the selected route nor the model's own fallbacks already use.
+    const usedProviders = new Set([
+      ...(result.status === 'selected' ? [result.provider] : []),
+      ...sameModel.map((entry) => entry.provider),
+    ]);
+    const request = {
+      selection: 'auto-premium',
+      taskType: 'coding',
+      subscriptionTier: 'max',
+      trustMode: 'managed_cloud',
+    } as const;
     const reachableSubstitutes = [CODING_ESCALATION_MODEL_ID].filter((modelKey) =>
-      listManagedRoutesForModel(modelKey).some((route) => route.provider !== selectedProvider),
+      listManagedRoutesForModel(modelKey).some(
+        (route) =>
+          !usedProviders.has(route.provider) &&
+          explainRouteAdmission(route.routeId, { ...request, selection: modelKey }).length === 0,
+      ),
     );
-    expect(reachableSubstitutes.length).toBeGreaterThan(0);
     expect(
       substitutes.slice(0, reachableSubstitutes.length).map((entry) => entry.modelKey),
     ).toEqual(reachableSubstitutes);
+    expect(new Set(fallbacks.map((entry) => entry.provider)).size).toBe(fallbacks.length);
   });
 
   it('uses the provider-native premium research route without a duplicate fallback', () => {
@@ -352,15 +365,17 @@ describe('resolveAutoRoute', () => {
     expect(asFree.modelKey).toBe(FREE_MODEL_ID);
   });
 
-  it('treats hobby as basic, the plan it is an alias of', () => {
+  it('refuses a retired plan spelling instead of routing it as any tier', () => {
     const args = {
       selection: 'auto-balanced',
       taskType: 'reasoning',
       trustMode: 'managed_cloud',
     } as const;
-    expect(resolveAutoRoute({ ...args, subscriptionTier: 'hobby' })).toEqual(
-      resolveAutoRoute({ ...args, subscriptionTier: 'basic' }),
-    );
+    for (const subscriptionTier of ['hobby', 'pro_plus', 'max15x']) {
+      expect(() => resolveAutoRoute({ ...args, subscriptionTier })).toThrow(
+        /not in the billing catalog/,
+      );
+    }
   });
 
   it('admits Max 20x exactly like Max for Auto routing', () => {
@@ -652,9 +667,10 @@ describe('resolveAutoRoute', () => {
     });
   });
 
+  // Not MiniMax's own endpoint: the legal exclusion refuses it for every managed request.
   it('admits AGI Work when the Web runtime executes platform tool discovery', () => {
     const result = resolveAutoRoute({
-      selection: MINIMAX_MODEL_ID,
+      selection: OPENAI_DEFAULT_MODEL_ID,
       taskType: 'agentic',
       subscriptionTier: 'max',
       trustMode: 'managed_cloud',
@@ -663,8 +679,7 @@ describe('resolveAutoRoute', () => {
 
     expect(result).toMatchObject({
       status: 'selected',
-      modelKey: MINIMAX_MODEL_ID,
-      harnessId: 'minimax/chat-completions',
+      modelKey: OPENAI_DEFAULT_MODEL_ID,
     });
   });
 

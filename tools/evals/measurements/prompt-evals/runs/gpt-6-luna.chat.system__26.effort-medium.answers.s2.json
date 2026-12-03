@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "2db552a8-45cc-48fd-a2ac-9970785701eb",
+  "modelKey": "gpt-6-luna",
+  "routeId": "openai/gpt-6-luna",
+  "recordedOn": "2026-11-28",
+  "promptStamp": "chat.system@26",
+  "measuredAt": "2026-11-28T23:24:51.359Z",
+  "suites": {
+    "chat-answers": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+        "authoredOn": "2026-11-28",
+        "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases."
+      },
+      "threshold": 1,
+      "total": 3,
+      "passed": 2,
+      "score": 0.6666666666666666,
+      "completeness": 0.8333333333333334,
+      "met": false,
+      "measuredAt": "2026-11-28T23:24:51.358Z",
+      "cost": {
+        "meteredCases": 3,
+        "totalUsd": 0.00056416,
+        "meanUsd": 0.00018805333333333333,
+        "inputTokens": 13135,
+        "outputTokens": 864
+      },
+      "latency": {
+        "timedCases": 3,
+        "p50Ms": 2807,
+        "p95Ms": 4122,
+        "ttfbP50Ms": 1611
+      },
+      "retries": {
+        "attempts": 3,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "search-answers": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.75
+          },
+          "writing-detail": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 3,
+            "passed": 2,
+            "score": 0.6666666666666666,
+            "completeness": 0.8333333333333334
+          }
+        }
+      },
+      "skipped": [],
+      "failed": ["chat-answers/conflicting-sources-say-so"]
+    }
+  },
+  "unsupportedSuites": {},
+  "effort": "medium",
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "874f59657f9bb7583f832dbcb68baf94dd9ce5f09540051b1ee295b2b829509a"
+  }
+}

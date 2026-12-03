@@ -335,16 +335,16 @@
    },
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Skip approvals"
+    "text": "Run actions without asking"
    }
   ],
   "needs": "a connected connector to test the approval",
-  "note": "The \"Skip approvals\" choice is disabled when the workspace does not allow it; Expected names \"auto-approve safe\", but the middle choice is \"Run read-only actions without asking\".",
+  "note": "The \"Run actions without asking\" choice is disabled when the workspace does not allow it; Expected names \"auto-approve safe\", but the middle choice is \"Run read-only actions without asking\".",
   "reachable": "yes",
   "steps": [
    "Open Settings and tap \"Capabilities\".",
    "Tap \"Action approvals\".",
-   "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\" and \"Skip approvals\".",
+   "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\" and \"Run actions without asking\".",
    "Tap one choice and check that it is marked as selected.",
    "Ask chat to run a connector action and compare what AGI asks before doing it with Expected."
   ],

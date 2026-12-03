@@ -18,12 +18,14 @@ import {
   MemoryIneligibleError,
   activeMemoryPredicate,
   loadMemoryExclusions,
+  conversationAgentMemory,
   loadProjectMemoryScope,
   matchedMemoryExclusion,
   memoryScopePredicate,
   memoryWriteAdmission,
   workspaceMemoryPredicate,
   writeConsolidatedMemory,
+  type ConversationAgentMemory,
   type ManagedMemoryContextDb,
   type MemoryIneligibilityReason,
   type MemoryScope,
@@ -72,8 +74,37 @@ export interface MemoryCommandScope {
   temporaryChat?: boolean;
   source?: string;
   userRequested?: boolean;
+  /**
+   * In an agent's thread a saved fact belongs to that agent unless the person
+   * asked for it to apply everywhere. True writes account memory instead.
+   */
+  accountMemory?: boolean;
   signal?: AbortSignal;
 }
+
+/**
+ * "Remember this for all my chats" is the person asking for account memory
+ * from inside an agent's thread. The parser strips only the "future chats"
+ * family of scope phrases, so this one is read, and removed from the fact,
+ * here.
+ */
+const ACCOUNT_MEMORY_SCOPE =
+  /\s*[,;:.-]?\s*\b(?:for|in|across)\s+(?:all|every|each)\s+(?:of\s+)?(?:my\s+|our\s+)?(?:chats?|conversations?|agents?|threads?)\b\s*[,;:.-]?\s*/i;
+
+export function asksForAccountMemory(utterance: string): boolean {
+  return ACCOUNT_MEMORY_SCOPE.test(utterance);
+}
+
+export function withoutAccountMemoryScope(fact: string): string {
+  return fact
+    .replace(ACCOUNT_MEMORY_SCOPE, ' ')
+    .replace(/^\s*that\s+/i, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+export const AGENT_MEMORY_OFF_MESSAGE =
+  'Memory is off for this agent. Turn it on in the agent’s memory settings to save or forget anything here.';
 
 const MEMORY_OFF_REASONS: ReadonlySet<MemoryIneligibilityReason> = new Set([
   'user_memory_disabled',
@@ -97,7 +128,26 @@ export function createMemoryCommandPorts(
   scope: MemoryCommandScope,
 ): ExplicitMemoryPorts {
   let visibleScope: Promise<MemoryScope> | null = null;
-  const visibleMemories = async (values: unknown[]): Promise<string> => {
+  let agentMemory: Promise<ConversationAgentMemory | null> | null = null;
+  // A conversation that belongs to an agent saves, finds and forgets that
+  // agent's memory; every other conversation stays on account memory.
+  const inAgentThread = async (): Promise<ConversationAgentMemory | null> => {
+    if (!scope.conversationId) return null;
+    agentMemory ??= conversationAgentMemory(db, {
+      userId: scope.userId,
+      conversationId: scope.conversationId,
+      projectId: scope.projectId ?? null,
+    });
+    const resolved = await agentMemory;
+    scope.signal?.throwIfAborted();
+    return resolved;
+  };
+  // Null when there is nothing the command may see or change.
+  const visibleMemories = async (values: unknown[]): Promise<string | null> => {
+    const agent = scope.conversationId ? await inAgentThread() : null;
+    if (agent) {
+      return agent.enabled ? `and agent_id = $${values.push(agent.agentId)}::uuid` : null;
+    }
     visibleScope ??= loadProjectMemoryScope(db, {
       userId: scope.userId,
       projectId: scope.projectId ?? null,
@@ -106,13 +156,20 @@ export function createMemoryCommandPorts(
     scope.signal?.throwIfAborted();
     return memoryScopePredicate(resolved, resolved.projectId ? values.push(resolved.projectId) : 0);
   };
+  const factOf = (fact: string): string =>
+    scope.accountMemory === true ? withoutAccountMemoryScope(fact) : fact;
   return {
     /**
      * The same gate an extracted fact passes, plus the never-remember list.
      * An explicit ask does not buy a way around either.
      */
-    checkEligibility: async (fact) => {
+    checkEligibility: async (rawFact) => {
       scope.signal?.throwIfAborted();
+      const fact = factOf(rawFact);
+      const agent = scope.conversationId ? await inAgentThread() : null;
+      if (agent && !agent.enabled) {
+        return { eligible: false, reason: 'memory_disabled', message: AGENT_MEMORY_OFF_MESSAGE };
+      }
       const exclusion = matchedMemoryExclusion(
         fact,
         await loadMemoryExclusions(db, { userId: scope.userId }),
@@ -143,17 +200,22 @@ export function createMemoryCommandPorts(
 
     store: async ({ fact, category }) => {
       scope.signal?.throwIfAborted();
+      const agent = scope.conversationId ? await inAgentThread() : null;
+      if (agent && !agent.enabled) return 'not_stored';
+      const forAgent = agent && scope.accountMemory !== true ? agent.agentId : null;
       try {
         const row = await writeConsolidatedMemory(
           db,
           {
             userId: scope.userId,
-            content: fact,
+            content: factOf(fact),
             category,
             source: scope.source ?? MEMORY_COMMAND_SOURCE,
             organizationId: scope.organizationId,
-            projectId: scope.projectId ?? null,
+            projectId: forAgent ? null : (scope.projectId ?? null),
             userRequested: scope.userRequested === true,
+            ...(agent ? { agentId: agent.agentId } : {}),
+            ...(forAgent ? { memoryAgentId: forAgent } : {}),
           },
           { signal: scope.signal },
         );
@@ -174,6 +236,7 @@ export function createMemoryCommandPorts(
       const values: unknown[] = [scope.userId, likePattern(trimmed), scope.organizationId];
       const visible = await visibleMemories(values);
       scope.signal?.throwIfAborted();
+      if (visible === null) return [];
       return db.query<MemoryCommandMatch>(
         `select id::text as id, content
            from user_memories
@@ -198,6 +261,7 @@ export function createMemoryCommandPorts(
       const values: unknown[] = [scope.userId, ids, scope.organizationId];
       const visible = await visibleMemories(values);
       scope.signal?.throwIfAborted();
+      if (visible === null) return [];
       return db.query<MemoryCommandMatch>(
         `with target as (
            select id, content
@@ -237,7 +301,11 @@ export async function runMemoryCommand(
   const command = parseExplicitMemoryCommand(input.message);
   if (!command) return null;
 
-  const ports = createMemoryCommandPorts(db, { ...scope, userRequested: true });
+  const ports = createMemoryCommandPorts(db, {
+    ...scope,
+    userRequested: true,
+    accountMemory: command.kind === 'remember' && asksForAccountMemory(command.utterance),
+  });
   if (command.kind === 'remember') {
     const outcome = await explicitRememberHandler(command, ports);
     logger.info(
@@ -298,6 +366,7 @@ export function memoryCommandTurnNote(
   return [
     `The user asked you to ${command.kind} ${JSON.stringify(command.subject)}, and the app has already handled it.`,
     MEMORY_COMMAND_TURN_OUTCOMES[reported.status],
+    'Call no memory tool for this request: a second save of the same fact would read as already saved.',
     'Tell the user the outcome in one short sentence, and never describe a memory change this note does not report.',
   ].join(' ');
 }

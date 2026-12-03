@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   requireReadableAgent: vi.fn(),
   updateAgentDraft: vi.fn(),
   deleteAgent: vi.fn(),
+  serviceHandle: { service: true },
 }));
 
 vi.mock('server-only', () => ({}));
@@ -24,6 +25,7 @@ vi.mock('@/lib/agents/agent-route', async (importOriginal) => ({
   ...(await importOriginal<AgentRouteModule>()),
   openAgentRead: mocks.openRead,
   openAgentWrite: mocks.openWrite,
+  serviceDb: () => mocks.serviceHandle,
 }));
 vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   ...(await importOriginal<AgentServiceModule>()),
@@ -84,7 +86,12 @@ describe('/api/custom-agents/[id]', () => {
 
     expect(response.status).toBe(204);
     expect(mocks.openRead).not.toHaveBeenCalled();
-    expect(mocks.deleteAgent).toHaveBeenCalledWith(expect.anything(), OWNER, AGENT_ID);
+    expect(mocks.deleteAgent).toHaveBeenCalledWith(
+      expect.anything(),
+      OWNER,
+      AGENT_ID,
+      mocks.serviceHandle,
+    );
   });
 
   it('DELETE returns the refusal and deletes nothing when the write is not allowed', async () => {

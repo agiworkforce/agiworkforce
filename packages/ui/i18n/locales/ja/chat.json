@@ -1,5 +1,5 @@
 {
-  "placeholder": "AGI にメッセージを送る...",
+  "placeholder": "AGI に質問する",
   "thinking": "考え中...",
   "searching": "検索中...",
   "writing": "作成中...",
@@ -57,7 +57,7 @@
   "compactMode": "コンパクトモード",
   "compactModeEnabled": "コンパクトモードが有効になりました",
   "compactModeDisabled": "コンパクトモードが無効になりました",
-  "placeholderEmpty": "今日は何をお手伝いしましょうか？",
+  "placeholderEmpty": "AGI に質問する",
   "shareConversation": "会話を共有",
   "openNavigation": "ナビゲーションを開く",
   "openPanels": "パネル",
@@ -117,6 +117,10 @@
     "newChatInProject": "プロジェクト内に新しいチャット",
     "newChatInProjectNamed": "{{name}} に新しいチャット",
     "newProject": "新しいプロジェクト",
+    "navMore": "その他",
+    "navMoreUpdates": "更新あり",
+    "pinNavItem": "{{label}}を固定",
+    "unpinNavItem": "{{label}}の固定を解除",
     "noArchivedConversations": "アーカイブされた会話はありません",
     "noConversations": "まだ会話がありません",
     "noConversationsFound": "会話が見つかりません",
@@ -172,7 +176,6 @@
     "projectOrFolder": "プロジェクトまたはフォルダ",
     "queueHint": "メッセージをキューに追加 · 現在の応答が完了次第送信されます",
     "queueMessage": "メッセージをキューに追加",
-    "reply": "返信…",
     "searchProjects": "プロジェクトを検索",
     "selectModelToStart": "開始するモデルを選択",
     "send": "送信",
@@ -342,6 +345,12 @@
     "sources_other": "{{count}} 件のソース",
     "intermediateSteps_one": "{{count}} 件の途中計算",
     "intermediateSteps_other": "{{count}} 件の途中計算",
+    "createdFiles_one": "ファイルを 1 件作成しました",
+    "createdFiles_other": "ファイルを {{count}} 件作成しました",
+    "sharedFiles_one": "ファイルを 1 件共有しました",
+    "sharedFiles_other": "ファイルを {{count}} 件共有しました",
+    "moreSteps_one": "さらに {{count}} 件のステップ",
+    "moreSteps_other": "さらに {{count}} 件のステップ",
     "conversations_one": "{{count}} 件の会話",
     "conversations_other": "{{count}} 件の会話",
     "tools_one": "{{count}} 個のツール",
@@ -526,7 +535,8 @@
   },
   "streaming": {
     "reconnecting": "再接続中…",
-    "stopping": "クラウドタスクを停止しています…"
+    "stopping": "停止しています…",
+    "stoppingTask": "{{product}}タスクを停止しています…"
   },
   "toolSummary": {
     "list": "{{items}}、および{{last}}",
@@ -550,5 +560,16 @@
     "paused": "一時停止中",
     "callTime": "通話時間 {{time}}",
     "voiceSettings": "音声設定"
+  },
+  "effort": {
+    "description": {
+      "none": "追加の推論なし。最速です。",
+      "minimal": "推論はごくわずか。速い応答。",
+      "low": "少し推論。素早い応答。",
+      "medium": "推論と速度のバランス。",
+      "high": "推論を増やす。遅く、利用枠を多く使用。",
+      "xhigh": "推論を大幅に増やす。遅くなります。",
+      "max": "最大の推論。最も遅くなります。"
+    }
   }
 }

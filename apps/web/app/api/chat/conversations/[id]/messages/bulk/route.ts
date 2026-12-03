@@ -28,6 +28,7 @@ import {
   setActiveLeaf,
   stampLinearParents,
 } from '../lib/message-thread';
+import { requireConversationRouteId } from '@/lib/server/conversation-route-id';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -53,7 +54,7 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
   const rateLimitResponse = await withRateLimit(request, 'chat-message');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { id: conversationId } = await context.params;
+  const conversationId = requireConversationRouteId((await context.params).id);
 
   let rawBody: unknown;
   try {

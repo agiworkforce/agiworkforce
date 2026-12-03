@@ -193,7 +193,7 @@ export function MermaidArtifact({ artifact, isDark }: { artifact: Artifact; isDa
         }
       } catch (err) {
         if (mounted) {
-          setError(toUserMessage(err, 'Something went wrong.'));
+          setError(toUserMessage(err, "Couldn't show this artifact."));
         }
       }
     };

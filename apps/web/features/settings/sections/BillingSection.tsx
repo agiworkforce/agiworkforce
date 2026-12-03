@@ -43,7 +43,7 @@ import {
   isSelfServeIndividualPlanTier,
   creditsFromCents,
   creditsFromMicrousd,
-  formatCredits as formatCreditsShared,
+  formatCreditAmount,
   COMPANY_SITE_NAME,
 } from '@agiworkforce/types';
 import { AgiMark } from '@shared/components/agi/AgiMark';
@@ -69,6 +69,7 @@ const PERIOD_END_ROW_LABEL: Record<PlanPeriodEndKind, string> = {
   ends: 'Ends on',
   renews: 'Renews on',
   period: 'Current period ends',
+  lapsed: 'Period ended on',
 };
 
 interface PaymentMethod {
@@ -112,17 +113,28 @@ const CREDIT_TRANSACTION_LABELS: Record<string, string> = {
   adjustment: 'Adjustment',
 };
 
-const CREDIT_FRACTION_DIGITS = 2;
+const CREDIT_CENT_FRACTION = 100;
+
+function roundedCredits(credits: number): number {
+  return Math.round(credits * CREDIT_CENT_FRACTION) / CREDIT_CENT_FRACTION;
+}
 
 function formatCredits(cents: number): string {
-  return formatCreditsShared(creditsFromCents(Math.abs(cents)), {
-    maximumFractionDigits: CREDIT_FRACTION_DIGITS,
-  });
+  return formatCreditAmount(roundedCredits(creditsFromCents(Math.abs(cents))));
 }
 
 function formatSignedCredits(cents: number): string {
-  if (cents === 0) return formatCredits(cents);
+  if (roundedCredits(creditsFromCents(cents)) === 0) return formatCreditAmount(0);
   return `${cents < 0 ? '-' : '+'}${formatCredits(cents)}`;
+}
+
+/** A ledger entry's exact credits when the server states them, else its whole cents. */
+function formatEntryCredits(entry: { credits?: number; balance_effect_cents: number }): string {
+  if (typeof entry.credits !== 'number' || !Number.isFinite(entry.credits))
+    return formatSignedCredits(entry.balance_effect_cents);
+  const rounded = roundedCredits(Math.abs(entry.credits));
+  if (rounded === 0) return formatCreditAmount(0);
+  return `${entry.credits < 0 ? '-' : '+'}${formatCreditAmount(rounded)}`;
 }
 
 type BillingListState<T> =
@@ -776,10 +788,10 @@ export function BillingSection() {
                 style={{
                   flexShrink: 0,
                   padding: 'var(--space-2) var(--space-4)',
-                  background: isFreeTier ? 'var(--text-1)' : 'var(--chat-accent-primary)',
+                  background: 'var(--action-primary)',
                   border: 'none',
                   borderRadius: 'var(--radius)',
-                  color: isFreeTier ? 'var(--bg-base)' : 'var(--chat-accent-on-primary)',
+                  color: 'var(--action-primary-foreground)',
                   fontSize: 14,
                   fontWeight: 600,
                   textDecoration: 'none',
@@ -792,7 +804,13 @@ export function BillingSection() {
           ) : (
             <span
               role="status"
-              style={{ flexShrink: 0, color: 'var(--text-3)', fontSize: 14, lineHeight: 1.4 }}
+              style={{
+                flexShrink: 1,
+                minWidth: 0,
+                color: 'var(--text-3)',
+                fontSize: 14,
+                lineHeight: 1.4,
+              }}
             >
               {planChangeBlockedCopy}
             </span>
@@ -1210,7 +1228,7 @@ export function BillingSection() {
             </p>
             <p style={{ margin: 'var(--space-1) 0 0', fontSize: 12, color: 'var(--text-3)' }}>
               {overageAvailableCredits > 0
-                ? `Spend your credits when a usage limit stops you. ${formatCreditsShared(overageAvailableCredits, { maximumFractionDigits: CREDIT_FRACTION_DIGITS })} available.`
+                ? `Spend your credits when a usage limit stops you. ${formatCreditAmount(overageAvailableCredits)} available.`
                 : 'Spend your credits when a usage limit stops you. Buy credits above to use this.'}
             </p>
             {overageError && (
@@ -1271,6 +1289,7 @@ export function BillingSection() {
               <tbody>
                 {creditHistory.items.map((entry, idx) => {
                   const cents = entry.balance_effect_cents;
+                  const signed = typeof entry.credits === 'number' ? entry.credits : cents;
                   return (
                     <tr
                       key={entry.id}
@@ -1302,12 +1321,12 @@ export function BillingSection() {
                         style={{
                           padding: 'var(--space-3) var(--space-4)',
                           textAlign: 'right',
-                          color: cents < 0 ? 'var(--text-2)' : 'var(--text-1)',
+                          color: signed < 0 ? 'var(--text-2)' : 'var(--text-1)',
                           fontFamily: 'var(--mono)',
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {formatSignedCredits(cents)}
+                        {formatEntryCredits(entry)}
                       </td>
                     </tr>
                   );
@@ -1334,7 +1353,7 @@ export function BillingSection() {
             <p style={{ fontSize: 14, color: 'var(--text-3)', margin: 0 }}>
               {creditHistory.status === 'loading' || creditHistory.status === 'idle'
                 ? 'Loading credit history…'
-                : 'No credit activity yet. Purchases, refunds, bonus grants, adjustments, and per-task usage debits will appear here as they happen.'}
+                : 'No credit activity yet.'}
             </p>
           </div>
         )}

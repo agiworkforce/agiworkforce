@@ -232,3 +232,33 @@ test('accepts a gap between windows, uncovered dates fall back to the base price
   ]);
   assert.equal(schedule.length, 2);
 });
+
+test('carries a 12-hour cache write price through a tier and a dated window', () => {
+  assert.deepEqual(
+    normalizeInputTokenPricingTiers(MODEL, [
+      { thresholdTokens: 10, inputCost: 2, outputCost: 6, cached_write: 2.5, cached_write_12h: 5 },
+    ]),
+    [
+      {
+        thresholdTokens: 10,
+        inputPerMillion: 2,
+        outputPerMillion: 6,
+        cacheWritePerMillion: 2.5,
+        cacheWrite12hPerMillion: 5,
+      },
+    ],
+  );
+  assert.deepEqual(
+    normalizePricingSchedule(MODEL, [
+      { effectiveFrom: '2026-01-01', inputCost: 2, cached_write: 2.5, cached_write_12h: 5 },
+    ]),
+    [
+      {
+        effectiveFrom: '2026-01-01',
+        inputPerMillion: 2,
+        cacheWritePerMillion: 2.5,
+        cacheWrite12hPerMillion: 5,
+      },
+    ],
+  );
+});

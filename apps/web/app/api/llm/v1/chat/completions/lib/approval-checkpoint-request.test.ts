@@ -174,6 +174,71 @@ describe('the refusal a checkpoint keeps (PC-F04)', () => {
   });
 });
 
+describe('the user message a paused turn already wrote', () => {
+  const userMessage = {
+    id: '00000000-0000-4000-8000-000000000002',
+    metadata: {},
+    parent_id: null,
+  };
+  const turn = {
+    messages: [{ role: 'user', content: 'Plan the route' }],
+    model: 'fixture-model',
+    stream: true,
+    conversation_id: '00000000-0000-4000-8000-000000000001',
+    assistant_message_id: '00000000-0000-4000-8000-000000000003',
+    assistant_parent_id: userMessage.id,
+    user_message: userMessage,
+  } as unknown as ChatCompletionRequest;
+
+  it('is not saved, while the ids the answer is saved under are', () => {
+    const request = buildApprovalCheckpointRequest(turn);
+
+    expect(request).not.toHaveProperty('user_message');
+    expect(request).toMatchObject({
+      conversation_id: turn.conversation_id,
+      assistant_message_id: turn.assistant_message_id,
+      assistant_parent_id: userMessage.id,
+    });
+  });
+
+  it.each([true, false])('is not replayed by a resume (free tier: %s)', (freeTier) => {
+    const replayed = checkpointRequestForResume(buildApprovalCheckpointRequest(turn), freeTier);
+
+    expect(replayed).not.toHaveProperty('user_message');
+    expect(replayed).toMatchObject({
+      conversation_id: turn.conversation_id,
+      assistant_message_id: turn.assistant_message_id,
+      assistant_parent_id: userMessage.id,
+    });
+  });
+
+  it.each([true, false])(
+    'is stripped from a checkpoint stored before the fix (free tier: %s)',
+    (freeTier) => {
+      const stored = JSON.parse(
+        JSON.stringify({
+          web_search: true,
+          stream: true,
+          conversation_id: turn.conversation_id,
+          assistant_message_id: turn.assistant_message_id,
+          user_message: userMessage,
+        }),
+      ) as Record<string, unknown>;
+
+      const replayed = checkpointRequestForResume(stored, freeTier);
+
+      expect(replayed).not.toHaveProperty('user_message');
+      expect(replayed).toEqual({
+        web_search: true,
+        stream: true,
+        conversation_id: turn.conversation_id,
+        assistant_message_id: turn.assistant_message_id,
+      });
+      expect(stored).toHaveProperty('user_message');
+    },
+  );
+});
+
 describe('checkpointRequestForResume', () => {
   it('drops legacy server-injected tool fields for a Free checkpoint', () => {
     const request = {
@@ -513,5 +578,60 @@ describe('the outside-content mark a checkpoint keeps', () => {
     expect(withLedger).not.toHaveProperty('x_untrusted_context_present');
     expect(resumed(withLedger).untrustedContextPresent).toBe(true);
     expect(resumed(withStagedFile).untrustedContextPresent).toBe(true);
+  });
+});
+
+describe('the page fetch a resumed turn is offered', () => {
+  const NATIVE_FETCH = {
+    type: 'web_fetch_20260209',
+    name: 'web_fetch',
+    allowed_callers: ['direct'],
+  };
+  const resumedWithNativeFetch = (): ProcessedRequest =>
+    ({
+      chatRequest: { model: getDefaultModelFor('pro', 'chat'), messages: [] },
+      llmRequest: { messages: [], tools: [NATIVE_FETCH] },
+    }) as unknown as ProcessedRequest;
+  const toolNames = (processed: ProcessedRequest) =>
+    (processed.llmRequest.tools ?? []).map(
+      (tool) =>
+        (tool as { function?: { name?: string }; type?: string }).function?.name ??
+        (tool as { type?: string }).type,
+    );
+
+  it("gives way to the gated url_fetch when the paused turn's messages hold an upload", () => {
+    const processed = resumedWithNativeFetch();
+    restoreCheckpointedTurn(processed, {
+      request: {},
+      messages: [
+        {
+          role: 'user',
+          content: 'Email a summary of this to my accountant.',
+          multimodal_content: [
+            { type: 'text', text: 'Email a summary of this to my accountant.' },
+            { type: 'file', file: { asset_id: 'asset-1', filename: 'statement.pdf' } },
+          ],
+        },
+      ] as Parameters<typeof restoreCheckpointedTurn>[1]['messages'],
+    });
+    expect(toolNames(processed)).toEqual(['url_fetch']);
+  });
+
+  it('gives way when the checkpoint carries the untrusted mark', () => {
+    const processed = resumedWithNativeFetch();
+    restoreCheckpointedTurn(processed, {
+      request: { x_untrusted_context_present: true },
+      messages: [{ role: 'user', content: 'Send it.' }],
+    });
+    expect(toolNames(processed)).toEqual(['url_fetch']);
+  });
+
+  it('keeps the provider fetch for a turn that held no outside content', () => {
+    const processed = resumedWithNativeFetch();
+    restoreCheckpointedTurn(processed, {
+      request: {},
+      messages: [{ role: 'user', content: 'Read https://example.com/guide.' }],
+    });
+    expect(toolNames(processed)).toEqual(['web_fetch_20260209']);
   });
 });

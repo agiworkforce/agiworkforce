@@ -265,6 +265,26 @@ const ReadoutSchema = z
   .object({ type: z.literal('readout'), id: Id, label: Label, value: Template })
   .strict();
 
+const ClockSchema = z
+  .object({
+    type: z.literal('clock'),
+    id: Id,
+    label: Label,
+    timeZone: z
+      .string()
+      .max(64)
+      .refine((zone) => {
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: zone });
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    at: z.string().datetime(),
+  })
+  .strict();
+
 const GallerySchema = z
   .object({
     type: z.literal('gallery'),
@@ -466,6 +486,7 @@ const BlockSchema: z.ZodType<AnswerUiBlock> = z.lazy(() =>
     SliderSchema,
     InputSchema,
     ReadoutSchema,
+    ClockSchema,
     GallerySchema,
     MapSchema,
     ActionsSchema,

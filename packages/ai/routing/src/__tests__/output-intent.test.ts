@@ -61,6 +61,24 @@ describe('response output intent', () => {
     ).toBe(false);
   });
 
+  it.each([
+    'Make a chart of Nvidia, Apple and Microsoft share prices over the last 6 months',
+    'Chart Tesla stock price over the past year',
+    'Plot the US unemployment rate for the last 12 months',
+    'Make a table of bitcoin prices year to date',
+    'Create a chart of US CPI since 2020',
+  ])('offers search for a chart of real-world data: %s', (message) => {
+    expect(isSelfContainedResponseRequest(message)).toBe(false);
+  });
+
+  it.each([
+    'Make a chart of this data: 1, 2, 3',
+    'Create a bar chart of the planets by diameter',
+    'Make a chart from the attached CSV',
+  ])('keeps a chart of given or fixed data self-contained: %s', (message) => {
+    expect(isSelfContainedResponseRequest(message)).toBe(true);
+  });
+
   it.each([...NON_IMAGE_REQUESTS, ...QA_RENDERING_REQUESTS])(
     'keeps %s out of image generation and external search',
     (message) => {
@@ -94,6 +112,23 @@ describe('response output intent', () => {
   ])('keeps external facts separate from the output medium: %s', (message) => {
     expect(isSelfContainedResponseRequest(message)).toBe(false);
     expect(requestsNonImageOutput(message)).toBe(true);
+  });
+
+  it.each([
+    "Summarize Wikipedia's article on the Eiffel Tower",
+    'Summarize https://example.com/story in three bullets',
+    'Summarize the article about the new tax law from nytimes.com',
+    'Summarize the latest report on inflation',
+  ])('offers search when a transformation names a web source: %s', (message) => {
+    expect(isSelfContainedResponseRequest(message)).toBe(false);
+  });
+
+  it.each([
+    'Summarize this paragraph: "The tower is tall and made of iron."',
+    'Translate the following sentence into French',
+    'Rewrite this email to sound friendlier',
+  ])('keeps a transformation of supplied text self-contained: %s', (message) => {
+    expect(isSelfContainedResponseRequest(message)).toBe(true);
   });
 
   it('does not treat quoted instructions as an image request', () => {
@@ -178,6 +213,38 @@ describe('image tool admission', () => {
     expect(imageToolIntentAllows(intent, 'generate', true)).toBe(false);
     expect(imageToolIntentAllows(intent, 'edit', false)).toBe(false);
     expect(imageToolIntentAllows(intent, 'edit', true)).toBe(true);
+  });
+
+  it.each([
+    'make the wall green',
+    'remove the background',
+    'Change the sky to sunset.',
+    'Add a red scarf to the bicycle',
+    'swap the blue wall for brick',
+  ])('treats %s as an edit only when the conversation holds an image', (message) => {
+    expect(classifyImageToolIntent(message, { conversationHasImage: true })).toBe('edit');
+  });
+
+  it.each(['make the wall green', 'Change the sky to sunset.', 'Add a red scarf to the bicycle'])(
+    'does not widen %s without an image in the conversation',
+    (message) => {
+      expect(classifyImageToolIntent(message)).toBeNull();
+      expect(classifyImageToolIntent(message, { conversationHasImage: false })).toBeNull();
+    },
+  );
+
+  it.each([
+    'thanks',
+    'thank you, that looks great',
+    'what colour is it?',
+    'what colour is the bicycle?',
+    'add a paragraph about bikes',
+    'write a poem about the bicycle',
+    'explain how you made it',
+    'Please craft a concise formal notification of leave.',
+    'Could you arrange the supplied content into a polished comparison?',
+  ])('never treats %s as an edit, even with an image in the conversation', (message) => {
+    expect(classifyImageToolIntent(message, { conversationHasImage: true })).toBeNull();
   });
 
   it('requires actual source context for shorthand continuation', () => {

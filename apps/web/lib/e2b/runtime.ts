@@ -18,8 +18,9 @@
  * (called on conversation delete, or as a safety net) releases it for good.
  *
  * Without a `conversationId` (e.g. a bare API caller with no conversation), the
- * executor is ephemeral: one sandbox per call, killed by the caller's `dispose()`.
- * byte-for-byte the original Phase-B-scaffold behavior.
+ * caller passes a `chat_run` scope: the sandbox is quota-checked and billed like
+ * any other, and the caller kills it with `killE2BSession()` when the run ends.
+ * A call with no owner scope is refused.
  */
 import 'server-only';
 import { randomUUID } from 'node:crypto';
@@ -50,6 +51,7 @@ import {
   type StagedStorageRecord,
 } from './types';
 import { e2bExecutionEnabled } from './gate';
+import { guardGoneSandbox, SandboxEndedError } from './sandbox-gone-guard';
 import { e2bChatTemplate } from './chat-template';
 import { tracedCodeAction } from '@/lib/observability/code-action-span';
 import { activeSpan } from '@/lib/observability/span';
@@ -86,6 +88,7 @@ import {
   type SandboxComputeReservationRecord,
 } from './compute-metering';
 import {
+  AGENT_HOME_METADATA_KEY,
   CHAT_SANDBOX_NETWORK_ACCESS,
   getE2BSession,
   saveE2BSession,
@@ -123,8 +126,8 @@ const TRUSTED_CODE_HOSTS = [
  * paid tiers retain credit-backed reservations. Local and BYOK remain outside
  * managed sandbox provisioning.
  *
- * Only scoped (authenticated) sandboxes are counted and enforced; ephemeral
- * bare-API sandboxes self-dispose within `E2B_SANDBOX_TIMEOUT_MS`.
+ * Every sandbox is provisioned under an owner scope, so every one is counted
+ * and enforced.
  */
 function resolveSandboxLimits(planTier: string | null | undefined): {
   maxSandboxes: number;
@@ -208,6 +211,7 @@ async function evictColdestPausedSandbox(
     while (paginator.hasNext) {
       const page = await paginator.nextItems();
       for (const info of page) {
+        if (info.metadata?.[AGENT_HOME_METADATA_KEY]) continue;
         if (!coldest || info.startedAt.getTime() < coldest.startedAt.getTime()) {
           coldest = {
             sandboxId: info.sandboxId,
@@ -271,6 +275,8 @@ function pausedSandboxScope(
   if (codeSessionId) {
     return { tenantId, userId, resource: { kind: 'code_session', id: codeSessionId } };
   }
+  const chatRunId = metadata['chatRunId'];
+  if (chatRunId) return { tenantId, userId, resource: { kind: 'chat_run', id: chatRunId } };
   return null;
 }
 
@@ -318,6 +324,8 @@ function notebookOutputs(
   return outputs;
 }
 
+const isSandboxEnded = (err: unknown): boolean => err instanceof SandboxEndedError;
+
 const isTemplateError = (err: unknown): boolean =>
   err instanceof Error && err.name === 'TemplateError';
 
@@ -325,6 +333,7 @@ const fail = (err: unknown): ExecutionResult => ({
   ok: false,
   output: '',
   error: err instanceof Error ? err.message : String(err),
+  ...(isSandboxEnded(err) ? { unavailable: true } : {}),
 });
 
 function scopeAttribution(scope: E2BSessionScope): {
@@ -778,7 +787,7 @@ export async function revokeE2BSessionCredentials(
 export const getE2BExecutor = tracedCodeAction(
   'sandbox_provision',
   async function getE2BExecutor(
-    scope?: E2BSessionScope,
+    scope: E2BSessionScope,
     onUnavailable?: (cause: E2BUnavailableCause, refusal?: ManagedUsageRequestError) => void,
   ): Promise<E2BExecutor | null> {
     // The span is held rather than looked up: a refusal decided inside a nested
@@ -794,6 +803,13 @@ export const getE2BExecutor = tracedCodeAction(
       return null;
     };
     if (!e2bExecutionEnabled()) return unavailable('not-configured');
+    if (!scope?.userId) {
+      logger.error(
+        { scoped: Boolean(scope) },
+        '[e2b] refusing to provision: a sandbox without an owner scope is never quota-checked or billed (fail-closed)',
+      );
+      return unavailable('policy');
+    }
 
     if (!sandboxComputeIsPriceable()) {
       logger.error(
@@ -860,6 +876,7 @@ export const getE2BExecutor = tracedCodeAction(
     const metadata: Record<string, string> = {};
     if (conversationId) metadata['conversationId'] = conversationId;
     if (codeSessionId) metadata['codeSessionId'] = codeSessionId;
+    if (scope?.resource?.kind === 'chat_run') metadata['chatRunId'] = scope.resource.id;
     if (scope?.userId) metadata['userId'] = scope.userId;
     const template = scope?.templateId?.trim() || e2bChatTemplate();
     if (
@@ -934,6 +951,7 @@ export const getE2BExecutor = tracedCodeAction(
         microusdPerSecond: provisioningRate,
         ttlMs: plannedTimeoutMs,
         freeTurnHold: scope.freeTurnHold,
+        parentIdempotencyKey: scope.parentManagedUsageKey,
       });
       if (reserved.outcome === 'refused') {
         logger.warn(
@@ -1134,10 +1152,8 @@ export const getE2BExecutor = tracedCodeAction(
       );
       stagedStorage = { ...others, ...stagedStorage };
     }
-    async function persistSession(forget: ReadonlySet<string> = new Set()): Promise<void> {
-      if (!scope || intervalHandedToPause) return;
-      await mergeStagedStorage(forget);
-      const session: E2BSession = {
+    function sessionInHand(): E2BSession {
+      return {
         sandboxId,
         contexts,
         activeSinceMs,
@@ -1150,10 +1166,25 @@ export const getE2BExecutor = tracedCodeAction(
         ...(computeReservation === undefined ? {} : { computeReservation }),
         ...(Object.keys(stagedStorage).length === 0 ? {} : { stagedStorage }),
       };
-      await saveE2BSession(scope, session);
+    }
+    async function persistSession(forget: ReadonlySet<string> = new Set()): Promise<void> {
+      if (!scope || intervalHandedToPause) return;
+      await mergeStagedStorage(forget);
+      await saveE2BSession(scope, sessionInHand());
     }
 
     await persistSession();
+
+    if (scope) {
+      sandbox = guardGoneSandbox(sandbox, async () => {
+        intervalHandedToPause = true;
+        logger.warn(
+          { sandboxId, ...scopeLog(scope) },
+          '[e2b] the sandbox ended mid-turn; releasing it so the next turn provisions a fresh one',
+        );
+        await releaseUnreachableSandbox(scope, sessionInHand());
+      });
+    }
 
     async function getContext(language: E2BLanguage): Promise<StoredContext> {
       const cached = contexts[language];
@@ -1522,19 +1553,22 @@ export const getE2BExecutor = tracedCodeAction(
         await pauseE2BSession(scope);
       },
       async dispose(): Promise<void> {
-        if (scope) {
+        if (scope.resource?.kind !== 'chat_run') {
           await persistSession();
           return;
         }
+        if (intervalHandedToPause) return;
+        intervalHandedToPause = true;
         try {
-          await sandbox.kill();
-        } catch (err) {
-          logger.warn({ err }, '[e2b] sandbox kill failed');
+          await closeBillableInterval(scope, sessionInHand(), 'kill');
+        } finally {
+          try {
+            await sandbox.kill();
+          } catch (err) {
+            logger.warn({ err, ...scopeLog(scope) }, '[e2b] run sandbox kill failed');
+          }
+          await deleteE2BSession(scope);
         }
-        // GOV-5: an ephemeral sandbox has no authenticated scope, so its seconds
-        // cannot be attributed to a ledger. It is instead bounded to
-        // E2B_SANDBOX_TIMEOUT_MS and killed here, the exposure is one minute of
-        // compute per bare-API call, not an open-ended meter.
       },
     };
 

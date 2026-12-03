@@ -64,7 +64,8 @@ describe('buildBillingInfoFromUsage', () => {
 
     expect(free.features).toContain('5 projects');
     expect(max15x.features).toContain('Projects with no set limit');
-    expect(max15x.features).toContain('Remote Control');
+    // Remote Control is Coming soon (decision E31), so no plan lists it yet.
+    expect(max15x.features).not.toContain('Remote Control');
     expect(free.features).not.toContain('Remote Control');
     expect(max15x.features).toContain('Video generation');
     expect([...free.features, ...max15x.features].join('\n')).not.toMatch(/custom MCP server/);

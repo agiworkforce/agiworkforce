@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
+
+const {
+  FREE_USAGE_REFUSAL_REASONS,
+  OUTSIDE_COHORT_DEFAULT_MODE,
+  freeUsageRefusalMessage,
+  freeUsageRefusalResetAt,
+  parseAdmissionRow,
+} = await import('../free-usage-program');
+
+const ADMIT = {
+  decision: 'admit',
+  reason: null,
+  funding_class: 'early_access',
+  ceiling_microusd: '6000000',
+  five_hour_microusd: null,
+  weekly_microusd: null,
+  monthly_microusd: null,
+  reset_at: '2026-11-30T00:00:00.000Z',
+  disabled_features: ['search', 'not-a-feature'],
+};
+
+describe('Free usage program configuration', () => {
+  it('gives accounts outside the cohort the Free plan, as the owner decided', () => {
+    expect(OUTSIDE_COHORT_DEFAULT_MODE).toBe('provisional_free');
+  });
+
+  it('reads an admission row into the plan windows and the switched-off features', () => {
+    expect(parseAdmissionRow(ADMIT)).toEqual({
+      admitted: true,
+      fundingClass: 'early_access',
+      ceilingMicrousd: 6_000_000,
+      windows: null,
+      exitReason: null,
+      resetAt: '2026-11-30T00:00:00.000Z',
+      disabledFeatures: ['search'],
+      networkDailyMicrousd: null,
+    });
+  });
+
+  it('carries provisional windows and the reason an account left the cohort', () => {
+    const parsed = parseAdmissionRow({
+      ...ADMIT,
+      funding_class: 'public_free',
+      reason: 'budget_exhausted',
+      five_hour_microusd: 25_000,
+      weekly_microusd: 125_000,
+      monthly_microusd: '250000',
+    });
+    expect(parsed).toMatchObject({
+      admitted: true,
+      fundingClass: 'public_free',
+      exitReason: 'budget_exhausted',
+      windows: {
+        fiveHourBudgetMicrousd: 25_000,
+        weeklyBudgetMicrousd: 125_000,
+        monthlyBudgetMicrousd: 250_000,
+      },
+    });
+  });
+
+  it('refuses when the row is missing, unknown or names no known class', () => {
+    expect(parseAdmissionRow(undefined)).toEqual({
+      admitted: false,
+      reason: 'controls_unavailable',
+      resetAt: null,
+    });
+    expect(
+      parseAdmissionRow({ ...ADMIT, decision: 'refuse', reason: 'something_new' }),
+    ).toMatchObject({ admitted: false, reason: 'controls_unavailable' });
+    expect(parseAdmissionRow({ ...ADMIT, funding_class: 'paid_subscription' })).toMatchObject({
+      admitted: false,
+    });
+  });
+
+  it('gives every refusal one line with an upgrade path and no meter', () => {
+    for (const reason of FREE_USAGE_REFUSAL_REASONS) {
+      const message = freeUsageRefusalMessage(reason, '2026-12-01T00:00:00.000Z', 'voice');
+      expect(message).not.toMatch(/\n/);
+      expect(message).toMatch(/upgrade/i);
+      expect(message).not.toMatch(/\d+\s*%|\$\d/);
+    }
+  });
+
+  it('names the date a budget pause ends and the date the cohort ended', () => {
+    expect(freeUsageRefusalMessage('budget_exhausted', '2026-11-30T00:00:00.000Z')).toBe(
+      'Early access testing has used its shared budget and is paused until Nov 30, 2026, 00:00 UTC. Upgrade to keep going.',
+    );
+    expect(freeUsageRefusalMessage('public_budget_exhausted', '2026-12-03T00:00:00.000Z')).toBe(
+      "Free cloud usage has reached today's shared limit and is paused until Dec 3, 2026, 00:00 UTC. Upgrade to keep going.",
+    );
+    expect(freeUsageRefusalMessage('cohort_ended', '2027-01-01T00:00:00.000Z')).toBe(
+      'Early access ended on Jan 1, 2027. Upgrade to keep using cloud models.',
+    );
+    expect(freeUsageRefusalMessage('feature_paused', null, 'voice')).toBe(
+      'Voice is paused on the Free plan for now. Upgrade to keep using it.',
+    );
+  });
+
+  it('offers a reset countdown only for refusals that end by themselves', () => {
+    const at = '2026-11-30T00:00:00.000Z';
+    expect(freeUsageRefusalResetAt('budget_exhausted', at)).toBe(at);
+    expect(freeUsageRefusalResetAt('public_budget_exhausted', at)).toBe(at);
+    expect(freeUsageRefusalResetAt('cohort_ended', at)).toBeNull();
+    expect(freeUsageRefusalResetAt('waitlist', at)).toBeNull();
+  });
+});

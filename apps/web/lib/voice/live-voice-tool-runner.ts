@@ -20,7 +20,10 @@ import {
   managedConversationGrantScope,
   toolApprovalReviewWire,
 } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants';
-import { resolveToolCallGate } from '@/app/api/llm/v1/chat/completions/lib/tool-call-gate';
+import {
+  collectContextUrls,
+  resolveToolCallGate,
+} from '@/app/api/llm/v1/chat/completions/lib/tool-call-gate';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 import {
   applyToolResultSecretPolicy,
@@ -33,6 +36,7 @@ import {
   isDestructiveToolMetadata,
   policyAutoApprovesTool,
   resolveToolMetadata,
+  toolFetchesUrl,
   toolRiskTier,
   type ToolAnnotations,
 } from '@/app/api/llm/v1/chat/completions/lib/tool-metadata';
@@ -65,6 +69,7 @@ import {
 
 const VOICE_TOOL_SURFACE = 'voice';
 const MAX_VOICE_TOOL_OUTPUT_CHARS = 32_000;
+const MAX_CONTEXT_URL_TURNS = 100;
 
 const MESSAGE = {
   notOffered: 'That tool is not available in this voice session.',
@@ -337,6 +342,20 @@ async function conversationIsTemporary(input: LiveVoiceToolCallInput): Promise<b
   return conversation ? conversation.is_temporary !== false : null;
 }
 
+async function knownTranscriptUrls(input: LiveVoiceToolCallInput): Promise<Set<string>> {
+  const rows = await input.db.query<{ content: string | null }>(
+    `select content
+       from web_messages
+      where conversation_id = $1::uuid
+        and role in ('user', 'tool')
+        and deleted_at is null
+      order by created_at desc, id desc
+      limit $2`,
+    [input.conversationId, MAX_CONTEXT_URL_TURNS],
+  );
+  return collectContextUrls(rows.flatMap((row) => (row.content ? [row.content] : [])));
+}
+
 async function auditCall(
   input: LiveVoiceToolCallInput,
   status: 'completed' | 'failed' | 'blocked',
@@ -391,19 +410,27 @@ export async function handleLiveVoiceToolCall(
   )
     ? 'manual'
     : 'auto';
+  const knownUrls =
+    toolApprovalPolicy === 'autonomous' && toolFetchesUrl(call.name)
+      ? await knownTranscriptUrls(input)
+      : undefined;
   const gate = resolveToolCallGate(
     {
       qualifiedName: call.name,
       savedLevel: decisionTimeConnectorLevel(permissions, call.name, riskTier),
       batchIntroducesUntrustedContent: false,
+      annotations,
+      args,
     },
     {
       approvalMode,
       toolApprovalPolicy,
       unattended: false,
       deviceHostPresent: false,
+      cloudHostPresent: false,
       untrustedContentInContext: true,
       sensitiveSourceAvailable: true,
+      ...(knownUrls ? { knownUrls } : {}),
     },
   );
 

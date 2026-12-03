@@ -46,8 +46,7 @@ const ALLOWED_EMPTY = 'Nothing runs without asking.';
 const BLOCKED_EMPTY = 'Nothing is blocked outright.';
 const INTRO =
   'Folders on this Mac that Desktop may open. Files you attach from one are uploaded to your account the same way any attachment is.';
-const EMPTY_COPY =
-  'No folders approved yet. Add one to attach its files without leaving the app, and to let AGI read it when you ask.';
+const EMPTY_COPY = 'No folders approved yet. AGI reads an approved folder only when you ask.';
 const LOAD_FAILED = 'Approved folders could not be read.';
 const ADD_FAILED = 'That folder was not approved.';
 const REVOKE_FAILED = 'That folder was not removed.';
@@ -403,9 +402,7 @@ export function LocalAccessSection() {
     <section className="flex flex-col gap-4">
       {confirmDialog}
       <div>
-        <h3 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-          {HEADING}
-        </h3>
+        <h3 className="text-sm font-medium text-muted-foreground">{HEADING}</h3>
         <p className="mt-1 text-xs text-muted-foreground">{INTRO}</p>
       </div>
 

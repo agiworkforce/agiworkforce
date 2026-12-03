@@ -9,6 +9,7 @@ import {
   Clock,
   Flag,
   Loader,
+  MessageSquare,
   ShieldQuestion,
   XCircle,
   type LucideIcon,
@@ -31,6 +32,7 @@ import { ReportSheet, type ReportTarget } from '@/src/features/chat/components/R
 
 const END_REACHED_THRESHOLD = 0.4;
 const REPORT_THIS_RUN = 'Report this run';
+const OPEN_RUN_CHAT = 'Open chat';
 
 function recentRunReportTarget(run: RecentScheduleRun, summary: string): ReportTarget {
   return {
@@ -118,6 +120,13 @@ export default function ScheduledRunsScreen() {
   const handleOpenSchedule = useCallback(
     (scheduleId: string) => {
       router.push({ pathname: '/(app)/schedules/create' as const, params: { id: scheduleId } });
+    },
+    [router],
+  );
+
+  const handleOpenChat = useCallback(
+    (conversationId: string) => {
+      router.push({ pathname: '/(app)/chat/[id]' as const, params: { id: conversationId } });
     },
     [router],
   );
@@ -224,7 +233,9 @@ export default function ScheduledRunsScreen() {
           }
           onEndReached={cursor ? handleEndReached : undefined}
           onEndReachedThreshold={END_REACHED_THRESHOLD}
-          renderItem={({ item }) => <RunRow run={item} onPress={handleOpenSchedule} />}
+          renderItem={({ item }) => (
+            <RunRow run={item} onPress={handleOpenSchedule} onOpenChat={handleOpenChat} />
+          )}
           ListFooterComponent={
             loadingMore || (loading && !refreshing) ? (
               <LoadingIndicator className="py-4" />
@@ -254,9 +265,11 @@ export default function ScheduledRunsScreen() {
 function RunRow({
   run,
   onPress,
+  onOpenChat,
 }: {
   run: RecentScheduleRun;
   onPress: (scheduleId: string) => void;
+  onOpenChat: (conversationId: string) => void;
 }) {
   const colors = useThemeColors();
   const failed = run.status === 'failed' || run.status === 'timeout' || run.status === 'cancelled';
@@ -323,6 +336,22 @@ function RunRow({
           </Text>
         ) : null}
       </PressableBox>
+      {run.conversationId ? (
+        <PressableBox
+          testID={`recent-run-chat-${run.id}`}
+          onPress={() => run.conversationId && onOpenChat(run.conversationId)}
+          accessibilityRole="button"
+          accessibilityLabel={OPEN_RUN_CHAT}
+          style={{
+            width: FULL_SCREEN_TOUCH_TARGET,
+            height: FULL_SCREEN_TOUCH_TARGET,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <MessageSquare size={14} color={colors.textMuted} />
+        </PressableBox>
+      ) : null}
       {summary ? (
         <PressableBox
           testID={`recent-run-report-${run.id}`}

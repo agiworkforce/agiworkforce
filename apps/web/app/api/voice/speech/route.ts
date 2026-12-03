@@ -12,17 +12,16 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
-import {
-  buildManagedComputeGateResponse,
-  buildModelPolicyGateResponse,
-} from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { buildManagedComputeGateResponse } from '@/lib/managed-compute-gate';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   getModelMetadataById,
   getRoutingSlotModel,
   isModelLive,
   MICROUSD_PER_USD,
   resolveEffectiveModelPricingForInputTokens,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -111,7 +110,7 @@ async function handleSpeech(request: NextRequest) {
       'model_may_train',
     );
   }
-  const modelPolicyResponse = await buildModelPolicyGateResponse(
+  const modelPolicyResponse = await buildManagedRouteGateResponse(
     userId,
     request,
     { provider: String(model.provider), modelId: model.id },
@@ -146,7 +145,7 @@ async function handleSpeech(request: NextRequest) {
       scoped.db,
       userId,
       entitlement.subscription,
-      resolveCloudChatSurface(request),
+      authenticatedRequestSurface(request),
       { request },
     );
     if (!access.allowed) {
@@ -162,7 +161,7 @@ async function handleSpeech(request: NextRequest) {
       model: model.id,
       estimatedCostMicrousd: costMicrousd,
       planTier: entitlement.plan,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(model.id),
     });
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {

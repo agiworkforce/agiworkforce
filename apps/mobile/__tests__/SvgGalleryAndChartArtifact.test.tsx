@@ -45,6 +45,15 @@ describe('inline SVG pictures', () => {
     expect(screen.queryByTestId('svg-gallery-counter')).toBeNull();
   });
 
+  it('draws a reply that is only an unfenced svg, fitted inside the picture box', () => {
+    const { slides, markdown } = extractSvgSlides(`${square('#2f6fed')}\n`);
+    expect(markdown.trim()).toBe('');
+    render(<SvgGallery slides={slides} />);
+
+    expect(lastHtml()).toContain('fill="#2f6fed"');
+    expect(lastHtml()).toContain('svg{max-height:calc(100vh - 24px);}');
+  });
+
   it('steps through three pictures with Prev, Next and a counter', () => {
     const markdown = ['#111111', '#222222', '#333333']
       .map((fill) => ['```svg', square(fill), '```'].join('\n'))

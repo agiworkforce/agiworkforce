@@ -56,6 +56,7 @@ export {
   formatDate,
   formatDateTime,
   formatRelativeTime,
+  formatUpdatedLabel,
   formatCurrency,
   formatNumber,
   formatBytes,
@@ -172,7 +173,12 @@ export type { ImageMetadataFormat, ImageMetadataResult } from './imageMetadata';
 
 export { formatThinkingDuration, deriveReasoningPhrase } from './reasoning';
 
-export { normalizeDisplayName, resolveAccountDisplayName, accountInitial } from './displayName';
+export {
+  normalizeDisplayName,
+  resolveAccountDisplayName,
+  accountInitial,
+  emailDisplayName,
+} from './displayName';
 
 // pathContainment stays off this barrel deliberately: it imports `node:path`,
 // which Metro cannot resolve, so re-exporting it here makes the mobile bundle

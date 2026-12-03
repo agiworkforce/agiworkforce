@@ -42,6 +42,7 @@ vi.mock('@/lib/services/research-report-settlement', () => ({
   recordResearchRunSettledCost: vi.fn(async () => true),
 }));
 vi.mock('@/lib/services/cloud-agent-execution-service', () => ({
+  markCloudAgentProviderOperationAbsorbed: vi.fn(async () => undefined),
   getCloudAgentExecutionUsage: mocks.usage,
   summarizeCloudAgentRunOutcome: mocks.summarize,
   OPERATION_LEASE_RENEWAL_INTERVAL_SECONDS: 30,
@@ -75,6 +76,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   completeCloudAgentApprovalCheckpoint: mocks.completeCheckpoint,
   getCloudAgentRun: vi.fn(),
   isCloudAgentRunCancellationRequested: vi.fn(),
+  cloudAgentWorkflowStopRequested: vi.fn(async () => null),
   isCloudAgentRunPauseRequested: vi.fn(async () => false),
   saveCloudAgentPauseCheckpoint: vi.fn(),
   readCloudAgentRunAssistantText: mocks.assistantText,
@@ -86,7 +88,10 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
 
 import { settleWorkflowInvocation } from './steps/settle-workflow-invocation';
 import type { CloudAgentWorkflowInput } from './cloud-agent-workflow-input';
-import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
+import {
+  AGENT_EVENT_SCHEMA_VERSION,
+  parseInteractiveCardDelta,
+} from '@agiworkforce/cloud-contracts';
 
 const RUN_ID = '0190a000-0000-7000-8000-000000000001';
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000003';
@@ -248,6 +253,291 @@ describe('durable cloud agent workflow settlement', () => {
       state: 'ready_for_review',
     });
     expect(turn?.metadata['truncated']).toBe(false);
+  });
+
+  describe('generated files', () => {
+    const FILE_ID = '0190a000-0000-7000-8000-0000000000f1';
+    const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const CHECKSUM = 'f27ac13f3ddcc037b5f81a4c5ddebb68ac6d7e19d61d096448481fbab492ebf0';
+
+    function artifactReceipt(sequence: number, overrides: Record<string, unknown> = {}) {
+      return {
+        envelope: {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: CONVERSATION_ID,
+          turnId: 'agi.chat.web.send.turn-1',
+          sequence,
+          emittedAtMs: 1_795_793_318_032,
+          event: {
+            type: 'artifact-produced',
+            artifactId: FILE_ID,
+            name: 'Picnic_Grocery_List.docx',
+            mimeType: DOCX_MIME,
+            uri: `/api/files/${FILE_ID}`,
+            sizeBytes: 37_201,
+            ...overrides,
+          },
+        },
+        byte_size: 37_201,
+        asset_metadata: {
+          origin: 'e2b-execution',
+          surface: 'file',
+          filename: 'Picnic_Grocery_List.docx',
+          previewable: true,
+          sandboxPath: '/home/user/Picnic_Grocery_List.docx',
+          checksumSha256: CHECKSUM,
+        },
+      };
+    }
+
+    function journalReceipts(rows: unknown[]) {
+      const reads: unknown[][] = [];
+      mocks.query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+        if (String(sql).includes("'artifact-produced'")) {
+          reads.push(params);
+          return rows;
+        }
+        if (String(sql).includes('cloud_agent_events')) return [{ reason: 'end-turn' }];
+        return [{ active_leaf_message_id: null }];
+      });
+      return reads;
+    }
+
+    it('persists the file a detached turn generated from the run journal', async () => {
+      const reads = journalReceipts([artifactReceipt(125)]);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(reads).toEqual([[RUN_ID, 'user-1']]);
+      expect(persistedTurn()?.metadata['generatedFiles']).toEqual([
+        {
+          id: FILE_ID,
+          fileName: 'Picnic_Grocery_List.docx',
+          mimeType: DOCX_MIME,
+          uri: `/api/files/${FILE_ID}`,
+          byteCount: 37_201,
+          kind: 'docx',
+          checksumSha256: CHECKSUM,
+          surface: 'file',
+          previewable: true,
+        },
+      ]);
+      expect(persistedTurn()?.metadata['toolInvocations']).toMatchObject({
+        evidenced: ['generatedFiles'],
+      });
+    });
+
+    it('keeps one entry per file when a later leg replays its receipt', async () => {
+      journalReceipts([artifactReceipt(125), artifactReceipt(131)]);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.metadata['generatedFiles']).toHaveLength(1);
+    });
+
+    it('drops a receipt the journal cannot vouch for and saves no file key without one', async () => {
+      journalReceipts([
+        { ...artifactReceipt(125), envelope: { event: { type: 'artifact-produced' } } },
+        artifactReceipt(126, { uri: '' }),
+      ]);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.content).toBe('The audit is clean.');
+      expect(persistedTurn()?.metadata).not.toHaveProperty('generatedFiles');
+    });
+
+    it('saves the turn without files when the receipt read fails', async () => {
+      mocks.query.mockImplementation(async (sql: string) => {
+        if (String(sql).includes("'artifact-produced'")) throw new Error('journal unavailable');
+        return [{ active_leaf_message_id: null }];
+      });
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.content).toBe('The audit is clean.');
+      expect(persistedTurn()?.metadata).not.toHaveProperty('generatedFiles');
+    });
+  });
+
+  describe('steps and sources', () => {
+    const TURN_ID = 'agi.chat.web.send.29987584-14d9-4a5a-ace3-be525c59989d';
+    const CALL_ID = 'call_deed9e0dcab944f7af64cc7eb16c8165';
+    const SOURCES = [
+      { url: 'https://news.microsoft.com/source/exec/satya-nadella/', title: 'Satya Nadella' },
+      {
+        url: 'https://blogs.microsoft.com/blog/2014/02/04/introducing-microsofts-new-ceo-satya-nadella/',
+        title: 'Introducing Microsoft’s new CEO',
+      },
+      {
+        url: 'https://www.sec.gov/Archives/edgar/data/789019/000119312514035080/d669538dex991.htm',
+        title: 'MICROSOFT CORP 8-K',
+      },
+    ].map((source, index) => ({ ...source, snippet: `snippet ${index + 1}`, position: index + 1 }));
+
+    function journalled(sequence: number, event: Record<string, unknown>) {
+      return {
+        envelope: {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: CONVERSATION_ID,
+          turnId: TURN_ID,
+          sequence,
+          emittedAtMs: 1_795_800_212_868 + sequence * 10,
+          event,
+        },
+      };
+    }
+
+    // Run 0bbe1254's journal for a detached search turn, cut to the events
+    // that shape its steps and sources.
+    const SEARCH_RUN = [
+      journalled(0, {
+        type: 'task-state-changed',
+        taskId: TURN_ID,
+        state: 'queued',
+        summary: 'Task accepted by the agent engine.',
+      }),
+      journalled(2, { type: 'lifecycle', phase: 'started' }),
+      journalled(18, {
+        type: 'tool-execution-start',
+        toolCallId: CALL_ID,
+        name: 'web_search',
+        category: 'web-search',
+        summary: 'Searching the web',
+        input: { query: 'Microsoft CEO', max_results: 4 },
+      }),
+      journalled(19, {
+        type: 'tool-execution-end',
+        toolCallId: CALL_ID,
+        name: 'web_search',
+        output: 'Search results for "Microsoft CEO"',
+        isError: false,
+        elapsedMs: 412,
+      }),
+      journalled(20, { type: 'source-list', toolCallId: CALL_ID, sources: SOURCES }),
+      journalled(21, { type: 'text-delta', delta: 'Satya Nadella. [1] Since 2014. [3]' }),
+      journalled(128, {
+        type: 'task-state-changed',
+        taskId: TURN_ID,
+        state: 'ready_for_review',
+        previousState: 'running',
+        summary: 'Agent work finished and is ready for review.',
+      }),
+      journalled(129, { type: 'stop', reason: 'end-turn' }),
+    ];
+
+    function runJournal(rows: unknown[] | Error) {
+      mocks.query.mockImplementation(async (sql: string) => {
+        if (/select envelope\s+from public\.cloud_agent_events/.test(String(sql))) {
+          if (rows instanceof Error) throw rows;
+          return rows;
+        }
+        if (String(sql).includes('cloud_agent_events')) return [{ reason: 'end-turn' }];
+        return [{ active_leaf_message_id: null }];
+      });
+      mocks.execute.mockResolvedValue(1);
+      mocks.assistantText.mockResolvedValue({
+        text: 'Satya Nadella. [1] Since 2014. [3]',
+        lastSequence: 129,
+        interactiveCards: [],
+      });
+    }
+
+    function evidencePatch() {
+      const call = mocks.execute.mock.calls.find(([sql]) =>
+        String(sql).includes("jsonb_build_object('agentActivity'"),
+      );
+      if (!call) return null;
+      const params = call[1] as unknown[];
+      return {
+        params,
+        agentActivity: JSON.parse(String(params[3])) as Record<string, unknown>,
+        searchResults:
+          params[4] === null
+            ? null
+            : (JSON.parse(String(params[4])) as Array<Record<string, unknown>>),
+      };
+    }
+
+    it('saves a detached search turn with its numbered sources and its steps', async () => {
+      runJournal(SEARCH_RUN);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.content).toBe('Satya Nadella. [1] Since 2014. [3]');
+      const patch = evidencePatch();
+      expect(patch?.params.slice(0, 3)).toEqual([ASSISTANT_MESSAGE_ID, CONVERSATION_ID, 'user-1']);
+      expect(patch?.searchResults?.map((source) => [source['position'], source['url']])).toEqual([
+        [1, SOURCES[0]!.url],
+        [3, SOURCES[2]!.url],
+        [2, SOURCES[1]!.url],
+      ]);
+      expect(patch?.agentActivity).toMatchObject({
+        turnId: TURN_ID,
+        status: 'completed',
+        lastSequence: 129,
+      });
+      expect(patch?.agentActivity['entries']).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            kind: 'tool',
+            toolCallId: CALL_ID,
+            name: 'web_search',
+            category: 'web-search',
+            status: 'completed',
+          }),
+        ]),
+      );
+      expect(persistedTurn()?.metadata['toolInvocations']).toMatchObject({
+        evidenced: ['searchResults'],
+      });
+      expect(persistedTurn()?.metadata).not.toHaveProperty('searchResults');
+      expect(persistedTurn()?.metadata).not.toHaveProperty('agentActivity');
+    });
+
+    it('closes the steps of a turn the journal never stopped, the way the turn ended', async () => {
+      runJournal(SEARCH_RUN.slice(0, 5));
+
+      await settleWorkflowInvocation(makeInput(), 'cancelled');
+
+      expect(evidencePatch()?.agentActivity).toMatchObject({ status: 'cancelled' });
+    });
+
+    it.each(['awaiting_input', 'paused'] as const)(
+      'leaves the steps of a %s turn as the journal left them, for the resume to finish',
+      async (outcome) => {
+        runJournal(SEARCH_RUN.slice(0, 3));
+
+        await settleWorkflowInvocation(makeInput(), outcome);
+
+        expect(evidencePatch()?.agentActivity).toMatchObject({ status: 'running' });
+      },
+    );
+
+    it('still saves the answer when the steps cannot be rebuilt', async () => {
+      runJournal(new Error('journal unavailable'));
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.content).toBe('Satya Nadella. [1] Since 2014. [3]');
+      expect(evidencePatch()).toBeNull();
+      expect(mocks.transition).toHaveBeenCalled();
+    });
+
+    it('still finishes the run when the steps were rebuilt but could not be written', async () => {
+      runJournal(SEARCH_RUN);
+      mocks.execute.mockImplementation(async (sql: string) => {
+        if (String(sql).includes("jsonb_build_object('agentActivity'")) {
+          throw new Error('write refused');
+        }
+        return 1;
+      });
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.content).toBe('Satya Nadella. [1] Since 2014. [3]');
+      expect(mocks.transition).toHaveBeenCalled();
+    });
   });
 
   describe('finish reason', () => {
@@ -586,6 +876,7 @@ describe('durable cloud agent workflow settlement', () => {
         outputTokens: 340,
         reasoningTokens: 96,
         costCents: 37,
+        fundedByCredits: false,
       },
     });
   });

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Pair your phone',
-  description: 'Finish pairing Desktop with the AGI mobile app.',
+  description: 'Pairing a phone is coming soon.',
   robots: { index: false, follow: false },
 };
 

@@ -34,6 +34,7 @@ test('public route files, marketing and documentation add no literal type sizes'
       ...sourceFiles(path.join(root, 'features/marketing')),
       ...sourceFiles(path.join(root, 'features/docs')),
       ...inventory.routes.flatMap((route) => route.sourceFiles),
+      ...inventory.generatedPatterns.flatMap((route) => route.sourceFiles),
       ...inventory.unresolvedDynamic.flatMap((route) => route.sourceFiles),
       ...inventory.unavailableDynamic.flatMap((route) => route.sourceFiles),
     ]),

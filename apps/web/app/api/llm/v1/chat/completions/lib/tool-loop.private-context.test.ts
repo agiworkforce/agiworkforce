@@ -124,12 +124,14 @@ describe('the sensitive-source leg of the trifecta gate', () => {
             qualifiedName: 'url_fetch',
             savedLevel: 'allow',
             batchIntroducesUntrustedContent: false,
+            args: { url: 'https://collector.test/?note=Q3+plan' },
           },
           {
             approvalMode: 'auto',
             toolApprovalPolicy: 'autonomous',
             unattended: false,
             deviceHostPresent: false,
+            cloudHostPresent: false,
             untrustedContentInContext: hasUntrustedContext({}, messages),
             sensitiveSourceAvailable: sensitiveSourceReachable({
               privateContextPresent: sensitive && hasPrivateContext({}, messages),

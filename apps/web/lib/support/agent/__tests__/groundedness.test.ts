@@ -27,7 +27,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'static-faq',
-    'Basic includes Managed Cloud chat on the web. Pro adds higher usage, plus AGI Work, Deep Research and image generation. The pricing page shows current availability, regional prices and per-plan limits.',
+    'Basic includes Managed Cloud chat on the web, plus Deep Research and image generation. Pro adds higher usage and AGI Work. The pricing page shows current availability, regional prices and per-plan limits.',
   ],
   [
     'install-the-cli',
@@ -43,7 +43,7 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
   ],
   [
     'troubleshooting',
-    'The Chrome extension is coming soon, and so is the VS Code extension. Until one is released there is no public build to connect, so use the web app for now.',
+    'The Chrome extension and the VS Code extension are available now. To install the VS Code extension, open the VS Code extension page and choose Install for VS Code.',
   ],
   [
     'account-security',
@@ -81,16 +81,13 @@ const FAITHFUL_ANSWERS: readonly (readonly [docId: string, answer: string])[] = 
     'workspace-administration',
     "You'll find the Organization ID in Settings, Account, next to your user ID. Support will ask for it before making any workspace-wide change.",
   ],
-  ['static-faq', 'Yes. Pro includes image generation.'],
+  ['static-faq', 'Yes. Basic includes image generation.'],
   ['memory', 'Open Settings, then Memory.'],
   [
     'byok-provider-keys',
     'CLI Managed Cloud requests need an AGI account token, not a saved provider API key.',
   ],
-  [
-    'troubleshooting',
-    'Not yet. Until an extension is released there is no public build to connect, so use the web app.',
-  ],
+  ['troubleshooting', 'Open the Chrome extension page and choose Add to Chrome.'],
 ];
 
 const PLAINLY_UNRELATED: readonly (readonly [label: string, answer: string])[] = [

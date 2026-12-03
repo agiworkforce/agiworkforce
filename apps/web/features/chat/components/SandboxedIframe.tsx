@@ -9,6 +9,9 @@ import React, {
   useCallback,
   useSyncExternalStore,
 } from 'react';
+import { useTheme } from 'next-themes';
+
+import { parseArtifactRuntimeError, type ArtifactRuntimeError } from '@agiworkforce/types';
 
 import {
   findOpeningTags,
@@ -139,6 +142,11 @@ export interface SandboxedIframeProps {
   style?: React.CSSProperties;
   refreshKey?: number;
   onRenderError?: (error: string) => void;
+  /**
+   * The page's own scripts failed while it ran. An older sandbox renderer never
+   * sends this, and the page then simply shows no status.
+   */
+  onRuntimeError?: (error: ArtifactRuntimeError) => void;
   runtime?: ArtifactRuntimeHost;
   picker?: SandboxedIframePicker;
 }
@@ -148,15 +156,26 @@ export function SandboxedIframe({
   fallbackSrcDoc,
   title,
   className,
-  style,
+  style: styleProp,
   refreshKey = 0,
   onRenderError,
+  onRuntimeError,
   runtime,
   picker,
 }: SandboxedIframeProps) {
+  const { resolvedTheme } = useTheme();
+  const style = useMemo<React.CSSProperties | undefined>(
+    () =>
+      resolvedTheme === 'dark' || resolvedTheme === 'light'
+        ? { ...styleProp, colorScheme: resolvedTheme }
+        : styleProp,
+    [styleProp, resolvedTheme],
+  );
   const pickerRef = useRef(picker);
+  const runtimeErrorRef = useRef(onRuntimeError);
   useLayoutEffect(() => {
     pickerRef.current = picker;
+    runtimeErrorRef.current = onRuntimeError;
   });
   const pickerActive = picker?.active === true;
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -265,6 +284,9 @@ export function SandboxedIframe({
         if (selection && pickerRef.current?.active) pickerRef.current.onSelect(selection);
       } else if (data.type === 'picker-cancel') {
         if (pickerRef.current?.active) pickerRef.current.onCancel();
+      } else if (data.type === 'runtime-error') {
+        const runtimeError = parseArtifactRuntimeError(data);
+        if (runtimeError) runtimeErrorRef.current?.(runtimeError);
       } else if (data.type === 'render-error') {
         markConnected();
         console.error('[artifact-preview] render failed', data.error ?? 'unknown render error');
@@ -396,7 +418,7 @@ export function SandboxedIframe({
         key={frameOwner.epoch}
         src={`${sandboxOrigin}/`}
         title={title}
-        sandbox="allow-scripts allow-same-origin"
+        sandbox="allow-scripts allow-same-origin allow-forms"
         className={className}
         style={style}
         onLoad={onLoad}

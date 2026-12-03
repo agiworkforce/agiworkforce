@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { ImageGenerationCard, ShareModal, imageDownloadFilename } from './ImageGenerationCard';
 import { IMAGE_MODELS, resolveImageGenerationRequestOptions } from '../lib/imageGenerationOptions';
+
+beforeEach(() => {
+  useSettingsStore.setState({ showModelName: true });
+});
 
 const { admissionFor, toastError } = vi.hoisted(() => ({
   admissionFor: vi.fn(),
@@ -94,6 +99,21 @@ describe('ImageGenerationCard progress', () => {
       aspectRatio: 'auto',
       modelId: OPENAI_IMAGE_MODEL_ID,
     });
+  });
+
+  it('adds no stop line of its own when the message already says why there is no image', () => {
+    const onRegenerate = vi.fn().mockResolvedValue('/api/files/generated');
+    render(
+      <ImageGenerationCard
+        isGenerating={false}
+        prompt="Draw a star"
+        reasonShown
+        onRegenerate={onRegenerate}
+      />,
+    );
+
+    expect(screen.queryByText(/stopped before a result/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
   });
 
   it('keeps Retry-After as a countdown on the explicit user retry button', () => {
@@ -284,6 +304,24 @@ describe('ImageGenerationCard model disclosure', () => {
     );
 
     expect(screen.getByText(`Generating with ${OPENAI_IMAGE_MODEL_LABEL}`)).toBeVisible();
+  });
+
+  it('leaves the model off the finished image caption by default and keeps it in the menu', () => {
+    useSettingsStore.setState({ showModelName: false });
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/original"
+        isGenerating={false}
+        prompt="Draw a star"
+        modelId={OPENAI_IMAGE_MODEL_ID}
+      />,
+    );
+
+    expect(screen.queryByText(/Generated with/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByTestId('image-model-details')).toHaveTextContent(
+      `Made with ${OPENAI_IMAGE_MODEL_LABEL}`,
+    );
   });
 
   it('names the catalog model on the finished image card', () => {
@@ -614,6 +652,74 @@ describe('ImageGenerationCard revision requests', () => {
   });
 });
 
+describe('ImageGenerationCard on a model that cannot edit', () => {
+  const SOURCE_BYTES = 'source-image-bytes';
+  const SOURCE_BASE64 = Buffer.from(SOURCE_BYTES).toString('base64');
+
+  const drawOnlyModel = IMAGE_MODELS.find((model) => model.id !== OPENAI_IMAGE_MODEL_ID);
+
+  beforeEach(() => {
+    admissionFor.mockReset();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob([SOURCE_BYTES], { type: 'image/png' }),
+    } as unknown as Response);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function renderOnDrawOnlyModel() {
+    if (!drawOnlyModel) throw new Error('Canonical model catalog must expose a second image model');
+    admissionFor.mockImplementation((id: string) => ({
+      model_id: id,
+      kind: 'image',
+      state: 'enabled',
+      supports_edit: id === OPENAI_IMAGE_MODEL_ID,
+    }));
+    const onRegenerate = vi.fn().mockResolvedValue('/api/files/next');
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/original"
+        isGenerating={false}
+        prompt="Draw a star"
+        aspectRatio="1:1"
+        modelId={drawOnlyModel.id}
+        onRegenerate={onRegenerate}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /new version/i }));
+    return onRegenerate;
+  }
+
+  it('names the model that will do the edit before anything is submitted', () => {
+    renderOnDrawOnlyModel();
+    const editModel = IMAGE_MODELS.find((model) => model.id === OPENAI_IMAGE_MODEL_ID);
+
+    expect(screen.getByText(new RegExp(`Edits use ${editModel!.label}`))).toBeVisible();
+    expect(screen.queryByText('This model cannot edit an existing image')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Variation' })).toBeEnabled();
+  });
+
+  it('edits the picture on screen with the edit-capable model instead of regenerating from text', async () => {
+    const onRegenerate = renderOnDrawOnlyModel();
+
+    fireEvent.change(screen.getByPlaceholderText('Describe a change to this image...'), {
+      target: { value: 'make the wall green' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /apply this change/i }));
+
+    await waitFor(() => expect(onRegenerate).toHaveBeenCalledTimes(1));
+    expect(onRegenerate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modelId: OPENAI_IMAGE_MODEL_ID,
+        edit: { operation: 'edit', sourceImageBase64: SOURCE_BASE64 },
+      }),
+    );
+  });
+});
+
 describe('ImageGenerationCard load failure', () => {
   it('offers a bounded retry and keeps the download action after the image fails to load', () => {
     const { container } = render(
@@ -631,5 +737,60 @@ describe('ImageGenerationCard load failure', () => {
     fireEvent.error(container.querySelector('img') as HTMLImageElement);
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(screen.getByRole('button', { name: 'More actions' })).toBeVisible();
+  });
+});
+
+describe('ImageGenerationCard lightbox', () => {
+  it('lets a mouse click on the image reach the viewer through the hover overlay', async () => {
+    // jsdom does no hit-testing, so assert what decides it: the overlay that
+    // covers the image passes pointer events through and only its own buttons take them.
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/generated"
+        isGenerating={false}
+        prompt="A red fox reading a book"
+        modelId={OPENAI_IMAGE_MODEL_ID}
+        onRegenerate={vi.fn().mockResolvedValue('/api/files/generated')}
+      />,
+    );
+    fireEvent.load(screen.getByAltText('A red fox reading a book'));
+
+    const share = screen.getByRole('button', { name: 'Share image' });
+    const edit = screen.getByRole('button', { name: /New version/ });
+    const overlay = share.closest('.absolute.inset-0');
+    expect(overlay).not.toBeNull();
+    expect(overlay).toHaveClass('pointer-events-none');
+    expect(share).toHaveClass('pointer-events-auto');
+    expect(edit).toHaveClass('pointer-events-auto');
+    expect(overlay).not.toContainElement(screen.getByRole('button', { name: 'Open image' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open image' }));
+    expect(await screen.findByRole('dialog', { name: 'Image preview' })).toBeInTheDocument();
+  });
+
+  it('opens the finished image full size with Edit and Download, as the leaders do', async () => {
+    const onRegenerate = vi.fn().mockResolvedValue('/api/files/generated');
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/generated"
+        isGenerating={false}
+        prompt="A red fox reading a book"
+        modelId={OPENAI_IMAGE_MODEL_ID}
+        onRegenerate={onRegenerate}
+      />,
+    );
+    const image = screen.getByAltText('A red fox reading a book');
+    fireEvent.load(image);
+
+    expect(screen.getByRole('button', { name: 'Open image' }).className).toContain(
+      'conic-gradient',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open image' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Image preview' });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download image' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit image' }));
+    expect(screen.queryByRole('dialog', { name: 'Image preview' })).toBeNull();
   });
 });

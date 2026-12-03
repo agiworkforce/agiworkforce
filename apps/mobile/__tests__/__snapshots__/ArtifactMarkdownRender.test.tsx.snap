@@ -513,7 +513,7 @@ exports[`ArtifactFullScreen markdown rendering (PAR-M08) locks the rendered docu
                   ]
                 }
               >
-                bash
+                Bash
               </Text>
               <View
                 style={
@@ -623,7 +623,7 @@ exports[`ArtifactFullScreen markdown rendering (PAR-M08) locks the rendered docu
             >
               <View>
                 <Text
-                  accessibilityLabel="bash code block"
+                  accessibilityLabel="Bash code block"
                   accessibilityValue={
                     {
                       "text": "pnpm test",
@@ -644,27 +644,6 @@ exports[`ArtifactFullScreen markdown rendering (PAR-M08) locks the rendered docu
                 </Text>
               </View>
             </RCTScrollView>
-            <Text
-              className="text-sm text-white "
-              style={
-                [
-                  {
-                    "borderTopColor": "rgba(17, 17, 17, 0.09)",
-                    "borderTopWidth": 0.5,
-                    "color": "rgba(17, 17, 17, 0.72)",
-                    "fontSize": 14,
-                    "paddingHorizontal": 12,
-                    "paddingVertical": 8,
-                  },
-                  {
-                    "lineHeight": 18,
-                  },
-                ]
-              }
-              testID="code-commands-not-run"
-            >
-              These commands are examples only; they have not been executed.
-            </Text>
           </View>
         </View>
       </View>

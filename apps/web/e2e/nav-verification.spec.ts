@@ -45,8 +45,14 @@ async function openApp(page: Page): Promise<void> {
   await expect(page.getByRole('textbox').first()).toBeVisible({ timeout: LOAD_TIMEOUT_MS });
 }
 
-function railEntry(page: Page, label: string) {
-  return page.getByRole('button', { name: label, exact: true }).first();
+async function railEntry(page: Page, label: string) {
+  const entry = page.getByRole('button', { name: label, exact: true }).first();
+  if (label === 'Chat' || (await entry.isVisible())) return entry;
+  const more = page.getByRole('button', { name: 'More', exact: true }).first();
+  if ((await more.count()) > 0 && (await more.getAttribute('aria-expanded')) === 'false') {
+    await more.click();
+  }
+  return entry;
 }
 
 test.describe('primary navigation works at runtime', () => {
@@ -65,7 +71,7 @@ test.describe('primary navigation works at runtime', () => {
 
     const titles = new Map<string, string>();
     for (const destination of RAIL_DESTINATIONS) {
-      const entry = railEntry(page, destination.label);
+      const entry = await railEntry(page, destination.label);
       await expect(entry, `${destination.label} is missing from the rail`).toBeVisible({
         timeout: LOAD_TIMEOUT_MS,
       });
@@ -77,7 +83,7 @@ test.describe('primary navigation works at runtime', () => {
         ERROR_TEXT,
       );
       await expect(
-        railEntry(page, destination.label),
+        await railEntry(page, destination.label),
         `${destination.label} did not mark itself current`,
       ).toHaveAttribute('aria-current', 'page');
 
@@ -105,20 +111,20 @@ test.describe('primary navigation works at runtime', () => {
   test('back and forward restore the destination the rail points at', async ({ page }) => {
     await openApp(page);
 
-    await railEntry(page, 'Library').click();
+    await (await railEntry(page, 'Library')).click();
     await page.waitForURL('**/chat/library', { timeout: LOAD_TIMEOUT_MS });
-    await railEntry(page, 'Projects').click();
+    await (await railEntry(page, 'Projects')).click();
     await page.waitForURL('**/chat/projects', { timeout: LOAD_TIMEOUT_MS });
 
     await page.goBack();
     await page.waitForURL('**/chat/library', { timeout: LOAD_TIMEOUT_MS });
     await page.waitForTimeout(SETTLE_MS);
-    await expect(railEntry(page, 'Library')).toHaveAttribute('aria-current', 'page');
+    await expect(await railEntry(page, 'Library')).toHaveAttribute('aria-current', 'page');
 
     await page.goForward();
     await page.waitForURL('**/chat/projects', { timeout: LOAD_TIMEOUT_MS });
     await page.waitForTimeout(SETTLE_MS);
-    await expect(railEntry(page, 'Projects')).toHaveAttribute('aria-current', 'page');
+    await expect(await railEntry(page, 'Projects')).toHaveAttribute('aria-current', 'page');
   });
 
   test('the retired Images destination lands on the Library Images tab', async ({ page }) => {
@@ -131,7 +137,7 @@ test.describe('primary navigation works at runtime', () => {
       'aria-selected',
       'true',
     );
-    await expect(railEntry(page, 'Library')).toHaveAttribute('aria-current', 'page');
+    await expect(await railEntry(page, 'Library')).toHaveAttribute('aria-current', 'page');
   });
 
   test('study mode offers its start form and refuses to start without a subject', async ({
@@ -139,7 +145,7 @@ test.describe('primary navigation works at runtime', () => {
   }) => {
     await openApp(page);
 
-    await railEntry(page, 'Study').click();
+    await (await railEntry(page, 'Study')).click();
     await page.waitForURL('**/chat/study', { timeout: LOAD_TIMEOUT_MS });
     await page.waitForTimeout(SETTLE_MS);
 
@@ -168,7 +174,10 @@ test.describe('primary navigation works at runtime', () => {
       ).not.toContainText(ERROR_TEXT);
       // Whatever the route decides, the user keeps a way out: either the rail
       // is still there or it redirected somewhere that has one.
-      await expect(railEntry(page, 'Chat'), `/chat/${id} left the user with no rail`).toBeVisible({
+      await expect(
+        await railEntry(page, 'Chat'),
+        `/chat/${id} left the user with no rail`,
+      ).toBeVisible({
         timeout: LOAD_TIMEOUT_MS,
       });
     }

@@ -68,27 +68,61 @@ describe('useManagedUsageSummary', () => {
     await waitFor(() => expect(result.current.usage?.session_usage_percentage).toBe(95));
   });
 
-  it('does not poll a hidden tab, and re-reads as soon as it becomes visible again', async () => {
+  it('skips the request until a consumer enables managed usage', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => summary(20) }) as Response);
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const { result, rerender } = renderHook(({ enabled }) => useManagedUsageSummary(enabled), {
+      initialProps: { enabled: false },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.usage?.session_usage_percentage).toBe(20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads once when a hidden tab loads, does not poll it, and re-reads once it is visible and stale', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, json: async () => summary(20) }) as Response);
     global.fetch = fetchMock as unknown as typeof fetch;
 
     const visibility = vi.spyOn(document, 'visibilityState', 'get');
     visibility.mockReturnValue('hidden');
 
-    renderHook(() => useManagedUsageSummary());
-    expect(fetchMock).not.toHaveBeenCalled();
+    const { result } = renderHook(() => useManagedUsageSummary());
+    await waitFor(() => expect(result.current.usage).not.toBeNull());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(180_000);
+      await vi.advanceTimersByTimeAsync(360_000);
     });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     visibility.mockReturnValue('visible');
     await act(async () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it('has the reading ready when a tab that loaded in the background becomes visible', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => summary(20) }) as Response);
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('hidden');
+
+    const { result } = renderHook(() => useManagedUsageSummary());
+    await waitFor(() => expect(result.current.usage).not.toBeNull());
+
+    visibility.mockReturnValue('visible');
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(result.current.usage?.session_usage_percentage).toBe(20);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('reports a failed background re-read as stale without blanking the numbers', async () => {
@@ -207,6 +241,36 @@ describe('the usage reading is shared, not fetched per component', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads again when a refresh is asked for while an older read is in flight', async () => {
+    let percentage = 39;
+    const releases: Array<() => void> = [];
+    const fetchMock = vi.fn(async () => {
+      const reading = summary(percentage);
+      await new Promise<void>((resolve) => releases.push(resolve));
+      return { ok: true, json: async () => reading } as Response;
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const { result } = renderHook(() => useManagedUsageSummary());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    percentage = 100;
+    let refreshed: Promise<void> = Promise.resolve();
+    act(() => {
+      refreshed = result.current.refresh();
+    });
+    await act(async () => {
+      releases[0]?.();
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      releases[1]?.();
+      await refreshed;
+    });
+
+    expect(result.current.usage?.session_usage_percentage).toBe(100);
   });
 
   it('revalidates once for all copies, not once per copy', async () => {

@@ -5,7 +5,12 @@ import {
   toEmbeddingInputs,
   type ManagedEmbeddingsResponse,
 } from '@agiworkforce/cloud-contracts';
-import { getModels, getModelMetadataById, type ModelMetadata } from '@agiworkforce/types';
+import {
+  getModels,
+  getModelMetadataById,
+  type ModelMetadata,
+  isFlagshipModel,
+} from '@agiworkforce/types';
 
 import { withErrorHandler } from '@/lib/error-handler';
 import { withAdmittedRateLimitHeaders } from '@/lib/rate-limit-headers';
@@ -14,9 +19,9 @@ import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
   buildSpendLimitGateResponse,
-  buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { requireCsrfToken } from '@/lib/csrf';
 import { buildAdultEligibilityGateResponse } from '@/lib/server/adult-eligibility-gate';
 import { createError } from '@/lib/errors';
@@ -34,6 +39,7 @@ import {
   createManagedUsageErrorBody,
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
+  managedUsageFailure,
   markManagedUsageProviderStarted,
   parseManagedUsageIdempotencyKey,
   reserveManagedUsageRequest,
@@ -158,7 +164,7 @@ async function handleEmbeddings(request: NextRequest): Promise<Response> {
       provider: model.provider,
       model: model.id,
       feature: 'embeddings',
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     },
     { ...getCorsHeaders(request), ...getSecurityHeaders() },
   );
@@ -169,7 +175,7 @@ async function handleEmbeddings(request: NextRequest): Promise<Response> {
   const spendGateResponse = await buildSpendLimitGateResponse(userId);
   if (spendGateResponse) return spendGateResponse;
 
-  const modelPolicyResponse = await buildModelPolicyGateResponse(
+  const modelPolicyResponse = await buildManagedRouteGateResponse(
     userId,
     request,
     { provider: String(model.provider), modelId: model.id },
@@ -221,17 +227,10 @@ async function handleEmbeddings(request: NextRequest): Promise<Response> {
       model: model.id,
       estimatedCostMicrousd: estimateEmbeddingCostMicrousd(model, estimatedTokens),
       planTier: entitlement.plan,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(model.id),
     });
   } catch (error) {
-    const managedError =
-      error instanceof ManagedUsageRequestError
-        ? error
-        : new ManagedUsageRequestError(
-            'Managed usage billing is temporarily unavailable.',
-            503,
-            'billing_unavailable',
-          );
+    const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
     return managedUsageErrorResponse(request, managedError);
   }
 

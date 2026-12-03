@@ -1,7 +1,7 @@
 'use client';
 
-import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
-import { INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE } from '@/features/chat/lib/turn-error-notice';
+import { RESEARCH_OFFER_HEADER, readResearchOfferHeader } from '@/lib/research-offer';
+import { assistantErrorContent } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
@@ -22,6 +22,8 @@ import {
   type MutableRefObject,
 } from 'react';
 import {
+  admitInteractiveCard,
+  capInteractiveCards,
   INITIAL_STREAM_SEQUENCE_STATE,
   INTERACTIVE_CARD_DELTA_KEY,
   INTERACTIVE_CARD_REQUEST_KEY,
@@ -29,7 +31,9 @@ import {
   inspectStreamSequence,
   isStreamEnvelope,
   messageKindForAgentEvent,
+  readUsageLimitStop,
   TERMINAL_AGENT_TASK_STATES,
+  USAGE_LIMIT_STOP_DELTA_KEY,
   type InteractiveCard,
   type InteractiveCardClientCapability,
   type AnswerUiValue,
@@ -40,7 +44,8 @@ import {
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import { accountSecurityVerifyPageHref } from '@agiworkforce/cloud-contracts/account-security';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
-import { hasExplicitWebSearchIntent } from '@agiworkforce/search';
+import { webSearchAskedInText } from '@/lib/web-search/asked-in-text';
+import { asksForSourceList } from '@agiworkforce/search';
 import { useSession } from '@/lib/identity/client';
 import {
   useSessionSnapshot,
@@ -55,6 +60,10 @@ import {
   type ChatRequestSettlements,
 } from './chat-request-settlement';
 import { toast } from 'sonner';
+import {
+  generatedFileFromArtifactEvent,
+  mergeProducedFile,
+} from './generatedFileFromArtifactEvent';
 import {
   useChatStore,
   selectIsActiveConversationStreaming,
@@ -81,14 +90,19 @@ import { readLocalPersonalContext } from '@features/chat/lib/local-personal-cont
 import { logger } from '@shared/lib/logger';
 import { trackProductEvent } from '@shared/lib/product-analytics';
 import {
+  APPLIED_EFFORT_HEADER,
+  REQUESTED_EFFORT_HEADER,
   getModelMetadataById,
+  readServedModelFrame,
+  SERVED_MODEL_DELTA_KEY,
   MANAGED_MEMORY_CITATIONS_HEADER,
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
   resolveModelEffort,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
-  type CloudWorkMode,
+  AGI_WORK_MODE,
+  type CloudWorkModeRequest,
   type Effort,
   type WebSearchCitationDeltaWire,
 } from '@agiworkforce/types';
@@ -106,6 +120,7 @@ import {
   reconcileManagedCloudPublicText,
   readPersistedCloudToolApproval,
   isApprovingToolDecision,
+  readToolApprovalRequestContext,
   readToolApprovalReview,
   TOOL_APPROVAL_SCOPE_DECISIONS,
   readManagedCloudAgentRunHandle,
@@ -116,7 +131,6 @@ import {
   MANAGED_CLOUD_TOOL_LOOP_HEADER,
   CloudToolApprovalProjectionSchema,
   DEVICE_STEP_RESUME_PATH,
-  FREE_QUOTA_FALLBACK_REQUEST_KEY,
   TOOL_APPROVAL_RESUME_PATH,
   TOOL_INPUT_RESUME_PATH,
   type ManagedCloudAgentRunHandle,
@@ -156,6 +170,7 @@ import {
 } from '@/lib/chat-fallback-reason';
 import {
   IN_FLIGHT_TURN_RECHECK_MS,
+  announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
   shouldAskWhetherTurnIsRunning,
   type InFlightTurnRecovery,
@@ -196,9 +211,13 @@ import type {
   ResearchStep,
 } from '@agiworkforce/types';
 import {
+  RESEARCH_STOPPED_STEP_NOTE,
+  elapsedAtStop,
+  parseResearchPlanClarify,
   parseResearchPlanEvent,
+  parseResearchPlanTitle,
   rendersResearchPlan,
-  researchTurnHistoryContent,
+  stoppedResearchSteps,
 } from '@/features/chat/utils/research-plan';
 import {
   parseResearchPlanQuestions,
@@ -226,6 +245,15 @@ import {
 import { isAccountWideUsageBlock } from '@/features/chat/stores/account-usage-block';
 import { readRetryAt } from '@/features/chat/lib/freeCapacityRecovery';
 import { ROUTE_LANE_HEADER, readRouteLane } from '@agiworkforce/cloud-contracts';
+import {
+  WORK_MODE_DELTA_KEY,
+  WORK_MODE_HEADER,
+  WORK_WITHHELD_DELTA_KEY,
+  WORK_WITHHELD_HEADER,
+  readWorkModeSignal,
+  readWorkWithheldSignal,
+  type WorkWithheldReason,
+} from '@agiworkforce/cloud-contracts';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import {
   createSendReplayMetadata,
@@ -234,13 +262,11 @@ import {
 } from '@/features/chat/types/message-metadata';
 import {
   CONTINUE_GENERATION_INSTRUCTION,
+  hasVisibleContent,
   isMessageContinuable,
 } from '@/features/chat/lib/continue-generation';
-import {
-  collapseDuplicateAgentActivityErrors,
-  humanizeAgentEventEnvelope,
-  isTerminalAgentEventEnvelope,
-} from '@/features/chat/lib/agent-activity-notice';
+import { isTerminalAgentEventEnvelope } from '@/features/chat/lib/agent-activity-notice';
+import { applyTurnEvidenceEvent } from '@agiworkforce/unified-chat/turn-evidence';
 import {
   hasCanonicalToolActivity,
   insertCitationMarkers,
@@ -250,13 +276,9 @@ import {
   type CitationSpan,
 } from '@agiworkforce/unified-chat';
 import { networkErrorMessage, toUserMessage } from '@/lib/user-error-message';
-import {
-  buildApiMessageContent,
-  createdFilesHistoryTurn,
-  durableAttachmentDescriptors,
-} from '@/features/chat/lib/persisted-attachments';
+import { durableAttachmentDescriptors } from '@/features/chat/lib/persisted-attachments';
 import { normalizePromotionalChatHistory } from '@/features/chat/lib/promotional-chat-request';
-import { cardOnlyAssistantTurnContent } from '@/features/chat/lib/assistant-history-turn';
+import { buildModelHistory, type ModelHistoryMessage } from '@/features/chat/lib/model-history';
 import {
   citationSpansFromAnchors,
   type CitationAnchor,
@@ -270,12 +292,20 @@ import { CHINESE_HQ_PROVIDER_NOT_OPTED_IN_CODE } from '@agiworkforce/compliance'
 import { announceNamedProviderConsentRequired } from '@/features/models/lib/named-provider-consent-client';
 import { beginStreamPhase, endStreamPhase } from '@/features/chat/stores/stream-phase-store';
 import { cancelCloudRunAndConfirm } from '@/features/chat/lib/cancel-cloud-run';
+import {
+  reasoningBlockSeconds,
+  turnThinkingSeconds,
+} from '@agiworkforce/unified-chat/thinking-duration';
 import { summarizeMcpContext } from '@/features/chat/lib/mcp-context-summary';
 import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-selection';
 import type { MemoryCommandReport } from '@/features/chat/hooks/use-explicit-memory-commands';
 import type { RoutingProfileChoice } from '@agiworkforce/types';
 import { createAgentEventLedger, type AgentEventLedger } from '@/lib/streaming/agent-event-id';
-import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources';
+import {
+  citedSourcesFirst,
+  displaySourceSnippet,
+  mergeNumberedSearchResults,
+} from '@agiworkforce/unified-chat/message-sources';
 
 interface SendMessageOptions {
   model?: string;
@@ -297,6 +327,7 @@ interface SendMessageOptions {
   styleMode?: string;
   styleInstruction?: string;
   artifactInstruction?: string;
+  attachmentRefusalNote?: string;
   skillName?: string;
   mcpContext?: McpContextSelection;
   /** Connector ids switched off for this conversation; their tools are not offered to the model. */
@@ -324,11 +355,13 @@ interface SendMessageOptions {
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
   };
-  workMode?: CloudWorkMode;
+  workMode?: CloudWorkModeRequest;
   agiWorkGoal?: AgiWorkGoalInput;
   /** Steps the user approved, edited or chose to retry; the server runs them instead of planning. */
   agiWorkPlan?: string[];
-  onTurnCommitted?: () => void;
+  onTurnCommitted?: (replacedOnServer: boolean) => void;
+  /** Rows this turn replaces; the server removes them in the write that saves the new question. */
+  replacesMessageIds?: readonly string[];
   /**
    * Edit-as-sibling: the parent the REVISED user message hangs from, which is
    * the edited message's own parent. The two become variants of the same turn
@@ -411,6 +444,7 @@ class ChatApiError extends Error {
   retryAt: string | undefined;
   recovery: readonly ServerQuotaRecovery[];
   freeLimit: FreeLimit | undefined;
+  alternativeModel: string | undefined;
 
   constructor(
     message: string,
@@ -421,6 +455,7 @@ class ChatApiError extends Error {
       retryAt?: string;
       recovery?: readonly ServerQuotaRecovery[];
       freeLimit?: FreeLimit;
+      alternativeModel?: string;
     } = {},
   ) {
     super(message);
@@ -431,6 +466,7 @@ class ChatApiError extends Error {
     this.retryAt = options.retryAt;
     this.recovery = options.recovery ?? NO_RECOVERY_OPTIONS;
     this.freeLimit = options.freeLimit;
+    this.alternativeModel = options.alternativeModel;
   }
 }
 
@@ -551,7 +587,7 @@ function surfaceTermsNotice(response: Response): void {
     return;
   }
   toast.info('Our Terms of Service were updated. Using AGI means you accept them.', {
-    duration: 15_000,
+    duration: 8_000,
     action: { label: 'Read terms', onClick: () => window.open('/terms', '_blank', 'noopener') },
   });
 }
@@ -587,6 +623,7 @@ function readChatApiErrorPayload(
   recovery?: readonly ServerQuotaRecovery[];
   retryAt?: string;
   freeLimit?: FreeLimit;
+  alternativeModel?: string;
 } {
   if (!payload || typeof payload !== 'object') {
     return { message: fallbackMessage };
@@ -608,12 +645,14 @@ function readChatApiErrorPayload(
     const recovery = readServerQuotaRecoveries(errorBody['recovery']);
     const retryAt = readRetryAt(errorBody['retry_at']);
     const freeLimit = readFreeLimit(errorBody['free_limit']);
+    const alternativeModel = readString(errorBody['alternative_model']);
     return {
       message: nestedMessage ?? topLevelMessage ?? fallbackMessage,
       code: nestedCode ?? topLevelCode,
       ...(recovery.length > 0 ? { recovery } : {}),
       ...(retryAt ? { retryAt } : {}),
       ...(freeLimit ? { freeLimit } : {}),
+      ...(alternativeModel ? { alternativeModel } : {}),
     };
   }
 
@@ -625,7 +664,7 @@ async function chatApiErrorFromResponse(
   fallbackMessage: string,
 ): Promise<ChatApiError> {
   const errorData: unknown = await response.json().catch(() => ({}));
-  const { message, code, recovery, retryAt, freeLimit } = readChatApiErrorPayload(
+  const { message, code, recovery, retryAt, freeLimit, alternativeModel } = readChatApiErrorPayload(
     errorData,
     fallbackMessage,
   );
@@ -636,6 +675,7 @@ async function chatApiErrorFromResponse(
     ...(recovery ? { recovery } : {}),
     ...(retryAt ? { retryAt } : {}),
     ...(freeLimit ? { freeLimit } : {}),
+    ...(alternativeModel ? { alternativeModel } : {}),
   });
 }
 
@@ -680,14 +720,6 @@ function readStreamErrorFrame(raw: unknown): StreamErrorInfo | undefined {
       : {}),
     ...(typeof requestId === 'string' && requestId ? { requestId } : {}),
   };
-}
-
-function buildAssistantErrorContent(message: string, code?: string): string {
-  if (code === FREE_QUOTA_EXHAUSTED_CODE || code === 'provider_not_configured') return message;
-  if (code && INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE[code] === 'messageLength') {
-    return `Error: ${message}`;
-  }
-  return `Error: ${message}\n\nTry again, or start a new chat if this response is stuck.`;
 }
 
 const STOPPED_FINISH_REASON = 'stopped';
@@ -933,18 +965,12 @@ function disclosedFallbackReason(
   return message?.fallbackReason ? { fallbackReason: message.fallbackReason } : {};
 }
 
-type MessageContent = ReturnType<typeof buildApiMessageContent>;
-type ApiMessage = {
-  role: string;
-  content: MessageContent;
-  tool_calls?: unknown[];
-  tool_call_id?: string;
-};
-
 interface PendingApprovalCall {
   toolCallId: string;
   name: string;
   args: Record<string, unknown>;
+  /** The server's hash of this exact call, returned with the decision. */
+  actionHash?: string;
 }
 
 interface PendingTurn {
@@ -1159,6 +1185,7 @@ function restorePendingTurn(assistantMessageId: string): PendingTurn | null {
         toolCallId: call.toolCallId,
         name: call.name,
         args: parseApprovalInput(call.input),
+        ...(call.actionHash ? { actionHash: call.actionHash } : {}),
       })),
       decisions: new Map(
         persisted.projection.calls.flatMap((call) =>
@@ -1233,8 +1260,6 @@ function stringifyApprovalInput(input: Record<string, unknown> | undefined): str
   }
 }
 
-const SOURCE_TRACKING_PARAM_PATTERN = /^(utm_[a-z_]+|fbclid|gclid|msclkid|ref|mc_[ce]id)$/i;
-
 function readCitationSpans(value: unknown): CitationSpan[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry) => {
@@ -1244,35 +1269,6 @@ function readCitationSpans(value: unknown): CitationSpan[] {
     if (!Array.isArray(positions)) return [];
     const cited = positions.filter((n): n is number => Number.isInteger(n) && n >= 1);
     return cited.length > 0 ? [{ endIndex, positions: cited }] : [];
-  });
-}
-
-function normalizeSourceUrlKey(url: string): string {
-  try {
-    const parsed = new URL(url);
-    parsed.hash = '';
-    if (parsed.pathname.length > 1) {
-      parsed.pathname = parsed.pathname.replace(/\/+$/, '') || '/';
-    }
-    for (const key of Array.from(new Set(parsed.searchParams.keys()))) {
-      if (SOURCE_TRACKING_PARAM_PATTERN.test(key)) parsed.searchParams.delete(key);
-    }
-    return parsed.toString();
-  } catch {
-    return url;
-  }
-}
-
-function dedupeNewSearchResults(
-  existing: readonly SearchResult[],
-  incoming: readonly SearchResult[],
-): SearchResult[] {
-  const seen = new Set(existing.map((result) => normalizeSourceUrlKey(result.url)));
-  return incoming.filter((source) => {
-    const key = normalizeSourceUrlKey(source.url);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
   });
 }
 
@@ -1287,6 +1283,7 @@ function projectPendingTurn(turn: PendingTurn) {
         toolCallId: call.toolCallId,
         name: call.name,
         ...(input ? { input } : {}),
+        ...(call.actionHash ? { actionHash: call.actionHash } : {}),
         ...(approvalDecision
           ? {
               approvalDecision: isApprovingToolDecision(approvalDecision) ? 'approved' : 'rejected',
@@ -1340,6 +1337,10 @@ export const WEB_INTERACTIVE_CARD_KINDS = [
   'mcp-app.v1',
   'places.v1',
   'product-comparison.v1',
+  'quiz.v1',
+  'stock-quote.v1',
+  'translation.v1',
+  'web-images.v1',
 ] as const satisfies readonly KnownInteractiveCardKind[];
 
 export type WebInteractiveCardKind = (typeof WEB_INTERACTIVE_CARD_KINDS)[number];
@@ -1352,10 +1353,6 @@ const WEB_INTERACTIVE_CARD_CAPABILITY: InteractiveCardClientCapability = {
 const INTERACTIVE_CARD_RESPONSE_FAILURE_MESSAGE =
   "Couldn't send that answer, the questions are still waiting for you.";
 
-const CLARIFY_ANSWERED_PREAMBLE = 'The user answered the clarifying questions:';
-const CLARIFY_DISMISSED_PREAMBLE = 'The user declined the clarifying questions and said instead:';
-const CLARIFY_DISMISSED_SILENTLY = 'The user declined the clarifying questions without answering.';
-
 /**
  * The client default is one poll per second, 60 requests a minute against a
  * per-minute limiter, which leaves no headroom for a second surface following
@@ -1364,41 +1361,29 @@ const CLARIFY_DISMISSED_SILENTLY = 'The user declined the clarifying questions w
  */
 const DURABLE_RUN_POLL_INTERVAL_MS = 2_500;
 
-const ROUTE_SWITCH_PROGRESS_ID = 'route-switch';
+/**
+ * A journal page replays in one task. Every event writes the message, and React
+ * renders each write back to back until it gives up on the nested updates, so
+ * the replay hands the task back now and then and lets the page settle.
+ */
+const REPLAY_EVENTS_PER_RENDER_TURN = 20;
 
-function describeSettledInteractiveCard(card: InteractiveCard): string | null {
-  if (!card.recognized || card.kind !== RESPONDABLE_INTERACTIVE_CARD_KIND) return null;
-  const { questions, state } = card.body;
-
-  if (state.status === 'dismissed') {
-    return state.freeText
-      ? `${CLARIFY_DISMISSED_PREAMBLE} ${state.freeText}`
-      : CLARIFY_DISMISSED_SILENTLY;
-  }
-  if (state.status !== 'answered') return null;
-
-  const lines = state.answers.flatMap((answer) => {
-    const question = questions.find((candidate) => candidate.id === answer.questionId);
-    if (!question || answer.kind === 'skipped') return [];
-    const value = answer.kind === 'other' ? answer.text : answer.labels.join(', ');
-    return value.length > 0 ? [`- ${question.question} ${value}`] : [];
+function yieldToRenderer(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof MessageChannel === 'undefined') {
+      setTimeout(resolve, 0);
+      return;
+    }
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
   });
-
-  return lines.length > 0 ? [CLARIFY_ANSWERED_PREAMBLE, ...lines].join('\n') : null;
 }
 
-function settledInteractiveCardTurn(message: Message): ApiMessage | null {
-  const settled = (message.metadata?.interactiveCards ?? [])
-    .map(describeSettledInteractiveCard)
-    .filter((entry): entry is string => entry !== null);
-  return settled.length > 0 ? { role: 'user', content: settled.join('\n\n') } : null;
-}
-
-function turnsAfterReply(message: Message): ApiMessage[] {
-  return [createdFilesHistoryTurn(message), settledInteractiveCardTurn(message)].filter(
-    (turn): turn is ApiMessage => turn !== null,
-  );
-}
+const ROUTE_SWITCH_PROGRESS_ID = 'route-switch';
 
 function hasResumableInteractiveCard(message: Message | undefined): boolean {
   if (!message || message.role !== 'assistant' || message.isStreaming) return false;
@@ -1457,6 +1442,7 @@ async function continueRemotelyAnsweredTurn(
   assistantMessageId: string,
   turn: PendingTurn,
   getAuthToken: AuthTokenProvider,
+  renewAuthority?: (stale: RequestAuthority) => RequestAuthority | null,
 ): Promise<void> {
   if (!tokenOwnerCurrent(getAuthToken)) return;
   const requests = getAuthToken.requests;
@@ -1490,6 +1476,18 @@ async function continueRemotelyAnsweredTurn(
       seedMetadata: message?.metadata ?? {},
       ...(message?.metadata?.tools
         ? { seedTools: message.metadata.tools.map((tool) => ({ ...tool })) }
+        : {}),
+      ...(renewAuthority
+        ? {
+            renewFollowAuthority: (stale: AuthTokenProvider) => {
+              const renewed = stale.authority ? renewAuthority(stale.authority) : null;
+              if (!renewed) return null;
+              const token = authorityToken(renewed, requests);
+              getAuthToken =
+                request && requests ? settlementToken(token, request, requests) : token;
+              return getAuthToken;
+            },
+          }
         : {}),
     });
     assertTokenOwner(getAuthToken);
@@ -1533,6 +1531,81 @@ async function continueRemotelyAnsweredTurn(
   } finally {
     request?.finish();
   }
+}
+
+export interface ReattachableRun {
+  runId: string;
+  assistantMessageId: string;
+  model: string;
+  startedAtMs: number;
+}
+
+export async function reattachRunningTurn(
+  run: ReattachableRun,
+  conversationId: string,
+  getAuthToken: AuthTokenProvider,
+  onAttached: () => void,
+  renewAuthority?: (stale: RequestAuthority) => RequestAuthority | null,
+): Promise<boolean> {
+  if (!tokenOwnerCurrent(getAuthToken)) return false;
+  const client = createManagedCloudAgentRunClient({
+    getAuthToken,
+    fetchImpl: ownerFetch(getAuthToken),
+  });
+  try {
+    await client.getRun(run.runId, { afterSequence: -1, limit: 1 });
+  } catch {
+    return false;
+  }
+  if (!tokenOwnerCurrent(getAuthToken)) return false;
+  const store = useChatStore.getState();
+  if (!findConversationMessage(conversationId, run.assistantMessageId)) {
+    const messages = readConversationMessages(conversationId);
+    const parent = messages[messages.length - 1];
+    if (parent?.role !== 'user') return false;
+    store.addMessage(
+      {
+        id: run.assistantMessageId,
+        role: 'assistant',
+        content: '',
+        createdAt: new Date(
+          Math.max(run.startedAtMs, Date.parse(parent.createdAt) + 1),
+        ).toISOString(),
+        model: run.model,
+        isStreaming: true,
+        ...(resolveAssistantParentId(conversationId, parent.id) ? { parentId: parent.id } : {}),
+        metadata: {
+          agentActivity: startAgentActivityLocally({
+            sessionId: conversationId,
+            turnId: run.assistantMessageId,
+            summary: deriveAgentActivityLabel({ kind: 'idle' }),
+            startedAtMs: run.startedAtMs,
+          }),
+        },
+      },
+      conversationId,
+    );
+    if (resolveAssistantParentId(conversationId, parent.id)) {
+      store.setActiveLeaf(conversationId, run.assistantMessageId);
+    }
+  }
+  onAttached();
+  await continueRemotelyAnsweredTurn(
+    run.assistantMessageId,
+    {
+      authority: getAuthToken.authority,
+      runId: run.runId,
+      model: run.model,
+      conversationId,
+      isTemporaryConversation: false,
+      calls: [],
+      decisions: new Map(),
+      resolving: false,
+    },
+    getAuthToken,
+    renewAuthority,
+  );
+  return true;
 }
 
 async function watchRemoteApproval(
@@ -1649,6 +1722,7 @@ interface ConsumeStreamContext {
    */
   assistantParentId?: string;
   onRunHandle?: (handle: ManagedCloudAgentRunHandle | null) => void;
+  renewFollowAuthority?: (stale: AuthTokenProvider) => AuthTokenProvider | null;
   retriesEmptyTurn?: boolean;
   /**
    * Why a message sent with a free model selected went to Auto instead. The
@@ -1716,6 +1790,10 @@ const BLOCKED_STREAM_ERROR_CODES: ReadonlySet<string> = new Set([
   'content_filter',
 ]);
 const MAX_TOKENS_FINISH_REASONS: ReadonlySet<string> = new Set(['length', 'max_tokens']);
+
+function countToolSteps(activity: AgentActivityState | undefined): number {
+  return activity?.entries.filter((entry) => entry.kind === 'tool').length ?? 0;
+}
 
 function hasVisibleText(content: string): boolean {
   return content.replace(/[\u200B\uFEFF]/g, '').trim().length > 0;
@@ -1789,6 +1867,7 @@ function beginEmptyTurnRetry(
       metadata: {
         ...(currentMetadata?.webSearchRequested ? { webSearchRequested: true } : {}),
         ...(currentMetadata?.webSearchAskedInText ? { webSearchAskedInText: true } : {}),
+        ...(currentMetadata?.sourceListAskedInText ? { sourceListAskedInText: true } : {}),
         agentActivity: startAgentActivityLocally({
           sessionId: conversationId,
           turnId: assistantMessageId,
@@ -1979,9 +2058,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     model,
     conversationId,
     isTemporaryConversation,
-    getAuthToken,
     latencyTrace,
   } = ctx;
+  let getAuthToken = ctx.getAuthToken;
   assertTokenOwner(getAuthToken);
 
   const store = useChatStore.getState();
@@ -1997,6 +2076,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   // leave the move unexplained the next time the conversation is opened.
   const movedFromModel = response.headers.get(MOVED_FROM_MODEL_HEADER)?.trim();
   const movedReason = response.headers.get(MOVED_REASON_HEADER)?.trim();
+  // The effort that ran, and the picked one when the turn ran below it, so the
+  // reply never claims a deeper setting than the one the server sent.
+  const appliedEffort = response.headers.get(APPLIED_EFFORT_HEADER)?.trim() || undefined;
+  const requestedEffort = response.headers.get(REQUESTED_EFFORT_HEADER)?.trim() || undefined;
   const isTurnContinuation = ctx.seedContent !== undefined;
   if (!isTurnContinuation) {
     updateMessage(assistantMessageId, { fallbackReason: undefined }, conversationId);
@@ -2010,6 +2093,31 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     updateMessage(assistantMessageId, { routeLane: streamRouteLane }, conversationId);
   } else if (!isTurnContinuation) {
     updateMessage(assistantMessageId, { routeLane: undefined }, conversationId);
+  }
+  let streamWorkWithheld: WorkWithheldReason | undefined;
+  const applyWorkModeSignal = (mode: unknown, withheld: unknown) => {
+    if (readWorkModeSignal(mode) === AGI_WORK_MODE) store.markConversationWork(conversationId);
+    const reason = readWorkWithheldSignal(withheld);
+    if (!reason || reason === streamWorkWithheld) return;
+    streamWorkWithheld = reason;
+    const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
+    updateMessage(
+      assistantMessageId,
+      { metadata: { ...current, workWithheld: reason } },
+      conversationId,
+    );
+  };
+  applyWorkModeSignal(
+    response.headers.get(WORK_MODE_HEADER),
+    response.headers.get(WORK_WITHHELD_HEADER),
+  );
+  if (readResearchOfferHeader(response.headers.get(RESEARCH_OFFER_HEADER))) {
+    const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
+    updateMessage(
+      assistantMessageId,
+      { metadata: { ...current, researchOffer: true } },
+      conversationId,
+    );
   }
   const streamProjectSources = readProjectSourcesHeaderValue(
     response.headers.get(PROJECT_FILE_CITATIONS_HEADER),
@@ -2091,6 +2199,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   // and would otherwise drop it on the final persist.
   const webSearchRequestedForTurn = liveMessageMetadata?.webSearchRequested === true;
   const webSearchAskedInTextForTurn = liveMessageMetadata?.webSearchAskedInText === true;
+  const sourceListAskedInTextForTurn = liveMessageMetadata?.sourceListAskedInText === true;
   const interactiveCardsResumed = seedMetadata?.interactiveCardsResumed;
   let currentSearchResults: MessageMetadata['searchResults'] = seedMetadata?.searchResults;
   const citationsInModelMarkerOrder: NonNullable<MessageMetadata['citations']> = [
@@ -2114,19 +2223,63 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   let finishReason: string | undefined;
   let streamErrorInfo: StreamErrorInfo | undefined = seedMetadata?.streamError;
   const interactiveCards = new Map<string, InteractiveCard>(
-    (seedMetadata?.interactiveCards ?? [])
-      .slice(0, INTERACTIVE_CARDS_MAX_PER_MESSAGE)
-      .map((card) => [card.cardId, card]),
+    capInteractiveCards(
+      seedMetadata?.interactiveCards ?? [],
+      INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+    ).map((card) => [card.cardId, card]),
   );
   const interactiveCardTextOffsets: Record<string, number> = {
     ...seedMetadata?.interactiveCardTextOffsets,
   };
 
+  // Where the reply's text stood each time a tool step started, so the
+  // bubble can show text written before a step as a status note rather than
+  // as the start of the answer. The stream's text is read through a function
+  // because the text buffer is declared after this point.
+  const toolTextOffsets: number[] = [...(seedMetadata?.toolTextOffsets ?? [])];
+  let toolStepsSeen = countToolSteps(currentAgentActivity);
+  let readStreamedText = (): string => ctx.seedContent ?? '';
+  const noteToolStepOffset = (activity: AgentActivityState | undefined): number[] | undefined => {
+    const count = countToolSteps(activity);
+    if (count <= toolStepsSeen) return undefined;
+    toolStepsSeen = count;
+    const text = readStreamedText();
+    const offset = hasVisibleText(text) ? text.length : 0;
+    if (offset <= (toolTextOffsets[toolTextOffsets.length - 1] ?? 0)) return undefined;
+    toolTextOffsets.push(offset);
+    return [...toolTextOffsets];
+  };
+
   const patchMessageMeta = (patch: Partial<MessageMetadata>) => {
     if (!tokenOwnerCurrent(getAuthToken)) return;
+    const offsets = patch.agentActivity ? noteToolStepOffset(patch.agentActivity) : undefined;
     const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
-    updateMessage(assistantMessageId, { metadata: { ...current, ...patch } }, conversationId);
+    updateMessage(
+      assistantMessageId,
+      { metadata: { ...current, ...patch, ...(offsets ? { toolTextOffsets: offsets } : {}) } },
+      conversationId,
+    );
   };
+  // A tool the provider runs inside its own response (Anthropic's web fetch,
+  // say) never adds a step to the activity count above, so text written before
+  // it would read as answer. Kept apart from toolTextOffsets, whose first cut
+  // the history builder reads, so this only changes what the bubble folds.
+  const providerToolTextOffsets: number[] = [...(seedMetadata?.providerToolTextOffsets ?? [])];
+  const noteProviderToolOffset = (): void => {
+    const text = readStreamedText();
+    if (!hasVisibleText(text)) return;
+    const offset = text.length;
+    if (offset <= (providerToolTextOffsets[providerToolTextOffsets.length - 1] ?? 0)) return;
+    providerToolTextOffsets.push(offset);
+    patchMessageMeta({ providerToolTextOffsets: [...providerToolTextOffsets] });
+  };
+
+  if (appliedEffort && !isTurnContinuation) {
+    patchMessageMeta({
+      appliedEffort,
+      ...(requestedEffort ? { requestedEffort } : { requestedEffort: undefined }),
+    });
+  }
 
   const existingSearchResults = (): SearchResult[] =>
     Array.isArray(currentSearchResults)
@@ -2135,9 +2288,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
   const mergeSearchResults = (incoming: SearchResult[]): SearchResult[] | undefined => {
     const existing = existingSearchResults();
-    const additions = dedupeNewSearchResults(existing, incoming);
-    if (additions.length === 0) return undefined;
-    const merged = [...existing, ...additions];
+    const merged = mergeNumberedSearchResults(existing, incoming);
+    if (merged.length === existing.length && merged.every((source, i) => source === existing[i])) {
+      return undefined;
+    }
     currentSearchResults = merged;
     setSearchResults(assistantMessageId, merged, conversationId);
     return merged;
@@ -2159,7 +2313,8 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     const delivered = existingSearchResults();
     const indexOfUrl = new Map(
       delivered.map(
-        (result, index) => [normalizeCitationUrl(result.url) ?? result.url, index + 1] as const,
+        (result, index) =>
+          [normalizeCitationUrl(result.url) ?? result.url, result.position ?? index + 1] as const,
       ),
     );
     const resolved = providerCitationSpans.spans.flatMap((span) => {
@@ -2170,7 +2325,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       });
       return positions.length > 0 ? [{ endIndex: span.endIndex, positions }] : [];
     });
-    return insertCitationMarkers(content, resolved, delivered.length);
+    return insertCitationMarkers(content, resolved, Math.max(0, ...indexOfUrl.values()));
   };
 
   const appendMarkerOrderedCitation = (url: string, title: string) => {
@@ -2183,15 +2338,18 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     patchMessageMeta({ citations: [...citationsInModelMarkerOrder] });
   };
 
-  const applySourceListEvent = (event: AgentEventEnvelope['event']) => {
-    if (event.type !== 'source-list' || event.sources.length === 0) return;
-    mergeSearchResults(
-      event.sources.map((source) => ({
-        url: source.url,
-        title: source.title || source.url,
-        snippet: displaySourceSnippet(source.snippet),
-      })),
+  const applyTurnEvidence = (envelope: AgentEventEnvelope): AgentActivityState => {
+    const existing = existingSearchResults();
+    const next = applyTurnEvidenceEvent<SearchResult>(
+      { agentActivity: currentAgentActivity, searchResults: existing },
+      envelope,
     );
+    if (next.searchResults !== existing) {
+      currentSearchResults = [...next.searchResults];
+      setSearchResults(assistantMessageId, currentSearchResults, conversationId);
+    }
+    currentAgentActivity = next.agentActivity;
+    return next.agentActivity;
   };
 
   // A turn that gets the structured `x_agent_event` stream (the managed cloud
@@ -2503,14 +2661,27 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     );
   };
 
+  // Parallel calls of one tool share a name, so an event that names its call
+  // settles only that call's entry. An event that names no call (an older
+  // server, a provider-run tool's bare result) falls back to the newest entry
+  // of that name that names no call either, and never touches one that does.
   const findLastToolIndex = (name: string, statuses?: MessageToolEntry['status'][]) => {
     for (let index = toolTimeline.length - 1; index >= 0; index -= 1) {
       const tool = toolTimeline[index];
-      if (!tool || tool.name !== name) continue;
+      if (!tool || tool.name !== name || tool.toolCallId) continue;
       if (!statuses || statuses.includes(tool.status)) return index;
     }
     return -1;
   };
+
+  const findToolCallIndex = (toolCallId: string | undefined) =>
+    toolCallId ? toolTimeline.findIndex((tool) => tool.toolCallId === toolCallId) : -1;
+
+  const namedCallOwns = (name: string) =>
+    toolTimeline.some((tool) => tool.name === name && Boolean(tool.toolCallId));
+
+  const readCallId = (value: unknown): string | undefined =>
+    typeof value === 'string' && value.length > 0 ? value : undefined;
 
   const createToolId = (name: string) =>
     `${assistantMessageId}-${name.replace(/[^a-z0-9_-]/gi, '-').toLowerCase()}-${
@@ -2526,9 +2697,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     statusPhrase?: string,
     parameters?: Record<string, unknown>,
     parallelGroup?: string,
+    toolCallId?: string,
   ) => {
     const name = normalizeToolName(rawName);
-    const existingIndex = findLastToolIndex(name, ['pending', 'running']);
+    const existingIndex = toolCallId
+      ? findToolCallIndex(toolCallId)
+      : findLastToolIndex(name, ['pending', 'running']);
     if (existingIndex >= 0) {
       const existing = toolTimeline[existingIndex];
       if (existing) {
@@ -2552,6 +2726,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       statusPhrase,
       parameters,
       ...(parallelGroup ? { parallelGroup } : {}),
+      ...(toolCallId ? { toolCallId } : {}),
     });
     publishToolTimeline();
   };
@@ -2560,13 +2735,19 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     rawName: unknown,
     status: Extract<MessageToolEntry['status'], 'completed' | 'failed'>,
     error?: string,
+    toolCallId?: string,
   ) => {
     const name = normalizeToolName(rawName);
-    let index = findLastToolIndex(name, ['pending', 'running']);
+    let index = toolCallId
+      ? findToolCallIndex(toolCallId)
+      : findLastToolIndex(name, ['pending', 'running']);
     if (index < 0) {
+      // A bare finish whose tool has named calls belongs to one of them, and
+      // that call's own events settle it.
+      if (!toolCallId && namedCallOwns(name)) return;
       const id = createToolId(name);
       toolStartTimes.set(id, Date.now());
-      toolTimeline.push({ id, name, status: 'running' });
+      toolTimeline.push({ id, name, status: 'running', ...(toolCallId ? { toolCallId } : {}) });
       index = toolTimeline.length - 1;
     }
 
@@ -2622,12 +2803,19 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
   const buildAssistantMetadata = (
     generatedVideoUrl: string | null,
+    answerText: string,
   ): MessageMetadata | undefined => {
     const metadata: MessageMetadata = {
       artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
     };
     if (seedMetadata?.assistantContentEdit) {
       metadata.assistantContentEdit = seedMetadata.assistantContentEdit;
+    }
+    const requestedModel =
+      findConversationMessage(conversationId, assistantMessageId)?.requestedModel ??
+      seedMetadata?.requestedModel;
+    if (requestedModel) {
+      metadata.requestedModel = requestedModel;
     }
     if (generatedVideoUrl) {
       metadata.toolType = 'video-generation';
@@ -2637,9 +2825,16 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     if (streamRouteLane) {
       metadata.routeLane = streamRouteLane;
     }
+    if (streamWorkWithheld) {
+      metadata.workWithheld = streamWorkWithheld;
+    }
     if (movedFromModel) {
       metadata.movedFromModel = movedFromModel;
       if (movedReason) metadata.movedReason = movedReason;
+    }
+    if (appliedEffort) {
+      metadata.appliedEffort = appliedEffort;
+      if (requestedEffort) metadata.requestedEffort = requestedEffort;
     }
     const fallbackReason = fallbackDisclosed ? streamFallbackReason : seedMetadata?.fallbackReason;
     if (fallbackReason) {
@@ -2681,7 +2876,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           : null;
     }
     if (hasWebSearchSources(currentSearchResults)) {
-      metadata.searchResults = currentSearchResults;
+      metadata.searchResults = Array.isArray(currentSearchResults)
+        ? citedSourcesFirst(answerText, currentSearchResults)
+        : currentSearchResults;
     }
     const projectSources = streamProjectSources.length
       ? streamProjectSources
@@ -2723,6 +2920,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     if (webSearchAskedInTextForTurn) {
       metadata.webSearchAskedInText = true;
     }
+    if (sourceListAskedInTextForTurn) {
+      metadata.sourceListAskedInText = true;
+    }
     if (currentCodeExecutionResult) {
       metadata.codeExecutionResult = currentCodeExecutionResult;
     }
@@ -2741,6 +2941,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     if (interactiveCards.size > 0) {
       metadata.interactiveCards = [...interactiveCards.values()];
       metadata.interactiveCardTextOffsets = { ...interactiveCardTextOffsets };
+    }
+    if (toolTextOffsets.length > 0) {
+      metadata.toolTextOffsets = [...toolTextOffsets];
+    }
+    if (providerToolTextOffsets.length > 0) {
+      metadata.providerToolTextOffsets = [...providerToolTextOffsets];
     }
     if (interactiveCardsResumed) {
       metadata.interactiveCardsResumed = true;
@@ -2761,14 +2967,17 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       if (thinkingCompletedAt) {
         metadata.thinkingCompletedAt = thinkingCompletedAt;
       }
+      const seededOutsideSegments = seedMetadata?.thinkingSegments?.length
+        ? undefined
+        : seededThinkingDurationSeconds;
+      const segmentSeconds = turnThinkingSeconds(thinkingSegments);
       const duration =
-        seededThinkingDurationSeconds ??
-        (thinkingStartedAt && thinkingCompletedAt
-          ? Math.max(
-              0,
-              Math.round((Date.parse(thinkingCompletedAt) - Date.parse(thinkingStartedAt)) / 1000),
-            )
-          : undefined);
+        segmentSeconds === undefined && seededOutsideSegments === undefined
+          ? reasoningBlockSeconds({
+              startedAt: thinkingStartedAt ?? null,
+              completedAt: thinkingCompletedAt ?? null,
+            })
+          : (seededOutsideSegments ?? 0) + (segmentSeconds ?? 0);
       if (duration !== undefined) metadata.thinkingDurationSeconds = duration;
     }
     return Object.keys(metadata).length > 0 ? metadata : undefined;
@@ -2786,7 +2995,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           )?.[1] ?? null)
         : null;
     const fullContent = generatedVideoUrl ? 'Video generated.' : deliveredContent;
-    const metadata = buildAssistantMetadata(generatedVideoUrl);
+    const metadata = buildAssistantMetadata(generatedVideoUrl, fullContent);
     if (fullContent !== streamedContent) {
       updateMessage(assistantMessageId, { content: fullContent }, conversationId);
     }
@@ -2891,6 +3100,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   const decoder = new TextDecoder();
   const frames = new ServerSentEventDecoder();
   let fullAssistantContent = ctx.seedContent ?? '';
+  readStreamedText = () => fullAssistantContent;
   const contentSplitter = new ThinkingTagSplitter();
   let unacknowledgedPublicText = '';
   let streamSequence: StreamSequenceState = INITIAL_STREAM_SEQUENCE_STATE;
@@ -3099,10 +3309,6 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       closeThinkingSegment();
     }
 
-    const client = createManagedCloudAgentRunClient({
-      getAuthToken,
-      fetchImpl: ownerFetch(getAuthToken),
-    });
     const afterSequence = Math.max(
       currentCloudAgentRun?.lastSequence ?? -1,
       currentAgentActivity?.lastSequence ?? -1,
@@ -3111,82 +3317,132 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     let sawTerminalAgentEvent = false;
 
     let runState: AgentTaskState;
+    let replayedEventsThisTurn = 0;
     let lastKnownSequence = afterSequence;
     let cancellationRequestedAt: string | null | undefined;
+    let followSignal: AbortSignal | undefined = ctx.signal;
+
+    const renewedFollowOwner = (error: unknown): AuthTokenProvider | null => {
+      const isAbortError =
+        typeof error === 'object' &&
+        error !== null &&
+        (error as { name?: unknown }).name === 'AbortError';
+      if (!isAbortError || sawTerminalAgentEvent) return null;
+      if (getAuthToken.authority?.isCurrent() !== false) return null;
+      return ctx.renewFollowAuthority?.(getAuthToken) ?? null;
+    };
+    const followWithOwnerRenewal = async <T>(
+      follow: (client: ReturnType<typeof createManagedCloudAgentRunClient>) => Promise<T>,
+    ): Promise<T> => {
+      for (;;) {
+        try {
+          return await follow(
+            createManagedCloudAgentRunClient({
+              getAuthToken,
+              fetchImpl: ownerFetch(getAuthToken),
+            }),
+          );
+        } catch (error) {
+          const renewed = renewedFollowOwner(error);
+          if (!renewed) throw error;
+          getAuthToken = renewed;
+          followSignal = undefined;
+        }
+      }
+    };
 
     try {
-      const followed = await client.followRun(runHandle.runId, {
-        afterSequence,
-        pollIntervalMs: DURABLE_RUN_POLL_INTERVAL_MS,
-        signal: AbortSignal.any([
-          terminalFollowAbort.signal,
-          ...(getAuthToken.authority ? [getAuthToken.authority.signal] : []),
-          ...(ctx.signal ? [ctx.signal] : []),
-        ]),
-        onEvent: (envelope) => {
-          assertTokenOwner(getAuthToken);
-          ctx.signal?.throwIfAborted();
-          endStreamPhase(assistantMessageId, 'reconnecting');
-          const kind = recordAgentEventOutcome(envelope.event);
-          consumeReasoningEvent(envelope.event);
-          if (kind === 'text' && envelope.event.type === 'text-delta' && envelope.event.delta) {
-            const reconciled = reconcileManagedCloudPublicText(
-              unacknowledgedPublicText,
-              envelope.event.delta,
-            );
-            unacknowledgedPublicText = reconciled.pending;
-            if (reconciled.unmatchedIncoming) {
-              fullAssistantContent += reconciled.unmatchedIncoming;
-              coalescedAppends.append('content', assistantMessageId, reconciled.unmatchedIncoming);
+      const followed = await followWithOwnerRenewal((client) =>
+        client.followRun(runHandle.runId, {
+          afterSequence: lastKnownSequence,
+          pollIntervalMs: DURABLE_RUN_POLL_INTERVAL_MS,
+          signal: AbortSignal.any([
+            terminalFollowAbort.signal,
+            ...(getAuthToken.authority ? [getAuthToken.authority.signal] : []),
+            ...(followSignal ? [followSignal] : []),
+          ]),
+          onEvent: async (envelope) => {
+            assertTokenOwner(getAuthToken);
+            followSignal?.throwIfAborted();
+            endStreamPhase(assistantMessageId, 'reconnecting');
+            const kind = recordAgentEventOutcome(envelope.event);
+            consumeReasoningEvent(envelope.event);
+            if (kind === 'text' && envelope.event.type === 'text-delta' && envelope.event.delta) {
+              const reconciled = reconcileManagedCloudPublicText(
+                unacknowledgedPublicText,
+                envelope.event.delta,
+              );
+              unacknowledgedPublicText = reconciled.pending;
+              if (reconciled.unmatchedIncoming) {
+                fullAssistantContent += reconciled.unmatchedIncoming;
+                coalescedAppends.append(
+                  'content',
+                  assistantMessageId,
+                  reconciled.unmatchedIncoming,
+                );
+              }
             }
-          }
-          if (kind === 'approval' && envelope.event.type === 'input-requested') {
-            const { toolCallId, connectorId, toolName, inputRequests } = envelope.event;
+            if (kind === 'approval' && envelope.event.type === 'input-requested') {
+              const { toolCallId, connectorId, toolName, inputRequests } = envelope.event;
+              if (
+                inputRequests &&
+                typeof inputRequests === 'object' &&
+                !Array.isArray(inputRequests)
+              ) {
+                recordInputRequest({
+                  toolCallId,
+                  name: `mcp__${connectorId}__${toolName}`,
+                  connectorId,
+                  inputRequests: inputRequests as Record<string, unknown>,
+                });
+              }
+            }
+            sawRealAgentEvent = true;
+            applyTurnEvidence(envelope);
+            patchMessageMeta({ agentActivity: currentAgentActivity });
+            if (envelope.event.type === 'artifact-produced') {
+              currentGeneratedFiles = mergeProducedFile(
+                currentGeneratedFiles,
+                generatedFileFromArtifactEvent(envelope.event),
+              );
+              patchMessageMeta({ generatedFiles: currentGeneratedFiles.map((f) => ({ ...f })) });
+            }
+            reconcileNativeWebSearchEntry();
+            publishCloudRunReference({ lastSequence: envelope.sequence });
+            lastKnownSequence = Math.max(lastKnownSequence, envelope.sequence);
+            if (isTerminalAgentEventEnvelope(envelope)) {
+              sawTerminalAgentEvent = true;
+              terminalFollowAbort.abort();
+            }
+            replayedEventsThisTurn += 1;
             if (
-              inputRequests &&
-              typeof inputRequests === 'object' &&
-              !Array.isArray(inputRequests)
+              replayedEventsThisTurn >= REPLAY_EVENTS_PER_RENDER_TURN ||
+              envelope.event.type === 'tool-execution-start'
             ) {
-              recordInputRequest({
-                toolCallId,
-                name: `mcp__${connectorId}__${toolName}`,
-                connectorId,
-                inputRequests: inputRequests as Record<string, unknown>,
-              });
+              replayedEventsThisTurn = 0;
+              await yieldToRenderer();
             }
-          }
-          sawRealAgentEvent = true;
-          applySourceListEvent(envelope.event);
-          currentAgentActivity = collapseDuplicateAgentActivityErrors(
-            applyAgentActivityEvent(currentAgentActivity, humanizeAgentEventEnvelope(envelope)),
-          );
-          patchMessageMeta({ agentActivity: currentAgentActivity });
-          reconcileNativeWebSearchEntry();
-          publishCloudRunReference({ lastSequence: envelope.sequence });
-          if (isTerminalAgentEventEnvelope(envelope)) {
-            sawTerminalAgentEvent = true;
-            terminalFollowAbort.abort();
-          }
-        },
-        onSnapshot: (snapshot) => {
-          assertTokenOwner(getAuthToken);
-          ctx.signal?.throwIfAborted();
-          endStreamPhase(assistantMessageId, 'reconnecting');
-          publishCloudRunReference({
-            lastSequence: snapshot.nextAfterSequence,
-            state: snapshot.run.state,
-            cancellationRequestedAt: snapshot.run.cancellationRequestedAt,
-          });
-        },
-      });
+          },
+          onSnapshot: (snapshot) => {
+            assertTokenOwner(getAuthToken);
+            followSignal?.throwIfAborted();
+            endStreamPhase(assistantMessageId, 'reconnecting');
+            publishCloudRunReference({
+              lastSequence: snapshot.nextAfterSequence,
+              state: snapshot.run.state,
+              cancellationRequestedAt: snapshot.run.cancellationRequestedAt,
+            });
+          },
+        }),
+      );
       assertTokenOwner(getAuthToken);
-      ctx.signal?.throwIfAborted();
+      followSignal?.throwIfAborted();
       lastKnownSequence = followed.lastSequence;
       runState = followed.run.state;
       cancellationRequestedAt = followed.run.cancellationRequestedAt;
     } catch (error) {
       assertTokenOwner(getAuthToken);
-      ctx.signal?.throwIfAborted();
+      followSignal?.throwIfAborted();
       const isAbortError =
         typeof error === 'object' &&
         error !== null &&
@@ -3304,17 +3560,11 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 agentEnvelope.event.delta,
               ).pending;
             }
-            applySourceListEvent(agentEnvelope.event);
             const previousAgentActivity = currentAgentActivity;
-            currentAgentActivity = collapseDuplicateAgentActivityErrors(
-              applyAgentActivityEvent(
-                currentAgentActivity,
-                humanizeAgentEventEnvelope(agentEnvelope),
-              ),
-            );
+            const nextAgentActivity = applyTurnEvidence(agentEnvelope);
             if (
-              currentAgentActivity.entries !== previousAgentActivity?.entries ||
-              currentAgentActivity.status !== previousAgentActivity?.status
+              nextAgentActivity.entries !== previousAgentActivity?.entries ||
+              nextAgentActivity.status !== previousAgentActivity?.status
             ) {
               patchMessageMeta({ agentActivity: currentAgentActivity });
             }
@@ -3353,6 +3603,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
               phase === 'error'
             ) {
               currentResearch = {
+                ...currentResearch,
                 phase,
                 label: typeof researchStatus.label === 'string' ? researchStatus.label : undefined,
                 iteration:
@@ -3379,6 +3630,18 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                   typeof researchStatus.elapsed_ms === 'number'
                     ? researchStatus.elapsed_ms
                     : currentResearch?.elapsedMs,
+                round:
+                  typeof researchStatus.round === 'number'
+                    ? researchStatus.round
+                    : currentResearch?.round,
+                maxRounds:
+                  typeof researchStatus.max_rounds === 'number'
+                    ? researchStatus.max_rounds
+                    : currentResearch?.maxRounds,
+                requestId:
+                  typeof researchStatus.request_id === 'string'
+                    ? researchStatus.request_id
+                    : currentResearch?.requestId,
                 startedAt: currentResearch?.startedAt ?? new Date().toISOString(),
                 error:
                   phase === 'error'
@@ -3400,6 +3663,8 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             const planSteps = parseResearchPlanEvent(researchPlan);
             const runConfig = parseResearchRunConfig(researchPlan);
             const planQuestions = parseResearchPlanQuestions(researchPlan);
+            const planClarify = parseResearchPlanClarify(researchPlan);
+            const planTitle = parseResearchPlanTitle(researchPlan);
             if (planSteps) {
               if (!currentResearch) {
                 applyLocalAgentEvent({
@@ -3417,6 +3682,8 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 steps: planSteps,
                 ...(runConfig ? { runConfig } : {}),
                 ...(planQuestions.length > 0 ? { questions: planQuestions } : {}),
+                ...(planClarify.length > 0 ? { clarify: planClarify } : {}),
+                ...(planTitle ? { planTitle } : {}),
               };
               setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
             }
@@ -3426,6 +3693,17 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           if (researchGaps && currentResearch) {
             currentResearch = { ...currentResearch, gaps: researchGaps };
             setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
+          }
+
+          const workSignalDelta = parsed.choices?.[0]?.delta;
+          if (
+            workSignalDelta?.[WORK_MODE_DELTA_KEY] ||
+            workSignalDelta?.[WORK_WITHHELD_DELTA_KEY]
+          ) {
+            applyWorkModeSignal(
+              workSignalDelta[WORK_MODE_DELTA_KEY],
+              workSignalDelta[WORK_WITHHELD_DELTA_KEY],
+            );
           }
 
           const agiWorkPlan = parsed.choices?.[0]?.delta?.x_agiwork_plan;
@@ -3444,7 +3722,15 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
           const toolStatus = parsed.choices?.[0]?.delta?.x_tool_status;
           if (toolStatus?.type === 'server_tool_use') {
-            startTool(toolStatus.name, undefined, toolStatus.status_phrase);
+            noteProviderToolOffset();
+            startTool(
+              toolStatus.name,
+              undefined,
+              toolStatus.status_phrase,
+              undefined,
+              undefined,
+              readCallId(toolStatus.tool_use_id),
+            );
             const name = typeof toolStatus.name === 'string' ? toolStatus.name : 'server_tool';
             const category = nativeToolCategory(name);
             const phrase =
@@ -3487,9 +3773,15 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 typeof toolStatus.parallel_group === 'string'
                   ? toolStatus.parallel_group
                   : undefined,
+                readCallId(toolStatus.tool_call_id),
               );
             } else if (toolStatus.status === 'completed' || toolStatus.status === 'failed') {
-              finishTool(toolStatus.name, toolStatus.status);
+              finishTool(
+                toolStatus.name,
+                toolStatus.status,
+                undefined,
+                readCallId(toolStatus.tool_call_id),
+              );
             }
           }
           if (toolStatus?.status === 'searching' || toolStatus?.status === 'fetching') {
@@ -3501,6 +3793,44 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           const streamErrorDelta = parsed.choices?.[0]?.delta?.x_stream_error;
           if (!streamErrorInfo) {
             streamErrorInfo = readStreamErrorFrame(streamErrorDelta);
+          }
+
+          // A later step answered by another model relabels the reply, since
+          // the header named only the first step's model.
+          const servedModelFrame = readServedModelFrame(
+            parsed.choices?.[0]?.delta?.[SERVED_MODEL_DELTA_KEY],
+          );
+          const servedModelId = servedModelFrame
+            ? getModelMetadataById(servedModelFrame.model)?.id
+            : undefined;
+          if (servedModelId && tokenOwnerCurrent(getAuthToken)) {
+            updateMessage(assistantMessageId, { model: servedModelId }, conversationId);
+          }
+
+          // A plan limit stopped the turn between steps: the answer so far
+          // stays, and the limit rides beside it as the same card a refused
+          // send gets, with its reset and its way out.
+          const usageLimitStop = readUsageLimitStop(
+            parsed.choices?.[0]?.delta?.[USAGE_LIMIT_STOP_DELTA_KEY],
+          );
+          if (usageLimitStop) {
+            const billing = useBillingStore.getState().subscription;
+            const limitSlot = resolveQuotaPaywallSlot({
+              code: usageLimitStop.code,
+              message: usageLimitStop.message,
+              planTier: billing?.tier,
+              subscriptionSource: billing?.subscription_source,
+              ...(usageLimitStop.resets_at ? { resetAt: usageLimitStop.resets_at } : {}),
+              ...(usageLimitStop.alternative_model
+                ? { alternativeModel: usageLimitStop.alternative_model }
+                : {}),
+            });
+            if (limitSlot) {
+              patchMessageMeta({ paywall: { ...limitSlot, keepsPartialAnswer: true } });
+              if (isAccountWideUsageBlock(limitSlot)) {
+                useChatStore.getState().setAccountUsageBlock(limitSlot);
+              }
+            }
           }
 
           // The function budget ended this connection, not the run; follow it in the journal.
@@ -3525,7 +3855,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                   ? (rawArgs as Record<string, unknown>)
                   : {};
               suspended = true;
-              pendingCalls.push({ toolCallId: tcId, name, args });
+              const approvalRequest = readToolApprovalRequestContext(approvalReq);
+              pendingCalls.push({
+                toolCallId: tcId,
+                name,
+                args,
+                ...(approvalRequest.actionHash ? { actionHash: approvalRequest.actionHash } : {}),
+              });
               const id = createToolId(name);
               toolTimeline.push({
                 id,
@@ -3533,6 +3869,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 status: 'awaiting_approval',
                 requiresApproval: true,
                 approvalReview: readToolApprovalReview(approvalReq),
+                approvalRequest,
                 toolCallId: tcId,
                 parameters: Object.keys(args).length > 0 ? args : undefined,
               });
@@ -3569,12 +3906,18 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           const cardDelta = parsed.choices?.[0]?.delta?.[INTERACTIVE_CARD_DELTA_KEY];
           if (cardDelta) {
             const card = parseInteractiveCardDelta(cardDelta);
-            if (
-              card &&
-              (interactiveCards.has(card.cardId) ||
-                interactiveCards.size < INTERACTIVE_CARDS_MAX_PER_MESSAGE)
-            ) {
-              interactiveCards.set(card.cardId, card);
+            const current = [...interactiveCards.values()];
+            const admitted = card
+              ? admitInteractiveCard(current, card, INTERACTIVE_CARDS_MAX_PER_MESSAGE)
+              : current;
+            if (card && admitted !== current) {
+              interactiveCards.clear();
+              for (const kept of admitted) interactiveCards.set(kept.cardId, kept);
+              for (const dropped of current) {
+                if (!interactiveCards.has(dropped.cardId)) {
+                  delete interactiveCardTextOffsets[dropped.cardId];
+                }
+              }
               if (interactiveCardTextOffsets[card.cardId] === undefined) {
                 interactiveCardTextOffsets[card.cardId] = hasVisibleText(fullAssistantContent)
                   ? fullAssistantContent.length
@@ -3590,9 +3933,17 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           const codeResultBlock = parsed.choices?.[0]?.delta?.x_code_result;
           if (codeResultBlock) {
             const result = codeResultBlock.content as Record<string, unknown> | undefined;
+            const codeCallId = readCallId(
+              (codeResultBlock as { tool_use_id?: unknown }).tool_use_id,
+            );
             if (result?.['type'] === 'code_execution_tool_result_error') {
               const errorCode = (result['error_code'] as string | undefined) || 'unknown_error';
-              finishTool('code_execution', 'failed', `Code execution failed: ${errorCode}`);
+              finishTool(
+                'code_execution',
+                'failed',
+                `Code execution failed: ${errorCode}`,
+                codeCallId,
+              );
             } else {
               const stdout =
                 typeof result?.['stdout'] === 'string' ? (result['stdout'] as string) : '';
@@ -3606,7 +3957,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 currentCodeExecutionResult,
                 conversationId,
               );
-              finishTool('code_execution', 'completed');
+              finishTool('code_execution', 'completed', undefined, codeCallId);
             }
           }
 
@@ -3638,6 +3989,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 ...(typeof r['page_age'] === 'string' && r['page_age']
                   ? { publishedDate: r['page_age'] }
                   : {}),
+                ...(typeof r['position'] === 'number' ? { position: r['position'] } : {}),
                 retrievedAt:
                   typeof r['retrieved_at'] === 'string' && r['retrieved_at']
                     ? r['retrieved_at']
@@ -3658,7 +4010,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
               }
             }
             if (searchResultsBlock.tool !== 'url_fetch') {
-              finishTool('web_search', 'completed');
+              finishTool(
+                'web_search',
+                'completed',
+                undefined,
+                readCallId((searchResultsBlock as { tool_use_id?: unknown }).tool_use_id),
+              );
             }
           } else if (
             searchResultsBlock?.content &&
@@ -3671,7 +4028,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
               ((searchResultsBlock.content as Record<string, unknown>)['error_code'] as
                 string | undefined) || 'unknown_error';
             const failure = webSearchFailureSentence(errorCode);
-            finishTool('web_search', 'failed', failure);
+            finishTool(
+              'web_search',
+              'failed',
+              failure,
+              readCallId((searchResultsBlock as { tool_use_id?: unknown }).tool_use_id),
+            );
             upsertNativeWebSearchEntry({
               status: 'failed',
               error: failure,
@@ -3681,23 +4043,32 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
           const toolResultBlock = parsed.choices?.[0]?.delta?.x_tool_result;
           if (toolResultBlock) {
-            const { name, content, is_error } = toolResultBlock as {
+            const { tool_call_id, name, content, is_error } = toolResultBlock as {
               tool_call_id?: string;
               name?: string;
               content?: unknown;
               is_error?: boolean;
             };
             if (name) {
-              let idx = findLastToolIndex(name, [
-                'running',
-                'completed',
-                'awaiting_approval',
-                'failed',
-              ]);
+              const resultCallId = readCallId(tool_call_id);
+              let idx = findToolCallIndex(resultCallId);
+              if (idx < 0) {
+                idx = findLastToolIndex(name, [
+                  'running',
+                  'completed',
+                  'awaiting_approval',
+                  'failed',
+                ]);
+              }
               if (idx < 0) {
                 const id = createToolId(name);
                 toolStartTimes.set(id, Date.now());
-                toolTimeline.push({ id, name, status: 'running' });
+                toolTimeline.push({
+                  id,
+                  name,
+                  status: 'running',
+                  ...(resultCallId ? { toolCallId: resultCallId } : {}),
+                });
                 idx = toolTimeline.length - 1;
               }
               const entry = toolTimeline[idx];
@@ -3766,6 +4137,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       if (done) break;
     }
 
+    // The connection closed without the producer's terminator, so a durable
+    // run may still be writing; its journal holds whatever this client missed.
+    if (runHandle) return await replayDurableRun();
+
     // A gap means frames the transport lost, so the text this turn rendered is
     // short of what the server has. The cursor replay is what closes it.
     if (sequenceGapSeen) {
@@ -3828,7 +4203,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
 
     if (researchActive && isAbort) {
-      currentResearch = { ...currentResearch!, phase: 'interrupted' };
+      currentResearch = {
+        ...currentResearch!,
+        phase: 'interrupted',
+        steps: stoppedResearchSteps(currentResearch!.steps, RESEARCH_STOPPED_STEP_NOTE),
+        elapsedMs: elapsedAtStop(currentResearch!, Date.now()),
+      };
       setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
       finishRunningTools();
       persistAssistant(fullAssistantContent);
@@ -3839,7 +4219,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       finishRunningTools('failed', errorMessage);
       if (fullAssistantContent) {
         flushContentBuffer(true);
-        const partialContent = `${fullAssistantContent}\n\n${buildAssistantErrorContent(errorMessage)}`;
+        const partialContent = `${fullAssistantContent}\n\n${assistantErrorContent(errorMessage)}`;
         updateMessage(
           assistantMessageId,
           { isStreaming: false, content: partialContent, error: true },
@@ -3935,6 +4315,7 @@ export function useChatStream(
     >
   >(new Map());
   const recoveryVersionsRef = useRef<Map<string, number>>(new Map());
+  const reattachedRunsRef = useRef<Set<string>>(new Set());
   const cancellationsRef = useRef<Map<string, 'pending' | 'unconfirmed'>>(new Map());
   const ownerVersionRef = useRef(0);
 
@@ -4058,6 +4439,7 @@ export function useChatStream(
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let announcedSettled = false;
 
     const ask = async (): Promise<void> => {
       if (stopped || !authority.isCurrent()) return;
@@ -4119,8 +4501,73 @@ export function useChatStream(
       }
       useChatStore.getState().setLoading(verdict === 'running', conversationId as string);
       if (verdict === 'running') {
+        if (
+          runId &&
+          recovery.assistantMessageId &&
+          recovery.model &&
+          recovery.startedAtMs !== undefined &&
+          !activeRun?.assistantMessageId &&
+          !reattachedRunsRef.current.has(runId)
+        ) {
+          reattachedRunsRef.current.add(runId);
+          const reattachedConversationId = conversationId as string;
+          void reattachRunningTurn(
+            {
+              runId,
+              assistantMessageId: recovery.assistantMessageId,
+              model: recovery.model,
+              startedAtMs: recovery.startedAtMs,
+            },
+            reattachedConversationId,
+            authorityToken(authority, requestSettlements),
+            () =>
+              activeRunsRef.current.set(reattachedConversationId, {
+                runId,
+                authority,
+                assistantMessageId: recovery.assistantMessageId,
+              }),
+            (stale) => {
+              const owner = stale.session;
+              const snapshot = captureSessionSnapshot();
+              if (
+                !snapshot ||
+                snapshot.userId !== owner.userId ||
+                snapshot.sessionId !== owner.sessionId
+              ) {
+                return null;
+              }
+              const renewed = createRequestAuthority(snapshot);
+              ownedAuthoritiesRef.current.add(renewed);
+              requestAuthoritiesRef.current.set(reattachedConversationId, renewed);
+              const current = activeRunsRef.current.get(reattachedConversationId);
+              if (current && current.authority === stale) {
+                activeRunsRef.current.set(reattachedConversationId, {
+                  ...current,
+                  authority: renewed,
+                });
+              }
+              return renewed;
+            },
+          ).then((attached) => {
+            if (!attached) {
+              reattachedRunsRef.current.delete(runId);
+              return;
+            }
+            const current = activeRunsRef.current.get(reattachedConversationId);
+            if (current?.runId === runId && !cancellationsRef.current.has(runId)) {
+              activeRunsRef.current.delete(reattachedConversationId);
+            }
+          });
+        }
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
         return;
+      }
+      // The conversation looked unfinished when we asked, and nothing on this
+      // page is streaming it, so the server may have saved an answer after the
+      // page loaded the conversation. Ask once for it to be read again.
+      if (verdict === 'idle' && recovery.verified && !announcedSettled) {
+        announcedSettled = true;
+        announceInFlightTurnSettled(conversationId as string);
       }
       // A stalled row would otherwise keep showing "Generating response" with a
       // Stop button until the reaper ends it, at best at the next quarter hour.
@@ -4141,7 +4588,14 @@ export function useChatStream(
       if (!adopted) authority.retire();
       if (timer) clearTimeout(timer);
     };
-  }, [activeConversationId, followActiveConversation, userId, isSignedIn, captureSessionSnapshot]);
+  }, [
+    activeConversationId,
+    followActiveConversation,
+    userId,
+    isSignedIn,
+    captureSessionSnapshot,
+    requestSettlements,
+  ]);
 
   const resolveToolApproval = useResolveToolApproval(abortControllersRef, requestSettlements);
   const resolveToolInput = useResolveToolInput(abortControllersRef, requestSettlements);
@@ -4206,7 +4660,8 @@ export function useChatStream(
       const conversationThinkingAtSend = thinkingAtSend.byConversation[conversationId];
       const requestedThinking =
         options.thinkingEnabled ?? conversationThinkingAtSend?.enabled ?? thinkingAtSend.enabled;
-      const inheritedEffort = conversationThinkingAtSend?.effort ?? thinkingAtSend.effort;
+      const inheritedEffort =
+        conversationThinkingAtSend?.effort ?? thinkingAtSend.effort ?? undefined;
       const requestedEffort =
         options.thinkingEffort ??
         (options.thinkingEnabled === true && inheritedEffort === 'none'
@@ -4272,12 +4727,12 @@ export function useChatStream(
       const threadsThisWrite = !regenerateParentId && userMessageParentId !== undefined;
 
       let turnCommittedReported = false;
-      const reportTurnCommitted = () => {
+      const reportTurnCommitted = (replacedOnServer = false) => {
         if (!tokenOwnerCurrent(getAuthToken)) return;
         if (turnCommittedReported) return;
         turnCommittedReported = true;
         try {
-          options.onTurnCommitted?.();
+          options.onTurnCommitted?.(replacedOnServer);
         } catch (callbackError) {
           logger.warn('[useChatStream] onTurnCommitted callback threw', {
             error: getVisibleErrorMessage(callbackError),
@@ -4320,6 +4775,9 @@ export function useChatStream(
       authority?.signal.addEventListener('abort', retireTransport, { once: true });
 
       if (authority) turnAuthoritiesRef.current.set(assistantMessageId, authority);
+      if (options.workMode === AGI_WORK_MODE) {
+        useChatStore.getState().markConversationWork(conversationId);
+      }
       const assistantParentId = resolveAssistantParentId(conversationId, turnAnchorId);
       const assistantStartedAtMs = regenerateParentId
         ? Date.now()
@@ -4336,7 +4794,8 @@ export function useChatStream(
         metadata: {
           artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
           ...(options.webSearch ? { webSearchRequested: true } : {}),
-          ...(hasExplicitWebSearchIntent(content) ? { webSearchAskedInText: true } : {}),
+          ...(webSearchAskedInText(content) ? { webSearchAskedInText: true } : {}),
+          ...(asksForSourceList(content) ? { sourceListAskedInText: true } : {}),
           agentActivity: startAgentActivityLocally({
             sessionId: conversationId,
             turnId: assistantMessageId,
@@ -4486,6 +4945,7 @@ export function useChatStream(
             ...(localContext?.blocks ?? []),
             styleInstruction,
             options.artifactInstruction,
+            options.attachmentRefusalNote,
           ].filter((block): block is string => Boolean(block));
           const localMessages = toLocalChatMessages(
             readConversationMessages(conversationId),
@@ -4513,21 +4973,16 @@ export function useChatStream(
         for (;;) {
           const currentMessages = readConversationMessages(conversationId);
 
-          const apiMessages: ApiMessage[] = currentMessages
-            .filter((m) => m.id !== assistantMessageId)
-            .flatMap((m): ApiMessage[] => [
-              {
-                role: m.role,
-                content:
-                  researchTurnHistoryContent(m) ??
-                  cardOnlyAssistantTurnContent(m) ??
-                  buildApiMessageContent(m),
-              },
-              ...turnsAfterReply(m),
-            ]);
+          const apiMessages: ModelHistoryMessage[] = buildModelHistory(
+            currentMessages.filter((m) => m.id !== assistantMessageId),
+          );
 
           if (options.artifactInstruction) {
             apiMessages.unshift({ role: 'system', content: options.artifactInstruction });
+          }
+
+          if (options.attachmentRefusalNote) {
+            apiMessages.unshift({ role: 'system', content: options.attachmentRefusalNote });
           }
 
           if (options.styleInstruction) {
@@ -4584,12 +5039,14 @@ export function useChatStream(
                       id: userMessageId,
                       metadata: userMetadata,
                       ...(threadsThisWrite ? { parent_id: userMessageParentId } : {}),
+                      ...(options.replacesMessageIds?.length
+                        ? { replaces_message_ids: [...options.replacesMessageIds] }
+                        : {}),
                     }
                   : undefined,
               stream: true,
               [INTERACTIVE_CARD_REQUEST_KEY]: WEB_INTERACTIVE_CARD_CAPABILITY,
               [PAST_CHAT_LINKS_REQUEST_KEY]: true,
-              [FREE_QUOTA_FALLBACK_REQUEST_KEY]: turnRoute.handoffReason ? undefined : true,
               temperature: options.temperature,
               max_tokens: options.maxTokens,
               web_search: freeQuotaChatTurn
@@ -4666,8 +5123,10 @@ export function useChatStream(
                 options.workMode === 'agiwork' && options.agiWorkPlan?.length
                   ? { steps: options.agiWorkPlan }
                   : undefined,
-              agi_work_plan_approval:
-                options.workMode === 'agiwork' && !options.agiWorkPlan?.length ? true : undefined,
+              // Work starts on the goal and shows its plan as progress, as ChatGPT Work
+              // does; it no longer stops for the plan to be approved first. Actions
+              // that change things outside the chat still ask through the approvals
+              // policy. API callers can still send agi_work_plan_approval.
               thinking_mode: thinkingPolicy.thinkingEnabled,
               effort: thinkingPolicy.effort,
               speed:
@@ -4678,6 +5137,7 @@ export function useChatStream(
                   : undefined,
               client_timezone: getBrowserTimeZone(),
               use_prompt_cache: true,
+              replays_reply_effort: true,
             }),
             signal: abortController.signal,
           });
@@ -4693,7 +5153,9 @@ export function useChatStream(
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
 
-          if (!isTemporaryConversation && !regenerateParentId) reportTurnCommitted();
+          if (!isTemporaryConversation && !regenerateParentId) {
+            reportTurnCommitted(Boolean(options.replacesMessageIds?.length));
+          }
 
           surfaceTermsNotice(response);
           surfaceBillingNotice(response);
@@ -4718,6 +5180,31 @@ export function useChatStream(
             ...(turnRoute.handoffReason ? { handoffReason: turnRoute.handoffReason } : {}),
             ...(latencyTrace ? { latencyTrace } : {}),
             ...(assistantParentId ? { assistantParentId } : {}),
+            renewFollowAuthority: (stale) => {
+              const owner = stale.authority?.session;
+              if (!owner || !request.isCurrent()) return null;
+              const snapshot = captureSessionSnapshot();
+              if (
+                !snapshot ||
+                snapshot.userId !== owner.userId ||
+                snapshot.sessionId !== owner.sessionId
+              ) {
+                return null;
+              }
+              const renewed = createRequestAuthority(snapshot);
+              ownedAuthoritiesRef.current.add(renewed);
+              requestAuthoritiesRef.current.set(conversationId, renewed);
+              const activeRun = activeRunsRef.current.get(conversationId);
+              if (activeRun && activeRun.authority === stale.authority) {
+                activeRunsRef.current.set(conversationId, { ...activeRun, authority: renewed });
+              }
+              getAuthToken = settlementToken(
+                authorityToken(renewed, requestSettlements),
+                request,
+                requestSettlements,
+              );
+              return getAuthToken;
+            },
             onRunHandle: (handle) => {
               if (!tokenOwnerCurrent(getAuthToken)) return;
               if (handle) {
@@ -4963,7 +5450,7 @@ export function useChatStream(
             replay?.thinkingEffort ??
             (replay?.thinkingEnabled === true && inherited.effort === 'none'
               ? resolveModelEffort(model, undefined)
-              : inherited.effort),
+              : (inherited.effort ?? undefined)),
         });
 
         requestAuthoritiesRef.current.set(conversationId, authority);
@@ -4979,15 +5466,10 @@ export function useChatStream(
         }
         if (!tokenOwnerCurrent(getAuthToken) || abortController.signal.aborted) return;
 
-        const apiMessages: ApiMessage[] = conversationMessages
-          .slice(0, messageIndex + 1)
-          .flatMap((m): ApiMessage[] => [
-            {
-              role: m.role,
-              content: cardOnlyAssistantTurnContent(m) ?? (m.content as MessageContent),
-            },
-            ...turnsAfterReply(m),
-          ]);
+        const apiMessages: ModelHistoryMessage[] = buildModelHistory(
+          conversationMessages.slice(0, messageIndex + 1),
+          { content: 'stored' },
+        );
         if (!resumingCard) {
           apiMessages.push({ role: 'user', content: CONTINUE_GENERATION_INSTRUCTION });
         }
@@ -5030,6 +5512,7 @@ export function useChatStream(
               thinking_mode: thinkingPolicy.thinkingEnabled,
               effort: thinkingPolicy.effort,
               use_prompt_cache: true,
+              replays_reply_effort: true,
               ...turnPrivacyRequestFields(
                 {
                   disabledConnectorIds: store.getDisabledConnectorIds(conversationId),
@@ -5107,9 +5590,46 @@ export function useChatStream(
             return;
           }
 
+          // A Continue refused by a plan limit keeps the answer as it was,
+          // still continuable, with the limit card under it: no error text is
+          // appended to work the person already has.
+          const billing = useBillingStore.getState().subscription;
+          const continueLimit = resolveQuotaPaywallSlot({
+            code: errorCode,
+            message: errorMessage,
+            planTier: billing?.tier,
+            subscriptionSource: billing?.subscription_source,
+            ...(error instanceof ChatApiError && error.recovery.length > 0
+              ? { recovery: error.recovery }
+              : {}),
+            ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
+            ...(error instanceof ChatApiError && error.alternativeModel
+              ? { alternativeModel: error.alternativeModel }
+              : {}),
+          });
+          if (continueLimit) {
+            updateMessage(
+              assistantMessageId,
+              {
+                isStreaming: false,
+                metadata: {
+                  ...priorMetadata,
+                  paywall: { ...continueLimit, keepsPartialAnswer: true },
+                },
+              },
+              conversationId,
+            );
+            if (isAccountWideUsageBlock(continueLimit)) {
+              useChatStore.getState().setAccountUsageBlock(continueLimit);
+            }
+            stopStreaming(conversationId);
+            setLoading(false, conversationId);
+            return;
+          }
+
           const interrupted = findConversationMessage(conversationId, assistantMessageId);
           const streamedSoFar = interrupted?.content ?? seedContent;
-          const mergedContent = `${streamedSoFar}\n\n${buildAssistantErrorContent(errorMessage, errorCode)}`;
+          const mergedContent = `${streamedSoFar}\n\n${assistantErrorContent(errorMessage, errorCode)}`;
           const interruptedMetadata: MessageMetadata = {
             ...priorMetadata,
             ...disclosedFallbackReason(interrupted),
@@ -5699,6 +6219,7 @@ export function useResolveToolApproval(
         const toolApprovals = turn.calls.map((c) => ({
           tool_call_id: c.toolCallId,
           decision: turn.decisions.get(c.toolCallId) ?? 'rejected',
+          ...(c.actionHash ? { action_hash: c.actionHash } : {}),
         }));
 
         const seedTools = assistantMessage?.metadata?.tools;
@@ -6146,10 +6667,13 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
       finishReason: 'stopped',
       ...(currentActivity
         ? {
-            agentActivity: finishAgentActivityLocally(currentActivity, {
-              status: 'cancelled',
-              completedAtMs: Date.now(),
-            }),
+            agentActivity: finishAgentActivityLocally(
+              {
+                ...currentActivity,
+                entries: withoutGenerationProgress(currentActivity.entries),
+              },
+              { status: 'cancelled', completedAtMs: Date.now() },
+            ),
           }
         : {}),
     };
@@ -6250,6 +6774,9 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
     ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
     ...(error instanceof ChatApiError && error.retryAt ? { retryAt: error.retryAt } : {}),
     ...(error instanceof ChatApiError && error.freeLimit ? { freeLimit: error.freeLimit } : {}),
+    ...(error instanceof ChatApiError && error.alternativeModel
+      ? { alternativeModel: error.alternativeModel }
+      : {}),
   });
   if (paywall) {
     if (errorCode === 'free_trial_token_budget_reached') {
@@ -6268,8 +6795,25 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
     // The composer carries an account-wide block, so an empty reply row would
     // only sit under it with Regenerate, Branch and More actions for a turn
     // that never ran.
-    if (accountWide && !currentMessage?.content && !paywall.freeLimit) {
+    // A refused Continue lands on a reply that already has an answer. That
+    // answer stays, with the limit card under it, rather than being blanked.
+    const keptAnswer = hasVisibleContent(currentMessage?.content);
+    if (accountWide && !keptAnswer && !paywall.freeLimit) {
       useChatStore.getState().deleteMessage(assistantMessageId, conversationId);
+    } else if (keptAnswer) {
+      updateMessage(
+        assistantMessageId,
+        {
+          isStreaming: false,
+          error: false,
+          metadata: {
+            ...currentMessage?.metadata,
+            ...refusalMetadata,
+            paywall: { ...paywall, keepsPartialAnswer: true },
+          },
+        },
+        conversationId,
+      );
     } else {
       updateMessage(
         assistantMessageId,
@@ -6318,8 +6862,8 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
 
   const priorContent = currentMessage?.content;
   const errorContent = priorContent
-    ? `${priorContent}\n\n${buildAssistantErrorContent(errorMessage, errorCode)}`
-    : buildAssistantErrorContent(errorMessage, errorCode);
+    ? `${priorContent}\n\n${assistantErrorContent(errorMessage, errorCode)}`
+    : assistantErrorContent(errorMessage, errorCode);
   const freshMetadata = findConversationMessage(conversationId, assistantMessageId)?.metadata;
   updateMessage(
     assistantMessageId,

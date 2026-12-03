@@ -4,14 +4,14 @@ title: Share a conversation or an artifact
 path: /chat
 category: chat
 tags: share, share link, public link, workspace only, revoke, shared links, unpublish, published artifacts, export chat, pdf, docx
-updated: 2026-10-02
+updated: 2026-11-26
 description: How to create, change and revoke a share link, find your links and export a chat instead of sharing it.
 scope: public
 ---
 
 ## Create a share link
 
-Open the conversation's menu and choose **Share conversation**. Pick how long
+Open the chat's menu and choose **Share**. Pick how long
 the link lasts, 1 day, 7 days or 30 days, then choose **Create public link**.
 Anyone with the link can read the snapshot without signing in.
 

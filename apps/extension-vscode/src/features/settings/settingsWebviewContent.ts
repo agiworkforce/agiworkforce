@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import {
+  EFFORT_LABEL,
   BILLING_PLAN_PRICING,
   getSurfaceCapabilityAvailability,
   isFreeBillingPlanTier,
@@ -9,7 +10,6 @@ import {
   DEVELOPER_AGENT_MODES,
   DEVELOPER_AGENT_MODE_LABELS,
   DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
 } from '@agiworkforce/local-runtime-contract';
 import { agiCornerCssVars, agiMotionCssVars, cssVarsToString } from '@agiworkforce/design-tokens';
 import {
@@ -46,10 +46,7 @@ function selectOptions<Value extends string>(
 }
 
 const AGENT_MODE_OPTIONS_HTML = selectOptions(DEVELOPER_AGENT_MODES, DEVELOPER_AGENT_MODE_LABELS);
-const REASONING_EFFORT_OPTIONS_HTML = selectOptions(
-  DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
-);
+const REASONING_EFFORT_OPTIONS_HTML = selectOptions(DEVELOPER_REASONING_EFFORTS, EFFORT_LABEL);
 
 const VSCODE_DISCOVERABLE_CAPABILITIES: readonly DiscoverableSurfaceCapability[] = [
   'managed-plugins',
@@ -1414,6 +1411,23 @@ ${LOCAL_CAPABILITY_TABS.map(
                 <span class="toggle-track" aria-hidden="true"></span>
               </label>
             </div>
+            <div class="setting-row">
+              <div>
+                <label class="setting-name" for="setting-require-shell-approval">Ask before every command</label>
+                <span class="setting-description">
+                  Ask before every shell command in new turns, including commands classified as safe. Ordinary edits still run automatically in Auto. Bypass permissions remains an explicit exception. Requires a compatible AGI CLI.
+                </span>
+              </div>
+              <label class="toggle" title="Ask before every command">
+                <input
+                  id="setting-require-shell-approval"
+                  data-setting="agent.requireShellApproval"
+                  data-kind="boolean"
+                  type="checkbox"
+                />
+                <span class="toggle-track" aria-hidden="true"></span>
+              </label>
+            </div>
           </div>
 
           <div class="card">
@@ -1491,6 +1505,42 @@ ${LOCAL_CAPABILITY_TABS.map(
                 type="number"
                 min="0"
                 max="500"
+                step="1"
+              />
+            </div>
+            <div class="setting-row">
+              <div>
+                <label class="setting-name" for="setting-context-warning-percent">Context warning</label>
+                <span class="setting-description">
+                  Warn when chat context reaches this percentage of the model's context window. Set to 0 to turn off the warning.
+                </span>
+              </div>
+              <input
+                class="number-input"
+                id="setting-context-warning-percent"
+                data-setting="context.warningPercent"
+                data-kind="number"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+              />
+            </div>
+            <div class="setting-row">
+              <div>
+                <label class="setting-name" for="setting-archive-inactive-days">Archive inactive sessions</label>
+                <span class="setting-description">
+                  Archive closed Local sessions after this many inactive days. Set to 0 to keep the feature off. Unread and grouped sessions stay in the Local list. Requires a CLI that supports inactivity checks.
+                </span>
+              </div>
+              <input
+                class="number-input"
+                id="setting-archive-inactive-days"
+                data-setting="archiveInactiveSessionsDays"
+                data-kind="number"
+                type="number"
+                min="0"
+                max="365"
                 step="1"
               />
             </div>
@@ -2052,7 +2102,7 @@ ${LOCAL_CAPABILITY_TABS.map(
           <div class="card" id="usageHistoryCard" hidden>
             <div class="card-heading">
               <h3>Usage history</h3>
-              <p id="usageHistoryRange">Settled usage on this account, in credits.</p>
+              <p id="usageHistoryRange">Settled usage on this account.</p>
             </div>
             <div id="usageHistoryBody"></div>
           </div>
@@ -2317,6 +2367,9 @@ ${capabilityTabs}
           'agent.mode': 'Agent mode',
           'agent.effort': 'Reasoning effort',
           'agent.thinking': 'Extended thinking',
+          'agent.requireShellApproval': 'Ask before every command',
+          'context.warningPercent': 'Context warning',
+          archiveInactiveSessionsDays: 'Archive inactive sessions',
           activateOnStartup: 'Startup connection',
           chatLocation: 'Open chat in',
           'chat.lockEditorGroups': 'Lock chat editor groups',
@@ -2622,7 +2675,7 @@ ${capabilityTabs}
             label.textContent = row.label;
             var value = document.createElement('span');
             value.className = 'usage-history-value';
-            value.textContent = row.credits + ' · ' + row.requests;
+            value.textContent = row.credits ? row.credits + ' · ' + row.requests : row.requests;
             item.appendChild(label);
             item.appendChild(value);
             list.appendChild(item);
@@ -2640,7 +2693,7 @@ ${capabilityTabs}
           card.hidden = !history;
           if (!history) return;
           if (history.status !== 'ready') {
-            range.textContent = 'Settled usage on this account, in credits.';
+            range.textContent = 'Settled usage on this account.';
             var failure = document.createElement('p');
             failure.className = 'status plan-status';
             failure.dataset.kind = 'error';
@@ -2651,8 +2704,8 @@ ${capabilityTabs}
           }
           var summary = history.summary;
           range.textContent =
-            'Settled usage in the ' + summary.rangeLabel + ': ' + summary.total +
-            ' across ' + summary.totalRequests + '.';
+            'Settled usage in the ' + summary.rangeLabel + ': ' +
+            (summary.total ? summary.total + ' across ' : '') + summary.totalRequests + '.';
           appendUsageHistoryList(body, 'By product area', summary.byWorkload);
           appendUsageHistoryList(body, 'By model', summary.byModel);
           appendUsageHistoryList(body, summary.periodCaption, summary.byPeriod);

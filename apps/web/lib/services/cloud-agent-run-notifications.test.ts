@@ -242,11 +242,13 @@ describe('cloud agent run notifications', () => {
       userId: 'user-1',
       runId: RUN_ROW.id,
       event: 'completed',
+      workMode: 'agiwork',
     });
     expect(mocks.notify).toHaveBeenNthCalledWith(2, db, {
       userId: 'user-1',
       runId: RUN_ROW.id,
       event: 'failed',
+      workMode: 'agiwork',
     });
   });
 
@@ -273,7 +275,7 @@ describe('cloud agent run notifications', () => {
     );
   });
 
-  it('keeps the run notice for a chat started on another surface or a failed reply', async () => {
+  it('records a finished or failed chat reply without a run notice', async () => {
     vi.mocked(db.query)
       .mockResolvedValueOnce([
         { ...RUN_ROW, work_mode: 'chat', state: 'completed', previous_state: 'running' },
@@ -292,8 +294,28 @@ describe('cloud agent run notifications', () => {
     await transitionCloudAgentRun(db, { userId: 'user-1', runId: RUN_ROW.id, state: 'failed' });
 
     expect(mocks.notifyReply).not.toHaveBeenCalled();
-    expect(mocks.notify).toHaveBeenCalledTimes(2);
+    expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.trackOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-1', event: 'completed' }),
+    );
+    expect(mocks.trackOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-1', event: 'failed' }),
+    );
   });
+
+  it.each(['partial', 'failed', 'timed_out'] as const)(
+    'raises no bell for a web chat reply that ended %s',
+    async (state) => {
+      vi.mocked(db.query).mockResolvedValueOnce([
+        { ...RUN_ROW, work_mode: 'chat', state, previous_state: 'running' },
+      ]);
+
+      await transitionCloudAgentRun(db, { userId: 'user-1', runId: RUN_ROW.id, state });
+
+      expect(mocks.notify).not.toHaveBeenCalled();
+      expect(mocks.notifyReply).not.toHaveBeenCalled();
+    },
+  );
 
   it('leaves a finished research run to the report notice and still announces a failed one', async () => {
     mocks.reportByRequest.mockResolvedValue({ id: 'report-1', status: 'completed' });
@@ -321,6 +343,7 @@ describe('cloud agent run notifications', () => {
       userId: 'user-1',
       runId: RUN_ROW.id,
       event: 'failed',
+      workMode: 'research',
     });
   });
 
@@ -348,11 +371,13 @@ describe('cloud agent run notifications', () => {
       userId: 'user-1',
       runId: RUN_ROW.id,
       event: 'completed',
+      workMode: 'research',
     });
     expect(mocks.notify).toHaveBeenNthCalledWith(2, db, {
       userId: 'user-1',
       runId: RUN_ROW.id,
       event: 'completed',
+      workMode: 'research',
     });
   });
 

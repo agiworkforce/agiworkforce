@@ -94,6 +94,16 @@ vi.mock('@/lib/connectors/mcp-context-service', async (importOriginal) => {
 
 import { CreditService } from '@/lib/services/credit-service';
 import { processRequest } from './request-processor';
+import {
+  CHAT_SYSTEM_PROMPT_PINNED_VERSION,
+  chatSystemPromptSections,
+} from '@/lib/prompts/chat-system-prompt';
+
+const PINNED_IDENTITY = (() => {
+  const identity = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION)['identity'];
+  if (!identity) throw new Error('The pinned chat prompt has no identity section');
+  return identity;
+})();
 import type { AuthGateSuccess } from './auth-gate';
 
 const proSubscription = {
@@ -331,7 +341,7 @@ describe('canonical instruction precedence', () => {
       .join('\n\n');
 
     const markers: Array<{ layer: InstructionLayer; needle: string }> = [
-      { layer: 'system', needle: 'You are AGI Workforce' },
+      { layer: 'system', needle: PINNED_IDENTITY },
       { layer: 'personalized', needle: 'Preferred name: Ada' },
       { layer: 'memory', needle: 'User prefers morning meetings.' },
     ];

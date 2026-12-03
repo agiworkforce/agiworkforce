@@ -14,6 +14,8 @@ import { chatSystemPromptSection, type ChatSystemPromptSections } from './chat-s
 export const TOOL_SECTION_PREFIX = 'tool.';
 
 const CAPABILITY_SECTION_PREFIX = 'product_capability.';
+const LIVE_CARD_SECTION_PREFIX = 'live_card.';
+const PLAN_LOCKED_SECTION_PREFIX = 'plan_locked.';
 
 const SOURCE_LINK_SECTION_PREFIX = 'source_link.';
 
@@ -56,6 +58,14 @@ export interface ChatTurnState {
   readonly artifactConnectors?: boolean;
   /** Capability ids the plan and surface grant; absent when the caller does not know them. */
   readonly productCapabilities?: readonly string[];
+  /** Live card ids this surface and account can show, for the capability overview. */
+  readonly liveCards?: readonly string[];
+  /** Features the plan leaves out that a paid plan includes here; absent when not known. */
+  readonly planLockedFeatures?: readonly string[];
+  /** The file formats this account's file tool makes, such as ".txt, .md and .csv". */
+  readonly fileFormats?: string;
+  /** Placeholder values each offered tool's own definition fills in its line. */
+  readonly toolValues?: ToolPlaceholderValues;
   /** The model serving the turn, for versions that state it; null when it is not known. */
   readonly servingModel?: ServingModel | null;
   /** This chat's setup, for versions with a setup block; absent when the caller has none. */
@@ -70,6 +80,88 @@ export interface ChatTurnState {
   readonly artifactApps?: boolean;
   /** The account's Capabilities switches; absent when the caller could not read them. */
   readonly capabilityPreferences?: ChatCapabilityPreferences;
+  /** The conversation so far; absent, a version that attaches sections by need sends them all. */
+  readonly conversation?: ChatTurnConversation;
+}
+
+export interface ChatTurnConversation {
+  readonly userTexts: readonly string[];
+  readonly assistantTexts: readonly string[];
+  readonly attachments: boolean;
+}
+
+export type TurnNeed =
+  | 'identity'
+  | 'capabilities'
+  | 'personal'
+  | 'setup'
+  | 'documents'
+  | 'writing'
+  | 'artifacts'
+  | 'visual';
+
+const TURN_NEEDS: readonly TurnNeed[] = [
+  'identity',
+  'capabilities',
+  'personal',
+  'setup',
+  'documents',
+  'writing',
+  'artifacts',
+  'visual',
+];
+
+const TURN_NEED_PATTERNS: Readonly<Record<TurnNeed, RegExp>> = {
+  identity:
+    /\b(?:(?:who|what)\s+(?:are|r)\s+(?:you|u)|who\s+(?:made|built|created|trained|owns|developed|designed)\s+(?:you|this)|(?:which|what)\s+(?:model|llm|ai|version)|your\s+name|are\s+you\s+(?:an?\s+)?(?:ai|human|bot|robot|person|real)|introduce\s+yourself)\b/iu,
+  capabilities:
+    /\b(?:what\s+(?:else\s+)?(?:can|could|do)\s+you|what\s+are\s+you\s+(?:able|good)|how\s+can\s+you\s+help|your\s+(?:features|capabilities|abilities|limits)|what\s+(?:features|tools|cards)|what(?:'?s|\s+is)\s+(?:available|included|possible)|can\s+you\s+(?:render|show|access|see|use))\b/iu,
+  personal:
+    /\b(?:do\s+i\s+have|did\s+(?:anyone|anybody|someone)|have\s+i\s+got|e-?mail(?:ed)?\s+me|my\s+(?:\w+\s+){0,2}(?:e-?mails?|inbox|mail|calendar|schedule|meetings?|interviews?|appointments?|files?|folders?|drive|documents?|docs|contacts?|tasks?|to-?dos?|notes|accounts?|devices?|spreadsheets?|budget))\b/iu,
+  setup:
+    /\b(?:remember|forget|memor(?:y|ies)|past\s+chats?|previous\s+(?:chats?|conversations?)|chat\s+history|settings?|turn\s+(?:on|off)|enable|disable|personali[sz]\w*|custom\s+instructions|projects?|connect(?:ed|or|ors)?|integrations?|plans?|billing|usage|subscri\w*|upgrade|pricing|prices?|account|privacy|training|temporary\s+chat|incognito)\b/iu,
+  documents:
+    /(?:<document\b|\b(?:resume|résumé|cv|curriculum|cover\s+letter|attach(?:ed|ment|ments)?|upload(?:ed)?|this\s+(?:file|document|pdf|doc))\b)/iu,
+  writing:
+    /\b(?:e-?mails?|draft|write|rewrite|reword|rephrase|respond\s+to|messages?|posts?|bio|letter|announcement|caption|tweet|newsletter|memo|proposal|report|invitation|invite|slogan|tagline|prompt|snippet|script|speech|poem|story|essay|blurb)\b/iu,
+  artifacts:
+    /\b(?:apps?|application|game|calculator|tracker|planner|converter|timer|tool|page|website|landing|dashboard|widget|component|html|css|react|jsx|svg|artifacts?|mock-?up|prototype|interactive|simulator|visuali[sz]ation|ui|interface|build\s+(?:me\s+)?an?)\b/iu,
+  visual:
+    /\b(?:show|draw|sketch|diagrams?|flow\s*-?charts?|charts?|graphs?|plot|visuali[sz]e|timeline|mind\s*-?maps?|tables?|maps?|cards?|forms?|quiz|flashcards?|checklist|carousel|gallery|render\w*|ui|layout|sequence|stats|statistics|compare|comparison|versus|steps|process|workflow|pipeline|architecture|hierarchy|equation|formula)\b/iu,
+};
+
+const UNASKED_VISUAL_PATTERN =
+  /\b(?:invest\w*|compound\w*|interest|grow(?:s|th|ing)?|savings?|loans?|mortgages?|returns?|over\s+(?:\d+|the\s+next)\s+(?:years?|months?)|per\s+(?:year|month)|trends?|how\s+(?:does|do|did|is|are)|step[\s-]*by[\s-]*step|explain\w*|protocols?|handshake|vs\.?|versus|differences?|pros\s+and\s+cons|plan(?:s|ning|ned)?|itinerar(?:y|ies)|trips?|budgets?|(?:should\s+i|which\s+(?:is|one|should))\b[^?\n]{0,80}\bor)\b/iu;
+
+const ENGLISH_FUNCTION_WORDS =
+  /\b(?:the|a|an|is|are|was|be|you|your|i|my|me|we|what|how|why|can|could|please|to|of|and|for|in|on|it|this|that|with)\b/iu;
+
+/**
+ * The sections a version that attaches by need sends on this turn, read from
+ * the whole conversation so a section stays once a request called for it. A
+ * message the patterns cannot read, such as one with no English words, gets
+ * every section. A version that draws visuals unasked also sends the visual
+ * sections for a calculation, process, comparison or plan the user did not ask
+ * to see drawn.
+ */
+export function turnNeeds(
+  conversation: ChatTurnConversation,
+  options: { readonly unaskedVisuals?: boolean } = {},
+): ReadonlySet<TurnNeed> {
+  const latest = conversation.userTexts[conversation.userTexts.length - 1] ?? '';
+  if (!ENGLISH_FUNCTION_WORDS.test(latest)) return new Set(TURN_NEEDS);
+  const text = conversation.userTexts.join('\n');
+  const needs = new Set<TurnNeed>(TURN_NEEDS.filter((need) => TURN_NEED_PATTERNS[need].test(text)));
+  if (options.unaskedVisuals === true && UNASKED_VISUAL_PATTERN.test(text)) needs.add('visual');
+  if (conversation.attachments) needs.add('documents');
+  if (needs.has('personal')) needs.add('setup');
+  if (conversation.assistantTexts.some((reply) => reply.includes('```'))) {
+    needs.add('artifacts');
+    needs.add('visual');
+    needs.add('writing');
+  }
+  if (needs.has('artifacts')) needs.add('visual');
+  return needs;
 }
 
 export interface ChatCapabilityPreferences {
@@ -218,6 +310,7 @@ function chatSetupLines(
   setup: ChatSetup,
   tools: ChatSetupTools,
   temporaryChatRetentionDays: number,
+  connectorsNotOnPlan = false,
 ): string[] {
   const lines: string[] = [];
   const outsideProject = (key: string): string =>
@@ -254,7 +347,11 @@ function chatSetupLines(
   if (!setup.toolsSupported) {
     lines.push(section('tools_unsupported'));
   } else {
-    lines.push(section(`connectors_${setup.connectors}`) || section('connectors_off'));
+    const notOnPlan =
+      connectorsNotOnPlan && setup.connectors === 'unavailable'
+        ? section('connectors_not_on_plan')
+        : '';
+    lines.push(notOnPlan || section(`connectors_${setup.connectors}`) || section('connectors_off'));
     if (setup.connectors === 'on' && setup.temporaryChat) {
       lines.push(section('connectors_temporary'));
     }
@@ -270,12 +367,17 @@ export function chatSetupBlock(
   setup: ChatSetup | undefined,
   tools: ChatSetupTools,
   temporaryChatRetentionDays: number,
+  connectorsNotOnPlan = false,
 ): string {
   const heading = section('setup_heading');
   if (!setup || heading.length === 0) return '';
-  const lines = chatSetupLines(section, setup, tools, temporaryChatRetentionDays).filter(
-    (line) => line.length > 0,
-  );
+  const lines = chatSetupLines(
+    section,
+    setup,
+    tools,
+    temporaryChatRetentionDays,
+    connectorsNotOnPlan,
+  ).filter((line) => line.length > 0);
   return lines.length > 0 ? [heading, ...lines].join('\n') : '';
 }
 
@@ -349,26 +451,93 @@ function sourceLinksBlock(
     .join('\n\n');
 }
 
-function turnSetupBlock(section: SectionReader, setup: ChatTurnSetup | undefined): string {
+function turnSetupBlock(
+  section: SectionReader,
+  setup: ChatTurnSetup | undefined,
+  connectorsNotOnPlan = false,
+): string {
   if (!setup) return '';
   return 'chat' in setup
-    ? chatSetupBlock(section, setup.chat, setup.tools, setup.temporaryChatRetentionDays)
+    ? chatSetupBlock(
+        section,
+        setup.chat,
+        setup.tools,
+        setup.temporaryChatRetentionDays,
+        connectorsNotOnPlan,
+      )
     : textOnlySetupBlock(section, setup.textOnly, setup.temporaryChatRetentionDays);
 }
 
 export interface AssembledChatSystemPrompt {
   /** Identical on every turn with the same state, so it can sit in the cached prefix. */
   readonly body: string;
+  /**
+   * The sections this turn's conversation calls for. They follow the user's
+   * wording, so they travel after the cache boundary: kept in the body, a
+   * turn that first asks for a draft or an app would rewrite the cached
+   * system text and every message after it.
+   */
+  readonly guidance: string;
   /** Changes with the clock, so it belongs after the cache boundary. */
   readonly time: string;
+}
+
+export type ToolPlaceholderValues = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+const UNFILLED_PLACEHOLDER = /\{[a-z][a-zA-Z0-9_]*\}/u;
+
+export function fileFormatList(formats: readonly string[]): string {
+  const named = formats.map((format) => `.${format}`);
+  if (named.length <= 1) return named.join('');
+  return `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+}
+
+function recordOf(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : null;
+}
+
+/**
+ * What an offered tool's own definition says about itself, for the line that
+ * describes it: today the file formats a file tool's schema accepts, so a turn
+ * is told only the formats it can make.
+ */
+export function toolPlaceholderValues(
+  tools: readonly unknown[] | undefined,
+): ToolPlaceholderValues {
+  const values: Record<string, Record<string, string>> = {};
+  for (const tool of tools ?? []) {
+    const record = recordOf(tool);
+    const fn = recordOf(record?.['function']);
+    const name = fn?.['name'] ?? record?.['name'];
+    const schema = recordOf(
+      fn?.['parameters'] ?? record?.['parameters'] ?? record?.['inputSchema'],
+    );
+    const format = recordOf(recordOf(schema?.['properties'])?.['format']);
+    const formats = format?.['enum'];
+    if (typeof name !== 'string' || !Array.isArray(formats)) continue;
+    if (!formats.every((entry): entry is string => typeof entry === 'string')) continue;
+    values[name] = { fileFormats: fileFormatList(formats) };
+  }
+  return values;
+}
+
+function filled(
+  sections: ChatSystemPromptSections,
+  key: string,
+  values: Readonly<Record<string, string>> = {},
+): string {
+  const text = chatSystemPromptSection(sections, key, values);
+  return UNFILLED_PLACEHOLDER.test(text) ? '' : text;
 }
 
 function productCapabilityBlock(
   sections: ChatSystemPromptSections,
   capabilities: readonly string[] | undefined,
+  fileFormats?: string,
 ): string {
+  const values: Readonly<Record<string, string>> = fileFormats === undefined ? {} : { fileFormats };
   const lines = (capabilities ?? [])
-    .map((id) => chatSystemPromptSection(sections, `${CAPABILITY_SECTION_PREFIX}${id}`))
+    .map((id) => filled(sections, `${CAPABILITY_SECTION_PREFIX}${id}`, values))
     .filter((line) => line.length > 0)
     .map((line) => `- ${line}`);
   const heading = chatSystemPromptSection(sections, 'product_capabilities_heading');
@@ -379,8 +548,45 @@ function productCapabilityBlock(
   ].join('\n\n');
 }
 
-function describeTool(sections: ChatSystemPromptSections, name: string): string {
-  const description = chatSystemPromptSection(sections, `${TOOL_SECTION_PREFIX}${name}`);
+function liveCardBlock(
+  sections: ChatSystemPromptSections,
+  cards: readonly string[] | undefined,
+): string {
+  const lines = (cards ?? [])
+    .map((id) => chatSystemPromptSection(sections, `${LIVE_CARD_SECTION_PREFIX}${id}`))
+    .filter((line) => line.length > 0)
+    .map((line) => `- ${line}`);
+  const heading = chatSystemPromptSection(sections, 'live_cards_heading');
+  if (lines.length === 0 || heading.length === 0) return '';
+  return [
+    [heading, ...lines].join('\n'),
+    chatSystemPromptSection(sections, 'live_cards_rules'),
+  ].join('\n\n');
+}
+
+function planLockedBlock(
+  sections: ChatSystemPromptSections,
+  features: readonly string[] | undefined,
+  guidance: SettingsGuidance | undefined,
+): string {
+  const lines = (features ?? [])
+    .map((id) => chatSystemPromptSection(sections, `${PLAN_LOCKED_SECTION_PREFIX}${id}`))
+    .filter((line) => line.length > 0)
+    .map((line) => `- ${line}`);
+  const heading = chatSystemPromptSection(sections, 'plan_locked_heading');
+  if (lines.length === 0 || heading.length === 0) return '';
+  const rules =
+    chatSystemPromptSection(sections, `plan_locked_rules_${guidance ?? 'account'}`) ||
+    chatSystemPromptSection(sections, 'plan_locked_rules_account');
+  return [[heading, ...lines].join('\n'), rules].filter((block) => block.length > 0).join('\n\n');
+}
+
+function describeTool(
+  sections: ChatSystemPromptSections,
+  name: string,
+  values?: Readonly<Record<string, string>>,
+): string {
+  const description = filled(sections, `${TOOL_SECTION_PREFIX}${name}`, values);
   return description ? `- ${name}, ${description}` : `- ${name}`;
 }
 
@@ -388,19 +594,56 @@ export function renderChatToolInventory(
   sections: ChatSystemPromptSections,
   toolNames: readonly string[],
   bareToolNames?: ReadonlySet<string>,
+  toolValues?: ToolPlaceholderValues,
 ): string {
   if (toolNames.length === 0) return chatSystemPromptSection(sections, 'no_tools');
   return [
     [
       chatSystemPromptSection(sections, 'tools_heading'),
       ...toolNames.map((name) =>
-        bareToolNames?.has(name) ? `- ${name}` : describeTool(sections, name),
+        bareToolNames?.has(name) ? `- ${name}` : describeTool(sections, name, toolValues?.[name]),
       ),
     ].join('\n'),
     chatSystemPromptSection(sections, 'tools_reality'),
   ]
     .filter((block) => block.length > 0)
     .join('\n\n');
+}
+
+/**
+ * The chat setup goes with every turn that can act on it: one offered the
+ * memory or project file tools, or one whose memory, past chats or project
+ * feed it context, whatever the message says.
+ */
+function withStateNeeds(
+  needs: ReadonlySet<TurnNeed>,
+  setup: ChatTurnSetup | undefined,
+): ReadonlySet<TurnNeed> {
+  if (!setup || !('chat' in setup)) return needs;
+  const { chat, tools } = setup;
+  const acts =
+    tools.memoryTools ||
+    tools.fileSearchTools ||
+    chat.memory === 'on' ||
+    chat.pastChats ||
+    chat.project !== 'none' ||
+    chat.projectChats;
+  return acts ? new Set<TurnNeed>([...needs, 'setup']) : needs;
+}
+
+function referencesReachTurn(state: ChatTurnState): boolean {
+  if (state.conversation?.attachments) return true;
+  const setup = state.setup;
+  if (!setup) return true;
+  if (!('chat' in setup)) return true;
+  const { chat } = setup;
+  return (
+    chat.memory === 'on' ||
+    chat.pastChats ||
+    chat.project !== 'none' ||
+    chat.projectChats ||
+    chat.connectors === 'on'
+  );
 }
 
 export function assembleChatSystemPrompt(
@@ -436,24 +679,58 @@ export function assembleChatSystemPrompt(
       : '') +
     section('time_rules');
 
-  const blocks: string[] = [
-    section('identity'),
-    section('identity_rules'),
+  const needs =
+    sections['turn_guidance'] !== undefined && state.conversation
+      ? withStateNeeds(
+          turnNeeds(state.conversation, {
+            unaskedVisuals: sections['visual_unasked'] !== undefined,
+          }),
+          state.setup,
+        )
+      : null;
+  // A need the chat's own state raises holds on every turn of it, so its
+  // sections stay in the body; only a need the wording raises rides as
+  // guidance. A turn that needs every section, such as one in a language the
+  // patterns cannot read, keeps them all in the body too: the set cannot grow,
+  // so the body stays cached instead of every section being re-sent uncached.
+  const stateNeeds = withStateNeeds(new Set<TurnNeed>(), state.setup);
+  const allNeeded = needs !== null && TURN_NEEDS.every((need) => needs.has(need));
+  const blocks: string[] = [];
+  const attached: string[] = [];
+  const attach = (need: TurnNeed, ...texts: string[]) => {
+    if (needs === null || allNeeded || stateNeeds.has(need)) blocks.push(...texts);
+    else if (needs.has(need)) attached.push(...texts);
+  };
+
+  blocks.push(section('identity'));
+  attach('identity', section('identity_rules'));
+  blocks.push(
     ...servingModelBlocks(section, state.servingModel ?? null),
     section('instruction_precedence'),
     section('untrusted_content'),
     section('capability_honesty'),
+    section('plain_terms'),
+  );
+  attach(
+    'capabilities',
     productCapabilityBlock(
       sections,
       state.productCapabilities && artifactMarkers
         ? [...state.productCapabilities, ARTIFACTS_CAPABILITY]
         : state.productCapabilities,
+      state.fileFormats,
     ),
-  ];
+    state.productCapabilities ? liveCardBlock(sections, state.liveCards) : '',
+  );
+  blocks.push(
+    state.productCapabilities
+      ? planLockedBlock(sections, state.planLockedFeatures, state.settingsGuidance)
+      : '',
+  );
 
   if (toolNames.length > 0) {
     if (state.includeToolInventory !== false)
-      blocks.push(renderChatToolInventory(sections, toolNames));
+      blocks.push(renderChatToolInventory(sections, toolNames, undefined, state.toolValues));
 
     blocks.push(hasSearch ? section('search') : section('search_unavailable'));
     blocks.push(hasSearch || hasFetch ? section('citations') : section('citations_none'));
@@ -472,25 +749,32 @@ export function assembleChatSystemPrompt(
     if (hasFileCreation) blocks.push(section('file_creation'));
   } else {
     if (state.includeToolInventory !== false)
-      blocks.push(renderChatToolInventory(sections, toolNames));
+      blocks.push(renderChatToolInventory(sections, toolNames, undefined, state.toolValues));
     blocks.push(section('citations_none'));
   }
-  blocks.push(section('reference_sources'));
+  if (needs === null || referencesReachTurn(state)) blocks.push(section('reference_sources'));
+  attach('personal', section('personal_data'));
 
-  blocks.push(
-    turnSetupBlock(section, state.setup),
+  attach(
+    'setup',
+    turnSetupBlock(
+      section,
+      state.setup,
+      state.planLockedFeatures?.includes('canUseConnectors') === true,
+    ),
     sourceLinksBlock(section, state.setup, state.sourceLinks),
   );
   if (state.settingsGuidance) {
-    blocks.push(
+    attach(
+      'setup',
       section(`settings_help_${state.settingsGuidance}`),
       section(`account_help_${state.settingsGuidance}`),
     );
   }
   blocks.push(section('disclosure'), section('response_language'));
 
+  attach('documents', section('user_documents'));
   blocks.push(
-    section('user_documents'),
     section('people_and_privacy'),
     section('safety_limits'),
     section('refusal_style'),
@@ -502,18 +786,22 @@ export function assembleChatSystemPrompt(
   // In a version with a setup block, memory_on and memory_off are lines of that block.
   if (!describesSetup && state.memory === 'on') blocks.push(section('memory_on'));
   if (!describesSetup && state.memory === 'off') blocks.push(section('memory_off'));
-  blocks.push(section('memory_outcomes'), section('action_receipts'));
-  if (toolNames.length > 0) blocks.push(section('consequential_actions'));
+  attach('setup', section('memory_outcomes'));
+  blocks.push(section('action_receipts'));
+  if (toolNames.length > 0) blocks.push(section('consequential_actions'), section('opening'));
   blocks.push(
     section('tone'),
     section('mistakes'),
     section('format_and_length'),
-    section('email_and_writing_blocks'),
+    section('sourcing'),
   );
-  if (state.writingCards) blocks.push(section('email_and_writing_cards'));
+  if (hasSearch || hasFetch) blocks.push(section('sourcing_lookups'));
+  attach('writing', section('email_and_writing_blocks'));
+  if (state.writingCards) attach('writing', section('email_and_writing_cards'));
   if (state.artifactMarkers) {
     if (artifactMarkers) {
-      blocks.push(
+      attach(
+        'artifacts',
         section('artifacts', {
           htmlMarker: artifactMarkers.html,
           reactMarker: artifactMarkers.react,
@@ -521,19 +809,23 @@ export function assembleChatSystemPrompt(
         }),
       );
     }
-    blocks.push(
+    attach(
+      'visual',
       section(
         inlineBlocksSectionKey(sections, state.richInlineBlocks, artifactsOff, visualizationsOff),
       ),
     );
+    if (state.richInlineBlocks !== false && !visualizationsOff) {
+      attach('visual', section('visual_unasked'));
+    }
   }
   if (state.artifactRuntime !== false && !artifactsOff) {
-    blocks.push(section('artifact_runtime'));
-    if (state.artifactConnectors) blocks.push(section('artifact_runtime_connectors'));
+    attach('artifacts', section('artifact_runtime'));
+    if (state.artifactConnectors) attach('artifacts', section('artifact_runtime_connectors'));
   }
   if (state.artifactApps && !artifactsOff) {
-    blocks.push(section('artifact_apps'));
-    if (state.artifactConnectors) blocks.push(section('artifact_apps_connectors'));
+    attach('artifacts', section('artifact_apps'));
+    if (state.artifactConnectors) attach('artifacts', section('artifact_apps_connectors'));
   }
   if (
     artifactsOff &&
@@ -545,6 +837,11 @@ export function assembleChatSystemPrompt(
 
   if (state.codeExecutionUnavailable) blocks.push(section('code_execution_unavailable'));
   if (state.researchUnavailable) blocks.push(section('research_unavailable'));
+  const attachedText = attached.filter((block) => block.length > 0);
+  const guidance =
+    attachedText.length > 0
+      ? [section('turn_guidance'), ...attachedText].filter((block) => block.length > 0).join('\n\n')
+      : '';
 
-  return { body: blocks.filter((block) => block.length > 0).join('\n\n'), time };
+  return { body: blocks.filter((block) => block.length > 0).join('\n\n'), guidance, time };
 }

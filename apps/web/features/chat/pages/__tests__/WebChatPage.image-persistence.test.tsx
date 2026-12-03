@@ -33,6 +33,7 @@ const mocks = vi.hoisted(() => ({
   paywallDismiss: undefined as undefined | ((messageId: string) => void),
   routerReplace: vi.fn(),
   openSettings: vi.fn(),
+  refreshUsage: vi.fn(),
 }));
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000401';
@@ -105,6 +106,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
     isLoading: false,
     createConversation: vi.fn(),
     loadConversation: vi.fn(),
+    refreshOpenConversation: vi.fn(async () => undefined),
     deleteConversation: vi.fn(),
     updateConversation: vi.fn(),
     setActiveConversation: vi.fn(),
@@ -126,7 +128,7 @@ vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getWorstUsagePercent: () => 0,
   readManagedUsageBuckets: () => [],
-  useManagedUsageSummary: () => ({ usage: null }),
+  useManagedUsageSummary: () => ({ usage: null, refresh: mocks.refreshUsage }),
 }));
 
 vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
@@ -412,6 +414,10 @@ vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
   ResearchToggleButton: () => null,
 }));
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
+vi.mock('../../hooks/useMailSendCapability', () => ({
+  ConversationMailSendScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  MessageMailSendScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
+}));
 
 import WebChatPage from '../WebChatPage';
 
@@ -463,6 +469,7 @@ describe('WebChatPage paid image transcript recovery', () => {
     mocks.regenerateImage = undefined;
     mocks.deleteMessage = undefined;
     mocks.routerReplace.mockReset();
+    mocks.refreshUsage.mockReset();
 
     useImageTranscriptRecoveryStore.getState().reset();
     useChatStore.getState().reset();
@@ -1347,6 +1354,163 @@ describe('WebChatPage paid image transcript recovery', () => {
     expect(mocks.generateImage).toHaveBeenCalledTimes(1);
     expect(assistantBodies).toHaveLength(failedSaveAttempts + 1);
     expect(assistantBodies.at(-1)?.['metadata']).toEqual(assistantBodies[0]?.['metadata']);
+  });
+
+  describe('at the rolling usage limit', () => {
+    const LIMIT_CODE = 'rolling_five_hour_limit_reached';
+    const resetAt = '2099-01-01T05:00:00.000Z';
+
+    function limitRefusal() {
+      return new MediaGenerationApiError('You have used your rolling 5-hour capacity.', {
+        status: 429,
+        code: LIMIT_CODE,
+        resetAt,
+      });
+    }
+
+    function stubSaves() {
+      const assistantBodies: Record<string, unknown>[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          if (body['role'] === 'assistant') assistantBodies.push(body);
+          return jsonResponse(200, { message: { id: body['id'] } });
+        }),
+      );
+      return assistantBodies;
+    }
+
+    function pictureRow(id: string, imageUrl: string) {
+      return {
+        id,
+        role: 'assistant' as const,
+        content: '\u200b',
+        createdAt: '2026-08-10T00:03:00.000Z',
+        metadata: {
+          toolType: 'image-generation' as const,
+          imageUrl,
+          imageGenPrompt: 'synthetic original prompt',
+          imageGenAspect: 'auto',
+          imageGenModel: mocks.modelId,
+        },
+      };
+    }
+
+    it('raises the account block for a refused new image, with the reset time', async () => {
+      stubSaves();
+      mocks.generateImage.mockRejectedValue(limitRefusal());
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger image generation' }));
+
+      await waitFor(() =>
+        expect(useChatStore.getState().accountUsageBlock).toMatchObject({
+          feature: 'rolling_capacity',
+          resetAt,
+        }),
+      );
+      const messages = useChatStore.getState().messagesByConversation[CONVERSATION_ID] ?? [];
+      expect(messages.map((message) => message.role)).toEqual(['user', 'assistant']);
+      expect(messages[1]?.metadata?.paywall).toMatchObject({ feature: 'rolling_capacity' });
+      expect(mocks.refreshUsage).toHaveBeenCalled();
+    });
+
+    it('keeps the picture on screen and out of the stored paywall when an edit is refused', async () => {
+      const assistantMessageId = '00000000-0000-4000-8000-000000000411';
+      const originalImageUrl = '/api/files/00000000-0000-4000-8000-000000000412';
+      const assistantBodies = stubSaves();
+      useChatStore
+        .getState()
+        .setActiveConversationWithMessages(CONVERSATION_ID, [
+          pictureRow(assistantMessageId, originalImageUrl),
+        ]);
+      mocks.generateImage.mockRejectedValue(limitRefusal());
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      const regenerateImage = mocks.regenerateImage;
+      expect(regenerateImage).toBeTypeOf('function');
+
+      await act(async () => {
+        await expect(
+          regenerateImage!(assistantMessageId, {
+            prompt: 'make the wall green',
+            aspectRatio: 'auto',
+            modelId: mocks.modelId,
+          }),
+        ).rejects.toMatchObject({ status: 429, code: LIMIT_CODE });
+      });
+
+      expect(useChatStore.getState().accountUsageBlock).toMatchObject({
+        feature: 'rolling_capacity',
+        resetAt,
+      });
+      const row = (useChatStore.getState().messagesByConversation[CONVERSATION_ID] ?? []).find(
+        (message) => message.id === assistantMessageId,
+      );
+      expect(row?.metadata?.imageUrl).toBe(originalImageUrl);
+      expect(row?.metadata?.paywall).toBeUndefined();
+      expect(row?.metadata?.errorCode).toBeUndefined();
+      expect(row?.content).toBe('');
+      expect(assistantBodies.at(-1)?.['metadata']).toMatchObject({ imageUrl: originalImageUrl });
+      expect(assistantBodies.at(-1)?.['metadata']).not.toHaveProperty('paywall');
+    });
+
+    it('clears the account block and any stored paywall after an accepted send', async () => {
+      const assistantMessageId = '00000000-0000-4000-8000-000000000413';
+      stubSaves();
+      useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, [
+        {
+          id: assistantMessageId,
+          role: 'assistant',
+          content: '',
+          createdAt: '2026-08-10T00:03:00.000Z',
+          metadata: {
+            toolType: 'image-generation',
+            imageGenPrompt: 'synthetic original prompt',
+            imageGenAspect: 'auto',
+            imageGenModel: mocks.modelId,
+            paywall: {
+              feature: 'rolling_capacity',
+              requiredTier: 'max',
+              reason: 'You have used your rolling 5-hour capacity.',
+              recoveryAction: 'upgrade',
+              showUpgradeCta: true,
+              showResetTime: true,
+              suggestStandardModel: false,
+              resetAt,
+            },
+          },
+        },
+      ]);
+      useChatStore.getState().setAccountUsageBlock({
+        feature: 'rolling_capacity',
+        requiredTier: 'max',
+        reason: 'You have used your rolling 5-hour capacity.',
+        recoveryAction: 'upgrade',
+        showUpgradeCta: true,
+        showResetTime: true,
+        suggestStandardModel: false,
+        resetAt,
+      });
+      mocks.generateImage.mockResolvedValue(generatedImageResult());
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+      const regenerateImage = mocks.regenerateImage;
+
+      await act(async () => {
+        await regenerateImage!(assistantMessageId, {
+          prompt: 'synthetic original prompt',
+          aspectRatio: 'auto',
+          modelId: mocks.modelId,
+        });
+      });
+
+      expect(useChatStore.getState().accountUsageBlock).toBeNull();
+      const row = (useChatStore.getState().messagesByConversation[CONVERSATION_ID] ?? []).find(
+        (message) => message.id === assistantMessageId,
+      );
+      expect(row?.metadata?.imageUrl).toBe(GENERATED_ASSET_URL);
+      expect(row?.metadata?.paywall).toBeUndefined();
+    });
   });
 });
 

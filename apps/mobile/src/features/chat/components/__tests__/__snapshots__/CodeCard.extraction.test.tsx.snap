@@ -40,7 +40,7 @@ exports[`code card extraction renders finished fence 0 as before 1`] = `
         ]
       }
     >
-      python
+      Python
     </Text>
     <View
       style={
@@ -562,7 +562,7 @@ exports[`code card extraction renders finished fence 0 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="python code block"
+        accessibilityLabel="Python code block"
         accessibilityValue={
           {
             "text": "print(add(1,2))
@@ -704,7 +704,7 @@ exports[`code card extraction renders finished fence 1 as before 1`] = `
         ]
       }
     >
-      bash
+      Bash
     </Text>
     <View
       style={
@@ -1226,7 +1226,7 @@ exports[`code card extraction renders finished fence 1 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="bash code block"
+        accessibilityLabel="Bash code block"
         accessibilityValue={
           {
             "text": "npm install",
@@ -1247,27 +1247,6 @@ exports[`code card extraction renders finished fence 1 as before 1`] = `
       </Text>
     </View>
   </RCTScrollView>
-  <Text
-    className="text-sm text-white "
-    style={
-      [
-        {
-          "borderTopColor": "rgba(255, 255, 255, 0.10)",
-          "borderTopWidth": 0.5,
-          "color": "rgba(244, 244, 244, 0.74)",
-          "fontSize": 14,
-          "paddingHorizontal": 12,
-          "paddingVertical": 8,
-        },
-        {
-          "lineHeight": 18,
-        },
-      ]
-    }
-    testID="code-commands-not-run"
-  >
-    These commands are examples only; they have not been executed.
-  </Text>
 </View>
 `;
 
@@ -1311,7 +1290,7 @@ exports[`code card extraction renders finished fence 2 as before 1`] = `
         ]
       }
     >
-      diff
+      Diff
     </Text>
     <View
       style={
@@ -2549,7 +2528,7 @@ exports[`code card extraction renders finished fence 4 as before 1`] = `
         ]
       }
     >
-      python
+      Python
     </Text>
     <View
       style={
@@ -3085,7 +3064,7 @@ exports[`code card extraction renders finished fence 4 as before 1`] = `
     >
       <View>
         <Text
-          accessibilityLabel="python code block"
+          accessibilityLabel="Python code block"
           accessibilityValue={
             {
               "text": "print(0)
@@ -3865,7 +3844,7 @@ exports[`code card extraction renders finished fence 5 as before 1`] = `
         ]
       }
     >
-      python
+      Python
     </Text>
     <View
       style={
@@ -4039,7 +4018,7 @@ exports[`code card extraction renders finished fence 5 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="python code block"
+        accessibilityLabel="Python code block"
         accessibilityValue={
           {
             "text": "",
@@ -4101,7 +4080,7 @@ exports[`code card extraction renders streaming fence 0 as before 1`] = `
         ]
       }
     >
-      python
+      Python
     </Text>
     <View
       style={
@@ -4275,7 +4254,7 @@ exports[`code card extraction renders streaming fence 0 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="python code block"
+        accessibilityLabel="Python code block"
         accessibilityValue={
           {
             "text": "print(add(1,2))
@@ -4341,7 +4320,7 @@ exports[`code card extraction renders streaming fence 1 as before 1`] = `
         ]
       }
     >
-      bash
+      Bash
     </Text>
     <View
       style={
@@ -4515,7 +4494,7 @@ exports[`code card extraction renders streaming fence 1 as before 1`] = `
   >
     <View>
       <Text
-        accessibilityLabel="bash code block"
+        accessibilityLabel="Bash code block"
         accessibilityValue={
           {
             "text": "npm install",
@@ -4536,27 +4515,6 @@ exports[`code card extraction renders streaming fence 1 as before 1`] = `
       </Text>
     </View>
   </RCTScrollView>
-  <Text
-    className="text-sm text-white "
-    style={
-      [
-        {
-          "borderTopColor": "rgba(255, 255, 255, 0.10)",
-          "borderTopWidth": 0.5,
-          "color": "rgba(244, 244, 244, 0.74)",
-          "fontSize": 14,
-          "paddingHorizontal": 12,
-          "paddingVertical": 8,
-        },
-        {
-          "lineHeight": 18,
-        },
-      ]
-    }
-    testID="code-commands-not-run"
-  >
-    These commands are examples only; they have not been executed.
-  </Text>
 </View>
 `;
 
@@ -4600,7 +4558,7 @@ exports[`code card extraction renders streaming fence 2 as before 1`] = `
         ]
       }
     >
-      diff
+      Diff
     </Text>
     <View
       style={

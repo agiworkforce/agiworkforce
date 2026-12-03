@@ -126,15 +126,15 @@
    },
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Skip approvals"
+    "text": "Run actions without asking"
    }
   ],
   "needs": "a signed-in Cloud account",
-  "note": "Skip approvals is disabled when the workspace blocks it. The short composer labels (Ask, Auto, Skip) are defined in the same file, but I did not find the composer control.",
+  "note": "Run actions without asking is disabled when the workspace blocks it. The short composer labels (Ask, Auto, Skip) are defined in the same file, but I did not find the composer control.",
   "reachable": "yes",
   "steps": [
    "Open Settings, tap Capabilities, then tap Action approvals.",
-   "Read the three choices: Ask before every action, Run read-only actions without asking, Skip approvals.",
+   "Read the three choices: Ask before every action, Run read-only actions without asking, Run actions without asking.",
    "Tap each choice in turn; a Recommended tag sits on Ask before every action.",
    "Look: the selected choice moves, and the Safety default card below updates to match."
   ],

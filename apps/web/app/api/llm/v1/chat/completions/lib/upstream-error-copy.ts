@@ -16,6 +16,7 @@ import { markProviderDegraded } from '@/lib/services/provider-availability-servi
 import { logger } from '@/lib/logger';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { getRequestId, getTraceContext } from '@/lib/observability/trace-context';
+import { REASONING_BUDGET_EXHAUSTED_CODE } from './turn-completeness';
 
 export interface UpstreamErrorShape {
   status: number;
@@ -97,8 +98,7 @@ const INTERRUPTING_CATEGORIES: ReadonlySet<string> = new Set([
 ]);
 
 export const STREAM_INTERRUPTED_CODE = 'stream_interrupted';
-export const STREAM_INTERRUPTED_MESSAGE =
-  'The response stopped part way through. The part that arrived is kept above. Retry to get a complete answer.';
+export const STREAM_INTERRUPTED_MESSAGE = 'The response was interrupted; what arrived is kept.';
 
 const PICK_A_MODEL = 'pick a specific model from the model picker';
 
@@ -160,6 +160,22 @@ function retryClause(retryAfterSeconds: number | undefined, vague: string): stri
 
 function correlationId(): string | undefined {
   return getRequestId() ?? getTraceContext()?.traceId ?? undefined;
+}
+
+export const TURN_TIME_BUDGET_CODE = 'agent_time_budget_reached';
+
+export const TURN_TIME_BUDGET_MESSAGE =
+  'This answer needed more time than one run allows and stopped before it was written. Retry to start it again.';
+
+export function turnTimeBudgetStopError(): UpstreamErrorShape {
+  const requestId = correlationId();
+  return {
+    status: 504,
+    type: 'timeout_error',
+    code: TURN_TIME_BUDGET_CODE,
+    message: TURN_TIME_BUDGET_MESSAGE,
+    ...(requestId !== undefined ? { requestId } : {}),
+  };
 }
 
 /**
@@ -343,6 +359,14 @@ function upstreamCopy(
       };
 
     case 'max_output':
+      if (classified.code === REASONING_BUDGET_EXHAUSTED_CODE) {
+        return {
+          status: 502,
+          type: 'upstream_error',
+          code: REASONING_BUDGET_EXHAUSTED_CODE,
+          message: 'The model used its whole budget thinking before it answered. Try again.',
+        };
+      }
       return {
         status: 400,
         type: 'invalid_request_error',

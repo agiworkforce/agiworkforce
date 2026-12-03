@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { Spinner, useConfirmAction, useUnsavedChangesGuard } from '@agiworkforce/ui';
 import {
+  PRODUCT_NAMES,
   WORKSPACE_CODE_CONTROL_HINTS,
   WORKSPACE_CODE_CONTROL_LABELS,
   WORKSPACE_CODE_POLICY_PATH,
@@ -182,8 +183,29 @@ export function WorkspaceCodeControls() {
   };
   const dirty = JSON.stringify(next) !== JSON.stringify(saved);
   const turningOff = WORKSPACE_CODE_TOGGLE_KEYS.filter((key) => saved[key] && !next[key]);
+  const retentionDays = next.sessionRetentionDays;
+  const shortensRetention =
+    retentionDays !== null && retentionDays < (saved.sessionRetentionDays ?? Infinity);
 
   function save() {
+    if (shortensRetention) {
+      const retentionPeriod = retentionDays === 1 ? '1 day' : `${retentionDays} days`;
+      const retentionConsequence = `If retention is enforced, the nightly sweep may permanently delete workspace members' closed or failed ${PRODUCT_NAMES.code} sessions older than ${retentionPeriod}. Legal holds still apply.`;
+      confirm({
+        title:
+          turningOff.length > 0
+            ? `Shorten ${PRODUCT_NAMES.code} retention and turn off connections?`
+            : `Shorten ${WORKSPACE_CODE_CONTROL_LABELS.sessionRetentionDays}?`,
+        description: [
+          retentionConsequence,
+          ...turningOff.map((key) => TOGGLE_CONSEQUENCES[key]),
+        ].join(' '),
+        confirmLabel: turningOff.length > 0 ? 'Apply changes' : 'Shorten retention',
+        destructive: true,
+        onConfirm: () => update.mutate(next),
+      });
+      return;
+    }
     if (turningOff.length === 0) {
       update.mutate(next);
       return;

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "4ea5c05f-9e0e-478b-847f-a089f3978a0a",
+  "modelKey": "claude-haiku-5-5",
+  "routeId": "anthropic/claude-haiku-5-5",
+  "recordedOn": "2026-11-29",
+  "promptStamp": "chat.system@6",
+  "measuredAt": "2026-11-29T00:25:36.681Z",
+  "suites": {
+    "chat-answers": {
+      "version": 2,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+        "authoredOn": "2026-11-28",
+        "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block."
+      },
+      "threshold": 1,
+      "total": 3,
+      "passed": 3,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-29T00:25:36.681Z",
+      "cost": {
+        "meteredCases": 3,
+        "totalUsd": 0.0009788000000000002,
+        "meanUsd": 0.0003262666666666667,
+        "inputTokens": 7173,
+        "outputTokens": 523
+      },
+      "latency": {
+        "timedCases": 3,
+        "p50Ms": 1824,
+        "p95Ms": 2069,
+        "ttfbP50Ms": 777
+      },
+      "retries": {
+        "attempts": 3,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "search-answers": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "writing-detail": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": []
+    }
+  },
+  "unsupportedSuites": {},
+  "effort": "medium",
+  "thinking": "disabled",
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "aa641730c2e423aa1f4a4e80da513a9c2e6252978e5bd72f0b45901e5599f608"
+  }
+}

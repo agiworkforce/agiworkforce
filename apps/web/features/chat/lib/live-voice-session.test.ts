@@ -537,6 +537,20 @@ describe('LiveVoiceSession', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['NotReadableError', LIVE_SESSION_MESSAGE.microphoneInUse, 'microphone_in_use'],
+    ['AbortError', LIVE_SESSION_MESSAGE.microphoneInUse, 'microphone_in_use'],
+    ['NotFoundError', LIVE_SESSION_MESSAGE.microphoneUnavailable, 'microphone_unavailable'],
+    ['NotSupportedError', LIVE_SESSION_MESSAGE.connectionFailed, 'microphone_failed'],
+  ])('maps a %s microphone failure to its own message and code', async (name, message, code) => {
+    const failure = Object.assign(new Error(name), { name });
+    (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      failure,
+    );
+    await expect(startSession()).rejects.toMatchObject({ message, code });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('keeps a quiet session alive while its transport still receives bytes, without a ping event', async () => {
     vi.useFakeTimers();
     try {
@@ -906,33 +920,127 @@ describe('LiveVoiceSession', () => {
     expect(onStartWorkTask).toHaveBeenCalledWith('Plan the Lisbon trip');
   });
 
-  it('reports each cited web source once as delegated answers arrive', async () => {
-    const onSources = vi.fn();
-    await startSession({ ...callbacks(), onSources });
-    peer.channel.receive({ type: 'session.started', event_id: 'e1' });
-    const cited = (url: string) => ({
-      type: 'response.event',
-      delegation_id: 'd1',
-      event: {
-        type: 'response.output_item.done',
-        item: {
+  it('keeps the written answer, its sources and its search on the spoken answer, and speech while the backend works as a caption', async () => {
+    vi.useFakeTimers();
+    try {
+      const { cb } = await startSession();
+      peer.channel.receive({ type: 'session.started', event_id: 'e1' });
+      peer.channel.receive({ type: 'session.output_transcript.delta', delta: 'Sure, one moment.' });
+      peer.channel.receive({
+        type: 'session.delegation.created',
+        delegation: { id: 'd1', tool: 'web_search' },
+      });
+      await vi.advanceTimersByTimeAsync(3_000);
+      const item = (value: Record<string, unknown>) => ({
+        type: 'response.event',
+        delegation_id: 'd1',
+        event: { type: 'response.output_item.done', item: value },
+      });
+      peer.channel.receive(item({ type: 'web_search_call', action: { sources: [] } }));
+      // As observed live: GPT-Live starts saying the answer before the backend's
+      // message item is done and before its response completes.
+      peer.channel.receive({
+        type: 'session.output_transcript.delta',
+        delta: 'It closed at 150 dollars and 49 cents.',
+      });
+      peer.channel.receive(
+        item({
           type: 'message',
           content: [
-            { type: 'output_text', annotations: [{ type: 'url_citation', url, title: url }] },
+            {
+              type: 'output_text',
+              text: 'NVIDIA closed at **$150.49**.',
+              annotations: [
+                { type: 'url_citation', url: 'https://apnews.com/nvda', title: 'AP' },
+                { type: 'url_citation', url: 'https://apnews.com/nvda', title: 'AP' },
+              ],
+            },
           ],
-        },
-      },
-    });
+        }),
+      );
+      peer.channel.receive({
+        type: 'response.event',
+        delegation_id: 'd1',
+        event: { type: 'response.completed', response: { output: [] } },
+      });
+      await vi.advanceTimersByTimeAsync(3_000);
 
-    peer.channel.receive(cited('https://example.com/a'));
-    peer.channel.receive(cited('https://example.com/a'));
-    peer.channel.receive(cited('https://example.com/b'));
+      const finals = cb.turns.filter((turn) => turn.final);
+      expect(finals.map((turn) => [turn.kind, turn.text])).toEqual([
+        ['caption', 'Sure, one moment.'],
+        ['record', 'It closed at 150 dollars and 49 cents.'],
+      ]);
+      expect(finals[1]?.work).toEqual({
+        answer: 'NVIDIA closed at **$150.49**.',
+        sources: [{ url: 'https://apnews.com/nvda', title: 'AP' }],
+        searches: 1,
+        tools: [],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
-    expect(onSources).toHaveBeenCalledTimes(2);
-    expect(onSources).toHaveBeenLastCalledWith([
-      { url: 'https://example.com/a', title: 'https://example.com/a' },
-      { url: 'https://example.com/b', title: 'https://example.com/b' },
-    ]);
+  it('reports standby and asks the host to end a call that stays quiet past its idle limit', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sessionId: 'live_1',
+            sdp: 'answer-sdp',
+            settlement: { ceilingSeconds: 600 },
+            settings: { voice: 'marin', language: null, pace: 1, idleEndSeconds: 60 },
+          }),
+          { status: 201 },
+        ),
+      );
+      const cb = { ...callbacks(), onStandby: vi.fn(), onIdleEnded: vi.fn() };
+      await startSession(cb);
+      peer.channel.receive({ type: 'session.started', event_id: 'e1' });
+
+      peer.channel.receive({ type: 'session.paused' });
+      expect(cb.onStandby).toHaveBeenLastCalledWith(true);
+      await vi.advanceTimersByTimeAsync(30_000);
+      peer.channel.receive({ type: 'session.resumed' });
+      expect(cb.onStandby).toHaveBeenLastCalledWith(false);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(cb.onIdleEnded).not.toHaveBeenCalled();
+
+      peer.channel.receive({ type: 'session.paused' });
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(cb.onIdleEnded).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(cb.onIdleEnded).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('speaks the written answer of a typed turn as a caption, not a second answer', async () => {
+    vi.useFakeTimers();
+    try {
+      const { cb, session } = await startSession();
+      expect(session.speakTypedReply('Paris weather?', 'Cloudy.')).toBe(false);
+      peer.channel.receive({ type: 'session.started', event_id: 'e1' });
+
+      expect(session.speakTypedReply('Paris weather?', '## Paris\n**14°C**, cloudy [1].')).toBe(
+        true,
+      );
+      expect(peer.channel.sent.at(-1)).toMatchObject({
+        type: 'session.commentary.append',
+        delegation_id: null,
+        content: expect.stringContaining('14°C, cloudy.'),
+      });
+      peer.channel.receive({
+        type: 'session.output_transcript.delta',
+        delta: "It's 14 and cloudy.",
+      });
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(cb.turns.filter((turn) => turn.final).map((turn) => turn.kind)).toEqual(['caption']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('hands a shared photo to the backend as a Responses input and tells the live model quietly', async () => {

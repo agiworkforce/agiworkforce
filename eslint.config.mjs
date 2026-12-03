@@ -29,7 +29,7 @@ const PREVENTION_LAYER_RESTRICTED_SYNTAX = [
     selector:
       'Literal[value=/^(gpt-[0-9]|claude-(?:opus|sonnet|haiku|[1-9])|gemini-[0-9]|grok-[0-9]|o[1-9]-[a-z])/]',
     message:
-      'Hardcoded model ID detected. Read from models.json via packages/contracts/types model-catalog helpers (getDefaultModelFor, resolveAutoModeModel, getRoutingSlotModel), NEVER inline a literal. See CLAUDE.md "Critical rules". To opt out (tests, marketing copy), add `// eslint-disable-next-line no-restricted-syntax` with a `// FIXME: P1-XX` if migration is pending.',
+      'Hardcoded model ID detected. Read from models.json via packages/contracts/types model-catalog helpers (getDefaultModelFor, resolveAutoModeModel, getRoutingSlotModel), NEVER inline a literal. See AGENTS.md section 4. To opt out (tests, marketing copy), add `// eslint-disable-next-line no-restricted-syntax` with a `// FIXME: P1-XX` if migration is pending.',
   },
   {
     // retired-model registry keeps the fast ESLint feedback without creating
@@ -101,6 +101,7 @@ export default [
       'target/**',
       '**/target/**',
       'examples/**',
+      'cookbook/**',
       'knowledge-base/tools/workflows/**',
       'apps/_future_mobile/**',
       '**/next-env.d.ts',

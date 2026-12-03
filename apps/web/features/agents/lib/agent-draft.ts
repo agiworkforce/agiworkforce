@@ -23,12 +23,14 @@ export const NEW_AGENT_DRAFT: AgentConfig = {
   blockedWebDomains: [],
   dailyTurnLimit: null,
   monthlyCreditLimit: null,
+  approvalPolicy: null,
 };
 
 const CONFIG_KEYS = Object.keys(AgentConfigSchema.shape) as (keyof AgentConfig)[];
 
 export function draftFromAgent(agent: ManagedCloudAgent): AgentConfig {
-  return Object.fromEntries(CONFIG_KEYS.map((key) => [key, agent[key]])) as AgentConfig;
+  const config = Object.fromEntries(CONFIG_KEYS.map((key) => [key, agent[key]])) as AgentConfig;
+  return { ...config, approvalPolicy: agent.approvalPolicy ?? null };
 }
 
 export function draftsEqual(left: AgentConfig, right: AgentConfig): boolean {

@@ -13,6 +13,7 @@
     "./encryption-key": "./src/encryption-key.ts",
     "./live-voices": "./src/live-voices.ts",
     "./models.json": "./src/models.json",
+    "./synthetic-catalog": "./src/synthetic-catalog.ts",
     "./protocol": "./src/generated/protocol/index.ts",
     "./product-routes": "./src/product-routes.ts"
   },

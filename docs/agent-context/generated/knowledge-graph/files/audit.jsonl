@@ -35,8 +35,11 @@
 {"path":"audit/ledger/competitive-review-2026-09-29.meta.json","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/ledger/ecosystem-capability-ledger.jsonl","unit":"audit","role":"config","unparsed":"oversize"}
 {"path":"audit/ledger/ecosystem-capability-ledger.meta.json","unit":"audit","role":"config","unparsed":"notCode"}
+{"path":"audit/ledger/feature-surface-map.json","unit":"audit","role":"config","unparsed":"notCode"}
+{"path":"audit/ledger/known-flaws-triage-2026-11-28.jsonl","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/ledger/semantic-review-coverage-2026-09-29.jsonl","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/ledger/source-snapshot-2026-09-29.meta.json","unit":"audit","role":"config","unparsed":"notCode"}
+{"path":"audit/ledger/verification-records.jsonl","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/live-check/002-public-website-and-acquisition-screens.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/live-check/003-authentication-and-onboarding-screens.md","unit":"audit","role":"doc","unparsed":"notCode"}
 {"path":"audit/live-check/004-signed-in-application-destinations.md","unit":"audit","role":"doc","unparsed":"notCode"}
@@ -360,5 +363,6 @@
 {"path":"audit/registers/code-reachability-inventory.json","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/registers/known-flaws.md","unit":"audit","role":"doc","unparsed":"oversize"}
 {"path":"audit/registers/mobile-store-feature-justification.md","unit":"audit","role":"doc","unparsed":"notCode"}
+{"path":"audit/registers/release-classification.csv","unit":"audit","role":"other","unparsed":"notCode"}
 {"path":"audit/registers/ui-gaps.csv","unit":"audit","role":"other","unparsed":"notCode"}
 {"path":"audit/registers/ui-gaps.md","unit":"audit","role":"doc","unparsed":"notCode"}

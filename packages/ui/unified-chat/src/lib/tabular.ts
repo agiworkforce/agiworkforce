@@ -3,9 +3,12 @@ export {
   WorkbookFormatError,
   WorkbookPreviewLimitError,
   XLSX_NOT_CALCULATED,
+  columnLetters,
   readWorkbookSheets,
   type WorkbookSheet,
 } from './workbook-sheets';
+export { readableInk } from './workbook-look';
+export { lookKey, type CellStyle, type SheetLook } from './workbook-styles';
 
 export interface TabularData {
   columns: string[];
@@ -76,6 +79,7 @@ function sniffDelimiter(text: string): ',' | '\t' | ';' {
 const LEADING_BLANK_LINES_RE = /^(?:[ \t]*(?:\r\n|\r|\n))+/;
 
 export const SPREADSHEET_ROW_CAP = 500;
+export const SPREADSHEET_COLUMN_CAP = 100;
 
 export type TabularSort = { column: number; direction: 'asc' | 'desc' } | null;
 
@@ -232,6 +236,29 @@ export function parseTabular(content: string): TabularData | null {
   const grid = parseDelimited(text, delimiter);
   if (grid.length < 2 && (grid[0]?.length ?? 0) < 2) return null;
   return fromGrid(grid, 'delimited', delimiter);
+}
+
+export interface SheetGrid {
+  rows: string[][];
+  width: number;
+}
+
+/**
+ * The cells of tabular content as a worksheet shows them: the first line is row 1, not a
+ * header, so a lettered grid can address every cell.
+ */
+export function parseSheetGrid(content: string): SheetGrid | null {
+  const data = parseTabular(content);
+  if (!data) return null;
+  const width = data.columns.length;
+  if (data.source === 'json') return { rows: [data.columns, ...data.rows], width };
+  const text = stripBom(content).replace(LEADING_BLANK_LINES_RE, '');
+  const rows = parseDelimited(text, data.delimiter ?? ',').map((row) => {
+    const cells = row.slice(0, width);
+    while (cells.length < width) cells.push('');
+    return cells;
+  });
+  return { rows, width };
 }
 
 export function parseCsvTable(text: string): TabularData | null {

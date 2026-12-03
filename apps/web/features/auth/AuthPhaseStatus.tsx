@@ -6,7 +6,10 @@ import type { AuthPhase } from './authContract';
 
 const PHASE_COPY: Readonly<Record<AuthPhase, { key: string; label: string } | null>> = {
   idle: null,
-  checking_account: { key: 'flow.phase.checkingAccount', label: 'Checking your account' },
+  checking_account: {
+    key: 'flow.phase.checkingAccount',
+    label: 'Checking your account and running a security check',
+  },
   sending_code: { key: 'flow.phase.sendingCode', label: 'Sending your code' },
   verifying: { key: 'flow.phase.verifying', label: 'Checking what you entered' },
   passkey_requested: { key: 'flow.phase.passkeyRequested', label: 'Waiting for your passkey' },

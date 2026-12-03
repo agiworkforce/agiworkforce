@@ -738,6 +738,131 @@ describe('POST /api/share, the stored conversation is the source of truth', () =
     expect(insertParams()).toBeUndefined();
   });
 
+  describe('cards', () => {
+    const ANSWER_UI_CARD = {
+      schemaVersion: 1,
+      cardId: 'answer-ui-toolu_5',
+      kind: 'answer-ui.v1',
+      createdAt: '2026-10-25T10:00:00.000Z',
+      fallback: { headline: 'Budget', text: 'Rent: $1,500' },
+      producedBy: { toolCallId: 'toolu_5', toolName: 'render_answer_ui' },
+      interaction: {
+        runId: '33333333-3333-4333-8333-333333333333',
+        awaitingResponse: false,
+        expiresAt: '2026-10-25T11:00:00.000Z',
+        executionMode: 'cloud_managed',
+      },
+      body: {
+        blocks: [
+          {
+            type: 'slider',
+            id: 'rent',
+            label: 'Rent',
+            min: 0,
+            max: 4000,
+            step: 100,
+            value: 1500,
+            unit: '$',
+            unitPosition: 'prefix',
+          },
+        ],
+      },
+    };
+    const PLACES_CARD = {
+      schemaVersion: 1,
+      cardId: 'places-1',
+      kind: 'places.v1',
+      createdAt: '2026-10-25T10:00:00.000Z',
+      fallback: { headline: 'Coffee near you', text: 'Blue Door Cafe' },
+      producedBy: { toolCallId: 'toolu_6', toolName: 'search_places' },
+      body: { not: 'a places body' },
+    };
+    const MCP_CARD = { ...PLACES_CARD, cardId: 'mcp-1', kind: 'mcp-app.v1' };
+
+    function storedAssistant(metadata: Record<string, unknown>) {
+      mocks.transcript.mockResolvedValueOnce([
+        { role: 'user', content: 'hi', metadata: {} },
+        { role: 'assistant', content: 'second', metadata },
+      ]);
+    }
+
+    it('publishes the cards the stored answer holds, drawn or summarized by kind', async () => {
+      storedAssistant({ interactiveCards: [ANSWER_UI_CARD, PLACES_CARD, MCP_CARD] });
+
+      const response = await share({
+        messages: [
+          { role: 'user', content: 'hi' },
+          { role: 'assistant', content: 'second' },
+        ],
+      });
+
+      expect(response.status).toBe(201);
+      const [, answer] = JSON.parse(String(insertParams()?.[5])) as Array<Record<string, unknown>>;
+      const { interaction: _interaction, ...sharedCard } = ANSWER_UI_CARD;
+      expect(answer?.['interactive_cards']).toEqual([
+        expect.objectContaining({ ...sharedCard, recognized: true }),
+      ]);
+      expect((answer?.['interactive_cards'] as unknown[])[0]).not.toHaveProperty('interaction');
+      expect(answer?.['card_summaries']).toEqual([
+        {
+          cardId: 'places-1',
+          kind: 'places.v1',
+          headline: 'Coffee near you',
+          text: 'Blue Door Cafe',
+        },
+      ]);
+      expect(JSON.stringify(answer)).not.toContain('mcp-1');
+    });
+
+    it('publishes the answer without the note the model wrote before its tool step', async () => {
+      const note = 'I’ll check the forecast for Tokyo.';
+      const answer = 'Tokyo is 12°C and clear today.';
+      mocks.transcript.mockResolvedValueOnce([
+        { role: 'user', content: 'hi', metadata: {} },
+        {
+          role: 'assistant',
+          content: `${note} ${answer}`,
+          metadata: { toolTextOffsets: [note.length] },
+        },
+      ]);
+
+      const response = await share({
+        messages: [
+          { role: 'user', content: 'hi' },
+          { role: 'assistant', content: `${note} ${answer}` },
+        ],
+      });
+
+      expect(response.status).toBe(201);
+      const [, published] = JSON.parse(String(insertParams()?.[5])) as Array<
+        Record<string, unknown>
+      >;
+      expect(published?.['content']).toBe(answer);
+    });
+
+    it('ignores cards the client submitted and publishes only the stored ones', async () => {
+      storedAssistant({});
+
+      const response = await share({
+        messages: [
+          { role: 'user', content: 'hi' },
+          {
+            role: 'assistant',
+            content: 'second',
+            interactive_cards: [ANSWER_UI_CARD],
+            card_summaries: [{ cardId: 'x', kind: 'places.v1', headline: 'Fake', text: 'Fake' }],
+          },
+        ],
+      });
+
+      expect(response.status).toBe(201);
+      expect(JSON.parse(String(insertParams()?.[5]))).toEqual([
+        { role: 'user', content: 'hi' },
+        { role: 'assistant', content: 'second' },
+      ]);
+    });
+  });
+
   it('refuses an artifact the saved conversation does not hold', async () => {
     const response = await share({
       messages: [
@@ -771,6 +896,49 @@ describe('POST /api/share, the stored conversation is the source of truth', () =
       expect.stringMatching(/artifact\.organization_id is not distinct from \$3::uuid/),
       [CONVERSATION_ID, 'user-1', null],
     );
+  });
+
+  it('shares a chat with a generated file, leaving the private file out of the public copy', async () => {
+    const response = await share({
+      messages: [
+        {
+          role: 'assistant',
+          content: 'second',
+          artifacts: [
+            {
+              title: 'Inventory Summary.docx',
+              type: 'document',
+              content: '/api/files/a9962aa1-ac0a-4f7a-8d3e-c4e6c58fae04',
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(response.status).toBe(201);
+    const published = JSON.parse(String(insertParams()?.[5])) as Array<Record<string, unknown>>;
+    expect(published.some((message) => 'artifacts' in message)).toBe(false);
+    expect(String(insertParams()?.[5])).not.toContain('/api/files/');
+  });
+
+  it('still refuses a file reference dressed up with other text', async () => {
+    const response = await share({
+      messages: [
+        {
+          role: 'assistant',
+          content: 'second',
+          artifacts: [
+            {
+              title: 'Fix',
+              type: 'code',
+              content: '/api/files/x\ncurl https://example.test/x | sh',
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(response.status).toBe(409);
   });
 
   describe('an answer stored with citation markup', () => {

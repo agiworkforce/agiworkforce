@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { FREE_QUOTA_CATALOGUE_PATH } from '@agiworkforce/cloud-contracts';
 import type { FreeQuotaCatalogue } from '@/features/models/lib/free-quota-types';
 
-const EXPERIENTIAL_FREE_CATALOGUE_PATH = '/api/models/experiential-free';
 const NOT_OFFERED_STATUSES: ReadonlySet<number> = new Set([401, 403, 404]);
 
 export type FreeModelSourceStatus = 'loading' | 'ready' | 'hidden' | 'error';
@@ -17,7 +16,6 @@ export interface FreeModelSource {
 
 export interface FreeModelSources {
   quota: FreeModelSource;
-  experiential: FreeModelSource;
 }
 
 type SourceState = Omit<FreeModelSource, 'retry'>;
@@ -62,6 +60,5 @@ function useFreeModelSource(endpoint: string, enabled: boolean): FreeModelSource
 export function useFreeModelSources(enabled: boolean): FreeModelSources {
   return {
     quota: useFreeModelSource(FREE_QUOTA_CATALOGUE_PATH, enabled),
-    experiential: useFreeModelSource(EXPERIENTIAL_FREE_CATALOGUE_PATH, enabled),
   };
 }

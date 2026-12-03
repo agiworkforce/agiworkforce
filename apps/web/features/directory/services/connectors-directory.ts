@@ -657,7 +657,7 @@ export function toConnectorSection({
         ? Math.max(0, catalogueTotal - connectedEntries.length)
         : catalogueTotal;
   const showCount = connectionState === CONNECTOR_STATE_ALL && stats !== undefined;
-  const connectedEmpty = connectionState === CONNECTOR_STATE_CONNECTED;
+  const connectedEmpty = connectionState === CONNECTOR_STATE_CONNECTED && connectedIds.size === 0;
   const shortList =
     connectionState === CONNECTOR_STATE_ALL &&
     request.badge === null &&

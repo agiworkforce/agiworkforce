@@ -782,9 +782,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 1,
+      "files": 15,
       "roles": {
-        "doc": 1
+        "doc": 4,
+        "source": 9,
+        "test": 2
       }
     },
     {
@@ -1454,9 +1456,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 1,
+      "files": 17,
       "roles": {
-        "doc": 1
+        "doc": 3,
+        "source": 8,
+        "test": 6
       }
     },
     {
@@ -1551,9 +1555,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 1,
+      "files": 17,
       "roles": {
-        "doc": 1
+        "doc": 5,
+        "source": 9,
+        "test": 3
       }
     },
     {
@@ -1983,9 +1989,10 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 1,
+      "files": 16,
       "roles": {
-        "doc": 1
+        "doc": 3,
+        "source": 13
       }
     },
     {
@@ -2320,11 +2327,11 @@
       "lanes": [
         "release-ci"
       ],
-      "files": 53,
+      "files": 55,
       "roles": {
-        "config": 42,
+        "config": 43,
         "doc": 8,
-        "other": 3
+        "other": 4
       }
     },
     {
@@ -2360,12 +2367,12 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 354,
+      "files": 355,
       "roles": {
         "config": 1,
         "doc": 1,
         "other": 3,
-        "source": 316,
+        "source": 317,
         "test": 33
       }
     },
@@ -2411,15 +2418,15 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 1980,
+      "files": 1983,
       "roles": {
         "asset": 59,
         "config": 22,
         "doc": 1,
         "other": 24,
-        "source": 1204,
+        "source": 1205,
         "style": 2,
-        "test": 668
+        "test": 670
       }
     },
     {
@@ -2457,15 +2464,15 @@
       "lanes": [
         "chrome-extension"
       ],
-      "files": 616,
+      "files": 620,
       "roles": {
         "asset": 12,
         "config": 6,
         "doc": 3,
         "other": 31,
-        "source": 247,
+        "source": 245,
         "style": 3,
-        "test": 314
+        "test": 320
       }
     },
     {
@@ -2504,14 +2511,14 @@
       "lanes": [
         "vscode-extension"
       ],
-      "files": 423,
+      "files": 425,
       "roles": {
         "asset": 3,
         "config": 5,
         "doc": 8,
         "other": 4,
         "source": 205,
-        "test": 198
+        "test": 200
       }
     },
     {
@@ -2551,16 +2558,16 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 2491,
+      "files": 2519,
       "roles": {
         "asset": 4,
         "config": 14,
         "doc": 4,
         "generated": 1,
-        "other": 49,
-        "source": 1233,
+        "other": 50,
+        "source": 1246,
         "style": 1,
-        "test": 1185
+        "test": 1199
       }
     },
     {
@@ -2615,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 8669,
+      "files": 9418,
       "roles": {
         "asset": 51,
-        "config": 104,
-        "doc": 51,
-        "generated": 2,
-        "migration": 754,
+        "config": 116,
+        "doc": 67,
+        "generated": 3,
+        "migration": 828,
         "other": 36,
-        "source": 3630,
-        "style": 37,
-        "test": 4004
+        "source": 3873,
+        "style": 40,
+        "test": 4404
       }
     },
     {
@@ -2642,14 +2649,36 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 363,
+      "files": 367,
       "roles": {
         "asset": 20,
-        "config": 37,
+        "config": 40,
         "doc": 291,
-        "other": 6,
+        "other": 7,
         "source": 6,
         "test": 3
+      }
+    },
+    {
+      "path": "cookbook",
+      "name": "agiworkforce-cookbook",
+      "kind": "directory",
+      "purpose": "Runnable examples for the AGI Workforce OpenAI-compatible gateway.",
+      "owner": null,
+      "trustBoundary": null,
+      "status": null,
+      "entry": [],
+      "agentsDoc": "AGENTS.md",
+      "checks": [],
+      "dependsOn": [],
+      "dependents": [],
+      "lanes": [],
+      "files": 44,
+      "roles": {
+        "config": 2,
+        "doc": 10,
+        "other": 14,
+        "source": 18
       }
     },
     {
@@ -2671,14 +2700,14 @@
       "lanes": [
         "rust-runtime-protocol"
       ],
-      "files": 854,
+      "files": 855,
       "roles": {
         "config": 13,
         "doc": 5,
         "generated": 4,
         "other": 1,
         "source": 792,
-        "test": 39
+        "test": 40
       }
     },
     {
@@ -2695,12 +2724,12 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 254,
+      "files": 283,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 185,
-        "generated": 46,
+        "doc": 212,
+        "generated": 48,
         "other": 1
       }
     },
@@ -2748,9 +2777,9 @@
       "lanes": [
         "chat-artifacts"
       ],
-      "files": 7,
+      "files": 8,
       "roles": {
-        "config": 3,
+        "config": 4,
         "other": 1,
         "source": 2,
         "test": 1
@@ -2770,13 +2799,14 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 2813,
+      "files": 2834,
       "roles": {
         "asset": 2,
         "config": 553,
-        "doc": 2178,
-        "other": 42,
-        "source": 38
+        "doc": 2195,
+        "other": 44,
+        "source": 39,
+        "test": 1
       }
     },
     {
@@ -2855,12 +2885,12 @@
         "packages/contracts/types"
       ],
       "lanes": [],
-      "files": 47,
+      "files": 53,
       "roles": {
         "config": 20,
         "generated": 2,
         "source": 8,
-        "test": 17
+        "test": 23
       }
     },
     {
@@ -2968,11 +2998,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 25,
+      "files": 27,
       "roles": {
         "config": 3,
         "source": 11,
-        "test": 11
+        "test": 13
       }
     },
     {
@@ -3010,11 +3040,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 29,
+      "files": 33,
       "roles": {
         "config": 3,
-        "source": 5,
-        "test": 21
+        "source": 6,
+        "test": 24
       }
     },
     {
@@ -3106,11 +3136,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 8,
+      "files": 10,
       "roles": {
         "config": 3,
-        "source": 2,
-        "test": 3
+        "source": 3,
+        "test": 4
       }
     },
     {
@@ -3444,11 +3474,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 39,
+      "files": 44,
       "roles": {
         "config": 3,
         "source": 11,
-        "test": 25
+        "test": 30
       }
     },
     {
@@ -3609,11 +3639,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 16,
+      "files": 17,
       "roles": {
         "config": 3,
         "source": 7,
-        "test": 6
+        "test": 7
       }
     },
     {
@@ -3778,12 +3808,12 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 89,
+      "files": 105,
       "roles": {
         "config": 3,
         "doc": 1,
-        "source": 32,
-        "test": 53
+        "source": 35,
+        "test": 66
       }
     },
     {
@@ -3796,6 +3826,7 @@
       "status": "active-canonical-owner",
       "entry": [
         ".",
+        "./search-language",
         "./src/index.ts"
       ],
       "agentsDoc": "AGENTS.md",
@@ -3821,11 +3852,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 17,
+      "files": 21,
       "roles": {
         "config": 3,
-        "source": 7,
-        "test": 7
+        "source": 9,
+        "test": 9
       }
     },
     {
@@ -3864,12 +3895,12 @@
         "packages/ui/unified-chat"
       ],
       "lanes": [],
-      "files": 68,
+      "files": 69,
       "roles": {
         "config": 5,
         "doc": 2,
         "source": 40,
-        "test": 21
+        "test": 22
       }
     },
     {
@@ -4032,11 +4063,11 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 222,
+      "files": 241,
       "roles": {
         "config": 13,
-        "source": 123,
-        "test": 86
+        "source": 133,
+        "test": 95
       }
     },
     {
@@ -4067,12 +4098,12 @@
       "lanes": [
         "database-compliance"
       ],
-      "files": 34,
+      "files": 30,
       "roles": {
         "config": 3,
         "other": 1,
-        "source": 16,
-        "test": 14
+        "source": 14,
+        "test": 12
       }
     },
     {
@@ -4225,7 +4256,8 @@
         "./models.json",
         "./product-routes",
         "./protocol",
-        "./src/index.ts"
+        "./src/index.ts",
+        "./synthetic-catalog"
       ],
       "agentsDoc": "AGENTS.md",
       "checks": [
@@ -4292,12 +4324,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1001,
+      "files": 1039,
       "roles": {
         "config": 29,
         "generated": 656,
-        "source": 177,
-        "test": 139
+        "source": 188,
+        "test": 166
       }
     },
     {
@@ -4691,11 +4723,11 @@
         "packages/ui/unified-chat"
       ],
       "lanes": [],
-      "files": 79,
+      "files": 80,
       "roles": {
         "config": 5,
         "source": 42,
-        "test": 32
+        "test": 33
       }
     },
     {
@@ -4808,12 +4840,12 @@
         "apps/web"
       ],
       "lanes": [],
-      "files": 38,
+      "files": 39,
       "roles": {
         "config": 5,
         "other": 4,
         "source": 20,
-        "test": 9
+        "test": 10
       }
     },
     {
@@ -4827,6 +4859,7 @@
       "entry": [
         ".",
         "./chat.css",
+        "./chrome-side-panel.webp",
         "./foundation.css",
         "./src/index.ts",
         "./tailwind.css"
@@ -4843,8 +4876,9 @@
         "packages/ui/unified-chat"
       ],
       "lanes": [],
-      "files": 7,
+      "files": 8,
       "roles": {
+        "asset": 1,
         "config": 3,
         "source": 1,
         "style": 3
@@ -4947,13 +4981,13 @@
         "packages/ui/unified-chat"
       ],
       "lanes": [],
-      "files": 190,
+      "files": 195,
       "roles": {
         "asset": 1,
         "config": 3,
         "source": 107,
         "style": 1,
-        "test": 78
+        "test": 83
       }
     },
     {
@@ -4980,6 +5014,7 @@
         "./assistant-fence",
         "./assistant-fence-edits",
         "./capabilities",
+        "./chart-domain",
         "./checklist-labels",
         "./citation-markers",
         "./citation-publisher",
@@ -5036,8 +5071,10 @@
         "./task-display",
         "./task-list",
         "./text-direction",
+        "./thinking-duration",
         "./tool-failure",
         "./turn-citations",
+        "./turn-evidence",
         "./web-search-notice",
         "./workbook-cell-formats",
         "./workbook-number-formats"
@@ -5071,12 +5108,13 @@
       "lanes": [
         "chat-artifacts"
       ],
-      "files": 530,
+      "files": 609,
       "roles": {
         "config": 3,
-        "source": 245,
+        "other": 1,
+        "source": 276,
         "style": 3,
-        "test": 279
+        "test": 326
       }
     },
     {
@@ -5093,11 +5131,36 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 19,
+      "files": 20,
       "roles": {
         "config": 1,
-        "other": 17,
+        "other": 18,
         "source": 1
+      }
+    },
+    {
+      "path": "public-repos",
+      "name": "public-repos",
+      "kind": "directory",
+      "purpose": null,
+      "owner": null,
+      "trustBoundary": null,
+      "status": null,
+      "entry": [],
+      "agentsDoc": "AGENTS.md",
+      "checks": [
+        "bash scripts/check-action-pins.sh",
+        "pnpm check:llm-operability"
+      ],
+      "dependsOn": [],
+      "dependents": [],
+      "lanes": [
+        "release-ci"
+      ],
+      "files": 12,
+      "roles": {
+        "config": 7,
+        "doc": 5
       }
     },
     {
@@ -5114,13 +5177,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 735,
+      "files": 775,
       "roles": {
-        "config": 68,
+        "config": 70,
         "doc": 1,
         "other": 21,
-        "source": 383,
-        "test": 262
+        "source": 408,
+        "test": 275
       }
     },
     {
@@ -5196,14 +5259,14 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 274,
+      "files": 746,
       "roles": {
         "asset": 2,
-        "config": 175,
+        "config": 641,
         "doc": 9,
-        "other": 14,
-        "source": 50,
-        "test": 24
+        "other": 15,
+        "source": 54,
+        "test": 25
       }
     },
     {

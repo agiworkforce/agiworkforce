@@ -60,9 +60,17 @@ describe('schedule templates', () => {
   });
 
   it('marks the one template that needs the user to fill something in', () => {
-    const monitor = SCHEDULE_TEMPLATES.find((t) => t.id === 'monitor-topic');
-    // Shipping "Track [topic]" unmarked would create a schedule that runs
+    const monitor = SCHEDULE_TEMPLATES.find((t) => t.id === 'monitor-page');
+    // Shipping "[what to look for]" unmarked would create a schedule that runs
     // forever against a placeholder.
     expect(monitor?.draft.prompt).toMatch(/\[.+\]/);
+  });
+
+  it('offers a monitor the server decides, not the model-judged "monitor a topic"', () => {
+    expect(SCHEDULE_TEMPLATES.map((t) => t.id)).not.toContain('monitor-topic');
+    const monitor = SCHEDULE_TEMPLATES.find((t) => t.id === 'monitor-page');
+    expect(monitor?.draft.monitor).toBe(true);
+    expect(monitor?.draft.recurrence).toBe('interval');
+    expect(monitor?.draft.conditionUrl ?? '').toBe('');
   });
 });

@@ -8,8 +8,8 @@ export const SURFACE_STATUS = {
   desktop: COMING_SOON_LABEL,
   cli: COMING_SOON_LABEL,
   mobile: COMING_SOON_LABEL,
-  vscode: COMING_SOON_LABEL,
-  chrome: COMING_SOON_LABEL,
+  vscode: AVAILABLE_NOW_LABEL,
+  chrome: AVAILABLE_NOW_LABEL,
 } as const;
 
 export type SurfaceId = keyof typeof SURFACE_STATUS;
@@ -62,13 +62,13 @@ const SURFACE_ACTIONS = {
   cli: { href: '/download#cli-downloads', releasedLabel: 'Get the CLI', onNotifyList: false },
   mobile: { href: '/mobile', releasedLabel: `Get ${PRODUCT_NAMES.mobile}`, onNotifyList: true },
   vscode: {
-    href: '/vscode-extension',
-    releasedLabel: `Get ${PRODUCT_NAMES.code}`,
+    href: 'https://marketplace.visualstudio.com/items?itemName=agiworkforce.agi-workforce',
+    releasedLabel: 'Install for VS Code',
     onNotifyList: true,
   },
   chrome: {
-    href: '/chrome-extension',
-    releasedLabel: `Get ${PRODUCT_NAMES.extension}`,
+    href: 'https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa',
+    releasedLabel: 'Add to Chrome',
     onNotifyList: true,
   },
 } as const satisfies Record<

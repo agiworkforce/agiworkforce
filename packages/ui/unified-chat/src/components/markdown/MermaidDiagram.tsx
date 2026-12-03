@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { MermaidConfig } from 'mermaid';
 import {
   Button,
   Dialog,
@@ -12,7 +11,12 @@ import {
 
 import { reportClientFailure } from '../../lib/client-failures';
 import { sanitizeSvg } from '../../lib/sanitize-svg';
-import { renderMermaidInOwnedHost } from './mermaid-render';
+import {
+  MERMAID_CONFIG,
+  bakeDiagramPresentation,
+  renderMermaidInOwnedHost,
+} from './mermaid-render';
+import { useScrollEdges } from '../ScrollEdgeCue';
 import { mermaidExternalResource } from './mermaidExternalResources';
 import { useRichBlockCopy } from './RichBlockCard';
 
@@ -21,88 +25,6 @@ type RenderState =
   | { phase: 'rendering' }
   | { phase: 'ready'; svg: string }
   | { phase: 'failed'; reason: string };
-
-// htmlLabels would emit node text inside a foreignObject, which the SVG
-// sanitizer strips - the diagram then draws as unlabelled boxes. Plain SVG
-// <text> survives sanitisation and keeps HTML out of the markup entirely.
-const MERMAID_LABEL_FONT_SIZE = '14px';
-
-const MERMAID_CONFIG: MermaidConfig = {
-  startOnLoad: false,
-  securityLevel: 'strict',
-  theme: 'base',
-  fontFamily: 'inherit',
-  htmlLabels: false,
-  themeVariables: { fontSize: MERMAID_LABEL_FONT_SIZE },
-  flowchart: { htmlLabels: false, useMaxWidth: true },
-  class: { htmlLabels: false },
-  suppressErrorRendering: true,
-};
-
-const INLINE_TEXT_ANCHOR = /text-anchor:\s*([a-z]+)/i;
-
-function hasCenteredNodeLabels(doc: Document): boolean {
-  for (const style of doc.querySelectorAll('style')) {
-    const css = style.textContent ?? '';
-    let offset = 0;
-    while (offset < css.length) {
-      const open = css.indexOf('{', offset);
-      if (open < 0) break;
-      const close = css.indexOf('}', open + 1);
-      if (close < 0) break;
-
-      const selectors = css.slice(offset, open).replace(/\s+/g, ' ');
-      const declarations = css.slice(open + 1, close);
-      if (selectors.includes('.node .label text')) {
-        const centered = declarations.split(';').some((declaration) => {
-          const colon = declaration.indexOf(':');
-          return (
-            colon >= 0 &&
-            declaration.slice(0, colon).trim() === 'text-anchor' &&
-            declaration.slice(colon + 1).trim() === 'middle'
-          );
-        });
-        if (centered) return true;
-      }
-      offset = close + 1;
-    }
-  }
-  return false;
-}
-
-function bakeDiagramPresentation(svg: string): string {
-  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-  if (doc.querySelector('parsererror')) return svg;
-  doc.documentElement.setAttribute('font-size', MERMAID_LABEL_FONT_SIZE);
-
-  doc.querySelectorAll('[style*="text-anchor"]').forEach((el) => {
-    const match = INLINE_TEXT_ANCHOR.exec(el.getAttribute('style') ?? '');
-    if (match?.[1]) el.setAttribute('text-anchor', match[1]);
-  });
-
-  if (hasCenteredNodeLabels(doc)) {
-    doc.querySelectorAll('g.node g.label text').forEach((el) => {
-      if (!el.hasAttribute('text-anchor')) el.setAttribute('text-anchor', 'middle');
-    });
-  }
-
-  fitToNaturalSize(doc.documentElement);
-  return new XMLSerializer().serializeToString(doc.documentElement);
-}
-
-function fitToNaturalSize(root: Element): void {
-  const viewBox = (root.getAttribute('viewBox') ?? '')
-    .trim()
-    .split(/[\s,]+/)
-    .map(Number);
-  const width = viewBox[2];
-  const height = viewBox[3];
-  if (viewBox.length !== 4 || width === undefined || height === undefined) return;
-  if (!(width > 0) || !(height > 0)) return;
-  if (!/%$/.test(root.getAttribute('width') ?? '%')) return;
-  root.setAttribute('width', String(Math.ceil(width)));
-  root.setAttribute('height', String(Math.ceil(height)));
-}
 
 const SVG_CACHE_LIMIT = 32;
 const svgCache = new Map<string, string>();
@@ -121,15 +43,21 @@ export function clearMermaidSvgCache(): void {
   svgCache.clear();
 }
 
-const SVG_VIEWBOX_HEIGHT = /viewBox="[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+([\d.]+)"/;
+const SVG_VIEWBOX_SIZE = /viewBox="[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)"/;
+
+function viewBoxSize(svg: string): { width: number; height: number } | null {
+  const match = SVG_VIEWBOX_SIZE.exec(svg);
+  if (!match) return null;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  return Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0
+    ? { width, height }
+    : null;
+}
 
 function cachedDiagramHeight(source: string): number | null {
   const svg = svgCache.get(source);
-  if (!svg) return null;
-  const match = SVG_VIEWBOX_HEIGHT.exec(svg);
-  if (!match) return null;
-  const height = Number(match[1]);
-  return Number.isFinite(height) && height > 0 ? height : null;
+  return svg ? (viewBoxSize(svg)?.height ?? null) : null;
 }
 
 let mermaidModule: Promise<typeof import('mermaid')> | null = null;
@@ -155,6 +83,55 @@ function looksComplete(source: string): boolean {
   const closes = (trimmed.match(/[\])}]/g) ?? []).length;
   if (opens !== closes) return false;
   return /\n/.test(trimmed) || /^(pie|gitGraph|timeline|mindmap)/.test(trimmed);
+}
+
+/**
+ * An SVG with no shape or label in it draws nothing. Mermaid can hand one back while a streamed
+ * source is still changing under it; shown, it is a blank space, and cached, it stays blank
+ * until a reload.
+ */
+const SVG_DRAWABLE_ELEMENT =
+  /<(?:path|rect|circle|ellipse|line|polyline|polygon|text|image|use)\b/i;
+
+function MermaidDrawing({
+  svg,
+  size,
+  interactive,
+  label,
+}: {
+  svg: string;
+  size: 'fit' | 'natural';
+  interactive: boolean;
+  label: string;
+}) {
+  const { ref, edges } = useScrollEdges<HTMLDivElement>();
+  const naturalWidth = viewBoxSize(svg)?.width;
+  return (
+    <div className="relative">
+      <div
+        ref={ref}
+        className="mermaid-diagram"
+        data-interactive={interactive}
+        data-size={size}
+        style={
+          naturalWidth
+            ? ({ '--mermaid-natural-width': `${Math.ceil(naturalWidth)}px` } as React.CSSProperties)
+            : undefined
+        }
+        role={interactive ? 'region' : undefined}
+        aria-label={interactive ? label : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        // llm-guardrail-allow: Mermaid output is passed through the package sanitizeSvg before entering state.svg.
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+      {edges.start ? (
+        <span aria-hidden="true" data-scroll-cue="start" className="mermaid-scroll-cue" />
+      ) : null}
+      {edges.end ? (
+        <span aria-hidden="true" data-scroll-cue="end" className="mermaid-scroll-cue" />
+      ) : null}
+    </div>
+  );
 }
 
 export type MermaidRenderResult = { svg: string } | { error: string } | null;
@@ -235,7 +212,13 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
         // markup, an unexpected root element) must not present as 'ready' with
         // an empty container - that is the empty-output-with-source-available
         // case the source fallback exists to prevent.
-        if (!sanitized) {
+        if (!sanitized || !SVG_DRAWABLE_ELEMENT.test(sanitized)) {
+          // While streaming, a later source replaces this one, and the end of the turn renders
+          // again; only a finished source that still draws nothing is a failure.
+          if (isStreaming) {
+            setState({ phase: 'idle' });
+            return;
+          }
           reportClientFailure({ failure: 'mermaid_render', detail: 'render' });
           setState({ phase: 'failed', reason: 'The rendered diagram had no displayable content' });
           return;
@@ -253,7 +236,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [diagramId, ready, source]);
+  }, [diagramId, isStreaming, ready, source]);
 
   const sourceBlock = (
     <pre className="mermaid-source">
@@ -278,15 +261,13 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
   ) : null;
 
   if (state.phase === 'ready') {
-    const drawing = (
-      <div
-        className="mermaid-diagram"
-        data-interactive={interactive}
-        role={interactive ? 'region' : undefined}
-        aria-label={interactive ? t('markdown.diagramTitle', 'Diagram') : undefined}
-        tabIndex={interactive ? 0 : undefined}
-        // llm-guardrail-allow: Mermaid output is passed through the package sanitizeSvg before entering state.svg.
-        dangerouslySetInnerHTML={{ __html: state.svg }}
+    const drawing = (size: 'fit' | 'natural') => (
+      <MermaidDrawing
+        key={source}
+        svg={state.svg}
+        size={size}
+        interactive={interactive}
+        label={t('markdown.diagramTitle', 'Diagram')}
       />
     );
     return (
@@ -297,13 +278,19 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
           aria-hidden={expanded || undefined}
           style={expanded && inlineHeight > 0 ? { height: inlineHeight } : undefined}
         >
-          {expanded ? null : drawing}
+          {expanded ? null : drawing('fit')}
         </div>
         {interactive ? (
           <>
             <figcaption className="mermaid-caption flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setShowSource((v) => !v)}>
-                {showSource ? 'Hide source' : 'Show source'}
+              <button
+                type="button"
+                aria-expanded={showSource}
+                onClick={() => setShowSource((v) => !v)}
+              >
+                {showSource
+                  ? t('markdown.hideDiagramSource', 'Hide source')
+                  : t('markdown.showDiagramSource', 'Show source')}
               </button>
               {copySource}
               <Dialog open={expanded} onOpenChange={setExpanded}>
@@ -348,7 +335,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
                     </div>
                   </div>
                   <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-4">
-                    {expanded ? drawing : null}
+                    {expanded ? drawing('natural') : null}
                   </div>
                 </DialogContent>
               </Dialog>

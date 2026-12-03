@@ -14,22 +14,22 @@ export const ROUTING_PROFILE_CHOICE_OPTIONS: readonly RoutingProfileChoiceOption
   {
     choice: 'auto',
     label: 'Auto',
-    description: 'Picks the model for each message from the task, your plan and cost.',
+    description: 'Picks a model for each message',
   },
   {
     choice: 'speed',
     label: 'Instant',
-    description: 'Answers fastest, on the quickest models your plan includes.',
+    description: 'Fastest models on your plan',
   },
   {
     choice: 'quality',
     label: 'Best',
-    description: 'The most capable model your plan includes, for harder work.',
+    description: 'Most capable model on your plan',
   },
   {
     choice: 'cost',
     label: 'Economy',
-    description: 'The lowest-cost model that can handle the task.',
+    description: 'Lowest-cost model for the task',
   },
 ];
 

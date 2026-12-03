@@ -149,7 +149,6 @@ const OWNER = 'no-purchases-owner';
 const BILLING = '/(app)/settings/cloud-billing';
 
 function usageSnapshot(overrides: Partial<UsageSnapshot> = {}): UsageSnapshot {
-  const window = { allowance: 100, used: 100, remaining: 0, reset_at: null };
   return {
     planTier: 'free',
     usagePercentage: 40,
@@ -165,13 +164,10 @@ function usageSnapshot(overrides: Partial<UsageSnapshot> = {}): UsageSnapshot {
     flagshipWeeklyUsagePercentage: 0,
     flagshipWeeklyResetAt: null,
     usageAllocation: 'provisioned',
-    credits: {
-      monthly: window,
-      weekly: window,
-      five_hour: window,
-      flagship_weekly: null,
+    prepaidCredits: {
       purchased: { remaining: 0, overage_enabled: false },
       bonus: null,
+      purchase_expiry: null,
     },
     ...overrides,
   } as UsageSnapshot;
@@ -277,26 +273,24 @@ describe('version 1 without in-app purchases', () => {
     expect(pushedBilling()).toBe(false);
   });
 
-  it('usage screen: a paid account sees what its plan includes, with no purchased or bonus balances', async () => {
-    const window = { allowance: 5000, used: 1000, remaining: 4000, reset_at: null };
+  it('usage screen: a paid account sees its plan as percentages, with no credit figures', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       usageSnapshot({
         planTier: 'pro',
         hasUsageRemaining: true,
-        credits: {
-          monthly: window,
-          weekly: window,
-          five_hour: window,
-          flagship_weekly: null,
+        usagePercentage: 20,
+        prepaidCredits: {
           purchased: { remaining: 250, overage_enabled: false },
           bonus: { remaining: 40, next_expiry_at: '2099-01-01T00:00:00Z' },
+          purchase_expiry: null,
         },
       }),
     );
     const screen = render(<CloudUsageScreen />);
 
-    await waitFor(() => expect(screen.getByText('Included in your plan')).toBeTruthy());
-    expect(screen.getByText('4,000 credits left')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('20% used')).toBeTruthy());
+    expect(screen.queryByText('Included in your plan')).toBeNull();
+    expect(screen.queryByText(/credits left/)).toBeNull();
     expect(screen.queryByText(/purchase/i)).toBeNull();
     expect(screen.queryByText('Bonus credits')).toBeNull();
     expect(screen.queryByText(/bonus credits go first/)).toBeNull();

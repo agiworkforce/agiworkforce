@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-11-17
+Last updated: 2026-12-02
 
 ## Current state
 
@@ -14,6 +14,13 @@ production origin reports the commit and migration high-water mark it serves.
 `Deploy Signaling Server` is active. The sections below describe the contract the
 disabled workflows enforce, and what re-enabling them restores; they are not the
 path production takes today.
+
+## Who may deploy
+
+Production and staging deploys, production migrations and workflow dispatches happen only when the
+founder asks for that deploy in the current request; pushing to `main` is not a deploy request.
+The Remote Control relay on Fly is not deployed, scaled or reconfigured until the founder says so,
+and a web deploy does not include it (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01 and R-02).
 
 ## Production invariant
 
@@ -170,53 +177,182 @@ remains unconditional and blocking in both jobs.
 
 ## Path and cancellation policy
 
-`scripts/production-deploy-scope.mjs` is the shared path classifier:
+`scripts/production-deploy-scope.mjs` owns every path list. `classifyDeployScope` decides which
+surfaces a deployment rebuilds. `CI_LANES` decides which CI jobs run, for `ci.yml`, `test-l1.yml`,
+`security-scanning.yml` and `codeql-analysis.yml`. No workflow carries its own path filter.
 
-- Web changes rebuild Web; gateway and signaling-only changes do not.
-- Service changes rebuild only the owning service.
-- Root dependency/workspace inputs and shared packages select the affected app
-  and deployment lanes. They do not rebuild Rust binaries by themselves.
-- Rust sources and Cargo inputs select the
-  expensive Linux, macOS, and Windows Rust lanes. Desktop changes independently
-  select Desktop E2E. Native execution inputs, including the main CI workflow,
-  also select native lanes. Other workflow-only, npm wrapper and Web changes
-  skip Rust unless they touch one of those inputs.
-- Documentation-only changes select no production or native lane. Web staging
-  follows every successful main CI push without a deployment hold.
+### Which CI lanes run
 
-`.github/workflows/codeql-analysis.yml` scans JavaScript/TypeScript, Ruby, and
-Actions on pushes and pull requests. Its Rust analysis runs for Rust or Cargo
-changes, analysis-workflow changes, and on the weekly scan; a Web-only push
-skips the long Rust analysis.
-The scope job treats an unavailable Git base as a Rust change so it never skips
-analysis when it cannot prove the diff. GitHub's default CodeQL setup must be
-disabled before this advanced workflow can upload results.
+Each lane is one job (or one matrix) with the inputs it reads. `decideCiLane` is the only place a
+lane is skipped:
 
-CI and security workflows cancel superseded runs for the same branch. Production,
-staging and signaling deployment groups serialize deployments without cancelling
-the active run. All four required workflows run on every push to `main`, including
-documentation-only changes. Pull-request scope still selects applicable jobs.
-Priority tests run on Linux and use the pnpm cache built into
-`actions/setup-node`. The standalone Desktop E2E schedule is weekly.
+- **Push to `main`:** a lane runs when one of its inputs changed since the last `main` commit on
+  which that same lane passed. The scope job finds that commit through the Actions API with the
+  workflow token. It reads up to 50 completed `main` push runs, judges each lane by its own jobs
+  (`filter=latest`, every job of the lane `success`), and accepts only commits that are ancestors
+  of `HEAD`. A lane that failed, was cancelled or was skipped stays measured from its last green
+  commit, so a red lane keeps running until it passes. It is never hidden behind a one-commit diff.
+- **Pull request:** a lane runs when the pull request changed one of its inputs, measured from the
+  merge base.
+- **Schedule, manual run, other branches:** every lane runs.
+- **Fail closed:** a lane runs over its whole graph when it has no green run on record, when the
+  API lookup or the Git diff fails, or when an input that changes every lane changed. Those inputs
+  are the workflow file itself, the selector, `.github/actions/`, `patches/`, the root manifest,
+  lockfile, workspace, Turbo, TypeScript, ESLint and Vitest configuration, and `.nvmrc`.
+- **Always on `main`:** repository guards (no job condition at all), Postgres migrations and RLS,
+  contracts and schemas, and Priority Level 1 tests (`alwaysOnMain`) run on every `main` commit
+  whatever changed. Contracts and Priority Level 1 tests were unconditional on `main` before lane
+  selection, and they stay that way.
+- **Turbo base:** lint, typecheck, the JavaScript test shards and the build pass the lane's base to
+  `turbo --affected` as `TURBO_SCM_BASE`. Without it, Turbo measures a push from the previous push
+  and would pass over a package an earlier red commit broke. A base of `all` runs the whole graph.
+- **Workflow conclusion:** every release-gate workflow keeps its scope job, which always runs and
+  succeeds. A run whose jobs were all skipped concludes `skipped`, and the release gate accepts
+  only `success`. `check-ci-guardrails.mjs` and `production-deploy-scope.test.mjs` hold this and
+  forbid push path filters on those workflows.
+- **Run verdict:** a job's `if:` fails open, so a missing or garbled scope output would skip a lane
+  without failing anything. `ci-complete` in `ci.yml`, and the `complete` job in `test-l1.yml` and
+  `security-scanning.yml`, run `production-deploy-scope.mjs --ci-complete`. It fails the run unless
+  every lane output is exactly `true` or `false`, every selected lane's job ended `success`, and the
+  JavaScript test matrix matches the selected test lanes. A lane may name `after` jobs that join
+  its job's parts (they need the lane job alone and run whenever it ran); the verdict requires
+  each of them too. CodeQL has no such job, because on a private repository its scope step is
+  skipped by design and its Rust output is empty.
+- **Coverage lane:** `test-l1.yml` measures coverage in parallel parts: the web suite as four
+  vitest shards and every other project together, which also runs the Priority Level 1 tests
+  (`node scripts/run-coverage.mjs --project <path> --shard i/n` or `--except <path>`, each with
+  `--out`). `coverage-merge` joins them with `pnpm test:coverage:merge` and applies the floors; a
+  part that never arrived, a project measured twice, or a failure in any part fails the merge.
+  A project with its own line floor is never sharded. `pnpm test:coverage` still runs every
+  project in one process for a local check.
+
+Lane inputs, in brief:
+
+| Lane                                               | Inputs                                                                                                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| JS lint, typecheck                                 | any pnpm workspace package (`apps/`, `packages/`, `services/`, `infrastructure/`)                                                       |
+| JS tests, web shards                               | `apps/web`, `packages/`, the shipped skill catalog, and the files its tests read elsewhere                                              |
+| JS tests, mobile                                   | `apps/mobile`, `packages/`, and the files its tests read elsewhere                                                                      |
+| JS tests, shared packages and other apps           | every other workspace package, the database WebSocket proxy, and the files its tests read elsewhere                                     |
+| JS build and packaging                             | web, Chrome extension, VS Code extension, signaling server, `packages/`, the shipped skill catalog                                      |
+| Postgres migrations and RLS                        | always on `main`; on pull requests `apps/web`, `packages/`, migration tooling                                                           |
+| Security scans (dependency audit, Semgrep)         | anything except documentation (`docs/`, `audit/`, `knowledge-base/`, root `*.md`)                                                       |
+| Contracts and schemas                              | always on `main`; on pull requests `packages/`, the files shared-package tests read, the model-registry crate, Cargo and toolchain pins |
+| E2E lanes                                          | the matching `classifyDeployScope` surface                                                                                              |
+| Native lanes (Linux, macOS, Windows, GPUI, clippy) | `classifyDeployScope` native inputs                                                                                                     |
+| Priority Level 1 tests                             | always on `main`; on pull requests every JavaScript test lane's inputs, `crates/`, `tools/evals`, coverage tooling                      |
+| IaC scan                                           | `infrastructure/`, Dockerfiles, Terraform, YAML, scan allowlist                                                                         |
+| Container scans                                    | what each Dockerfile copies, the scan allowlist, ZAP rules for web                                                                      |
+| CodeQL Rust                                        | `*.rs`, `Cargo.toml`, `Cargo.lock` (JavaScript, Ruby and Actions always run)                                                            |
+
+Native lanes run on pull requests that change a native input, so a pull request proves what
+`main` will run. Runners on this public repository cost nothing. If the repository goes private,
+macOS and Windows minutes are billed, and that decision should be revisited (the conditions live in
+`decideCiLane` and `check-ci-guardrails.mjs`).
+
+What a skip rests on: the lane passed on an ancestor commit, and no path its inputs name changed
+since. Two gaps remain, and nothing else covers them:
+
+- **Files a test reads outside its lane's inputs.** `TEST_EXTERNAL_READS` in the scope script lists
+  the files outside their packages that the JavaScript test lanes read, and
+  `production-deploy-scope.test.mjs` rescans every workspace test
+  (`scripts/lib/workspace-test-reads.mjs`) and fails when a read is unlisted. That scan is a lower
+  bound: it sees relative imports and string literals naming an existing path, not a path built at
+  run time. Contracts and Priority Level 1 tests are not exposed to this gap on `main`, because
+  they always run there. Turbo's `--affected` has the same limit inside a lane that does run: it
+  selects packages by their own files.
+- **A newly published advisory.** The dependency audit in `ci.yml` and the container scans skip
+  when their inputs did not change. `ci.yml` and `test-l1.yml` have no schedule. The weekly
+  `security-scanning.yml` and `codeql-analysis.yml` runs are not push runs, so they feed neither
+  the release gate nor any lane's baseline. They report a new finding but do not turn `main` red.
+
+GitHub's default CodeQL setup must be disabled before the advanced workflow can upload results.
+
+CI and security workflows cancel superseded runs for the same branch. A cancelled lane is not a
+green run, so the next push still measures from the lane's last success. Production, staging and
+signaling deployment groups serialize deployments without cancelling the active run. Priority tests
+run on Linux and use the pnpm cache built into `actions/setup-node`. The standalone Desktop E2E
+schedule is weekly.
+
+### Laptop proofs
+
+The owner accepted the laptop as the judge for five test lanes: JS lint, JS typecheck, and the
+three JavaScript test lanes (web shards, mobile, shared packages and other apps). For those lanes
+only, a passing run on the laptop can replace the CI run of the same commit. Every other lane
+ignores proofs: CodeQL, Semgrep and secret scans, dependency audits, container and IaC scans,
+repository guards, migrations and RLS, builds and packaging, E2E, and every Rust lane. The Linux
+Rust job also runs `cargo deny` advisories, and macOS and Windows cannot be proven from a Mac.
+
+Record a proof on a clean, committed `HEAD`:
+
+```bash
+pnpm ci:prove js_test_web   # or js_lint, js_typecheck, js_test_mobile, js_test_rest
+git push origin refs/notes/ci-proofs   # before the branch, so CI can read it
+git push origin <branch>
+```
+
+`pnpm ci:prove` (`scripts/ci-lane-proof.mjs`, through `scripts/dev/heavy-job.sh`) is the only
+writer of `refs/notes/ci-proofs`. It reads the lane's job from `ci.yml` at `HEAD` and runs its steps
+in order, with the job and step environment, for every matrix entry with base `all`. It refuses any
+action, expression or condition it cannot reproduce. The job's Postgres service has to exist
+locally, at the address and database (`agiworkforce_test` on `localhost:5432`, with pgvector) and
+the user the job's `services` block declares in `ci.yml`, or the steps fail and nothing is written. It writes a note on `HEAD` only when every step exited 0 and the
+worktree was clean and unchanged before and after the run.
+
+A note alone proves nothing, because anyone who can push `refs/notes/ci-proofs` could write one,
+including any workflow with `contents: write`. So each proof is signed with `ssh-keygen -Y sign` in
+the `agi-ci-proof` namespace, over its lane, key, commit, result and time.
+`.github/ci-proof-allowed-signers` holds the one accepted public key: the ed25519 key the owner
+pushes to GitHub with (fingerprint `SHA256:cGG+qbwLuy4p3iLwmdqptrdLZu+JRlkjlPLjg2mBzHA`).
+`pnpm ci:prove` signs with `AGI_CI_PROOF_SIGNING_KEY`, else Git's `user.signingkey`, else
+`~/.ssh/id_ed25519`. It refuses to write a proof that the allowed signers file would not verify.
+The scope job verifies with `ssh-keygen -Y verify`. On a pull request it reads the allowed signers
+from the target branch, so a pull request cannot add its own signer. An unsigned proof, a bad
+signature or an unknown signer means the lane runs.
+
+"Re-run all jobs" runs the scope job again. A proof is refused for any lane whose jobs failed or
+were cancelled in an earlier attempt of the same run, so a proof pushed after a CI failure cannot
+turn that run green. If the earlier attempts cannot be read, no proof is accepted.
+
+The proof's key is a SHA-256 of:
+
+- the lane id
+- the git blob id of every file the lane reads (its `CI_LANES` inputs plus the inputs that change
+  every lane)
+- the job's YAML text and matrix entries
+- the lockfile's blob id
+- the Node version and the pnpm version pinned in `package.json`
+
+The scope job computes the same key from the checked-out tree and its own Node, then fetches the
+notes ref. A lane is skipped only on a main push or a pull request, only when the note is on the
+pushed commit (the pull request head on a pull request), names that commit, records a pass, and its
+key matches and its signature verifies. The scope job's summary then shows "verified on the laptop at <time>". A missing ref,
+missing note, malformed note, key mismatch, bad signature or read error means the lane runs. A Node patch release
+on the runner that the laptop does not have yet also means the lane runs. A proof always names the
+exact commit being tested, so it cannot turn a lane that failed on `main` into a skip for any other
+commit. A lane skipped this way is not a green CI run, so the next push still measures that lane
+from its last CI success.
+
+GitHub stores any ref pushed under `refs/notes/`, but `actions/checkout` fetches only branches and
+tags. The scope script fetches `+refs/notes/ci-proofs` itself, using the credentials checkout
+persisted. There is no branch-push script in this repository, so the notes-before-branch order is
+the manual step above.
 
 ## Runner usage
 
 Workflow `timeout-minutes` values are per-job safety ceilings. They are not
-measured durations or a monthly usage forecast. The previous runner-minute
-projection predates the requirement to run all release gates on every main push.
+measured durations or a monthly usage forecast.
 
-| Change class                        | Required checks and additional lanes                                                                                       |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Documentation only                  | All four required workflows and repository guards and Web staging after unheld green main CI; no production or native lane |
-| Web or service changes              | All four required workflows, affected JavaScript checks and applicable staging/deployment lanes                            |
-| Native Desktop, CLI or Rust changes | All four required workflows plus applicable Linux, macOS and Windows native lanes                                          |
-| Weekly standalone Desktop E2E       | The scheduled Linux E2E workflow                                                                                           |
+| Change class                        | What runs                                                                                                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentation only                  | Each required workflow's scope job, repository guards, migrations and RLS, contracts, Priority Level 1 tests, CodeQL for interpreted languages                  |
+| Web change                          | The above plus lint, typecheck, all JavaScript test lanes (mobile and shared-package tests read `apps/web`), build, security scans, web E2E, web container scan |
+| Native Desktop, CLI or Rust changes | The documentation row plus the native lanes, security scans, CodeQL Rust, and any test lane whose tests read the changed files                                  |
+| Root manifest, lockfile or workflow | Every lane in that workflow, over its whole graph                                                                                                               |
+| Weekly schedules                    | Every lane of the scheduled workflows                                                                                                                           |
 
 Use completed runs for the current commit to measure runner time, and GitHub's
-billing dashboard to check the account's allowance and budget. Visibility, runner
-class and account plan affect billing. Cancel superseded runs and batch reviewed
-changes to avoid repeated allocations. Current monthly capacity and the final
-candidate's runner duration have not been measured here.
+billing dashboard to check the account's allowance and budget.
 
 ## Required protected configuration
 
@@ -261,12 +397,13 @@ is separate from production; `--target staging` does not check database identity
 
 Vercel's Preview environment is the staging runtime, and it shares no Stripe,
 Clerk, Redis or OpenRouter credential with Production. `apps/web/lib/validate-env.ts` fails
-the boot without Clerk keys, Stripe keys, the five required `STRIPE_PRICE_*` ids
-and `NEXT_PUBLIC_APP_URL`, and refuses live Stripe keys in Preview, so Preview
-carries its own:
+the boot without Clerk keys, Stripe keys and `NEXT_PUBLIC_APP_URL`, and refuses
+live Stripe keys in Preview, so Preview carries its own:
 
-- Clerk development-instance keys and Stripe test-mode keys, with test-mode
-  prices behind the `STRIPE_PRICE_*` ids;
+- Clerk development-instance keys and Stripe test-mode keys. No price id is
+  configured: the app finds each test-mode price by its `agi_*` lookup key, so
+  `node scripts/billing/stripe-catalog-sync.mjs` must have been run against the
+  test account (`docs/architecture/billing-and-pricing.md`);
 - `STRIPE_WEBHOOK_SECRET` and `TOTP_ENCRYPTION_KEY`, generated for Preview;
 - the Upstash Redis store `agiworkforce-staging-redis`, connected for Preview
   only, which supplies the `KV_*` and `REDIS_URL` variables;
@@ -314,6 +451,11 @@ pnpm exec turbo run lint typecheck --affected --concurrency=2
 git diff --check
 git diff --cached --check
 ```
+
+To run the Linux CI lanes themselves before a push, without loading the laptop,
+use `pnpm remote:verify` ([`remote-jobs.md`](./remote-jobs.md)). It runs them
+in E2B sandboxes from the workflow files of the commit, and GitHub stays the
+record.
 
 `AGI_PREPUSH_ON_TREE=1` restores the previous behavior, running the same three
 commands directly against the working tree. `SKIP_PRE_PUSH=1` remains an

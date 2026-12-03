@@ -1,3 +1,4 @@
+import { USER_TAKEOVER_MAX_MINUTES } from './features/computer-use/runOwnership';
 import { parseExplicitMemoryCommand } from '@agiworkforce/agent-core';
 import { trackComposerPointerFocus } from './lib/composer-focus';
 import {
@@ -103,6 +104,7 @@ import {
   normalizeBillingPlanTier,
   getModelReasoning,
   isAutoModeModelId,
+  admitInteractiveCard,
   INTERACTIVE_CARDS_MAX_PER_MESSAGE,
   TERMINAL_AGENT_TASK_STATES,
   EFFORT_LABEL,
@@ -294,6 +296,7 @@ import {
   reopenBrowserActivity,
   settleBrowserActivity,
   settleFailedAgentActivity,
+  lastBrowserHandBackText,
   requestsCurrentFormFill,
   requestsSavedApplicationProfile,
   requestsImmediateSavedApplicationProfileFill,
@@ -318,7 +321,6 @@ import {
   resolvedRouteFrom,
   type ResolvedRoute,
 } from './features/side-panel/answeredModel';
-import { buildFreePlanNotices, type FreePlanNotices } from './features/side-panel/freePlanNotices';
 import { replaceComposerRange, replaceComposerText } from './features/side-panel/composerText';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import {
@@ -728,6 +730,30 @@ let managedCloudGateMessage = t('spGateChecking');
 let managedCloudGateAction: ManagedCloudGateAction = 'none';
 let managedCloudGateActionLabel = '';
 let managedCloudGateHref = '';
+let managedCloudCheckFailed = false;
+
+function usesInlineCloudGate(): boolean {
+  return managedCloudChatState === 'signed_out' || managedCloudCheckFailed;
+}
+
+function updateCloudGatePlacement(): void {
+  const idle = !_ctx.isStreaming && stoppingStreamId === null;
+  const signIn = managedCloudChatState === 'signed_out' && idle && _ctx.messages.length === 0;
+  const gate = document.getElementById('sp-cloud-gate');
+  const slot = document.getElementById(signIn ? 'sp-sign-in-slot' : 'sp-cloud-gate-slot');
+  if (gate && slot && gate.parentElement !== slot) {
+    const focused = document.activeElement;
+    const restoreFocus = focused instanceof HTMLElement && gate.contains(focused);
+    slot.appendChild(gate);
+    if (restoreFocus) focused.focus();
+  }
+  gate?.toggleAttribute('data-sign-in', signIn);
+  const title = document.getElementById('sp-cloud-gate-title');
+  const heading = signIn ? t('spGateSignInHeading') : 'AGI Cloud';
+  if (title && title.textContent !== heading) title.textContent = heading;
+  const composerShell = document.getElementById('sp-composer-shell');
+  if (composerShell) composerShell.hidden = usesInlineCloudGate() && idle;
+}
 
 function quotaRecoveryLabel(recovery: ManagedQuotaRecovery): string {
   switch (recovery.action) {
@@ -759,10 +785,13 @@ function setManagedCloudChatState(
     action?: ManagedCloudGateAction;
     actionLabel?: string;
     href?: string;
+    checkFailed?: boolean;
   } = {},
 ): void {
   const becameReady = state === 'ready' && managedCloudChatState !== 'ready';
+  const wasInline = usesInlineCloudGate();
   managedCloudChatState = state;
+  managedCloudCheckFailed = state === 'unavailable' && (options.checkFailed ?? false);
   managedCloudGateMessage =
     options.message ??
     (state === 'signed_out'
@@ -782,8 +811,10 @@ function setManagedCloudChatState(
   const message = document.getElementById('sp-cloud-gate-message');
   const action = document.getElementById('sp-cloud-gate-action') as HTMLButtonElement | null;
   const input = document.getElementById('sp-input') as HTMLTextAreaElement | null;
+  const restoreComposerFocus = becameReady && wasInline && document.activeElement === action;
 
   gate?.classList.toggle('visible', state !== 'ready');
+  gate?.toggleAttribute('data-inline-recovery', usesInlineCloudGate());
   if (message) message.textContent = managedCloudGateMessage;
   if (action) {
     action.hidden = managedCloudGateAction === 'none';
@@ -796,6 +827,7 @@ function setManagedCloudChatState(
       state === 'signed_out' ? t('spComposerPlaceholderSignedOut') : t('spComposerPlaceholder');
   }
   updateSendButton();
+  if (restoreComposerFocus) input?.focus();
   if (becameReady) {
     checkPendingChat();
   }
@@ -957,7 +989,6 @@ const editableRewrites = new EditableRewriteController({
 const SIDE_PANEL_CLIENT_INSTANCE_ID = crypto.randomUUID();
 let managedChatKeepalivePort: chrome.runtime.Port | null = null;
 let managedChatKeepaliveTimer: ReturnType<typeof setInterval> | null = null;
-let freePlanNotices: FreePlanNotices | null = null;
 let contextHandoffPreview: ContextHandoffPreviewController | null = null;
 let activeContextHandoffId: string | null = null;
 let conversationScopePromise: Promise<string> | null = null;
@@ -1258,6 +1289,7 @@ function serializeMessagesForHistory() {
     ...(message.role === 'assistant' && message.agiWorkPlanDeclined
       ? { agiWorkPlanDeclined: true }
       : {}),
+    ...(message.role === 'assistant' && message.stoppedByUser ? { stoppedByUser: true } : {}),
     ...(message.role === 'assistant' && message.model ? { model: message.model } : {}),
     ...(message.role === 'assistant' && message.provider ? { provider: message.provider } : {}),
     ...(message.role === 'assistant' && message.autoRouteReason
@@ -3092,6 +3124,7 @@ function injectStyles(): void {
       padding: 0;
       list-style: none;
     }
+    .sp-itinerary__day { margin-top: 12px; font-weight: 600; }
     .sp-itinerary__stop { display: flex; gap: 9px; }
     .sp-itinerary__pin {
       display: grid;
@@ -3783,6 +3816,10 @@ function injectStyles(): void {
     }
     .sp-composer-notice.visible { display: flex; }
     .sp-composer-notice > span { flex: 1; min-width: 0; }
+    #sp-onboarding-prompt { flex-wrap: wrap; }
+    #sp-onboarding-prompt > span { flex-basis: 100%; color: var(--agi-ext-text); }
+    #sp-onboarding-prompt .sp-composer-notice-action { min-height: var(--control-lg); }
+    #sp-onboarding-prompt .sp-composer-notice-action[aria-disabled='true'] { cursor: wait; }
     #sp-mic-notice { flex-wrap: wrap; justify-content: flex-end; color: var(--agi-ext-text); }
     #sp-mic-notice > span { flex-basis: 100%; }
     #sp-usage-warning[data-severity='warning'] {
@@ -3837,6 +3874,7 @@ function injectStyles(): void {
       gap: 8px;
       transition: border-color var(--duration-quick), box-shadow var(--duration-quick);
     }
+    #sp-composer-shell[hidden] { display: none; }
     #sp-composer-shell:has(#sp-input:focus-visible:not([data-pointer-focus])) {
       outline: 2px solid var(--agi-ext-text);
       outline-offset: 2px;
@@ -4869,6 +4907,64 @@ function injectStyles(): void {
     #sp-cloud-gate-title { font-size: var(--type-body-large-size); line-height: var(--type-body-large-height); }
     #sp-cloud-gate-message { font-size: var(--type-caption-size); line-height: var(--type-caption-height); max-width: 260px; }
     #sp-cloud-gate-action { min-height: var(--control-lg); padding: 8px 18px; border-radius: var(--corner-field); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
+    #sp-cloud-gate[data-inline-recovery].visible {
+      flex-direction: row;
+      gap: var(--space-3, 12px);
+      margin: 0;
+      padding: var(--space-2, 8px) 0;
+      border: 0;
+      border-top: 1px solid var(--agi-ext-border);
+      border-radius: 0;
+      background: transparent;
+      text-align: start;
+    }
+    #sp-cloud-gate[data-inline-recovery] #sp-cloud-gate-title { display: none; }
+    #sp-cloud-gate[data-inline-recovery] #sp-cloud-gate-message {
+      max-width: none;
+      margin: 0;
+      color: var(--agi-ext-text);
+      font-size: var(--type-body-size);
+      line-height: var(--type-body-height);
+      overflow-wrap: anywhere;
+    }
+    #sp-cloud-gate[data-inline-recovery] #sp-cloud-gate-action {
+      min-height: var(--control-touch);
+      min-inline-size: 80px;
+      padding-inline: var(--space-4, 16px);
+      max-inline-size: 50%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    #sp-cloud-gate[data-inline-recovery] #sp-cloud-gate-action[aria-disabled='true'] {
+      cursor: wait;
+      background: var(--agi-ext-hover);
+      background-image: none;
+      color: var(--agi-ext-text-muted);
+    }
+    body:has(#sp-cloud-gate[data-inline-recovery]) #sp-onboarding-prompt:is([data-kind='pin'], [data-kind='tour']) {
+      display: none;
+    }
+    #sp-sign-in-slot:has(#sp-cloud-gate[data-sign-in]) {
+      padding: clamp(44px, 10vh, 88px) max(20px, calc((100% - var(--sp-reading-column)) / 2)) 0;
+    }
+    #sp-chat-panel:has(#sp-cloud-gate[data-sign-in]) #sp-empty { display: none; }
+    #sp-cloud-gate[data-sign-in].visible {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-4, 16px);
+      padding: 0;
+      border: 0;
+    }
+    #sp-cloud-gate[data-sign-in] #sp-cloud-gate-title {
+      display: block;
+      font-size: var(--type-h2-size);
+      line-height: var(--type-h2-height);
+    }
+    #sp-cloud-gate[data-sign-in] #sp-cloud-gate-message {
+      margin-top: var(--space-2, 8px);
+      color: var(--agi-ext-text-muted);
+    }
+    #sp-cloud-gate[data-sign-in] #sp-cloud-gate-action { max-inline-size: 100%; }
 
     /* ── 2026-09 side panel: one quiet header, one glyph, one composer card ── */
     #sp-header { justify-content: flex-end; }
@@ -5877,6 +5973,7 @@ function renderEmptyGreeting(): void {
 }
 
 function renderMessages(): void {
+  updateCloudGatePlacement();
   renderConversationTitle();
   const container = document.getElementById('sp-messages')!;
   const emptyEl = document.getElementById('sp-empty');
@@ -6065,6 +6162,7 @@ const answerFileAccess: AnswerFileAccess = {
 const artifactOutputs = createArtifactOutputs({
   fileAccess: answerFileAccess,
   sandboxOrigin: ARTIFACT_SANDBOX_ORIGIN,
+  requestFix: (prompt) => sendMessage(prompt),
   conversationId: () => _ctx.conversationId,
   webConversationUrl: () => {
     if (_ctx.temporaryChat) return null;
@@ -6975,8 +7073,14 @@ function beginManagedStream(quickMode: boolean): string {
   return streamId;
 }
 
+// Streams whose browser tools are running here, possibly waiting on the user.
+// Cloud chunks that arrive meanwhile must not restart the inactivity watchdog.
+const localToolHandoffs = new Set<string>();
+
 function armManagedStreamInactivityWatchdog(streamId: string): void {
   if (_ctx.streamTimeoutHandle) clearTimeout(_ctx.streamTimeoutHandle);
+  _ctx.streamTimeoutHandle = null;
+  if (localToolHandoffs.has(streamId)) return;
   _ctx.streamTimeoutHandle = setTimeout(() => {
     if (_ctx.isStreaming && _ctx.currentStreamId === streamId) {
       void requestStreamCancellation(streamId).catch(() => {
@@ -7393,6 +7497,14 @@ function respondToBrowserApproval(
     .catch(() => undefined);
 }
 
+// Approvals the user skipped, per chat turn. The agent can start a new browser
+// task for the same request; it must not put the same question to the user again.
+const skippedBrowserApprovalsByTurn = new Map<string, Set<string>>();
+
+function skippedBrowserApprovalKey(toolName: string, tabId: number, description: string): string {
+  return JSON.stringify([toolName, tabId, description]);
+}
+
 function showInlineBrowserApproval(
   run: ComposerBrowserRun,
   message: Record<string, unknown>,
@@ -7420,6 +7532,20 @@ function showInlineBrowserApproval(
     });
   if (!ownsComposerBrowserConversation(run)) {
     deny();
+    return;
+  }
+  const skippedKey =
+    toolName === 'upload_file' ? null : skippedBrowserApprovalKey(toolName, tabId, description);
+  if (skippedKey && skippedBrowserApprovalsByTurn.get(run.messageId)?.has(skippedKey)) {
+    deny();
+    recordBrowserActivity(run.messageId, [
+      {
+        type: 'progress-update',
+        progressId: `approval-skipped:${requestId}`,
+        summary: 'Skipped again: you declined this earlier in this request.',
+        status: 'completed',
+      },
+    ]);
     return;
   }
   run.runGeneration = runGeneration;
@@ -7482,6 +7608,11 @@ function showInlineBrowserApproval(
     },
     resolve: (decision, upload) => {
       const allowed = decision !== 'skip' && composerBrowserRun === run;
+      if (decision === 'skip' && skippedKey) {
+        const skipped = skippedBrowserApprovalsByTurn.get(run.messageId) ?? new Set<string>();
+        skipped.add(skippedKey);
+        skippedBrowserApprovalsByTurn.set(run.messageId, skipped);
+      }
       respondToBrowserApproval(run, {
         type: 'AGI_CU_APPROVE_RESPONSE',
         requestId,
@@ -7654,6 +7785,16 @@ function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
   const completeStop = (): void => {
     if (!isCurrent()) return;
     if (stopped) stopped.stopping = false;
+    // A stop before any text, such as during a browser task, otherwise leaves
+    // an empty reply that other surfaces read as one that never answered.
+    if (stopped && stopped.role === 'assistant' && !stopped.content.trim()) {
+      stopped.stoppedByUser = true;
+      const handBack = lastBrowserHandBackText(
+        stopped,
+        t('cuTakeoverLimit', [USER_TAKEOVER_MAX_MINUTES]),
+      );
+      if (handBack) stopped.content = handBack;
+    }
     stoppingStreamId = null;
     clearStoppedStream();
     trackProductEvent('generation_stopped', stopped?.runtime);
@@ -8528,6 +8669,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
   removeThinking();
   ensureStreamingAssistant(streamId, quickModeByStreamId.get(streamId) === true);
   const results: ChatToolResult[] = [];
+  localToolHandoffs.add(streamId);
   const deadline = setTimeout(() => {
     dismissPendingSiteGrants();
     void taskSiteGrants.releaseTask(streamId);
@@ -8590,6 +8732,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
     }
   }
   clearTimeout(deadline);
+  localToolHandoffs.delete(streamId);
   if (!stillCurrent()) return;
   const [browserToolTier, browserHistory] = await Promise.all([
     activeBrowserToolTier(streamId),
@@ -8657,10 +8800,19 @@ chrome.runtime.onMessage.addListener(
         sendResponse(false);
         return;
       }
-      void requestBrowserSiteAccess(request['id'], 'act').then(
-        (access) => sendResponse(access.status === 'granted' && access.tabId === source.tabId),
-        () => sendResponse(false),
-      );
+      const streamId = request['id'];
+      localToolHandoffs.add(streamId);
+      armManagedStreamInactivityWatchdog(streamId);
+      void requestBrowserSiteAccess(streamId, 'act')
+        .then(
+          (access) => sendResponse(access.status === 'granted' && access.tabId === source.tabId),
+          () => sendResponse(false),
+        )
+        .finally(() => {
+          localToolHandoffs.delete(streamId);
+          if (_ctx.isStreaming && _ctx.currentStreamId === streamId)
+            armManagedStreamInactivityWatchdog(streamId);
+        });
       return true;
     }
     if (
@@ -9747,6 +9899,7 @@ function handleStreamError(
 ): void {
   if (_ctx.currentStreamId !== id) return;
   pendingManagedAdmissions.delete(id);
+  dismissPendingSiteGrants();
   void taskSiteGrants.releaseTask(id);
   const quotaPresentation = classifyManagedQuotaErrorCode(quota?.code);
   const resetLabel = quota && quotaPresentation?.showResetTime ? quotaResetLabel(quota.code) : null;
@@ -9767,6 +9920,7 @@ function handleStreamError(
         'cancelled',
         'invalid_request',
         'protocol_error',
+        'declined',
       ].includes(errorCode))
       ? 'switch-model'
       : undefined;
@@ -9806,8 +9960,12 @@ function handleStreamError(
   const failedTurn = _ctx.messages.find((message) => message.id === id);
   if (failedTurn) {
     if (!canRetryPause) {
-      settleChatToolActivity(failedTurn, 'error');
-      settleFailedAgentActivity(failedTurn);
+      // The stream of a turn the user is stopping ends with a cancellation
+      // error before the stop completes; that is a stop, not a failure.
+      const userStopped =
+        (errorCode === 'cancelled' && stoppingStreamId === id) || errorCode === 'declined';
+      settleChatToolActivity(failedTurn, userStopped ? 'cancelled' : 'error');
+      settleFailedAgentActivity(failedTurn, Date.now(), userStopped ? 'cancelled' : 'failed');
     }
     if (streamUsedQuick) failedTurn.managedQuickMode = true;
     if (failedRoute) applyResolvedRoute(failedTurn, failedRoute);
@@ -9893,6 +10051,7 @@ function updateModelBadge(modelId: string): void {
 
 function updateSendButton(): void {
   document.getElementById('sp-messages')?.classList.toggle('sp-messages--busy', _ctx.isStreaming);
+  updateCloudGatePlacement();
   const composer = document.getElementById('sp-input') as HTMLTextAreaElement | null;
   if (composer && managedCloudChatState === 'ready') {
     composer.placeholder = _ctx.isStreaming
@@ -11942,17 +12101,17 @@ function buildUI(): void {
     {
       id: 'settings',
       label: t('spExtensionSettings'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.permissions),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.permissions),
     },
     {
       id: 'shortcuts',
       label: t('spMoreShortcuts'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.shortcuts),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.shortcuts),
     },
     {
       id: 'help',
       label: t('spMoreHelp'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.help),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.help),
     },
   ];
   const buildExternalMenuRow = (label: string, ...trailing: Node[]): HTMLButtonElement =>
@@ -13124,7 +13283,7 @@ function buildUI(): void {
     )?.content;
     try {
       await stageScheduleDraft(scheduleDraftFromChat(entry.title, firstPrompt ?? entry.title));
-      openOptionsDestination(OPTIONS_DESTINATION.shortcuts);
+      await openOptionsDestination(OPTIONS_DESTINATION.shortcuts);
     } catch (error) {
       console.warn('[SidePanel] schedule draft failed:', error);
       showHistoryStatus(t('spHistoryChangeFailed'));
@@ -13286,6 +13445,7 @@ function buildUI(): void {
         message: t('spGateVerifyFailed'),
         action: 'retry',
         actionLabel: t('spGateRetry'),
+        checkFailed: true,
       });
       return;
     }
@@ -13297,7 +13457,6 @@ function buildUI(): void {
       if (refreshGeneration !== cloudAccountRefreshGeneration) return;
     }
     const token = authContext?.token ?? null;
-    if (ownerChanged || !token) void freePlanNotices?.update(null);
     if (!token) {
       capabilityDocument = null;
       accountIdentity = null;
@@ -13388,6 +13547,7 @@ function buildUI(): void {
         message: t('spGateVerifyFailed'),
         action: 'retry',
         actionLabel: t('spGateRetry'),
+        checkFailed: true,
       });
       if (error instanceof ManagedAccessUnavailableError) {
         scheduleAccountRetry(error.retryAfterSeconds, refreshGeneration);
@@ -13442,13 +13602,6 @@ function buildUI(): void {
 
     if (canUseBillingPlanCapability(access.subscriptionTier, 'managed_chat')) {
       presentManagedUsage(access);
-      if (authContext) {
-        void freePlanNotices?.update({
-          accountId: authContext.owner.accountId,
-          subscriptionTier: access.subscriptionTier,
-          token,
-        });
-      }
       if (managedCloudChatState !== 'ready') return;
       if (unavailableSelection !== null) {
         renderModelNotice(
@@ -13646,6 +13799,7 @@ function buildUI(): void {
     'aria-labelledby': 'sp-tab-chat',
     'aria-hidden': 'false',
   });
+  chatPanel.appendChild(el('div', { id: 'sp-sign-in-slot' }));
 
   const msgsArea = el('div', {
     id: 'sp-messages',
@@ -14111,7 +14265,7 @@ function buildUI(): void {
     'aria-label': 'AGI Cloud access',
   });
   const cloudGateCopy = el('div', { id: 'sp-cloud-gate-copy' });
-  cloudGateCopy.appendChild(el('div', { id: 'sp-cloud-gate-title' }, 'AGI Cloud'));
+  cloudGateCopy.appendChild(el('h2', { id: 'sp-cloud-gate-title' }, 'AGI Cloud'));
   cloudGateCopy.appendChild(
     el('div', { id: 'sp-cloud-gate-message', 'aria-live': 'polite' }, managedCloudGateMessage),
   );
@@ -14122,8 +14276,9 @@ function buildUI(): void {
   }) as HTMLButtonElement;
   cloudGateAction.addEventListener('click', async () => {
     const action = cloudGateAction.dataset['action'] as ManagedCloudGateAction | undefined;
-    if (!action || action === 'none') return;
-    cloudGateAction.disabled = true;
+    if (!action || action === 'none' || cloudGateAction.hasAttribute('aria-disabled')) return;
+    if (usesInlineCloudGate()) cloudGateAction.setAttribute('aria-disabled', 'true');
+    else cloudGateAction.disabled = true;
     try {
       if (action === 'sign_in') {
         await openClerkSignIn();
@@ -14159,6 +14314,7 @@ function buildUI(): void {
       });
     } finally {
       cloudGateAction.disabled = false;
+      cloudGateAction.removeAttribute('aria-disabled');
     }
   });
   cloudGate.appendChild(cloudGateCopy);
@@ -15765,14 +15921,12 @@ function buildUI(): void {
     buildHelpArticleLink('temporary-chats', t('spHelpLinkTemporary')),
   );
 
-  freePlanNotices = buildFreePlanNotices();
-  inputArea.appendChild(freePlanNotices.element);
   inputArea.appendChild(usageWarningBanner);
   inputArea.appendChild(fullAccessNotice);
   inputArea.appendChild(modelNotice);
   inputArea.appendChild(temporaryNotice);
   inputArea.appendChild(memoryNotice);
-  inputArea.appendChild(cloudGate);
+  inputArea.appendChild(el('div', { id: 'sp-cloud-gate-slot' }, cloudGate));
   inputArea.appendChild(bridgeNotice);
   const microphoneNotice = buildMicrophoneNotice();
   inputArea.appendChild(microphoneNotice.element);
@@ -15800,6 +15954,7 @@ function buildUI(): void {
     action: managedCloudGateAction,
     actionLabel: managedCloudGateActionLabel,
     href: managedCloudGateHref,
+    checkFailed: managedCloudCheckFailed,
   });
   renderUsageBanner(usageBanner);
 
@@ -16043,9 +16198,13 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
       assistant.generatedFiles = [...files.values()].slice(-MAX_STORED_GENERATED_FILES_PER_MESSAGE);
     }
     if (chunk.interactiveCard) {
-      const cards = new Map((assistant.interactiveCards ?? []).map((card) => [card.cardId, card]));
-      cards.set(chunk.interactiveCard.cardId, { ...chunk.interactiveCard });
-      assistant.interactiveCards = [...cards.values()].slice(-INTERACTIVE_CARDS_MAX_PER_MESSAGE);
+      assistant.interactiveCards = [
+        ...admitInteractiveCard(
+          assistant.interactiveCards ?? [],
+          { ...chunk.interactiveCard },
+          INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+        ),
+      ];
     }
     _ctx.needsMessageRebuild = true;
     renderMessages();

@@ -329,7 +329,7 @@
    },
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Skip approvals"
+    "text": "Run actions without asking"
    }
   ],
   "needs": "a Desktop app session with a local folder",

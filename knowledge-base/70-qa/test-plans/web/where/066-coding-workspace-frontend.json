@@ -271,7 +271,7 @@
    },
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Skip approvals"
+    "text": "Run actions without asking"
    }
   ],
   "needs": "none for reading the options; a running session is needed to see the effect",
@@ -283,7 +283,7 @@
    "Under the heading \"Mode\", read the options and their hints.",
    "Pick one, then compare the choice and its hint with Expected (agent may act on its own, or asks first)."
   ],
-  "where": "Code > new session or open session > composer \"Mode\" control (the approval control, labelled \"Approval mode\") > choose one of \"Ask before every action\", \"Run read-only actions without asking\", \"Skip approvals\" or \"Plan\""
+  "where": "Code > new session or open session > composer \"Mode\" control (the approval control, labelled \"Approval mode\") > choose one of \"Ask before every action\", \"Run read-only actions without asking\", \"Run actions without asking\" or \"Plan\""
  },
  "S66.26": {
   "labels": [
@@ -306,10 +306,10 @@
   "steps": [
    "Open the composer approval control and pick one option, for example \"Ask before every action\".",
    "Start a task that needs a tool or a write, and see whether the agent waits for an approval card.",
-   "Change the option to \"Skip approvals\" and start another task.",
+   "Change the option to \"Run actions without asking\" and start another task.",
    "Compare what the agent does with Expected (the chosen mode is honoured while the session runs)."
   ],
-  "where": "Code > composer \"Approval mode\" control > \"Ask before every action\" / \"Run read-only actions without asking\" / \"Skip approvals\"; network choice \"Isolated\", \"Trusted hosts\", \"Full internet\" in the environment settings"
+  "where": "Code > composer \"Approval mode\" control > \"Ask before every action\" / \"Run read-only actions without asking\" / \"Run actions without asking\"; network choice \"Isolated\", \"Trusted hosts\", \"Full internet\" in the environment settings"
  },
  "S66.27": {
   "labels": [

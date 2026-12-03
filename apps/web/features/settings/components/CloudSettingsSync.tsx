@@ -71,8 +71,8 @@ export function CloudSettingsSync() {
   const codeBlockWrap = useSettingsStore((state) => state.codeBlockWrap);
   const codeTheme = useSettingsStore((state) => state.codeTheme);
   const sendWithEnter = useSettingsStore((state) => state.sendWithEnter);
-  const defaultWorkMode = useSettingsStore((state) => state.defaultWorkMode);
   const followUpSuggestionsEnabled = useSettingsStore((state) => state.followUpSuggestionsEnabled);
+  const showModelName = useSettingsStore((state) => state.showModelName);
   const followUpBehavior = useSettingsStore((state) => state.followUpBehavior);
   const dictationEnabled = useSettingsStore((state) => state.dictationEnabled);
   const voiceSpeed = useSettingsStore((state) => state.voiceSpeed);
@@ -102,8 +102,8 @@ export function CloudSettingsSync() {
     codeBlockWrap,
     codeTheme,
     sendWithEnter,
-    defaultWorkMode,
     followUpSuggestionsEnabled,
+    showModelName,
     followUpBehavior,
     dictationEnabled,
     voiceSpeed: voiceSpeed ?? 'normal',
@@ -130,8 +130,8 @@ export function CloudSettingsSync() {
       codeBlockWrap,
       codeTheme,
       sendWithEnter,
-      defaultWorkMode,
       followUpSuggestionsEnabled,
+      showModelName,
       followUpBehavior,
       dictationEnabled,
       voiceSpeed,
@@ -151,10 +151,10 @@ export function CloudSettingsSync() {
     codeBlockWrap,
     codeTheme,
     sendWithEnter,
-    defaultWorkMode,
     dictationEnabled,
     followUpBehavior,
     followUpSuggestionsEnabled,
+    showModelName,
     hiddenNavIds,
     highContrast,
     motion,
@@ -283,10 +283,10 @@ export function CloudSettingsSync() {
     codeBlockWrap,
     codeTheme,
     sendWithEnter,
-    defaultWorkMode,
     dictationEnabled,
     followUpBehavior,
     followUpSuggestionsEnabled,
+    showModelName,
     hiddenNavIds,
     highContrast,
     hydratedAt,

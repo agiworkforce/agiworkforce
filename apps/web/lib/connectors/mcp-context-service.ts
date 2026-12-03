@@ -2,6 +2,10 @@ import 'server-only';
 
 import { fenceUntrustedContent } from '@agiworkforce/utils/fence';
 
+import {
+  isConnectorReadDenied,
+  type ConnectorToolPermissions,
+} from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
 import { resolvePromptText } from '@/lib/prompts/prompt-registry';
 import {
   withUserConnectorMcpHandle,
@@ -82,18 +86,27 @@ function incompleteContextNotice(shortened: readonly string[], omitted: readonly
   ].join('\n\n');
 }
 
+function assertConnectorReadable(permissions: ConnectorToolPermissions, connectorId: string): void {
+  if (isConnectorReadDenied(permissions, connectorId)) {
+    throw new McpContextError('The selected MCP connector is turned off or blocked');
+  }
+}
+
 export async function loadSelectedMcpContext(
   userId: string,
   selection: McpContextSelection,
+  permissions: ConnectorToolPermissions,
   options: Pick<LoadUserConnectorToolOptions, 'organizationId' | 'request' | 'allowSelective'> = {},
 ): Promise<string> {
   const sections: ContextSection[] = [];
   if (selection.prompt) {
     const chosen = selection.prompt;
+    assertConnectorReadable(permissions, chosen.connectorId);
     const promptSections = await withUserConnectorMcpHandle(
       userId,
       chosen.connectorId,
       async ({ handle, connectorId }) => {
+        assertConnectorReadable(permissions, connectorId);
         const catalogPrompt = handle.catalog.prompts.find((prompt) => prompt.name === chosen.name);
         if (!catalogPrompt) throw new McpContextError('The selected MCP prompt is unavailable');
         const result = (await handle.getPrompt(chosen.name, chosen.arguments)) as unknown as {
@@ -126,10 +139,12 @@ export async function loadSelectedMcpContext(
   }
 
   for (const selected of selection.resources ?? []) {
+    assertConnectorReadable(permissions, selected.connectorId);
     const resourceSection = await withUserConnectorMcpHandle(
       userId,
       selected.connectorId,
       async ({ handle, connectorId }): Promise<ContextSection | ''> => {
+        assertConnectorReadable(permissions, connectorId);
         const result = (await handle.readResource(selected.uri)) as unknown as {
           contents?: Array<Record<string, unknown>>;
         };

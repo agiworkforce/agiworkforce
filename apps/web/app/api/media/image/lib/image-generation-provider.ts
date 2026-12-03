@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import {
   MANAGED_MEDIA_MAX_IMAGES,
+  supportsManagedMediaImageEdit,
   type ManagedMediaImageAspectRatio,
   type ManagedMediaImageOperation,
   type ManagedMediaImageProvider,
@@ -13,7 +14,14 @@ import {
   getModelMetadataById,
   getModelsForProvider,
   getProviderDefaultModelId,
+  getRoutingSlotModel,
   isExecutableImageModel,
+  buildOpenAIImageRequestFields,
+  imageQualityForRequest,
+  isImageRequestOffered,
+  openAIImageProviderCostMicrousd,
+  openAIImageUsageCostMicrousd,
+  type OpenAIImageUsage,
   MICROUSD_PER_USD,
   type ExecutableImageModel,
   type ModelMetadata,
@@ -35,6 +43,23 @@ import {
 } from '@/lib/services/provider-adapter-service';
 
 export type ImageProvider = ManagedMediaImageProvider;
+
+/**
+ * What a provider call cost the company, for settlement. `usage` is priced
+ * from the token counts the provider's response reported; `published` from
+ * the model's published price for what was actually made.
+ */
+export interface ImageCallCost {
+  providerCostMicrousd: number;
+  basis: 'usage' | 'published';
+  usage?: OpenAIImageUsage;
+}
+
+export interface ImageGenerationResult {
+  images: GeneratedImage[];
+  model: string;
+  cost?: ImageCallCost;
+}
 
 export interface GeneratedImage {
   url?: string;
@@ -247,18 +272,79 @@ function legacyAspectRatioForSize(size: string, imageApi: ImageApi): ManagedMedi
   return '4:5';
 }
 
+const ORIENTATION_NOUN =
+  '(?:orientation|oriented|format|mode|layout|aspect|ratio|composition|frame)';
+const LANDSCAPE_ORIENTATION = new RegExp(
+  `\\b(?:landscape[\\s-]+${ORIENTATION_NOUN}|in\\s+landscape\\b|horizontal[\\s-]+${ORIENTATION_NOUN}|wide\\s*screen|panoramic)`,
+  'i',
+);
+const PORTRAIT_ORIENTATION = new RegExp(
+  `\\b(?:portrait[\\s-]+${ORIENTATION_NOUN}|in\\s+portrait\\b|vertical[\\s-]+${ORIENTATION_NOUN}|phone\\s+wallpaper)`,
+  'i',
+);
+const TALL_SUBJECT =
+  /\b(?:tall|vertical)\s+(?:[a-z]+\s+)?(?:poster|flyer|banner|wallpaper|story|image|picture|photo|print)\b/i;
+const WIDE_SUBJECT =
+  /\b(?:wide|horizontal)\s+(?:[a-z]+\s+)?(?:banner|header|poster|image|picture|photo|shot|print)\b|\b(?:web|website|twitter|linkedin|youtube)\s+(?:banner|header|cover|thumbnail)\b/i;
+const SQUARE_ORIENTATION = new RegExp(`\\bsquare[\\s-]+${ORIENTATION_NOUN}`, 'i');
+const EXPLICIT_RATIO = /\b(\d{1,2})\s*:\s*(\d{1,2})\b/;
+
+const LANDSCAPE_PREFERENCE: readonly ManagedMediaImageAspectRatio[] = ['3:2', '4:3', '16:9'];
+const PORTRAIT_PREFERENCE: readonly ManagedMediaImageAspectRatio[] = ['2:3', '3:4', '9:16'];
+
+/**
+ * The shape the words of a prompt ask for when the request sets none. Only an
+ * orientation phrase counts ("landscape orientation", "in portrait"), never the
+ * noun alone, so "a mountain landscape" stays the model's default.
+ */
+export function aspectRatioFromPrompt(
+  model: ExecutableImageModel,
+  prompt: string,
+): ManagedMediaImageAspectRatio | undefined {
+  const supported = IMAGE_ASPECT_RATIOS_BY_API[model.imageApi];
+  const ratio = EXPLICIT_RATIO.exec(prompt);
+  if (ratio) {
+    const named = `${ratio[1]}:${ratio[2]}` as ManagedMediaImageAspectRatio;
+    if (supported.has(named)) return named;
+  }
+  const preference =
+    LANDSCAPE_ORIENTATION.test(prompt) || WIDE_SUBJECT.test(prompt)
+      ? LANDSCAPE_PREFERENCE
+      : PORTRAIT_ORIENTATION.test(prompt) || TALL_SUBJECT.test(prompt)
+        ? PORTRAIT_PREFERENCE
+        : SQUARE_ORIENTATION.test(prompt)
+          ? (['1:1'] as const)
+          : null;
+  return preference?.find((candidate) => supported.has(candidate));
+}
+
+/**
+ * A shape the request names, or the model's own choice of shape from the prompt. Only a model
+ * whose catalog offers the `auto` size can be given it.
+ */
+export type ImageAspectChoice = ManagedMediaImageAspectRatio | 'auto';
+
+function modelOffersAutoSize(model: ExecutableImageModel): boolean {
+  return Boolean(model.imageGeneration) && isImageRequestOffered(model, { size: 'auto' });
+}
+
 export function resolveProviderImageAspectRatio(
   model: ExecutableImageModel,
   explicitAspectRatio: ManagedMediaImageAspectRatio | undefined,
   legacySize: string,
-): ManagedMediaImageAspectRatio | null {
-  if (!explicitAspectRatio) return legacyAspectRatioForSize(legacySize, model.imageApi);
+  sizeWasSent = true,
+): ImageAspectChoice | null {
+  if (!explicitAspectRatio) {
+    if (!sizeWasSent && modelOffersAutoSize(model)) return 'auto';
+    return legacyAspectRatioForSize(legacySize, model.imageApi);
+  }
   return IMAGE_ASPECT_RATIOS_BY_API[model.imageApi].has(explicitAspectRatio)
     ? explicitAspectRatio
     : null;
 }
 
-function openAIImageSizeForAspectRatio(aspectRatio: ManagedMediaImageAspectRatio): string {
+function openAIImageSizeForAspectRatio(aspectRatio: ImageAspectChoice): string {
+  if (aspectRatio === 'auto') return 'auto';
   if (aspectRatio === '2:3') return '1024x1536';
   if (aspectRatio === '3:2') return '1536x1024';
   return '1024x1024';
@@ -346,8 +432,21 @@ export function imageProviderCostMicrousd(
   imageCount: number,
   quality: string | undefined,
   requestedModelId?: string,
+  inputImages = 0,
 ): number {
   if (provider === 'openai') {
+    const model = resolveOpenAIImageModel(requestedModelId);
+    if (model?.imageGeneration) {
+      // Published per-token pricing and output-token counts: the cost of the offered quality,
+      // priced at the dearest offered size, with the input side bounded by the declared allowance.
+      const cost = openAIImageProviderCostMicrousd(model, {
+        quality: imageQualityForRequest(model, quality),
+        n: imageCount,
+        inputImages,
+      });
+      if (cost !== null) return cost;
+      throw new Error(`${model.id} has no published cost for the requested quality`);
+    }
     const qualityKey = quality === 'hd' ? 'high' : 'medium';
     return OPENAI_IMAGE_ESTIMATE_MICROUSD_BY_QUALITY[qualityKey] * imageCount;
   }
@@ -367,31 +466,55 @@ export function estimateImageCostMicrousd(
   imageCount: number,
   quality: string | undefined,
   requestedModelId?: string,
+  inputImages = 0,
 ): number {
   return chargeMicrousdForProviderCost(
-    imageProviderCostMicrousd(provider, imageCount, quality, requestedModelId),
+    imageProviderCostMicrousd(provider, imageCount, quality, requestedModelId, inputImages),
   );
 }
 
 /** The catalog name of the image model a chat turn will call when the user did not pick one. */
 export function chatImageModelLabel(): string | null {
-  let provider: ImageProvider;
+  return automaticImageModel()?.name ?? null;
+}
+
+const IMAGE_PROVIDERS: readonly ImageProvider[] = ['google', 'openai'];
+
+/**
+ * The "Automatic" image model: the registry's `image_generation` routing slot
+ * when its provider is configured here, otherwise the declared default of the
+ * first configured image provider. Routing owns the slot, so this names no
+ * vendor preference of its own.
+ */
+export function automaticImageModel(
+  options: { needsEdit?: boolean } = {},
+): ExecutableImageModel | null {
+  const fits = (model: ExecutableImageModel | null): model is ExecutableImageModel =>
+    model !== null && (!options.needsEdit || supportsManagedMediaImageEdit(model.imageApi));
+  let slotModelId: string | undefined;
   try {
-    provider = getDefaultProvider();
+    slotModelId = getRoutingSlotModel('image_generation');
   } catch {
-    return null;
+    slotModelId = undefined;
   }
-  return resolveImageCatalogModel(provider)?.name ?? null;
+  const slotProvider = slotModelId ? resolveImageProviderFromCatalogModel(slotModelId) : null;
+  if (slotModelId && slotProvider && isProviderAvailable(slotProvider)) {
+    const slotModel = resolveImageCatalogModel(slotProvider, slotModelId);
+    if (fits(slotModel)) return slotModel;
+  }
+  for (const provider of IMAGE_PROVIDERS) {
+    if (!isProviderAvailable(provider)) continue;
+    const model = resolveImageCatalogModel(provider);
+    if (fits(model)) return model;
+  }
+  return null;
 }
 
 export function getDefaultProvider(): ImageProvider {
-  if (hasServerProviderKey('google')) {
-    return 'google';
-  }
-  if (getOptionalEnv('OPENAI_API_KEY')) {
-    return 'openai';
-  }
-  throw new Error('No image generation API keys configured');
+  const model = automaticImageModel();
+  const provider = model ? resolveImageProviderFromCatalogModel(model.id) : null;
+  if (!provider) throw new Error('No image generation API keys configured');
+  return provider;
 }
 
 function getApiKey(provider: ImageProvider): string {
@@ -459,13 +582,14 @@ export async function resolveImageRefBytes(
 
 async function generateWithOpenAIImage(
   prompt: string,
-  aspectRatio: ManagedMediaImageAspectRatio,
+  aspectRatio: ImageAspectChoice,
   quality: string,
   n: number,
   requestedModelId?: string,
   edit?: ImageEditContext,
   transparentBackground = false,
-): Promise<{ images: GeneratedImage[]; model: string }> {
+  complexity?: string,
+): Promise<ImageGenerationResult> {
   const apiKey = getApiKey('openai');
   const catalogModel = resolveOpenAIImageModel(requestedModelId);
   if (!catalogModel) {
@@ -473,15 +597,23 @@ async function generateWithOpenAIImage(
   }
   const model = catalogModel.apiModelId ?? catalogModel.id;
   const imageSize = openAIImageSizeForAspectRatio(aspectRatio);
-  const imageQuality = quality === 'hd' ? 'high' : 'medium';
+  const imageQuality = imageQualityForRequest(catalogModel, quality);
+  const imageCount = Math.min(n, catalogModel.imageGeneration?.agiOffers.maxN ?? 4);
 
   if (edit) {
+    // The fields come from the model's declaration for the edits path, so a field that path does
+    // not document is refused before the call instead of sent and billed.
+    const fields = buildOpenAIImageRequestFields(catalogModel, 'imageApiEdits', {
+      prompt,
+      size: imageSize,
+      quality: imageQuality,
+      n: imageCount,
+      ...(complexity ? { complexity } : {}),
+      ...(edit.transparentBackground ? { background: 'transparent', outputFormat: 'png' } : {}),
+      mask: Boolean(edit.maskBytes),
+    });
     const form = new FormData();
-    form.append('model', model);
-    form.append('prompt', prompt);
-    form.append('size', imageSize);
-    form.append('n', String(Math.min(n, 4)));
-    if (edit.transparentBackground) form.append('background', 'transparent');
+    for (const [field, value] of Object.entries(fields)) form.append(field, String(value));
     const references = edit.referenceBytes ?? [];
     const imageField = references.length > 0 ? 'image[]' : 'image';
     form.append(
@@ -518,14 +650,19 @@ async function generateWithOpenAIImage(
       );
     }
 
-    const editData = (await editResponse.json()) as {
-      data?: Array<{ b64_json?: string; url?: string }>;
-    };
+    const editData = (await editResponse.json()) as OpenAIImageResponse;
+    const editImages = (editData.data ?? [])
+      .map((item) => ({ b64_json: item.b64_json, url: item.url }))
+      .filter((item) => item.b64_json || item.url);
     return {
-      images: (editData.data ?? [])
-        .map((item) => ({ b64_json: item.b64_json, url: item.url }))
-        .filter((item) => item.b64_json || item.url),
+      images: editImages,
       model: `${model}-${edit.operation}`,
+      cost: openAIImageCallCost(catalogModel, editData.usage, {
+        quality: imageQuality,
+        size: imageSize,
+        n: editImages.length,
+        inputImages: 1 + (edit.referenceBytes?.length ?? 0),
+      }),
     };
   }
 
@@ -535,14 +672,16 @@ async function generateWithOpenAIImage(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
-      model,
-      prompt,
-      size: imageSize,
-      quality: imageQuality,
-      n: Math.min(n, 4),
-      ...(transparentBackground ? { background: 'transparent', output_format: 'png' } : {}),
-    }),
+    body: JSON.stringify(
+      buildOpenAIImageRequestFields(catalogModel, 'imageApiGenerations', {
+        prompt,
+        size: imageSize,
+        quality: imageQuality,
+        n: imageCount,
+        ...(complexity ? { complexity } : {}),
+        ...(transparentBackground ? { background: 'transparent', outputFormat: 'png' } : {}),
+      }),
+    ),
     signal: AbortSignal.timeout(IMAGE_GENERATION_PROVIDER_DEADLINE_MS),
   });
 
@@ -553,7 +692,7 @@ async function generateWithOpenAIImage(
     );
   }
 
-  const data = (await response.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
+  const data = (await response.json()) as OpenAIImageResponse;
   const images = (data.data ?? [])
     .map((item) => ({ b64_json: item.b64_json, url: item.url }))
     .filter((item) => item.b64_json || item.url);
@@ -561,7 +700,58 @@ async function generateWithOpenAIImage(
   return {
     images,
     model: `${model}-${imageQuality}`,
+    cost: openAIImageCallCost(catalogModel, data.usage, {
+      quality: imageQuality,
+      size: imageSize,
+      n: images.length,
+      inputImages: 0,
+    }),
   };
+}
+
+interface OpenAIImageResponse {
+  data?: Array<{ b64_json?: string; url?: string }>;
+  usage?: {
+    input_tokens?: unknown;
+    output_tokens?: unknown;
+    input_tokens_details?: { text_tokens?: unknown; image_tokens?: unknown };
+  };
+}
+
+function tokenCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/**
+ * The call's cost from the usage the response reported, priced at the model's
+ * published per-token rates; without usage, the published price of the size
+ * actually requested rather than the dearest one the hold assumed.
+ */
+function openAIImageCallCost(
+  model: ExecutableImageModel,
+  usage: OpenAIImageResponse['usage'],
+  made: { quality: string; size: string; n: number; inputImages: number },
+): ImageCallCost | undefined {
+  if (!model.imageGeneration || made.n === 0) return undefined;
+  const output = tokenCount(usage?.output_tokens);
+  const input = tokenCount(usage?.input_tokens);
+  if (output !== null && input !== null) {
+    const inputImageTokens = tokenCount(usage?.input_tokens_details?.image_tokens) ?? 0;
+    const inputTextTokens =
+      tokenCount(usage?.input_tokens_details?.text_tokens) ?? Math.max(0, input - inputImageTokens);
+    const reported: OpenAIImageUsage = {
+      inputTextTokens,
+      inputImageTokens,
+      outputTokens: output,
+    };
+    return {
+      providerCostMicrousd: openAIImageUsageCostMicrousd(model, reported),
+      basis: 'usage',
+      usage: reported,
+    };
+  }
+  const published = openAIImageProviderCostMicrousd(model, made);
+  return published === null ? undefined : { providerCostMicrousd: published, basis: 'published' };
 }
 
 async function generateWithImagen(
@@ -846,7 +1036,7 @@ export function editImagesSha256(
 export async function generateImages(input: {
   provider: ImageProvider;
   prompt: string;
-  aspectRatio: ManagedMediaImageAspectRatio;
+  aspectRatio: ImageAspectChoice;
   quality: string;
   style?: string | undefined;
   negativePrompt?: string | undefined;
@@ -854,7 +1044,8 @@ export async function generateImages(input: {
   catalogModel: ExecutableImageModel;
   edit?: ImageEditContext | undefined;
   transparentBackground?: boolean;
-}): Promise<{ images: GeneratedImage[]; model: string }> {
+  complexity?: string | undefined;
+}): Promise<ImageGenerationResult> {
   switch (input.provider) {
     case 'openai':
       return generateWithOpenAIImage(
@@ -865,9 +1056,13 @@ export async function generateImages(input: {
         input.catalogModel.id,
         input.edit,
         input.transparentBackground,
+        input.complexity,
       );
-    case 'google':
-      return generateWithImagen(
+    case 'google': {
+      if (input.aspectRatio === 'auto') {
+        throw new Error('The selected image model has no automatic size');
+      }
+      const result = await generateWithImagen(
         input.prompt,
         input.aspectRatio,
         input.style,
@@ -875,6 +1070,19 @@ export async function generateImages(input: {
         input.catalogModel,
         input.negativePrompt,
       );
+      // Google prices each image it returns at the model's published rate.
+      const perImageUsd = input.catalogModel.imagePerImageCost;
+      return typeof perImageUsd === 'number' && perImageUsd > 0 && result.images.length > 0
+        ? {
+            ...result,
+            cost: {
+              providerCostMicrousd:
+                Math.ceil(perImageUsd * MICROUSD_PER_USD) * result.images.length,
+              basis: 'published',
+            },
+          }
+        : result;
+    }
     case 'stability':
       throw new Error('The Stability image adapter is not supported');
   }

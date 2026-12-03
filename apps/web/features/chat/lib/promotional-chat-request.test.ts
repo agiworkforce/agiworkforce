@@ -50,4 +50,30 @@ describe('promotional chat history', () => {
 
     expect(result[1]).toBe(current);
   });
+  it('tells an earlier tool call as assistant text, since the protocol has no tool turns', () => {
+    const result = normalizePromotionalChatHistory([
+      { role: 'user', content: 'Every 15 minutes, post the UTC time here.' },
+      {
+        role: 'assistant',
+        content: '',
+        tool_calls: [
+          {
+            id: 'call_1',
+            type: 'function',
+            function: { name: 'create_schedule', arguments: '{"everyMinutes":15}' },
+          },
+        ],
+      },
+      { role: 'tool', tool_call_id: 'call_1', content: '{"created":true}' },
+      { role: 'assistant', content: 'Scheduled.' },
+      { role: 'user', content: 'What did you schedule?' },
+    ]);
+
+    expect(result.map((message) => message.role)).toEqual(['user', 'assistant', 'user']);
+    expect(result[1]).toEqual({
+      role: 'assistant',
+      content:
+        '[Called create_schedule with {"everyMinutes":15}. It returned: {"created":true}]\n\nScheduled.',
+    });
+  });
 });

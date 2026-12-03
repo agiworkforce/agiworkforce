@@ -20,6 +20,7 @@ import {
 } from './upstream-error-copy';
 import { compactionUsageFields } from './context-window';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
+import { addWorkModeHeaders } from './turn-work-mode';
 import { FREE_LANE_RECOVERY } from '@/lib/services/free-lane/stage';
 import { describeSecretRedactionNotice } from '@agiworkforce/cloud-contracts';
 import {
@@ -60,6 +61,7 @@ export async function buildNonStreamResponse(
     reasoningOutputTokens?: number;
     cacheCreationInputTokens?: number;
     cacheCreation1hInputTokens?: number;
+    cacheCreation12hInputTokens?: number;
     cachedInputTokens?: number;
     webSearchRequests?: number;
     webFetchRequests?: number;
@@ -97,6 +99,7 @@ export async function buildNonStreamResponse(
     cacheReadInputTokens: llmResponse.cachedInputTokens,
     cacheCreationInputTokens: llmResponse.cacheCreationInputTokens,
     cacheCreation1hInputTokens: llmResponse.cacheCreation1hInputTokens,
+    cacheCreation12hInputTokens: llmResponse.cacheCreation12hInputTokens,
     speed: llmResponse.speed,
   };
   const hostedCodeExecution = hostedCodeExecutionEvidence(provider, {
@@ -152,6 +155,7 @@ export async function buildNonStreamResponse(
         cacheReadTokens: llmResponse.cachedInputTokens,
         cacheWriteTokens: llmResponse.cacheCreationInputTokens,
         cacheWrite1hTokens: llmResponse.cacheCreation1hInputTokens,
+        cacheWrite12hTokens: llmResponse.cacheCreation12hInputTokens,
         ...(llmResponse.speed === 'fast' ? { speed: 'fast' as const } : {}),
         ...(llmResponse.webSearchRequests
           ? { webSearchRequests: llmResponse.webSearchRequests }
@@ -217,6 +221,7 @@ export async function buildNonStreamResponse(
       cacheReadInputTokens: llmResponse.cachedInputTokens,
       cacheCreationInputTokens: llmResponse.cacheCreationInputTokens,
       cacheCreation1hInputTokens: llmResponse.cacheCreation1hInputTokens,
+      cacheCreation12hInputTokens: llmResponse.cacheCreation12hInputTokens,
     };
     logger.info(
       {
@@ -252,6 +257,7 @@ export async function buildNonStreamResponse(
         cacheReadInputTokens: llmResponse.cachedInputTokens,
         cacheCreationInputTokens: llmResponse.cacheCreationInputTokens,
         cacheCreation1hInputTokens: llmResponse.cacheCreation1hInputTokens,
+        cacheCreation12hInputTokens: llmResponse.cacheCreation12hInputTokens,
       },
     });
   }
@@ -375,6 +381,7 @@ export async function buildNonStreamResponse(
     ...getSecurityHeaders(),
   };
   addRouteLaneHeader(responseHeaders, processed);
+  addWorkModeHeaders(responseHeaders, processed);
   if (quotaWarningHeader) {
     responseHeaders['X-Quota-Warning'] = quotaWarningHeader;
   }

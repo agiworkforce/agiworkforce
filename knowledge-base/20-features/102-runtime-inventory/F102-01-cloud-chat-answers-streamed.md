@@ -232,8 +232,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `apps/web/app/api/llm/v1/chat/completions/lib/sse-heartbeat.test.ts`: Heartbeat wrapper and SSE headers (header constants and interval imported at line 2).
 - `apps/web/app/api/llm/v1/chat/completions/__tests__/route.first-token-deadline.test.ts`: First-token deadline behaviour of the route.
-- `apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-first.test.ts`: Free-quota-first lane.
-- `apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-fallback.test.ts`: Free-quota fallback lane.
 - `apps/web/app/api/llm/v1/chat/completions/__tests__/route.managed-failover.test.ts`: Managed provider failover.
 - `apps/web/app/api/llm/v1/chat/completions/__tests__/stream-transform.upstream-error.test.ts`: Upstream provider errors during streaming.
 - `apps/web/app/api/llm/v1/chat/completions/__tests__/stream-transform.byte-parity.test.ts`: Wire byte parity of the stream.

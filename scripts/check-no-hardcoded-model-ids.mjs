@@ -68,6 +68,17 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   // admission rule, which answers an account setting the Rust resolver has no
   // reader of, so the crate does not replay it.
   'packages/ai/routing/src/__tests__/fixtures/auto-route-no-training.json',
+  // Registry assertions about one named route each: a managed OpenRouter route's fp8 endpoint
+  // pin and a video route's exemption from the named-host rule. A lookup by capability would
+  // assert something weaker than the pin or the exemption the test exists to hold.
+  'apps/web/app/__tests__/published-safety-claims.test.ts',
+  // Route tests pin one route's governance or cache facts on one named model, the way the fixtures
+  // above pin decisions: the pin belongs to that route and model, so the test has to name them.
+  'packages/ai/model-registry/tests/route-dimensions.test.mjs',
+  'packages/ai/model-registry/tests/model-routes.test.mjs',
+  // Same generator, cross-language: every route's answer under named workspace
+  // route policies, replayed by the crate's route_access_conformance.rs.
+  'packages/ai/routing/src/__tests__/fixtures/route-access-conformance.json',
   'crates/agiworkforce-model-registry/src/generated/model_registry.json',
   'crates/agiworkforce-model-registry/src/generated/model_registry.rs',
   'crates/agiworkforce-protocol/src/generated/model_registry.json',
@@ -87,6 +98,7 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   'docs/research/leader-mobile-ecosystem-valuations-2026-10-25.md',
   'docs/research/assistant-comparison-2026-11-11.md',
   'docs/research/claude-chatgpt-comparison-2026-11-18.md',
+  'docs/research/chatgpt-plans-observed-2026-12-01.md',
   'docs/architecture/byok-provider-strategy.md',
 ]);
 
@@ -94,8 +106,14 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
 // measurement is keyed by the model and route it measured, like probes.json.
 export const MODEL_ID_OWNER_PATTERNS = Object.freeze([
   /^tools\/evals\/measurements\/(?:baselines|runs|recordings)\/[A-Za-z0-9._-]+\.json$/u,
-  /^tools\/evals\/measurements\/prompt-evals\/runs\/[A-Za-z0-9._-]+\.json$/u,
+  /^tools\/evals\/measurements\/prompt-evals\/(?:runs|latency)\/[A-Za-z0-9._-]+\.json$/u,
   /^tools\/evals\/measurements\/ledger\.json$/u,
+  // A cost per passed case measurement: each record is keyed by the model and route it priced,
+  // like the runs and baselines above.
+  /^tools\/evals\/measurements\/cost-per-task\/[A-Za-z0-9._-]+\.json$/u,
+  // A 14C.591/592 certification is named after, and certifies, one model or route, the way a
+  // measurement is keyed by the model it measured.
+  /^tools\/evals\/certifications\/[A-Za-z0-9._-]+\.json$/u,
   // Audit evidence quotes the model ids a finding is about, as subject matter.
   /^audit\//u,
   // Archived renderings of /model-licenses, written only by

@@ -8,11 +8,14 @@ import {
   splitJoinedServerSentEventData,
 } from '@agiworkforce/client-runtime';
 import {
+  APPLIED_EFFORT_HEADER,
   getModelMetadataById,
   getProviderOffering,
+  isEffort,
   messageKindForAgentEvent,
   MOVED_FROM_MODEL_HEADER,
   MOVED_REASON_HEADER,
+  REQUESTED_EFFORT_HEADER,
   type CloudWorkMode,
   type Effort,
   type Provider,
@@ -103,6 +106,8 @@ export interface ChatWireMessage {
   content: string | Array<{ type: string; text?: string; image_url?: { url: string } }>;
   tool_calls?: unknown[];
   tool_call_id?: string;
+  /** On an assistant reply: the effort it ran at (`replayedReplyEffort`). */
+  effort?: Effort;
 }
 
 export interface StreamToolCallFragment {
@@ -116,6 +121,10 @@ export interface StreamToolStatus {
   type?: string;
   name?: string;
   status?: string;
+  /** The call this status belongs to: parallel calls of one tool share a name. */
+  tool_call_id?: string;
+  tool_use_id?: string;
+  parallel_group?: string;
   status_phrase?: string;
   args?: unknown;
 }
@@ -205,6 +214,8 @@ export interface TurnNoticeHeaders {
   movedReason?: string;
   routeLane?: ChatRouteLane;
   secretRedactionCount?: number;
+  appliedEffort?: Effort;
+  requestedEffort?: Effort;
 }
 
 type HeaderReader = Pick<Headers, 'get'>;
@@ -214,11 +225,15 @@ export function readTurnNoticeHeaders(headers: HeaderReader): TurnNoticeHeaders 
   const movedReason = headers.get(MOVED_REASON_HEADER)?.trim();
   const routeLane = readRouteLane(headers.get(ROUTE_LANE_HEADER));
   const redactions = Number(headers.get(SECRET_REDACTION_COUNT_HEADER)?.trim() || Number.NaN);
+  const appliedEffort = headers.get(APPLIED_EFFORT_HEADER)?.trim();
+  const requestedEffort = headers.get(REQUESTED_EFFORT_HEADER)?.trim();
   return {
     ...(movedFromModel ? { movedFromModel } : {}),
     ...(movedFromModel && movedReason ? { movedReason } : {}),
     ...(routeLane ? { routeLane } : {}),
     ...(Number.isInteger(redactions) && redactions > 0 ? { secretRedactionCount: redactions } : {}),
+    ...(isEffort(appliedEffort) ? { appliedEffort } : {}),
+    ...(isEffort(appliedEffort) && isEffort(requestedEffort) ? { requestedEffort } : {}),
   };
 }
 
@@ -669,7 +684,7 @@ async function attemptStream(
         }),
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withReplayedEffortDeclared(payload, path)),
       signal,
     },
     { stream: true },
@@ -898,6 +913,18 @@ function isNetworkError(err: unknown): boolean {
     return false;
   }
   return false;
+}
+
+/**
+ * The managed chat route learns that this client resends each reply's applied
+ * effort (`wireHistory`), so a provider that changes effort by message may
+ * rebuild those changes in place.
+ */
+export function withReplayedEffortDeclared<T extends object>(
+  payload: T,
+  path: string,
+): T & { replays_reply_effort?: true } {
+  return path === COMPLETIONS_PATH ? { ...payload, replays_reply_effort: true } : payload;
 }
 
 function withPickerSpeed(body: InitialStreamRequest): InitialStreamRequest {

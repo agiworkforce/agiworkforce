@@ -187,3 +187,27 @@ function submenu(): HTMLElement {
   if (!inner) throw new Error('the submenu did not open');
   return inner;
 }
+
+describe('DropdownMenu closing', () => {
+  it('stops accepting pointer input once the menu and its submenu are closing', () => {
+    render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger>Options</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuSub open>
+            <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent data-testid="sub">
+              <DropdownMenuItem>Rename</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+
+    for (const element of [screen.getAllByRole('menu')[0]!, screen.getByTestId('sub')]) {
+      const classes = element.className.split(' ');
+      expect(classes).toContain('data-[state=closed]:pointer-events-none');
+      expect(classes).toContain('data-[state=closed]:animate-out');
+    }
+  });
+});

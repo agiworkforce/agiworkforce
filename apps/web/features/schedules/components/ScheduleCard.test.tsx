@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE } from '@agiworkforce/cloud-contracts';
 import { ScheduleCard } from './ScheduleCard';
 import type { ScheduleHistoryState } from './ScheduleRunHistory';
 import type { ScheduleTask } from '../types';
@@ -119,6 +120,29 @@ describe('ScheduleCard timing', () => {
   });
 });
 
+describe('ScheduleCard once a one-time run has finished', () => {
+  it('does not call the finished schedule paused', () => {
+    renderCard({ ...baseSchedule, status: 'completed', isEnabled: false });
+
+    expect(screen.queryByText('Paused')).not.toBeInTheDocument();
+    expect(screen.getByText('Next run').nextElementSibling).toHaveTextContent('None');
+  });
+});
+
+describe('ScheduleCard paused because its chat was removed', () => {
+  it('says so in one line, and only for that reason', () => {
+    renderCard({
+      ...baseSchedule,
+      status: 'paused',
+      isEnabled: false,
+      nextExecutionAt: null,
+      pausedReason: 'chat_removed',
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent(SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE);
+  });
+});
+
 describe('ScheduleCard next-run chips', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -136,7 +160,7 @@ describe('ScheduleCard next-run chips', () => {
     expect(screen.getByText('Times are shown in America/Chicago')).toBeInTheDocument();
     const chips = within(screen.getByRole('list', { name: 'Next runs for Weekly digest' }));
     expect(chips.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('Next Run').nextElementSibling).toHaveTextContent(/2026/);
+    expect(screen.getByText('Next run').nextElementSibling).toHaveTextContent(/2026/);
   });
 
   it('computes upcoming runs from the cron and shows overflow as +N', () => {
@@ -145,6 +169,14 @@ describe('ScheduleCard next-run chips', () => {
     const chips = within(screen.getByRole('list', { name: 'Next runs for Weekly digest' }));
     expect(chips.getAllByRole('listitem')).toHaveLength(5);
     expect(chips.getByText('+2')).toHaveAccessibleName('2 more upcoming runs');
+  });
+
+  it('says Paused once in the header of a paused schedule', () => {
+    renderCard({ ...baseSchedule, isEnabled: false, status: 'paused' });
+
+    // The status badge and Next run; no third line under the header.
+    expect(screen.getAllByText(/^paused$/i)).toHaveLength(2);
+    expect(screen.queryByText('Next:')).toBeNull();
   });
 
   it('shows Paused instead of chips when disabled', () => {

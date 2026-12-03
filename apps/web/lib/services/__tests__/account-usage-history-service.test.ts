@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
-import { readAccountUsageHistory } from '../account-usage-history-service';
+import { readAccountUsageHistory, readAccountUsageRecords } from '../account-usage-history-service';
 import { readOrganizationUsage } from '../organization-usage-service';
 
 const USER = 'user_2abcDEF';
@@ -43,6 +43,63 @@ function agg(over: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+describe('what the plan paid is never stated in credits', () => {
+  it('sums only credit-funded requests in every aggregate, whatever plan is held now', async () => {
+    const h = harness();
+    await readAccountUsageHistory(h.db, USER, WINDOW);
+
+    const aggregates = h.query.mock.calls.filter(
+      ([sql]) => !/unsettled_requests/.test(String(sql)),
+    );
+    expect(aggregates.length).toBe(5);
+    for (const [sql] of aggregates) {
+      expect(String(sql)).toContain('case when is_overage then coalesce(actual_cost_microusd, 0)');
+    }
+  });
+
+  it('marks each record with who paid for it', async () => {
+    const query = vi.fn(async () => [
+      {
+        id: 'r1',
+        created_at: '2026-08-22T10:00:00.000Z',
+        finalized_at: null,
+        workload: 'chat',
+        operation: null,
+        model: 'm',
+        project_id: null,
+        project_name: null,
+        input_tokens: '1',
+        output_tokens: '1',
+        cost_microusd: '0',
+        is_overage: false,
+      },
+      {
+        id: 'r2',
+        created_at: '2026-08-22T10:00:00.000Z',
+        finalized_at: null,
+        workload: 'chat',
+        operation: null,
+        model: 'm',
+        project_id: null,
+        project_name: null,
+        input_tokens: '1',
+        output_tokens: '1',
+        cost_microusd: credits(2),
+        is_overage: true,
+      },
+    ]);
+    const records = await readAccountUsageRecords(
+      { query, execute: vi.fn() } as unknown as DatabaseAdapter,
+      USER,
+      WINDOW,
+    );
+    expect(records.map((record) => [record.funding, record.credits])).toEqual([
+      ['plan', 0],
+      ['credits', 2],
+    ]);
+  });
+});
 
 describe('readAccountUsageHistory', () => {
   it('binds the reader as the first parameter of every query', async () => {

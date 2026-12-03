@@ -2,10 +2,13 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  AGENT_THREAD_CARD_SUMMARY_MAX_CHARS,
+  AGENT_THREAD_CARD_TITLE_MAX_CHARS,
   MANAGED_CLOUD_SCHEDULE_DEFAULT_SOURCES,
   ManagedCloudScheduleNotificationSettingsSchema,
   MANAGED_CLOUD_SCHEDULE_MAX_CONNECTORS,
   MANAGED_CLOUD_SCHEDULE_MAX_CREDIT_CAP,
+  MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS,
   ManagedCloudScheduleRunApprovalToolCallSchema,
   ManagedCloudScheduleSourcesSchema,
   type ManagedCloudScheduleSources,
@@ -14,13 +17,19 @@ import {
   type ManagedCloudScheduleRunApprovalToolCall,
   type ManagedCloudScheduleRunPendingApproval,
   type ManagedCloudScheduleTask,
+  type AgentThreadCard,
 } from '@agiworkforce/cloud-contracts';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import type { ToolLoopApprovalCheckpoint } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
+import {
+  checkToolApprovalActions,
+  toolApprovalActionHash,
+} from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { APPROVAL_CHECKPOINT_TTL_HOURS } from '@/lib/services/cloud-agent-run-service';
 import {
   creditsFromMicrousd,
   formatCredits,
+  productLinkPath,
   getBillingPlanPricing,
   getModelMetadataById,
   getPlanMaxScheduledTasks,
@@ -68,8 +77,10 @@ import { buildPage, keysetSql, type KeysetCursor } from '@/lib/identity/paginati
 import { recordAuditEvent } from '@/lib/security-audit';
 import { executeScheduledAgent } from './scheduled-agent-executor';
 import { loadAgentTurnConfig } from '@/lib/agents/agent-turn-config';
+import { postAgentThreadCard } from '@/lib/agents/agent-thread-cards';
 import { runWithinScheduleRun } from '@/lib/schedules/schedule-run-scope';
 import { evaluateScheduleCondition } from './schedule-condition-service';
+import { writeScheduleRunIntoChat } from './schedule-run-chat';
 
 const DEFAULT_LEASE_SECONDS = 45;
 const MAX_BATCH_SIZE = 100;
@@ -195,6 +206,8 @@ export type ScheduledRunApprovalCheckpoint = Pick<
 > & {
   route: ScheduledRunRoute;
   sensitiveContextPresent: boolean;
+  /** The run's prompt carried an outside system's event; a resume keeps counting it. */
+  untrustedContextPresent?: boolean;
 };
 
 export interface ScheduledRunApproval {
@@ -327,6 +340,7 @@ interface RunRow extends Record<string, unknown> {
   approval_request?: Record<string, unknown> | null;
   approval_requested_at?: DatabaseTimestamp | null;
   approval_expires_at?: DatabaseTimestamp | null;
+  answer_conversation_id?: string | null;
 }
 
 type ClaimRow = TaskRow & {
@@ -417,9 +431,7 @@ export function mapScheduleTask(row: TaskRow): ScheduleTask {
         : creditsFromMicrousd(Number(row.credit_cap_microusd)),
     creditsUsed: creditsFromMicrousd(Number(row.credits_used_microusd ?? 0)),
     pausedReason:
-      row.paused_reason === 'credit_cap_reached' || row.paused_reason === 'approval_required'
-        ? row.paused_reason
-        : null,
+      MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS.find((reason) => reason === row.paused_reason) ?? null,
     notificationSettings: ManagedCloudScheduleNotificationSettingsSchema.parse(
       row.metadata?.['notificationSettings'] ?? {},
     ),
@@ -434,10 +446,18 @@ function pendingApprovalOf(row: RunRow): ManagedCloudScheduleRunPendingApproval 
     .min(1)
     .safeParse(row.approval_request?.['toolCalls']);
   if (!toolCalls.success || !row.approval_requested_at || !row.approval_expires_at) return null;
+  const checkpoint = approvalCheckpointOf(row.approval_checkpoint);
   return {
     requestedAt: new Date(row.approval_requested_at).toISOString(),
     expiresAt: new Date(row.approval_expires_at).toISOString(),
-    toolCalls: toolCalls.data,
+    // The hash names the exact action the card shows. It is computed here from the
+    // paused checkpoint, so a run parked before hashes existed still has one.
+    toolCalls: toolCalls.data.map((call) => {
+      const paused = checkpoint?.pendingToolCalls.find((pending) => pending.id === call.id);
+      return checkpoint && paused
+        ? { ...call, actionHash: toolApprovalActionHash(checkpoint, paused) }
+        : call;
+    }),
   };
 }
 
@@ -469,6 +489,7 @@ export function mapScheduleRun(row: RunRow): ScheduleRun {
     leaseExpiresAt: timestampString(row.lease_expires_at),
     attemptCount: row.attempt_count,
     pendingApproval: pendingApprovalOf(row),
+    conversationId: row.answer_conversation_id ?? null,
     ...(row.credits_used_microusd === undefined
       ? {}
       : {
@@ -928,28 +949,21 @@ export async function assertScheduleAgent(
 export async function listSchedules(
   db: DatabaseAdapter,
   userId: string,
-  page: { limit: number; offset: number; projectId?: string | null },
+  page: { limit: number; offset: number; projectId?: string | null; agentId?: string | null },
 ): Promise<ScheduleTask[]> {
-  const rows = page.projectId
-    ? await db.query<TaskRow>(
-        `select task.*, ${CREDITS_USED_SQL} from scheduled_tasks task
-         where user_id = $1 and project_id = $2
-         order by task.created_at desc, task.id desc
-         limit $3 offset $4`,
-        [
-          userId,
-          page.projectId,
-          clampInteger(page.limit, 1, MAX_PAGE_SIZE),
-          clampInteger(page.offset, 0, 10_000),
-        ],
-      )
-    : await db.query<TaskRow>(
-        `select task.*, ${CREDITS_USED_SQL} from scheduled_tasks task
-         where user_id = $1
-         order by task.created_at desc, task.id desc
-         limit $2 offset $3`,
-        [userId, clampInteger(page.limit, 1, MAX_PAGE_SIZE), clampInteger(page.offset, 0, 10_000)],
-      );
+  const params: unknown[] = [userId];
+  const filters: string[] = [];
+  if (page.projectId) filters.push(` and project_id = $${params.push(page.projectId)}`);
+  if (page.agentId) filters.push(` and agent_id = $${params.push(page.agentId)}`);
+  const limit = `$${params.push(clampInteger(page.limit, 1, MAX_PAGE_SIZE))}`;
+  const offset = `$${params.push(clampInteger(page.offset, 0, 10_000))}`;
+  const rows = await db.query<TaskRow>(
+    `select task.*, ${CREDITS_USED_SQL} from scheduled_tasks task
+     where user_id = $1${filters.join('')}
+     order by task.created_at desc, task.id desc
+     limit ${limit} offset ${offset}`,
+    params,
+  );
   return rows.map(mapScheduleTask);
 }
 
@@ -1418,6 +1432,20 @@ export async function claimDueScheduleRuns(
 
 export type RecentScheduleRun = ScheduleRun & { taskName: string };
 
+function openRunConversationSql(runAlias: string, userParam: string): string {
+  return `(select conversation.id
+             from public.web_conversations conversation
+            where conversation.id = ${runAlias}.answer_conversation_id
+              and conversation.user_id = ${userParam}
+              and conversation.deleted_at is null) as open_conversation_id`;
+}
+
+function withOpenConversation<T extends RunRow & { open_conversation_id: string | null }>(
+  row: T,
+): T {
+  return { ...row, answer_conversation_id: row.open_conversation_id ?? null };
+}
+
 const RECENT_RUN_SORT_COLUMN = 'page_sort_key';
 const RECENT_RUN_SORT_KEY_FORMAT = `'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'`;
 
@@ -1432,17 +1460,20 @@ export async function listRecentScheduleRuns(
     cursor: page.cursor,
     firstParamIndex: 3,
   });
-  const rows = await db.query<RunRow & { task_name: string; page_sort_key: string }>(
+  const rows = await db.query<
+    RunRow & { task_name: string; page_sort_key: string; open_conversation_id: string | null }
+  >(
     `select * from (
        select run.*, task.name as task_name,
               to_char(run.started_at at time zone 'utc', ${RECENT_RUN_SORT_KEY_FORMAT})
                 as ${RECENT_RUN_SORT_COLUMN},
-              (select sum(charge.actual_cost_microusd)
+              (select sum(charge.actual_cost_microusd) filter (where charge.is_overage)
                  from public.managed_usage_requests charge
                 where charge.user_id = $1
                   and charge.scheduled_task_id = run.task_id
                   and charge.scheduled_task_run_id = run.id
-                  and charge.status = 'completed') as credits_used_microusd
+                  and charge.status = 'completed') as credits_used_microusd,
+              ${openRunConversationSql('run', '$1')}
          from scheduled_task_runs as run
          join scheduled_tasks as task on task.id = run.task_id
         where task.user_id = $1
@@ -1454,7 +1485,10 @@ export async function listRecentScheduleRuns(
   );
   const built = buildPage(rows, limit, (row) => ({ sortValue: row.page_sort_key, id: row.id }));
   return {
-    runs: built.items.map((row) => ({ ...mapScheduleRun(row), taskName: row.task_name })),
+    runs: built.items.map((row) => ({
+      ...mapScheduleRun(withOpenConversation(row)),
+      taskName: row.task_name,
+    })),
     nextCursor: built.nextCursor,
   };
 }
@@ -1467,7 +1501,9 @@ export async function listScheduleRuns(
 ): Promise<ScheduleRun[]> {
   const limit = clampInteger(page.limit, 1, MAX_PAGE_SIZE);
   const offset = clampInteger(page.offset, 0, 10_000);
-  const rows = await db.query<RunRow & { owner_task_id: string }>(
+  const rows = await db.query<
+    RunRow & { owner_task_id: string; open_conversation_id: string | null }
+  >(
     `with owner as (
        select id from scheduled_tasks where id = $1 and user_id = $2
      ), paged_runs as (
@@ -1478,18 +1514,21 @@ export async function listScheduleRuns(
        limit $3 offset $4
      )
      select owner.id as owner_task_id, paged_runs.*,
-            (select sum(charge.actual_cost_microusd)
+            (select sum(charge.actual_cost_microusd) filter (where charge.is_overage)
                from public.managed_usage_requests charge
               where charge.user_id = $2
                 and charge.scheduled_task_id = $1
                 and charge.scheduled_task_run_id = paged_runs.id
-                and charge.status = 'completed') as credits_used_microusd
+                and charge.status = 'completed') as credits_used_microusd,
+            ${openRunConversationSql('paged_runs', '$2')}
      from owner
      left join paged_runs on true`,
     [taskId, userId, limit, offset],
   );
   if (rows.length === 0) throw new ScheduleNotFoundError();
-  return rows.filter((row) => Boolean(row.id)).map(mapScheduleRun);
+  return rows
+    .filter((row) => Boolean(row.id))
+    .map((row) => mapScheduleRun(withOpenConversation(row)));
 }
 
 function validateIdempotencyKey(key: string): void {
@@ -1670,8 +1709,9 @@ export async function finalizeScheduleRun(
   const completedAt = outcome.completedAt.toISOString();
   const startedAt = new Date(claim.startedAt ?? claim.scheduledFor);
   const durationMs = Math.max(0, outcome.completedAt.getTime() - startedAt.getTime());
+  const reported: { value: ScheduleRunReport | null } = { value: null };
 
-  return db.transaction(async (tx) => {
+  const finalized = await db.transaction(async (tx) => {
     const { task: currentTask, creditsUsedMicrousd } = await lockSchedule(
       tx,
       claim.task.userId,
@@ -1817,12 +1857,73 @@ export async function finalizeScheduleRun(
         pausedForCreditCap,
       ],
     );
-    return mapScheduleRun(runRow);
+    const run = mapScheduleRun(runRow);
+    reported.value = { task: currentTask, run, retryQueued: retryable };
+    return run;
   });
+  // After the commit: the writer takes a handle, not a transaction, and a card
+  // that cannot be posted must not undo a run that finished. Only the call that
+  // moved the run out of `running` reports it, so a replay posts nothing.
+  if (reported.value) await postScheduleRunCard(db, reported.value);
+  return finalized;
+}
+
+interface ScheduleRunReport {
+  task: ScheduleTask;
+  run: ScheduleRun;
+  /** A failed attempt that the schedule will try again reports once its last attempt ends. */
+  retryQueued: boolean;
+}
+
+function scheduleRunCardOf(report: ScheduleRunReport): AgentThreadCard | null {
+  const { task, run, retryQueued } = report;
+  if (run.status !== 'success' && run.status !== 'failed' && run.status !== 'timeout') return null;
+  if (run.status !== 'success' && retryQueued) return null;
+  const answer = run.status === 'success' ? answerText(String(run.result?.['text'] ?? '')) : '';
+  return {
+    kind: 'update',
+    source: { type: 'schedule_run', scheduleRunId: run.id },
+    title: task.name.trim().slice(0, AGENT_THREAD_CARD_TITLE_MAX_CHARS) || 'Scheduled run',
+    summary: (run.status === 'success' ? answer : (run.error ?? '')).slice(
+      0,
+      AGENT_THREAD_CARD_SUMMARY_MAX_CHARS,
+    ),
+    status: run.status === 'success' ? 'done' : 'failed',
+    link: productLinkPath('schedule', task.id),
+  };
+}
+
+async function postScheduleRunCard(db: DatabaseAdapter, report: ScheduleRunReport): Promise<void> {
+  const { task } = report;
+  if (!task.agentId) return;
+  try {
+    const card = scheduleRunCardOf(report);
+    if (card) await postAgentThreadCard(db, { agentId: task.agentId, userId: task.userId, card });
+  } catch (error) {
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error), taskId: task.id },
+      'The scheduled run finished but its card was not posted to the agent thread',
+    );
+  }
 }
 
 function errorMessage(error: unknown): string {
   return boundedError(error instanceof Error ? error.message : String(error)) ?? 'Unknown error';
+}
+
+async function withRunChat(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+  run: ScheduleRun,
+): Promise<ScheduleRun> {
+  if (run.status !== 'success') return run;
+  const conversationId = await writeScheduleRunIntoChat(db, {
+    userId: claim.task.userId,
+    organizationId: claim.scope.organizationId,
+    taskId: claim.task.id,
+    runId: run.id,
+  });
+  return conversationId ? { ...run, conversationId } : run;
 }
 
 async function announceScheduleRun(
@@ -1998,6 +2099,27 @@ export async function claimScheduleRunApproval(
       throw new ScheduleConflictError(
         'The step waiting for approval has changed. Reload it and decide again.',
       );
+    }
+    // Consent is for the action that was shown. A run that belongs to an agent
+    // refuses an approval that names no action; a denial authorises nothing.
+    const actionCheck = checkToolApprovalActions(
+      checkpoint,
+      checkpoint.pendingToolCalls,
+      decided.map((id) => ({
+        tool_call_id: id,
+        decision: input.approval.decision === 'approved' ? 'approved' : 'rejected',
+        ...(input.approval.actionHashes?.[id] === undefined
+          ? {}
+          : { action_hash: input.approval.actionHashes[id] }),
+      })),
+      { requireHash: Boolean(taskRow.agent_id) },
+    );
+    if (!actionCheck.ok) {
+      throw actionCheck.code === 'tool_approval_action_required'
+        ? new ScheduleValidationError('Approve this action again from its card.')
+        : new ScheduleConflictError(
+            'This approval is for a different action than the one waiting. Reload it and decide again.',
+          );
     }
     const [resumed] = await tx.query<RunRow>(
       `update scheduled_task_runs
@@ -2201,6 +2323,52 @@ async function checkScheduleCondition(
   return state;
 }
 
+const SCHEDULE_DELETED_MESSAGE = 'The schedule was deleted while this run was in progress';
+
+/**
+ * Deleting a schedule, or the agent it is bound to, removes the task and, with
+ * it, this run's row (on delete cascade), so there is nothing left to finalize.
+ * The run ends as cancelled: no error, no notice and no card, because the
+ * person removed the work on purpose. Other lookups that fail still raise.
+ */
+async function finalizeClaimedRun(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+  outcome: Parameters<typeof finalizeScheduleRun>[2],
+): Promise<{ run: ScheduleRun; taskGone: boolean }> {
+  try {
+    return { run: await finalizeScheduleRun(db, claim, outcome), taskGone: false };
+  } catch (error) {
+    if (!(error instanceof ScheduleNotFoundError)) throw error;
+    logger.info(
+      { taskId: claim.task.id, runId: claim.runId },
+      'A scheduled run ended after its schedule was deleted',
+    );
+    const completedAt = outcome.completedAt.toISOString();
+    return {
+      taskGone: true,
+      run: {
+        id: claim.runId,
+        taskId: claim.task.id,
+        status: 'cancelled',
+        triggerSource: claim.triggerSource ?? 'schedule',
+        scheduledFor: claim.scheduledFor,
+        startedAt: claim.startedAt ?? claim.scheduledFor,
+        completedAt,
+        durationMs: Math.max(
+          0,
+          outcome.completedAt.getTime() - new Date(claim.startedAt ?? claim.scheduledFor).getTime(),
+        ),
+        result: null,
+        error: SCHEDULE_DELETED_MESSAGE,
+        idempotencyKey: '',
+        leaseExpiresAt: null,
+        attemptCount: claim.attemptCount ?? 1,
+      },
+    };
+  }
+}
+
 async function runClaimedSchedule(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
@@ -2251,12 +2419,14 @@ async function runClaimedSchedule(
       if (isCreditCapReached(capMicrousd, creditsUsedMicrousd)) {
         await pauseForCreditCap(db, claim);
         await releaseExecutionSlot(db, claim);
-        return await finalizeScheduleRun(db, claim, {
-          status: 'cancelled',
-          result: { creditCapReached: true },
-          error: creditCapMessage(capMicrousd, creditsUsedMicrousd),
-          completedAt: now(),
-        });
+        return (
+          await finalizeClaimedRun(db, claim, {
+            status: 'cancelled',
+            result: { creditCapReached: true },
+            error: creditCapMessage(capMicrousd, creditsUsedMicrousd),
+            completedAt: now(),
+          })
+        ).run;
       }
     }
     if (!options.resume) missedExecution = detectMissedExecution(claim, now());
@@ -2264,12 +2434,14 @@ async function runClaimedSchedule(
       await auditMissedExecution(claim, missedExecution);
       if (missedExecution.policy === 'skip') {
         await releaseExecutionSlot(db, claim);
-        return await finalizeScheduleRun(db, claim, {
-          status: 'cancelled',
-          result: { missedExecution, skipped: true },
-          error: `Skipped the occurrence scheduled for ${missedExecution.scheduledFor}: it was missed by more than the grace period`,
-          completedAt: now(),
-        });
+        return (
+          await finalizeClaimedRun(db, claim, {
+            status: 'cancelled',
+            result: { missedExecution, skipped: true },
+            error: `Skipped the occurrence scheduled for ${missedExecution.scheduledFor}: it was missed by more than the grace period`,
+            completedAt: now(),
+          })
+        ).run;
       }
     }
     const conditionCheck = options.resume
@@ -2277,12 +2449,14 @@ async function runClaimedSchedule(
       : await checkScheduleCondition(db, claim, signal, now());
     if (conditionCheck && !conditionCheck.met) {
       await releaseExecutionSlot(db, claim);
-      return await finalizeScheduleRun(db, claim, {
-        status: 'cancelled',
-        result: { conditionWatch: conditionCheck, skipped: true },
-        error: `Condition not met: ${conditionCheck.detail}`,
-        completedAt: now(),
-      });
+      return (
+        await finalizeClaimedRun(db, claim, {
+          status: 'cancelled',
+          result: { conditionWatch: conditionCheck, skipped: true },
+          error: `Condition not met: ${conditionCheck.detail}`,
+          completedAt: now(),
+        })
+      ).run;
     }
     const executed = await Promise.race([
       runWithinScheduleRun(
@@ -2314,12 +2488,14 @@ async function runClaimedSchedule(
             ...(conditionCheck ? { conditionWatch: conditionCheck } : {}),
           }
         : executed;
-    const run = await finalizeScheduleRun(db, claim, {
+    const finalized = await finalizeClaimedRun(db, claim, {
       status: executed.cancellation ? 'cancelled' : 'success',
       result,
       error: executed.cancellation?.message,
       completedAt: now(),
     });
+    if (finalized.taskGone) return finalized.run;
+    const run = await withRunChat(db, claim, finalized.run);
     await announceScheduleRun(db, claim, run.status);
     return run;
   } catch (error) {
@@ -2327,17 +2503,27 @@ async function runClaimedSchedule(
     const timedOut = timeoutController.signal.aborted && !externallyCancelled;
     const status: Exclude<ScheduleRunStatus, 'running' | 'success' | 'awaiting_approval'> =
       externallyCancelled ? 'cancelled' : timedOut ? 'timeout' : 'failed';
-    if (!externallyCancelled) {
-      captureWorkerFailure(error, { worker: SCHEDULE_WORKER_NAME, jobId: claim.runId });
+    const capture = () => {
+      if (!externallyCancelled) {
+        captureWorkerFailure(error, { worker: SCHEDULE_WORKER_NAME, jobId: claim.runId });
+      }
+    };
+    let settled: Awaited<ReturnType<typeof finalizeClaimedRun>>;
+    try {
+      settled = await finalizeClaimedRun(db, claim, {
+        status,
+        ...(missedExecution ? { result: { missedExecution } } : {}),
+        error: errorMessage(error),
+        completedAt: now(),
+      });
+    } catch (finalizeError) {
+      capture();
+      throw finalizeError;
     }
-    const run = await finalizeScheduleRun(db, claim, {
-      status,
-      ...(missedExecution ? { result: { missedExecution } } : {}),
-      error: errorMessage(error),
-      completedAt: now(),
-    });
-    await announceScheduleRun(db, claim, run.status);
-    return run;
+    if (settled.taskGone) return settled.run;
+    capture();
+    await announceScheduleRun(db, claim, settled.run.status);
+    return settled.run;
   } finally {
     removeAbortListener();
     clearTimeout(timeout);

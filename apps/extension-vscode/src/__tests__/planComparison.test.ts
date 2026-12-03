@@ -4,9 +4,12 @@ import {
   BILLING_PLAN_PRICING,
   billingPlanCapabilities,
   billingPlanCapabilitiesAddedOver,
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  REMOTE_CONTROL_RELEASE_STATE,
 } from '@agiworkforce/types';
 import {
   COMPARED_PLANS,
+  planCapabilityLabel,
   planComparisonRows,
   planUsagePhrase,
 } from '../features/account-auth/planComparison';
@@ -15,7 +18,7 @@ const PRO = BILLING_PLAN_PRICING.pro.label;
 const ULTRA = BILLING_PLAN_PRICING.max_15x.label;
 
 function labelsOf(capabilities: readonly (keyof typeof BILLING_PLAN_CAPABILITY_LABELS)[]): string {
-  return capabilities.map((capability) => BILLING_PLAN_CAPABILITY_LABELS[capability]).join(', ');
+  return capabilities.map((capability) => planCapabilityLabel(capability)).join(', ');
 }
 
 describe('plan comparison', () => {
@@ -37,13 +40,30 @@ describe('plan comparison', () => {
 
   it('states each plan relative to the plan below it, never in credits or dollars', () => {
     expect(planUsagePhrase('basic')).toBe('Included');
-    expect(planUsagePhrase('pro')).toBe('5x more usage than Basic');
+    expect(planUsagePhrase('pro')).toBe('Included');
     expect(planUsagePhrase('max')).toBe(`5x more usage than ${PRO}`);
     expect(planUsagePhrase('max_15x')).toBe(`10x more weekly usage than ${PRO}`);
     expect(planUsagePhrase('team')).toBe(`Same usage as ${PRO} for every seat`);
     expect(planUsagePhrase('free')).toBe('A usage allowance, free models only');
     expect(planUsagePhrase('enterprise')).toBe('Usage set by your contract');
     for (const plan of COMPARED_PLANS) expect(planUsagePhrase(plan)).not.toMatch(/\$|credits/);
+  });
+
+  it('marks Remote Control as coming soon in every plan that lists it', () => {
+    expect(REMOTE_CONTROL_RELEASE_STATE).toBe('coming_soon');
+    const label = BILLING_PLAN_CAPABILITY_LABELS.remote_control;
+    expect(planCapabilityLabel('remote_control', 'coming_soon')).toBe(
+      `${label} (${REMOTE_CONTROL_COMING_SOON_LABEL})`,
+    );
+    expect(planCapabilityLabel('remote_control', 'released')).toBe(label);
+    expect(planCapabilityLabel('video_generation', 'coming_soon')).toBe(
+      BILLING_PLAN_CAPABILITY_LABELS.video_generation,
+    );
+    const listing = planComparisonRows(null).filter((row) => row.features.includes(label));
+    expect(listing.length).toBeGreaterThan(0);
+    for (const row of listing) {
+      expect(row.features).toContain(`${label} (${REMOTE_CONTROL_COMING_SOON_LABEL})`);
+    }
   });
 
   it('lists what each plan includes when the current plan is unknown', () => {

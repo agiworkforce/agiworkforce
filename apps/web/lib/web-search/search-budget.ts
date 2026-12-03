@@ -1,8 +1,18 @@
 import 'server-only';
 
+import { createHash } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { normalizeBillingPlanTier, type RateCardFeature } from '@agiworkforce/types';
+import {
+  getPlanFeatureCountLimits,
+  normalizeBillingPlanTier,
+  planCountWindowStart,
+  type RateCardFeature,
+} from '@agiworkforce/types';
 
+import {
+  findPlanCountRefusal,
+  type PlanCountRefusalDetail,
+} from '@/lib/billing/plan-feature-count';
 import type { UsageAttribution } from '@/lib/billing/usage-attribution';
 import { logger } from '@/lib/logger';
 import type { SearchAllowance } from './search-allowance';
@@ -13,6 +23,7 @@ import {
 } from '@/lib/services/cogs-ledger-service';
 import { CreditService, ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { isFreePlanTier } from '@/lib/services/free-trial-service';
+import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
 import {
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
@@ -23,21 +34,11 @@ import {
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
 
-/**
- * Search is bought per call and never resold, so an unbounded free plan is an
- * unbounded liability. These are per-user counts over a rolling window, not
- * per-turn caps: the per-turn caps in `web-search-tool.ts` bound one answer's
- * token cost, and a user can still run those every turn all month.
- */
-export const FREE_PLAN_MONTHLY_SEARCH_CALLS = 20;
-export const SEARCH_BOUND_WINDOW_DAYS = 30;
-
 export const SEARCH_RATE_CARD_FEATURES = [
   'web_search_perplexity',
   'web_search_grounding',
 ] as const satisfies readonly RateCardFeature[];
 
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 const SEARCH_QUOTA_FEATURE = 'search';
 const SEARCH_COST_OPERATION = 'tool';
 
@@ -63,82 +64,143 @@ export function resolveSearchCallerKind(input: {
   return AUTOMATED_SURFACES.has((input.surface ?? '').toLowerCase()) ? 'automated' : 'interactive';
 }
 
-export function includedMonthlySearchCalls(planTier: string | null | undefined): number {
-  return isFreePlanTier(planTier) ? FREE_PLAN_MONTHLY_SEARCH_CALLS : 0;
-}
-
 export type SearchBudgetDecision =
   | { outcome: 'free_windows' }
   | { outcome: 'charge' }
-  | { outcome: 'blocked'; reason: 'plan_bound' | 'insufficient_credits' };
+  | { outcome: 'blocked'; reason: 'plan_bound'; refusal: PlanCountRefusalDetail }
+  | { outcome: 'blocked'; reason: 'count_unavailable' | 'insufficient_credits' };
 
 export interface SearchBudgetInput {
   userId: string;
   planTier: string | null | undefined;
   callerKind: SearchCallerKind;
+  /**
+   * A Deep Research run's own searches. The run is counted as a run, so its
+   * searches are charged but not refused by the plan's search count; they still
+   * appear in that count, because every search call is recorded the same way.
+   */
+  research?: boolean;
   db?: DatabaseAdapter;
   now?: Date;
 }
 
-async function readSearchCallCount(input: {
-  userId: string;
-  db?: DatabaseAdapter;
-  now?: Date;
-}): Promise<number | null> {
-  const since = new Date(
-    (input.now ?? new Date()).getTime() - SEARCH_BOUND_WINDOW_DAYS * MILLISECONDS_PER_DAY,
-  );
+const DAYS_PER_WINDOW = { day: 1, week: 7, month: 30 } as const;
+
+/**
+ * Search is bought per call and never resold, so every plan counts it per
+ * user over fixed UTC windows (the catalog's dailyWebSearches and
+ * weeklyWebSearches), on top of the credits each call spends. These are not
+ * per-turn caps: those in `web-search-tool.ts` bound one answer's token cost.
+ */
+async function readSearchCountRefusal(
+  input: Pick<SearchBudgetInput, 'userId' | 'planTier' | 'db' | 'now'>,
+): Promise<PlanCountRefusalDetail | null | 'unreadable'> {
   try {
-    const used = await countUserFeatureUnitsSince(
-      input.userId,
-      SEARCH_RATE_CARD_FEATURES,
-      since,
-      input.db,
-    );
-    if (Number.isFinite(used) && used >= 0) return used;
-    logger.error(
-      { event: 'search_budget_count_invalid', used, userId: input.userId },
-      '[web-search] search call count was invalid',
-    );
+    return await findPlanCountRefusal({
+      plan: input.planTier,
+      feature: 'web_search',
+      ...(input.now ? { now: input.now } : {}),
+      countSince: (since) =>
+        countUserFeatureUnitsSince(input.userId, SEARCH_RATE_CARD_FEATURES, since, input.db),
+    });
   } catch (error) {
     logger.error(
       { event: 'search_budget_count_unreadable', error, userId: input.userId },
       '[web-search] search call count could not be read',
     );
+    return 'unreadable';
   }
-  return null;
 }
 
 export async function readSearchAllowance(
   input: Pick<SearchBudgetInput, 'userId' | 'planTier' | 'db' | 'now'>,
 ): Promise<SearchAllowance> {
   if (!isFreePlanTier(input.planTier)) return { status: 'paid' };
-  const limit = FREE_PLAN_MONTHLY_SEARCH_CALLS;
-  const used = await readSearchCallCount(input);
-  if (used === null) return { status: 'unknown', limit, windowDays: SEARCH_BOUND_WINDOW_DAYS };
+  const now = input.now ?? new Date();
+  const [shortest] = getPlanFeatureCountLimits(input.planTier, 'web_search');
+  const refusal = await readSearchCountRefusal({ ...input, now });
+  if (refusal === 'unreadable' || !shortest) {
+    return {
+      status: 'unknown',
+      limit: shortest?.limit ?? 0,
+      windowDays: DAYS_PER_WINDOW[shortest?.window ?? 'day'],
+    };
+  }
+  if (refusal) {
+    return {
+      status: 'exhausted',
+      used: refusal.used,
+      limit: refusal.limit,
+      windowDays: DAYS_PER_WINDOW[refusal.window],
+      resetsAt: refusal.resetsAt,
+    };
+  }
+  const used = await countUserFeatureUnitsSince(
+    input.userId,
+    SEARCH_RATE_CARD_FEATURES,
+    planCountWindowStart(shortest.window, now),
+    input.db,
+  ).catch(() => null);
+  if (used === null || !Number.isFinite(used)) {
+    return {
+      status: 'unknown',
+      limit: shortest.limit,
+      windowDays: DAYS_PER_WINDOW[shortest.window],
+    };
+  }
   return {
-    status: used >= limit ? 'exhausted' : 'available',
+    status: 'available',
     used,
-    limit,
-    windowDays: SEARCH_BOUND_WINDOW_DAYS,
+    limit: shortest.limit,
+    windowDays: DAYS_PER_WINDOW[shortest.window],
   };
 }
 
 /**
+ * Who pays for a search call, without asking whether the plan's count has
+ * room: paid plans and automated callers charge managed credits, and an
+ * interactive Free call is held against the Free usage windows. Grounding is
+ * priced after the model already ran it, so it is settled on this alone.
+ */
+export function searchPaymentRoute(
+  input: Pick<SearchBudgetInput, 'planTier' | 'callerKind'>,
+): 'charge' | 'free_windows' {
+  return input.callerKind === 'automated' || !isFreePlanTier(input.planTier)
+    ? 'charge'
+    : 'free_windows';
+}
+
+/**
  * How this search call is paid for, or that it is refused, before it runs.
- * Paid plans and automated callers are charged to managed credits. A Free call
- * is held against the Free usage windows at its rate-card price, and is also
- * bounded by a rolling count; a count that cannot be read refuses the call.
+ * Every plan's search count is checked first (a Deep Research run's searches
+ * excepted), and a count that cannot be read refuses the call; then the call
+ * is charged or held against the Free usage windows by `searchPaymentRoute`.
  */
 export async function resolveSearchBudget(input: SearchBudgetInput): Promise<SearchBudgetDecision> {
-  if (input.callerKind === 'automated' || !isFreePlanTier(input.planTier)) {
-    return { outcome: 'charge' };
+  if (input.research !== true) {
+    const refusal = await readSearchCountRefusal(input);
+    if (refusal === 'unreadable') return { outcome: 'blocked', reason: 'count_unavailable' };
+    if (refusal) return { outcome: 'blocked', reason: 'plan_bound', refusal };
   }
+  return { outcome: searchPaymentRoute(input) };
+}
 
-  const used = await readSearchCallCount(input);
-  return used !== null && used < FREE_PLAN_MONTHLY_SEARCH_CALLS
-    ? { outcome: 'free_windows' }
-    : { outcome: 'blocked', reason: 'plan_bound' };
+/** Why a search admission was refused, in the terms the model may repeat to the user. */
+export type SearchRefusalCause = 'credits' | 'limit' | 'unavailable';
+
+const CREDIT_REFUSAL_CODES: ReadonlySet<string> = new Set(['insufficient_credits']);
+
+/**
+ * Only a refusal the ledger made for want of credits is a credit refusal; a
+ * rolling window or workspace cap is a limit, and anything else (a replayed or
+ * conflicting key, billing that could not be reached) says nothing about the
+ * account at all.
+ */
+export function classifySearchRefusal(error: unknown): SearchRefusalCause {
+  if (!(error instanceof ManagedUsageRequestError)) return 'unavailable';
+  if (CREDIT_REFUSAL_CODES.has(error.code)) return 'credits';
+  if (error.status === 402 || error.status === 429) return 'limit';
+  return 'unavailable';
 }
 
 export interface SearchCharge {
@@ -164,16 +226,29 @@ export type SearchChargeReservationOutcome =
  * tool call, so it needs its own key space; without one it would collide with
  * the turn's first `web_search` call and one of the two would go uncharged.
  */
-export type SearchChargeScope = 'tool' | 'grounding' | 'places';
+export type SearchChargeScope = 'tool' | 'grounding' | 'places' | 'images';
+
+const SEARCH_KEY_DIGEST_CHARS = 48;
 
 export function searchChargeIdempotencyKey(
   requestId: string,
   callRef: number | string,
   scope: SearchChargeScope = 'tool',
 ): string {
-  return scope === 'tool'
-    ? `search:${requestId}:${callRef}`
-    : `search:${requestId}:${scope}:${callRef}`;
+  const key =
+    scope === 'tool' ? `search:${requestId}:${callRef}` : `search:${requestId}:${scope}:${callRef}`;
+  if (isManagedUsageIdempotencyKey(key)) return key;
+  const digest = createHash('sha256').update(key).digest('hex').slice(0, SEARCH_KEY_DIGEST_CHARS);
+  return `search.${digest}`;
+}
+
+/**
+ * Grounding is priced after the model already ran it, so a hold that cannot be
+ * placed queues the charge; every other scope is held before the call runs and
+ * is refused instead.
+ */
+function callRunsBeforeHold(scope: SearchChargeScope): boolean {
+  return scope === 'grounding';
 }
 
 export interface SearchReservationInput {
@@ -227,6 +302,7 @@ export async function reserveSearchCharge(
       planTier: normalizeBillingPlanTier(input.planTier),
       isFlagship: false,
       quotaFeature: SEARCH_QUOTA_FEATURE,
+      parentIdempotencyKey: input.requestId,
       ...(input.attribution ? { attribution: input.attribution } : {}),
     });
     return {
@@ -256,6 +332,29 @@ export async function reserveSearchCharge(
       );
       return { outcome: 'refused', error: managed };
     }
+    if (!callRunsBeforeHold(scope)) {
+      logger.error(
+        {
+          event: 'search_charge_unheld',
+          error,
+          userId: input.userId,
+          code: managed?.code ?? null,
+          feature: input.feature,
+          chargeMicrousd,
+        },
+        '[web-search] search charge could not be held; the call will not run',
+      );
+      return {
+        outcome: 'refused',
+        error:
+          managed ??
+          new ManagedUsageRequestError(
+            'Search billing is unavailable right now.',
+            503,
+            'search_billing_unavailable',
+          ),
+      };
+    }
     logger.error(
       {
         event: 'search_charge_deferred',
@@ -265,7 +364,7 @@ export async function reserveSearchCharge(
         feature: input.feature,
         chargeMicrousd,
       },
-      '[web-search] search charge could not be held; the call runs and its charge is queued',
+      '[web-search] grounding charge could not be held; its charge is queued',
     );
     return { outcome: 'admitted', admission: { kind: 'deferred', charge } };
   }
@@ -283,6 +382,8 @@ export interface SearchCallSettlement {
   providerCostMicrousd: number;
   charged: boolean;
   delivered: boolean;
+  /** The turn was stopped by then: the call is charged, and recorded as stopped rather than delivered. */
+  stopped?: boolean;
   costRef: string;
   taskRef: string;
   surface?: string | null;
@@ -313,7 +414,11 @@ async function recordSearchCost(
     providerEstimatedCostMicrousd: input.providerCostMicrousd,
     customerCanonicalMicrousd: row.chargeMicrousd,
     sourceRef: row.sourceRef,
-    taskOutcome: input.delivered ? 'delivered' : 'undelivered',
+    taskOutcome: input.delivered
+      ? input.stopped === true
+        ? 'stopped'
+        : 'delivered'
+      : 'undelivered',
     taskRef: input.taskRef,
     feature: input.feature,
     surface: input.surface ?? null,

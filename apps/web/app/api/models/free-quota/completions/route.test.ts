@@ -43,6 +43,7 @@ type ScanModule5 = typeof import('@/lib/services/entitlement-resolution');
 type ScanModule6 = typeof import('@/lib/managed-compute-gate');
 type ScanModule7 = typeof import('@/lib/services/organization-policy-gate');
 import { getUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 type ScanModule8 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule9 = typeof import('@/lib/moderation');
 type ScanModule10 = typeof import('@/lib/server/media-storage');
@@ -89,6 +90,27 @@ const mocks = vi.hoisted(() => ({
   flags: vi.fn(),
 }));
 
+// These tests cover the allowance's other gates, so the direct transport's legal hold is
+// lifted here; free-quota-transport-hold.test.ts keeps it.
+vi.mock('@agiworkforce/model-registry', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  providerTransportQualified: () => true,
+}));
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<FreeUsageProgramModule>()),
+  // The Free program's decisions run against Postgres in
+  // free-usage-program.live.test.ts; here the account is in the cohort.
+  freeFeatureAdmission: vi.fn(async () => ({
+    admitted: true,
+    fundingClass: 'provider_promotion',
+    ceilingMicrousd: null,
+    windows: null,
+    exitReason: null,
+    resetAt: null,
+    disabledFeatures: [],
+    networkDailyMicrousd: null,
+  })),
+}));
 vi.mock('@/lib/server/named-provider-consent', () => ({
   loadNamedProviderConsent: mocks.consent,
 }));
@@ -449,7 +471,15 @@ describe('Qwen free quota turns on the Free plan', () => {
         'identity',
       ),
     );
-    expect(system).not.toContain(`This turn runs on ${modelName}.`);
+    const pinned = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION);
+    const flagged = chatSystemPromptSections(IDENTITY_VERSION);
+    const distinct = Object.keys(pinned).find(
+      (key) =>
+        ['capability_honesty', 'instruction_precedence', 'untrusted_content'].includes(key) &&
+        pinned[key] !== flagged[key],
+    );
+    expect(distinct).toBeDefined();
+    expect(system).toContain(chatSystemPromptSection(pinned, distinct ?? ''));
   });
 
   it('persists a threaded user turn before requesting free inference', async () => {

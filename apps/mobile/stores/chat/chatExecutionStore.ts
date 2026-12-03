@@ -60,7 +60,12 @@ import {
   CONNECTION_LOST_FAILURE,
   StreamConnectionLostError,
 } from '@/services/streamConnectionLost';
-import type { InteractiveCard, InteractiveCardResponsePayload } from '@agiworkforce/types';
+import {
+  admitInteractiveCard,
+  INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+  type InteractiveCard,
+  type InteractiveCardResponsePayload,
+} from '@agiworkforce/types';
 import {
   parseInteractiveCardDelta,
   parseGeneratedFilesDelta,
@@ -157,6 +162,7 @@ import {
 } from '@/src/features/memory/services/memoryCommands';
 import { recognizeText } from '@/src/features/image/services/ocr';
 import { keepShownOrder } from './reconcileCloudMessages';
+import { wireHistory, type WireHistoryEntry } from './wireHistory';
 import {
   executionModeForConversation,
   executionModeForModel,
@@ -230,7 +236,11 @@ import {
   confirmCloudUpload,
   takeCloudUploadAgreedAhead,
 } from '@/src/features/chat/utils/cloudUploadConsent';
-import { hasExplicitWebSearchIntent, isWebSearchAvailable } from '@agiworkforce/search';
+import {
+  asksForSourceList,
+  hasExplicitWebSearchIntent,
+  isWebSearchAvailable,
+} from '@agiworkforce/search';
 import { codeExecutionResultFromDelta } from './codeExecutionResult';
 import type { CodeExecutionResult } from '@agiworkforce/unified-chat/code-execution-result';
 import { uuidv7 } from '@agiworkforce/utils/uuidv7';
@@ -1662,61 +1672,6 @@ function pathEndingAt(conversationId: string, leafMessageId: string | null): Cha
   return visibleThreadFor(conversationRowsInOrder(conversationId), {
     activeLeafMessageId: leafMessageId,
   });
-}
-
-type WireHistoryEntry = {
-  role: string;
-  content:
-    | string
-    | Array<{
-        type: string;
-        text?: string;
-        image_url?: { url: string };
-        file?: { asset_id: string };
-      }>;
-};
-
-function wireHistory(
-  messages: ChatMessage[],
-  executionMode: ConversationExecutionMode,
-  documentContextByMessage: ReadonlyMap<string, string[]> = new Map(),
-): WireHistoryEntry[] {
-  return messages
-    .filter((m) => !m.isStreaming)
-    .flatMap((m): WireHistoryEntry[] => {
-      const settled =
-        m.role === 'assistant'
-          ? settledClarifyTurn(m.interactiveCards ?? readPersistedInteractiveCards(m.metadata))
-          : null;
-      const settledTurn = settled ? [{ role: 'user', content: settled }] : [];
-      const documentContext = documentContextByMessage.get(m.id);
-      const turnText = documentContext
-        ? [...documentContext, m.content].filter(Boolean).join('\n\n')
-        : m.content;
-      const replayedAttachments = m.attachments?.filter((a) =>
-        executionMode === 'cloud'
-          ? Boolean(a.assetId) ||
-            (a.mimeType.startsWith('image/') && /^(https:|data:)/i.test(a.url))
-          : a.mimeType.startsWith('image/'),
-      );
-      if (replayedAttachments && replayedAttachments.length > 0) {
-        return [
-          {
-            role: m.role,
-            content: [
-              ...(turnText ? [{ type: 'text' as const, text: turnText }] : []),
-              ...replayedAttachments.map((a) =>
-                a.assetId
-                  ? { type: 'file' as const, file: { asset_id: a.assetId } }
-                  : { type: 'image_url' as const, image_url: { url: a.url } },
-              ),
-            ],
-          },
-          ...settledTurn,
-        ];
-      }
-      return [{ role: m.role, content: turnText }, ...settledTurn];
-    });
 }
 
 const CONTINUE_FAILED_MESSAGE = 'This answer could not be continued. Try again.';
@@ -3317,7 +3272,8 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
       const webSearchRequested = webSearchEnabled && !isFreeQuotaChat;
       const webSearchAskedInText = hasExplicitWebSearchIntent(content);
-      if (webSearchRequested || webSearchAskedInText) {
+      const sourceListAskedInText = asksForSourceList(content);
+      if (webSearchRequested || webSearchAskedInText || sourceListAskedInText) {
         msgStore.setState((s) => ({
           messages: {
             ...s.messages,
@@ -3329,6 +3285,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       ...m.metadata,
                       ...(webSearchRequested ? { webSearchRequested: true } : {}),
                       ...(webSearchAskedInText ? { webSearchAskedInText: true } : {}),
+                      ...(sourceListAskedInText ? { sourceListAskedInText: true } : {}),
                     },
                   }
                 : m,
@@ -3687,10 +3644,20 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
             if (delta.x_interactive_card) {
               const card = parseInteractiveCardDelta(delta.x_interactive_card);
-              if (card) {
-                const existing = turnInteractiveCards.findIndex((c) => c.cardId === card.cardId);
-                if (existing >= 0) turnInteractiveCards[existing] = card;
-                else turnInteractiveCards.push(card);
+              const admitted = card
+                ? admitInteractiveCard(
+                    turnInteractiveCards,
+                    card,
+                    INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+                  )
+                : turnInteractiveCards;
+              if (card && admitted !== turnInteractiveCards) {
+                for (const dropped of turnInteractiveCards) {
+                  if (!admitted.some((kept) => kept.cardId === dropped.cardId)) {
+                    delete turnCardTextOffsets[dropped.cardId];
+                  }
+                }
+                turnInteractiveCards.splice(0, turnInteractiveCards.length, ...admitted);
                 recordCardTextOffset(turnCardTextOffsets, card.cardId, newContent);
                 liveInteractiveCards = [...turnInteractiveCards];
               }

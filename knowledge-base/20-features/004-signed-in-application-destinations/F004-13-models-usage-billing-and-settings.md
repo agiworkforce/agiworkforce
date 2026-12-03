@@ -79,9 +79,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Catalogue: search box (placeholder 'Search models'), developer rail tabs, capability filter chips, listbox 'Models', favourite and 'About <model>' buttons, a back button (ModelCatalogue.tsx:623-712).
 - Settings > General: select 'Default model' with option 'Last used' plus models; locked models read '<name> · Upgrade to use (<plan>)' (GeneralSection.tsx:386-418).
-- Settings > Usage: heading 'Usage', card 'Plan usage limits' or, on Free, 'Upgrade for higher capacity' with an 'Upgrade' button; 'Billing history' link; retry button 'Try again'; history granularity and export link (UsageSection.tsx:1224-1330,1174).
+- Settings > Usage: heading 'Usage', card 'Plan usage limits' or, on Free, 'Upgrade for more models and features' with an 'Upgrade' button; 'Billing history' link; retry button 'Try again'; history granularity and export link (UsageSection.tsx:1224-1330,1174).
 - Settings > Billing: 'Manage billing' button, invoices list, payment methods, credit history, overage switch labelled by 'overage-toggle-label' (BillingSection.tsx:890,1206-1233).
-- Mobile Usage: bars, history options 'Days', 'Weeks', 'Months'; Free shows 'Upgrade for higher capacity' with an 'Upgrade' button only when store purchases are compiled in (cloud-usage/index.tsx:956-1013).
+- Mobile Usage: bars, history options 'Days', 'Weeks', 'Months'; Free shows 'Upgrade for more models and features' with an 'Upgrade' button only when store purchases are compiled in (cloud-usage/index.tsx:956-1013).
 
 **Journey**
 
@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 - Free usage screens show only Upgrade, never meters (owner decision, held by the UsageSection test). (source: memory: free-usage-upgrade-only; apps/web/features/settings/sections/__tests__/UsageSection.test.tsx:249)
 - One account and entitlement span the suite; a surface must not invent a separate one. (source: doc: docs/product/experience-contract.md:85)
 - The overage switch is saved at once and rolled back if saving fails; a top-up result is announced after checkout. (source: task brief 'Should' lines for F004-13)
-- Sales of subscriptions on any surface are held until 2027-01-01 and mobile v1 sells nothing. (source: owner memory (owner-product-decisions); apps/mobile/src/features/billing/storePurchases.json)
+- Sales of subscriptions on any surface are held until 2027-01-01 and mobile v1 sells nothing. (source: docs/product/commercial.md and R-07 in docs/decisions/2026-11-28-recorded-founder-instructions.md; apps/mobile/src/features/billing/storePurchases.json)
 
 **Acceptance criteria**
 
@@ -283,7 +283,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Free account usage**
   1. Sign in with a Free test account on web
   2. Open /settings/usage
-  - Expected: Redirects to /chat with the dialog on Usage; shows 'Upgrade for higher capacity' and an Upgrade button; no bars.
+  - Expected: Redirects to /chat with the dialog on Usage; shows 'Upgrade for more models and features' and an Upgrade button; no bars.
 - **Overage rollback**
   1. Sign in with a paid test account
   2. Open Settings > Billing

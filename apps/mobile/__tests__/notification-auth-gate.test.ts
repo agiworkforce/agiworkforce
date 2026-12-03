@@ -390,6 +390,20 @@ describe('handleNotificationResponse, no dead-end deep links', () => {
     expect(mockRouterPush).not.toHaveBeenCalledWith({ pathname: '/(app)' });
   });
 
+  it('opens the task chat a schedule_run push names', () => {
+    signIn();
+    fireNotification({
+      type: 'schedule_run',
+      taskId: 'task-1',
+      conversationId: '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f',
+    });
+    expect(mockRouterPush).toHaveBeenCalledWith({
+      pathname: '/(app)/chat/[id]',
+      params: { id: '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f' },
+    });
+    expect(mockRouterPush).not.toHaveBeenCalledWith({ pathname: '/(app)/schedules' });
+  });
+
   it('opens a new chat from the usage limit reset push the web backend sends', () => {
     signIn();
     fireNotification({ type: 'usage_limit_reset', url: '/chat' });

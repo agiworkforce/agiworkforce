@@ -3,8 +3,11 @@ import { listCanonicalModels } from '@agiworkforce/types';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import type { Message } from '@shared/stores/web-chat-store';
 import {
+  IN_FLIGHT_TURN_SETTLED_EVENT,
   IN_FLIGHT_TURN_STALL_DEADLINE_MS,
+  announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
+  assistantMessageIdFromRunRequest,
   readInFlightTurnVerdict,
   shouldAskWhetherTurnIsRunning,
 } from './inFlightTurnRecovery';
@@ -276,5 +279,34 @@ describe('reading liveness off the run rows', () => {
         { state: 'running', staleForMs: 10 },
       ]),
     ).toBe('running');
+  });
+});
+
+describe('announceInFlightTurnSettled', () => {
+  it('tells the page which conversation to read again', () => {
+    const seen: string[] = [];
+    const listener = (event: Event) =>
+      seen.push((event as CustomEvent<{ conversationId: string }>).detail.conversationId);
+    window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, listener);
+    try {
+      announceInFlightTurnSettled(CONVERSATION_ID);
+    } finally {
+      window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, listener);
+    }
+    expect(seen).toEqual([CONVERSATION_ID]);
+  });
+});
+
+describe('assistantMessageIdFromRunRequest', () => {
+  const id = '44444444-4444-4444-8444-444444444444';
+
+  it('reads the answer row a send turn is writing from the run request id', () => {
+    expect(assistantMessageIdFromRunRequest(`agi.chat.web.send.${id}`)).toBe(id);
+    expect(assistantMessageIdFromRunRequest(`agi.chat.web.send.${id}-retry`)).toBe(id);
+  });
+
+  it('reads nothing from a request that is not a send turn', () => {
+    expect(assistantMessageIdFromRunRequest('request-1')).toBeUndefined();
+    expect(assistantMessageIdFromRunRequest(`agi.chat.web.regenerate.${id}`)).toBeUndefined();
   });
 });

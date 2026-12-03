@@ -4,6 +4,7 @@ import { getBillingPlanProductLimits, type BillingPlanTier } from '@agiworkforce
 import { formatBytes } from '@shared/utils/format';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { individualPlanFeatures, type PricingT } from './plan-card-copy';
+import { planCodeFeatureLabel } from './plan-display';
 
 let t: PricingT;
 
@@ -41,5 +42,17 @@ describe('plan card projects and storage line', () => {
         `Projects with no set limit and ${storageOf(plan)} of storage`,
       );
     }
+  });
+});
+
+describe('plan card Code line', () => {
+  it('lists Code on every plan card whose plan includes it, from the plan display source', () => {
+    for (const plan of ['basic', 'pro', 'max', 'max_15x'] as const) {
+      const label = planCodeFeatureLabel(plan);
+      expect(label, plan).not.toBeNull();
+      expect(individualPlanFeatures(plan, t), `${plan} card`).toContain(label);
+    }
+    expect(planCodeFeatureLabel('free')).toBeNull();
+    expect(individualPlanFeatures('free', t)).not.toContain('Code');
   });
 });

@@ -597,7 +597,7 @@ describe('useConnectors, deployment setup requirements', () => {
     vi.unstubAllGlobals();
   });
 
-  it('carries the env names each curated connector still needs', async () => {
+  it('carries the setup notice each curated connector still needs', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -607,12 +607,8 @@ describe('useConnectors, deployment setup requirements', () => {
           setup: {
             gmail: {
               kind: 'oauth-client-pair',
-              missingEnv: [
-                'CONNECTOR_OAUTH_GMAIL_CLIENT_ID',
-                'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET',
-              ],
-              message:
-                'Gmail needs CONNECTOR_OAUTH_GMAIL_CLIENT_ID and CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET on this deployment.',
+              missingEnv: [],
+              message: 'Connecting Gmail needs setup by the operator of this deployment.',
             },
           },
         }),
@@ -622,10 +618,9 @@ describe('useConnectors, deployment setup requirements', () => {
     const { result } = renderHook(() => useConnectors());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.setupRequirements['gmail']?.missingEnv).toEqual([
-      'CONNECTOR_OAUTH_GMAIL_CLIENT_ID',
-      'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET',
-    ]);
+    expect(result.current.setupRequirements['gmail']?.message).toBe(
+      'Connecting Gmail needs setup by the operator of this deployment.',
+    );
     expect(result.current.setupRequirements['notion']).toBeUndefined();
   });
 });

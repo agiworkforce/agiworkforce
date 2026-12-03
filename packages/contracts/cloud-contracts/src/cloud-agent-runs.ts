@@ -1,6 +1,7 @@
 import type { AgentEventEnvelope, AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
 import { AgentEventEnvelopeSchema, AgentTaskStateSchema } from './agent-events';
+import { ToolApprovalActionHashSchema } from './tool-approval-action-hash';
 
 export const MANAGED_CLOUD_AGENT_RUNS_BASE_PATH = '/api/llm/v1/chat/completions/runs';
 export const MANAGED_CLOUD_AGENT_RUN_ID_HEADER = 'X-AGI-Agent-Run-Id';
@@ -30,6 +31,8 @@ export const CloudAgentPendingApprovalSchema = z.object({
         toolCallId: z.string().min(1).max(256),
         name: z.string().min(1).max(512),
         argsPreview: z.string().max(MAX_CLOUD_AGENT_PENDING_APPROVAL_ARGS_PREVIEW_LENGTH),
+        /** Names this exact action; an approval of an agent-bound run sends it back. */
+        actionHash: ToolApprovalActionHashSchema.optional(),
       }),
     )
     .min(1)
@@ -94,6 +97,16 @@ export function isCloudAgentRunSteerProgressId(progressId: string): boolean {
   return progressId.startsWith(STEER_PROGRESS_ID_PREFIX);
 }
 
+const NARRATION_PROGRESS_ID_PREFIX = 'narration:';
+
+export function cloudAgentRunNarrationProgressId(turnId: string, index: number): string {
+  return `${NARRATION_PROGRESS_ID_PREFIX}${turnId}:${index}`;
+}
+
+export function isCloudAgentRunNarrationProgressId(progressId: string): boolean {
+  return progressId.startsWith(NARRATION_PROGRESS_ID_PREFIX);
+}
+
 export const CloudAgentRunSteerSchema = z.object({
   id: z.string().uuid(),
   text: z.string().min(1).max(MAX_CLOUD_AGENT_RUN_STEER_LENGTH),
@@ -111,7 +124,10 @@ export const CloudAgentRunUsageSchema = z.object({
   inputTokens: z.number().int().min(0),
   outputTokens: z.number().int().min(0),
   reasoningTokens: z.number().int().min(0),
+  /** Credits that bought or given credits paid; null when the plan or the free allowance paid. */
   costCents: z.number().int().min(0).nullable(),
+  /** Who paid when a managed allowance did; absent on a run settled before this field. */
+  funding: z.enum(['plan', 'credits']).optional(),
   settledAt: z.string().datetime(),
 });
 
@@ -120,6 +136,12 @@ export const CloudAgentRunSchema = z.object({
   userId: z.string().min(1),
   requestId: z.string().min(1),
   conversationId: z.string().min(1).nullable(),
+  /**
+   * The agent the run belongs to, set when the run is created and never
+   * changed; null for a run no agent owns. Optional because a server older
+   * than the field sends none, and absent means unknown, not agent-less.
+   */
+  agentId: z.string().uuid().nullable().optional(),
   /**
    * Title of the conversation the run belongs to, so a list of runs can name
    * them. Optional: only the list endpoint joins it, and a run whose

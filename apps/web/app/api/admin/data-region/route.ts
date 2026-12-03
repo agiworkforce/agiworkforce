@@ -2,6 +2,7 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { OperatorRegionMoveCompleteSchema } from '@agiworkforce/cloud-contracts';
 import { DATA_REGION_IDS } from '@agiworkforce/compliance';
 
 import { requirePlatformAdmin } from '@/lib/auth-guards';
@@ -16,12 +17,10 @@ import {
   listPendingRegionMoves,
 } from '@/lib/server/data-region';
 
-const CompleteSchema = z
-  .object({
-    organizationId: z.string().trim().min(1).max(255),
-    region: z.enum(DATA_REGION_IDS),
-  })
-  .strict();
+// The shared contract carries the shape; the residency registry owns the region list.
+const CompleteSchema = OperatorRegionMoveCompleteSchema.extend({
+  region: z.enum(DATA_REGION_IDS),
+}).strict();
 
 async function handleList(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'admin-security');

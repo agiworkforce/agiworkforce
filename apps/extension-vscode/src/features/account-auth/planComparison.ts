@@ -1,14 +1,18 @@
 import * as vscode from 'vscode';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
-  PLAN_CREDIT_ALLOWANCES,
   SELF_SERVE_PAID_PLAN_TIERS,
   billingPlanCapabilities,
   billingPlanCapabilitiesAddedOver,
   getBillingPlanPricing,
   isBillingPlanTier,
+  isContractPricedPlan,
   isFreeBillingPlanTier,
   managedUsageComparisonLines,
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  REMOTE_CONTROL_RELEASE_STATE,
+  remoteControlReleased,
+  type RemoteControlReleaseState,
   type BillingPlanCapability,
   type BillingPlanTier,
   PRODUCT_NAMES,
@@ -28,12 +32,22 @@ export interface PlanComparisonRow {
   features: string;
 }
 
+export function planCapabilityLabel(
+  capability: BillingPlanCapability,
+  remoteControl: RemoteControlReleaseState = REMOTE_CONTROL_RELEASE_STATE,
+): string {
+  const label = BILLING_PLAN_CAPABILITY_LABELS[capability];
+  return capability === 'remote_control' && !remoteControlReleased(remoteControl)
+    ? `${label} (${REMOTE_CONTROL_COMING_SOON_LABEL})`
+    : label;
+}
+
 function capabilityList(capabilities: readonly BillingPlanCapability[]): string {
-  return capabilities.map((capability) => BILLING_PLAN_CAPABILITY_LABELS[capability]).join(', ');
+  return capabilities.map((capability) => planCapabilityLabel(capability)).join(', ');
 }
 
 export function planUsagePhrase(plan: BillingPlanTier): string {
-  if (PLAN_CREDIT_ALLOWANCES[plan].unlimited) return 'Usage set by your contract';
+  if (isContractPricedPlan(plan)) return 'Usage set by your contract';
   if (isFreeBillingPlanTier(plan)) return 'A usage allowance, free models only';
   const lines = managedUsageComparisonLines(plan);
   return lines.length > 0 ? lines.join(', ') : 'Included';

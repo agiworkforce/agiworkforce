@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type MermaidDiagramModule = typeof import('../MermaidDiagram');
@@ -78,6 +78,21 @@ describe('answer surfaces', () => {
     expect(screen.getByText('$100')).toBeTruthy();
     fireEvent.change(screen.getByRole('slider'), { target: { value: '250' } });
     expect(screen.getByText('$250')).toBeTruthy();
+  });
+
+  it('keeps fractional amounts and announces the same formatted value as the readout', () => {
+    render(
+      <MarkdownContent
+        content={fence('slider', 'label: Adjustment\nmin: -0.5\nmax: 1.5\nvalue: 0.25\nprefix: $')}
+      />,
+    );
+
+    const slider = screen.getByRole('slider', { name: 'Adjustment' });
+    expect(slider.getAttribute('step')).toBe('0.01');
+    expect(slider.getAttribute('aria-valuetext')).toBe('$0.25');
+    fireEvent.change(slider, { target: { value: '0.26' } });
+    expect(slider.getAttribute('aria-valuetext')).toBe('$0.26');
+    expect(screen.getByText('$0.26')).toBeTruthy();
   });
 
   it('updates a checkbox summary and keeps checklist labels spaced', () => {
@@ -168,31 +183,44 @@ describe('answer surfaces', () => {
     expect(container.querySelector('table')?.textContent).toContain('Apr280');
   });
 
-  it('labels map stops and only draws a map tile when coordinates exist', () => {
-    const located = render(
-      <MarkdownContent
-        content={fence(
-          'map',
-          'Chicago | 41.88, -87.63 | Start\nIndianapolis | 39.77, -86.16 | Middle',
-        )}
-      />,
+  it('lists map stops, and never hotlinks a public tile server', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({}, { status: 503 })),
     );
-    expect(located.container.querySelector('[data-map-tile]')).not.toBeNull();
-    expect(located.container.textContent).toContain('Chicago');
-    expect(located.container.textContent).toContain('Indianapolis');
-    cleanup();
+    try {
+      const located = render(
+        <MarkdownContent
+          content={fence(
+            'map',
+            'Chicago | 41.88, -87.63 | Start\nIndianapolis | 39.77, -86.16 | Middle',
+          )}
+        />,
+      );
+      await waitFor(() =>
+        expect(located.container.querySelectorAll('[data-map-link]')).toHaveLength(2),
+      );
+      expect(located.container.querySelector('[data-map-tile]')).toBeNull();
+      expect(located.container.innerHTML).not.toContain('openstreetmap.org');
+      expect(located.container.textContent).toContain('Chicago');
+      expect(located.container.textContent).toContain('Indianapolis');
+      cleanup();
 
-    const named = render(<MarkdownContent content={fence('map', 'Chicago | Start')} />);
-    expect(named.container.querySelector('[data-map-tile]')).toBeNull();
-    expect(named.container.textContent).toContain('Chicago');
+      const named = render(<MarkdownContent content={fence('map', 'Chicago | Start')} />);
+      expect(named.container.querySelector('[data-map-tile]')).toBeNull();
+      expect(named.container.textContent).toContain('Chicago');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
-  it('copies a prompt, marks commands as not executed, and separates console from errors', async () => {
+  it('copies a prompt, adds no not-executed caption to shell blocks, and separates console from errors', async () => {
     render(
       <MarkdownContent
         content={[
           fence('prompt', 'Inspect the application.'),
           fence('commands', 'pnpm test'),
+          fence('bash', 'pnpm lint'),
           fence('console', 'Total: $100'),
           fence('error', 'TypeError: Cannot read properties of undefined'),
         ].join('\n\n')}
@@ -201,7 +229,8 @@ describe('answer surfaces', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy full prompt' }));
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Inspect the application.');
-    expect(screen.getByText(/have not been executed/)).toBeTruthy();
+    expect(screen.queryByText(/have not been executed/)).toBeNull();
+    expect(document.querySelector('[data-command-notice]')).toBeNull();
     expect(screen.getByText('Total: $100')).toBeTruthy();
     expect(screen.getByText(/TypeError/)).toBeTruthy();
     expect(document.querySelector('[data-output-kind="console"]')).not.toBeNull();
@@ -275,7 +304,7 @@ describe('answer surfaces', () => {
       />,
     );
 
-    for (const label of ['Document', 'Chat message', 'Social post'])
+    for (const label of ['Document', 'Message', 'Post'])
       fireEvent.click(
         within(screen.getByRole('region', { name: label })).getByRole('button', {
           name: 'Edit text',
@@ -284,17 +313,17 @@ describe('answer surfaces', () => {
     const documentField = screen.getByRole('textbox', { name: 'Document' });
     fireEvent.change(documentField, { target: { value: 'i am able to write here' } });
     expect(documentField).toHaveProperty('value', 'i am able to write here');
-    expect(screen.getByRole('textbox', { name: 'Chat message' })).toHaveProperty(
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveProperty(
       'value',
       'The build is ready.',
     );
-    expect(screen.getByRole('textbox', { name: 'Social post' })).toHaveProperty(
+    expect(screen.getByRole('textbox', { name: 'Post' })).toHaveProperty(
       'value',
       'Introducing a simpler way.',
     );
   });
 
-  it('previews html, colors a diff, and marks a shell block as not executed', () => {
+  it('previews html, colors a diff, and adds no not-executed caption to a shell block', () => {
     const { container } = render(
       <MarkdownContent
         content={[
@@ -315,9 +344,8 @@ describe('answer surfaces', () => {
     expect(container.querySelector('[data-diff-kind="add"]')?.textContent).toContain(
       'price * quantity',
     );
-    expect(container.querySelector('[data-command-notice]')?.textContent).toMatch(
-      /not been executed/,
-    );
+    expect(container.querySelector('[data-command-notice]')).toBeNull();
+    expect(container.textContent).not.toMatch(/not been executed/);
     expect(container.querySelector('.katex')).not.toBeNull();
   });
 });

@@ -111,6 +111,17 @@ describe('notifyAgentRunEvent, in-app feed', () => {
   });
 });
 
+describe('notifyAgentRunEvent, wording of a failed run', () => {
+  it.each([
+    ['agiwork', 'Work task failed', 'Your Work task stopped before it finished.'],
+    ['research', 'Research failed', 'Your research stopped before it finished.'],
+  ])('names what failed for a %s run', async (workMode, title, message) => {
+    await notifyAgentRunEvent(callerDb, { ...notice, event: 'failed', toolName: null, workMode });
+
+    expect(mocks.record.mock.calls[0]?.[1]).toMatchObject({ title, message });
+  });
+});
+
 describe('notifyAgentRunEvent, consent', () => {
   it('sends when the account has expressed no preference', async () => {
     await expect(notifyAgentRunEvent(callerDb, notice)).resolves.toEqual({ pushed: true });
@@ -186,6 +197,14 @@ describe('notifyAgentRunEvent, payload the mobile client can route', () => {
       expect.objectContaining({ body: expect.stringContaining('mcp__github__read_file') }),
       expect.anything(),
     );
+  });
+
+  it('names a known tool by the label its approval card shows, not its id', async () => {
+    await notifyAgentRunEvent(callerDb, { ...notice, toolName: 'execute_code' });
+
+    const body = (mocks.sendPush.mock.calls.at(-1)?.[1] as { body: string }).body;
+    expect(body).not.toContain('execute_code');
+    expect(body).toMatch(/^Your agent is waiting for you to approve: .+\.$/);
   });
 
   it('falls back to generic copy when no tool name is available', async () => {

@@ -1,4 +1,5 @@
 import type { AgentTaskState } from './generated/protocol/AgentTaskState';
+import type { CloudCodeStepChange } from './cloud-code-steps';
 import { TOOL_APPROVAL_ACTION_LABELS } from './tool-approval-policy';
 
 export const CLOUD_CODE_NETWORK_ACCESS = ['none', 'trusted', 'full'] as const;
@@ -277,6 +278,8 @@ export interface CloudCodeAgentStep {
   label: string | null;
   output: string;
   isError: boolean;
+  /** What the step did to a file, for a step that wrote, edited or deleted one. */
+  change?: CloudCodeStepChange | null;
 }
 
 /**
@@ -294,15 +297,19 @@ export interface CloudCodeAgentTurnRecord {
   inputTokens: number;
   outputTokens: number;
   /**
-   * When the reader asked this turn to stop. A stopped turn and a turn whose
-   * connection dropped both end as `cancelled`, and this is what tells them
-   * apart: null means nobody asked, so the turn ended for a reason the reader
-   * did not choose.
+   * When the reader asked this turn to stop. Null means nobody asked, so a
+   * turn that still ended short ended for a reason the reader did not choose.
    */
   cancelRequestedAt: string | null;
   finalMessage: string;
   errorMessage: string | null;
   createdAt: string;
+  /**
+   * When the turn row last changed: its start, an approval resuming it, a stop
+   * request or its end, never a step. A turn still unfinished long after this
+   * has no run behind it.
+   */
+  updatedAt?: string;
   steps: CloudCodeAgentStep[];
 }
 

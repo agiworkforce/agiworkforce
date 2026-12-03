@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { X } from '@agiworkforce/icons';
+import { HighlightedCode } from '@agiworkforce/unified-chat';
 import {
   DesktopRuntimeError,
   MAX_TEXT_READ_BYTES,
@@ -15,6 +16,8 @@ import { LOCAL_CODE_COPY } from '../local-code';
 import styles from '../CloudCodePage.module.css';
 
 const GLYPH_SIZE = 15;
+const FILE_PREVIEW_MAX_CHARACTERS = 64 * 1024;
+const FILE_PREVIEW_MAX_LINES = 2_000;
 
 type DiskConflict = 'changed' | 'deleted';
 type EditorAction = 'save' | 'reload' | 'overwrite';
@@ -121,9 +124,45 @@ function exceedsEditableSize(text: string): boolean {
   return new TextEncoder().encode(text).byteLength > MAX_TEXT_READ_BYTES;
 }
 
+export function LocalFilePreview({
+  labelId,
+  path,
+  text,
+  truncated,
+}: {
+  labelId: string;
+  path: string;
+  text: string;
+  truncated: boolean;
+}) {
+  const excerpt = text.slice(0, FILE_PREVIEW_MAX_CHARACTERS);
+  const lines = excerpt.split('\n', FILE_PREVIEW_MAX_LINES + 1);
+  const limited =
+    truncated || excerpt.length < text.length || lines.length > FILE_PREVIEW_MAX_LINES;
+  const lineCount = Math.min(lines.length, FILE_PREVIEW_MAX_LINES);
+  const code = lines.slice(0, lineCount).join('\n');
+  const filename = path.split('/').at(-1) ?? '';
+  const language = filename.split('.').at(-1) ?? '';
+
+  return (
+    <>
+      <div role="region" aria-labelledby={labelId} tabIndex={0} className={styles['filePreview']}>
+        <pre className={styles['filePreviewLineNumbers']} aria-hidden="true">
+          {Array.from({ length: lineCount }, (_, index) => index + 1).join('\n')}
+        </pre>
+        <pre className={styles['filePreviewCode']}>
+          <HighlightedCode code={code} language={language} enabled />
+        </pre>
+      </div>
+      {limited && <span className={styles['formHelp']}>{LOCAL_CODE_COPY.filePreviewLimited}</span>}
+    </>
+  );
+}
+
 export interface LocalFileEditorProps {
   rootId: string;
   path: string;
+  previewOnly?: boolean;
   refreshKey: number;
   onDirtyChange: (dirty: boolean) => void;
   onSaved: () => void;
@@ -133,6 +172,7 @@ export interface LocalFileEditorProps {
 export function LocalFileEditor({
   rootId,
   path,
+  previewOnly = false,
   refreshKey,
   onDirtyChange,
   onSaved,
@@ -189,7 +229,7 @@ export function LocalFileEditor({
   }, [rootId, path, refreshKey]);
 
   const truncated = disk?.truncated === true;
-  const readOnly = truncated || disk?.readOnly === true;
+  const readOnly = previewOnly || truncated || disk?.readOnly === true;
   const locked = readOnly || pending !== null;
   const dirty = disk !== null && text !== null && text !== disk.text;
 
@@ -295,9 +335,15 @@ export function LocalFileEditor({
   return (
     <div className={styles['fileEditor']}>
       <div className={styles['fileEditorHeader']}>
-        <label className={styles['fileName']} htmlFor={fieldId}>
-          {path}
-        </label>
+        {previewOnly ? (
+          <span id={fieldId} className={styles['fileName']}>
+            {path}
+          </span>
+        ) : (
+          <label className={styles['fileName']} htmlFor={fieldId}>
+            {path}
+          </label>
+        )}
         <button
           type="button"
           className={styles['headerButton']}
@@ -336,35 +382,43 @@ export function LocalFileEditor({
                 {LOCAL_CODE_COPY.reloadFile}
               </button>
             )}
-            <button
-              type="button"
-              className={styles['secondaryButton']}
-              disabled={pending !== null || readOnly}
-              onClick={confirmOverwrite}
-            >
-              {LOCAL_CODE_COPY.overwriteFile}
-            </button>
+            {!previewOnly && (
+              <button
+                type="button"
+                className={styles['secondaryButton']}
+                disabled={pending !== null || readOnly}
+                onClick={confirmOverwrite}
+              >
+                {LOCAL_CODE_COPY.overwriteFile}
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {text !== null && (
         <>
-          <textarea
-            id={fieldId}
-            className={styles['fileEditorInput']}
-            value={text}
-            spellCheck={false}
-            readOnly={locked}
-            onChange={(event) => {
-              if (!locked) dispatch({ type: 'edited', text: event.target.value });
-            }}
-          />
+          {previewOnly ? (
+            <LocalFilePreview labelId={fieldId} path={path} text={text} truncated={truncated} />
+          ) : (
+            <textarea
+              id={fieldId}
+              className={styles['fileEditorInput']}
+              value={text}
+              spellCheck={false}
+              readOnly={locked}
+              onChange={(event) => {
+                if (!locked) dispatch({ type: 'edited', text: event.target.value });
+              }}
+            />
+          )}
           {disk?.readOnly && (
             <span className={styles['formHelp']}>{LOCAL_CODE_COPY.fileUnsupportedEncoding}</span>
           )}
-          {truncated && <span className={styles['formHelp']}>{LOCAL_CODE_COPY.fileTooLarge}</span>}
-          {conflict === null && (
+          {!previewOnly && truncated && (
+            <span className={styles['formHelp']}>{LOCAL_CODE_COPY.fileTooLarge}</span>
+          )}
+          {!previewOnly && conflict === null && (
             <div className={styles['popoverActions']}>
               <button
                 type="button"

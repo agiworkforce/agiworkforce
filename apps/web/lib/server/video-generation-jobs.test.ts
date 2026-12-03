@@ -295,6 +295,35 @@ describe('video settlement feeds the COGS ledger', () => {
     };
   }
 
+  it('attributes both the delivered and the undelivered video to the chat it was made in', async () => {
+    recordSettledProviderCostMock.mockClear();
+    const conversation = '44444444-4444-4444-8444-444444444444';
+    const withChat = (row: ReturnType<typeof finalizedRow>) => ({
+      ...row,
+      conversation_id: conversation,
+    });
+    await finalizeVideoGenerationJob({
+      db: { query: vi.fn().mockResolvedValue([withChat(finalizedRow('completed', 'completed'))]) } as never,
+      jobId: 'job-2',
+      claimToken: 'claim',
+      outcome: 'completed',
+      actualCostCents: 90,
+    });
+    await finalizeVideoGenerationJob({
+      db: { query: vi.fn().mockResolvedValue([withChat(finalizedRow('failed', 'released'))]) } as never,
+      jobId: 'job-2',
+      claimToken: 'claim',
+      outcome: 'failed',
+      publicError: 'refused',
+      undeliveredProviderCostCents: 120,
+    });
+
+    expect(recordSettledProviderCostMock).toHaveBeenCalledTimes(2);
+    for (const call of recordSettledProviderCostMock.mock.calls) {
+      expect(call[0]).toMatchObject({ sessionId: conversation });
+    }
+  });
+
   it('records what the provider charged for an undelivered video without billing the account', async () => {
     recordSettledProviderCostMock.mockClear();
     const db = { query: vi.fn().mockResolvedValue([finalizedRow('failed', 'released')]) };

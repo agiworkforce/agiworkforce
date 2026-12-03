@@ -160,7 +160,6 @@ From reading the code. Not a test result.
 | service | advanceConnectorPermissionGeneration | `apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts` | Invalidates session grants on change. |
 | schema | SetConnectorAccountStateRequestSchema | `packages/contracts/cloud-contracts/src/connector-directory.ts` | Request shape and path constant. |
 | hook | setConnectorAccountEnabled | `apps/web/features/connectors/hooks/useConnectorsSettingsAdapter.tsx` | Client save and switch render. |
-| component | ComposerPluginsMenu | `apps/web/features/chat/components/Composer/ComposerPluginsMenu.tsx` | Composer toggles. |
 | command | McpSubcommand::Enable/Disable | `apps/cli/src/lib.rs` | CLI switch commands. |
 | service | set_server_enabled | `apps/cli/src/mcp/registry.rs` | Moves entries between enabled and disabled maps. |
 | command | /mcp enable/disable | `apps/cli/src/repl/registry.rs` | In-session switch. |

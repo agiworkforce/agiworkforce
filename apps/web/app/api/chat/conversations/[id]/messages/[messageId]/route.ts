@@ -32,6 +32,10 @@ import {
   wantsSubtreeDelete,
 } from '../lib/message-thread';
 import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
+import {
+  requireConversationRouteId,
+  requireMessageRouteId,
+} from '@/lib/server/conversation-route-id';
 
 type RouteContext = { params: Promise<{ id: string; messageId: string }> };
 
@@ -66,7 +70,9 @@ async function handlePatchMessage(request: NextRequest, context: RouteContext) {
   const rateLimitResponse = await withRateLimit(request, 'chat-message');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { id: conversationId, messageId } = await context.params;
+  const params = await context.params;
+  const conversationId = requireConversationRouteId(params.id);
+  const messageId = requireMessageRouteId(params.messageId);
 
   let rawBody: unknown;
   try {
@@ -229,7 +235,9 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
   const rateLimitResponse = await withRateLimit(request, 'chat-message');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { id: conversationId, messageId } = await context.params;
+  const params = await context.params;
+  const conversationId = requireConversationRouteId(params.id);
+  const messageId = requireMessageRouteId(params.messageId);
 
   const [conv] = await db.query<{ id: string }>(
     `select id

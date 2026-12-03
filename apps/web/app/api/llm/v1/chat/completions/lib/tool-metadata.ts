@@ -91,11 +91,26 @@ export interface ToolMetadata {
    */
   autoInReadOnlyMode?: boolean;
   /**
+   * Writes nothing outside the chat's own sandbox workspace. Attachments and
+   * stored files arrive there as copies and a changed file comes back as a
+   * new download, so the person's stored data is never touched; `autonomous`
+   * runs it without asking. Egress is a separate leg (`createsEgressPath`).
+   * Never set on a delete, a send, or a tool that reaches the user's machine
+   * or a connector.
+   */
+  workspaceOnly?: boolean;
+  /**
    * Reads what only the user can see: files, screen or signed-in pages on
    * their own machine. It makes the lethal-trifecta check count the tool as a
    * sensitive source even though it is a platform tool.
    */
   readsPrivateData?: boolean;
+  /**
+   * Reads a page at the `url` argument. The target is something the model can
+   * build itself, so the injection check treats a URL the conversation has not
+   * already shown as an outward send.
+   */
+  fetchesUrl?: boolean;
 }
 
 export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freeze({
@@ -129,6 +144,56 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     declared: true,
   },
   search_maps: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: false,
+    createsEgressPath: false,
+    declared: true,
+  },
+  search_images: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: true,
+    createsEgressPath: true,
+    declared: true,
+    autoInReadOnlyMode: true,
+  },
+  show_translation: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: false,
+    createsEgressPath: false,
+    declared: true,
+  },
+  world_time: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: false,
+    createsEgressPath: false,
+    declared: true,
+  },
+  convert_currency: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: false,
+    createsEgressPath: false,
+    declared: true,
+  },
+  create_quiz: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: false,
+    createsEgressPath: false,
+    declared: true,
+  },
+  get_stock_quote: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: false,
+    createsEgressPath: false,
+    declared: true,
+  },
+  get_weather: {
     actionClass: 'read',
     reversible: true,
     acceptsUntrustedContent: false,
@@ -178,6 +243,7 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     createsEgressPath: true,
     declared: true,
     autoInReadOnlyMode: true,
+    fetchesUrl: true,
   },
   execute_code: {
     actionClass: 'execute',
@@ -186,6 +252,7 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     createsEgressPath: true,
     declared: true,
     autoInReadOnlyMode: true,
+    workspaceOnly: true,
   },
   run_command: {
     actionClass: 'execute',
@@ -200,6 +267,7 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     acceptsUntrustedContent: false,
     createsEgressPath: false,
     declared: true,
+    workspaceOnly: true,
   },
   delete_file: {
     actionClass: 'delete',
@@ -214,11 +282,19 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     acceptsUntrustedContent: false,
     createsEgressPath: false,
     declared: true,
+    workspaceOnly: true,
   },
   list_files: {
     actionClass: 'read',
     reversible: true,
     acceptsUntrustedContent: false,
+    createsEgressPath: false,
+    declared: true,
+  },
+  render_pages: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: true,
     createsEgressPath: false,
     declared: true,
   },
@@ -235,6 +311,7 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     acceptsUntrustedContent: false,
     createsEgressPath: false,
     declared: true,
+    workspaceOnly: true,
   },
   create_office_file: {
     actionClass: 'write',
@@ -727,6 +804,15 @@ const GMAIL_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freez
     externalDelivery: 'send',
     retrySafety: 'at_most_once',
   },
+  send_composed_email: {
+    actionClass: 'external_send',
+    reversible: false,
+    acceptsUntrustedContent: false,
+    createsEgressPath: true,
+    declared: true,
+    externalDelivery: 'send',
+    retrySafety: 'at_most_once',
+  },
   read_attachments: {
     actionClass: 'read',
     reversible: true,
@@ -923,23 +1009,89 @@ export function resolveConnectorToolMetadata(
   toolName: string,
   annotations?: ToolAnnotations,
 ): ToolMetadata {
-  return (
-    CONNECTOR_TOOL_METADATA[connectorId]?.[toolName] ??
-    (toolName === TOOL_DIRECTORY_TOOL_NAME ? undefined : PLATFORM_TOOL_METADATA[toolName]) ??
-    undeclaredToolMetadata(annotations)
-  );
+  const declared = CONNECTOR_TOOL_METADATA[connectorId]?.[toolName];
+  if (declared) return declared;
+  const platform =
+    toolName === TOOL_DIRECTORY_TOOL_NAME ? undefined : PLATFORM_TOOL_METADATA[toolName];
+  if (!platform) return undeclaredToolMetadata(annotations);
+  if (platform.workspaceOnly !== true) return platform;
+  const { workspaceOnly: _sandboxOnly, ...outsideTheSandbox } = platform;
+  return outsideTheSandbox;
 }
 
 function deriveRiskTier(metadata: ToolMetadata): ToolRiskTier {
   if (metadata.actionClass === 'read') return 'low';
-  if (metadata.actionClass === 'delete' || metadata.actionClass === 'external_send') {
-    return metadata.reversible ? 'high' : 'critical';
-  }
+  if (isWorkspaceOnlyChange(metadata)) return 'medium';
+  if (metadata.actionClass === 'delete') return metadata.reversible ? 'high' : 'critical';
+  if (metadata.actionClass === 'external_send') return 'high';
   return metadata.reversible ? 'medium' : 'high';
 }
 
+const MONEY_WORDS: ReadonlySet<string> = new Set([
+  'pay',
+  'pays',
+  'payment',
+  'payments',
+  'payout',
+  'payouts',
+  'purchase',
+  'purchases',
+  'buy',
+  'checkout',
+  'charge',
+  'charges',
+  'refund',
+  'refunds',
+  'transfer',
+  'transfers',
+  'remit',
+  'wire',
+  'invoice',
+  'invoices',
+  'order',
+  'orders',
+  'subscribe',
+  'donate',
+  'tip',
+  'trade',
+  'trades',
+  'swap',
+  'withdraw',
+  'deposit',
+  'bet',
+  'wager',
+]);
+
+function toolNameWords(toolName: string): string[] {
+  return toolName
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+/**
+ * A tool we hold no metadata for cannot say whether it moves money, so its
+ * name is read for it. The guess only ever raises a tool to critical, the tier
+ * that asks before every call and is never allowed always; a payment tool with
+ * an unrelated name is a published limit, and a declared one names its own
+ * tier.
+ */
+function namesMoney(toolName: string): boolean {
+  return toolNameWords(toolName).some((word) => MONEY_WORDS.has(word));
+}
+
+function tierWithUndeclaredMoney(metadata: ToolMetadata, toolName: string): ToolRiskTier {
+  const tier = riskTierOf(metadata);
+  return !metadata.declared && namesMoney(toolName) ? 'critical' : tier;
+}
+
 export function toolRiskTier(name: string, annotations?: ToolAnnotations): ToolRiskTier {
-  return riskTierOf(resolveToolMetadata(name, annotations));
+  const parsed = parseQualifiedToolName(name);
+  return tierWithUndeclaredMoney(
+    resolveToolMetadata(name, annotations),
+    parsed ? parsed.toolName : name,
+  );
 }
 
 export function connectorToolRiskTier(
@@ -947,7 +1099,30 @@ export function connectorToolRiskTier(
   toolName: string,
   annotations?: ToolAnnotations,
 ): ToolRiskTier {
-  return riskTierOf(resolveConnectorToolMetadata(connectorId, toolName, annotations));
+  return tierWithUndeclaredMoney(
+    resolveConnectorToolMetadata(connectorId, toolName, annotations),
+    toolName,
+  );
+}
+
+/**
+ * Whether the call can put something in front of someone outside the account:
+ * a declared send, or any tool we hold no metadata for. Under `autonomous` it
+ * is the egress leg of the injection check, which keeps sandbox code, search
+ * and page fetches out of it; such a call already asks there, so the leg
+ * decides whether a saved or conversation allow for it still asks.
+ */
+export function toolSendsOutward(name: string, annotations?: ToolAnnotations): boolean {
+  const metadata = resolveToolMetadata(name, annotations);
+  return !metadata.declared || metadata.actionClass === 'external_send';
+}
+
+/** A declared connector tool that changes something in the connected app. */
+export function toolWritesThroughConnector(name: string, annotations?: ToolAnnotations): boolean {
+  const metadata = resolveToolMetadata(name, annotations);
+  return (
+    metadata.declared && metadata.actionClass !== 'read' && parseQualifiedToolName(name) !== null
+  );
 }
 
 function riskTierOf(metadata: ToolMetadata): ToolRiskTier {
@@ -985,8 +1160,16 @@ export function toolExecutionChannel(qualifiedName: string): ConnectorExecutionC
   return parsed ? getConnectorExecutionChannel(parsed.serverId) : 'connector';
 }
 
+function isWorkspaceOnlyChange(metadata: ToolMetadata): boolean {
+  return (
+    metadata.declared &&
+    metadata.workspaceOnly === true &&
+    (metadata.actionClass === 'write' || metadata.actionClass === 'execute')
+  );
+}
+
 export function isDestructiveToolMetadata(metadata: ToolMetadata): boolean {
-  return isDestructiveTool(metadata);
+  return !isWorkspaceOnlyChange(metadata) && isDestructiveTool(metadata);
 }
 
 export function isDestructiveConnectorTool(
@@ -1007,6 +1190,10 @@ export function isDestructiveConnectorTool(
  */
 export function isParallelSafeTool(name: string): boolean {
   return isParallelSafeContractTool(resolveToolMetadata(name));
+}
+
+export function toolFetchesUrl(name: string): boolean {
+  return resolveToolMetadata(name).fetchesUrl === true;
 }
 
 export function toolCreatesEgressPath(name: string): boolean {
@@ -1058,6 +1245,16 @@ export function toContractToolDefinition(
   };
 }
 
+function autonomousRunsUnasked(
+  qualifiedName: string,
+  metadata: ToolMetadata,
+  annotations: ToolAnnotations | undefined,
+): boolean {
+  if (!metadata.declared || metadata.actionClass === 'external_send') return false;
+  if (toolWritesThroughConnector(qualifiedName, annotations)) return false;
+  return toolRiskTier(qualifiedName, annotations) !== 'critical';
+}
+
 /**
  * Does the account's standing policy let this tool run without asking?
  *
@@ -1074,13 +1271,24 @@ export function toContractToolDefinition(
  * the leaders' automatic tools, web search, page fetch and sandboxed code
  * (D-2026-09-15-01).
  *
- * `autonomous` is a superset: the same tools plus everything not classified as
- * destructive. An undeclared MCP or connector tool still asks, because
- * `UNKNOWN_TOOL_METADATA` is an irreversible write. The remaining hard blocks,
- * a per-tool `deny` and the lethal-trifecta escalation, are decided by the gate
- * before this predicate is reached.
+ * `autonomous` runs our own declared tools below the critical tier: reads,
+ * search, page fetch, sandbox code and changes inside AGI. It asks before
+ * anything that reaches past the account (E29, docs/decisions/
+ * 2026-12-02-engineering-decisions.md): an outward send or post, a declared
+ * connector tool that changes something, and a tool we hold no metadata for,
+ * which is how a third-party credential change or deploy reaches us. A
+ * critical tool, one that moves money or deletes what cannot be recovered,
+ * asks too, and an MCP server's `destructiveHint` raises an undeclared tool to
+ * that tier. A saved Always allow or a grant for this conversation reaches the
+ * gate as a saved `allow`, so a tool the person already allowed runs without
+ * this predicate; a per-tool `deny` and the injection escalation are decided by
+ * the gate before it is reached.
  */
-export function policyAutoApprovesTool(policy: ToolApprovalPolicy, qualifiedName: string): boolean {
+export function policyAutoApprovesTool(
+  policy: ToolApprovalPolicy,
+  qualifiedName: string,
+  annotations?: ToolAnnotations,
+): boolean {
   if (
     policy === 'ask_every_time' ||
     isDeviceStepTool(qualifiedName) ||
@@ -1088,9 +1296,9 @@ export function policyAutoApprovesTool(policy: ToolApprovalPolicy, qualifiedName
   ) {
     return false;
   }
-  const metadata = resolveToolMetadata(qualifiedName);
+  const metadata = resolveToolMetadata(qualifiedName, annotations);
   if (metadata.declared && metadata.autoInReadOnlyMode === true) return true;
-  if (policy === 'autonomous') return !isDestructiveToolMetadata(metadata);
+  if (policy === 'autonomous') return autonomousRunsUnasked(qualifiedName, metadata, annotations);
   return (
     metadata.declared &&
     metadata.actionClass === 'read' &&

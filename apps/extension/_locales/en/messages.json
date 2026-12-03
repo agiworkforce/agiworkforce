@@ -127,8 +127,8 @@
     "description": "Button that opens the shared usage page"
   },
   "spQuotaAllocationPending": {
-    "message": "Your plan's credits have not been allocated yet. Try again shortly, or contact support if this continues.",
-    "description": "Quota notice and composer gate while a paid plan's credit allowance has not been granted"
+    "message": "Your plan's usage has not been set up yet. Try again shortly, or contact support if this continues.",
+    "description": "Quota notice and composer gate while a paid plan's usage allowance has not been granted"
   },
   "spQuotaUsingPurchased": {
     "message": "Plan limit reached. Your purchased credits are covering usage.",
@@ -151,7 +151,7 @@
     "description": "Composer chat gate before the account has been read"
   },
   "spGateSignedOut": {
-    "message": "Sign in to use AGI Cloud chat.",
+    "message": "Chat beside the page you’re viewing.",
     "description": "Composer chat gate default for the signed-out state"
   },
   "spGateUnavailable": {
@@ -159,7 +159,7 @@
     "description": "Composer chat gate default when no more specific reason is known"
   },
   "spGateSignInToChat": {
-    "message": "Sign in to start chatting in Chrome.",
+    "message": "Chat beside the page you’re viewing.",
     "description": "Composer chat gate while signed out and sign-in is configured"
   },
   "spGateFinishSetup": {
@@ -170,12 +170,16 @@
     "message": "Sign in",
     "description": "Composer chat gate button that opens hosted sign-in"
   },
+  "spGateSignInHeading": {
+    "message": "Sign in to chat",
+    "description": "Heading of the signed-out side panel."
+  },
   "spGateOpenAgi": {
     "message": "Open AGI",
     "description": "Composer chat gate button that opens agiworkforce.com"
   },
   "spGateVerifyFailed": {
-    "message": "We could not verify your AGI Cloud account.",
+    "message": "Couldn’t check your Cloud access.",
     "description": "Composer chat gate after the entitlements read threw"
   },
   "spGateRetry": {
@@ -826,7 +830,7 @@
     "description": "Dictation error when Chrome has the microphone blocked for the extension"
   },
   "spVoiceNotice": {
-    "message": "Dictation uses your microphone only while it is listening, from when you press the microphone until you press it again. Chrome turns your speech into text with its speech service, and AGI receives only that text, which stays in this chat like anything you type. Chrome asks for microphone access next. If you block it, allow the microphone for AGI in Chrome site settings.",
+    "message": "The microphone listens only while you dictate, and Chrome's speech service sends AGI only the text.",
     "description": "Notice shown once before the first dictation"
   },
   "spVoiceNoticeAria": {
@@ -2013,19 +2017,9 @@
     "message": "Could not be looked up",
     "description": "Itinerary stop whose place lookup failed"
   },
-  "spItineraryMapLabel": {
-    "message": "Map of $TITLE$",
-    "description": "Accessible name of the itinerary map",
-    "placeholders": {
-      "title": {
-        "content": "$1",
-        "example": "A day in Lisbon"
-      }
-    }
-  },
-  "spItineraryMapUnavailable": {
-    "message": "The map could not be loaded. The stops are listed below.",
-    "description": "Shown in place of the itinerary map when tiles cannot load"
+  "spItineraryNotChecked": {
+    "message": "Stops not checked against live place data.",
+    "description": "One line on an itinerary whose stops were named by the model and never looked up"
   },
   "spItineraryStopsLabel": {
     "message": "Stops",
@@ -3134,10 +3128,6 @@
     "message": "Maths could not be displayed, so its source is shown.",
     "description": "Tooltip on maths shown as source text because the renderer failed to load"
   },
-  "spFreePlanTrainingNoticeOptOut": {
-    "message": "Opt out in your account’s privacy settings.",
-    "description": "Link in the Free plan training notice that opens the AGI web account privacy settings, where the no-training model setting lives"
-  },
   "spImageFrom": {
     "message": "Image from $HOST$",
     "description": "Notice for an answer image that has not been loaded yet",
@@ -3347,6 +3337,17 @@
   "spArtifactPreviewStarting": {
     "message": "Starting the preview…",
     "description": "Status while the artifact preview loads"
+  },
+  "spArtifactRuntimeError": {
+    "message": "This page hit an error: $MESSAGE$",
+    "description": "Status when an artifact page's script failed while it ran",
+    "placeholders": {
+      "message": { "content": "$1" }
+    }
+  },
+  "spArtifactRuntimeErrorFix": {
+    "message": "Fix",
+    "description": "Button that asks the assistant to fix the artifact error"
   },
   "spArtifactPreviewFailed": {
     "message": "The preview could not start. Review the source or try again.",
@@ -3813,20 +3814,24 @@
     "message": "Browser actions and limits"
   },
   "welcomeTitle": {
-    "message": "AGI in Chrome",
+    "message": "AGI is ready in Chrome",
     "description": "Heading of the post-install page."
   },
   "welcomeLead": {
-    "message": "Open the side panel beside a page to ask about a passage, compare tabs, or fill in a form. You choose which sites AGI can use.",
+    "message": "Open the side panel to ask about the tab you’re on, compare tabs, or get help on a site you approve.",
     "description": "Intro under the post-install heading."
   },
   "welcomePinTitle": {
-    "message": "Pin AGI to your toolbar",
+    "message": "Pin AGI to the toolbar",
     "description": "Post-install step heading."
   },
-  "welcomePinBody": {
-    "message": "Select the puzzle icon in Chrome's toolbar, then the pin next to AGI. One click then opens the side panel on any page.",
-    "description": "Post-install pin instructions."
+  "welcomePinStepExtensions": {
+    "message": "Open Extensions in Chrome’s toolbar.",
+    "description": "First step to pin the extension."
+  },
+  "welcomePinStepSelect": {
+    "message": "Select the pin next to AGI Extension.",
+    "description": "Second step to pin the extension."
   },
   "welcomeSignInAction": {
     "message": "Sign in",
@@ -3877,8 +3882,44 @@
     "description": "Post-install error when the panel could not be opened."
   },
   "welcomeSettings": {
-    "message": "Open settings",
+    "message": "Settings",
     "description": "Post-install link to the Options page."
+  },
+  "welcomeSettingsFailed": {
+    "message": "Chrome couldn’t open Settings. Try again or use the extension menu.",
+    "description": "Post-install error when Chrome refuses to open the Options page."
+  },
+  "welcomeExampleTitle": {
+    "message": "Try your first prompt",
+    "description": "Heading above the copyable example in extension setup."
+  },
+  "welcomeExampleInstruction": {
+    "message": "Switch to a webpage and attach it in the side panel before using this prompt.",
+    "description": "Instructions for trying the example prompt on another tab."
+  },
+  "welcomeExamplePrompt": {
+    "message": "Summarize the main points on this page.",
+    "description": "An example prompt the user can copy to the clipboard."
+  },
+  "welcomeCopyPrompt": {
+    "message": "Copy prompt",
+    "description": "Button that copies the first-run example."
+  },
+  "welcomeCopyFailed": {
+    "message": "Chrome couldn’t copy the prompt. You can select and copy it here.",
+    "description": "Feedback when the clipboard is unavailable."
+  },
+  "welcomeCopied": {
+    "message": "Prompt copied.",
+    "description": "Feedback after copying the example prompt."
+  },
+  "welcomePreviewAlt": {
+    "message": "A travel policy is open in Chrome. The pinned AGI extension answers a question in the browser’s side panel on the right.",
+    "description": "Alternative text for the extension product screenshot."
+  },
+  "welcomePreviewCaption": {
+    "message": "AGI answering from the open tab in a 1280 × 800 Chrome window, with a 360 px side panel",
+    "description": "Caption below the extension product screenshot."
   },
   "obPinTitle": {
     "message": "Pin AGI to keep it in your toolbar",
@@ -3987,11 +4028,11 @@
     "description": "Post-install prompt-injection warning."
   },
   "welcomeLearnMore": {
-    "message": "Learn more",
+    "message": "Security guidance",
     "description": "Link to the security page."
   },
   "welcomeReady": {
-    "message": "The side panel is open. You can close this tab.",
+    "message": "The side panel is open. Switch to a webpage to get started.",
     "description": "Post-install status after the panel opened."
   },
   "obReviewText": {
@@ -4020,6 +4061,26 @@
       }
     }
   },
+  "obTourOpenShortcut": {
+    "message": "Press $SHORTCUT$ to open AGI.",
+    "description": "In-panel tour step two when only the panel shortcut is bound.",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+K"
+      }
+    }
+  },
+  "obTourCaptureShortcut": {
+    "message": "Press $SHORTCUT$ to send a page screenshot to Desktop.",
+    "description": "In-panel tour step two when only the capture shortcut is bound.",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Alt+Shift+Y"
+      }
+    }
+  },
   "obTourShortcutsUnset": {
     "message": "Set keyboard shortcuts for AGI on the Chrome shortcuts page.",
     "description": "In-panel tour step two when no shortcut is bound."
@@ -4029,8 +4090,12 @@
     "description": "Button that moves to the next in-panel tour step."
   },
   "obTourFinish": {
-    "message": "Let's go",
+    "message": "Done",
     "description": "Button that finishes the in-panel tour."
+  },
+  "obTourSkip": {
+    "message": "Skip tour",
+    "description": "Button that skips the optional in-panel tour."
   },
   "obTourLabel": {
     "message": "Getting started with AGI",
@@ -4053,7 +4118,7 @@
     "description": "Link at the foot of the approval-mode menu to the tool approvals help article."
   },
   "spFullAccessNotice": {
-    "message": "Full access is on. AGI acts on your approved sites without asking. It never completes a purchase and hands it back to you. It still asks before uploads, downloads, sign-ins and sensitive input.",
+    "message": "Full access: AGI acts on approved sites without asking and never completes a purchase. It still asks before uploads, downloads, sign-ins and sensitive input.",
     "description": "One-time composer notice after choosing Full access. Lists only always-ask reasons approvalPolicy.ts enforces."
   },
   "spFullAccessNoticeDismiss": {
@@ -4576,7 +4641,7 @@
       },
       "price": {
         "content": "$2",
-        "example": "$7"
+        "example": "$8"
       }
     }
   },
@@ -4666,6 +4731,10 @@
     "message": "Memory deleted.",
     "description": "Memory sheet status after a delete"
   },
+  "spMemoryOff": {
+    "message": "Memory is off. Turn it on in memory settings on the web to add memories.",
+    "description": "Memory sheet status when the account has memory turned off; Add is disabled"
+  },
   "spMemoryEmpty": {
     "message": "AGI has not saved anything about you yet.",
     "description": "Memory sheet empty state"
@@ -4721,7 +4790,7 @@
     }
   },
   "spAccountUsageUsed": {
-    "message": "$PERCENT$% of usage budget used",
+    "message": "$PERCENT$% of your usage limit used",
     "description": "Accessible name of the More menu usage row",
     "placeholders": {
       "percent": {

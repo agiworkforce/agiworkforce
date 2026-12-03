@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder
-Last updated: 2026-11-21
+Last updated: 2026-11-30
 
 Only actions that need the founder: an account, a credential, a signature, a
 paid decision, or a call the founder reserves. Engineering work is never listed
@@ -21,7 +21,8 @@ removed here and their engineering is tracked in `audit/prior-audits/active-issu
 The founder's decisions of 2026-10-22 (numbered 1 to 46) settled the OWNER rows
 of the UI gap campaign. Each `DEF-` or `REF-` id below is a campaign row still
 waiting on the founder; it closes when the action named beside it is done.
-Undecided calls from that round are in [`open-questions.md`](open-questions.md).
+Its undecided calls were answered on 2026-11-28 in
+[`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
 ## [Models] One paid probe before video comes back (decision 1)
 
@@ -164,8 +165,9 @@ the requeued documents.
 
 Each line is one approval; engineering edits the page and its claim test after it.
 
-- Decision 3, DEF-0671: reword the `/privacy` 30-day deletion sentence to match today; the purge switch
-  itself is in "[Production env] Email sender and purge switch" below.
+- Decision 3, DEF-0671: replaced on 2026-11-11 (CR-049): the `/privacy` 30-day deletion sentence
+  stays and the purge is turned on instead; see "[Production env] Email sender and purge switch"
+  below. No counsel rewording is needed for it.
 - Decision 4 (the no-training setting is now a hard block, `401247f726`, `8ac4898068`): DEF-0670
   training section and opt-out link on `/privacy`; DEF-0674 consumer training disclosure on `/privacy`
   and in Settings; DEF-0677 opt-out link in the terms Content section; DEF-1946 policy section 06
@@ -220,8 +222,8 @@ Each line is one approval; engineering edits the page and its claim test after i
 - Chrome extension history search is built opt-in (`apps/extension/src/features/computer-use/historySearch.ts`)
   and both policy pages now describe it: `/privacy` since commit `6ade64b7b9` (with the console and
   network lines the extension reads during browser control), and `/agent-permissions` in a Browsing
-  history row of "Computer use in Chrome" dated 2026-11-13. Approve that wording or send it to counsel;
-  whether the feature stays is in `open-questions.md`.
+  history row of "Computer use in Chrome" dated 2026-11-13. The feature stays opt-in
+  (D-2026-11-28-29); the wording goes to counsel before public release.
 
 ## [Release] GitHub environments and variables the release workflows read (F3, F4, F6 to F10)
 
@@ -466,6 +468,14 @@ the founder's commercial-terms gate for public managed traffic.
 **Needed input** Terms acceptance and funding per gateway.
 **How to verify completion** An explicit DeepSeek or Moonshot selection by a managed user no longer answers 422; `/operator` Routes shows each accepted gateway credentialed.
 **What remains after founder action** Decided 2026-09-15 (D-2026-09-15-07): option (b), the DeepSeek and Moonshot routes go through the managed routing harness with several transports; engineering does that now. A gateway serves managed customers only after the founder accepts its commercial terms and data handling, which is the part that stays here.
+**Update 2026-11-29 (D-2026-11-30-01, -02 and -10)** Open-weight models now run on hosts the
+registry pins and qualifies (`provider-governance.json`). What the routes still need from the
+founder: written confirmation from Vercel and from OpenRouter that use inside a paid product is
+allowed; an OpenRouter data processing agreement; Vercel Pro with the team-wide prompt-training
+opt-out; a Together key and data processing agreement; a Fireworks Enterprise account; a DeepInfra
+service order; agreements with Mistral and Sarvam AI; Amazon Bedrock only if it is wanted. Seven
+chat models still have one managed route (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), and
+these accounts are what adds the second.
 **Impact** FEATURE-BLOCKING (managed routes for those vendors; cheaper capacity)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
@@ -808,6 +818,12 @@ The Groq-only models remain unselectable and count for nothing.
 **What remains after founder action** Nothing blocking. If Groq is dropped
 instead, its three models should leave the registry rather than sit there
 unservable.
+**Update 2026-11-29 (D-2026-11-30-09)** The founder approved MiniMax M3 on AGI Cloud. MiniMax
+M3.1 Flash is registered on an OpenRouter route pinned to one host, with commercial status off
+until two steps only the founder can take: send MiniMax the licence notice and show "Built with
+MiniMax M3" where its terms ask. MiniMax M3 itself has no qualifying host, and MiniMax's own API
+waits for counsel (`open-questions.md`, item 10). Groq serves managed traffic only after a
+zero-retention agreement is signed.
 **Impact** FEATURE-BLOCKING (those models only)
 **Status** BLOCKED, FOUNDER ACTION REQUIRED
 
@@ -1113,6 +1129,10 @@ dated and names its recipients.
 **Decided 2026-10-22 (decision 3, DEF-0671)** Counsel rewords the deletion sentence first; set
 `SOFT_DELETED_RESOURCE_PURGE_ENABLED` in production only after a recovery check, because every item
 deleted more than 30 days earlier is then gone for good.
+**Decided 2026-11-11 (CR-049 in `audit/doc-corrections/contradictions-register.md`)** Turn the
+purge on and keep the privacy text; this replaces rewording first. The recovery check still comes
+first, and the switch reaches production only with a deploy made after it is set
+(`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`).
 **Impact** FEATURE-BLOCKING (referral trials)
 **Status** FOUNDER ACTION REQUIRED
 
@@ -1477,3 +1497,115 @@ each call that is reversed or changed.
 is answered before the App Store submission (runbook sections 8.5, 8.6 and 8.7). The other items do not
 change the phone build.
 **Status** FOUNDER DECISION REQUIRED
+
+## [Release] Deploy order for migrations 0426 to 0453, and the test-billing wipe (2026-11-30)
+
+**Why founder assistance is required**
+Only the founder deploys or applies a production migration
+(`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01).
+**Exact action** At the next production deploy, follow `docs/runbooks/release-rollback.md`:
+build without promoting, take a Neon backup branch, apply 0426 to 0453 in one run, verify, then
+promote. Migration 0453 (`mandatory_inference_restrictions`) must be applied before the code that
+reads it serves, or every fresh instance refuses all managed inference; code that needs 0436 also
+answers organization members with 503 until 0436 is applied. At launch, after a fresh backup
+branch, run `scripts/ops/wipe-test-billing.mjs` (a dry run is its default; read its report
+before the real run).
+**Where** Vercel, Neon, `scripts/config/production-migrations-applied.json`.
+**Needed input** The go-ahead for the deploy.
+**How to verify completion** `pnpm db:migrate -- verify` passes against production, managed chat
+answers on a fresh instance, and the applied-through number reads 0453 or later.
+**What remains after founder action** Nothing in code.
+**Impact** RELEASE-BLOCKING
+**Status** FOUNDER ACTION REQUIRED
+
+## [Providers] Top up the OpenRouter account (2026-11-29)
+
+**Why founder assistance is required**
+Funding a provider account is a payment.
+**Exact action** Add credit to the OpenRouter account that every managed OpenRouter route shares,
+and turn on auto top-up or a balance alert. On 2026-11-29 a failover hop to it failed with 402
+because the balance could not cover the request.
+**Where** The OpenRouter dashboard.
+**Needed input** One payment decision.
+**How to verify completion** A managed turn on an OpenRouter route answers, and the alert for an
+unfunded gateway account stays quiet.
+**What remains after founder action** Nothing in code; an unfunded gateway account already raises
+an alert.
+**Impact** FEATURE-BLOCKING (failover and the models served only through OpenRouter)
+**Status** FOUNDER ACTION REQUIRED
+
+## [Legal] Review the public and legal text changed on 2026-11-30, and send counsel the open questions
+
+**Why founder assistance is required**
+Public claims and legal text are the founder's and counsel's to approve.
+**Exact action** Review the pricing training row, the security page's customer-managed key
+sentence, the enterprise and waitlist wording, the privacy, subprocessor and terms pages' naming of
+OpenRouter hosts and the free default model, the MSA draft's storage and inference wording, the
+support corpus's crisis and retry sections, and the current subprocessors page (commits
+`b810ef4747` to `8031bef9e3`, `0fc0514141`, `af70086143`, `6a45144333`, `9c7ade2d75`; the page
+change of the 2026-11-30 integration is not yet in `docs/compliance/policy-versions.json`, which
+`check:policy-versions` reports). Send counsel items 9 to 13 of `open-questions.md`.
+**Where** The pages above, `docs/compliance/policy-versions.json`.
+**Needed input** Approval or edits per page; counsel's answers.
+**How to verify completion** `check:policy-versions` passes and each answer is recorded under
+`docs/decisions/`.
+**What remains after founder action** Engineering applies edits and records the versions.
+**Impact** RELEASE-BLOCKING (public claims)
+**Status** FOUNDER REVIEW REQUIRED
+
+## [Compliance] Record which policy pages production served (2026-11-30)
+
+**Why founder assistance is required**
+Reading what production serves is a production check the founder makes.
+**Exact action** On the production site, read the commit `/api/version` answers and the date each
+policy page prints, `/subprocessors` and `/privacy` first, and add a `publications` record
+(`checkedOn`, `served`, `main`, `note`) to `docs/compliance/policy-versions.json`, so the versions
+replaced on 2026-11-30, the 2026-11-21 subprocessors text among them, say whether this site ever
+published them.
+**Where** The production site, `docs/compliance/policy-versions.json`.
+**Needed input** One reading of the live pages.
+**How to verify completion** `check:policy-versions` passes with the new record.
+**What remains after founder action** Nothing.
+**Impact** NON-BLOCKING
+**Status** FOUNDER ACTION REQUIRED
+
+## [QA] Turn off Safari's "Allow JavaScript from Apple Events" (2026-11-29)
+
+**Why founder assistance is required**
+It is a setting in the founder's own browser, turned on for the 2026-11-29 Safari testing.
+**Exact action** Safari, Settings, Developer: clear "Allow JavaScript from Apple Events".
+**Where** Safari on the founder's Mac.
+**Needed input** None.
+**How to verify completion** The checkbox is clear.
+**What remains after founder action** Nothing.
+**Impact** NON-BLOCKING
+**Status** FOUNDER ACTION REQUIRED
+
+## [Cloud computer agent] Phase 0 calls and the live template (2026-11-30)
+
+**Why founder assistance is required**
+Naming, plan access, autonomy defaults and deleting a live vendor resource are the founder's calls
+(`docs/specs/cloud-computer-agent/README.md`).
+**Exact action**
+
+1. The E2B team template `agi-agent-home`, built for the spike, is live, and Cloud Code lists every
+   ready team template as a runtime, so it is offered in Code on any server using that E2B key,
+   production included if it shares the team (`WEB-CODE-RUNTIMES-LIST-ANY-TEAM-TEMPLATE-01`).
+   Delete it in the E2B console, or keep it and let engineering ship the exclusion first.
+2. Pick the name (provisional "Computer"; "Dot" is OpenAI's).
+3. Which plans get it and how its usage shows (recommended: Max and Ultra first, an "Agent" usage
+   line, Auto with an economical model for screen steps).
+4. Confirm skipping trifecta escalation on screen steps, with injection defence moved to Phase 2
+   auto-review.
+5. Whether commands and file writes in the agent's own home run without asking from Phase 2.
+6. Review or hide the two "cloud computer" rows the branch adds to the agent permissions page.
+7. Ask E2B for the paused-storage price, the sandbox region and at-rest encryption of paused disks
+   and snapshots.
+8. SMS or iMessage: deferred to Phase 5 unless the founder wants it sooner.
+   **Where** The E2B console, the spec above, branch `fin/dot-p0`.
+   **Needed input** One answer per item.
+   **How to verify completion** Each answer is recorded in the spec or under `docs/decisions/`.
+   **What remains after founder action** Phase 0 items 1 to 6 under "Not built" in the spec.
+   **Impact** FEATURE-BLOCKING (cloud computer agent); item 1 is NON-BLOCKING but exposes an internal
+   template.
+   **Status** FOUNDER DECISION REQUIRED

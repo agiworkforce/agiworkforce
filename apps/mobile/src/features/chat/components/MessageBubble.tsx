@@ -1,6 +1,10 @@
 import { View, useWindowDimensions, Alert, Modal, Platform, ScrollView } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
-import { readConnectorConnectRequest, type ConnectorConnectRequest } from '@agiworkforce/types';
+import {
+  placeWebImageRows,
+  readConnectorConnectRequest,
+  type ConnectorConnectRequest,
+} from '@agiworkforce/types';
 import { ConnectorConnectCard } from './ConnectorConnectCard';
 import { useRouter } from 'expo-router';
 import type { AccessibilityActionEvent, AccessibilityActionInfo } from 'react-native';
@@ -83,6 +87,7 @@ import { API_URL } from '@/lib/constants';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { RunningAgentActivityTimeline } from './RunningAgentActivityTimeline';
 import {
+  describeAppliedEffort,
   explainAutoRouteReason,
   getToolDisplayLabel,
   isTerminalToolStatus,
@@ -155,7 +160,7 @@ import { getManagedModelPresentationLabel } from '@agiworkforce/unified-chat/mod
 import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingCitationOnlyBlock,
-  stripTrailingSourceList,
+  withoutDuplicateSourceList,
 } from '@agiworkforce/unified-chat/report-sources';
 import {
   WEB_SEARCH_NOTICE_ACTION,
@@ -168,6 +173,7 @@ import {
 import { MessageEditModal } from './MessageEditModal';
 import { SelectTextSheet } from './SelectTextSheet';
 import { renderMarkdownContent } from './MessageContentRenderer';
+import { webImageRowBodies } from './cards/webImages';
 import { parseAssistantThinking } from '@/stores/chat/chatExecutionStore';
 import { useChatMessageStore } from '@/stores/chat/chatMessageStore';
 import { ProvenanceFooter } from './ProvenanceFooter';
@@ -844,6 +850,8 @@ interface MessageBubbleProps {
     attachments?: MessageAttachment[],
   ) => boolean;
   editAttachmentsSupported?: boolean;
+  /** The account's "Show model name under responses" choice; off by default. */
+  showModelName?: boolean;
   onReaction?: (messageId: string, reaction: ReactionType) => void;
   onSubmitRatingDetails?: (messageId: string, details: ResponseRatingDetailsInput) => Promise<void>;
   onResolveToolApproval?: (
@@ -924,6 +932,7 @@ export const MessageBubble = memo(function MessageBubble({
   onSwitchModel,
   onEditMessage,
   editAttachmentsSupported = false,
+  showModelName = false,
   onReaction,
   onSubmitRatingDetails,
   onResolveToolApproval,
@@ -1033,6 +1042,10 @@ export const MessageBubble = memo(function MessageBubble({
   const provenance = isAssistant && !message.isStreaming ? assistantProvenance : null;
   const routeReceipt =
     isAssistant && !message.isStreaming ? autoRouteReceipt(message.metadata) : null;
+  const appliedEffortReceipt =
+    isAssistant && !message.isStreaming
+      ? describeAppliedEffort(message.metadata?.requestedEffort, message.metadata?.appliedEffort)
+      : null;
   const [fallbackNoticeDismissed, setFallbackNoticeDismissed] = useRecyclingState(false, [
     message.id,
   ]);
@@ -1983,20 +1996,21 @@ export const MessageBubble = memo(function MessageBubble({
     [isAssistant, metadataSearchResults, metadataCitations],
   );
   const hasResearch = Boolean(research);
+  const sourceListAsked = message.metadata?.['sourceListAskedInText'] === true;
   const turnHasSources =
     (metadataSources?.searchSources.length ?? 0) > 0 || (message.citations?.length ?? 0) > 0;
   const preparedAnswer = useMemo(() => {
     if (isUser) return { markdown: bodyContent, canLinkNumericCitations: true };
     const reconciled = reconcileCitationMarkersFromSourceList(bodyContent, inlineCitations ?? []);
-    const withoutDuplicateSources =
-      hasResearch || turnHasSources
-        ? stripTrailingSourceList(reconciled.markdown)
-        : reconciled.markdown;
+    const withoutDuplicateSources = withoutDuplicateSourceList(reconciled.markdown, {
+      hasSources: hasResearch || turnHasSources,
+      sourceListAsked,
+    });
     return {
       markdown: stripTrailingCitationOnlyBlock(withoutDuplicateSources),
       canLinkNumericCitations: reconciled.canLinkNumericCitations,
     };
-  }, [isUser, bodyContent, inlineCitations, hasResearch, turnHasSources]);
+  }, [isUser, bodyContent, inlineCitations, hasResearch, turnHasSources, sourceListAsked]);
   const answerCitations = preparedAnswer.canLinkNumericCitations ? inlineCitations : undefined;
   const answerShowsCitations = (answerCitations?.length ?? 0) > 0;
   const handleToggleReadAloud = useCallback(() => {
@@ -2038,6 +2052,7 @@ export const MessageBubble = memo(function MessageBubble({
         : null,
     [isAssistant, isStreamingRow, hasResearch, preparedAnswer.markdown, interactiveCards],
   );
+  const webImageRows = useMemo(() => webImageRowBodies(interactiveCards), [interactiveCards]);
   const trustedImageUrls = useMemo(() => {
     const unlinkedCitations = preparedAnswer.canLinkNumericCitations ? [] : (inlineCitations ?? []);
     const urls = [
@@ -2109,7 +2124,7 @@ export const MessageBubble = memo(function MessageBubble({
             streamingArtifactCardShown,
           )
         : preparedAnswer.markdown;
-    return renderMarkdownContent(answerMarkdown, themeColors, {
+    return renderMarkdownContent(placeWebImageRows(answerMarkdown, interactiveCards), themeColors, {
       highlightCode: !isStreamingRow,
       streaming: isStreamingRow,
       selectable: false,
@@ -2117,6 +2132,7 @@ export const MessageBubble = memo(function MessageBubble({
       ...(stoppedByUser ? { stopped: true } : {}),
       ...(answerCitations ? { citations: answerCitations } : {}),
       ...(trustedImageUrls ? { trustedImageUrls } : {}),
+      ...(webImageRows.length > 0 ? { webImageRows } : {}),
       ...(onFollowUp ? { onFollowUp } : {}),
       ...(canJumpToSection ? { onHeadingLayout: handleHeadingLayout } : {}),
     });
@@ -2132,6 +2148,8 @@ export const MessageBubble = memo(function MessageBubble({
     stoppedByUser,
     answerCitations,
     trustedImageUrls,
+    webImageRows,
+    interactiveCards,
     onFollowUp,
     canJumpToSection,
     handleHeadingLayout,
@@ -2991,7 +3009,7 @@ export const MessageBubble = memo(function MessageBubble({
               </PressableBox>
             ) : null}
 
-            {provenance && (
+            {provenance && showModelName && (
               <ProvenanceFooter provider={provenance.provider} model={provenance.model} />
             )}
 
@@ -3053,6 +3071,20 @@ export const MessageBubble = memo(function MessageBubble({
                 }}
               >
                 {routeReceipt}
+              </Text>
+            ) : null}
+
+            {appliedEffortReceipt ? (
+              <Text
+                testID="applied-effort-receipt"
+                style={{
+                  marginTop: 2,
+                  paddingHorizontal: 2,
+                  fontSize: typeScale.caption,
+                  color: themeColors.textMuted,
+                }}
+              >
+                {appliedEffortReceipt}
               </Text>
             ) : null}
 

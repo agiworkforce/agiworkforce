@@ -103,11 +103,7 @@ const HISTORY = {
   freshness: { asOf: TO, latestActivityAt: null, unsettledRequests: 1 },
 };
 
-function window(allowance: number, used: number, resetAt: string | null = null) {
-  return { allowance, used, remaining: allowance - used, reset_at: resetAt };
-}
-
-function summary(credits: Record<string, unknown> = {}) {
+function summary(prepaid: Record<string, unknown> = {}) {
   return {
     plan_tier: 'pro',
     usage_percentage: 20,
@@ -116,21 +112,17 @@ function summary(credits: Record<string, unknown> = {}) {
     period_start: FROM,
     period_end: '2026-09-01T00:00:00.000Z',
     subscription_status: 'active',
-    session_usage_percentage: 0,
-    session_reset_at: null,
-    weekly_usage_percentage: 0,
+    session_usage_percentage: 25,
+    session_reset_at: '2026-08-31T17:00:00.000Z',
+    weekly_usage_percentage: 24,
     weekly_reset_at: null,
     flagship_weekly_usage_percentage: 0,
     flagship_weekly_reset_at: null,
-    credits: {
-      monthly: window(2_000, 400, '2026-09-01T00:00:00.000Z'),
-      weekly: window(500, 120),
-      five_hour: window(50, 12.25),
-      flagship_weekly: window(150, 0),
+    prepaid_credits: {
       purchased: { remaining: 423.7, overage_enabled: true },
       bonus: { remaining: 60, next_expiry_at: '2026-10-15T12:00:00.000Z' },
       purchase_expiry: null,
-      ...credits,
+      ...prepaid,
     },
   };
 }
@@ -163,7 +155,7 @@ beforeEach(() => {
 });
 
 describe('POST /api/usage/discrepancy', () => {
-  it('files the report with the usage record for the window attached, in credits', async () => {
+  it('files the report with the usage record attached, the plan as shares and only paid credits in credits', async () => {
     const response = await POST(
       report({ from: FROM, to: TO, message: '  Charged twice for one turn  ' }),
     );
@@ -194,17 +186,17 @@ describe('POST /api/usage/discrepancy', () => {
     for (const line of [
       'Usage record attached by the server when this report was filed.',
       'Window: 2026-08-01 to 2026-08-31 (UTC)',
-      'Settled: 9 requests, 12.5 credits',
+      'Settled: 9 requests, 12.50 credits from bought or given credits',
       'Still settling: 1 requests',
-      '  2026-08-22: 5 requests, 7.5 credits',
-      '  model-a: 9 requests, 12.5 credits',
-      '  chat: 9 requests, 12.5 credits',
+      '  2026-08-22: 5 requests, 7.50 credits from bought or given credits',
+      '  model-a: 9 requests, 12.50 credits from bought or given credits',
+      '  chat: 9 requests, 12.50 credits from bought or given credits',
       `  Plan: ${getBillingPlanPricing('pro').label}`,
-      '  5-hour window: used 12.25 credits of 50 credits',
-      '  Week: used 120 credits of 500 credits',
-      '  Month: used 400 credits of 2,000 credits, resets 2026-09-01T00:00:00.000Z',
+      '  5-hour window: 25% used, resets 2026-08-31T17:00:00.000Z',
+      '  Week: 24% used',
+      '  Month: 20% used, resets 2026-09-01T00:00:00.000Z',
       '  Bonus credits: 60 credits, next expiry 2026-10-15T12:00:00.000Z',
-      '  Purchased credits: 423.7 credits',
+      '  Purchased credits: 423.70 credits',
     ]) {
       expect(message).toContain(line);
     }
@@ -234,6 +226,7 @@ describe('POST /api/usage/discrepancy', () => {
         inputTokens: 1_200,
         outputTokens: 300,
         credits: 3.456,
+        funding: 'credits',
       },
     ]);
 
@@ -258,7 +251,9 @@ describe('POST /api/usage/discrepancy', () => {
       '  created 2026-08-22T10:00:00.000Z, settled 2026-08-22T10:00:04.000Z',
     );
     expect(message).toContain('  model model-a, product area work');
-    expect(message).toContain('  1200 input tokens, 300 output tokens, 3.46 credits');
+    expect(message).toContain(
+      '  1200 input tokens, 300 output tokens, 3.46 credits from bought or given credits',
+    );
   });
 
   it('refuses a request ID that is not a settled request on this account', async () => {
@@ -286,7 +281,11 @@ describe('POST /api/usage/discrepancy', () => {
   });
 
   it('names only the plan for an account whose allowance is set by contract', async () => {
-    mocks.summary.mockResolvedValue({ ...summary(), plan_tier: 'enterprise', credits: undefined });
+    mocks.summary.mockResolvedValue({
+      ...summary(),
+      plan_tier: 'enterprise',
+      prepaid_credits: undefined,
+    });
 
     await POST(report({ from: FROM, to: TO, message: 'Invoice mismatch' }));
 

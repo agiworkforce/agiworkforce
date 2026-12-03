@@ -34,6 +34,10 @@ vi.mock('@/lib/server/rls-db', () => ({
   }),
 }));
 
+import { resolveAutoRoute } from '@agiworkforce/routing';
+import { buildManagedCloudRoutingRequest } from '@/lib/server/managed-cloud-routing/routing-request';
+import { DEFAULT_DATA_REGION } from '@agiworkforce/compliance';
+import { managedCloudDataRegion } from '@/lib/server/data-region';
 import { processRequest } from './request-processor';
 
 interface DeniedBody {
@@ -110,6 +114,46 @@ describe('model_not_available plan message', () => {
       expect(denial?.body.error.requiredTier).toBe(requiredTier);
       expect(denial?.body.error.message).toContain(`${label} plan`);
       expect(denial?.body.error.message).not.toContain(`${requiredTier.toUpperCase()} plan`);
+    },
+  );
+
+  it.each(CASES)(
+    'names the plan for every $requiredTier model a $callerPlan caller asks for, never a generic route refusal',
+    async ({ callerPlan, requiredTier, additions }) => {
+      const candidates = getAllowedModelsForTier(additions).filter(
+        (id) => getMinimumRequiredTier(id) === requiredTier,
+      );
+      expect(candidates.length).toBeGreaterThan(0);
+      let namedPlan = 0;
+      for (const model of candidates) {
+        const denial = await denialFor(model, callerPlan);
+        // The plan is named only when the server's own routing would serve the
+        // model on that plan, in the region the request is processed in. A model
+        // it refuses there too (its only route outside the region, say) is
+        // refused for that reason, never with an upgrade to a plan that would
+        // refuse it again.
+        const servedOnRequiredPlan =
+          resolveAutoRoute(
+            buildManagedCloudRoutingRequest({
+              selection: model,
+              subscriptionTier: requiredTier,
+              taskType: 'general',
+              homeRegion: managedCloudDataRegion() ?? DEFAULT_DATA_REGION,
+            }),
+          ).status === 'selected';
+        if (servedOnRequiredPlan) {
+          namedPlan += 1;
+          expect({ model, code: denial?.body.error.code, status: denial?.status }).toEqual({
+            model,
+            code: 'model_not_available',
+            status: 403,
+          });
+        } else {
+          expect(denial, model).not.toBeNull();
+          expect(denial?.body.error.code, model).not.toBe('model_not_available');
+        }
+      }
+      expect(namedPlan).toBeGreaterThan(0);
     },
   );
 });

@@ -20,6 +20,7 @@ import {
 import { getIdentityProvider } from './lib/server/identity';
 import { hasBrowserSessionCookie as isBrowserSessionCookiePresent } from './lib/session-cookie';
 import { plaidLinkContentSecurityOrigins } from './lib/connectors/plaid-config';
+import { e2bSandboxSocketOrigin } from './lib/e2b/domain';
 import { OG_IMAGE_PATH } from './lib/seo/site';
 
 const CHAT_ROOT_PATH = '/chat';
@@ -38,7 +39,40 @@ function signalingSocketOrigin(): string {
   return protocol === 'https:' && HOSTNAME_PATTERN.test(hostname) ? ` wss://${host}` : '';
 }
 
-function buildCspWithNonce(nonce: string, frameAncestors: "'none'" | "'self'" = "'none'"): string {
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function isLoopbackHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return LOOPBACK_HOSTNAMES.has(host) || host.endsWith('.localhost');
+}
+
+// Safari applies upgrade-insecure-requests to http://localhost too, so every
+// fetch and form post on a plain-http loopback build is rewritten to a TLS
+// port that does not exist (E2E-75). Only a plain-http loopback request drops
+// the two directives; https, any other host and a missing request keep both.
+function servesPlainHttpOnLoopback(request: NextRequest | undefined): boolean {
+  if (!request) return false;
+  const { protocol, hostname } = request.nextUrl;
+  return protocol === 'http:' && isLoopbackHostname(hostname);
+}
+
+// The live view of an agent's cloud computer is a websocket to its sandbox. A
+// policy is fixed when the document loads and soft navigation keeps it, so the
+// origin is allowed on the whole /chat shell that hosts the view, not on the
+// leaf route that renders it, and nowhere else.
+function hostsCloudComputerView(request: NextRequest | undefined): boolean {
+  const path = request?.nextUrl.pathname;
+  return path === CHAT_ROOT_PATH || (path?.startsWith(`${CHAT_ROOT_PATH}/`) ?? false);
+}
+
+function buildCspWithNonce(
+  nonce: string,
+  frameAncestors: "'none'" | "'self'" = "'none'",
+  request?: NextRequest,
+): string {
+  const transportDirectives = servesPlainHttpOnLoopback(request)
+    ? ''
+    : 'upgrade-insecure-requests; block-all-mixed-content;';
   const sandboxOrigin = process.env['NEXT_PUBLIC_SANDBOX_ORIGIN']?.trim().replace(/\/+$/, '');
   const sandboxFrameSrc = sandboxOrigin ? ` ${sandboxOrigin}` : '';
   const storageUploadOrigins = objectStorageUploadOrigins(resolveObjectStorageConfig())
@@ -52,21 +86,23 @@ function buildCspWithNonce(nonce: string, frameAncestors: "'none'" | "'self'" = 
   const plaidScript = plaidOrigins.script.map((origin) => ` ${origin}`).join('');
   const plaidFrame = plaidOrigins.frame.map((origin) => ` ${origin}`).join('');
   const plaidConnect = plaidOrigins.connect.map((origin) => ` ${origin}`).join('');
+  const sandboxSocket = hostsCloudComputerView(request)
+    ? ` ${e2bSandboxSocketOrigin()}`.trimEnd()
+    : '';
   return `
     default-src 'self';
     script-src 'self' 'nonce-${nonce}'${devUnsafeEval}${identityScript}${plaidScript} https://js.stripe.com https://challenges.cloudflare.com https://www.googletagmanager.com https://apis.google.com;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://js.stripe.com;
     img-src 'self' data: blob: https:;
     font-src 'self' https://fonts.gstatic.com https://js.stripe.com data:;
-    connect-src 'self'${storageUploadOrigins}${identityConnect}${plaidConnect}${signalingSocketOrigin()} https://api.stripe.com https://vitals.vercel-insights.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com;
+    connect-src 'self'${storageUploadOrigins}${identityConnect}${plaidConnect}${sandboxSocket}${signalingSocketOrigin()} https://api.stripe.com https://vitals.vercel-insights.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com;
     worker-src 'self' blob:;
     frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://docs.google.com${sandboxFrameSrc}${plaidFrame};
     frame-ancestors ${frameAncestors};
     form-action 'self';
     base-uri 'self';
     object-src 'none';
-    upgrade-insecure-requests;
-    block-all-mixed-content;
+    ${transportDirectives}
   `
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -77,7 +113,7 @@ function buildCspResponse(request: NextRequest): NextResponse {
   const isPdfPreview =
     request.nextUrl.pathname.startsWith('/api/files/') &&
     request.nextUrl.searchParams.get('preview') === 'pdf';
-  const csp = buildCspWithNonce(nonce, isPdfPreview ? "'self'" : "'none'");
+  const csp = buildCspWithNonce(nonce, isPdfPreview ? "'self'" : "'none'", request);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
@@ -106,7 +142,7 @@ function hasBrowserSessionCookie(request: NextRequest): boolean {
 // this sets below, exactly as `apps/web/app/chat/layout.tsx` already does.
 function buildProductRewriteResponse(request: NextRequest, targetPath: string): NextResponse {
   const nonce = btoa(crypto.randomUUID());
-  const csp = buildCspWithNonce(nonce);
+  const csp = buildCspWithNonce(nonce, "'none'", request);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('x-agi-pathname', `${request.nextUrl.pathname}${request.nextUrl.search}`);
@@ -139,7 +175,10 @@ function buildSignedOutRedirect(request: NextRequest): NextResponse {
   const redirectUrl = new URL(signInRoute.path, request.url);
   redirectUrl.searchParams.set(signInRoute.redirectParam, requestedPath);
   const response = NextResponse.redirect(redirectUrl);
-  response.headers.set('Content-Security-Policy', buildCspWithNonce(btoa(crypto.randomUUID())));
+  response.headers.set(
+    'Content-Security-Policy',
+    buildCspWithNonce(btoa(crypto.randomUUID()), "'none'", request),
+  );
   return response;
 }
 
@@ -248,7 +287,10 @@ function apiHostRedirect(request: NextRequest): NextResponse | null {
   );
   if (!target) return null;
   const response = NextResponse.redirect(target, 307);
-  response.headers.set('Content-Security-Policy', buildCspWithNonce(btoa(crypto.randomUUID())));
+  response.headers.set(
+    'Content-Security-Policy',
+    buildCspWithNonce(btoa(crypto.randomUUID()), "'none'", request),
+  );
   return response;
 }
 
@@ -300,7 +342,7 @@ function buildRegionBlockPage(request: NextRequest, place: string): NextResponse
   // This rewrite renders a page. Returning early past buildCspResponse left it
   // as the one page the product serves with no Content-Security-Policy.
   const nonce = btoa(crypto.randomUUID());
-  const csp = buildCspWithNonce(nonce);
+  const csp = buildCspWithNonce(nonce, "'none'", request);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);

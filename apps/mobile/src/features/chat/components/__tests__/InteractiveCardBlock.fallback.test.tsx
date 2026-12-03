@@ -1,4 +1,8 @@
 import { render } from '@testing-library/react-native';
+import {
+  parseInteractiveCardDelta,
+  readPersistedInteractiveCards,
+} from '@agiworkforce/cloud-contracts';
 import type { InteractiveCard } from '@agiworkforce/types';
 
 jest.mock('expo-image', () => ({ Image: () => null }));
@@ -13,6 +17,49 @@ jest.mock('@/lib/safeOpenURL', () => ({
 
 import { InteractiveCardBlock } from '../InteractiveCardBlock';
 import { MOBILE_INTERACTIVE_CARD_CAPABILITY } from '../../utils/clarifyCard';
+
+function webCard(kind: string, body: unknown) {
+  return {
+    schemaVersion: 1,
+    cardId: kind,
+    createdAt: '2026-11-14T12:00:00.000Z',
+    fallback: { headline: 'Web fallback', text: 'This card is not available.' },
+    producedBy: { toolCallId: kind, toolName: 'tool' },
+    kind,
+    body,
+  };
+}
+
+const webCards = [
+  webCard('quiz.v1', {
+    title: 'DNS practice',
+    initialMode: 'quiz',
+    questions: [
+      {
+        id: 'resolver',
+        prompt: 'Which component looks up the address?',
+        options: [
+          { id: 'recursive', text: 'Recursive resolver' },
+          { id: 'browser', text: 'Browser tab' },
+        ],
+        correctOptionId: 'recursive',
+        explanation: 'A recursive resolver looks up the answer for the client.',
+      },
+    ],
+  }),
+  webCard('stock-quote.v1', {
+    symbol: 'DEMO',
+    name: 'Example Company',
+    currency: 'USD',
+    price: 100,
+    change: 1,
+    changePercent: 1,
+    asOf: '2026-11-14T12:00:00.000Z',
+    session: 'closed',
+    stats: [],
+    source: { name: 'Example data', url: 'https://example.com/quote' },
+  }),
+];
 
 function unknownCard(cardId: string, kind: string): InteractiveCard {
   return {
@@ -72,5 +119,24 @@ describe('InteractiveCardBlock fallback and placement', () => {
 
   it('tells the server it renders places cards', () => {
     expect(MOBILE_INTERACTIVE_CARD_CAPABILITY.supported).toContain('places.v1');
+  });
+
+  it.each([
+    [
+      'live',
+      () =>
+        webCards.map((card) => parseInteractiveCardDelta({ card })).filter((card) => card !== null),
+    ],
+    ['reopened', () => readPersistedInteractiveCards({ interactiveCards: webCards })],
+  ] as const)('renders the %s web quiz and stock payloads as native cards', (_phase, readCards) => {
+    expect(MOBILE_INTERACTIVE_CARD_CAPABILITY.supported).toEqual(
+      expect.arrayContaining(['quiz.v1', 'stock-quote.v1']),
+    );
+    const { getByText, queryByTestId } = renderBlock(readCards());
+
+    expect(getByText('DNS practice')).toBeOnTheScreen();
+    expect(getByText('Recursive resolver')).toBeOnTheScreen();
+    expect(getByText('Example Company')).toBeOnTheScreen();
+    expect(queryByTestId('interactive-card-fallback')).not.toBeOnTheScreen();
   });
 });

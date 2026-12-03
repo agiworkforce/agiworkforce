@@ -237,8 +237,8 @@ Developer-platform references checked for this PRD include:
 | Claude data retention      | https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention |
 | Claude Managed Agents      | https://platform.claude.com/docs/en/managed-agents/overview                  |
 
-The external Claude reference folder at
-`/Users/siddhartha/Desktop/claude_reference` is evidence for product parity
+The external Claude reference folder (`claude_reference`, kept outside the
+repository) is evidence for product parity
 research only. Do not copy proprietary assets from it.
 
 The local Claude reference also includes a Claude Design-style visual workspace:

@@ -284,6 +284,11 @@ export const rateLimitConfigs = {
     window: '1 m', // 60 conversation operations per minute
     failClosed: false,
   },
+  'connector-mail-send': {
+    limit: 10,
+    window: '1 m', // Each one sends an email the person cannot recall.
+    failClosed: true,
+  },
   'memory-summary': {
     limit: 10,
     window: '1 h',
@@ -317,6 +322,11 @@ export const rateLimitConfigs = {
     failClosed: false,
   },
   'connector-directory-icon': {
+    limit: 600,
+    window: '1 m',
+    failClosed: false,
+  },
+  'source-favicon': {
     limit: 600,
     window: '1 m',
     failClosed: false,
@@ -444,6 +454,11 @@ export const rateLimitConfigs = {
   },
   'artifact-storage': {
     limit: 120,
+    window: '1 m',
+    failClosed: false,
+  },
+  'stock-chart': {
+    limit: 60,
     window: '1 m',
     failClosed: false,
   },
@@ -1045,6 +1060,9 @@ async function resolveVerifiedUserBucket(request: NextRequest): Promise<string |
     if (!token || token.startsWith('sk_live_') || token.startsWith('sk_test_')) return null;
 
     try {
+      const { verifyDeveloperTokenSignature } = await import('./server/developer-token');
+      const developer = verifyDeveloperTokenSignature(token);
+      if (developer) return `user:${developer.userId}`;
       const { verifyRequestSessionToken } = await import('./server/native-session-token');
       const claims = await verifyRequestSessionToken(request, token);
       return claims ? `user:${claims.subject}` : null;

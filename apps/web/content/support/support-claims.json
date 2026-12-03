@@ -163,7 +163,7 @@
     },
     {
       "doc": "usage-and-credits",
-      "sha256": "08fd98882972dfe448d48d8b6241d502ec247f43c527d57fc1219c92874a0d98"
+      "indexed": true
     },
     {
       "doc": "voice",
@@ -209,7 +209,7 @@
       "doc": "tool-approvals",
       "section": "The account-wide default",
       "kind": "prose",
-      "sentence": "**Skip approvals.** This is the website default for an unconfigured account.",
+      "sentence": "**Run actions without asking.** This is the website default for an unconfigured account.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY"
       ],
@@ -217,7 +217,7 @@
         {
           "kind": "test",
           "file": "apps/web/shared/types/toolApprovalPolicy.test.ts",
-          "name": "uses Skip approvals for an unconfigured website account"
+          "name": "uses Run actions without asking for an unconfigured website account"
         }
       ]
     },
@@ -274,6 +274,124 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.approval-policy.test.ts",
           "name": "still asks for an undeclared connector tool under read-only auto-approval"
+        }
+      ]
+    },
+    {
+      "id": "approvals-auto-asks-before-sends-app-changes-and-unknown-tools",
+      "doc": "tool-approvals",
+      "section": "The account-wide default",
+      "kind": "prose",
+      "sentence": "Sending or posting anything, changing data in a connected app, and any tool AGI does not know still ask, and so do spending money and deletes that cannot be undone.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before payments and deletes that cannot be recovered"
+        }
+      ]
+    },
+    {
+      "id": "approvals-always-allow-stops-asking",
+      "doc": "tool-approvals",
+      "section": "The account-wide default",
+      "kind": "prose",
+      "sentence": "When a connected app's tool asks, choose **Allow for this conversation** to stop it asking in this chat, or **Always allow** to stop it asking anywhere.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#decisionTimeConnectorLevel",
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#withSessionGrants"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/always-allow-honoured.test.ts",
+          "name": "is honoured on the next call, so a send is not asked about twice"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "runs a tool with no metadata once the person allowed it for this conversation or always"
+        }
+      ]
+    },
+    {
+      "id": "approvals-always-allow-runs-in-scheduled-tasks",
+      "doc": "tool-approvals",
+      "section": "The account-wide default",
+      "kind": "prose",
+      "sentence": "A tool you set to **Always allow** runs in scheduled tasks without pausing.",
+      "implementation": [
+        "apps/web/lib/services/unattended-tool-gate.ts#runsUnattendedWithoutAsking",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/unattended-tool-gate.test.ts",
+          "name": "under Auto, a routine asks before a send unless the person always allowed it (E29)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "pauses an unattended run at a send instead of dropping it, and runs it under a saved allow"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "sends without pausing when the same routine runs on its schedule"
+        }
+      ]
+    },
+    {
+      "id": "approvals-money-and-unrecoverable-deletes-ask-every-time",
+      "doc": "tool-approvals",
+      "section": "The account-wide default",
+      "kind": "prose",
+      "sentence": "Spending money and deletes that cannot be undone ask every time.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts#planScopedToolApprovals"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/always-allow-honoured.test.ts",
+          "name": "can be saved for a send and is refused for a payment"
+        }
+      ]
+    },
+    {
+      "id": "agi-work-auto-still-asks-before-consequential-actions",
+      "doc": "agi-work",
+      "section": "Approvals during a session",
+      "kind": "prose",
+      "sentence": "Sends and posts, changes in connected apps, unknown tools, spending money, deletes that cannot be undone, saved Ask and Deny choices, and workspace restrictions still apply.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before payments and deletes that cannot be recovered"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "keeps the person's saved Ask and Deny ahead of Auto"
         }
       ]
     },
@@ -2566,7 +2684,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/settings/sections/__tests__/BillingSection.test.tsx",
-          "name": "shows public relative usage copy without private ledger values"
+          "name": "names no multiple of Basic and no private ledger values on Premium"
         }
       ]
     },
@@ -2763,7 +2881,7 @@
       "doc": "billing-and-plans",
       "section": "Upgrading",
       "kind": "prose",
-      "sentence": "The pricing page carries the current prices, regional prices and per-plan limits, and adds the connector limits once connectors are open. {{AVAILABILITY.connectors}}",
+      "sentence": "The pricing page carries the current prices and per-plan limits, and adds the connector limits once connectors are open. {{AVAILABILITY.connectors}}",
       "implementation": [
         "apps/web/app/pricing/page.tsx",
         "apps/web/features/billing/lib/plan-display.ts#getBillingPlanDisplay"
@@ -2777,7 +2895,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/pricing/page.test.tsx",
-          "name": "renders trusted regional prices without exposing India pricing to other regions"
+          "name": "shows a buyer in any country the USD base price, never a converted or tax-inclusive one"
         },
         {
           "kind": "test",
@@ -2826,7 +2944,7 @@
       "kind": "prose",
       "sentence": "If you already pay yearly for {{PLAN.pro}}, nothing changes.",
       "implementation": [
-        "apps/web/lib/price-tier-mapping.ts#STRIPE_PRICE_PRO_YEARLY",
+        "apps/web/lib/price-tier-mapping.ts#isGrandfatheredPriceId",
         "packages/contracts/types/src/billing-plan-catalog.ts#WITHDRAWN_BILLING_INTERVALS"
       ],
       "proof": [
@@ -3036,18 +3154,18 @@
       "doc": "billing-and-plans",
       "section": "Team seat types",
       "kind": "prose",
-      "sentence": "Premium seats are priced in US dollars only.",
-      "implementation": ["packages/contracts/types/src/billing-catalog.ts#BILLING_PLAN_PRICING"],
+      "sentence": "Every plan and seat type is priced in US dollars, before tax.",
+      "implementation": ["packages/contracts/types/src/billing-catalog.ts#BILLING_BASE_CURRENCY"],
       "proof": [
         {
           "kind": "test",
           "file": "packages/contracts/types/src/__tests__/team-seat-types.test.ts",
-          "name": "publishes no rupee price, because none has been set"
+          "name": "publishes only the USD base price"
         },
         {
           "kind": "test",
           "file": "apps/web/app/api/checkout/route.premium-seats.test.ts",
-          "name": "refuses to mix a rupee Standard seat with a dollar Premium seat"
+          "name": "charges both seat types at their USD base price wherever the buyer is, leaving the local currency to Stripe"
         }
       ]
     },
@@ -3180,7 +3298,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/ChatFailureNotice.tsx",
-          "text": "Your messages are saved, try again, or open a different conversation."
+          "text": "Your messages are saved. Try again or open a different conversation."
         }
       ]
     },
@@ -3229,7 +3347,7 @@
       "doc": "troubleshooting",
       "section": "A tool or connector did nothing",
       "kind": "prose",
-      "sentence": "Under the website's Skip approvals default, eligible tools run automatically.",
+      "sentence": "Under the website's Run actions without asking default, eligible tools run automatically.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY"
       ],
@@ -3274,7 +3392,7 @@
       "doc": "troubleshooting",
       "section": "A tool or connector did nothing",
       "kind": "prose",
-      "sentence": "A session may still wait for a destructive or unknown action, a saved Ask choice, or a workspace restriction.",
+      "sentence": "A session still waits before a send or post, a change in a connected app, a tool AGI does not know, spending money, a delete that cannot be undone, a saved Ask choice, or a workspace restriction.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#loadToolApprovalPolicy"
@@ -3289,6 +3407,16 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.approval-policy.test.ts",
           "name": "keeps a per-tool Ask verdict ahead of read-only auto-approval"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before payments and deletes that cannot be recovered"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
         }
       ]
     },
@@ -3579,39 +3707,6 @@
       ]
     },
     {
-      "id": "troubleshooting-extensions-unpublished",
-      "doc": "troubleshooting",
-      "section": "An extension will not connect",
-      "kind": "prose",
-      "sentence": "Until one is released there is no public build to connect, so use the web app.",
-      "implementation": [
-        "apps/web/lib/surface-status.ts#SURFACE_STATUS",
-        "apps/web/lib/support/agent/corpus/index.ts#SURFACE_STATUS_TOKENS"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/web/lib/__tests__/marketing-constants.test.ts",
-          "name": "keeps the surfaces with no release tag marked unreleased"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/lib/surface-status.ts",
-          "text": "chrome: COMING_SOON_LABEL,"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/lib/surface-status.ts",
-          "text": "vscode: COMING_SOON_LABEL,"
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/lib/support/agent/__tests__/fact-tokens.test.ts",
-          "name": "gives help articles a status word for every surface, read from the registry"
-        }
-      ]
-    },
-    {
       "id": "chat-branch-single-flight",
       "doc": "chat-basics",
       "section": "Branch a conversation",
@@ -3656,52 +3751,6 @@
           "kind": "copy",
           "file": "apps/web/lib/services/conversation-branch-service.ts",
           "text": "This conversation already has the maximum number of forks"
-        }
-      ]
-    },
-    {
-      "id": "chrome-extension-status-and-notify-list",
-      "doc": "chrome-extension",
-      "section": "Availability",
-      "kind": "prose",
-      "sentence": "Until it is released there is no Web Store listing to install from.",
-      "implementation": [
-        "apps/web/lib/surface-status.ts#SURFACE_STATUS",
-        "apps/web/app/chrome-extension/page.tsx",
-        "apps/web/app/download/page.tsx",
-        "apps/web/app/download/DownloadSurfaces.tsx",
-        "apps/extension/manifest.json"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/web/lib/__tests__/marketing-constants.test.ts",
-          "name": "keeps the surfaces with no release tag marked unreleased"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/lib/surface-status.ts",
-          "text": "chrome: COMING_SOON_LABEL,"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/app/chrome-extension/page.tsx",
-          "text": "Extension · {SURFACE_STATUS.chrome}"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/app/download/DownloadSurfaces.tsx",
-          "text": "<Section id={NOTIFY_FORM_ID}"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/extension/manifest.json",
-          "text": "\"name\": \"AGI Extension\""
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/lib/support/agent/__tests__/fact-tokens.test.ts",
-          "name": "gives help articles a status word for every surface, read from the registry"
         }
       ]
     },
@@ -4218,7 +4267,7 @@
       "doc": "glossary",
       "section": "Tools and connectors",
       "kind": "prose",
-      "sentence": "On the website, an account that has never chosen one defaults to **Skip approvals**, which runs eligible tools without asking; destructive and unknown actions still ask.",
+      "sentence": "On the website, an account that has never chosen one defaults to **Run actions without asking**, which runs reads, searches and changes inside AGI without asking and still asks before sends, changes in connected apps, unknown tools, spending money and deletes that cannot be undone.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
@@ -4227,7 +4276,7 @@
         {
           "kind": "test",
           "file": "apps/web/shared/types/toolApprovalPolicy.test.ts",
-          "name": "uses Skip approvals for an unconfigured website account"
+          "name": "uses Run actions without asking for an unconfigured website account"
         },
         {
           "kind": "test",
@@ -4236,13 +4285,18 @@
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
-          "name": "keeps an undeclared tool asking under every policy"
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "keeps the loop in manual mode when a destructive tool is offered under autonomous"
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
-          "name": "keeps the loop in manual mode when a destructive tool is offered under autonomous"
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
+          "name": "asks for an undeclared tool under every setting, whatever its hints say"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a send, a post, a connector write and a tool with no metadata"
         }
       ]
     },
@@ -4325,6 +4379,24 @@
           "file": "apps/desktop/electron/runtime/developerSessionService.ts",
           "text": "const BUNDLED_BINARY = path.join('agi-cli', 'agi');"
         },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/cliProtocolContract.test.ts",
+          "name": "installs through the signed install script"
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting-vscode-install-cli-command",
+      "doc": "troubleshooting",
+      "section": "An extension will not connect",
+      "kind": "prose",
+      "sentence": "If AGI Code cannot find the CLI, run **Install AGI CLI** from the Command Palette.",
+      "implementation": [
+        "apps/extension-vscode/package.json",
+        "apps/extension-vscode/src/integrations/cliInstaller.ts"
+      ],
+      "proof": [
         {
           "kind": "test",
           "file": "apps/extension-vscode/src/__tests__/cliProtocolContract.test.ts",
@@ -6546,42 +6618,87 @@
       ]
     },
     {
-      "id": "privacy-free-plan-providers-may-train",
+      "id": "privacy-free-plan-default-on-developer-route",
       "doc": "privacy-controls",
       "section": "What is stored where",
       "kind": "prose",
-      "sentence": "On the {{PLAN.free}} plan, AGI picks the provider for the default model, a chat on another model the plan includes goes to that model's provider, and some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
+      "sentence": "On the {{PLAN.free}} plan, the default model runs on its developer's own route.",
       "implementation": [
-        "packages/contracts/compliance/src/free-plan-training-disclosure.ts#FREE_PLAN_TRAINING_SIGNUP_STATEMENT",
-        "apps/web/features/settings/sections/PrivacySection.tsx",
-        "apps/web/lib/services/free-lane/free-quota-fallback.ts#serveFreeQuotaFirst",
-        "packages/ai/model-registry/catalog/routing-policies.json#fast_anthropic"
+        "packages/ai/model-registry/catalog/routing-policies.json#free_workhorse",
+        "apps/web/app/api/llm/v1/chat/completions/route.ts#dispatchChatCompletions(request, authResult),"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/__tests__/api/model-tiers.test.ts",
-          "name": "gives Free the fast OpenAI and fast Anthropic models, with Auto still on the fast OpenAI one"
+          "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
+          "name": "names OpenAI because the Free plan default model is an OpenAI model on its direct route"
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.free-model-promotion.test.ts",
-          "name": "answers a Free pick of the fast Anthropic model on that model, metered on the Free windows, once the promotion refuses it"
+          "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
+          "name": "sends a Free Auto turn straight to the Free plan model, with no free quota lane first"
+        }
+      ]
+    },
+    {
+      "id": "privacy-failed-turn-retries-same-model",
+      "doc": "privacy-controls",
+      "section": "What is stored where",
+      "kind": "prose",
+      "sentence": "If a turn fails, AGI retries it only on a route that serves the same model, or under Auto on another model.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#export function createFailoverPlan"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.test.ts",
+          "name": "keeps the turn on the model the user picked, whichever route serves it"
         },
         {
-          "kind": "copy",
-          "file": "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-          "text": "terms may allow training on what you send"
-        },
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.test.ts",
+          "name": "walks the whole auto ladder once on quota exhaustion, then stops"
+        }
+      ]
+    },
+    {
+      "id": "privacy-openrouter-retry-pinned",
+      "doc": "privacy-controls",
+      "section": "What is stored where",
+      "kind": "prose",
+      "sentence": "A retry goes through OpenRouter only on a route pinned to the providers that run the model.",
+      "implementation": [
+        "packages/ai/routing/src/route-ranking.ts#export function unconstrainedGatewayRejection"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/ai/routing/src/__tests__/inference-region-admission.test.ts",
+          "name": "refuses an unpinned gateway route"
+        }
+      ]
+    },
+    {
+      "id": "privacy-providers-may-train",
+      "doc": "privacy-controls",
+      "section": "What is stored where",
+      "kind": "prose",
+      "sentence": "Some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
+      "implementation": [
+        "apps/web/features/settings/sections/PrivacySection.tsx",
+        "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#export function createFailoverPlan"
+      ],
+      "proof": [
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/PrivacySection.tsx",
           "text": "Only use models that do not train on your chats"
         },
         {
-          "kind": "copy",
-          "file": "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-          "text": "AGI picks the provider for the default model"
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.training-opt-out.test.ts",
+          "name": "skips a planned model whose provider may train and serves one that does not"
         }
       ]
     },
@@ -7078,7 +7195,7 @@
     {
       "id": "crisis-reduce-sensitive-content-refuses-methods",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "When it is on, AGI refuses a short list of explicit or harmful how-to prompts before they reach a Managed Cloud model, and requests for a method, means or dose of suicide or self-harm are on that list.",
       "implementation": [
@@ -7101,7 +7218,7 @@
     {
       "id": "crisis-reduce-sensitive-content-lets-help-through",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "A message about how you feel, or a request for help for yourself or someone else, is not refused.",
       "implementation": ["packages/contracts/types/src/content-safety.ts"],
@@ -7144,7 +7261,7 @@
     {
       "id": "crisis-phone-refusal-adds-helpline",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "In the AGI Mobile app the same check runs on the phone before a chat message you type or dictate reaches any model, in Local mode as well, and when it refuses a request about suicide or self-harm, the pop-up that says so adds a note that points to a crisis line and your local emergency number.",
       "implementation": [
@@ -7200,7 +7317,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
-          "name": "publishes requirements for the web app alone because it is the only release"
+          "name": "publishes requirements for every app that has shipped, read from its manifest"
         }
       ]
     },
@@ -7237,7 +7354,7 @@
     {
       "id": "requirements-unreleased-clients-have-no-installer",
       "doc": "system-requirements",
-      "section": "Desktop, CLI and extensions",
+      "section": "Desktop, CLI and phone apps",
       "kind": "prose",
       "sentence": "A client with no release has no installer, so we publish no operating system, memory or disk requirements for it.",
       "implementation": ["apps/web/lib/surface-status.ts#SURFACE_STATUS"],
@@ -7245,7 +7362,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
-          "name": "publishes requirements for the web app alone because it is the only release"
+          "name": "publishes requirements for every app that has shipped, read from its manifest"
         }
       ]
     },
@@ -7389,9 +7506,10 @@
       "id": "schedules-count-by-plan",
       "doc": "schedules-and-triggers",
       "section": "Limits",
-      "sentence": "How many scheduled tasks you can keep depends on your plan, and free and BYOK-only accounts have none.",
+      "sentence": "Scheduled tasks are included from the {{PLAN.schedules_minimum}} plan up, and how many you can keep depends on your plan; plans below it and BYOK-only accounts have none.",
       "implementation": [
-        "packages/contracts/types/src/billing-catalog.ts#BILLING_PLAN_PRODUCT_LIMITS"
+        "packages/contracts/types/src/billing-catalog.ts#BILLING_PLAN_PRODUCT_LIMITS",
+        "packages/contracts/types/src/billing-catalog.ts#scheduledTasksMinimumPlan"
       ],
       "proof": [
         {
@@ -7564,7 +7682,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/UsageSection.tsx",
-          "text": "{isFreePlan ? 'Upgrade for higher capacity' : 'Plan usage limits'}"
+          "text": "{isFreePlan ? 'Upgrade for more models and features' : 'Plan usage limits'}"
         },
         {
           "kind": "test",
@@ -7607,7 +7725,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/settings/components/ToolApprovalDefaultsPanel.test.tsx",
-          "name": "shows Skip approvals for an unconfigured website account"
+          "name": "shows Run actions without asking for an unconfigured website account"
         },
         {
           "kind": "test",
@@ -7948,8 +8066,11 @@
       "doc": "models-and-reasoning",
       "section": "Thinking and effort",
       "kind": "prose",
-      "sentence": "The control under the composer says which applies: \"Always on for this model\", \"Extended thinking is off for this model\", or an effort picker whose hint is \"Higher effort thinks longer before it answers.\"",
-      "implementation": ["apps/web/features/chat/components/Composer/ComposerFooter.tsx"],
+      "sentence": "The control under the composer says which applies: \"Always on for this model\", \"Extended thinking is off for this model\", or an effort slider whose description line says what the selected level does, such as \"Reasoning and speed in balance.\"",
+      "implementation": [
+        "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
+        "packages/contracts/types/src/design-system/effort.ts"
+      ],
       "proof": [
         {
           "kind": "copy",
@@ -7963,8 +8084,8 @@
         },
         {
           "kind": "copy",
-          "file": "apps/web/features/chat/components/Composer/ComposerFooter.tsx",
-          "text": "'Higher effort thinks longer before it answers.'"
+          "file": "packages/contracts/types/src/design-system/effort.ts",
+          "text": "medium: 'Reasoning and speed in balance.'"
         }
       ]
     },
@@ -8192,6 +8313,302 @@
           "kind": "test",
           "file": "apps/desktop/electron/__tests__/computerUseSession.test.ts",
           "name": "withdraws the grant so the next step cannot simply restart it"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-managed-usage-is-metered",
+      "doc": "usage-and-credits",
+      "section": "How usage is measured",
+      "kind": "prose",
+      "sentence": "Managed cloud usage is metered.",
+      "implementation": [
+        "packages/contracts/types/src/managed-usage-limits.ts#MANAGED_USAGE_LIMITS"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.budget-admission.test.ts",
+          "name": "denies deterministically when a rolling window is exhausted"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-plan-usage-never-in-credits",
+      "doc": "usage-and-credits",
+      "section": "How usage is measured",
+      "kind": "prose",
+      "sentence": "Plan usage is never shown in credits: credits appear only for credits you bought or were given.",
+      "implementation": [
+        "apps/web/lib/services/managed-usage-summary-service.ts#AccountUsageSummary",
+        "apps/web/features/settings/sections/UsageSection.tsx#usageDetail"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/managed-usage-summary.credits.test.ts",
+          "name": "states a paid plan as percentages and its bought and given credits, never its allowance"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/__tests__/UsageSection.test.tsx",
+          "name": "states no plan allowance in credits"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/__tests__/UsageSection.history.test.tsx",
+          "name": "states requests only, never credits, for usage the plan paid for"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-managed-requests-stop-until-reset",
+      "doc": "usage-and-credits",
+      "section": "When the allowance runs out",
+      "kind": "prose",
+      "sentence": "Managed cloud requests stop until the allowance resets.",
+      "implementation": [
+        "apps/web/lib/services/managed-usage-request-service.ts#reserveManagedUsageRequest"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.budget-admission.test.ts",
+          "name": "denies deterministically when a rolling window is exhausted"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-local-and-byok-draw-no-allowance",
+      "doc": "usage-and-credits",
+      "section": "When the allowance runs out",
+      "kind": "prose",
+      "sentence": "Local mode and BYOK are unaffected, because they do not run on AGI-operated provider access: neither one draws on a managed allowance.",
+      "implementation": [
+        "packages/contracts/types/src/managed-usage-limits.ts#MANAGED_USAGE_LIMITS"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/billing/plan-progression.test.ts",
+          "name": "gives a local or bring-your-own-key plan no managed allowance at all"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-free-shares-a-scaling-daily-limit",
+      "doc": "usage-and-credits",
+      "section": "When the allowance runs out",
+      "kind": "prose",
+      "sentence": "On the {{PLAN.free}} plan, cloud usage also shares one daily limit across every Free account, and that limit grows with the number of accounts using Free that day.",
+      "implementation": [
+        "apps/web/db/neon/0462_free_plan_open_to_every_account.sql#free_usage_line_limit",
+        "apps/web/db/neon/0462_free_plan_open_to_every_account.sql#free_usage_count_active_account"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/free-usage-program.live.test.ts",
+          "name": "scales the shared Free stop with active accounts, between its floor and its ceiling"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/db/neon/free-plan-open-to-every-account-migration.test.ts",
+          "name": "seeds a shared daily stop that scales under the owner ceiling"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-free-daily-limit-stops-until-midnight",
+      "doc": "usage-and-credits",
+      "section": "When the allowance runs out",
+      "kind": "prose",
+      "sentence": "When it is reached, Free cloud requests stop until midnight UTC, and the message says when they resume.",
+      "implementation": [
+        "apps/web/lib/early-access/free-usage-program.ts#freeUsageRefusalMessage",
+        "apps/web/db/neon/0440_free_usage_budget_ledger.sql#free_usage_period_end"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/free-usage-program.live.test.ts",
+          "name": "trips at the scaled stop, admits a newcomer up to its share, and pages until delivered"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/lib/early-access/free-usage-program.ts",
+          "text": "Free cloud usage has reached today's shared limit and is paused${untilMoment(at)}."
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/early-access/__tests__/free-usage-program.test.ts",
+          "name": "names the date a budget pause ends and the date the cohort ended"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-credits-are-a-separate-prepaid-balance",
+      "doc": "usage-and-credits",
+      "section": "Credits",
+      "kind": "prose",
+      "sentence": "Credits are a prepaid balance you can buy and spend on managed usage, separate from the plan allowance.",
+      "implementation": [
+        "packages/contracts/types/src/product-plan.ts#creditLedgerRemainingMicroUsd"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/billing/plan-progression.test.ts",
+          "name": "counts an allowance and a purchase as two balances, and spends both"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-history-lists-credit-movements",
+      "doc": "usage-and-credits",
+      "section": "Credits",
+      "kind": "prose",
+      "sentence": "The **Credit history** list shows every purchase, bonus and spend against the balance.",
+      "implementation": ["apps/web/app/api/billing/credit-history/route.ts#CREDITS_ONLY"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/billing/credit-history/route.test.ts",
+          "name": "lists only credits: no spending the plan paid for and no revoked plan allowance"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/billing/credit-history/route.test.ts",
+          "name": "states every row in credits and names what it was spent on"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-web-packs-expire-with-a-reminder",
+      "doc": "usage-and-credits",
+      "section": "Credits",
+      "kind": "prose",
+      "sentence": "Credits bought on the web expire 12 months after purchase, or 6 months after purchase when bought in Japan, and you get a reminder before they do: 30 days ahead, or 7 days ahead for credits bought in Japan.",
+      "implementation": [
+        "packages/contracts/types/src/billing-topups.ts#PURCHASED_CREDIT_EXPIRY_RULES",
+        "apps/web/lib/services/purchased-credit-expiry-service.ts#remindExpiringPurchasedCredits"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/purchased-credit-expiry.test.ts",
+          "name": "expires a US web pack 12 months after purchase, with a 30-day reminder"
+        },
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/purchased-credit-expiry.test.ts",
+          "name": "keeps a Japanese pack at 6 months with a 7-day reminder, never lengthened"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/purchased-credit-expiry-service.test.ts",
+          "name": "reminds a web pack 30 days ahead, naming the 12-month web rule (owner decision 2026-12-02)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/purchased-credit-expiry-service.test.ts",
+          "name": "reminds a Japanese pack 7 days ahead"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/__tests__/purchased-credit-lifetime-copy.test.ts",
+          "name": "keeps the help article in step with the rule"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-store-packs-never-expire",
+      "doc": "usage-and-credits",
+      "section": "Credits",
+      "kind": "prose",
+      "sentence": "Credits bought in the App Store or Google Play don't expire.",
+      "implementation": [
+        "packages/contracts/types/src/billing-topups.ts#PURCHASED_CREDIT_EXPIRY_RULES"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/purchased-credit-expiry.test.ts",
+          "name": "never expires a store pack, so the ledger opens no expiring lot for it"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-keep-going-spends-credits",
+      "doc": "usage-and-credits",
+      "section": "Keeping going past a limit",
+      "kind": "prose",
+      "sentence": "Settings, Billing carries **Keep going after a usage limit**: \"Spend your credits when a usage limit stops you.\" With no balance it says \"Buy credits above to use this\", because the switch has nothing to spend.",
+      "implementation": [
+        "apps/web/features/settings/sections/BillingSection.tsx",
+        "apps/web/lib/server/spendable-credits.ts#overage_enabled"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/web/features/settings/sections/BillingSection.tsx",
+          "text": "Keep going after a usage limit"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/settings/sections/BillingSection.tsx",
+          "text": "Spend your credits when a usage limit stops you. Buy credits above to use this."
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/managed-usage-lifecycle.invariants.test.ts",
+          "name": "keeps an overage turn out of the plan windows in both directions"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-concurrency-ceiling-clears",
+      "doc": "usage-and-credits",
+      "section": "Concurrency, not just volume",
+      "kind": "prose",
+      "sentence": "Hitting that ceiling is not the same as exhausting your allowance: it clears as soon as an in-flight response finishes.",
+      "implementation": [
+        "apps/web/lib/rate-limit.ts#acquireManagedTurnSlot",
+        "apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts#attachTurnSlotToStream"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/__tests__/rate-limit.test.ts",
+          "name": "refuses a turn once the plan ceiling is full and gives its own slot back"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.test.ts",
+          "name": "names the ceiling, the cause and the two ways out"
+        }
+      ]
+    },
+    {
+      "id": "usage-credits-free-lane-capacity-not-guaranteed",
+      "doc": "usage-and-credits",
+      "section": "Free routing",
+      "kind": "prose",
+      "sentence": "Its capacity is not guaranteed, which is what \"capacity varies\" means, so a free request can be refused when a paid one would not be.",
+      "implementation": [
+        "apps/web/features/chat/components/Composer/ComposerFooter.tsx#FREE_LANE_SLOT_TEXT",
+        "apps/web/features/chat/lib/free-lane-ui-gate.ts#resolveFreeLaneUiEnabled"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/Composer/__tests__/ComposerFooter.free-lane-copy.test.tsx",
+          "name": "describes the community lane once the free-lane copy is switched on"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/server/free-quota-catalogue.test.ts",
+          "name": "reports a model as exhausted once the shared allowance cannot fit another turn"
         }
       ]
     }

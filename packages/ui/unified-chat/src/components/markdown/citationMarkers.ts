@@ -1,7 +1,31 @@
 import { stripTrailingSlashes } from '@agiworkforce/types';
 
+import { forwardBoundary } from '../../lib/forward-boundary';
+
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
-const MARKER_RUN = /(?<!\])(?:\[\d{1,3}\])+(?![(:[])/g;
+const MARKER_RUN = /(?<!\])(?:\[\d{1,3}\])+(?![([])/g;
+const DEFINITION_LINE_START = /^\s*(?:[-*]\s+)?$/;
+
+/**
+ * `[3]: https://...` at the start of a line defines a footnote; the same marker
+ * ending a lead-in mid-line ("built-ins [3]:") is a citation.
+ */
+export function isFootnoteDefinitionMarker(text: string, offset: number, length: number): boolean {
+  if (text[offset + length] !== ':') return false;
+  return DEFINITION_LINE_START.test(text.slice(text.lastIndexOf('\n', offset - 1) + 1, offset));
+}
+
+function replaceMarkerRuns(text: string, replace: (run: string) => string): string {
+  return text.replace(MARKER_RUN, (run, offset: number) =>
+    isFootnoteDefinitionMarker(text, offset, run.length) ? run : replace(run),
+  );
+}
+
+function containsMarkerRun(text: string): boolean {
+  return Array.from(text.matchAll(MARKER_RUN)).some(
+    (match) => !isFootnoteDefinitionMarker(text, match.index ?? 0, match[0].length),
+  );
+}
 
 export const CITATION_HREF_PATTERN = /^#chat-citation-(\d{1,3})$/;
 export const CITATION_GROUP_HREF_PATTERN = /^#chat-citations-(\d{1,3}(?:,\d{1,3})+)$/;
@@ -141,11 +165,7 @@ export function insertCitationMarkers(
   citationCount: number,
 ): string {
   if (!markdown || citationCount <= 0 || spans.length === 0) return markdown;
-  if (MARKER_RUN.test(markdown)) {
-    MARKER_RUN.lastIndex = 0;
-    return markdown;
-  }
-  MARKER_RUN.lastIndex = 0;
+  if (containsMarkerRun(markdown)) return markdown;
 
   const fences = fencedRegions(markdown);
   const placed = new Map<number, number[]>();
@@ -272,9 +292,10 @@ function bareLinkTextShape(text: string): string {
 
 /**
  * A link may collapse into a citation chip only when its visible text carries
- * no words of its own: a `[n]` marker, or the URL or domain repeated as the
- * label. A price, a product name or a sentence is the answer's own text and
- * cannot be swallowed by the chip that annotates it.
+ * no words of its own: a `[n]` marker, or the domain repeated as the label. A
+ * full address spelled out is the answer to "where is it" and stays on screen.
+ * A price, a product name or a sentence is the answer's own text and cannot be
+ * swallowed by the chip that annotates it.
  */
 export function isCitationOnlyLinkText(text: string, href: string): boolean {
   const trimmed = text.trim();
@@ -282,7 +303,7 @@ export function isCitationOnlyLinkText(text: string, href: string): boolean {
   if (CITATION_MARKER_TEXT_PATTERN.test(trimmed)) return true;
   const shape = bareLinkTextShape(trimmed);
   if (shape === '') return false;
-  if (shape === bareLinkTextShape(href)) return true;
+  if (shape === bareLinkTextShape(href)) return isBareDomainHref(href);
   const domain = registrableDomain(href);
   return domain !== null && shape === domain;
 }
@@ -320,7 +341,7 @@ function markerMarkdown(indices: readonly number[]): string {
  * in a research report: linking it to another source would show the claim as
  * supported by a page that never said it.
  */
-function linkifyRun(run: string, citationCount: number): string {
+function linkifyRun(run: string, isDelivered: (marker: number) => boolean): string {
   const tokens = (run.match(/\d{1,3}/g) ?? []).map(Number);
   const out: string[] = [];
   let group: number[] = [];
@@ -331,7 +352,7 @@ function linkifyRun(run: string, citationCount: number): string {
     }
   };
   for (const n of tokens) {
-    if (n >= 1 && n <= citationCount) {
+    if (n >= 1 && isDelivered(n)) {
       group.push(n);
     } else {
       flushGroup();
@@ -342,8 +363,8 @@ function linkifyRun(run: string, citationCount: number): string {
   return out.join('');
 }
 
-function linkifyPart(part: string, citationCount: number): string {
-  return part.replace(MARKER_RUN, (run) => linkifyRun(run, citationCount));
+function linkifyPart(part: string, isDelivered: (marker: number) => boolean): string {
+  return replaceMarkerRuns(part, (run) => linkifyRun(run, isDelivered));
 }
 
 /**
@@ -351,9 +372,14 @@ function linkifyPart(part: string, citationCount: number): string {
  * a citation, and only run on markers that are already fully closed, so a
  * still-streaming `[4` is left as plain text until its `]` arrives.
  */
-export function linkifyCitationMarkers(markdown: string, citationCount: number): string {
-  if (citationCount <= 0 || !markdown) return markdown;
-  return replaceOutsideCode(markdown, (part) => linkifyPart(part, citationCount));
+export function linkifyCitationMarkers(
+  markdown: string,
+  delivered: number | ((marker: number) => boolean),
+): string {
+  if (!markdown || delivered === 0) return markdown;
+  const isDelivered =
+    typeof delivered === 'number' ? (marker: number) => marker <= delivered : delivered;
+  return replaceOutsideCode(markdown, (part) => linkifyPart(part, isDelivered));
 }
 
 /**
@@ -362,7 +388,7 @@ export function linkifyCitationMarkers(markdown: string, citationCount: number):
  */
 export function withoutCitationMarkers(markdown: string): string {
   if (!markdown) return markdown;
-  return replaceOutsideCode(markdown, (part) => part.replace(MARKER_RUN, ''));
+  return replaceOutsideCode(markdown, (part) => replaceMarkerRuns(part, () => ''));
 }
 
 function replaceOutsideCode(markdown: string, replacePart: (part: string) => string): string {
@@ -388,4 +414,95 @@ function replaceOutsideCode(markdown: string, replacePart: (part: string) => str
   }
 
   return out.join('\n');
+}
+
+interface CitationLink {
+  readonly start: number;
+  readonly end: number;
+  readonly label: string;
+  readonly href: string;
+  /** The `(` and spaces before the link, when it sits in brackets of its own. */
+  readonly opening: string | undefined;
+  /** The spaces and `)` after the link, when there is one. */
+  readonly closing: string | undefined;
+}
+
+function isBlank(character: string | undefined): boolean {
+  return character === ' ' || character === '\t';
+}
+
+/**
+ * Every `[label](href)` link in `markdown`, with the bracket pair that may wrap it, in order. The
+ * label ends at the first `]` or line break and the href at the first `)` or space; those ends are
+ * found by remembered forward searches, so a page of unclosed `[` is read once.
+ */
+function* citationLinks(markdown: string): Generator<CitationLink> {
+  const nextLabelEnd = forwardBoundary(markdown, /[\]\n]/g);
+  const nextHrefEnd = forwardBoundary(markdown, /[)\s]/g);
+  let consumed = 0;
+  let at = markdown.indexOf('[');
+  while (at !== -1) {
+    const labelEnd = nextLabelEnd(at + 1);
+    const hrefStart = labelEnd + 2;
+    const hrefEnd =
+      markdown[labelEnd] === ']' && markdown[labelEnd + 1] === '(' ? nextHrefEnd(hrefStart) : -1;
+    if (hrefEnd <= hrefStart || markdown[hrefEnd] !== ')') {
+      at = markdown.indexOf('[', labelEnd);
+      continue;
+    }
+    let spaceBefore = at;
+    while (spaceBefore > consumed && isBlank(markdown[spaceBefore - 1])) spaceBefore -= 1;
+    let start = at;
+    if (spaceBefore > consumed && markdown[spaceBefore - 1] === '(') {
+      start = spaceBefore - 1;
+      while (start > consumed && isBlank(markdown[start - 1])) start -= 1;
+    }
+    let closeAt = hrefEnd + 1;
+    while (isBlank(markdown[closeAt])) closeAt += 1;
+    const end = markdown[closeAt] === ')' ? closeAt + 1 : hrefEnd + 1;
+    yield {
+      start,
+      end,
+      label: markdown.slice(at + 1, labelEnd),
+      href: markdown.slice(hrefStart, hrefEnd),
+      opening: start === at ? undefined : markdown.slice(start, at),
+      closing: end === hrefEnd + 1 ? undefined : markdown.slice(hrefEnd + 1, end),
+    };
+    consumed = end;
+    at = markdown.indexOf('[', end);
+  }
+}
+
+/**
+ * An answer built on one source cites it once, at its end. The same chip after
+ * every bullet adds no information and buries the answer under identical marks.
+ * `sourceKey` names the source a link resolves to, or null when the link is not
+ * a citation; only an answer whose every citation resolves to the same source is
+ * collapsed.
+ */
+export function collapseRepeatedSoleSource(
+  markdown: string,
+  sourceKey: (href: string, text: string) => string | null,
+): string {
+  if (!markdown) return markdown;
+  const fenced = fencedRegions(markdown);
+  const insideFence = (at: number) => fenced.some(([start, end]) => at >= start && at <= end);
+  const hits: Array<{ start: number; end: number; keep: string; key: string }> = [];
+  for (const link of citationLinks(markdown)) {
+    if (insideFence(link.start)) continue;
+    const key = sourceKey(link.href, link.label);
+    if (key === null) continue;
+    const wrapped = link.opening !== undefined && link.closing !== undefined;
+    const lead = wrapped ? '' : (link.opening ?? '');
+    const trail = wrapped ? '' : (link.closing ?? '');
+    hits.push({ start: link.start, end: link.end, keep: `${lead}${trail}`, key });
+  }
+  if (hits.length < 2 || new Set(hits.map((hit) => hit.key)).size !== 1) return markdown;
+  let out = '';
+  let cursor = 0;
+  for (const hit of hits.slice(0, -1)) {
+    out += markdown.slice(cursor, hit.start) + hit.keep;
+    cursor = hit.end;
+  }
+  return out + markdown.slice(cursor);
 }

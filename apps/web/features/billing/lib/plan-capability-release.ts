@@ -4,8 +4,11 @@ import {
   CONNECTOR_RELEASE_STATE,
   CONNECTORS_COMING_SOON_MESSAGE,
   connectorsReleased,
+  REMOTE_CONTROL_RELEASE_STATE,
+  remoteControlReleased,
   type BillingPlanCapability,
   type ConnectorReleaseState,
+  type RemoteControlReleaseState,
 } from '@agiworkforce/types';
 import {
   isReleased,
@@ -18,11 +21,13 @@ import {
 export interface ProductReleaseState {
   readonly surfaces: SurfaceStatusMap;
   readonly connectors: ConnectorReleaseState;
+  readonly remoteControl: RemoteControlReleaseState;
 }
 
 export const CURRENT_RELEASE_STATE: ProductReleaseState = Object.freeze({
   surfaces: SURFACE_STATUS,
   connectors: CONNECTOR_RELEASE_STATE,
+  remoteControl: REMOTE_CONTROL_RELEASE_STATE,
 });
 
 const MANAGED_CHAT_SURFACE_PHRASES = {
@@ -38,7 +43,14 @@ export const MANAGED_CHAT_SURFACES: readonly ManagedChatSurface[] = Object.freez
   Object.keys(MANAGED_CHAT_SURFACE_PHRASES) as ManagedChatSurface[],
 );
 
-export const DEVELOPER_SURFACES = ['cli', 'vscode'] as const satisfies readonly SurfaceId[];
+const DEVELOPER_SURFACE_PHRASES = {
+  cli: 'the CLI',
+  vscode: 'VS Code',
+} as const satisfies Partial<Record<SurfaceId, string>>;
+
+export const DEVELOPER_SURFACES = Object.freeze(
+  Object.keys(DEVELOPER_SURFACE_PHRASES) as (keyof typeof DEVELOPER_SURFACE_PHRASES)[],
+);
 
 function releasedManagedChatSurfaces(release: ProductReleaseState): ManagedChatSurface[] {
   return MANAGED_CHAT_SURFACES.filter((surface) => isReleased(surface, release.surfaces));
@@ -56,6 +68,8 @@ export function planCapabilityReleased(
     case 'connectors':
     case 'artifact_connectors':
       return connectorsReleased(release.connectors);
+    case 'remote_control':
+      return remoteControlReleased(release.remoteControl);
     default:
       return true;
   }
@@ -70,6 +84,14 @@ export function planCapabilityLabel(
       (surface) => MANAGED_CHAT_SURFACE_PHRASES[surface],
     );
     return `Cloud chat on ${joinSurfaceNames(phrases)}`;
+  }
+  if (capability === 'developer_surfaces') {
+    // Name only the developer surfaces that have shipped; the catalog label
+    // promises both.
+    const released = DEVELOPER_SURFACES.filter((surface) => isReleased(surface, release.surfaces));
+    if (released.length > 0 && released.length < DEVELOPER_SURFACES.length) {
+      return `Cloud in ${joinSurfaceNames(released.map((surface) => DEVELOPER_SURFACE_PHRASES[surface]))}`;
+    }
   }
   return BILLING_PLAN_CAPABILITY_LABELS[capability];
 }

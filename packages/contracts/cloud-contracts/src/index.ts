@@ -9,6 +9,7 @@
 
 export * from './embeddings';
 export * from './generated-files';
+export * from './file-page-previews';
 export * from './artifact-index';
 export * from './artifacts-shared-with-me';
 export * from './artifact-runtime';
@@ -31,6 +32,8 @@ export * from './conversations';
 export * from './message-metadata-projection';
 export * from './message-thread';
 export * from './interactive-cards';
+export { googleMapsPlaceUrl, isGoogleMapsLinkUrl } from './map-urls';
+export { cardForStorage } from './places-storage';
 export * from './interactive-card-response';
 export * from './answer-ui';
 export * from './managed-cloud-chat-client';
@@ -57,6 +60,7 @@ export * from './tool-approval-resume';
 export * from './tool-approval-presentation';
 export * from './caller-tool-handoff';
 export {
+  CHAT_TOOL_MAX_STEPS_BY_EFFORT,
   DEFAULT_CHAT_TOOL_MAX_STEPS,
   DEFAULT_WORK_TOOL_MAX_STEPS,
   DEFAULT_CALLER_TOOL_MAX_STEPS,
@@ -78,6 +82,7 @@ export * from './capability-handshake';
 export * from './schedules';
 export * from './schedule-models';
 export * from './live-voice-tools';
+export * from './live-voice-standby';
 export * from './triggers';
 export * from './conversation-shares';
 export * from './referrals';
@@ -102,10 +107,14 @@ export * from './mobile-push';
 export * from './mobile-intent';
 export * from './bank-accounts';
 export * from './waitlist';
+export * from './operator-console';
 export * from './localized-pricing';
 
 export * from './workspaces';
+export * from './agent-presence';
+export * from './agent-computer';
 export * from './agents';
+export * from './cloud-computer-safety';
 export * from './developer-console';
 export * from './agent-drafts';
 export * from './agent-catalog';
@@ -116,6 +125,7 @@ export * from './project-studio';
 export * from './artifact-library';
 export * from './connector-trust-copy';
 export * from './connector-outcome';
+export * from './connector-mail';
 export * from './connector-scopes';
 export * from './artifact-comments';
 export * from './studio-library';
@@ -127,3 +137,4 @@ export * from './content-reports';
 export * from './page-context';
 export * from './mcp-tool-name';
 export * from './tool-access-setting';
+export * from './work-mode-headers';

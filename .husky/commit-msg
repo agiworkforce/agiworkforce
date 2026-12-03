@@ -1,2 +1,2 @@
 pnpm exec commitlint --edit "$1"
-
+node scripts/flaw-closure-message.mjs "$1"

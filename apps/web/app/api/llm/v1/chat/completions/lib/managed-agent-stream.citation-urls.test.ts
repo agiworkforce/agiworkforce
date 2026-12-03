@@ -45,6 +45,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
   resolveManagedQuotaRecovery: vi.fn(() => null),
 }));
 vi.mock('@/lib/services/free-trial-service', () => ({
+  estimateFreeTurnHoldMicrousd: () => 0,
   FREE_BUDGET_REACHED_ERROR_CLASS: 'free_trial_token_budget_reached',
   settleFreeTrialRequest: vi.fn(),
   FREE_TRIAL_MODEL: 'fixture-free-trial-model',

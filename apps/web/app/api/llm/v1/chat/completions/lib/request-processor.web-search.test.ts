@@ -1,4 +1,8 @@
-import { BILLING_PLAN_PRICING, PRODUCT_NAMES } from '@agiworkforce/types';
+import {
+  BILLING_PLAN_PRICING,
+  BILLING_PLAN_UNRECOGNIZED_CODE,
+  PRODUCT_NAMES,
+} from '@agiworkforce/types';
 import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
@@ -11,6 +15,22 @@ import {
   resolveModelFamilySlot,
 } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/free-trial-service');
+type ToolApprovalPolicyModule = typeof import('./tool-approval-policy');
+
+const approvalPolicyOverride = vi.hoisted(() => ({
+  policy: undefined as 'ask_every_time' | 'auto_approve_read_only' | 'autonomous' | undefined,
+}));
+
+vi.mock('./tool-approval-policy', async (importOriginal) => {
+  const actual = await importOriginal<ToolApprovalPolicyModule>();
+  return {
+    ...actual,
+    loadToolApprovalPolicy: vi.fn(
+      async (...args: Parameters<ToolApprovalPolicyModule['loadToolApprovalPolicy']>) =>
+        approvalPolicyOverride.policy ?? actual.loadToolApprovalPolicy(...args),
+    ),
+  };
+});
 type ScanModule1 = typeof import('@/lib/services/managed-content-safety-service');
 
 vi.mock('@/lib/services/free-trial-service', async (importOriginal) => {
@@ -101,15 +121,9 @@ const GENERIC_SEARCH_FALLBACK_MODEL = (() => {
   if (!model) throw new Error('No managed-servable generic-fallback search fixture exists');
   return model;
 })();
-const ANTHROPIC_PLATFORM_FETCH_MODEL = (() => {
-  const model = listCanonicalModels().find(
-    (candidate) =>
-      candidate.provider === 'anthropic' &&
-      candidate.providerCompatibility?.nativeWebFetch === false,
-  );
-  if (!model) throw new Error('Canonical Anthropic platform-fetch fixture is missing');
-  return model.id;
-})();
+const ANTHROPIC_CHAT_MODELS = listCanonicalModels().filter(
+  (candidate) => candidate.provider === 'anthropic' && candidate.capabilities.tools !== false,
+);
 const FREE_CHAT_MODEL = (() => {
   const model = getAllowedModelsForTier('economy')
     .map((modelId) => getModelMetadataById(modelId))
@@ -169,16 +183,20 @@ describe('applyWorkMode', () => {
 });
 
 describe('getWorkModeEntitlementError', () => {
-  it.each(['free', 'basic', 'local-only', 'byok', 'not-a-plan'])(
-    'rejects AGI Work for %s',
-    (planTier) => {
-      expect(getWorkModeEntitlementError('agiwork', planTier)).toEqual({
-        code: 'agi_work_plan_required',
-        message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.pro.label} or higher.`,
-        requiredTier: 'pro',
-      });
-    },
-  );
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses AGI Work for an unrecognised plan key without reading it as any plan', () => {
+    expect(() => getWorkModeEntitlementError('agiwork', 'not-a-plan')).toThrow(
+      expect.objectContaining({ code: BILLING_PLAN_UNRECOGNIZED_CODE, raw: 'not-a-plan' }),
+    );
+  });
+
+  it.each(['free', 'basic', 'local-only', 'byok'])('rejects AGI Work for %s', (planTier) => {
+    expect(getWorkModeEntitlementError('agiwork', planTier)).toEqual({
+      code: 'agi_work_plan_required',
+      message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.pro.label} or higher.`,
+      requiredTier: 'pro',
+    });
+  });
 
   it.each(['pro', 'max', 'max_15x', 'team', 'enterprise'])('admits AGI Work for %s', (planTier) => {
     expect(getWorkModeEntitlementError('agiwork', planTier)).toBeNull();
@@ -340,7 +358,7 @@ describe('Free capability gate, model-agnostic web search', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.resolvedTaskType).toBe('research');
+      expect(result.resolvedTaskType).not.toBe('research');
       expect(result.chatRequest.web_search).toBe(true);
       expect(carriesTool(result.llmRequest.tools, 'web_search')).toBe(true);
     }
@@ -402,7 +420,7 @@ describe('Free capability gate, model-agnostic web search', () => {
     if (result.ok) {
       expect(result.chatRequest.code_execution).toBe(false);
       for (const name of ['web_search', 'url_fetch', EXECUTE_CODE_TOOL]) {
-        expect(result.llmRequest.tools).not.toContainEqual(
+        expect(result.llmRequest.tools ?? []).not.toContainEqual(
           expect.objectContaining({ function: expect.objectContaining({ name }) }),
         );
       }
@@ -644,7 +662,7 @@ describe('Free capability gate, model-agnostic web search', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.resolvedTaskType).toBe('research');
+      expect(result.resolvedTaskType).not.toBe('research');
       expect(result.chatRequest.web_search).toBe(false);
       expect(result.llmRequest.tools).toBeUndefined();
     }
@@ -712,9 +730,9 @@ describe('Free capability gate, model-agnostic web search', () => {
         {
           model: FREE_CHAT_MODEL,
           messages: [
-            { role: 'user', content: 'Search the web for current IANA guidance.' },
+            { role: 'user', content: 'Research current IANA guidance and cite sources.' },
             { role: 'assistant', content: 'Earlier answer.' },
-            { role: 'user', content: 'Search the web for current example-domain guidance.' },
+            { role: 'user', content: 'Research current example-domain guidance and cite sources.' },
             { role: 'assistant', content: 'Earlier answer.' },
             { role: 'user', content: 'Reply with exactly PONG and nothing else.' },
           ],
@@ -777,12 +795,16 @@ describe('Free capability gate, model-agnostic web search', () => {
     }
   });
 
-  it('keeps the Free catalog to the fast OpenAI and fast Anthropic models, with the fast OpenAI one as the Free plan model', () => {
+  it('keeps the Free catalog to the fast OpenAI, fast Anthropic and open-weight flash models, with the fast OpenAI one as the Free plan model', () => {
     const freeModels = getAllowedModelsForTier('economy').filter(
       (modelId) => getModelMetadataById(modelId)?.tierPolicy?.minTier === 'free',
     );
     expect([...freeModels].sort()).toEqual(
-      [resolveModelFamilySlot('openai/gpt-fast'), getRoutingSlotModel('fast_anthropic')].sort(),
+      [
+        resolveModelFamilySlot('openai/gpt-fast'),
+        getRoutingSlotModel('fast_anthropic'),
+        resolveModelFamilySlot('qwen/qwen-flash'),
+      ].sort(),
     );
     expect(FREE_CHAT_MODEL).toBe(getDefaultModelFor('free', 'chat'));
     expect(FREE_CHAT_MODEL).toBe(resolveModelFamilySlot('openai/gpt-fast'));
@@ -946,7 +968,7 @@ describe('resolveWebFetchTools', () => {
     stream: boolean | undefined;
   }) => unknown[] | undefined;
 
-  it('uses AGI url_fetch when catalog metadata disables the Anthropic native tool', () => {
+  it('offers the Anthropic server-side fetch to every current Anthropic chat model', () => {
     const resolveWebFetchTools = (
       requestProcessorModule as unknown as {
         resolveWebFetchTools?: ResolveWebFetchTools;
@@ -954,21 +976,167 @@ describe('resolveWebFetchTools', () => {
     ).resolveWebFetchTools;
 
     expect(resolveWebFetchTools).toBeTypeOf('function');
-    const tools = resolveWebFetchTools?.({
+    expect(ANTHROPIC_CHAT_MODELS.length).toBeGreaterThan(0);
+    for (const model of ANTHROPIC_CHAT_MODELS) {
+      const tools = resolveWebFetchTools?.({
+        providerLower: 'anthropic',
+        model: model.id,
+        tools: undefined,
+        toolsCapable: true,
+        stream: true,
+      });
+      expect(tools, model.id).toContainEqual(expect.objectContaining({ name: 'web_fetch' }));
+    }
+  });
+});
+
+describe('native page fetch beside outside content', () => {
+  const anthropicModel = getRoutingSlotModel('fast_anthropic');
+  const freeSubscription = {
+    id: 'sub-free',
+    user_id: 'user-free',
+    plan_tier: 'free',
+    status: 'active' as const,
+    current_period_start: new Date('2026-07-01T00:00:00Z'),
+    current_period_end: new Date('2026-08-01T00:00:00Z'),
+    stripe_subscription_id: 'stripe-sub-free',
+    stripe_price_id: 'stripe-price-free',
+  };
+  const proSubscription = {
+    ...freeSubscription,
+    id: 'sub-pro',
+    user_id: 'user-pro',
+    plan_tier: 'pro',
+    stripe_subscription_id: 'stripe-sub-pro',
+    stripe_price_id: 'stripe-price-pro',
+  };
+  const ATTACHED_IMAGE = {
+    type: 'image_url',
+    image_url: {
+      url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    },
+  };
+  const fetchTurn = (key: string, content: unknown, stream = true) =>
+    new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'idempotency-key': key,
+        'x-agi-surface': 'web',
+      },
+      body: JSON.stringify({
+        model: anthropicModel,
+        messages: [{ role: 'user', content }],
+        web_fetch: true,
+        stream,
+      }),
+    });
+  const FETCH_TEXT = 'Fetch https://example.com/guide and summarize the page.';
+  const nativeFetchOffered = (tools: readonly unknown[] | undefined) =>
+    (tools ?? []).some((tool) => (tool as { name?: string }).name === 'web_fetch');
+
+  afterAll(() => {
+    approvalPolicyOverride.policy = undefined;
+  });
+
+  it('falls back to the gated url_fetch when native fetch is not permitted', () => {
+    const tools = requestProcessorModule.resolveWebFetchTools({
       providerLower: 'anthropic',
-      model: ANTHROPIC_PLATFORM_FETCH_MODEL,
+      model: anthropicModel,
       tools: undefined,
       toolsCapable: true,
       stream: true,
+      nativeFetchPermitted: false,
     });
+    expect(nativeFetchOffered(tools)).toBe(false);
+    expect(carriesTool(tools, 'url_fetch')).toBe(true);
+  });
 
-    expect(tools).toContainEqual(
-      expect.objectContaining({
-        type: 'function',
-        function: expect.objectContaining({ name: 'url_fetch' }),
-      }),
+  it.each(['auto_approve_read_only', 'autonomous'] as const)(
+    'offers an Anthropic turn under %s its native fetch only while the chat holds no upload',
+    async (policy) => {
+      approvalPolicyOverride.policy = policy;
+      const auth = {
+        ok: true as const,
+        userId: 'user-free',
+        token: 'session-token',
+        subscription: freeSubscription,
+        boundSurface: 'web' as const,
+      };
+
+      const plain = await processRequest(fetchTurn(`free-fetch-plain-${policy}`, FETCH_TEXT), auth);
+      expect(plain.ok).toBe(true);
+      if (plain.ok) expect(nativeFetchOffered(plain.llmRequest.tools)).toBe(true);
+
+      const attached = await processRequest(
+        fetchTurn(`free-fetch-attached-${policy}`, [
+          { type: 'text', text: FETCH_TEXT },
+          ATTACHED_IMAGE,
+        ]),
+        auth,
+      );
+      expect(attached.ok).toBe(true);
+      if (attached.ok) {
+        expect(nativeFetchOffered(attached.llmRequest.tools)).toBe(false);
+        expect(carriesTool(attached.llmRequest.tools, 'url_fetch')).toBe(true);
+      }
+    },
+  );
+
+  it.each([
+    ['web_fetch', 'web_fetch_stream_required'],
+    ['code_execution', 'code_execution_stream_required'],
+  ] as const)(
+    'refuses a non-streaming native %s under Ask with 422 before reserving credits',
+    async (flag, code) => {
+      approvalPolicyOverride.policy = 'ask_every_time';
+      const request = new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': `nostream-${flag}`,
+          'x-agi-surface': 'web',
+        },
+        body: JSON.stringify({
+          model: anthropicModel,
+          messages: [{ role: 'user', content: FETCH_TEXT }],
+          [flag]: true,
+          stream: false,
+        }),
+      });
+      const result = await processRequest(request, {
+        ok: true,
+        userId: 'user-pro',
+        token: 'session-token',
+        subscription: proSubscription,
+      });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.response.status).toBe(422);
+        await expect(result.response.json()).resolves.toMatchObject({
+          error: { code, param: 'stream' },
+        });
+      }
+    },
+  );
+
+  it('refuses a non-streaming native fetch with 422 when the chat holds an upload under Auto', async () => {
+    approvalPolicyOverride.policy = 'autonomous';
+    const result = await processRequest(
+      fetchTurn(
+        'nostream-fetch-attached',
+        [{ type: 'text', text: FETCH_TEXT }, ATTACHED_IMAGE],
+        false,
+      ),
+      { ok: true, userId: 'user-pro', token: 'session-token', subscription: proSubscription },
     );
-    expect(tools).not.toContainEqual(expect.objectContaining({ name: 'web_fetch' }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(422);
+      await expect(result.response.json()).resolves.toMatchObject({
+        error: { code: 'web_fetch_stream_required' },
+      });
+    }
   });
 });
 

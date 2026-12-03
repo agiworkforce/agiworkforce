@@ -12,13 +12,14 @@ export interface DocsNavGroup {
 }
 
 export const DOCS_HOME_PATH = '/docs';
+export const HELP_HOME_PATH = '/help';
 
 const OVERVIEW_GROUP: DocsNavGroup = {
   id: 'overview',
-  label: 'Documentation',
+  label: 'Help',
   links: [
-    { href: DOCS_HOME_PATH, title: 'Overview' },
-    { href: '/api-docs', title: 'API reference' },
+    { href: HELP_HOME_PATH, title: 'Help centre' },
+    { href: DOCS_HOME_PATH, title: 'Documentation' },
   ],
 };
 

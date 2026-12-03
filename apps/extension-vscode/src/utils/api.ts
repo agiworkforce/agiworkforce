@@ -30,8 +30,6 @@ import {
   type ManagedQuotaBlockPresentation,
   type ManagedUsageBucket,
   type ManagedUsageBucketReading,
-  type ManagedUsageCreditWindow,
-  type ManagedUsageCredits,
   ErrorCode,
   PRODUCT_BRAND,
   PRODUCT_NAMES,
@@ -1249,7 +1247,6 @@ export interface TierInfo {
   usageBuckets?: ManagedUsageBucketReading[];
   creditBalanceCents?: number;
   overageEnabled?: boolean;
-  credits?: ManagedUsageCredits;
 }
 
 export interface AccountIdentity {
@@ -1312,56 +1309,52 @@ export function parseAccountIdentityResponse(raw: unknown): AccountIdentity | un
   };
 }
 
+/**
+ * Each plan window as a percentage used and its reset; never its allowance in
+ * credits (owner decision 2026-12-02). An older server's `credits` block is
+ * read only for which windows the plan has (a null five-hour window means
+ * none), never for its amounts.
+ */
 function readUsageBuckets(summary: TierInfoResponse): ManagedUsageBucketReading[] {
-  const credits = summary.credits;
+  const legacy = summary.credits;
   const windows: ReadonlyArray<{
     bucket: ManagedUsageBucket;
     usedPercentage: number | undefined;
     resetAt: string | null | undefined;
-    creditWindow: ManagedUsageCreditWindow | null | undefined;
+    present: boolean;
   }> = [
     {
       bucket: 'session',
       usedPercentage: summary.session_usage_percentage,
       resetAt: summary.session_reset_at,
-      creditWindow: credits?.five_hour,
+      present: legacy === undefined || Boolean(legacy.five_hour),
     },
     {
       bucket: 'weekly',
       usedPercentage: summary.weekly_usage_percentage,
       resetAt: summary.weekly_reset_at,
-      creditWindow: credits?.weekly,
+      present: legacy === undefined || Boolean(legacy.weekly),
     },
     {
       bucket: 'weeklyFlagship',
       usedPercentage: summary.flagship_weekly_usage_percentage,
       resetAt: summary.flagship_weekly_reset_at,
-      creditWindow: credits === undefined ? undefined : credits.flagship_weekly,
+      present: legacy === undefined || Boolean(legacy.flagship_weekly),
     },
     {
       bucket: 'period',
       usedPercentage: summary.usage_percentage,
       resetAt: summary.usage_reset_at,
-      creditWindow: credits?.monthly,
+      present: legacy === undefined || Boolean(legacy.monthly),
     },
   ];
 
   return windows
-    .filter(
-      (window) =>
-        typeof window.usedPercentage === 'number' &&
-        !(credits !== undefined && !window.creditWindow),
-    )
+    .filter((window) => typeof window.usedPercentage === 'number' && window.present)
     .map((window) => ({
       bucket: window.bucket,
       percentRemaining: 100 - normalizeUsagePercentage(window.usedPercentage),
       resetAt: window.resetAt ?? null,
-      ...(window.creditWindow && window.creditWindow.allowance > 0
-        ? {
-            allowanceCredits: window.creditWindow.allowance,
-            usedCredits: window.creditWindow.used,
-          }
-        : {}),
     }));
 }
 
@@ -1393,9 +1386,6 @@ export function parseTierInfoResponse(raw: unknown): TierInfo | undefined {
   if (typeof parsed.data.credit_balance_cents === 'number') {
     tierInfo.creditBalanceCents = parsed.data.credit_balance_cents;
     tierInfo.overageEnabled = parsed.data.overage_enabled === true;
-  }
-  if (parsed.data.credits !== undefined) {
-    tierInfo.credits = parsed.data.credits;
   }
   return tierInfo;
 }

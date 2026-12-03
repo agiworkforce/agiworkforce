@@ -1,6 +1,6 @@
+import { sourceFaviconPathFor } from '@agiworkforce/unified-chat/message-sources';
+
 const WWW_PREFIX_PATTERN = /^www\./;
-const FAVICON_SERVICE_ORIGIN = 'https://www.google.com/s2/favicons';
-const FAVICON_SERVICE_SIZE = 32;
 
 const SOURCE_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   year: 'numeric',
@@ -26,14 +26,14 @@ export function sourceDisplayHost(url: string): string {
 
 /**
  * A source arrives with a favicon only when the provider supplied one. The
- * shared favicon service resolves the rest from the hostname, so a row never
+ * app's own favicon route resolves the rest from the hostname, so a row never
  * renders a bare bullet where every sibling has a mark.
  */
 export function sourceFaviconUrl(url: string, favicon?: string): string | undefined {
   if (favicon) return favicon;
   try {
     const { hostname } = new URL(url);
-    return `${FAVICON_SERVICE_ORIGIN}?domain=${hostname}&sz=${FAVICON_SERVICE_SIZE}`;
+    return sourceFaviconPathFor(hostname);
   } catch {
     return undefined;
   }

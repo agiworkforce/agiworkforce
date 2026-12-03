@@ -19,6 +19,8 @@ const live = vi.hoisted(() => ({
   updateSettings: vi.fn(async () => undefined),
   cancelBackendWork: vi.fn(),
   resumePlayback: vi.fn(async () => true),
+  speakTypedReply: vi.fn(() => true),
+  switchBackend: vi.fn(async (modelId: string) => modelId),
   backendUsage: null as null | Record<string, number>,
 }));
 
@@ -33,6 +35,7 @@ vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: vi.fn(async () => 'csrf-toke
 
 import {
   endLiveVoiceSession,
+  exitVoiceSession,
   keepVoiceSessionAcrossNavigation,
   releaseVoiceSessionOnPageExit,
   useVoiceSession,
@@ -40,7 +43,7 @@ import {
   RECONNECT_MAX_ATTEMPTS,
   VOICE_SESSION_MESSAGE,
 } from './use-voice-session';
-import { useVoiceSessionStore } from '@features/chat/stores/voice-session-store';
+import { enterVoiceSession, useVoiceSessionStore } from '@features/chat/stores/voice-session-store';
 import {
   LIVE_SESSION_MESSAGE,
   LiveVoiceSessionError,
@@ -77,6 +80,9 @@ function fakeSession() {
     updateSettings: live.updateSettings,
     cancelBackendWork: live.cancelBackendWork,
     resumePlayback: live.resumePlayback,
+    speakTypedReply: live.speakTypedReply,
+    backendModel: 'start-model',
+    switchBackend: live.switchBackend,
     get backendUsage() {
       return live.backendUsage;
     },
@@ -562,6 +568,119 @@ describe('useVoiceSession', () => {
     expect(live.resumePlayback).toHaveBeenCalledTimes(1);
   });
 
+  it('sends a typed turn as a chat turn and speaks its written answer once it is complete', async () => {
+    const onSend = vi.fn().mockReturnValue(true);
+    type Props = { reply: { id: string; text: string; streaming: boolean } | null; busy: boolean };
+    const view = renderHook(
+      ({ reply, busy }: Props) =>
+        useVoiceSession({
+          managed: true,
+          turnActive: busy,
+          latestReply: reply,
+          conversationId: 'conv-1',
+          onSend,
+          onEnsureConversation: vi.fn(async () => 'conv-1'),
+          onTranscript: vi.fn(),
+        }),
+      {
+        initialProps: {
+          reply: { id: 'a0', text: 'Earlier answer.', streaming: false },
+          busy: false,
+        },
+      },
+    );
+    await enterAndStart(view.result);
+    live.speakTypedReply.mockClear();
+
+    act(() => view.result.current.submitTyped('  Paris weather?  '));
+    expect(onSend).toHaveBeenCalledWith('Paris weather?');
+    expect(live.speakTypedReply).not.toHaveBeenCalled();
+
+    view.rerender({ reply: { id: 'a1', text: 'Cloudy', streaming: true }, busy: true });
+    expect(live.speakTypedReply).not.toHaveBeenCalled();
+    view.rerender({ reply: { id: 'a1', text: 'Cloudy, 14°C.', streaming: false }, busy: false });
+    expect(live.speakTypedReply).toHaveBeenCalledTimes(1);
+    expect(live.speakTypedReply).toHaveBeenCalledWith('Paris weather?', 'Cloudy, 14°C.');
+
+    view.rerender({ reply: { id: 'a1', text: 'Cloudy, 14°C.', streaming: false }, busy: false });
+    expect(live.speakTypedReply).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves a running call to the model picked in the composer, once per change', async () => {
+    const { resolveSelectableModelId, useModelStore } = await import('@shared/stores/model-store');
+    const { result } = mount('conv-1');
+    await enterAndStart(result);
+    await waitFor(() => expect(useVoiceSessionStore.getState().backendModel).toBe('start-model'));
+    live.switchBackend.mockClear();
+    const before = useModelStore.getState().selectedModelId;
+    const other = useModelStore
+      .getState()
+      .availableModels.map((model) => model.id)
+      .find((id) => resolveSelectableModelId(id) === id && id !== before)!;
+    expect(other).toBeDefined();
+
+    await act(async () => {
+      useModelStore.setState({ selectedModelId: other });
+    });
+    await waitFor(() => expect(live.switchBackend).toHaveBeenCalledTimes(1));
+    expect(live.switchBackend).toHaveBeenCalledWith(other, 'instant');
+    await waitFor(() => expect(useVoiceSessionStore.getState().backendModel).toBe(other));
+
+    await act(async () => {
+      lastCallbacks().onSpeaking(true);
+    });
+    expect(live.switchBackend).toHaveBeenCalledTimes(1);
+    useModelStore.setState({ selectedModelId: before });
+  });
+
+  it('records that a refused microphone leaves the call without one', async () => {
+    live.start.mockRejectedValueOnce(
+      new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneDenied, 'microphone_denied'),
+    );
+    const { result } = mount();
+    await act(async () => {
+      result.current.enter();
+    });
+    await waitFor(() => expect(result.current.state.status).toBe(VOICE_SESSION_STATUS.error));
+    expect(result.current.state.microphone).toBe('unavailable');
+  });
+
+  it('stays in voice mode when a typed turn gives a call that never started its new chat', async () => {
+    live.start.mockRejectedValueOnce(
+      new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneDenied, 'microphone_denied'),
+    );
+    const onEnsureConversation = vi.fn(async () => null);
+    const view = renderHook(
+      ({ conversationId }: { conversationId: string | null }) =>
+        useVoiceSession({
+          managed: true,
+          turnActive: false,
+          conversationId,
+          onSend: vi.fn().mockReturnValue(true),
+          onEnsureConversation,
+          onTranscript: vi.fn(),
+        }),
+      { initialProps: { conversationId: null as string | null } },
+    );
+    await act(async () => {
+      view.result.current.enter();
+    });
+    await waitFor(() => expect(view.result.current.state.status).toBe(VOICE_SESSION_STATUS.error));
+    const failure = view.result.current.state.error;
+    live.start.mockClear();
+
+    view.rerender({ conversationId: 'conv-typed' });
+    await act(async () => {});
+
+    expect(view.result.current.state.status).toBe(VOICE_SESSION_STATUS.error);
+    expect(view.result.current.state.error).toBe(failure);
+    await act(async () => {
+      view.result.current.retry();
+    });
+    await waitFor(() => expect(live.start).toHaveBeenCalledTimes(1));
+    expect(live.start.mock.calls[0]![0]).toMatchObject({ conversationId: 'conv-typed' });
+  });
+
   it('shows the permission failure and reconnects on retry', async () => {
     live.start.mockRejectedValueOnce(
       new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneDenied, 'microphone_denied'),
@@ -577,6 +696,72 @@ describe('useVoiceSession', () => {
       result.current.retry();
     });
     await waitFor(() => expect(live.start).toHaveBeenCalledTimes(2));
+  });
+
+  it('refuses a blocked microphone before creating a conversation', async () => {
+    const denied = {
+      state: 'denied',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: vi.fn(async () => denied) },
+    });
+    try {
+      const { result, onEnsureConversation } = mount();
+      await act(async () => {
+        result.current.enter();
+      });
+      await waitFor(() => expect(result.current.state.status).toBe(VOICE_SESSION_STATUS.error));
+      expect(result.current.state.error).toBe(LIVE_SESSION_MESSAGE.microphoneDenied);
+      expect(onEnsureConversation).not.toHaveBeenCalled();
+      expect(live.start).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, 'permissions');
+    }
+  });
+
+  it('starts a new call at zero after the last one ended with its surface unmounted', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+    try {
+      const first = mount();
+      await enterAndStart(first.result);
+      now.mockReturnValue(61_000);
+      await act(async () => {
+        first.unmount();
+        exitVoiceSession();
+      });
+
+      now.mockReturnValue(120_000);
+      live.start.mockClear();
+      await act(async () => {
+        enterVoiceSession();
+      });
+      const second = mount();
+      await waitFor(() => expect(live.start).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        lastCallbacks().onStarted();
+      });
+      expect(second.result.current.callElapsedMs).toBe(0);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('settles the session as soon as the page is hidden, without waiting for the close handshake', async () => {
+    live.close.mockReturnValue(new Promise(() => undefined));
+    const { result } = mount();
+    await enterAndStart(result);
+
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/voice/live/sessions/live_1/close');
+    expect(JSON.parse(String(init.body))).toMatchObject({ reason: 'page_hidden' });
   });
 
   it('marks a refused start as a usage limit, and a permission failure as not one', async () => {

@@ -1,6 +1,7 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { FREE_MODEL_PROMOTION_PATH } from '@agiworkforce/cloud-contracts';
 import { MODEL_FAMILY_REGISTRY } from '@agiworkforce/types';
 type ScanModule0 = typeof import('react-i18next');
@@ -130,9 +131,9 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
 
 vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => ({
   ...(await importOriginal()),
-  ChatComposerNew: (props: { onSend: ComposerOnSend }) => {
+  ChatComposerNew: (props: { onSend: ComposerOnSend; notice?: ReactNode }) => {
     mocks.composerOnSend = props.onSend;
-    return null;
+    return <>{props.notice}</>;
   },
   SEND_GUARD_BLOCKED: 'guard-blocked',
 }));
@@ -296,6 +297,7 @@ import WebChatPage from '../WebChatPage';
 const workspaceFixture = createWebChatWorkspaceFixture();
 import promotionConfig from '@/config/free-model-promotion.json';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
+import { resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
 import { AVAILABLE_MODELS, useModelStore } from '@shared/stores/model-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
@@ -344,6 +346,7 @@ async function sentModelAfterSelecting(selected: string): Promise<unknown> {
 
 describe('a Free account on the chat page while the free model promotion runs', () => {
   beforeEach(() => {
+    resetLastPickedModelForTest();
     useChatStore.getState().reset();
     mocks.composerOnSend = null;
     mocks.sendMessage.mockClear();
@@ -365,6 +368,7 @@ describe('a Free account on the chat page while the free model promotion runs', 
   });
 
   afterEach(() => {
+    resetLastPickedModelForTest();
     vi.unstubAllGlobals();
     useBillingStore.setState({
       user: null,
@@ -391,8 +395,6 @@ describe('a Free account on the chat page while the free model promotion runs', 
         resetAt: new Date(
           Date.now() + 4 * 60 * 60 * 1_000 + 59 * 60 * 1_000 + 30_000,
         ).toISOString(),
-        allowanceCredits: 2,
-        usedCredits: 2,
       },
     ];
     try {

@@ -1,9 +1,14 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { isEnterprisePlanTier, isEntitledSubscriptionStatusForTier } from '@agiworkforce/types';
+import {
+  isEnterprisePlanTier,
+  isEntitledSubscriptionStatusForTier,
+  isUnrecognizedBillingPlanError,
+} from '@agiworkforce/types';
+import { unrecognizedPlanGatewayResponse } from '@/lib/billing/unrecognized-plan';
 import { withRateLimit } from '@/lib/rate-limit';
-import { getClerkAuthUser, isAccountUnavailableError } from '@/lib/api-auth';
+import { assertAccountActive, getClerkAuthUser, isAccountUnavailableError } from '@/lib/api-auth';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
 import { resolveEffectiveSubscription } from '@/lib/services/effective-subscription-service';
 import { buildFreeWebsiteSubscription, isFreePlanTier } from '@/lib/services/free-trial-service';
@@ -270,8 +275,16 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
   const csrfError = await timePhase(CHAT_TURN_PHASE.csrfCheck, () => requireCsrfToken(request));
   if (csrfError) return { ok: false, response: csrfError };
 
-  const userRateLimitResponse = await timePhase(CHAT_TURN_PHASE.rateLimitUser, () =>
-    withRateLimit(request, 'llm-completion', `user:${userId}`),
+  const userRateLimitResponse = await timePhase(CHAT_TURN_PHASE.rateLimitUser, async () =>
+    withRateLimit(
+      request,
+      'llm-completion',
+      `user:${userId}`,
+      await subscriptionPromise.then(
+        (subscription) => subscription?.plan_tier ?? null,
+        () => null,
+      ),
+    ),
   );
   if (userRateLimitResponse) return { ok: false, response: userRateLimitResponse };
 
@@ -279,23 +292,30 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
     const terms = await checkTermsStanding(request, userId);
     if ('refusal' in terms) return { ok: false, response: terms.refusal };
     if (terms.notice) credential.termsNotice = terms.notice;
-    const ageGateResponse = await buildAdultEligibilityGateResponse({
-      userId,
-      request,
-      gate: 'chat-completions',
-    });
-    if (ageGateResponse) return { ok: false, response: ageGateResponse };
   }
+
+  const ageGateResponse = await buildAdultEligibilityGateResponse({
+    userId,
+    request,
+    gate: 'chat-completions',
+  });
+  if (ageGateResponse) return { ok: false, response: ageGateResponse };
 
   if (apiKeyId) {
     const spendRefusal = await developerProjectSpendRefusal({ userId, apiKeyId });
     if (spendRefusal) return { ok: false, response: spendRefusal };
   }
 
-  const subscription = await timePhase(
-    CHAT_TURN_PHASE.subscriptionLookup,
-    () => subscriptionPromise,
-  );
+  let subscription: Awaited<typeof subscriptionPromise>;
+  try {
+    subscription = await timePhase(CHAT_TURN_PHASE.subscriptionLookup, () => subscriptionPromise);
+  } catch (error) {
+    if (!isUnrecognizedBillingPlanError(error)) throw error;
+    return {
+      ok: false,
+      response: unrecognizedPlanGatewayResponse(error, { userId, surface: 'chat_completions' }),
+    };
+  }
 
   if (!subscription) {
     return enforceManagedCloudSurface(request, {
@@ -360,4 +380,41 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
     subscription,
     ...credential,
   });
+}
+
+/**
+ * The caller for a turn the server starts for a person, as when control of a
+ * cloud computer comes back: no request carries a credential here, so nothing
+ * about a session is checked again. The caller is the account a route or a
+ * sweep already authenticated, held to what the plan and the account's
+ * lifecycle allow: a closed account starts nothing, and a lapsed paid plan
+ * runs as Free, as it would for the person at the keyboard.
+ */
+export async function authorizeServerStartedTurn(userId: string): Promise<AuthGateSuccess | null> {
+  try {
+    await assertAccountActive(userId);
+    const subscription = await resolveEffectiveSubscription(
+      createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null }),
+      userId,
+    );
+    // No request holds a token; nothing downstream reads one.
+    const caller = { ok: true as const, userId, token: '' };
+    if (!subscription) return { ...caller, subscription: buildFreeWebsiteSubscription(userId) };
+
+    const enterprise = isEnterprisePlanTier(subscription.plan_tier?.toLowerCase());
+    const enterpriseCollection = enterprise
+      ? await resolveEnterpriseCollectionAccessState(userId)
+      : undefined;
+    const entitled = isEntitledSubscriptionStatusForTier(
+      subscription.plan_tier,
+      subscription.status,
+      enterpriseCollection?.readOnly === true,
+    );
+    if (entitled) return { ...caller, subscription };
+    if (enterprise) return null;
+    return { ...caller, subscription: { ...subscription, plan_tier: 'free', status: 'active' } };
+  } catch (error) {
+    logger.warn({ error, userId }, '[auth-gate] server-started turn not authorized');
+    return null;
+  }
 }

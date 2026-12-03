@@ -32,4 +32,31 @@ describe('media offer availability', () => {
       ),
     ).toBe('unknown');
   });
+  it('treats inventory that a retry cannot bring back as not offered', () => {
+    const withReason = (reason: string): FreeQuotaModel => ({
+      ...media('unavailable'),
+      unavailableReason: reason,
+    });
+    expect(freeMediaAvailability(catalogue([withReason('not_integrated')]), 'image')).toBe(
+      'not_offered',
+    );
+    expect(freeMediaAvailability(catalogue([withReason('provider_withdrawn')]), 'image')).toBe(
+      'not_offered',
+    );
+  });
+  it('keeps a temporary reason unknown, even beside a permanent one', () => {
+    const withReason = (reason: string): FreeQuotaModel => ({
+      ...media('unavailable'),
+      unavailableReason: reason,
+    });
+    expect(
+      freeMediaAvailability(catalogue([withReason('shared_state_unavailable')]), 'image'),
+    ).toBe('unknown');
+    expect(
+      freeMediaAvailability(
+        catalogue([withReason('not_integrated'), withReason('provider_refused')]),
+        'image',
+      ),
+    ).toBe('unknown');
+  });
 });

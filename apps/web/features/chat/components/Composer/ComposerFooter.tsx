@@ -28,8 +28,10 @@ import {
   Plug,
   Settings,
   Video,
+  Zap,
   type Icon,
 } from '@agiworkforce/icons';
+import { cn } from '@shared/lib/utils';
 import { toast } from 'sonner';
 import {
   Drawer,
@@ -68,11 +70,16 @@ import {
 } from './model-compatibility';
 import { describeFallbackReason } from '@/lib/chat-fallback-reason';
 import { Switch } from '@agiworkforce/ui';
+import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@agiworkforce/ui';
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import {
   EFFORT_LABEL,
   type Effort,
+  EFFORT_DESCRIPTION,
+  describeEffortStop,
+  effortDescriptionKey,
+  effortLadderFor,
   getPickerModelTier,
   evaluateModelEnvironment,
   featureDefinition,
@@ -87,12 +94,7 @@ import {
 } from '@agiworkforce/types';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { isBillingPolicyReady } from '@shared/stores/billing-policy';
-import {
-  getBestAutoModeForTier,
-  getModelReasoning,
-  isAutoModeModelId,
-  splitEffortsByEntitlement,
-} from '@shared/config/llm';
+import { getBestAutoModeForTier, getModelReasoning, isAutoModeModelId } from '@shared/config/llm';
 import { environmentAvailability, modelLock } from '@features/chat/lib/model-plan-admission';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
 import { FREE_MODEL_PROMOTION_PICKER_LABEL } from '@features/chat/lib/free-model-promotion-copy';
@@ -104,6 +106,7 @@ import {
   resolveFreeLaneUiEnabled,
 } from '@features/chat/lib/free-lane-ui-gate';
 import { MODEL_SELECTOR_TRIGGER_ID } from '@features/chat/lib/model-picker-trigger';
+import { focusFollowUpComposer } from '@features/chat/hooks/use-focus-follow-up';
 import { ProviderLogo } from './ProviderLogo';
 import { ModelCatalogue } from './ModelCatalogue';
 import { MODEL_MENU_WIDTH_CLASS } from './composer-menu';
@@ -147,7 +150,7 @@ const TOP_PLAN_BADGE_TIER = 'max';
 const FAST_MODE_LABEL = 'Fast mode';
 const FAST_PILL_LABEL = 'Fast';
 const FAST_PILL_CLASS =
-  'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11';
+  'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11 @max-[32rem]:gap-0 @max-[32rem]:px-2 @max-[32rem]:pointer-coarse:min-w-11 @max-[32rem]:pointer-coarse:justify-center';
 const FAST_PILL_OFF_CLASS =
   'border-[var(--chat-border)] text-muted-foreground hover:bg-muted/60 hover:text-foreground';
 const FAST_PILL_ON_CLASS = 'border-transparent bg-muted text-foreground hover:bg-muted/80';
@@ -202,11 +205,47 @@ const LOCAL_GRANT_GUIDANCE = 'Asks once, then lists what Ollama and LM Studio ha
 const LOCAL_EMPTY_TEXT = 'No models loaded on this device yet.';
 
 const PLAN_PAGE_LINK_TEXT = 'What each plan includes';
-const AUTO_GUIDANCE = 'Picks the best model for each message';
+const AUTO_GUIDANCE = 'Picks a model for each message';
 const PICKER_TITLE = 'Models';
 const PICKER_QUERY_LABEL = 'Matching';
 const PICKER_COMPOSER_CARD_ID = 'chat-composer';
 const PICKER_COMPOSER_CARD_GAP_PX = 8;
+const PICKER_MAX_HEIGHT_PX = 544;
+const PICKER_UNMEASURED_MAX_HEIGHT = `min(34rem,var(--radix-popover-content-available-height))`;
+
+type PickerPlacement = {
+  side: 'top' | 'bottom';
+  shiftPx: number;
+  maxHeightPx: number | null;
+};
+
+const PICKER_UNMEASURED_PLACEMENT: PickerPlacement = { side: 'top', shiftPx: 0, maxHeightPx: null };
+
+function pickerPlacementFor(
+  trigger: Pick<DOMRect, 'top' | 'bottom'>,
+  card: Pick<DOMRect, 'top' | 'bottom' | 'width'>,
+  viewportHeight: number,
+): PickerPlacement {
+  if (card.width === 0) return PICKER_UNMEASURED_PLACEMENT;
+  const clear = PICKER_COMPOSER_CARD_GAP_PX - PICKER_ANCHOR_OFFSET_PX;
+  const roomAbove = Math.max(0, card.top - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX);
+  const roomBelow = Math.max(
+    0,
+    viewportHeight - card.bottom - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX,
+  );
+  if (roomAbove >= PICKER_MAX_HEIGHT_PX || roomAbove >= roomBelow) {
+    return {
+      side: 'top',
+      shiftPx: -Math.max(0, trigger.top - card.top + clear),
+      maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, roomAbove),
+    };
+  }
+  return {
+    side: 'bottom',
+    shiftPx: Math.max(0, card.bottom - trigger.bottom + clear),
+    maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, roomBelow),
+  };
+}
 const MANAGED_CLOUD_PROVIDER_KEY = 'managed_cloud';
 const COMING_SOON_LOCK_LABEL = 'Coming soon';
 const ENVIRONMENT_LOCK_LABEL = 'Beta';
@@ -290,18 +329,8 @@ function showsThinkingSwitch(r: ModelReasoning): boolean {
   return r.canDisableThinking ?? true;
 }
 
-/** Map an exact catalog value to the shared thinking-store effort vocabulary. */
-function chipToStoreEffort(chip: string): Effort {
-  return chip as Effort;
-}
-
-/** The model's default effort as a store value. */
-function defaultStoreEffort(r: ModelReasoning): Effort {
-  return r.defaultEffort ?? 'medium';
-}
-
 /**
- * True for models that burn plan usage fastest; drives the usage-rate tooltip.
+ * Drives the plan usage warning for the catalog's premium models.
  * Uses the catalog tier the picker's Pro badge uses, so the two cannot disagree.
  */
 function isHighUsageRateModel(model: AIModel): boolean {
@@ -691,14 +720,18 @@ function ModelRow({
   ]
     .filter(Boolean)
     .join(' - ');
-  const capabilityDescriptionId = useId();
-  const capabilityDescription = marks.map((mark) => mark.label).join(', ');
-
-  const tooltipText = degraded
-    ? degraded.reason
-    : isHighUsageRateModel(model)
-      ? `${model.name} consumes usage limits faster than other models`
-      : null;
+  const descriptionId = useId();
+  const showUsageWarning = !degraded && !isHardDisabled && isHighUsageRateModel(model);
+  const description = [
+    marks.map((mark) => mark.label).join(', '),
+    showUsageWarning && 'Can use plan limits faster than other models.',
+  ]
+    .filter(Boolean)
+    .join('. ');
+  const usageLabel = showUsageWarning ? (
+    <span className="text-[var(--chat-warning-fg)]">Higher usage</span>
+  ) : null;
+  const hasPriorityGuidance = Boolean(deprecationWarning || promotionLabel);
 
   const textBlock = (
     <span className="min-w-0 flex-1">
@@ -714,7 +747,21 @@ function ModelRow({
       >
         {model.name}
       </span>
-      <span className={PICKER_ROW_GUIDANCE_CLASS}>{guidance}</span>
+      <span className={PICKER_ROW_GUIDANCE_CLASS}>
+        {usageLabel && !hasPriorityGuidance && (
+          <>
+            {usageLabel}
+            {' · '}
+          </>
+        )}
+        {guidance}
+        {usageLabel && hasPriorityGuidance && (
+          <>
+            {' · '}
+            {usageLabel}
+          </>
+        )}
+      </span>
     </span>
   );
 
@@ -736,20 +783,20 @@ function ModelRow({
       onClick={isLocked ? handleLockedClick : onSelect}
       aria-pressed={isSelected && !isLocked}
       aria-label={ariaLabel}
-      aria-describedby={capabilityDescription ? capabilityDescriptionId : undefined}
+      aria-describedby={description ? descriptionId : undefined}
       title={isComingSoon ? lockReason : undefined}
     >
       <ProviderLogo providerKey={model.providerKey} size={PICKER_ICON_SIZE} />
-      {capabilityDescription && (
-        <span id={capabilityDescriptionId} className="sr-only">
-          {capabilityDescription}
+      {description && (
+        <span id={descriptionId} className="sr-only">
+          {description}
         </span>
       )}
-      {tooltipText ? (
+      {degraded ? (
         <Tooltip>
           <TooltipTrigger asChild>{textBlock}</TooltipTrigger>
           <TooltipContent side="left" sideOffset={8}>
-            {tooltipText}
+            {degraded.reason}
           </TooltipContent>
         </Tooltip>
       ) : (
@@ -875,6 +922,9 @@ export function ComposerFooter({
   const [searchQuery, setSearchQuery] = useState('');
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [effortOpen, setEffortOpen] = useState(false);
+  const { t: tChat } = useTranslation('chat');
+  const effortDescriptionId = useId();
+  const effortPanelRef = useRef<HTMLDivElement>(null);
   const [pendingSwitch, setPendingSwitch] = useState<{
     model: AIModel;
     findings: ModelCompatibilityFinding[];
@@ -882,7 +932,7 @@ export function ComposerFooter({
   const [providerAvailability, setProviderAvailability] = useState<
     Record<string, ProviderAvailability>
   >({});
-  const [composerClearancePx, setComposerClearancePx] = useState(0);
+  const [pickerPlacement, setPickerPlacement] = useState(PICKER_UNMEASURED_PLACEMENT);
   const [catalogueAnchor, setCatalogueAnchor] = useState<{
     alignOffsetPx: number;
     widthPx: number;
@@ -891,6 +941,7 @@ export function ComposerFooter({
   const modelTriggerRef = useRef<HTMLButtonElement>(null);
   const pickerPanelRef = useRef<HTMLDivElement>(null);
   const freePlanRef = useRef(false);
+  const closedBySelectionRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -898,16 +949,13 @@ export function ComposerFooter({
       const trigger = modelTriggerRef.current;
       const card = document.getElementById(PICKER_COMPOSER_CARD_ID);
       if (!trigger || !card) {
-        setComposerClearancePx(0);
+        setPickerPlacement(PICKER_UNMEASURED_PLACEMENT);
         setCatalogueAnchor(null);
         return;
       }
       const triggerRect = trigger.getBoundingClientRect();
       const cardRect = card.getBoundingClientRect();
-      const overlap = triggerRect.top - cardRect.top;
-      setComposerClearancePx(
-        overlap > 0 ? overlap + PICKER_COMPOSER_CARD_GAP_PX - PICKER_ANCHOR_OFFSET_PX : 0,
-      );
+      setPickerPlacement(pickerPlacementFor(triggerRect, cardRect, window.innerHeight));
       setCatalogueAnchor({
         alignOffsetPx: -(cardRect.right - triggerRect.right),
         widthPx: cardRect.width,
@@ -1011,7 +1059,7 @@ export function ComposerFooter({
   const getSelectedModel = useModelStore((s) => s.getSelectedModel);
   const thinkingScopeKey = conversationId === null ? PENDING_CONVERSATION_KEY : conversationId;
   const globalThinkingEnabled = useThinkingStore((s) => s.enabled);
-  const globalThinkingEffort = useThinkingStore((s) => s.effort);
+  const globalThinkingEffort = useThinkingStore((s) => s.effort) ?? undefined;
   const conversationThinking = useThinkingStore((s) =>
     thinkingScopeKey ? s.byConversation?.[thinkingScopeKey] : undefined,
   );
@@ -1028,7 +1076,7 @@ export function ComposerFooter({
   };
   const setThinkingEffort = (effort: Effort) => {
     if (thinkingScopeKey) setConversationEffort(thinkingScopeKey, effort);
-    else setGlobalThinkingEffort(effort);
+    if (!thinkingScopeKey || effort !== 'none') setGlobalThinkingEffort(effort);
   };
   const fastEnabled = useThinkingStore((s) => s.fast);
   const setFastEnabled = useThinkingStore((s) => s.setFast);
@@ -1133,6 +1181,7 @@ export function ComposerFooter({
   const handleSelectLocalModel = useCallback(
     (model: LocalModel) => {
       selectLocalModel(model);
+      closedBySelectionRef.current = true;
       closeModelPopover();
     },
     [closeModelPopover, selectLocalModel],
@@ -1142,6 +1191,7 @@ export function ComposerFooter({
   const recordRecentModel = useChatModelStore((state) => state.selectModel);
   const commitModel = useCallback(
     async (id: string) => {
+      closedBySelectionRef.current = true;
       closeModelPopover();
       recordRecentModel(id);
       if (!onModelChange) {
@@ -1175,6 +1225,7 @@ export function ComposerFooter({
         return;
       }
       if (model.id === selectedModelId) {
+        closedBySelectionRef.current = true;
         closeModelPopover();
         return;
       }
@@ -1308,10 +1359,15 @@ export function ComposerFooter({
     requestedEffort: thinkingEffort,
   });
   const isAlwaysOn = thinkingPolicy.alwaysOn;
-  const { allowed: effortChips, gated: gatedEffortChips } =
-    knownTier === null
-      ? { allowed: reasoning.supportedEfforts ?? [], gated: [] as Effort[] }
-      : splitEffortsByEntitlement(reasoning, knownTier);
+  // The global default starts as Off, so a fresh picker on an always-on model
+  // would claim an Off nobody asked for. Only an Off chosen in this chat, on a
+  // model that could take it, is one the model refuses.
+  const offRefusedInThisChat =
+    thinkingPolicy.offUnsupported && conversationThinking?.enabled === false;
+  const modelEffortLadder = effortLadderFor(reasoning, knownTier);
+  const effortChips = modelEffortLadder.levels;
+  const gatedEffortChips = modelEffortLadder.gated;
+  const ladderDefaultEffort = modelEffortLadder.defaultEffort;
   // A model can support provider-managed thinking without accepting a user
   // effort value. Only an explicit catalog effort ladder earns UI; never turn
   // a token-budget capability into a dead or misleading effort switch.
@@ -1331,11 +1387,24 @@ export function ComposerFooter({
   );
   const fastOn = Boolean(fastTier) && fastEnabled && fastAvailability.allowed;
   // Store efforts this model actually supports (for clamping the persisted pref).
-  const supportedStoreEfforts = new Set<Effort>(effortChips.map(chipToStoreEffort));
+  const supportedStoreEfforts = new Set<Effort>(effortChips);
   const effectiveEffort =
     thinkingPolicy.effort && supportedStoreEfforts.has(thinkingPolicy.effort)
       ? thinkingPolicy.effort
-      : (effortChips.find((effort) => effort === defaultStoreEffort(reasoning)) ?? effortChips[0]);
+      : ladderDefaultEffort;
+
+  const globalDefaultEffort = isAlwaysOn
+    ? resolveReasoningSettings({
+        reasoning,
+        requestedThinking: globalThinkingEnabled,
+        requestedEffort: globalThinkingEffort,
+      }).effort
+    : undefined;
+  const globalDefaultLabel = globalDefaultEffort
+    ? EFFORT_LABEL[globalDefaultEffort]
+    : globalThinkingEnabled && (globalThinkingEffort ?? ladderDefaultEffort)
+      ? EFFORT_LABEL[(globalThinkingEffort ?? ladderDefaultEffort)!]
+      : EFFORT_OFF_LABEL;
 
   useEffect(() => {
     if (!billingPolicyReady || !promotionReady) return;
@@ -1343,20 +1412,14 @@ export function ComposerFooter({
     // reset leak where a now-invalid model could remain selected after the tier
     // changed. (coming_soon models can never be selected in the first place, but
     // this also recovers if a live model is retired.)
-    if (freePlan && isAutoModeModelId(selectedModelId)) {
-      setSelectedModelId(promotedModelId ?? FREE_TRIAL_MODEL);
-      return;
-    }
     if (modelLock(selectedModel, tier, promotedModelId).locked) {
       setSelectedModelId(getBestAutoModeForTier(tier));
     }
   }, [
     billingPolicyReady,
-    freePlan,
     promotedModelId,
     promotionReady,
     selectedModel,
-    selectedModelId,
     setSelectedModelId,
     tier,
   ]);
@@ -1367,21 +1430,21 @@ export function ComposerFooter({
       return;
     }
     // Enabling: snap effort into the model's supported set if needed.
-    if (supportedStoreEfforts.size > 0 && !supportedStoreEfforts.has(thinkingEffort)) {
-      setThinkingEffort(defaultStoreEffort(reasoning));
+    if (ladderDefaultEffort && thinkingEffort && !supportedStoreEfforts.has(thinkingEffort)) {
+      setThinkingEffort(ladderDefaultEffort);
       return; // setEffort also enables
     }
     setThinkingEnabled(true);
   };
 
   // Select an exact provider effort mark, including `none` and `minimal`.
-  const handleEffortChip = (chip: string) => {
-    setThinkingEffort(chipToStoreEffort(chip));
+  const handleEffortChip = (chip: Effort) => {
+    setThinkingEffort(chip);
   };
 
   // Whether an effort mark is the active selection.
-  const isEffortChipActive = (chip: string): boolean => {
-    return effectiveEffort === chipToStoreEffort(chip);
+  const isEffortChipActive = (chip: Effort): boolean => {
+    return effectiveEffort === chip;
   };
 
   // Whether the effort slider is visible. When there's a separate on/off
@@ -1390,19 +1453,30 @@ export function ComposerFooter({
   // always shown.
   const effortChipsVisible = hasEffortControl;
   const selectedEffortIndex = effortChips.findIndex(isEffortChipActive);
-  const defaultEffortIndex = effortChips.findIndex(
-    (chip) => chipToStoreEffort(chip) === defaultStoreEffort(reasoning),
-  );
+  const defaultEffortIndex = ladderDefaultEffort ? effortChips.indexOf(ladderDefaultEffort) : -1;
   const effortSliderIndex =
     selectedEffortIndex >= 0 ? selectedEffortIndex : Math.max(defaultEffortIndex, 0);
   const selectedEffortChip = effortChips[effortSliderIndex];
   const selectedEffortLabel = selectedEffortChip ? EFFORT_LABEL[selectedEffortChip] : '';
+  const selectedEffortStop = describeEffortStop(modelEffortLadder, selectedEffortChip);
+  const selectedEffortDescription = selectedEffortChip
+    ? tChat(effortDescriptionKey(selectedEffortChip), EFFORT_DESCRIPTION[selectedEffortChip])
+    : '';
   const effortSliderVisible =
     effortChipsVisible &&
     effortChips.length > 1 &&
     (!showThinkingSwitch || thinkingPolicy.thinkingEnabled === true);
   const effortLadder = [...effortChips, ...gatedEffortChips];
   const firstGatedIndex = gatedEffortChips.length > 0 ? effortChips.length : -1;
+  const effortCaption = offRefusedInThisChat
+    ? "Off is not supported by this model. Using the model's default."
+    : isAlwaysOn
+      ? 'Always on for this model'
+      : effortSliderVisible
+        ? null
+        : 'Extended thinking is off for this model.';
+  const effortTriggerLabel = effortSliderVisible ? selectedEffortLabel : EFFORT_OFF_LABEL;
+  const showChatOverride = !!conversationThinking && globalDefaultLabel !== effortTriggerLabel;
   const effortMarks = effortLadder
     .map((_, index) => index)
     .filter((index) => index !== firstGatedIndex);
@@ -1494,7 +1568,7 @@ export function ComposerFooter({
                       size={PICKER_TRIGGER_ICON_SIZE}
                     />
                   )}
-                  <span className="min-w-[3.5rem] max-w-[8.5rem] shrink truncate font-medium sm:max-w-[11rem] @max-[26rem]:hidden">
+                  <span className="min-w-[3.5rem] max-w-[8.5rem] shrink truncate font-medium sm:max-w-[11rem] @max-[26rem]:max-w-[6.5rem]">
                     {modelChangePending ? 'Saving…' : triggerLabel}
                   </span>
                   {triggerBadge && (
@@ -1632,7 +1706,46 @@ export function ComposerFooter({
                             }}
                           />
 
-                          {paidPlan && shortList.auto && (
+                          {shortList.current &&
+                            shortList.current.id !== freeDefaultModel?.id &&
+                            shortList.current.id !== promotedModel?.id &&
+                            (() => {
+                              const model = AVAILABLE_MODELS.find(
+                                (candidate) => candidate.id === shortList.current?.id,
+                              );
+                              return model ? renderModelRow(model) : null;
+                            })()}
+
+                          {paidPlan && shortList.recommended.length > 0 && (
+                            <>
+                              <p className={PICKER_SECTION_LABEL_CLASS}>Recommended</p>
+                              {shortList.recommended.map((row) => {
+                                const model = AVAILABLE_MODELS.find(
+                                  (candidate) => candidate.id === row.id,
+                                );
+                                return model ? renderModelRow(model) : null;
+                              })}
+                            </>
+                          )}
+
+                          {paidPlan && shortList.favourites.length > 0 && (
+                            <>
+                              <p className={PICKER_SECTION_LABEL_CLASS}>Favourites</p>
+                              {shortList.favourites.map((row) => {
+                                const model = AVAILABLE_MODELS.find(
+                                  (candidate) => candidate.id === row.id,
+                                );
+                                return model ? renderModelRow(model) : null;
+                              })}
+                            </>
+                          )}
+
+                          {/* Design revision 3, R3-7: the automatic choices follow the
+                              models instead of leading the menu. */}
+                          {planResolved && shortList.auto && (
+                            <p className={PICKER_SECTION_LABEL_CLASS}>Automatic</p>
+                          )}
+                          {planResolved && shortList.auto && (
                             <AutoRow
                               auto={shortList.auto}
                               isSelected={
@@ -1680,40 +1793,6 @@ export function ComposerFooter({
                                 }
                               />
                             ))}
-
-                          {paidPlan &&
-                            shortList.current &&
-                            (() => {
-                              const model = AVAILABLE_MODELS.find(
-                                (candidate) => candidate.id === shortList.current?.id,
-                              );
-                              return model ? renderModelRow(model) : null;
-                            })()}
-
-                          {paidPlan && shortList.recommended.length > 0 && (
-                            <>
-                              <p className={PICKER_SECTION_LABEL_CLASS}>Recommended</p>
-                              {shortList.recommended.map((row) => {
-                                const model = AVAILABLE_MODELS.find(
-                                  (candidate) => candidate.id === row.id,
-                                );
-                                return model ? renderModelRow(model) : null;
-                              })}
-                            </>
-                          )}
-
-                          {paidPlan && shortList.favourites.length > 0 && (
-                            <>
-                              <p className={PICKER_SECTION_LABEL_CLASS}>Favourites</p>
-                              {shortList.favourites.map((row) => {
-                                const model = AVAILABLE_MODELS.find(
-                                  (candidate) => candidate.id === row.id,
-                                );
-                                return model ? renderModelRow(model) : null;
-                              })}
-                            </>
-                          )}
-
                           {!planResolved && (
                             <UnresolvedPlanRow failed={planRequestFailed} onRetry={reloadPlan} />
                           )}
@@ -1845,21 +1924,26 @@ export function ComposerFooter({
                   {withNameTip(<PopoverTrigger asChild>{trigger()}</PopoverTrigger>)}
                   <PopoverContent
                     ref={pickerPanelRef}
-                    side="top"
+                    side={pickerPlacement.side}
                     align="end"
                     sideOffset={PICKER_ANCHOR_OFFSET_PX}
                     alignOffset={
                       catalogueOpen && catalogueAnchor ? catalogueAnchor.alignOffsetPx : 0
                     }
                     collisionPadding={PICKER_VIEWPORT_INSET_PX}
+                    data-picker-side={pickerPlacement.side}
                     style={
                       {
-                        '--picker-flip-offset': `${composerClearancePx}px`,
+                        '--picker-shift': `${pickerPlacement.shiftPx}px`,
+                        '--picker-max-height':
+                          pickerPlacement.maxHeightPx === null
+                            ? PICKER_UNMEASURED_MAX_HEIGHT
+                            : `${pickerPlacement.maxHeightPx}px`,
                         '--picker-catalogue-width': `${catalogueAnchor?.widthPx ?? 0}px`,
                       } as CSSProperties
                     }
                     data-catalogue-open={catalogueOpen ? 'true' : 'false'}
-                    className={`flex overflow-y-hidden max-h-[min(34rem,var(--radix-popover-content-available-height))] ${catalogueOpen ? PICKER_CATALOGUE_WIDTH_CLASS : MODEL_MENU_WIDTH_CLASS} flex-col rounded-lg border-[var(--chat-border)] p-0 data-[side=top]:max-h-[min(34rem,calc(var(--radix-popover-content-available-height)_-_var(--picker-flip-offset)))] data-[side=top]:-translate-y-[var(--picker-flip-offset)]`}
+                    className={`flex overflow-y-hidden max-h-[var(--picker-max-height)] translate-y-[var(--picker-shift)] ${catalogueOpen ? PICKER_CATALOGUE_WIDTH_CLASS : MODEL_MENU_WIDTH_CLASS} flex-col rounded-lg border-[var(--chat-border)] p-0`}
                     aria-label={PICKER_TITLE}
                     onKeyDownCapture={catalogueOpen ? handleCatalogueKeys : handlePickerTypeAhead}
                     onEscapeKeyDown={(event) => {
@@ -1871,6 +1955,11 @@ export function ComposerFooter({
                       event.preventDefault();
                       nameTipHeldRef.current = true;
                       setNameTipOpen(false);
+                      if (closedBySelectionRef.current) {
+                        closedBySelectionRef.current = false;
+                        focusFollowUpComposer();
+                        return;
+                      }
                       modelTriggerRef.current?.focus();
                     }}
                   >
@@ -1886,7 +1975,7 @@ export function ComposerFooter({
                 <button
                   type="button"
                   className={EFFORT_TRIGGER_CLASS}
-                  aria-label={`Reasoning effort: ${effortSliderVisible ? selectedEffortLabel : EFFORT_OFF_LABEL}`}
+                  aria-label={`Reasoning effort: ${effortTriggerLabel}`}
                   aria-expanded={effortOpen}
                   title="Reasoning effort"
                 >
@@ -1894,9 +1983,7 @@ export function ComposerFooter({
                     className="hidden h-4 w-4 shrink-0 @min-[44rem]:block @max-[32rem]:block"
                     aria-hidden="true"
                   />
-                  <span className="font-medium @max-[32rem]:hidden">
-                    {effortSliderVisible ? selectedEffortLabel : EFFORT_OFF_LABEL}
-                  </span>
+                  <span className="whitespace-nowrap font-medium">{effortTriggerLabel}</span>
                   <ChevronDown className="h-4 w-4 shrink-0 @max-[32rem]:hidden" />
                 </button>
               </PopoverTrigger>
@@ -1906,6 +1993,13 @@ export function ComposerFooter({
                 sideOffset={PICKER_ANCHOR_OFFSET_PX}
                 className="w-72 rounded-lg border-[var(--chat-border)] p-3"
                 aria-label="Reasoning effort"
+                onOpenAutoFocus={(event) => {
+                  const slider =
+                    effortPanelRef.current?.querySelector<HTMLElement>('[role="slider"]');
+                  if (!slider) return;
+                  event.preventDefault();
+                  slider.focus();
+                }}
               >
                 {(showThinkingSwitch || !effortSliderVisible) && (
                   <div className="flex items-center justify-between gap-3">
@@ -1921,21 +2015,21 @@ export function ComposerFooter({
                   </div>
                 )}
                 {effortSliderVisible && (
-                  <div id={effortPanelId} className={showThinkingSwitch ? 'mt-3' : 'mt-1'}>
+                  <div
+                    id={effortPanelId}
+                    ref={effortPanelRef}
+                    className={showThinkingSwitch ? 'mt-3' : 'mt-1'}
+                  >
                     <button
                       type="button"
                       onClick={() => {
                         setEffortOpen(false);
                         setOpen(true);
                       }}
-                      className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-sm transition-colors hover:bg-muted/60"
+                      className="flex w-full items-center justify-center gap-1 rounded-md px-1 py-1 text-sm transition-colors hover:bg-muted/60"
                       aria-label={`${selectedModel.name} ${selectedEffortLabel}. Change model`}
                     >
-                      <Brain
-                        className="h-4 w-4 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 flex-1 truncate text-center font-semibold text-foreground">
+                      <span className="min-w-0 truncate font-semibold text-foreground">
                         {selectedModel.name}{' '}
                         <span className="font-normal text-muted-foreground">
                           {selectedEffortLabel}
@@ -1962,7 +2056,8 @@ export function ComposerFooter({
                         marks={effortMarks}
                         markInset={EFFORT_THUMB_INSET}
                         thumbAriaLabel="Reasoning effort"
-                        valueLabel={selectedEffortLabel}
+                        thumbAriaDescribedBy={effortDescriptionId}
+                        valueLabel={selectedEffortStop}
                         trackClassName={EFFORT_TRACK_CLASS}
                         rangeClassName={EFFORT_RANGE_CLASS}
                         thumbClassName={EFFORT_THUMB_CLASS}
@@ -1982,33 +2077,32 @@ export function ComposerFooter({
                         </span>
                       )}
                     </div>
+                    <p
+                      id={effortDescriptionId}
+                      data-testid="effort-description"
+                      className="mt-2 truncate text-xs text-muted-foreground"
+                    >
+                      {selectedEffortDescription}
+                    </p>
                   </div>
                 )}
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {thinkingPolicy.offUnsupported
-                    ? `Off is not supported by this model. Using ${selectedEffortLabel || 'required reasoning'}.`
-                    : isAlwaysOn
-                      ? 'Always on for this model'
-                      : effortSliderVisible
-                        ? 'Higher effort thinks longer before it answers.'
-                        : 'Extended thinking is off for this model.'}
-                </p>
-                <p className="mt-2 text-xs text-muted-foreground" data-reasoning-source>
-                  {conversationThinking
-                    ? 'This chat overrides the global default.'
-                    : 'Using the global default.'}{' '}
-                  Global default:{' '}
-                  {globalThinkingEnabled ? EFFORT_LABEL[globalThinkingEffort] : EFFORT_OFF_LABEL}.
-                  {effectiveEffort === 'none' ? ' Direct means no extra reasoning.' : ''}
-                </p>
-                {conversationThinking && thinkingScopeKey && (
-                  <button
-                    type="button"
-                    className="mt-2 rounded-md px-2 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => clearConversationPreference(thinkingScopeKey)}
+                {effortCaption && (
+                  <p className="mt-2 text-xs text-muted-foreground">{effortCaption}</p>
+                )}
+                {showChatOverride && thinkingScopeKey && (
+                  <div
+                    className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"
+                    data-reasoning-source
                   >
-                    Use global default
-                  </button>
+                    <span className="min-w-0 truncate">Default: {globalDefaultLabel}</span>
+                    <button
+                      type="button"
+                      className="shrink-0 rounded-md px-2 py-1 font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => clearConversationPreference(thinkingScopeKey)}
+                    >
+                      Use default
+                    </button>
+                  </div>
                 )}
                 {fastTier && (
                   <div className="mt-3 border-t border-[var(--chat-border)] pt-3">
@@ -2036,11 +2130,12 @@ export function ComposerFooter({
                   </div>
                 )}
                 {gatedEffortChips.length > 0 && (
-                  <p className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                    <span>
-                      {gatedEffortChips.map((chip) => EFFORT_LABEL[chip]).join(', ')}{' '}
-                      {gatedEffortChips.length > 1 ? 'effort levels are' : 'effort is'} not included
-                      in your plan.
+                  <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate">
+                      {gatedEffortChips.length > 1
+                        ? 'Locked levels need'
+                        : 'The locked level needs'}{' '}
+                      a higher plan.
                     </span>
                     {onUpgradeRequest && (
                       <button
@@ -2070,7 +2165,14 @@ export function ComposerFooter({
               }
               onClick={() => setFastEnabled(!fastOn)}
             >
-              {FAST_PILL_LABEL}
+              <Zap
+                className={cn(
+                  'hidden h-4 w-4 shrink-0 @max-[32rem]:block',
+                  fastOn && 'fill-current',
+                )}
+                aria-hidden="true"
+              />
+              <span className="@max-[32rem]:hidden">{FAST_PILL_LABEL}</span>
             </button>
           )}
         </div>

@@ -72,6 +72,35 @@ describe('loadSkillsFromDir, directory layout', () => {
     expect(skills[0]?.metadata.requires?.mcp).toEqual(['linear']);
   });
 
+  it('reads the file formats a skill builds, normalised and filtered', async () => {
+    await mkdir(join(root, 'decks'), { recursive: true });
+    await writeFile(
+      join(root, 'decks', 'SKILL.md'),
+      [
+        '---',
+        'name: decks',
+        'description: Build decks.',
+        'formats: [PPTX, .potx, "a b"]',
+        '---',
+        'body',
+      ].join('\n'),
+      'utf-8',
+    );
+    const skills = await loadSkillsFromDir({ rootDir: root, source: 'bundled' });
+    expect(skills[0]?.metadata.formats).toEqual(['pptx', 'potx']);
+  });
+
+  it('leaves formats unset when the frontmatter declares none', async () => {
+    await mkdir(join(root, 'plain'), { recursive: true });
+    await writeFile(
+      join(root, 'plain', 'SKILL.md'),
+      ['---', 'name: plain', 'description: Plain.', '---', 'body'].join('\n'),
+      'utf-8',
+    );
+    const skills = await loadSkillsFromDir({ rootDir: root, source: 'bundled' });
+    expect(skills[0]?.metadata.formats).toBeUndefined();
+  });
+
   it('uses a path-free fallback description when frontmatter omits one', async () => {
     await writeFile(join(root, 'path-free.md'), 'Body only', 'utf-8');
 

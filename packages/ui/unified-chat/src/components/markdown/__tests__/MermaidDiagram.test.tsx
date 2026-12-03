@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 
@@ -75,6 +75,45 @@ describe('MermaidDiagram', () => {
     expect(screen.getByRole('region', { name: 'Diagram' })).toHaveProperty('tabIndex', 0);
   });
 
+  it('fits the column inline and draws at full size once expanded', async () => {
+    renderMock.mockResolvedValue({
+      svg: '<svg width="100%" viewBox="0 0 1200.2 320"><g><text>Build</text></g></svg>',
+    });
+    const { container } = render(<MermaidDiagram source={FLOWCHART} />);
+    await waitFor(() => expect(container.querySelector('[data-mermaid="ready"]')).toBeTruthy());
+    const inline = container.querySelector<HTMLElement>('.mermaid-diagram');
+    expect(inline?.dataset['size']).toBe('fit');
+    expect(inline?.style.getPropertyValue('--mermaid-natural-width')).toBe('1201px');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Expand diagram' }));
+    const expanded = screen.getByRole('dialog', { name: 'Diagram' });
+    expect(expanded.querySelector<HTMLElement>('.mermaid-diagram')?.dataset['size']).toBe(
+      'natural',
+    );
+  });
+
+  it('shows the sideways edge cue on a diagram wider than its column and keeps it keyboard reachable', async () => {
+    renderMock.mockResolvedValue({
+      svg: '<svg width="100%" viewBox="0 0 1285 600"><g><text>Mobile App</text></g></svg>',
+    });
+    const { container } = render(<MermaidDiagram source="mindmap\n  root((Mobile App))" />);
+    await waitFor(() => expect(container.querySelector('[data-mermaid="ready"]')).toBeTruthy());
+    expect(container.querySelector('[data-scroll-cue]')).toBeNull();
+
+    const scroller = screen.getByRole('region', { name: 'Diagram' });
+    expect(scroller).toHaveProperty('tabIndex', 0);
+    Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 1101 });
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 736 });
+    fireEvent.scroll(scroller);
+    expect(container.querySelector('[data-scroll-cue="end"]')).not.toBeNull();
+    expect(container.querySelector('[data-scroll-cue="start"]')).toBeNull();
+
+    scroller.scrollLeft = 365;
+    fireEvent.scroll(scroller);
+    expect(container.querySelector('[data-scroll-cue="end"]')).toBeNull();
+    expect(container.querySelector('[data-scroll-cue="start"]')).not.toBeNull();
+  });
+
   it('renders a Markdown diagram outside code preformatted semantics', async () => {
     renderMock.mockResolvedValue({ svg: '<svg viewBox="0 0 640 120"><text>User</text></svg>' });
     const { MarkdownContent } = await import('../MarkdownContent');
@@ -88,7 +127,7 @@ describe('MermaidDiagram', () => {
 
   it('passes the drawn markup through the package sanitizer', async () => {
     renderMock.mockResolvedValue({
-      svg: '<svg><g /><script>globalThis.pwned = true;</script></svg>',
+      svg: '<svg><g><text>Start</text></g><script>globalThis.pwned = true;</script></svg>',
     });
     const { container } = render(<MermaidDiagram source={FLOWCHART} />);
 
@@ -194,8 +233,34 @@ describe('MermaidDiagram', () => {
     });
   });
 
+  it('does not keep a blank drawing made while streaming, and draws once the turn ends', async () => {
+    renderMock
+      .mockResolvedValueOnce({ svg: '<svg width="100%"><g></g></svg>' })
+      .mockResolvedValueOnce({ svg: '<svg viewBox="0 0 200 80"><g><text>DNS</text></g></svg>' });
+    const view = render(<MermaidDiagram source={'mindmap\n  root((DNS))'} isStreaming />);
+    await waitFor(() => expect(renderMock).toHaveBeenCalledTimes(1));
+    expect(view.container.querySelector('[data-mermaid="ready"]')).toBeNull();
+
+    view.rerender(<MermaidDiagram source={'mindmap\n  root((DNS))'} />);
+
+    await waitFor(() =>
+      expect(view.container.querySelector('[data-mermaid="ready"] svg text')?.textContent).toBe(
+        'DNS',
+      ),
+    );
+    expect(renderMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the source when a finished diagram draws nothing', async () => {
+    renderMock.mockResolvedValue({ svg: '<svg width="100%"><g></g></svg>' });
+    const { container } = render(<MermaidDiagram source={'mindmap\n  root((DNS))'} />);
+
+    await waitFor(() => expect(container.querySelector('[data-mermaid="failed"]')).toBeTruthy());
+    expect(container.querySelector('.mermaid-source')?.textContent).toContain('root((DNS))');
+  });
+
   it('recompiles only when the source changes, not on every render', async () => {
-    renderMock.mockResolvedValue({ svg: '<svg><g /></svg>' });
+    renderMock.mockResolvedValue({ svg: '<svg><g><text>A</text></g></svg>' });
     const { rerender } = render(<MermaidDiagram source={FLOWCHART} />);
     await waitFor(() => expect(renderMock).toHaveBeenCalledOnce());
 

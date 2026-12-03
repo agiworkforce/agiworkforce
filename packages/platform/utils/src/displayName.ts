@@ -54,6 +54,16 @@ export function normalizeDisplayName(name: string): string {
     );
 }
 
+/**
+ * The name-like part of an email address, for when an account has no name.
+ * A plus subaddress is a mailbox filter, never part of a name, so
+ * "jane+ai@example.com" reads as "jane".
+ */
+export function emailDisplayName(email: string | null | undefined): string | undefined {
+  const localPart = email?.trim().split('@')[0]?.split('+')[0]?.trim();
+  return localPart || undefined;
+}
+
 export function resolveAccountDisplayName(
   name: string | null | undefined,
   email: string | null | undefined,
@@ -62,7 +72,7 @@ export function resolveAccountDisplayName(
   const trimmedName = name?.trim();
   if (trimmedName) return normalizeDisplayName(trimmedName);
 
-  const localPart = email?.trim().split('@')[0]?.trim();
+  const localPart = emailDisplayName(email);
   if (localPart) return normalizeDisplayName(localPart);
 
   return fallback;

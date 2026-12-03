@@ -138,6 +138,9 @@ function makeFakeDb() {
     if (s.includes('account_status')) {
       return [{ account_status: null, deletion_scheduled_for: null, erased: false }];
     }
+    if (s.includes('adult_eligibility_outcome')) {
+      return [{ adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 }];
+    }
     if (s.includes('from profiles')) return [];
     if (s.includes('count(*)') && s.includes('api_keys')) {
       const userId = params[0] as string;

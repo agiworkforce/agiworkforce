@@ -111,6 +111,23 @@ describe('ArtifactSandboxFrame with a sandbox origin', () => {
     expect(frame.getAttribute('data-artifact-sandbox-origin')).toBe(SANDBOX_ORIGIN);
   });
 
+  it('lets the renderer origin run form submission without popups or top navigation', () => {
+    configureArtifactSandboxOrigin(SANDBOX_ORIGIN);
+    renderFrame();
+    const tokens = (screen.getByTestId('frame').getAttribute('sandbox') ?? '').split(/\s+/u);
+
+    expect(tokens).toContain('allow-forms');
+    expect(tokens).not.toContain('allow-popups');
+    expect(tokens).not.toContain('allow-top-navigation');
+  });
+
+  it('keeps form submission off the fallback, which inherits the app policy', () => {
+    configureArtifactSandboxOrigin(null);
+    renderFrame();
+
+    expect(screen.getByTestId('frame').getAttribute('sandbox')).toBe('allow-scripts allow-modals');
+  });
+
   it('ships the artifact only after the renderer says it is ready', () => {
     configureArtifactSandboxOrigin(SANDBOX_ORIGIN);
     renderFrame();
@@ -173,6 +190,34 @@ describe('ArtifactSandboxFrame with a sandbox origin', () => {
 
     expect(onRenderError).toHaveBeenCalledWith('Babel threw');
     expect(onRenderComplete).not.toHaveBeenCalled();
+  });
+
+  it('reports the page’s own runtime error apart from a render failure, once it fits the schema', () => {
+    configureArtifactSandboxOrigin(SANDBOX_ORIGIN);
+    const onRenderError = vi.fn();
+    const onRuntimeError = vi.fn();
+    renderFrame({ onRenderError, onRuntimeError });
+    const frame = screen.getByTestId('frame') as HTMLIFrameElement;
+    const { contentWindow } = stubContentWindow(frame);
+
+    dispatchFromSandbox(contentWindow, { type: 'sandbox-ready' });
+    dispatchFromSandbox(contentWindow, {
+      type: 'runtime-error',
+      message: 'boom',
+      line: 4,
+      count: 2,
+      html: '<p>page</p>',
+    });
+    expect(onRuntimeError).not.toHaveBeenCalled();
+    dispatchFromSandbox(contentWindow, {
+      type: 'runtime-error',
+      message: 'boom',
+      line: 4,
+      count: 2,
+    });
+
+    expect(onRuntimeError).toHaveBeenCalledWith({ message: 'boom', line: 4, count: 2 });
+    expect(onRenderError).not.toHaveBeenCalled();
   });
 
   it('reports a successful render', () => {

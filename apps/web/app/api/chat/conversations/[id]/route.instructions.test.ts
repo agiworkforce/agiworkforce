@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
+
 const CONVERSATION_ID = '11111111-1111-4111-8111-111111111111';
 const USER_ID = 'user-1';
 const ORGANIZATION_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -25,7 +27,8 @@ vi.mock('@/lib/cors', () => ({
   handleCorsPreflightRequest: vi.fn(() => null),
 }));
 vi.mock('@/lib/e2b/runtime', () => ({ killE2BSession: vi.fn() }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<SessionStoreModule>()),
   managedCloudE2BSessionScope: vi.fn(() => 'scope'),
   CHAT_SANDBOX_NETWORK_ACCESS: 'trusted',
   deleteE2BSession: vi.fn(),

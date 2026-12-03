@@ -2,7 +2,12 @@ import 'server-only';
 
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { canUseBillingPlanCapability, type BillingPlanTier } from '@agiworkforce/types';
+import {
+  canUseBillingPlanCapability,
+  isUnrecognizedBillingPlanError,
+  type BillingPlanTier,
+} from '@agiworkforce/types';
+import { unrecognizedPlanAppError } from '@/lib/billing/unrecognized-plan';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -100,7 +105,11 @@ export async function requireDirectorySyncAdmin(
   let plan: BillingPlanTier;
   try {
     plan = await resolveOrganizationEntitlementPlan(membership.organization_id);
-  } catch {
+  } catch (error) {
+    if (isUnrecognizedBillingPlanError(error)) {
+      const refusal = unrecognizedPlanAppError(error, { userId });
+      return failure(refusal.statusCode, refusal.message, { code: refusal.code });
+    }
     return failure(503, 'Database temporarily unavailable');
   }
 

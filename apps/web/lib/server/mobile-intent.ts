@@ -3,7 +3,7 @@ import 'server-only';
 import { randomBytes } from 'node:crypto';
 
 import { classifyTaskLocally, estimateTokens } from '@agiworkforce/routing';
-import { getSlotForModel, isFlagshipRoutingSlot } from '@agiworkforce/types';
+import { isFlagshipModel } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { applySecretHandlingToTexts } from '@/app/api/llm/v1/chat/completions/lib/secret-handling-gate';
 import { accountAccessDecision } from '@/lib/auth/account-status';
@@ -225,7 +225,7 @@ export async function answerMobileIntentAsk(input: {
     estimatedCostMicrousd,
     leaseSeconds: 120,
     planTier: entitlement.plan,
-    isFlagship: isFlagshipRoutingSlot(getSlotForModel(route.modelKey)),
+    isFlagship: isFlagshipModel(route.modelKey),
   });
 
   let completed = false;

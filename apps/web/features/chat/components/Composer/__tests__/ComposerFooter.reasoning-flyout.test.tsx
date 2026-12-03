@@ -15,7 +15,12 @@ vi.mock('next/navigation', () => ({
 }));
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
-import { EFFORT_LABEL, featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
+import {
+  EFFORT_DESCRIPTION,
+  EFFORT_LABEL,
+  featureDefinition,
+  featureMaturityLabel,
+} from '@agiworkforce/types';
 
 const sel = vi.hoisted(() => ({ id: 'fixture-six-level' }));
 
@@ -225,13 +230,14 @@ vi.mock('@/lib/free-trial-config', () => ({
 }));
 
 const thinking = vi.hoisted(() => ({ enabled: true, effort: 'medium' }));
+const fastState = vi.hoisted(() => ({ on: false }));
 const setFast = vi.hoisted(() => vi.fn());
 vi.mock('@shared/stores/thinking-store', () => ({
   useThinkingStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       enabled: thinking.enabled,
       effort: thinking.effort,
-      fast: false,
+      fast: fastState.on,
       setFast,
       setEnabled: (v: boolean) => {
         thinking.enabled = v;
@@ -315,6 +321,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
     step?: number;
     valueLabel?: string;
     thumbAriaLabel?: string;
+    thumbAriaDescribedBy?: string;
     onValueChange?: (value: number[]) => void;
     onValueCommit?: (value: number[]) => void;
   }) => (
@@ -325,6 +332,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
       max={props.max}
       step={props.step}
       aria-label={props.thumbAriaLabel}
+      aria-describedby={props.thumbAriaDescribedBy}
       aria-valuetext={props.valueLabel}
       onChange={(event) => {
         const next = [Number(event.currentTarget.value)];
@@ -363,7 +371,7 @@ import { ComposerFooter } from '../ComposerFooter';
 
 const effortTrigger = () => screen.getByRole('button', { name: /^Reasoning effort/ });
 const effortSlider = () => screen.getByRole('slider', { name: 'Reasoning effort' });
-const effortLevel = () => effortSlider().getAttribute('aria-valuetext');
+const effortLevel = () => effortSlider().getAttribute('aria-valuetext')?.split(',')[0];
 const moveEffort = (index: number) =>
   fireEvent.change(effortSlider(), { target: { value: String(index) } });
 
@@ -406,6 +414,35 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     expect(setFast).toHaveBeenCalledWith(true);
   });
 
+  it('draws Fast as text and as a lightning icon that the footer container query swaps', () => {
+    sel.id = 'fixture-fast-mode';
+    render(<ComposerFooter />);
+
+    const pill = screen.getByRole('button', { name: 'Fast mode' });
+    const word = within(pill).getByText('Fast');
+    const icon = pill.querySelector('svg');
+
+    expect(word).toHaveClass('@max-[32rem]:hidden');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon).toHaveClass('hidden', '@max-[32rem]:block');
+    expect(pill).toHaveAttribute('aria-pressed', 'false');
+    expect(pill.getAttribute('title')).toContain('Fast mode');
+  });
+
+  it('presses the pill and fills the lightning icon while Fast is on', () => {
+    sel.id = 'fixture-fast-mode';
+    fastState.on = true;
+    try {
+      render(<ComposerFooter />);
+
+      const pill = screen.getByRole('button', { name: 'Fast mode' });
+      expect(pill).toHaveAttribute('aria-pressed', 'true');
+      expect(pill.querySelector('svg')).toHaveClass('fill-current');
+    } finally {
+      fastState.on = false;
+    }
+  });
+
   it('shows no Fast pill for a model without a fast tier', () => {
     sel.id = 'fixture-six-level';
     render(<ComposerFooter />);
@@ -423,6 +460,16 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     expect(screen.getByRole('button', { name: /, change model$/ })).not.toHaveTextContent(
       EFFORT_LABEL.medium,
     );
+  });
+
+  it('names each level by its API value and describes it in one plain line', () => {
+    sel.id = 'fixture-six-level';
+    render(<ComposerFooter />);
+    expect(effortTrigger()).toHaveTextContent('medium');
+    expect(effortSlider()).toHaveAttribute('aria-valuetext', 'medium, 3 of 6');
+    const description = screen.getByTestId('effort-description');
+    expect(description).toHaveTextContent(EFFORT_DESCRIPTION.medium);
+    expect(effortSlider()).toHaveAttribute('aria-describedby', description.id);
   });
 
   it('(b) non-reasoning Non-Reasoning Fixture shows NO effort control', () => {
@@ -551,8 +598,9 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     thinking.enabled = false;
     render(<ComposerFooter />);
 
-    expect(screen.getByText(/Off is not supported by this model/)).toBeInTheDocument();
-    expect(effortTrigger()).toHaveTextContent(EFFORT_LABEL.low);
+    expect(screen.getByText('Always on for this model')).toBeInTheDocument();
+    expect(screen.queryByText(/Off is not supported/)).not.toBeInTheDocument();
+    expect(effortTrigger()).toHaveTextContent(EFFORT_LABEL.medium);
     expect(thinking.enabled).toBe(false);
     expect(screen.queryByTestId('switch')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Toggle extended thinking')).not.toBeInTheDocument();
@@ -565,9 +613,7 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     render(<ComposerFooter />);
     expect(effortTrigger()).toHaveTextContent(EFFORT_LABEL.none);
     expect(effortLevel()).toBe(EFFORT_LABEL.none);
-    expect(screen.getByText(/Global default: Off/)).toHaveTextContent(
-      'Direct means no extra reasoning',
-    );
+    expect(screen.queryByText(/default/i)).not.toBeInTheDocument();
     expect(thinking).toEqual({ enabled: false, effort: 'high' });
   });
 
@@ -592,11 +638,8 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     moveEffort(4);
     expect(thinking.effort).toBe('medium');
     expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByText(
-        `${EFFORT_LABEL.high}, ${EFFORT_LABEL.xhigh}, ${EFFORT_LABEL.max} effort levels are not included in your plan.`,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Locked levels need a higher plan.')).toBeInTheDocument();
+    expect(effortSlider()).toHaveAttribute('aria-valuetext', `${EFFORT_LABEL.medium}, 3 of 6`);
 
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
     expect(onUpgradeRequest).toHaveBeenCalledTimes(2);

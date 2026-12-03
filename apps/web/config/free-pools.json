@@ -91,24 +91,6 @@
       "limit": 1000000,
       "unit": "tokens",
       "hardStopsBeforePaid": false
-    },
-    {
-      "routeId": "qwen/qwen-3.5-flash",
-      "poolId": "modelstudio-promo-qwen-3.5-flash",
-      "terms": {
-        "commercialUseAllowed": true,
-        "thirdPartyServingAllowed": true,
-        "proxyingAllowed": true,
-        "promptsExcludedFromTraining": true
-      },
-      "evidenceUrl": "https://www.alibabacloud.com/help/en/model-studio/new-free-quota",
-      "reviewedBy": null,
-      "verifiedAtMs": null,
-      "expiresAtMs": 1792540800000,
-      "window": "allocation",
-      "limit": 1000000,
-      "unit": "tokens",
-      "hardStopsBeforePaid": false
     }
   ],
   "notes": "Alibaba Model Studio entries are promotional allocations: independent per model id, 1,000,000 tokens each, expiring on the console date recorded in expiresAtMs (read from the Benefits page on 2026-09-06). hardStopsBeforePaid mirrors the console's Free quota only switch, which was off for every listed model on that date; the lane refuses a pool that can bill past its allowance, so these rows stay ineligible until the founder turns the switch on per model and records the review. Exhaustion is signalled by AllocationQuota.FreeTierOnly, which the runtime classifies as quota_exhausted and marks the pool spent until its expiry.",
@@ -3472,28 +3454,7 @@
         "quotaOnlyObserved": true
       }
     ],
-    "freeAutoRoute": {
-      "order": "quota_first",
-      "quotaFirstByteTimeoutMs": 15000
-    },
-    "chosenOnlyByName": ["qwen-quota-093", "qwen-quota-118"],
-    "freeAutoFallback": {
-      "offeringKeys": [
-        "qwen-quota-038",
-        "qwen-quota-039",
-        "qwen-quota-043",
-        "qwen-quota-044",
-        "qwen-quota-046",
-        "qwen-quota-047",
-        "qwen-quota-144",
-        "qwen-quota-265",
-        "qwen-quota-071",
-        "qwen-quota-072",
-        "qwen-quota-073",
-        "qwen-quota-074"
-      ],
-      "spendOnCapacityShortage": false
-    }
+    "chosenOnlyByName": ["qwen-quota-093", "qwen-quota-118"]
   },
   "freeChatDailyShare": {
     "tokensPerUser": 120000

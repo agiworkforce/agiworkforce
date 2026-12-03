@@ -2,22 +2,32 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-11-18
+Last updated: 2026-12-02
 
 GitHub withdrew the http-cache-semantics advisory on 2026-10-28 and the braces
 advisory on 2026-10-23. Their audit ignores and policy exceptions are removed.
 The source patches below remain as tested defensive behavior; this cleanup does
 not remove those protections or change package versions.
 
-`node-forge` is held at `>=1.4.3` by the root override. That release is outside
-the affected range (`<= 1.4.0`) of
-[GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv) and
-carries the fixes for the four advisories GitHub published against `<= 1.4.2`
-(TLS client crashes on a record without a session and on an unsupported
-compression method, a regular-expression denial of service in header and cookie
-trimming, and Ed25519 verification that accepted small-order keys). It was
-installed after its seventh day, so the release-age exclusion for `1.4.1` is
-removed. No audit ignore or exception exists for the package.
+`node-forge` is held at `>=1.4.4` by the root override. That release carries the
+fix for [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p)
+(RSA multi-prime private keys read as two-prime keys, which leaks a factor of the
+modulus in signatures; affects `<= 1.4.3`) on top of the fixes the earlier floor
+`1.4.3` already carried: the four advisories published against `<= 1.4.2` (TLS client
+crashes on a record without a session and on an unsupported compression method, a
+regular-expression denial of service in header and cookie trimming, Ed25519
+verification that accepted small-order keys) and
+[GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv) (`<= 1.4.0`).
+`1.4.4` was installed after its seventh day, so it needs no release-age exclusion. No
+audit ignore or exception exists for the package.
+
+`terser` is held at `5.51.3` or newer for a lockfile alert, not a `pnpm audit`
+finding: [GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44)
+(an input source map's `sourcesContent` leaks input source into the output; affects
+`>= 5.0.0, < 5.51.3`). The root override `terser@>=5.0.0 <5.51.3` selects `5.51.3`
+and leaves the other majors alone. It is a minor-version bump inside the range
+every consumer already declares, so it needs no patch. `5.51.3` was installed after
+its seventh day.
 
 | Advisory                                                                 | Package                      | Repair and compatibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -147,11 +157,15 @@ directly, retaining the installed-package compatibility checks.
 
 The root override selects `minimatch@11.0.1` for
 [GHSA-g3hv-75wg-m249](https://github.com/isaacs/minimatch/security/advisories/GHSA-g3hv-75wg-m249)
-and `glob@14.0.2` for modern glob consumers affected by
-[GHSA-3g3m-2fjr-6pw4](https://github.com/isaacs/node-glob/security/advisories/GHSA-3g3m-2fjr-6pw4).
+and `glob@14.0.6` for modern glob consumers affected by
+[GHSA-3g3m-2fjr-6pw4](https://github.com/isaacs/node-glob/security/advisories/GHSA-3g3m-2fjr-6pw4)
+and [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c).
 The first patch bounds optimization-level-2 pattern amplification and skips
 quadratic deduplication for large sets. The second stops Promise and stream
-directory traversal after cancellation. These upgrades add no audit exception.
+directory traversal after cancellation, and the third applies the brace-expansion
+limit to `ignore` patterns as it already applies to `pattern`. These upgrades add
+no audit exception. The VS Code extension, the one direct consumer, declares
+`^14.0.6`.
 
 Minimatch 11 replaces parsed regular expressions with `Matcher` objects and
 removes `makeRe`. The following pnpm patches preserve installed consumer
@@ -188,9 +202,10 @@ keep the standard staged whitespace check intact. Retain the package-hash
 and installed behavior checks after regeneration. Do not edit generated
 patch grammar or change global Git settings.
 
-The exact early-release exceptions for glob, minimatch, path-scurry and the
-nonrecursive matcher follow the existing seven-day installation policy;
-`minimumReleaseAge` remains unchanged.
+The exact early-release exceptions for path-scurry and the nonrecursive matcher
+follow the existing seven-day installation policy; `minimumReleaseAge` remains
+unchanged. `glob@14.0.6` was installed after its seventh day, so its exclusion is
+removed.
 
 `scripts/glob-minimatch-compatibility.test.cjs` resolves these packages through
 their actual desktop, mobile and web dependency parents. Fixed independently
@@ -204,3 +219,62 @@ Remove each interoperability patch when its maintained parent consumes the
 patched matching APIs directly, preserving the corresponding installed-package
 regressions. Application exploitability and execution on a Windows filesystem
 remain separate validation questions.
+
+## Tar 8 and the node-gyp header download
+
+`tar` is held at `8.0.2` by the root override. Seventeen high advisories sit at
+`apps/desktop > electron-builder > app-builder-lib > tar` and every one of them is
+fixed only in `8.x` (most in `8.0.0`, GHSA-7c32-79xj-j3jp in `8.0.2`; `7.5.24` fixes
+a single one, GHSA-ph3c-p786-j4rp). The override is an exact version because the
+major changes the API: there are no callbacks and no Node streams, and `extract()`
+reads `file` or `input`. Every consumer in the lockfile resolves this one copy.
+
+Three packages declare `tar@^7`. Each was read against the 8.0 API, not assumed:
+
+- `app-builder-lib@26.18.1` calls `create({file, portable, cwd, prefix}, [dir])` for
+  archive targets and `extract({file, cwd, strip})` for downloaded toolsets. Every
+  option still exists, both calls are awaited and read a file, so it is unpatched.
+- `e2b@2.63.0` (web, through `@e2b/code-interpreter` and `@e2b/desktop`) calls
+  `create({gzip, cwd, follow, noDirRecurse, file}, paths)` through a dynamic import
+  and awaits it. Every option still exists, so it is unpatched.
+- `node-gyp@12.4.0` (through `@electron/rebuild`, so through electron-builder's
+  native rebuild) downloads the header tarball and pipes it through a SHA-256
+  transform into `tar.extract()` as a stream. Under tar 8 that call throws
+  `extract needs input or file`. `patches/node-gyp@12.4.0.patch` reads the response
+  body, hashes the same bytes with `crypto`, records the digest where the transform
+  did, and passes the bytes as `input`. The `--tarball` branch already passes a
+  `file`, which tar 8 accepts, and the options `strip`, `cwd`, `filter` and `onwarn`
+  keep their meaning.
+
+The same patch fixes a second fault that patching creates. pnpm installs a patched
+package in a directory named `node-gyp@12.4.0_patch_hash=<hash>`. gyp writes its input
+files as prerequisites of the generated Makefile's regeneration rule, and `make`
+reads a prerequisite containing `=` as an assignment, so every from-source build
+stops with `Makefile: *** commands commence before first target`. When the node-gyp
+directory contains `=`, the patch passes `-Gauto_regeneration=0` so that rule is not
+written; a build reconfigures before it compiles, so nothing relies on it.
+
+`scripts/tar-compatibility.test.cjs` runs the real patched node-gyp CLI against a
+local header server (extraction, the checksum comparison with a tampered digest,
+the `--tarball` branch and a configure plus `make` of an empty target from the
+patched directory) and runs the `create` and `extract` options the other two
+consumers pass.
+
+`tar@8.0.2` was published on 2026-11-28, so the seven-day policy holds it until
+2026-12-05. The security fix is installed under an exact `minimumReleaseAgeExclude`
+entry; remove that entry, and the comment above it, after 2026-12-05. `8.0.3` to
+`8.0.5` exist; move the override when they have aged.
+
+pnpm applies a patch only while it builds a package, and an incremental install builds only
+the packages reachable from a new or changed direct dependency. node-gyp is reached through
+`electron-builder > app-builder-lib > @electron/rebuild`, none of which changes, so an install that
+only adds the patched directory left it unpatched against tar 8 (header downloads then fail with
+`extract needs input or file`). The root `devDependencies` therefore pin `node-gyp` at the exact
+patched version: a direct dependency is always built. Keep the pin equal to the version in
+`pnpm.patchedDependencies`. A checkout installed before the pin needs one `pnpm install --force`; the
+test `every installed node-gyp copy carries the tar 8 patch` names that repair when it finds an
+unpatched copy.
+
+Remove the node-gyp patch when a node-gyp release depends on `tar@^8`; `13.1.0`
+(the latest on 2026-12-02) still declares `^7.5.7`. Upgrading node-gyp without the
+patch brings the header download back to a failure, which the test catches.

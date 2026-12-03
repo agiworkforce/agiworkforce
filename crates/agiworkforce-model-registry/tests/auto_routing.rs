@@ -1,6 +1,7 @@
 use agiworkforce_model_registry::{
-    AutoRouteDecision, AutoRoutingRequest, RouteReason, RoutingProfile, RoutingTaskType, TrustMode,
-    UnavailableCode, is_auto_routing_selection, model_keys_for_provider, resolve_auto_route,
+    AutoRouteDecision, AutoRoutingRequest, BILLING_PLAN_UNRECOGNIZED_CODE, RegistryError,
+    RouteReason, RoutingProfile, RoutingTaskType, TrustMode, UnavailableCode,
+    is_auto_routing_selection, model_keys_for_provider, resolve_auto_route, routing_tier,
     runtime_profile,
 };
 
@@ -32,29 +33,6 @@ fn managed_provider_model_id(model_key: &str) -> String {
         .and_then(|route| route["providerModelId"].as_str())
         .unwrap_or_else(|| panic!("generated managed route should exist for {model_key}"))
         .to_owned()
-}
-
-const MANAGED_TRAFFIC_COMMERCIAL_STATUSES: [&str; 3] =
-    ["agi_direct", "authorized_marketplace", "free_commercial"];
-
-fn has_managed_route_outside(model_key: &str, provider: &str) -> bool {
-    generated_registry()["routes"]
-        .as_object()
-        .expect("generated registry should expose routes")
-        .values()
-        .any(|route| {
-            route["modelKey"].as_str() == Some(model_key)
-                && route["provider"].as_str() != Some(provider)
-                && route["selectable"].as_bool() == Some(true)
-                && route["trustModes"].as_array().is_some_and(|modes| {
-                    modes
-                        .iter()
-                        .any(|mode| mode.as_str() == Some("managed_cloud"))
-                })
-                && route["commercialStatus"]
-                    .as_str()
-                    .is_some_and(|status| MANAGED_TRAFFIC_COMMERCIAL_STATUSES.contains(&status))
-        })
 }
 
 #[test]
@@ -183,7 +161,7 @@ fn clamps_premium_to_free_tier_maximum() {
 /// clamped to its own slots. Both are still clamped to the economy band, which
 /// is the other half of what this pins.
 #[test]
-fn separates_basic_from_free_and_treats_max_aliases_as_max() {
+fn separates_basic_from_free_and_routes_team_premium_as_max() {
     let basic = resolve_auto_route(&request(
         "auto-premium",
         RoutingTaskType::Coding,
@@ -201,7 +179,7 @@ fn separates_basic_from_free_and_treats_max_aliases_as_max() {
     let max_plus = resolve_auto_route(&request(
         "auto-premium",
         RoutingTaskType::Coding,
-        "max_plus",
+        "team_premium",
         TrustMode::ManagedCloud,
     ))
     .expect("generated registry should load");
@@ -213,7 +191,7 @@ fn separates_basic_from_free_and_treats_max_aliases_as_max() {
         panic!("expected Free to select its route");
     };
     let AutoRouteDecision::Selected(max_plus) = max_plus else {
-        panic!("expected Max+ to select its Max route");
+        panic!("expected Team Premium to select its Max route");
     };
     assert_eq!(basic.model_key, slot_model("coding_fast"));
     assert_eq!(free.model_key, slot_model("free_workhorse"));
@@ -222,6 +200,56 @@ fn separates_basic_from_free_and_treats_max_aliases_as_max() {
     assert_eq!(max_plus.effective_profile, Some(RoutingProfile::Premium));
     assert_eq!(max_plus.model_key, slot_model("coding_balanced"));
     assert_ne!(max_plus.model_key, slot_model("flagship_coding"));
+}
+
+#[test]
+fn a_plan_key_outside_the_catalog_is_refused_never_routed_as_free() {
+    for raw in [
+        "hobby",
+        "pro_plus",
+        "max_20x",
+        "max+",
+        "unknown_tier",
+        " Professional ",
+    ] {
+        let error = resolve_auto_route(&request(
+            "auto",
+            RoutingTaskType::General,
+            raw,
+            TrustMode::ManagedCloud,
+        ))
+        .expect_err("a plan key the catalog does not name must be refused");
+        let RegistryError::UnrecognizedPlan { raw: refused } = &error else {
+            panic!("{raw:?} was refused for the wrong reason: {error}");
+        };
+        assert_eq!(refused, raw.trim());
+        assert!(
+            error
+                .to_string()
+                .starts_with(BILLING_PLAN_UNRECOGNIZED_CODE)
+        );
+    }
+}
+
+#[test]
+fn an_absent_plan_routes_as_free_and_every_catalog_key_is_accepted() {
+    assert_eq!(routing_tier(None).expect("absent is Free"), "free");
+    assert_eq!(routing_tier(Some("  ")).expect("blank is absent"), "free");
+    for (key, tier) in [
+        ("free", "free"),
+        ("local-only", "free"),
+        ("byok", "byok"),
+        ("basic", "basic"),
+        ("pro", "pro"),
+        ("team", "pro"),
+        ("max", "max"),
+        ("max_15x", "max"),
+        ("team_premium", "max"),
+        ("enterprise", "enterprise"),
+        ("MAX_15X", "max"),
+    ] {
+        assert_eq!(routing_tier(Some(key)).expect("catalog key"), tier, "{key}");
+    }
 }
 
 #[test]
@@ -307,12 +335,49 @@ fn auto_premium_coding_never_reaches_a_flagship_slot() {
         .filter(|route| route.model_key != selected.model_key)
         .collect();
     // A fallback never repeats a provider, so a preferred substitute is offered
-    // only when some managed route serves it from outside the selected one.
+    // only when an admitted managed route serves it through a provider neither
+    // the selected route nor the model's own fallbacks already use.
+    let used_providers: Vec<&str> = std::iter::once(selected.provider.as_str())
+        .chain(
+            selected
+                .fallbacks
+                .iter()
+                .filter(|route| route.model_key == selected.model_key)
+                .map(|route| route.provider.as_str()),
+        )
+        .collect();
     let reachable_substitutes: Vec<_> = [slot_model("escalation_coding")]
         .into_iter()
-        .filter(|model_key| has_managed_route_outside(model_key, &selected.provider))
+        .filter(|model_key| {
+            let AutoRouteDecision::Selected(substitute) = resolve_auto_route(&request(
+                model_key,
+                RoutingTaskType::Coding,
+                "max",
+                TrustMode::ManagedCloud,
+            ))
+            .expect("generated registry should load") else {
+                return false;
+            };
+            std::iter::once(&substitute)
+                .map(|route| route.provider.as_str())
+                .chain(
+                    substitute
+                        .fallbacks
+                        .iter()
+                        .filter(|route| route.model_key == *model_key)
+                        .map(|route| route.provider.as_str()),
+                )
+                .any(|provider| !used_providers.contains(&provider))
+        })
         .collect();
-    assert!(!reachable_substitutes.is_empty());
+    let mut fallback_providers: Vec<&str> = selected
+        .fallbacks
+        .iter()
+        .map(|route| route.provider.as_str())
+        .collect();
+    fallback_providers.sort_unstable();
+    fallback_providers.dedup();
+    assert_eq!(fallback_providers.len(), selected.fallbacks.len());
     assert_eq!(
         substitutes
             .iter()

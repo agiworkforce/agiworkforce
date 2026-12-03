@@ -152,6 +152,17 @@ describe('useChatStream reasoning preference precedence', () => {
     expect(preferenceSnapshot()).toEqual(before);
   });
 
+  it('sends the lowest stop a chat picked on a model that always reasons', async () => {
+    const lowest = REQUIRED_REASONING_MODEL.reasoning?.supportedEfforts?.[0];
+    expect(lowest).not.toBe(REQUIRED_REASONING_MODEL.reasoning?.defaultEffort);
+    useThinkingStore.getState().setConversationEffort(CHAT_A, lowest!);
+
+    expect(await send({ model: REQUIRED_REASONING_MODEL.id })).toMatchObject({
+      thinking_mode: true,
+      effort: lowest,
+    });
+  });
+
   it('keeps chat overrides isolated while an explicit turn takes precedence', async () => {
     useThinkingStore.getState().setEffort('max');
     useThinkingStore.getState().setConversationEffort(CHAT_A, 'low');
@@ -207,7 +218,7 @@ describe('useChatStream reasoning preference precedence', () => {
 
     expect(await send({ model: REQUIRED_REASONING_MODEL.id })).toMatchObject({
       thinking_mode: true,
-      effort: REQUIRED_REASONING_MODEL.reasoning?.supportedEfforts?.[0],
+      effort: REQUIRED_REASONING_MODEL.reasoning?.defaultEffort,
     });
     const nonReasoning = await send({ model: NON_REASONING_MODEL.id });
     expect(nonReasoning).not.toHaveProperty('thinking_mode');

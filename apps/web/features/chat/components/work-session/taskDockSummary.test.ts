@@ -216,6 +216,19 @@ describe('taskDockSummary outputs and run identity', () => {
     expect(summary.outputs.map((output) => output.name)).toEqual(['report.md', 'summary.pdf']);
   });
 
+  it('lists an edited artifact once, as its newest version', () => {
+    const edited = {
+      ...artifact,
+      id: 'artifact-2',
+      content: '# Report v2',
+      createdAt: new Date('2026-09-05T12:05:00.000Z'),
+    } as unknown as Artifact;
+
+    const summary = buildTaskDockSummary({ messages: [], artifacts: [artifact, edited] });
+    expect(summary.outputs).toHaveLength(1);
+    expect(summary.outputs[0]?.artifactId).toBe('artifact-2');
+  });
+
   it('keys the run by the newest turn that reported activity', () => {
     expect(taskDockRunKey('conv-1', [activityMessage([])])).toBe(`conv-1:${TURN_ID}`);
     expect(taskDockRunKey('conv-1', [])).toBeNull();
@@ -238,5 +251,33 @@ describe('taskDockSummary outputs and run identity', () => {
         'chat',
       ),
     ).toBe(false);
+  });
+});
+
+describe('taskDockSummary errors', () => {
+  it('shows the error sentence and keeps its machine code out of the step', () => {
+    const summary = buildTaskDockSummary({
+      messages: [
+        activityMessage(
+          [
+            {
+              kind: 'error',
+              id: 'error-1',
+              message: 'Code execution was not available.',
+              code: 'rolling_five_hour_limit_reached',
+              atMs: 2_000,
+            },
+          ],
+          'failed',
+        ),
+      ],
+      artifacts: [],
+    });
+
+    const step = summary.steps.find(
+      (candidate) => candidate.label === 'Code execution was not available.',
+    );
+    expect(step?.status).toBe('failed');
+    expect(step?.detail).toBeUndefined();
   });
 });

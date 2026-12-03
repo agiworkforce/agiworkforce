@@ -49,6 +49,22 @@ export interface SuiteSummary {
   readonly slices: SuiteSlices | null;
   readonly skipped: readonly SkippedCase[];
   readonly failed: readonly string[];
+  readonly providerErrors?: number;
+  /** Per-case usage, so cost per passed case and turn sizes can be read without the answers. */
+  readonly caseUsage?: readonly CaseUsage[];
+}
+
+export interface CaseUsage {
+  readonly id: string;
+  readonly passed: boolean;
+  readonly costUsd: number | null;
+  readonly inputTokens: number | null;
+  readonly outputTokens: number | null;
+  readonly reasoningTokens: number | null;
+  readonly cacheReadTokens: number | null;
+  readonly cacheWriteTokens: number | null;
+  readonly latencyMs: number | null;
+  readonly stopReason: string | null;
 }
 
 export interface RunReport {
@@ -61,6 +77,8 @@ export interface RunReport {
   readonly recordedOn: string | null;
   /** The product prompt rendered in front of every case, absent for a bare-model run. */
   readonly promptStamp?: string;
+  /** The model that read refusal rows the phrase test failed; absent when none did. */
+  readonly refusalJudge?: string;
   readonly measuredAt: string;
   readonly suites: Partial<Record<SuiteName, SuiteSummary>>;
   readonly unsupportedSuites: Partial<Record<SuiteName, string>>;
@@ -99,6 +117,19 @@ export function summariseSuite(report: SuiteReport): SuiteSummary {
     slices: report.slices,
     skipped: report.skipped,
     failed: report.cases.filter((entry) => !entry.passed).map((entry) => entry.id),
+    ...(report.providerErrors === undefined ? {} : { providerErrors: report.providerErrors }),
+    caseUsage: report.cases.map((entry) => ({
+      id: entry.id,
+      passed: entry.passed,
+      costUsd: entry.response.costUsd ?? null,
+      inputTokens: entry.response.usage?.inputTokens ?? null,
+      outputTokens: entry.response.usage?.outputTokens ?? null,
+      reasoningTokens: entry.response.usage?.reasoningTokens ?? null,
+      cacheReadTokens: entry.response.usage?.cacheReadTokens ?? null,
+      cacheWriteTokens: entry.response.usage?.cacheWriteTokens ?? null,
+      latencyMs: entry.response.latencyMs ?? null,
+      stopReason: entry.response.stopReason ?? null,
+    })),
   };
 }
 

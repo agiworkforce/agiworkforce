@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toUserMessage } from '@/lib/user-error-message';
+import { offlineErrorMessage, toUserMessage } from '@/lib/user-error-message';
 import {
   createRequestAuthority,
   type RequestAuthority,
@@ -18,6 +18,8 @@ import { resolveNewChatTemporary } from '@/lib/temporary-chat-policy';
 import { readPersistedAttachments } from '@/features/chat/lib/persisted-attachments';
 import { readPersistedRouteLane } from '@agiworkforce/cloud-contracts';
 import { CONVERSATION_NOT_FOUND_MESSAGE } from '@/lib/conversation-load-error';
+import { readPersistedSendEffort } from '@/features/chat/lib/persisted-send-effort';
+import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
 import { observeConversationDraftRevision } from '@/features/chat/services/conversation-draft';
 import {
@@ -388,6 +390,7 @@ interface UseConversationsReturn {
       selectedRouteId?: string | null;
       authority?: RequestAuthority;
       shouldActivate?: () => boolean;
+      deferActivation?: boolean;
     },
   ) => Promise<Conversation | null>;
   loadConversation: (id: string) => Promise<boolean>;
@@ -600,6 +603,7 @@ export function useConversations(): UseConversationsReturn {
         selectedRouteId?: string | null;
         authority?: RequestAuthority;
         shouldActivate?: () => boolean;
+        deferActivation?: boolean;
       },
     ): Promise<Conversation | null> => {
       const authority = options?.authority;
@@ -671,7 +675,7 @@ export function useConversations(): UseConversationsReturn {
         const conversation = toWebConversation(data.conversation);
 
         addConversation(conversation);
-        if (options?.shouldActivate?.() !== false) {
+        if (!options?.deferActivation && options?.shouldActivate?.() !== false) {
           setActiveConversation(conversation.id);
           setMessages([]);
         }
@@ -807,6 +811,18 @@ export function useConversations(): UseConversationsReturn {
             metadata,
           };
         });
+
+        if (!quiet) {
+          const sentEffort = readPersistedSendEffort(
+            messages,
+            loadedConversationWire.active_leaf_message_id ?? null,
+          );
+          if (sentEffort) {
+            useThinkingStore
+              .getState()
+              .restoreConversationPreference(id, sentEffort.preference, sentEffort.sentAt);
+          }
+        }
 
         const state = useChatStore.getState();
         const cachedMessages = state.messagesByConversation[id] ?? [];
@@ -978,6 +994,14 @@ export function useConversations(): UseConversationsReturn {
     if (!isLoaded || !isSignedIn) return;
     void loadConversationsIfStale();
   }, [isLoaded, isSignedIn, loadConversationsIfStale]);
+
+  useEffect(() => {
+    const clearOfflineError = () => {
+      if (useChatStore.getState().error === offlineErrorMessage()) setError(null);
+    };
+    window.addEventListener('online', clearOfflineError);
+    return () => window.removeEventListener('online', clearOfflineError);
+  }, [setError]);
 
   // Without this the mount effect is the ONLY caller, so a list fetch that
   // failed once stayed failed until a full page reload, the sidebar renders

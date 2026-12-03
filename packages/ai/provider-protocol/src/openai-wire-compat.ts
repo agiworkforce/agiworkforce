@@ -6,6 +6,7 @@ import {
 import type {
   ChatRequest,
   ContentBlock,
+  Effort,
   ProviderMessage,
   ReasoningReplayBlock,
   StreamChunk,
@@ -60,6 +61,20 @@ export interface OpenAIWireToolCall {
   function: { name: string; arguments: string };
 }
 
+/**
+ * Where each block of an assistant response sat, in the order the provider
+ * produced them: a reasoning block by its index in `__canonicalThinking`, a
+ * run of text by its character range in the message's text, a tool call by
+ * its id. Anthropic rejects a latest assistant message whose thinking blocks
+ * moved relative to the text and calls around them, and its prefix check
+ * fails when the text before a thinking block changed, so a reply is replayed
+ * in exactly this order.
+ */
+export type CanonicalBlockOrderEntry =
+  | { type: 'thinking'; index: number }
+  | { type: 'text'; start: number; end: number }
+  | { type: 'tool_use'; id: string };
+
 export interface OpenAIWireMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string | Array<Record<string, unknown>> | null;
@@ -67,6 +82,9 @@ export interface OpenAIWireMessage {
   tool_call_id?: string;
   tool_calls?: OpenAIWireToolCall[];
   __canonicalThinking?: ReasoningReplayBlock[];
+  __canonicalBlockOrder?: CanonicalBlockOrderEntry[];
+  /** The effort an earlier reply ran at; never sent on the wire itself. */
+  __effort?: Effort;
 }
 
 export interface OpenAIWireToolDefinition {
@@ -183,6 +201,113 @@ function wireToolChoiceToCanonical(
   return { type: 'tool', name: choice.function.name };
 }
 
+/**
+ * The reasoning blocks a step can replay, and its block order pointing into
+ * that list. Unreplayable blocks are left out of both, so an index in the
+ * order always names the block it named when the response arrived.
+ */
+export function replayableStepBlocks(
+  thinking: readonly ReasoningReplayBlock[],
+  order: readonly CanonicalBlockOrderEntry[],
+): { thinking: ReasoningReplayBlock[]; order: CanonicalBlockOrderEntry[] } {
+  const kept: ReasoningReplayBlock[] = [];
+  const newIndex = new Map<number, number>();
+  thinking.forEach((block, index) => {
+    if (!isReplayableReasoningBlock(block)) return;
+    newIndex.set(index, kept.length);
+    kept.push(block);
+  });
+  const remapped: CanonicalBlockOrderEntry[] = [];
+  for (const entry of order) {
+    if (entry.type !== 'thinking') {
+      remapped.push({ ...entry });
+      continue;
+    }
+    const index = newIndex.get(entry.index);
+    if (index !== undefined) remapped.push({ type: 'thinking', index });
+  }
+  return { thinking: kept, order: remapped };
+}
+
+function toolUseBlockOf(call: OpenAIWireToolCall): ToolUseBlock {
+  let input: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(call.function.arguments || '{}');
+    if (parsed && typeof parsed === 'object') input = parsed as Record<string, unknown>;
+  } catch {
+    input = { __raw: call.function.arguments };
+  }
+  return { type: 'tool_use', id: call.id, name: call.function.name, input };
+}
+
+function replayedReasoningBlock(block: ReasoningReplayBlock): ContentBlock {
+  return block.type === 'redacted_thinking'
+    ? { type: 'redacted_thinking', data: block.data }
+    : { type: 'thinking', thinking: block.thinking, signature: block.signature };
+}
+
+/** Reasoning, then text, then calls: the shape of a reply with no recorded order. */
+function assistantBlocksInDefaultOrder(
+  msg: OpenAIWireMessage,
+  text: string | null,
+): ContentBlock[] {
+  const blocks: ContentBlock[] = [];
+  for (const thinkingBlock of msg.__canonicalThinking ?? []) {
+    if (isReplayableReasoningBlock(thinkingBlock))
+      blocks.push(replayedReasoningBlock(thinkingBlock));
+  }
+  if (text) {
+    const textBlock: TextBlock = { type: 'text', text };
+    blocks.push(textBlock);
+  }
+  for (const call of msg.tool_calls ?? []) blocks.push(toolUseBlockOf(call));
+  return blocks;
+}
+
+/**
+ * The reply's blocks in the order the provider produced them, or null when the
+ * message has no usable record of that order. A record that does not account
+ * for the whole text or names a reasoning block the message does not carry is
+ * not used: a partial replay would move the blocks it left out. A call the
+ * loop did not keep is skipped, and one the record lacks goes last.
+ */
+function orderedAssistantBlocks(msg: OpenAIWireMessage, text: string): ContentBlock[] | null {
+  const order = msg.__canonicalBlockOrder;
+  const thinking = msg.__canonicalThinking;
+  if (!order || order.length === 0 || !thinking || thinking.length === 0) return null;
+  const calls = new Map((msg.tool_calls ?? []).map((call) => [call.id, call]));
+  const blocks: ContentBlock[] = [];
+  const usedCalls = new Set<string>();
+  let covered = 0;
+  for (const entry of order) {
+    if (entry.type === 'thinking') {
+      const block = thinking[entry.index];
+      if (!block || !isReplayableReasoningBlock(block)) return null;
+      blocks.push(replayedReasoningBlock(block));
+    } else if (entry.type === 'text') {
+      if (entry.start !== covered || entry.end < entry.start || entry.end > text.length)
+        return null;
+      covered = entry.end;
+      if (entry.end > entry.start)
+        blocks.push({ type: 'text', text: text.slice(entry.start, entry.end) });
+    } else {
+      const call = calls.get(entry.id);
+      if (!call || usedCalls.has(entry.id)) continue;
+      usedCalls.add(entry.id);
+      blocks.push(toolUseBlockOf(call));
+    }
+  }
+  if (covered !== text.length) return null;
+  for (const call of msg.tool_calls ?? []) {
+    if (!usedCalls.has(call.id)) blocks.push(toolUseBlockOf(call));
+  }
+  const replayed = blocks.filter(
+    (block) => block.type === 'thinking' || block.type === 'redacted_thinking',
+  ).length;
+  if (replayed !== thinking.filter(isReplayableReasoningBlock).length) return null;
+  return blocks;
+}
+
 export function openAIWireRequestToChatRequest(body: OpenAIWireChatRequest): ChatRequest {
   const openingSystemParts: string[] = [];
   const laterSystemParts: string[] = [];
@@ -206,43 +331,13 @@ export function openAIWireRequestToChatRequest(body: OpenAIWireChatRequest): Cha
     }
 
     if (msg.role === 'assistant') {
-      const blocks: ContentBlock[] = [];
-      for (const thinkingBlock of msg.__canonicalThinking ?? []) {
-        if (!isReplayableReasoningBlock(thinkingBlock)) continue;
-        blocks.push(
-          thinkingBlock.type === 'redacted_thinking'
-            ? { type: 'redacted_thinking', data: thinkingBlock.data }
-            : {
-                type: 'thinking',
-                thinking: thinkingBlock.thinking,
-                signature: thinkingBlock.signature,
-              },
-        );
-      }
       const text = typeof msg.content === 'string' ? msg.content : wireContentToText(msg.content);
-      if (text) {
-        const textBlock: TextBlock = { type: 'text', text };
-        blocks.push(textBlock);
-      }
-      for (const call of msg.tool_calls ?? []) {
-        let input: Record<string, unknown> = {};
-        try {
-          const parsed: unknown = JSON.parse(call.function.arguments || '{}');
-          if (parsed && typeof parsed === 'object') input = parsed as Record<string, unknown>;
-        } catch {
-          input = { __raw: call.function.arguments };
-        }
-        const toolUse: ToolUseBlock = {
-          type: 'tool_use',
-          id: call.id,
-          name: call.function.name,
-          input,
-        };
-        blocks.push(toolUse);
-      }
+      const blocks =
+        orderedAssistantBlocks(msg, text ?? '') ?? assistantBlocksInDefaultOrder(msg, text);
       messages.push({
         role: 'assistant',
         content: blocks.length > 0 ? blocks : (text ?? ''),
+        ...(msg.__effort !== undefined ? { effort: msg.__effort } : {}),
       });
       continue;
     }
@@ -406,6 +501,7 @@ export class OpenAIWireAssembler {
   private reasoning = '';
   private readonly thinkingBlocks: ReasoningReplayBlock[] = [];
   private openThinkingBlock: { thinking: string; signature?: string } | null = null;
+  private readonly blockOrder: CanonicalBlockOrderEntry[] = [];
   private usage: { input?: number; output?: number; cacheRead?: number; reasoning?: number } = {};
   private finishReason: OpenAIWireFinishReason | null = null;
   private legacyFinishReason: string | null = null;
@@ -546,7 +642,9 @@ export class OpenAIWireAssembler {
           ? paragraphBreakBetween(this.text, chunk.delta) + chunk.delta
           : chunk.delta;
         if (separated) this.toolStepSinceText = false;
+        const start = this.text.length;
         this.text += this.lastTextDelta;
+        this.recordText(start, this.text.length);
         return;
       }
       case 'thinking-delta': {
@@ -560,6 +658,7 @@ export class OpenAIWireAssembler {
             thinking: open.thinking,
             signature: chunk.signature,
           });
+          this.blockOrder.push({ type: 'thinking', index: this.thinkingBlocks.length - 1 });
           this.openThinkingBlock = null;
         } else {
           this.openThinkingBlock = open;
@@ -570,6 +669,7 @@ export class OpenAIWireAssembler {
         if (!this.toolIndexById.has(chunk.toolUseId)) {
           this.toolIndexById.set(chunk.toolUseId, this.toolCalls.length);
           this.toolCalls.push({ id: chunk.toolUseId, name: chunk.name, args: '' });
+          this.blockOrder.push({ type: 'tool_use', id: chunk.toolUseId });
         }
         if (chunk.vendorIndex !== undefined && !this.vendorIndexById.has(chunk.toolUseId)) {
           this.vendorIndexById.set(chunk.toolUseId, chunk.vendorIndex);
@@ -613,7 +713,10 @@ export class OpenAIWireAssembler {
         }
         return;
       case 'vendor-raw':
-        if (chunk.replay) this.thinkingBlocks.push({ ...chunk.replay });
+        if (chunk.replay) {
+          this.thinkingBlocks.push({ ...chunk.replay });
+          this.blockOrder.push({ type: 'thinking', index: this.thinkingBlocks.length - 1 });
+        }
         return;
       case 'response-meta':
         if (chunk.id !== undefined) this.realId = chunk.id;
@@ -757,7 +860,14 @@ export class OpenAIWireAssembler {
           );
         } else if (payload?.type === 'web_fetch_tool_result') {
           const result = (
-            payload as { content?: { type?: unknown; url?: unknown; error_code?: unknown } }
+            payload as {
+              content?: {
+                type?: unknown;
+                url?: unknown;
+                error_code?: unknown;
+                content?: { title?: unknown };
+              };
+            }
           ).content;
           const isError = result?.type === 'web_fetch_tool_result_error';
           const content = isError
@@ -776,6 +886,32 @@ export class OpenAIWireAssembler {
               null,
             ),
           );
+          const fetchedUrl = typeof result?.url === 'string' ? result.url : '';
+          if (!isError && fetchedUrl) {
+            const fetchedTitle = result?.content?.title;
+            out.push(
+              this.chunkEnvelope(
+                {
+                  x_search_results: {
+                    tool: 'url_fetch',
+                    tool_use_id: chunk.toolUseId,
+                    content: [
+                      {
+                        type: 'web_search_result',
+                        url: fetchedUrl,
+                        title:
+                          typeof fetchedTitle === 'string' && fetchedTitle
+                            ? fetchedTitle
+                            : fetchedUrl,
+                        encrypted_content: '',
+                      },
+                    ],
+                  },
+                },
+                null,
+              ),
+            );
+          }
         }
         break;
       }
@@ -889,6 +1025,18 @@ export class OpenAIWireAssembler {
 
   canonicalThinkingBlocks(): ReasoningReplayBlock[] {
     return this.thinkingBlocks.map((block) => ({ ...block }));
+  }
+
+  /** The order the response's blocks arrived in; see {@link CanonicalBlockOrderEntry}. */
+  canonicalBlockOrder(): CanonicalBlockOrderEntry[] {
+    return this.blockOrder.map((entry) => ({ ...entry }));
+  }
+
+  private recordText(start: number, end: number): void {
+    if (end <= start) return;
+    const last = this.blockOrder[this.blockOrder.length - 1];
+    if (last?.type === 'text' && last.end === start) last.end = end;
+    else this.blockOrder.push({ type: 'text', start, end });
   }
 
   canonicalText(): string {

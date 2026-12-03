@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "lastRunOn": "2026-10-13",
   "probes": {
-    "claude-fable-5-1": {
-      "routeId": "anthropic/claude-fable-5-1",
-      "probedOn": "2026-09-12",
-      "outcome": "failed",
-      "ttfbMs": 526,
-      "echoedModelId": null,
-      "detail": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011CeyJZBHcGBPvDuFSMuZoC\"}",
+    "claude-fable-5-2": {
+      "routeId": "anthropic/claude-fable-5-2",
+      "probedOn": "2026-11-30",
+      "outcome": "answered",
+      "ttfbMs": 772,
+      "echoedModelId": "claude-fable-5-2",
+      "detail": "One raw Messages API call (model claude-fable-5-2, max_tokens 16, one short user turn) to the Anthropic direct route, HTTP 200, the response echoed the model id. Not run through the probe script or the provider adapter; tool support was not probed.",
       "toolOutcome": "skipped",
       "toolDetail": null
     },
@@ -68,16 +68,6 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
-    "gemini-3.8-flash": {
-      "routeId": "google/gemini-3.8-flash",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 509,
-      "echoedModelId": null,
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
-    },
     "gemini-4-argon": {
       "routeId": "google/gemini-4-argon",
       "probedOn": "2026-11-16",
@@ -85,6 +75,16 @@
       "ttfbMs": null,
       "echoedModelId": null,
       "detail": "no value for GOOGLE_API_KEY"
+    },
+    "gemini-4-hydrogen": {
+      "routeId": "google/gemini-4-hydrogen",
+      "probedOn": "2026-11-30",
+      "outcome": "answered",
+      "ttfbMs": 8385,
+      "echoedModelId": null,
+      "detail": null,
+      "toolOutcome": "honoured",
+      "toolDetail": null
     },
     "glm-5.3": {
       "routeId": "zhipu/glm-5.3",
@@ -106,16 +106,6 @@
       "toolOutcome": "skipped",
       "toolDetail": null
     },
-    "gpt-6-astra": {
-      "routeId": "openai/gpt-6-astra",
-      "probedOn": "2026-10-07",
-      "outcome": "answered",
-      "ttfbMs": 1457,
-      "echoedModelId": null,
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
-    },
     "gpt-6-luna": {
       "routeId": "openai/gpt-6-luna",
       "probedOn": "2026-10-07",
@@ -126,11 +116,31 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
-    "gpt-6.1-sol": {
-      "routeId": "openai/gpt-6.1-sol",
-      "probedOn": "2026-10-07",
+    "gpt-6.1-terra": {
+      "routeId": "openai/gpt-6.1-terra",
+      "probedOn": "2026-11-29",
       "outcome": "answered",
-      "ttfbMs": 993,
+      "ttfbMs": 1148,
+      "echoedModelId": null,
+      "detail": null,
+      "toolOutcome": "honoured",
+      "toolDetail": null
+    },
+    "gpt-6.2-astra": {
+      "routeId": "openai/gpt-6.2-astra",
+      "probedOn": "2026-11-29",
+      "outcome": "answered",
+      "ttfbMs": 1799,
+      "echoedModelId": null,
+      "detail": null,
+      "toolOutcome": "honoured",
+      "toolDetail": null
+    },
+    "gpt-6.2-sol": {
+      "routeId": "openai/gpt-6.2-sol",
+      "probedOn": "2026-11-28",
+      "outcome": "answered",
+      "ttfbMs": 848,
       "echoedModelId": null,
       "detail": null,
       "toolOutcome": "honoured",
@@ -159,6 +169,16 @@
     "minimax-m3": {
       "routeId": "minimax/minimax-m3",
       "probedOn": "2026-09-12",
+      "outcome": "no_credential",
+      "ttfbMs": null,
+      "echoedModelId": null,
+      "detail": "no value for MINIMAX_API_KEY",
+      "toolOutcome": "skipped",
+      "toolDetail": null
+    },
+    "minimax-m3.1-flash": {
+      "routeId": "minimax/minimax-m3.1-flash",
+      "probedOn": "2026-12-01",
       "outcome": "no_credential",
       "ttfbMs": null,
       "echoedModelId": null,

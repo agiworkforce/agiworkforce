@@ -76,7 +76,7 @@ describe('mixed assistant reply', () => {
     const prose = screen.getByText('Here is the plan in ordinary prose.');
     expect(prose.closest('[data-answer-surface], [data-rich-block]')).toBeNull();
     expect(screen.getByDisplayValue('ada@example.com')).toBeTruthy();
-    expect(screen.getByDisplayValue('Please review the build.')).toBeTruthy();
+    expect(screen.getByText('Please review the build.').tagName).toBe('P');
     expect(container.querySelectorAll('[data-rich-block="email"]')).toHaveLength(1);
     expect(container.querySelector('[data-answer-fallback="invalid"]')?.textContent).toContain(
       'Missing the address',
@@ -87,7 +87,7 @@ describe('mixed assistant reply', () => {
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Run/ })).toBeNull();
-    expect(screen.getByText(/have not been executed/)).toBeTruthy();
+    expect(screen.queryByText(/have not been executed/)).toBeNull();
     const tool = container.querySelector('[data-answer-surface="tool"]');
     expect(tool?.textContent).toContain('Failed');
     expect(tool?.textContent).not.toContain('Completed');

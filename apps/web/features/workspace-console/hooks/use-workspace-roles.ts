@@ -12,6 +12,7 @@ import type {
   WorkspacePolicyOverrideSubject,
 } from '@agiworkforce/types';
 import { getAuthToken } from '@shared/lib/get-auth-token';
+import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 
@@ -79,14 +80,22 @@ async function readApiError(res: Response): Promise<string> {
   }
 }
 
-async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+async function send(
+  url: string,
+  init: RequestInit = {},
+  extraHeaders: Record<string, string> = {},
+): Promise<Response> {
   const token = await getAuthToken();
   if (!token) throw new Error('User not authenticated');
   const method = init.method ?? 'GET';
-  const baseHeaders: Record<string, string> = { Authorization: `Bearer ${token}` };
+  const baseHeaders: Record<string, string> = { Authorization: `Bearer ${token}`, ...extraHeaders };
   if (init.body) baseHeaders['Content-Type'] = 'application/json';
   const headers = method === 'GET' ? baseHeaders : await addCsrfHeaders(baseHeaders);
-  const res = await fetch(url, { ...init, headers });
+  return fetch(url, { ...init, headers });
+}
+
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(url, init);
   if (!res.ok) throw new Error(await readApiError(res));
   return (await res.json()) as T;
 }
@@ -131,6 +140,37 @@ function useInvalidatingMutation<TInput, TResult>(
   });
 }
 
+interface SteppedUpRequest {
+  url: string;
+  init: RequestInit;
+  /** What the proof is bound to; the route reads the same id from the path. */
+  resourceId: string;
+}
+
+/**
+ * For a change that can grant or remove administration: the route answers STEP_UP_REQUIRED
+ * when it does, and the request is replayed once with a fresh proof naming `resourceId`.
+ */
+function useSteppedUpMutation<TInput>(
+  describe: (input: TInput) => SteppedUpRequest,
+  keys: readonly (readonly string[])[],
+) {
+  const queryClient = useQueryClient();
+  const { withStepUp, dialog } = useStepUp();
+  const mutation = useMutation({
+    mutationFn: async (input: TInput) => {
+      const { url, init, resourceId } = describe(input);
+      const response = await withStepUp((headers) => send(url, init, headers), resourceId);
+      if (!response.ok) throw new Error(await readApiError(response));
+      return (await response.json()) as unknown;
+    },
+    onSuccess: async () => {
+      await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    },
+  });
+  return { ...mutation, stepUpDialog: dialog };
+}
+
 export function useCreateWorkspaceRole() {
   return useInvalidatingMutation(
     (draft: CustomRoleDraft) =>
@@ -143,18 +183,18 @@ export function useCreateWorkspaceRole() {
 }
 
 export function useUpdateWorkspaceRole() {
-  return useInvalidatingMutation(
-    ({ roleId, draft }: { roleId: string; draft: CustomRoleDraft }) =>
-      request<{ role: WorkspaceRole }>(`/api/settings/organization/roles/${roleId}`, {
-        method: 'PATCH',
-        body: JSON.stringify(draft),
-      }),
+  return useSteppedUpMutation(
+    ({ roleId, draft }: { roleId: string; draft: CustomRoleDraft }) => ({
+      url: `/api/settings/organization/roles/${roleId}`,
+      init: { method: 'PATCH', body: JSON.stringify(draft) },
+      resourceId: roleId,
+    }),
     [WORKSPACE_ROLES_QUERY_KEY],
   );
 }
 
 export function useDeleteWorkspaceRole() {
-  return useInvalidatingMutation(
+  return useSteppedUpMutation(
     ({
       roleId,
       version,
@@ -166,33 +206,48 @@ export function useDeleteWorkspaceRole() {
     }) => {
       const params = new URLSearchParams({ version: String(version) });
       if (reassignToRoleId) params.set('reassignToRoleId', reassignToRoleId);
-      return request<{ success: true }>(
-        `/api/settings/organization/roles/${roleId}?${params.toString()}`,
-        { method: 'DELETE' },
-      );
+      return {
+        url: `/api/settings/organization/roles/${roleId}?${params.toString()}`,
+        init: { method: 'DELETE' },
+        resourceId: roleId,
+      };
     },
     [WORKSPACE_ROLES_QUERY_KEY, WORKSPACE_GROUPS_QUERY_KEY, WORKSPACE_OVERRIDES_QUERY_KEY],
   );
 }
 
 export function useSetMemberRoles() {
-  return useInvalidatingMutation(
-    ({ userId, roleIds }: { userId: string; roleIds: string[] }) =>
-      request(`/api/settings/organization/members/${encodeURIComponent(userId)}/roles`, {
-        method: 'PUT',
-        body: JSON.stringify({ roleIds }),
-      }),
-    [WORKSPACE_ROLES_QUERY_KEY],
-  );
+  const queryClient = useQueryClient();
+  const { withStepUp, dialog } = useStepUp();
+  const mutation = useMutation({
+    mutationFn: async ({ userId, roleIds }: { userId: string; roleIds: string[] }) => {
+      // Changing the roles a member holds asks for a fresh proof naming the member.
+      const response = await withStepUp(
+        (headers) =>
+          send(
+            `/api/settings/organization/members/${encodeURIComponent(userId)}/roles`,
+            { method: 'PUT', body: JSON.stringify({ roleIds }) },
+            headers,
+          ),
+        userId,
+      );
+      if (!response.ok) throw new Error(await readApiError(response));
+      return (await response.json()) as unknown;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: WORKSPACE_ROLES_QUERY_KEY });
+    },
+  });
+  return { ...mutation, stepUpDialog: dialog };
 }
 
 export function useSetGroupRoles() {
-  return useInvalidatingMutation(
-    ({ groupId, roleIds }: { groupId: string; roleIds: string[] }) =>
-      request(`/api/settings/organization/groups/${groupId}/roles`, {
-        method: 'PUT',
-        body: JSON.stringify({ roleIds }),
-      }),
+  return useSteppedUpMutation(
+    ({ groupId, roleIds }: { groupId: string; roleIds: string[] }) => ({
+      url: `/api/settings/organization/groups/${groupId}/roles`,
+      init: { method: 'PUT', body: JSON.stringify({ roleIds }) },
+      resourceId: groupId,
+    }),
     [WORKSPACE_GROUPS_QUERY_KEY, WORKSPACE_ROLES_QUERY_KEY],
   );
 }
@@ -242,12 +297,12 @@ export function useWorkspaceGroupMembers(
 }
 
 export function useSetWorkspaceGroupMembers() {
-  return useInvalidatingMutation(
-    ({ groupId, userIds }: { groupId: string; userIds: string[] }) =>
-      request(`/api/settings/organization/groups/${groupId}/members`, {
-        method: 'PUT',
-        body: JSON.stringify({ userIds }),
-      }),
+  return useSteppedUpMutation(
+    ({ groupId, userIds }: { groupId: string; userIds: string[] }) => ({
+      url: `/api/settings/organization/groups/${groupId}/members`,
+      init: { method: 'PUT', body: JSON.stringify({ userIds }) },
+      resourceId: groupId,
+    }),
     [WORKSPACE_GROUPS_QUERY_KEY, WORKSPACE_ROLES_QUERY_KEY],
   );
 }

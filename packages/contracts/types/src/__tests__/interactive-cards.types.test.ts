@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  admitInteractiveCard,
+  capInteractiveCards,
   INTERACTIVE_CARD_IDENTITY_GUARD,
   KNOWN_INTERACTIVE_CARD_KINDS,
   interactiveCardRendersBeforeProse,
   isKnownInteractiveCardKind,
   isResolvedPlace,
+  itineraryDays,
+  itineraryPlaceNotice,
+  itineraryRouteNotice,
+  orderInteractiveCards,
+  type ItineraryStop,
   type InteractiveCard,
   type ItineraryRoute,
   type ItineraryToolInputStop,
@@ -153,11 +160,22 @@ describe('kind allowlist', () => {
       'mcp-app.v1',
       'places.v1',
       'product-comparison.v1',
+      'quiz.v1',
+      'stock-quote.v1',
+      'translation.v1',
+      'web-images.v1',
     ]);
   });
 
-  it('leads the turn with images, the places map, the itinerary and the product comparison', () => {
-    const leading = new Set(['image.v1', 'itinerary.v1', 'places.v1', 'product-comparison.v1']);
+  it('leads the turn with images, the places map, the itinerary, the product comparison, the stock quote and web images', () => {
+    const leading = new Set([
+      'image.v1',
+      'itinerary.v1',
+      'places.v1',
+      'product-comparison.v1',
+      'stock-quote.v1',
+      'web-images.v1',
+    ]);
     for (const kind of KNOWN_INTERACTIVE_CARD_KINDS) {
       expect(interactiveCardRendersBeforeProse(kind)).toBe(leading.has(kind));
     }
@@ -167,5 +185,140 @@ describe('kind allowlist', () => {
     expect(isKnownInteractiveCardKind('clarify.v1')).toBe(true);
     expect(isKnownInteractiveCardKind('weather.v1')).toBe(false);
     expect(isKnownInteractiveCardKind('')).toBe(false);
+  });
+});
+
+describe('itinerary presentation helpers', () => {
+  const stop = (id: string, dayLabel?: string): ItineraryStop => ({
+    id,
+    pin: Number(id),
+    placeIndex: 0,
+    ...(dayLabel ? { dayLabel } : {}),
+    startTimeLabel: '',
+    note: '',
+    sources: [],
+  });
+
+  it('groups consecutive stops by day and keeps a one-day plan in one group', () => {
+    expect(
+      itineraryDays([stop('1', 'Day 1'), stop('2', 'Day 1'), stop('3', 'Day 2')]).map((day) => [
+        day.label,
+        day.stops.map((item) => item.id),
+      ]),
+    ).toEqual([
+      ['Day 1', ['1', '2']],
+      ['Day 2', ['3']],
+    ]);
+    expect(itineraryDays([stop('1'), stop('2')])).toEqual([
+      { label: null, stops: [stop('1'), stop('2')] },
+    ]);
+  });
+
+  it('says nothing about a stop no provider was asked about', () => {
+    expect(
+      itineraryPlaceNotice({ status: 'unresolved', query: 'x', reason: 'not_looked_up' }),
+    ).toBe(null);
+    expect(itineraryPlaceNotice({ status: 'unresolved', query: 'x', reason: 'no_match' })).toBe(
+      'not_found',
+    );
+    expect(
+      itineraryPlaceNotice({ status: 'unresolved', query: 'x', reason: 'provider_error' }),
+    ).toBe('lookup_failed');
+  });
+
+  it('expects no route when nothing was looked up', () => {
+    expect(
+      itineraryRouteNotice({
+        status: 'unavailable',
+        reason: 'provider_unavailable',
+        unresolvedStopCount: 0,
+      }),
+    ).toBe(null);
+    expect(
+      itineraryRouteNotice({
+        status: 'unavailable',
+        reason: 'unresolved_stops',
+        unresolvedStopCount: 1,
+      }),
+    ).toBe('missing_places');
+  });
+
+  it('puts the plan ahead of utility cards and keeps the rest in order', () => {
+    const kinds = orderInteractiveCards([
+      { kind: 'answer-ui.v1', id: 'currency' },
+      { kind: 'answer-ui.v1', id: 'weather' },
+      { kind: 'itinerary.v1', id: 'plan' },
+    ]).map((card) => card.id);
+    expect(kinds).toEqual(['plan', 'currency', 'weather']);
+  });
+
+  const extra = (cardId: string) => ({ cardId, kind: 'web-images.v1' });
+  const plan = (cardId: string) => ({ cardId, kind: 'itinerary.v1' });
+  const utility = (cardId: string) => ({ cardId, kind: 'answer-ui.v1' });
+
+  it('admits cards up to the cap and refuses an extra past it', () => {
+    const full = [extra('a'), extra('b')];
+    expect(admitInteractiveCard([extra('a')], extra('b'), 2)).toEqual(full);
+    expect(admitInteractiveCard(full, extra('c'), 2)).toBe(full);
+  });
+
+  it('replaces a card that arrives again under the same id', () => {
+    const updated = { cardId: 'a', kind: 'web-images.v1', version: 2 };
+    expect(admitInteractiveCard([extra('a'), extra('b')], updated, 2)).toEqual([
+      updated,
+      extra('b'),
+    ]);
+  });
+
+  it('makes room for a late plan by dropping the newest extra card', () => {
+    expect(
+      admitInteractiveCard([extra('a'), plan('p1'), extra('b')], plan('p2'), 3).map(
+        (card) => card.cardId,
+      ),
+    ).toEqual(['a', 'p1', 'p2']);
+  });
+
+  it('refuses a plan when every kept card is a plan', () => {
+    const full = [plan('p1'), plan('p2')];
+    expect(admitInteractiveCard(full, plan('p3'), 2)).toBe(full);
+  });
+
+  it('gives up photos before a weather or currency card the user asked for', () => {
+    const arrivals = [
+      utility('currency'),
+      extra('photos-1'),
+      extra('photos-2'),
+      extra('photos-3'),
+      plan('plan'),
+      utility('weather'),
+    ];
+    expect(capInteractiveCards(arrivals, 4).map((card) => card.cardId)).toEqual([
+      'currency',
+      'photos-1',
+      'plan',
+      'weather',
+    ]);
+  });
+
+  it('refuses a utility card when only plans and utility cards are kept', () => {
+    const full = [plan('plan'), utility('currency')];
+    expect(admitInteractiveCard(full, utility('weather'), 2)).toBe(full);
+  });
+
+  it('shows the plan, then utility cards, then photos, whatever order they arrived in', () => {
+    const arrivals = [utility('currency'), extra('photos'), plan('plan'), utility('weather')];
+    const shown = orderInteractiveCards(arrivals).map((card) => card.cardId);
+    expect(shown).toEqual(['plan', 'currency', 'weather', 'photos']);
+    expect(orderInteractiveCards(orderInteractiveCards(arrivals))).toEqual(
+      orderInteractiveCards(arrivals),
+    );
+  });
+
+  it('caps stored cards by the same rule as live ones', () => {
+    expect(
+      capInteractiveCards([extra('a'), extra('b'), extra('c'), plan('p')], 3).map(
+        (card) => card.cardId,
+      ),
+    ).toEqual(['a', 'b', 'p']);
   });
 });

@@ -1,4 +1,7 @@
-import { findCitationIndexForUrl } from '../components/markdown/citationMarkers';
+import {
+  findCitationIndexForUrl,
+  isFootnoteDefinitionMarker,
+} from '../components/markdown/citationMarkers';
 
 const SOURCES_HEADING =
   /^(?:#{1,6}\s*(?:(?:\*\*|__)\s*)?|(?:\*\*|__)\s*|\s*)(?:sources|references|citations|works cited)\s*(?::\s*)?(?:(?:\*\*|__)\s*)?$/i;
@@ -40,7 +43,21 @@ export function stripTrailingSourceList(markdown: string): string {
   return block ? lines.slice(0, block.bodyEnd).join('\n').trimEnd() : markdown;
 }
 
-const BODY_MARKER = /(?<!\[)\[(\d{1,3})\](?![(:]|\[(?!\d{1,3}\]))/g;
+/**
+ * The answer as shown: a trailing source list duplicates the list the app
+ * draws under a turn that has sources, so it goes, unless the user asked for
+ * the list in the answer itself ("list every source with its URL at the end"),
+ * in which case it is the answer they asked for and stays.
+ */
+export function withoutDuplicateSourceList(
+  markdown: string,
+  turn: { hasSources: boolean; sourceListAsked: boolean },
+): string {
+  if (!turn.hasSources || turn.sourceListAsked) return markdown;
+  return stripTrailingSourceList(markdown);
+}
+
+const BODY_MARKER = /(?<!\[)\[(\d{1,3})\](?![(]|\[(?!\d{1,3}\]))/g;
 const FENCE_LINE = /^\s{0,3}(`{3,}|~{3,})/;
 const NUMBERED_SOURCE_LINE = /^\s*(?:[-*]\s*)?(?:\[(\d{1,3})\]:?|(\d{1,3})[.)])\s+/;
 const SOURCE_URL = /https?:\/\/[^\s<>)\]]+/g;
@@ -97,7 +114,7 @@ function numberedSourceLines(lines: readonly string[]): NumberedSourceLine[] {
 
 function mapNumberedSources(
   entries: readonly NumberedSourceLine[],
-  citations: readonly { url: string }[],
+  citations: readonly { url: string; citationIndex?: number }[],
 ): Map<number, number> | null {
   const mapping = new Map<number, number>();
   for (const entry of entries) {
@@ -105,8 +122,9 @@ function mapNumberedSources(
       withoutTrailingCharacters(match[0] ?? '', URL_TRAILING_PUNCTUATION),
     );
     if (urls.length !== 1) return null;
-    const resolved = findCitationIndexForUrl(urls[0]!, citations);
-    if (resolved === undefined) return null;
+    const at = findCitationIndexForUrl(urls[0]!, citations);
+    if (at === undefined) return null;
+    const resolved = citations[at - 1]?.citationIndex ?? at;
     if (mapping.has(entry.declared) && mapping.get(entry.declared) !== resolved) return null;
     mapping.set(entry.declared, resolved);
   }
@@ -120,7 +138,7 @@ export interface ReconciledCitationMarkers {
 
 export function reconcileCitationMarkersFromSourceList(
   markdown: string,
-  citations: readonly { url: string }[],
+  citations: readonly { url: string; citationIndex?: number }[],
 ): ReconciledCitationMarkers {
   if (citations.length === 0) return { markdown, canLinkNumericCitations: true };
   const lines = markdown.split('\n');
@@ -142,7 +160,8 @@ export function reconcileCitationMarkersFromSourceList(
       .split(/(`+[^`]*`+)/)
       .map((part) => {
         if (part.startsWith('`')) return part;
-        return part.replace(BODY_MARKER, (whole, declared: string) => {
+        return part.replace(BODY_MARKER, (whole, declared: string, offset: number) => {
+          if (isFootnoteDefinitionMarker(part, offset, whole.length)) return whole;
           const mapped = mapping.get(Number(declared));
           if (mapped === undefined) {
             hasUnmappedMarker = true;

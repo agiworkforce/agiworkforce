@@ -357,7 +357,7 @@ function ConnectorDetail({
                 </span>
               )}
               {isUnverifiedCustomConnector(connector) && (
-                <span className="shrink-0 rounded-full bg-warning-fill/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-warning-text">
+                <span className="shrink-0 rounded-full bg-warning-fill/10 px-2 py-0.5 text-xs font-semibold text-warning-text">
                   Unverified
                 </span>
               )}
@@ -646,7 +646,7 @@ function AddCustomConnectorForm({
       <div>
         <h2 className="flex items-center gap-2 text-h4 text-foreground">
           Add custom connector
-          <span className="rounded-full bg-accent px-2 py-0.5 text-sm font-semibold uppercase tracking-wider text-accent-foreground">
+          <span className="rounded-full bg-accent px-2 py-0.5 text-sm font-semibold text-accent-foreground">
             Beta
           </span>
         </h2>
@@ -1307,7 +1307,7 @@ function ConnectorsPanel({
             <div className="overflow-x-auto overscroll-contain rounded-lg border border-border/80">
               <table className="w-full table-fixed border-collapse text-start">
                 <thead>
-                  <tr className="border-b border-border/60 text-caption uppercase tracking-wider text-muted-foreground">
+                  <tr className="border-b border-border/60 text-caption text-muted-foreground">
                     <th scope="col" className="w-[62%] px-3 py-2 font-semibold sm:w-[46%]">
                       Connector
                     </th>
@@ -1353,7 +1353,7 @@ function ConnectorsPanel({
                                   {connector.name}
                                 </button>
                                 {isUnverifiedCustomConnector(connector) && (
-                                  <span className="shrink-0 rounded-full bg-warning-fill/10 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-warning-text">
+                                  <span className="shrink-0 rounded-full bg-warning-fill/10 px-1.5 py-0.5 text-xs font-semibold text-warning-text">
                                     Unverified
                                   </span>
                                 )}
@@ -1991,7 +1991,7 @@ function NavButton({
             aria-hidden="true"
             data-testid={NAV_MATURITY_LABEL_TESTID}
             className={cn(
-              'shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold uppercase tracking-wider',
+              'shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold',
               isActive ? 'bg-background text-foreground' : 'bg-accent text-accent-foreground',
             )}
           >
@@ -2210,7 +2210,7 @@ export function SettingsModal({
         );
       }
       const customAction =
-        activeSection === 'connectors' ? (
+        activeSection === 'connectors' && adapter?.addCustomConnector ? (
           <Menu
             align="end"
             portalled={false}
@@ -2236,11 +2236,9 @@ export function SettingsModal({
                 <MenuItem close={close} onSelect={browseDirectory}>
                   {BROWSE_CONNECTORS_LABEL}
                 </MenuItem>
-                {adapter?.addCustomConnector ? (
-                  <MenuItem close={close} onSelect={() => changeCustomConnectorOpen(true)}>
-                    {ADD_CUSTOM_CONNECTOR_LABEL}
-                  </MenuItem>
-                ) : null}
+                <MenuItem close={close} onSelect={() => changeCustomConnectorOpen(true)}>
+                  {ADD_CUSTOM_CONNECTOR_LABEL}
+                </MenuItem>
               </>
             )}
           </Menu>

@@ -7,8 +7,23 @@ import { ThemeProvider } from '@shared/components/ThemeProvider';
 import { SonnerToaster } from '@agiworkforce/ui/sonner';
 import { configureArtifactSandboxOrigin } from '@agiworkforce/unified-chat/artifact-sandbox';
 import { getSandboxOrigin } from '@/lib/artifact-sandbox';
+import { useThemeContext } from '@shared/hooks/useThemeContext';
 
 const TOASTS_CLEAR_OF_APP_HEADER = { top: 56 } as const;
+
+function AppToaster() {
+  const { actualTheme } = useThemeContext();
+  return (
+    <SonnerToaster
+      position="top-center"
+      theme={actualTheme}
+      offset={TOASTS_CLEAR_OF_APP_HEADER}
+      mobileOffset={TOASTS_CLEAR_OF_APP_HEADER}
+      richColors
+      closeButton
+    />
+  );
+}
 
 export default function Providers({
   children,
@@ -23,13 +38,7 @@ export default function Providers({
       <I18nextProvider i18n={i18n}>
         <WaitlistModalProvider>
           {children}
-          <SonnerToaster
-            position="top-center"
-            offset={TOASTS_CLEAR_OF_APP_HEADER}
-            mobileOffset={TOASTS_CLEAR_OF_APP_HEADER}
-            richColors
-            closeButton
-          />
+          <AppToaster />
         </WaitlistModalProvider>
       </I18nextProvider>
     </ThemeProvider>

@@ -95,3 +95,4 @@ export interface AuthClient {
 export const AUTH_CODE_LENGTH = 6;
 export const AUTH_RESEND_COOLDOWN_SECONDS = 30;
 export const AUTH_PASSWORD_MIN_LENGTH = 8;
+export const AUTH_ACCOUNT_CHECK_TIMEOUT_MS = 30_000;

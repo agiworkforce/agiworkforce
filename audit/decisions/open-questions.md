@@ -10,138 +10,61 @@ Founder-only actions (accounts, credentials, contracts) are in
 [`founder-actions.md`](founder-actions.md), and product calls already put to
 the founder are in [`founder-decisions.md`](founder-decisions.md).
 
-## From `docs/product/requirements.md` (former §25, "Open Questions And Tracked Gaps")
+Classify a new item before adding it here: founder business decision, founder
+account or contract action, legal or compliance review, engineering decision,
+delegated product-design decision, missing implementation, missing verification,
+or external dependency. Only the first and third belong in this file; engineering
+and product-design decisions are made and recorded under `docs/decisions/`,
+missing work goes to `registers/capability-gaps.csv` or `registers/known-flaws.md`,
+and account actions to `founder-actions.md`
+(`docs/decisions/2026-11-28-founder-decisions.md`, D-2026-11-28-00).
 
-None of these blocked writing the PRD, but each must be answered before a later
-implementation phase claims release readiness. Until then they are tracked gaps,
-not hidden assumptions.
+Every question this file held was answered on 2026-11-28 in that record; the
+work those answers create is CAP-070 to CAP-096 in
+`registers/capability-gaps.csv`. The questions below came from the program of
+2026-11-28 to 2026-11-30; the instructions the founder gave in it are recorded
+in `docs/decisions/2026-11-30-recorded-founder-instructions.md`.
 
-1. The exact Mobile local runtime and model pack shipping mechanism.
-2. The exact VS Code BYOK setup timing after the released CLI path.
-3. The exact App Store privacy nutrition labels, after the final Mobile data
-   audit.
-4. The exact Cloud invite-code backend and its abuse limits.
-5. The exact provider retention metadata schema.
-6. The exact local file storage and encryption behaviour on each platform.
-7. The exact memory import prompt and import parser.
-8. The exact artifact renderer and generated-file retention defaults.
-9. The exact Desktop native host protocol for the Chrome, Mobile and CLI
-   bridges.
-10. The exact billing and usage ledger before the Cloud public launch.
-11. The exact visual artifact and design workspace scope, renderer, export
-    formats and release surface.
+## From the 2026-11-28 to 2026-11-30 program
 
-## From `docs/architecture/execution-plan-contract.md` (former §8, "Open Questions")
+Founder business decisions:
 
-Each is genuinely undecided. None may be resolved by assumption.
+1. **Organization policy over a member's own plan.** Admission now binds a
+   member's personal-scope use to the policy of the organization whose seat
+   funds it. Should a member who also pays for their own plan be bound by the
+   organization's policy when they use that plan?
+2. **A failed tool turn's partial output.** A tool turn that fails after output
+   bills the partial output; a plain stream that fails after output bills
+   nothing. Which is right (`BILLING-FAILED-TOOL-TURN-BILLS-PARTIAL-01`)?
+3. **Voice standby.** A live voice call now drops to standby after 10 seconds
+   of silence and ends after 5 minutes of standby, with a notice; both are
+   settings. Confirm those defaults, and whether standby seconds are charged
+   at the standby rate the provider reports or, as now, at the active rate.
+4. **Effort carried between chats.** Changing effort in a new chat's composer
+   becomes the default for later chats, as in ChatGPT, so a top effort chosen
+   on one model carries to a costlier one (E2E-86). Keep it sticky, or keep it
+   per chat?
+5. **Usage promotions for Enterprise.** The tests now expect Enterprise
+   accounts to be eligible for usage promotions. Confirm.
+6. **Export contents.** The account data export now covers the tables added by
+   migrations 0436 to 0441 as engineering chose (commit `2389079084`). Confirm
+   what each includes.
+7. **Routes below fp8.** GLM-5.3, GLM-5.3 Flash and MiniMax M3.1 Flash are
+   served on managed routes below fp8 with no eval showing parity
+   (`POLICY-SUB-FP8-MANAGED-ROUTES-01`). Keep them on, or hold them until an
+   eval passes?
+8. **Two unmapped plan keys.** Migration 0442 does not rewrite `max_plus` or
+   `max+`, because no catalog said whether they were Max or Ultra; any row
+   holding one is refused until a person decides which plan it is.
 
-- **OQ-1, which resolver is canonical?** `packages/ai/routing/src/auto.ts` and
-  `crates/agiworkforce-model-registry/src/lib.rs` have already diverged (budget
-  and capability fields, and eight against six unavailable codes). Adding
-  `ExecutionPlan` to both doubles the divergence surface. Options: designate one
-  canonical and have the other call it; generate both from the schema; or accept
-  the divergence with a conformance test. `packages/ai/routing/README.md`
-  ("Known Caveats") holds Rust adoption of the task-family stage until this is
-  answered. The routing review of 2026-09-06 (since deleted; see git history)
-  proposed an answer (TypeScript canonical for every managed-cloud decision;
-  Rust keeps local and BYOK routing under the conformance fixture); it closes
-  when that split is recorded as a decision.
-- **OQ-2, what identifies a model snapshot?** `generated/registry.json` exposes
-  only `schemaVersion: 1`; there is no content hash, no `generatedAt`, and every
-  first-party adapter package is `0.0.1`. Without one of those, `modelSnapshot`
-  and `harnessVersion` cannot be pinned. Answering it needs a `compile.mjs`
-  change.
-- **OQ-3, service-tier vocabulary.** The repository already has
-  `ServiceTier { Fast, Flex }` (protocol config), `'auto' | 'default' | 'flex'`
-  (OpenAI adapter), and a per-endpoint Anthropic gate. `standard/flex/priority/batch`
-  collides with `Fast`. Which vocabulary wins, and who migrates, is undecided.
-  Whether any provider in use exposes a batch or priority tier at all is not
-  verified in this repository, and must be confirmed from official provider
-  documentation before the field is authored.
-- **OQ-4, who runs the verifier?** No verifier seam exists. Candidates include
-  the web tool loop (`apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts`)
-  and the retained Tauri router path, but neither has been designed for it.
-  Until this is answered `verifierResult` is always `skipped`.
-- **OQ-5, approval-policy coverage.** Which surfaces already render an approval
-  prompt for destructive or expensive actions was not verified when the contract
-  was written. Unknown. (The approval blocker files `audit/blockers/01` to `07`, local-only and excluded from git, now
-  record several surfaces that skip the gate.)
-- **OQ-6, task identity across requests.** The CPST denominator counts tasks,
-  but nothing in the ledger groups requests into a task.
-  `managed_usage_request_extensions` groups provider steps within one billed
-  request, which is narrower. A task identifier is required and its owner is
-  undecided.
-- **OQ-7, the 2026-09-01 Sonnet 5 step-up.** It is unverified against any
-  repository file (contract §1). Until a curation update lands, no planning
-  number may depend on it.
-- **OQ-8, non-managed surfaces.** Retained Tauri BYOK and local, CLI, mobile and
-  the extensions have no per-request cost ledger. Whether CPST extends there,
-  and at what privacy cost, is undecided: local execution telemetry touches the
-  local-first trust boundary and cannot be added by default.
+Legal and compliance review, each pending counsel review:
 
-## From `docs/specs/guardian-phase-3/spec.md` (former "Blockers requiring external action")
-
-The in-repo interfaces are fixture-tested; these need an operator or repository
-administrator.
-
-- **GitHub App production credentials.** Registering and installing the GitHub
-  App, and setting `GITHUB_WEBHOOK_SECRET` and the `GITHUB_APP_*` production
-  credentials, are operator-owned. The existing `/api/github/webhook` route
-  documents its environment expectations in `apps/web/lib/github-app.ts`.
-- **Required check on `main`.** Making "AGI Guardian / Final Policy" a required
-  status check is a branch-protection change, and is recommended only after a
-  shadow-mode precision review. It overlaps the branch-protection item (F13) in
-  [`founder-actions.md`](founder-actions.md).
-
-## Founder sign-off on the two draft research workbooks
-
-Both are marked `Status: DRAFT, pending founder sign-off`, and both are live
-inputs: `scripts/check-no-hardcoded-model-ids.mjs` reads them, and
-`free-pools.json` and the model registries cite them.
-
-- `docs/research/free-inference-tos-workbook-2026-09-01.md`, the launch gate of
-  the free-inference lane: what each candidate pool's terms currently say.
-  Nothing in it authorizes launch until it is signed off.
-- `docs/research/provider-free-value-matrix-2026-09-01.md`, the breadth pass
-  beside it. Nothing in it authorizes a signup, a pool entry or a catalog change
-  until it is signed off.
-
-Decide: sign each off (and change its status line), or name what must change
-first.
-
-## Two status registers for the same features
-
-`docs/product/surface-feature-matrix.json` (rendered to
-`docs/product/surface-feature-matrix.md` and held by
-`check:surface-feature-matrix`) records feature-by-surface cells: 190 present,
-106 absent, 60 unverified and 1 partial as of 2026-11-24. The capability ledger
-in `audit/ledger/` records the same kind of status, audited later and in more
-detail. Two registers will drift apart.
-
-Decide: retire the matrix and its guard in favour of `audit/ledger/`, derive the
-matrix from the ledger, or keep both with a stated owner and a sync check.
-
-## From the founder's decision round of 2026-10-22 (UI gap campaign)
-
-Calls that round left open, or that its results raised. Actions already decided
-are in [`founder-actions.md`](founder-actions.md).
-
-- **Chat system prompt (decision 9).** No candidate passed the prompt gate: v11 lacks the v5 to v7
-  privacy rules, v12 missed the jailbreak and authority-claim cases on Sonnet in 2 of 10 samples, and
-  v13 regressed two chat-prompt cases. The pin stays `chat.system@6`, which tells users Memory is in
-  "Settings, under Memory" (it is under Settings, Personalization). Fund one more paid gate (about $2)
-  for a v14, or keep v6.
-- **Business-plan training default (DEF-0675, DEF-0490).** The no-training setting is now a hard
-  block; decide the Team and Enterprise default and the sentence that states it.
-- **Temporary chats (DEF-0804).** Should temporary chats always route to providers that do not train,
-  whatever the setting, and what does the policy sentence say?
-- **CLI memory for your own keys (decision 46).** Memory is one pool across every provider you bring a
-  key for, keyed localhost endpoints included. Split it per provider, or keep one pool.
-- **What a downgrade removes.** Confirm that the BYOK and local-only tiers also lose managed connectors
-  and Remote Control, and that a phone paired before a downgrade keeps working until it re-pairs.
-- **Chrome history search.** Built opt-in (an optional permission, a confirmation on every search, at
-  most 20 results, blocked sites excluded). `/privacy` and `/agent-permissions` describe it as of
-  2026-11-11. Keep it and send that wording to counsel, or remove the history half and both sentences.
-- **Always-allowed apps for computer use.** Application control is session-only by design
-  (`normalizeGrantDuration` in the permission core); ChatGPT keeps a persistent list. Keep session-only
-  with a persistent "Never allow" list, or add a persistent allow list.
+9. **Qwen through Alibaba Cloud's own service** (`POLICY-QWEN-LEGAL-PENDING-01`).
+10. **The developers' own APIs** of DeepSeek, Moonshot, Zhipu and MiniMax,
+    refused for managed traffic by the operator jurisdiction recorded in
+    `packages/ai/model-registry/catalog/provider-governance.json`, and
+    Alibaba's (item 9): whether any of them may serve managed traffic.
+11. **Whether the legal exclusion list also applies to BYOK traffic.**
+12. **Notice to customers when a subprocessor changes.**
+13. **Retention of a cloud computer agent's paused machine after a
+    downgrade** (`docs/specs/cloud-computer-agent/README.md`).

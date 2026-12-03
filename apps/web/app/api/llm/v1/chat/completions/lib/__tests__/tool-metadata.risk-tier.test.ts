@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isDestructiveConnectorTool,
+  isDestructiveToolMetadata,
+  PLATFORM_TOOL_METADATA,
+  resolveToolMetadata,
   TOOL_RISK_TIERS,
+  connectorToolRiskTier,
   toContractToolDefinition,
   toolExecutionChannel,
   toolExternalDelivery,
@@ -18,13 +23,49 @@ describe('named risk tiers', () => {
 
   it('separates an undoable change from one that cannot be undone', () => {
     expect(toolRiskTier('create_folder')).toBe('medium');
-    expect(toolRiskTier('write_file')).toBe('high');
-    expect(toolRiskTier('execute_code')).toBe('high');
+    expect(toolRiskTier('device_write_file')).toBe('high');
+    expect(toolRiskTier('device_run_command')).toBe('high');
+    expect(toolRiskTier('delete_file')).toBe('critical');
+    expect(toolRiskTier('forget_memory')).toBe('critical');
   });
 
-  it('puts something other people can already see at the top tier', () => {
-    expect(toolRiskTier('mcp__github__post_issue_comment')).toBe('critical');
-    expect(toolRiskTier('mcp__github__post_pull_request_review')).toBe('critical');
+  it('rates a step that only changes the chat sandbox as medium, never as destroying data', () => {
+    for (const name of ['execute_code', 'write_file', 'edit_file']) {
+      expect(toolRiskTier(name), name).toBe('medium');
+      expect(isDestructiveToolMetadata(resolveToolMetadata(name)), name).toBe(false);
+    }
+    for (const name of ['delete_file', 'forget_memory', 'device_write_file', 'device_edit_file']) {
+      expect(isDestructiveToolMetadata(resolveToolMetadata(name)), name).toBe(true);
+    }
+  });
+
+  it('confines the sandbox exemption to writes and code the platform declares', () => {
+    for (const [name, metadata] of Object.entries(PLATFORM_TOOL_METADATA)) {
+      if (metadata.workspaceOnly !== true) continue;
+      expect(['write', 'execute'], name).toContain(metadata.actionClass);
+      expect(name.startsWith('device_') || name.startsWith('browser_'), name).toBe(false);
+    }
+    expect(isDestructiveConnectorTool('filesystem', 'write_file')).toBe(true);
+    expect(isDestructiveConnectorTool('filesystem', 'edit_file')).toBe(true);
+  });
+
+  it('rates a send high, so a person can allow it always the way the leaders do', () => {
+    expect(toolRiskTier('mcp__github__post_issue_comment')).toBe('high');
+    expect(toolRiskTier('mcp__github__post_pull_request_review')).toBe('high');
+  });
+
+  it('raises a tool with no metadata to critical when it names money or hints destruction', () => {
+    for (const name of [
+      'mcp__stripe__create_payment',
+      'mcp__shop__checkoutCart',
+      'mcp__bank__send-transfer',
+      'mcp__store__place_order',
+    ]) {
+      expect(toolRiskTier(name), name).toBe('critical');
+    }
+    expect(toolRiskTier('mcp__acme__do-something', { destructiveHint: true })).toBe('critical');
+    expect(toolRiskTier('mcp__acme__do-something')).toBe('high');
+    expect(connectorToolRiskTier('stripe', 'create_refund')).toBe('critical');
   });
 
   it('treats an undeclared connector tool as an irreversible write, not as unknown-and-fine', () => {

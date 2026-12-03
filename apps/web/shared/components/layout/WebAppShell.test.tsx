@@ -10,6 +10,18 @@ import { WebAppShell } from './WebAppShell';
 import { ProductNoticeStack } from '@shared/components/ProductNotice';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
+type KeyboardShortcutsDialogModule =
+  typeof import('@/features/chat/components/dialogs/KeyboardShortcutsDialog');
+type SettingsModalProviderModule =
+  typeof import('@/features/settings/components/SettingsModalProvider');
+
+type ChatsAndTasksListModule = typeof import('@/features/chat/components/ChatsAndTasksList');
+type ClientModule = typeof import('@/lib/identity/client');
+type UseConversationsModule = typeof import('@/lib/hooks/useConversations');
+type UseManagedUsageSummaryModule = typeof import('@/lib/hooks/useManagedUsageSummary');
+type AuthenticationStoreModule = typeof import('@shared/stores/authentication-store');
+type ProjectsModule = typeof import('@/features/projects');
+
 /**
  * WEB-APPSHELL-MOBILE-SIDEBAR-01, at narrow viewports the shell must not
  * keep the persistent ~260px sidebar beside the content (it reduced every
@@ -98,7 +110,8 @@ vi.mock('@/lib/surface-status', async (importOriginal) => {
   };
 });
 
-vi.mock('@/features/chat/components/ChatsAndTasksList', () => ({
+vi.mock('@/features/chat/components/ChatsAndTasksList', async (importOriginal) => ({
+  ...(await importOriginal<ChatsAndTasksListModule>()),
   CHATS_AND_TASKS_ROUTE: '/chat/chats',
 }));
 const upgradeFlowState = vi.hoisted(() => ({ openUpgradeDialog: vi.fn() }));
@@ -127,7 +140,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => routerState.pathname,
 }));
 
-vi.mock('@/lib/identity/client', () => ({
+vi.mock('@/lib/identity/client', async (importOriginal) => ({
+  ...(await importOriginal<ClientModule>()),
   useSignOut: () => vi.fn(),
   useCurrentUser: () => ({ user: providerState.user }),
   useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-1' }),
@@ -166,7 +180,8 @@ vi.mock('@features/billing/hooks/useUpgradePlanFlow', () => ({
 // Same reasoning as the upgrade flow above, the shortcuts reference dialog
 // pulls in the settings store's shortcut-preference wiring, which this
 // layout test has no reason to stand up.
-vi.mock('@/features/chat/components/dialogs/KeyboardShortcutsDialog', () => ({
+vi.mock('@/features/chat/components/dialogs/KeyboardShortcutsDialog', async (importOriginal) => ({
+  ...(await importOriginal<KeyboardShortcutsDialogModule>()),
   KeyboardShortcutsDialog: ({ open }: { open: boolean }) =>
     open ? <div data-testid="keyboard-shortcuts-dialog" /> : null,
 }));
@@ -408,7 +423,8 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
   };
 });
 
-vi.mock('@/lib/hooks/useConversations', () => ({
+vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
+  ...(await importOriginal<UseConversationsModule>()),
   useConversations: () => ({
     conversations: shellState.conversations,
     deleteConversation: shellState.deleteConversation,
@@ -419,7 +435,8 @@ vi.mock('@/lib/hooks/useConversations', () => ({
   }),
 }));
 
-vi.mock('@/lib/hooks/useManagedUsageSummary', () => ({
+vi.mock('@/lib/hooks/useManagedUsageSummary', async (importOriginal) => ({
+  ...(await importOriginal<UseManagedUsageSummaryModule>()),
   useManagedUsageSummary: () => ({ usage: shellState.usage }),
   getWorstUsagePercent: (usage: { percent: number } | null) => usage?.percent ?? 0,
 }));
@@ -445,7 +462,8 @@ vi.mock('@shared/stores/web-chat-store', () => {
   };
 });
 
-vi.mock('@shared/stores/authentication-store', () => ({
+vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
+  ...(await importOriginal<AuthenticationStoreModule>()),
   useAuthStore: () => ({
     ...shellState.auth,
     logout: vi.fn(),
@@ -457,7 +475,8 @@ vi.mock('@shared/stores/web-auth-store', () => ({
     selector(shellState.billing),
 }));
 
-vi.mock('@/features/settings/components/SettingsModalProvider', () => ({
+vi.mock('@/features/settings/components/SettingsModalProvider', async (importOriginal) => ({
+  ...(await importOriginal<SettingsModalProviderModule>()),
   useSettingsModal: () => ({
     isOpen: false,
     openSettings: settingsModalState.openSettings,
@@ -465,7 +484,8 @@ vi.mock('@/features/settings/components/SettingsModalProvider', () => ({
   }),
 }));
 
-vi.mock('@/features/projects', () => ({
+vi.mock('@/features/projects', async (importOriginal) => ({
+  ...(await importOriginal<ProjectsModule>()),
   useManagedCloudProjects: () => ({ projects: shellState.projects }),
   useProjectStore: Object.assign(
     (selector: (state: Record<string, () => void>) => unknown) =>
@@ -485,6 +505,7 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({
 const toastState = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }));
 
 vi.mock('sonner', () => ({ toast: toastState }));
+vi.mock('@/features/agents/hooks/use-agent-nav-pins', () => ({ useAgentNavPins: () => [] }));
 
 const mediaState = vi.hoisted(() => ({
   matches: false,
@@ -931,6 +952,84 @@ describe('WebAppShell responsive navigation', () => {
 
     expect(screen.queryByRole('dialog', { name: 'Navigation' })).toBeNull();
     expect(screen.getByTestId('keyboard-shortcuts-dialog')).toBeInTheDocument();
+  });
+
+  it('opens the upgrade flow with the reason an open-upgrade command carries', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      emitAppCommand('open-upgrade', { reason: 'Work handles long tasks.' });
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith(null, {
+      reason: 'Work handles long tasks.',
+    });
+  });
+
+  it('opens the upgrade flow on the plan an open-upgrade command targets', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      emitAppCommand('open-upgrade', { reason: 'Work handles long tasks.', targetTier: 'pro' });
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith('pro', {
+      reason: 'Work handles long tasks.',
+    });
+  });
+
+  it('ignores a target tier that is not a known paid plan', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('agi:open-upgrade', { cancelable: true, detail: { targetTier: 'free' } }),
+      );
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith(null, undefined);
+  });
+
+  it('opens the upgrade flow with no reason for a bare open-upgrade command', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      emitAppCommand('open-upgrade');
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith(null, undefined);
+  });
+
+  it('ignores a reason that is not a bounded string', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('agi:open-upgrade', { cancelable: true, detail: { reason: 12 } }),
+      );
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith(null, undefined);
   });
 
   it('narrow: closes navigation before opening the upgrade flow', () => {

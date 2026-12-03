@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { toUserMessageWithStatus } from '@agiworkforce/unified-chat';
-import { getPlanMaxScheduledTasks, type BillingPlanTier } from '@agiworkforce/types';
+import {
+  getBillingPlanPricing,
+  getPlanMaxScheduledTasks,
+  scheduledTasksMinimumPlan,
+  type BillingPlanTier,
+} from '@agiworkforce/types';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,11 +45,12 @@ import {
   ChevronDown,
   Copy,
   LayoutTemplate,
-  MessageSquarePlus,
+  MessageSquare,
   Plus,
   RotateCcw,
   X,
 } from 'lucide-react';
+import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import { ScheduleCard, scheduleCardElementId, type ScheduleOperation } from './ScheduleCard';
 import { ScheduleForm, type ScheduleAgentOption } from './ScheduleForm';
 import { RecentScheduleResults } from './RecentScheduleResults';
@@ -53,6 +59,7 @@ import {
   scheduleTemplateIcon,
   type ScheduleTemplate,
 } from '../lib/schedule-templates';
+import { scheduleApprovalPayload } from '../lib/schedule-approval';
 import type { ScheduleApprovalDecision, ScheduleHistoryState } from './ScheduleRunHistory';
 import {
   deriveScheduleName,
@@ -149,6 +156,11 @@ const RUNNING_POLL_INTERVAL_MS = 6_000;
  */
 const RUNNING_DUE_WINDOW_MS = 2 * 60_000;
 
+const SCHEDULES_MINIMUM_PLAN = scheduledTasksMinimumPlan();
+const SCHEDULES_PLAN_NOTICE = SCHEDULES_MINIMUM_PLAN
+  ? `Scheduled tasks are available on ${getBillingPlanPricing(SCHEDULES_MINIMUM_PLAN).label} and higher plans.`
+  : 'Scheduled tasks are not available on this plan.';
+
 const EMPTY_HISTORY: ScheduleHistoryState = {
   status: 'idle',
   runs: [],
@@ -180,7 +192,7 @@ interface SchedulesPageProps {
   scope?: ScheduleProjectScope | null;
   projects?: ScheduleProjectOption[];
   subscriptionTier: BillingPlanTier;
-  onOpenChat: (schedule: ScheduleTask) => void;
+  onOpenChat: (conversationId: string) => void;
 }
 
 const NO_AGENTS: readonly ScheduleAgentOption[] = [];
@@ -638,6 +650,7 @@ export function SchedulesPage({
     try {
       const result = await api.runNow(schedule.id, key);
       delete manualRunKeys.current[schedule.id];
+      if (result.run.conversationId) announceInFlightTurnSettled(result.run.conversationId);
       setHistoryById((all) => {
         const current = all[schedule.id] ?? EMPTY_HISTORY;
         return {
@@ -674,14 +687,12 @@ export function SchedulesPage({
     run: ScheduleRun,
     decision: ScheduleApprovalDecision,
   ) => {
-    if (!run.pendingApproval) return;
+    const answer = scheduleApprovalPayload(run, decision);
+    if (!answer) return;
     setOperation(schedule.id, 'approval');
     setRowError(schedule.id, null);
     try {
-      const resolved = await api.resolveRunApproval(schedule.id, run.id, {
-        decision,
-        toolCallIds: run.pendingApproval.toolCalls.map((call) => call.id),
-      });
+      const resolved = await api.resolveRunApproval(schedule.id, run.id, answer);
       setHistoryById((all) => {
         const current = all[schedule.id] ?? EMPTY_HISTORY;
         return {
@@ -864,13 +875,6 @@ export function SchedulesPage({
       }
     },
     [api],
-  );
-
-  const openChatAboutSchedule = useCallback(
-    (schedule: ScheduleTask) => {
-      onOpenChat(schedule);
-    },
-    [onOpenChat],
   );
 
   const sortedSchedules = useMemo(
@@ -1073,7 +1077,7 @@ export function SchedulesPage({
 
         {!canCreateSchedules && (
           <p className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-            Scheduled tasks are available on Basic and higher plans.
+            {SCHEDULES_PLAN_NOTICE}
           </p>
         )}
 
@@ -1125,7 +1129,7 @@ export function SchedulesPage({
             </p>
             {canCreateSchedules && (
               <Button type="button" className="mt-5" onClick={openCreate}>
-                {scope ? 'Create Your First Scheduled Task' : 'Create Your First Schedule'}
+                {scope ? 'Create your first scheduled task' : 'Create your first schedule'}
               </Button>
             )}
 
@@ -1137,7 +1141,7 @@ export function SchedulesPage({
             */}
             {canCreateSchedules && (
               <div className="mt-10 text-start">
-                <h3 className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground max-md:text-sm max-md:font-medium max-md:normal-case max-md:tracking-normal">
+                <h3 className="text-center text-xs font-semibold text-muted-foreground max-md:text-sm max-md:font-medium max-md:normal-case max-md:tracking-normal">
                   Or start from one of these
                 </h3>
                 <ScheduleTemplateGrid
@@ -1266,7 +1270,7 @@ export function SchedulesPage({
         )}
 
         {listStatus === 'success' && sortedSchedules.length > 0 && (
-          <section aria-label="Your Schedules" className="space-y-4">
+          <section aria-label="Your schedules" className="space-y-4">
             {listError && (
               <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-danger">
                 {listError} Retry loading more schedules.
@@ -1342,8 +1346,8 @@ export function SchedulesPage({
                   {loadingMoreSchedules
                     ? 'Loading More…'
                     : listError
-                      ? 'Retry Loading More Schedules'
-                      : 'Load More Schedules'}
+                      ? 'Retry loading more schedules'
+                      : 'Load more schedules'}
                 </Button>
               </div>
             )}
@@ -1362,7 +1366,7 @@ export function SchedulesPage({
           closeLabel="Close schedule editor"
         >
           <DialogHeader className="shrink-0">
-            <DialogTitle>{editing ? 'Edit Schedule' : 'Create Schedule'}</DialogTitle>
+            <DialogTitle>{editing ? 'Edit schedule' : 'Create schedule'}</DialogTitle>
             <DialogDescription>{SCHEDULE_RELIABILITY_NOTE}</DialogDescription>
           </DialogHeader>
           <ScheduleForm
@@ -1399,7 +1403,7 @@ export function SchedulesPage({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Schedule?</AlertDialogTitle>
+            <AlertDialogTitle>Delete schedule?</AlertDialogTitle>
             <AlertDialogDescription>
               Delete “{deleteTarget?.name}”, its run history and event triggers. This action cannot
               be undone.
@@ -1421,7 +1425,7 @@ export function SchedulesPage({
             >
               {deleteTarget && operations[deleteTarget.id] === 'delete'
                 ? 'Deleting…'
-                : 'Delete Schedule'}
+                : 'Delete schedule'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1436,7 +1440,7 @@ export function SchedulesPage({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep Editing</AlertDialogCancel>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(event) => {
@@ -1501,16 +1505,16 @@ export function SchedulesPage({
               <p className="text-sm text-muted-foreground">This schedule has not run yet.</p>
             ))}
 
-          {resultTarget && (
+          {resultStatus === 'success' && resultRun?.conversationId ? (
             <Button
               type="button"
               className="mt-auto"
-              onClick={() => openChatAboutSchedule(resultTarget)}
+              onClick={() => resultRun.conversationId && onOpenChat(resultRun.conversationId)}
             >
-              <MessageSquarePlus className="me-2 h-4 w-4" aria-hidden="true" />
+              <MessageSquare className="me-2 h-4 w-4" aria-hidden="true" />
               Open chat
             </Button>
-          )}
+          ) : null}
         </SheetContent>
       </Sheet>
 

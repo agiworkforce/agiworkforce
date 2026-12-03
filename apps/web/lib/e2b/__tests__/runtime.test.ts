@@ -87,7 +87,7 @@ interface TestScope {
   tenantId: string;
   userId: string;
   conversationId?: string;
-  resource?: { kind: 'code_session'; id: string };
+  resource?: { kind: 'code_session' | 'chat_run'; id: string };
   networkAccess?: 'none' | 'trusted' | 'full';
   planTier?: string;
   templateId?: string | null;
@@ -97,6 +97,10 @@ interface TestScope {
 
 function scope(conversationId: string, userId = 'user-1', planTier = 'pro'): TestScope {
   return { tenantId: 'managed-cloud', userId, conversationId, planTier };
+}
+
+function runScope(runId: string, userId = 'user-run', planTier = 'pro'): TestScope {
+  return { tenantId: 'managed-cloud', userId, resource: { kind: 'chat_run', id: runId }, planTier };
 }
 
 function scopeKey(value: TestScope): string {
@@ -258,6 +262,12 @@ vi.mock('../provider-proxy-access-cache', async (importOriginal) => ({
     invalidateCachedProviderProxyAccess(sessionId),
 }));
 
+// Load the runtime once while the file is collected, after the env and mocks
+// above exist. Imported first inside a test, its cold load counted against that
+// test's timeout; on a slow runner it overran, and the abandoned call then
+// consumed the next tests' one-shot mock values.
+await import('../runtime');
+
 function liveSandboxesFor(
   userId: string,
   count: number,
@@ -286,12 +296,16 @@ describe('getE2BExecutor, unpriced compute (GOV-5)', () => {
     expect(connect).not.toHaveBeenCalled();
   });
 
-  it('refuses ephemeral (unscoped) sandboxes too', async () => {
-    sandboxComputeIsPriceable.mockReturnValueOnce(false);
+  it('refuses a call with no owner scope before anything is created or reserved', async () => {
+    const onUnavailable = vi.fn();
     const { getE2BExecutor } = await import('../runtime');
 
-    await expect(getE2BExecutor()).resolves.toBeNull();
+    await expect(
+      getE2BExecutor(undefined as unknown as Parameters<typeof getE2BExecutor>[0], onUnavailable),
+    ).resolves.toBeNull();
+    expect(onUnavailable).toHaveBeenCalledWith('policy', undefined);
     expect(create).not.toHaveBeenCalled();
+    expect(reserveSandboxComputeInterval).not.toHaveBeenCalled();
   });
 
   it('refuses to provision when the sandbox shape resolves no rate', async () => {
@@ -340,23 +354,97 @@ describe('getE2BExecutor, unpriced compute (GOV-5)', () => {
   });
 });
 
-describe('getE2BExecutor, ephemeral (no conversationId)', () => {
+describe('getE2BExecutor, run-scoped (no conversationId)', () => {
   beforeEach(() => {
     sessions.clear();
     vi.clearAllMocks();
+    sandboxCounter = 0;
+    listedSandboxes = [];
   });
 
-  it('creates one sandbox per call and kills it on dispose()', async () => {
+  it('reserves compute for the run and tags the sandbox with it', async () => {
     const { getE2BExecutor } = await import('../runtime');
-    const executor = await getE2BExecutor();
+    const executor = await getE2BExecutor(runScope('run-1'));
+
     expect(executor).not.toBeNull();
     expect(create).toHaveBeenCalledTimes(1);
+    expect(reserveSandboxComputeInterval).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-run', planTier: 'pro' }),
+    );
+    const opts = (create.mock.calls[0] as unknown[]).at(-1) as {
+      metadata: Record<string, string>;
+    };
+    expect(opts.metadata).toMatchObject({ userId: 'user-run', chatRunId: 'run-1' });
+    expect(sessions.get(scopeKey(runScope('run-1')))).toMatchObject({
+      computeReservation: COMPUTE_RESERVATION,
+    });
+  });
 
-    await executor!.runCode({ language: 'python', code: 'x = 1' });
+  it('keeps two runs of one user in separate sandboxes', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+
+    await getE2BExecutor(runScope('run-a'));
+    await getE2BExecutor(runScope('run-b'));
+
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it('refuses a run on a plan that grants no managed sandbox', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+
+    await expect(
+      getE2BExecutor(runScope('run-none', 'user-run', 'plan-without-sandboxes')),
+    ).resolves.toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('settles and kills the run sandbox when the run disposes it', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const run = runScope('run-end');
+    const executor = await getE2BExecutor(run);
+    const sandboxId = sessions.get(scopeKey(run))!.sandboxId;
+
     await executor!.dispose();
 
+    expect(meterSandboxComputeInterval).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-run',
+        sandboxId,
+        reason: 'kill',
+        reservation: COMPUTE_RESERVATION,
+      }),
+    );
     const instance = await create.mock.results[0]!.value;
     expect(instance.kill).toHaveBeenCalledTimes(1);
+    expect(sessions.has(scopeKey(run))).toBe(false);
+  });
+
+  it('settles and kills the run sandbox even when its stored session cannot be read', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const run = runScope('run-store-lost');
+    const executor = await getE2BExecutor(run);
+    sessions.clear();
+
+    await executor!.dispose();
+    await executor!.dispose();
+
+    expect(meterSandboxComputeInterval).toHaveBeenCalledTimes(1);
+    expect(meterSandboxComputeInterval).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-run', reason: 'kill' }),
+    );
+    const instance = await create.mock.results[0]!.value;
+    expect(instance.kill).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a conversation sandbox for the next turn when it is disposed', async () => {
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor(scope('conv-dispose-keeps'));
+
+    await executor!.dispose();
+
+    expect(staticKill).not.toHaveBeenCalled();
+    expect(sessions.has(scopeKey(scope('conv-dispose-keeps')))).toBe(true);
   });
 });
 
@@ -1123,6 +1211,31 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it('never frees a slot by killing the paused agent home, even when it is the coldest', async () => {
+    listedSandboxes = [
+      ...liveSandboxesFor('user-home', getPlanMaxSandboxes('pro') - 2, 'running'),
+      {
+        metadata: { userId: 'user-home', agentHome: 'agent-1' },
+        sandboxId: 'sbx-home',
+        startedAt: new Date(1),
+        state: 'paused',
+      },
+      {
+        metadata: { userId: 'user-home', conversationId: 'conv-warm' },
+        sandboxId: 'sbx-warm',
+        startedAt: new Date(90_000),
+        state: 'paused',
+      },
+    ];
+
+    const { getE2BExecutor } = await import('../runtime');
+    const executor = await getE2BExecutor(scope('conv-new', 'user-home'));
+
+    expect(staticKill).not.toHaveBeenCalledWith('sbx-home');
+    expect(staticKill).toHaveBeenCalledWith('sbx-warm');
+    expect(executor).not.toBeNull();
+  });
+
   it('still refuses when every slot is held by a running sandbox', async () => {
     listedSandboxes = liveSandboxesFor('user-busy', getPlanMaxSandboxes('pro'), 'running');
 
@@ -1435,10 +1548,10 @@ describe('getE2BExecutor, per-user sandbox quota', () => {
     expect(opts.timeoutMs).toBeGreaterThan(230_000);
   });
 
-  it('does not run the quota check for ephemeral (no-scope) callers', async () => {
+  it('runs the quota check for a run with no conversation', async () => {
     const { getE2BExecutor } = await import('../runtime');
-    await getE2BExecutor();
-    expect(staticList).not.toHaveBeenCalled();
+    await getE2BExecutor(runScope('run-quota'));
+    expect(staticList).toHaveBeenCalled();
     expect(create).toHaveBeenCalledTimes(1);
   });
 });
@@ -1750,7 +1863,7 @@ describe('getE2BExecutor, notebook cell outputs', () => {
     create.mockResolvedValueOnce(instance);
 
     const { getE2BExecutor } = await import('../runtime');
-    const executor = await getE2BExecutor();
+    const executor = await getE2BExecutor(runScope('run-output'));
     const result = await executor!.runCode({ language: 'python', code: 'go()' });
 
     expect(result.outputs).toEqual([
@@ -1778,7 +1891,7 @@ describe('getE2BExecutor, notebook cell outputs', () => {
     create.mockResolvedValueOnce(instance);
 
     const { getE2BExecutor } = await import('../runtime');
-    const executor = await getE2BExecutor();
+    const executor = await getE2BExecutor(runScope('run-output'));
     const result = await executor!.runCode({ language: 'python', code: 'print(x)' });
 
     expect(result.ok).toBe(false);
@@ -1791,7 +1904,7 @@ describe('getE2BExecutor, notebook cell outputs', () => {
     const instance = makeSandboxInstance('sbx-write');
     create.mockResolvedValueOnce(instance);
     const { getE2BExecutor } = await import('../runtime');
-    const executor = await getE2BExecutor();
+    const executor = await getE2BExecutor(runScope('run-output'));
     const content = Buffer.from('hello').toString('base64');
 
     await executor!.writeFile({ path: '/home/user/hi.txt', content, encoding: 'base64' });

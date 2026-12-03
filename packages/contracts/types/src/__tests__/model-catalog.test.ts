@@ -34,6 +34,7 @@ import {
   getModelsForProvider,
   resolveMaxOutputTokens,
   modelsById,
+  getMinimumRequiredTier,
   getModelMetadataById,
   isAutoModeModelId,
   isExecutableImageModel,
@@ -706,10 +707,16 @@ describe('model catalog helpers', () => {
   });
 
   it('composes subscription-tier and runtime-profile admission in one shared selector', () => {
-    const basicModels = getModelsForTierAndSurface('basic', 'mobile/cloud-chat');
-    const proModels = getModelsForTierAndSurface('pro', 'mobile/cloud-chat');
-    const maxModels = getModelsForTierAndSurface('max', 'mobile/cloud-chat');
-    const maxPlusModels = getModelsForTierAndSurface('max_plus', 'mobile/cloud-chat');
+    // Every chat type, code included: since the owner's plan-class decision
+    // of 2026-12-01 Basic's roster names a model whose type is code.
+    const basicModels = getModelsForTierAndSurface('basic', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
+    const proModels = getModelsForTierAndSurface('pro', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
+    const maxModels = getModelsForTierAndSurface('max', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
+    const ultraModels = getModelsForTierAndSurface(
+      'max_15x',
+      'mobile/cloud-chat',
+      CHAT_TYPE_OPTIONS,
+    );
 
     const economyIds = new Set(getAllowedModelsForTier('economy'));
     const proAdditionIds = new Set(getAllowedModelsForTier('pro_additions'));
@@ -720,9 +727,11 @@ describe('model catalog helpers', () => {
     expect([...economyIds].every((id) => basicIds.has(id))).toBe(true);
     expect([...proAdditionIds].some((id) => !basicIds.has(id))).toBe(true);
     expect([...economyIds].every((id) => proIds.has(id))).toBe(true);
-    expect(maxPlusModels).toEqual(maxModels);
+    expect(ultraModels).toEqual(maxModels);
     const desktopBasicIds = new Set(
-      getModelsForTierAndSurface('basic', 'desktop/cloud-chat').map((model) => model.id),
+      getModelsForTierAndSurface('basic', 'desktop/cloud-chat', CHAT_TYPE_OPTIONS).map(
+        (model) => model.id,
+      ),
     );
     expect([...economyIds].every((id) => desktopBasicIds.has(id))).toBe(true);
     expect(getModelsForTierAndSurface('basic', 'not-a-runtime-profile')).toEqual([]);
@@ -738,8 +747,35 @@ describe('model catalog helpers', () => {
       expect(canAccessModelForSubscriptionTier(modelId, 'pro')).toBe(true);
     }
     for (const modelId of getAllowedModelsForTier('flagship_additions')) {
-      expect(canAccessModelForSubscriptionTier(modelId, 'max_plus')).toBe(true);
+      expect(canAccessModelForSubscriptionTier(modelId, 'max_15x')).toBe(true);
     }
+  });
+
+  it('gives each flagship generation the plan floor of the one before it, live or still coming soon', () => {
+    const generations = Object.values(modelsCatalog.models)
+      .filter((model) => model.provider === 'anthropic' && model.id.startsWith('claude-fable-'))
+      .map((model) => model.id)
+      .sort();
+    // The catalog keeps only the newest generation of a family, so a flagship pair exists only while
+    // a successor is routed and its predecessor not yet retired; the newest must hold the floor.
+    expect(generations.length).toBeGreaterThan(0);
+    for (let index = 1; index < generations.length; index += 1) {
+      const [older, newer] = [generations[index - 1]!, generations[index]!];
+      expect(getModelMetadataById(newer)?.tierPolicy?.minTier).toBe(
+        getModelMetadataById(older)?.tierPolicy?.minTier,
+      );
+      if (isModelLive(getModelMetadataById(newer)!) && isModelLive(getModelMetadataById(older)!)) {
+        expect(getMinimumRequiredTier(newer)).toBe(getMinimumRequiredTier(older));
+        for (const tier of ['free', 'basic', 'pro', 'max', 'max_plus', 'enterprise']) {
+          expect(canAccessModelForSubscriptionTier(newer, tier)).toBe(
+            canAccessModelForSubscriptionTier(older, tier),
+          );
+        }
+      }
+    }
+    expect(getModelMetadataById(generations[generations.length - 1]!)?.tierPolicy?.minTier).toBe(
+      'max',
+    );
   });
 
   it('derives the single selectable Auto from routing policy', () => {
@@ -946,7 +982,6 @@ describe('model catalog helpers', () => {
     });
     expect(getModelMetadataById(getRoutingSlotModel('coding_premium'))).not.toBeNull();
     expect(canAccessManualModelSelection('free')).toBe(false);
-    expect(canAccessManualModelSelection('hobby')).toBe(true);
     expect(canAccessManualModelSelection('basic')).toBe(true);
     expect(canAccessManualModelSelection('pro')).toBe(true);
     expect(canAccessManualModelSelection('max')).toBe(true);
@@ -985,20 +1020,18 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
     expect(getDefaultModelFor('free', 'voice')).toBe(getRoutingSlotModel('voice_transcription'));
   });
 
-  it('hobby/basic chat stays on the economy workhorse', () => {
-    const workhorse = getRoutingSlotModel('workhorse_general');
-    expect(getDefaultModelFor('hobby', 'chat')).toBe(workhorse);
-    expect(getDefaultModelFor('basic', 'chat')).toBe(workhorse);
+  it('basic chat stays on the economy workhorse', () => {
+    expect(getDefaultModelFor('basic', 'chat')).toBe(getRoutingSlotModel('workhorse_general'));
   });
 
-  it('hobby fast-status stays on the economy workhorse', () => {
-    expect(getDefaultModelFor('hobby', 'fast-status')).toBe(
+  it('basic fast-status stays on the economy workhorse', () => {
+    expect(getDefaultModelFor('basic', 'fast-status')).toBe(
       getDefaultModelFor('free', 'fast-status'),
     );
   });
 
-  it('hobby reasoning stays on the economy workhorse', () => {
-    expect(getDefaultModelFor('hobby', 'reasoning')).toBe(getDefaultModelFor('free', 'reasoning'));
+  it('basic reasoning stays on the economy workhorse', () => {
+    expect(getDefaultModelFor('basic', 'reasoning')).toBe(getDefaultModelFor('free', 'reasoning'));
   });
 
   it('pro chat resolves to general_balanced_pro (preferred Pro slot)', () => {
@@ -1039,17 +1072,16 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
     expect(proChat.length).toBeGreaterThan(0);
   });
 
-  it('treats unknown / null tier as free and returns the free workhorse for chat', () => {
+  it('treats an absent tier as free and returns the free workhorse for chat', () => {
     const freeWorkhorse = getRoutingSlotModel('free_workhorse');
     expect(getDefaultModelFor(null, 'chat')).toBe(freeWorkhorse);
     expect(getDefaultModelFor(undefined, 'chat')).toBe(freeWorkhorse);
-    expect(getDefaultModelFor('totally-bogus-tier', 'chat')).toBe(freeWorkhorse);
   });
 
-  it('unknown tier falls back to free policy by request kind', () => {
-    const workhorse = getRoutingSlotModel('workhorse_general');
-    expect(getDefaultModelFor('pro_plus', 'chat')).toBe(getRoutingSlotModel('free_workhorse'));
-    expect(getDefaultModelFor('pro_plus', 'computer-use')).toBe(workhorse);
+  it('refuses an unknown or retired tier instead of serving it as Free', () => {
+    for (const tier of ['totally-bogus-tier', 'pro_plus', 'hobby']) {
+      expect(() => getDefaultModelFor(tier, 'chat'), tier).toThrow(/not in the billing catalog/);
+    }
   });
 });
 
@@ -1198,13 +1230,8 @@ describe('getModelRegistryFacts version, replacement and region', () => {
   type RegistryEntry = {
     identity: { provider: string; family: string | null; version: string | null };
     lifecycle: { deprecated: boolean; replacedBy: string | null };
-    residencyRegions: string[] | null;
   };
   const entries = Object.entries(modelRegistry.models as unknown as Record<string, RegistryEntry>);
-  const governance = modelRegistry.governance as unknown as Record<
-    string,
-    { residencyRegions: string[] | null }
-  >;
 
   it('gives every family member a dotted version and no family-less model one', () => {
     const versioned = entries.filter(([, entry]) => entry.identity.version !== null);
@@ -1221,7 +1248,8 @@ describe('getModelRegistryFacts version, replacement and region', () => {
     const deprecated = entries.filter(
       ([, entry]) => entry.lifecycle.deprecated && entry.identity.family !== null,
     );
-    expect(deprecated.length).toBeGreaterThan(0);
+    // A catalog kept to the newest version of each family can hold no deprecated row; any it does
+    // hold must name a live successor.
     for (const [modelId, entry] of deprecated) {
       const replacedBy = getModelRegistryFacts(modelId)?.replacedBy;
       expect(replacedBy, modelId).toBeTruthy();
@@ -1236,11 +1264,29 @@ describe('getModelRegistryFacts version, replacement and region', () => {
     }
   });
 
-  it("projects each model's residency regions from its serving provider's governance", () => {
-    for (const [modelId, entry] of entries) {
-      const expected = governance[entry.identity.provider]?.residencyRegions ?? null;
-      expect(getModelRegistryFacts(modelId)?.residencyRegions ?? null, modelId).toEqual(expected);
+  it('gives a model no location of its own, so no host inherits its developer API residency', () => {
+    for (const [modelId] of entries) {
+      expect(getModelRegistryFacts(modelId), modelId).not.toHaveProperty('residencyRegions');
     }
-    expect(entries.some(([, entry]) => Array.isArray(entry.residencyRegions))).toBe(true);
+    for (const [, entry] of entries) expect(entry).not.toHaveProperty('residencyRegions');
+  });
+});
+
+describe('listManagedRoutesForModel and qualification', () => {
+  it('never lists a route held on qualification as a managed route', () => {
+    const routes = modelRegistry.routes as unknown as Record<
+      string,
+      { modelKey: string; qualification: { status: string } }
+    >;
+    const held = Object.entries(routes).filter(
+      ([, route]) => route.qualification.status !== 'qualified',
+    );
+    expect(held.length).toBeGreaterThan(0);
+    for (const [routeId, route] of held) {
+      expect(
+        listManagedRoutesForModel(route.modelKey).map((entry) => entry.routeId),
+        routeId,
+      ).not.toContain(routeId);
+    }
   });
 });

@@ -297,7 +297,12 @@ pub enum StdoutColorLevel {
 }
 
 pub fn stdout_color_level() -> StdoutColorLevel {
-    match supports_color::on_cached(supports_color::Stream::Stdout) {
+    color_level_of(supports_color::on_cached(supports_color::Stream::Stdout))
+}
+
+/// `None` is what supports-color reports under `NO_COLOR`, which must stay colourless.
+pub(crate) fn color_level_of(detected: Option<supports_color::ColorLevel>) -> StdoutColorLevel {
+    match detected {
         Some(level) if level.has_16m => StdoutColorLevel::TrueColor,
         Some(level) if level.has_256 => StdoutColorLevel::Ansi256,
         Some(_) => StdoutColorLevel::Ansi16,
@@ -317,7 +322,10 @@ pub fn indexed_color(index: u8) -> Color {
 
 /// Returns the closest color to the target color that the terminal can display.
 pub fn best_color(target: (u8, u8, u8)) -> Color {
-    let color_level = stdout_color_level();
+    best_color_at(stdout_color_level(), target)
+}
+
+pub fn best_color_at(color_level: StdoutColorLevel, target: (u8, u8, u8)) -> Color {
     if color_level == StdoutColorLevel::TrueColor {
         rgb_color(target)
     } else if color_level == StdoutColorLevel::Ansi256 {
@@ -799,6 +807,30 @@ pub const XTERM_COLORS: [(u8, u8, u8); 256] = [
     (228, 228, 228), // 254 Grey89
     (238, 238, 238), // 255 Grey93
 ];
+
+#[cfg(test)]
+mod color_level_tests {
+    use super::*;
+
+    #[test]
+    fn no_detected_colour_support_maps_to_the_terminal_default() {
+        let level = color_level_of(None);
+        assert_eq!(level, StdoutColorLevel::Unknown);
+        assert_eq!(best_color_at(level, (200, 30, 30)), Color::default());
+    }
+
+    #[test]
+    fn a_colour_capable_terminal_still_gets_a_colour() {
+        assert_eq!(
+            best_color_at(StdoutColorLevel::TrueColor, (1, 2, 3)),
+            Color::Rgb(1, 2, 3)
+        );
+        assert!(matches!(
+            best_color_at(StdoutColorLevel::Ansi256, (1, 2, 3)),
+            Color::Indexed(_)
+        ));
+    }
+}
 
 #[cfg(test)]
 mod colorfgbg_tests {

@@ -114,7 +114,7 @@ function RemoveButton({
         // states. The dot stays small because it sits on the corner of a
         // thumbnail; the pseudo-element gives the finger a 40px target without
         // changing what is drawn or how the row lays out.
-        'flex h-6 w-6 items-center justify-center rounded-full',
+        'flex h-6 min-h-6 w-6 items-center justify-center rounded-full',
         "before:absolute before:-inset-2 before:content-['']",
         'bg-background/90 border border-border shadow-e1',
         'text-muted-foreground hover:text-foreground hover:bg-muted',
@@ -218,25 +218,33 @@ function ImageThumbnail({
         disabled={disableRemove}
       />
       <div
-        className="h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"
+        className="relative h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"
         title={`${preview.file.name}, ${formatSize(preview.file.size)}`}
       >
         <img
           src={preview.url}
           alt={preview.file.name}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
           draggable={false}
         />
+        {order !== undefined && (
+          <span
+            data-testid="attachment-order"
+            className="absolute bottom-1 start-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background/90 px-1 text-caption font-semibold tabular-nums text-foreground shadow-e1"
+          >
+            <span className="sr-only">{IMAGE_ORDER_PREFIX}</span>
+            {order}
+          </span>
+        )}
       </div>
-      {order !== undefined && (
-        <span
-          data-testid="attachment-order"
-          className="absolute bottom-1 start-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background/90 px-1 text-caption font-semibold tabular-nums text-foreground shadow-e1"
-        >
-          <span className="sr-only">{IMAGE_ORDER_PREFIX}</span>
-          {order}
-        </span>
-      )}
+      <div
+        className="mt-1 w-24 truncate text-caption text-muted-foreground"
+        data-testid="attachment-image-name"
+        title={preview.file.name}
+      >
+        <span aria-hidden="true">{middleTruncateFileName(preview.file.name, 16)}</span>
+        <span className="sr-only">{preview.file.name}</span>
+      </div>
       <UploadStatus
         fileName={preview.file.name}
         status={status}
@@ -263,7 +271,7 @@ function DocumentChip({
 }) {
   const { Icon, label: kindLabel } = documentKind(preview.file.type);
   const name = preview.file.name;
-  const displayName = name.length > 20 ? name.slice(0, 17) + '...' : name;
+  const displayName = middleTruncateFileName(name, 20);
 
   return (
     <motion.div
@@ -282,7 +290,7 @@ function DocumentChip({
       />
       <div
         className={cn(
-          'flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2',
+          'flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 py-2 ps-3 pe-5',
           'max-w-[180px]',
         )}
       >
@@ -384,3 +392,17 @@ function AttachmentPreviewComponent({
 
 export const AttachmentPreview = memo(AttachmentPreviewComponent);
 AttachmentPreview.displayName = 'AttachmentPreview';
+
+/**
+ * D-6: shorten a file name in the middle so its extension stays readable
+ * ("quarterly-…-final.pdf"); the full name is in the chip's tooltip.
+ */
+export function middleTruncateFileName(name: string, max: number): string {
+  const chars = Array.from(name);
+  if (chars.length <= max) return name;
+  const dot = name.lastIndexOf('.');
+  const extension = dot > 0 && name.length - dot <= 8 ? name.slice(dot) : '';
+  const tail = Math.max(Array.from(extension).length + 4, Math.floor((max - 1) / 3));
+  const head = Math.max(1, max - 1 - tail);
+  return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - tail).join('')}`;
+}

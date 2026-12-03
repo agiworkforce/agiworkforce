@@ -348,9 +348,20 @@ function formatModified(iso: string): string {
   return date.toLocaleDateString(undefined, MODIFIED_DATE_FORMAT);
 }
 
+const MODIFIED_TIME_FORMAT: Intl.DateTimeFormatOptions = {
+  hour: 'numeric',
+  minute: '2-digit',
+};
+
+function formatModifiedWithTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${formatModified(iso)}, ${date.toLocaleTimeString(undefined, MODIFIED_TIME_FORMAT)}`;
+}
+
 function libraryItemMeta(item: LibraryItem, viewDeleted: boolean): string {
   if (viewDeleted && item.erase_after) return `Kept until ${formatModified(item.erase_after)}`;
-  return formatModified(item.updated_at ?? item.created_at);
+  return formatModifiedWithTime(item.updated_at ?? item.created_at);
 }
 
 function formatSize(bytes: number | null): string {
@@ -501,7 +512,7 @@ export function LibraryView({
         }
       } catch (err) {
         if (seq !== requestSeq.current) return;
-        setError(toUserMessageWithStatus(err, 'Something went wrong.'));
+        setError(toUserMessageWithStatus(err, "Couldn't load your library. Try again."));
       } finally {
         if (seq === requestSeq.current) {
           setLoading(false);
@@ -1476,7 +1487,7 @@ function LibraryGrid(props: LibraryListProps) {
           key={folder.id}
           testId="library-folder-tile"
           name={folder.name}
-          meta={formatModified(folder.updatedAt)}
+          meta={formatModifiedWithTime(folder.updatedAt)}
           ariaLabel={`Open ${folder.name}`}
           onOpen={() => props.onOpenFolder?.(folder)}
         >
@@ -1603,7 +1614,7 @@ function LibraryList(props: LibraryListProps) {
                 </span>
               </td>
               <td className="px-3 py-2 text-[var(--chat-text-muted)]">
-                {formatModified(folder.updatedAt)}
+                {formatModifiedWithTime(folder.updatedAt)}
               </td>
               <td className="hidden px-3 py-2 text-[var(--chat-text-muted)] sm:table-cell" />
               <td className="px-3 py-2" />

@@ -53,6 +53,7 @@ import { logger } from '@/lib/logger';
 import { REQUIRED_SEARCH_RETRY_DIRECTIVE } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchToolDef } from '@/lib/web-search/web-search-tool';
 import type { ProcessedRequest } from './request-processor';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
 import {
   DECLINED_WEB_SEARCH_ANSWER,
@@ -265,6 +266,28 @@ describe('runToolLoop, required web search', () => {
     expect(requests).toHaveLength(2);
     expect(requests[0]?.['tool_choice']).toEqual(SEARCH_TOOL_CHOICE);
     expect(requests[1]?.['tool_choice']).toBe('auto');
+  });
+
+  it("hands the search the user's message, so it runs in the user's language", async () => {
+    mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Here is the headline.'));
+
+    await drain(
+      runToolLoop(
+        makeProcessed({
+          enforcement: {
+            mode: 'tool-choice',
+            toolChoice: SEARCH_TOOL_CHOICE as never,
+            attachedTool: 'generic-function',
+          },
+          toolChoice: SEARCH_TOOL_CHOICE,
+        }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+
+    const overrides = mockExecuteWebSearch.mock.calls[0]?.[1] as { userMessage?: string };
+    expect(overrides.userMessage).toBe("today's top headline");
   });
 
   it('discards a memory answer and asks once more when search can only be requested', async () => {
@@ -700,7 +723,19 @@ describe('runToolLoop, required web search', () => {
   });
 
   it('marks an account-bound search refusal unavailable without invoking the provider', async () => {
-    mockResolveSearchBudget.mockResolvedValue({ outcome: 'blocked', reason: 'plan_bound' });
+    mockResolveSearchBudget.mockResolvedValue({
+      outcome: 'blocked',
+      reason: 'plan_bound',
+      refusal: {
+        feature: 'web_search',
+        window: 'day',
+        limit: 50,
+        used: 50,
+        resetsAt: '2026-12-03T00:00:00.000Z',
+        message:
+          'Free plans include 50 web searches a day, and today’s are used. More are available on Thursday, 3 December at 00:00 UTC.',
+      },
+    });
     mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
     mockBuildToolLoopStream.mockResolvedValueOnce(
       memoryAnswerStep('I could not search because the account reached its included search limit.'),
@@ -713,7 +748,7 @@ describe('runToolLoop, required web search', () => {
     const output = await drain(runToolLoop(processed, { approvalMode: 'auto', userId: 'user-1' }));
 
     expect(mockExecuteWebSearch).not.toHaveBeenCalled();
-    expect(output).toContain('20 included searches in the last 30 days');
+    expect(output).toContain('More are available on Thursday, 3 December at 00:00 UTC.');
     expect(output).toContain('"name":"web_search","status":"failed"');
     expect(output).toContain('"isError":true');
     expect(output).toContain(
@@ -754,7 +789,10 @@ describe('runToolLoop, required web search', () => {
       chargeMicrousd: 10_000,
       chargeCents: 1,
     });
-    mockReserveSearchCharge.mockResolvedValue({ outcome: 'refused' });
+    mockReserveSearchCharge.mockResolvedValue({
+      outcome: 'refused',
+      error: new ManagedUsageRequestError('No credits.', 402, 'insufficient_credits'),
+    });
     mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
     mockBuildToolLoopStream.mockResolvedValueOnce(
       memoryAnswerStep('I could not search because the account has no credits for this call.'),
@@ -773,6 +811,107 @@ describe('runToolLoop, required web search', () => {
     expect(output).toContain('"name":"web_search","status":"failed"');
     expect(output).toContain('"isError":true');
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
+  });
+
+  it('keys each parallel search on its own tool call id', async () => {
+    mockResolveSearchBudget.mockResolvedValue({ outcome: 'charge' });
+    mockReserveSearchCharge.mockResolvedValue({
+      outcome: 'admitted',
+      admission: { kind: 'included' },
+    });
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([
+        chunk({
+          tool_calls: ['call_a', 'call_b', 'call_c'].map((id, index) => ({
+            index,
+            id,
+            function: { name: WEB_SEARCH_TOOL, arguments: JSON.stringify({ query: `q ${id}` }) },
+          })),
+        }),
+        chunk({}, 'tool_calls'),
+      ]),
+    );
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Done.'));
+
+    await drain(
+      runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+
+    const refs = mockReserveSearchCharge.mock.calls.map(
+      (call) => (call[0] as { callRef: unknown }).callRef,
+    );
+    expect(refs).toHaveLength(3);
+    expect(new Set(refs)).toEqual(new Set(['call_a', 'call_b', 'call_c']));
+  });
+
+  it.each([
+    [
+      'a replayed billing key',
+      new ManagedUsageRequestError('terminal', 409, 'idempotency_replay'),
+      'temporarily unavailable',
+    ],
+    [
+      'billing that cannot be reached',
+      new ManagedUsageRequestError('down', 503, 'search_billing_unavailable'),
+      'temporarily unavailable',
+    ],
+    [
+      'a rolling usage window',
+      new ManagedUsageRequestError(
+        'Your rolling 5-hour usage limit is reached.',
+        429,
+        'rolling_five_hour_limit_reached',
+      ),
+      'Your rolling 5-hour usage limit is reached.',
+    ],
+  ])('never tells the model credits ran out for %s', async (_label, error, expected) => {
+    mockResolveSearchBudget.mockResolvedValue({ outcome: 'charge' });
+    mockReserveSearchCharge.mockResolvedValue({ outcome: 'refused', error });
+    mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Answered without search.'));
+
+    const output = await drain(
+      runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+
+    expect(mockExecuteWebSearch).not.toHaveBeenCalled();
+    expect(output).toContain(expected);
+    expect(output).not.toContain('no credits left');
+    expect(output).not.toContain('credit balance');
+  });
+
+  it('buys no search for a run that was stopped or handed to another transport', async () => {
+    mockResolveSearchBudget.mockResolvedValue({ outcome: 'charge' });
+    mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Stopped.'));
+    let checks = 0;
+
+    await drain(
+      runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        {
+          approvalMode: 'auto',
+          userId: 'user-1',
+          // The run is replaced between the step and its search: only the
+          // admission itself sees the stop, which is the window this guards.
+          isCancellationRequested: async () => {
+            const atAdmission = new Error().stack?.includes('admitSearchCall') === true;
+            if (atAdmission) checks += 1;
+            return atAdmission;
+          },
+        },
+      ),
+    );
+
+    expect(checks).toBe(1);
+    expect(mockReserveSearchCharge).not.toHaveBeenCalled();
+    expect(mockExecuteWebSearch).not.toHaveBeenCalled();
   });
 
   it('fails closed when a server-owned search fails before producing sources', async () => {
@@ -801,7 +940,19 @@ describe('runToolLoop, required web search', () => {
   });
 
   it('reports a server-owned search allowance refusal as unavailable, not empty sources', async () => {
-    mockResolveSearchBudget.mockResolvedValue({ outcome: 'blocked', reason: 'plan_bound' });
+    mockResolveSearchBudget.mockResolvedValue({
+      outcome: 'blocked',
+      reason: 'plan_bound',
+      refusal: {
+        feature: 'web_search',
+        window: 'day',
+        limit: 50,
+        used: 50,
+        resetsAt: '2026-12-03T00:00:00.000Z',
+        message:
+          'Free plans include 50 web searches a day, and today’s are used. More are available on Thursday, 3 December at 00:00 UTC.',
+      },
+    });
     mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Unsourced answer.'));
 
     const processed = makeProcessed({
@@ -813,7 +964,7 @@ describe('runToolLoop, required web search', () => {
     const output = await drain(runToolLoop(processed, { approvalMode: 'auto', userId: 'user-1' }));
 
     expect(mockExecuteWebSearch).not.toHaveBeenCalled();
-    expect(output).toContain('20 included searches in the last 30 days');
+    expect(output).toContain('More are available on Thursday, 3 December at 00:00 UTC.');
     expect(output).toContain('web_search_not_performed');
     expect(output).not.toContain('web_search_no_sources');
     expect(output).not.toContain('Unsourced answer.');
@@ -877,6 +1028,45 @@ describe('runToolLoop, required web search', () => {
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
     expect(output).toContain('An ordinary answer');
+  });
+
+  it('shows the thinking live while a required search step is still held', async () => {
+    const encoder = new TextEncoder();
+    let provider!: ReadableStreamDefaultController<Uint8Array>;
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          provider = controller;
+        },
+      }),
+    );
+    mockBuildToolLoopStream.mockResolvedValueOnce(groundedAnswerStep('Per Reuters, ...'));
+    const decoder = new TextDecoder();
+    let output = '';
+    const done = (async () => {
+      for await (const value of runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      )) {
+        output += decoder.decode(value);
+      }
+    })();
+    provider.enqueue(encoder.encode(chunk({ content: '<thinking>Finding the headline' })));
+    for (let tick = 0; tick < 6; tick += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const reasoningNow = agentEventsOf(output)
+      .filter((event) => event['type'] === 'reasoning-delta')
+      .map((event) => event['delta'])
+      .join('');
+    expect(reasoningNow).toBe('Finding the headline');
+    expect(output).not.toContain('"content":"<thinking>');
+
+    provider.enqueue(encoder.encode(chunk({ content: '</thinking>From memory, ...' })));
+    provider.enqueue(encoder.encode(chunk({}, 'stop')));
+    provider.close();
+    await done;
+    expect(output).not.toContain('From memory');
+    expect(output).toContain('Per Reuters');
   });
 });
 

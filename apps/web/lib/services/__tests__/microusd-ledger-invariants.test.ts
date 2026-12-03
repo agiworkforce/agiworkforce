@@ -128,14 +128,21 @@ describe('plan ceilings are unchanged by the unit', () => {
   });
 
   it('holds the Pro ceilings the rolling windows are measured against', () => {
-    expect(getPlanSessionUsageCapMicrousd('pro')).toBe(50 * MICROUSD_PER_CREDIT);
+    expect(getPlanSessionUsageCapMicrousd('pro')).toBe(250 * MICROUSD_PER_CREDIT);
     expect(getPlanWeeklyUsageCapMicrousd('pro')).toBe(500 * MICROUSD_PER_CREDIT);
-    expect(getPlanFlagshipWeeklyUsageCapMicrousd('pro')).toBe(150 * MICROUSD_PER_CREDIT);
+    expect(getPlanFlagshipWeeklyUsageCapMicrousd('pro')).toBe(250 * MICROUSD_PER_CREDIT);
   });
 
-  it('keeps an uncapped tier uncapped and a zero-budget tier at zero', () => {
-    expect(getPlanSessionUsageCapMicrousd('enterprise')).toBeNull();
-    expect(getPlanWeeklyUsageCapMicrousd('enterprise')).toBeNull();
+  // 1287befb0f: no plan is uncapped; an Enterprise member has the Team Premium
+  // seat's allowance and the contract ceiling bounds the organization.
+  it('gives Enterprise the Team Premium seat allowance and keeps a zero-budget tier at zero', () => {
+    expect(getPlanSessionUsageCapMicrousd('enterprise')).toBe(
+      getPlanSessionUsageCapMicrousd('team_premium'),
+    );
+    expect(getPlanWeeklyUsageCapMicrousd('enterprise')).toBe(
+      getPlanWeeklyUsageCapMicrousd('team_premium'),
+    );
+    expect(getPlanSessionUsageCapMicrousd('enterprise')).toBeGreaterThan(0);
     expect(getPlanSessionUsageCapMicrousd('free')).toBe(0);
     expect(getPlanWeeklyUsageCapMicrousd('free')).toBe(0);
   });

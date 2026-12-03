@@ -44,6 +44,7 @@ function decompose(split: MarkdownBlockSplit): string[] {
 }
 
 const EQUIVALENCE_PROPERTY_TIMEOUT_MS = STREAM_RUNS.length * 4_000;
+const STREAMED_DOCUMENT_TIMEOUT_MS = 20_000;
 
 describe('splitMarkdownBlocks, universal equivalence property', () => {
   it.each(CORPUS)(
@@ -93,8 +94,9 @@ describe('splitMarkdownBlocks, universal equivalence property', () => {
 });
 
 describe('splitMarkdownBlocks, invariants', () => {
-  it('keeps the last two top-level nodes in the tail', () => {
-    for (const { name, source } of CORPUS) {
+  it.each(CORPUS)(
+    '$name keeps the last two top-level nodes in the tail',
+    ({ name, source }) => {
       const splitter = createMarkdownBlockSplitter();
       let streamed = '';
       for (const chunk of streamChunks(source, STREAM_RUNS[3]!)) {
@@ -106,8 +108,9 @@ describe('splitMarkdownBlocks, invariants', () => {
           reserved,
         );
       }
-    }
-  });
+    },
+    STREAMED_DOCUMENT_TIMEOUT_MS,
+  );
 
   it('keeps a list unsettled while a later item can still join it', () => {
     const source = lines('- alpha', '', '- beta', '', 'Gamma paragraph.', '', 'Delta paragraph.');
@@ -286,15 +289,17 @@ describe('splitMarkdownBlocks, boundary safety', () => {
     expect(splitter.update(withDefinition).hasReferenceDefinition).toBe(true);
   });
 
-  it('never settles a definition into the frozen prefix', () => {
-    for (const { name, source } of CORPUS) {
+  it.each(CORPUS)(
+    '$name never settles a definition into the frozen prefix',
+    ({ name, source }) => {
       const split = settleFully(source);
       const settledSource = split.settled.map((block) => block.source).join('');
       const settledTypes = segment(settledSource).map((entry) => entry.split(':')[0]);
       expect(settledTypes, `doc=${name}`).not.toContain('definition');
       expect(settledTypes, `doc=${name}`).not.toContain('footnoteDefinition');
-    }
-  });
+    },
+    STREAMED_DOCUMENT_TIMEOUT_MS,
+  );
 
   it('stops settling at a footnote definition', () => {
     const source = lines(

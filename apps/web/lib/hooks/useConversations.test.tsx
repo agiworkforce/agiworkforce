@@ -2,10 +2,12 @@ import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
+import { offlineErrorMessage } from '@/lib/user-error-message';
 import { managedCloudConversationPath } from '@agiworkforce/cloud-contracts';
 import { getModelsForTierAndSurface } from '@agiworkforce/types';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
+import { useThinkingStore } from '@shared/stores/thinking-store';
 import {
   clearPendingDraftClear,
   markPendingDraftClear,
@@ -285,6 +287,41 @@ describe('useConversations.createConversation', () => {
     ).toBe(true);
     expect(useChatStore.getState().activeConversationId).toBe('different-chat');
     expect(authority.isCurrent()).toBe(true);
+  });
+
+  it('lists a new chat once when a list refresh brought it in before the create answer', async () => {
+    const createAnswer = deferredResponse();
+    let listHoldsNewChat = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === 'POST' && String(input) === '/api/chat/conversations') {
+          return createAnswer.promise;
+        }
+        return conversationListResponse(listHoldsNewChat ? [WIRE_CONVERSATION] : []);
+      }),
+    );
+    const { result } = renderHook(() => useConversations());
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+
+    let created!: Promise<unknown>;
+    act(() => {
+      created = result.current.createConversation('New Chat', 'auto');
+    });
+    listHoldsNewChat = true;
+    await act(async () => {
+      await result.current.fetchConversations();
+    });
+    createAnswer.resolve(
+      new Response(JSON.stringify({ conversation: WIRE_CONVERSATION }), { status: 201 }),
+    );
+    await act(async () => {
+      await created;
+    });
+
+    expect(useChatStore.getState().conversations.map((conversation) => conversation.id)).toEqual([
+      WIRE_CONVERSATION.id,
+    ]);
   });
 
   it('threads the selected projectId into the POST body and returns it on the conversation', async () => {
@@ -684,6 +721,53 @@ describe('useConversations.loadConversation pagination races', () => {
     );
   });
 
+  it('reopens a chat at the effort its last turn was sent with', async () => {
+    useThinkingStore.setState({
+      enabled: true,
+      effort: 'medium',
+      byConversation: {},
+      choiceTimeByConversation: {},
+    });
+    const userTurn = {
+      id: '10000000-0000-4000-8000-0000000000a1',
+      role: 'user' as const,
+      content: 'Name three tools',
+      model: null,
+      provider: null,
+      input_tokens: 0,
+      output_tokens: 0,
+      created_at: '2026-07-16T00:02:00.000Z',
+      metadata: { sendReplay: { thinkingEnabled: true, thinkingEffort: 'high' } },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes(DEEP_LINK_CONVERSATION.id)
+          ? new Response(
+              JSON.stringify({
+                conversation: DEEP_LINK_CONVERSATION,
+                messages: [userTurn],
+                total: 1,
+                hasMore: false,
+              }),
+              { status: 200 },
+            )
+          : conversationListResponse([WIRE_CONVERSATION]),
+      ),
+    );
+    const { result } = renderHook(() => useConversations());
+
+    await act(async () => {
+      expect(await result.current.loadConversation(DEEP_LINK_CONVERSATION.id)).toBe(true);
+    });
+
+    expect(useThinkingStore.getState().byConversation[DEEP_LINK_CONVERSATION.id]).toEqual({
+      enabled: true,
+      effort: 'high',
+    });
+    expect(useThinkingStore.getState().effort).toBe('medium');
+  });
+
   it('loads every message page before installing the transcript', async () => {
     const wireMessage = (id: string, content: string) => ({
       id,
@@ -921,6 +1005,47 @@ describe('useConversations.loadConversation pagination races', () => {
         ]),
       ),
     );
+  });
+});
+
+describe('useConversations offline error', () => {
+  beforeEach(() => {
+    __resetConversationListLoadForTests();
+    useChatStore.getState().reset();
+    useChatProjectStore.setState({ projects: [], activeProjectId: null });
+    authMocks.getToken.mockResolvedValue('session-token');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => conversationListResponse()),
+    );
+  });
+
+  it('clears the offline message when the connection returns', async () => {
+    const { result } = renderHook(() => useConversations());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      useChatStore.getState().setError(offlineErrorMessage(), undefined);
+    });
+    expect(useChatStore.getState().error).toBe(offlineErrorMessage());
+
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(useChatStore.getState().error).toBeNull();
+  });
+
+  it('keeps any other error when the connection returns', async () => {
+    const { result } = renderHook(() => useConversations());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => {
+      useChatStore.getState().setError('Failed to update conversation', undefined);
+    });
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(useChatStore.getState().error).toBe('Failed to update conversation');
   });
 });
 

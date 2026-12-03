@@ -5,7 +5,6 @@ import {
   getRegistryRoute,
   isModelLive,
   listCanonicalModels,
-  listManagedRoutesForModel,
   type ModelMetadata,
   type RouteCommercialStatus,
 } from '@agiworkforce/types';
@@ -15,6 +14,7 @@ const OPEN_ROUTER_PROVIDER = 'open_router';
 const OPEN_ROUTER_DISPATCH_PROVIDER = 'openrouter';
 const BLOCKED_ROUTE_COMMERCIAL_STATUS: RouteCommercialStatus = 'blocked';
 const EXPERIMENTAL_ROUTE_COMMERCIAL_STATUS: RouteCommercialStatus = 'experimental_only';
+const QUALIFIED_ROUTE_STATUS = 'qualified';
 
 const DEFAULT_ROUTED_PROVIDERS = ['minimax', 'qwen', 'zhipu'] as const;
 const DEFAULT_ROUTED_PROVIDER_SET: ReadonlySet<string> = new Set(DEFAULT_ROUTED_PROVIDERS);
@@ -48,19 +48,15 @@ function isOpenRouterFailoverRoute(model: ModelMetadata): boolean {
   );
 }
 
-export function isManagedOpenRouterRoute(apiModelId: string): boolean {
-  if (!process.env['OPENROUTER_API_KEY']) return false;
-  const model = getModelMetadataById(apiModelId);
-  if (!model) return false;
-  return listManagedRoutesForModel(model.id).some(
-    (route) => route.provider === OPEN_ROUTER_PROVIDER,
-  );
-}
-
 export function dispatchProviderForRoute(routeId: string): string | undefined {
   const route = getRegistryRoute(routeId);
   if (!route) return undefined;
   return route.provider === OPEN_ROUTER_PROVIDER ? OPEN_ROUTER_DISPATCH_PROVIDER : route.provider;
+}
+
+/** The registry transport a dispatch provider id names (OpenRouter dispatches as `openrouter`). */
+export function registryTransportForDispatchProvider(provider: string): string {
+  return provider === OPEN_ROUTER_DISPATCH_PROVIDER ? OPEN_ROUTER_PROVIDER : provider;
 }
 
 export function dispatchProviderForSelectedRoute(route: {
@@ -74,7 +70,8 @@ export type RouteSelectionRejectionReason =
   | 'unknown_route'
   | 'model_mismatch'
   | 'trust_mode_not_permitted'
-  | 'commercial_status_not_admitted';
+  | 'commercial_status_not_admitted'
+  | 'not_qualified';
 
 export interface RouteSelectionRequest {
   modelId: string;
@@ -117,6 +114,14 @@ export function validateRouteSelection(
   ) {
     return { ok: false, reason: 'commercial_status_not_admitted' };
   }
+  // Commercial terms and qualification are separate: a route the registry holds
+  // on privacy, legal or operational grounds never carries managed traffic.
+  if (
+    request.trustMode === MANAGED_CLOUD_TRUST_MODE &&
+    route.qualification.status !== QUALIFIED_ROUTE_STATUS
+  ) {
+    return { ok: false, reason: 'not_qualified' };
+  }
   return { ok: true, reason: null };
 }
 
@@ -136,17 +141,4 @@ export function openRouterFailoverSlugFor(apiModelId: string): string | undefine
   const model = getModelMetadataById(apiModelId);
   if (!model || !isOpenRouterFailoverRoute(model)) return undefined;
   return model.openRouterSlug;
-}
-
-export function canFailoverToOpenRouter(providerId: string, apiModelId: string): boolean {
-  if (!process.env['OPENROUTER_API_KEY']) return false;
-  if (providerId === OPEN_ROUTER_DISPATCH_PROVIDER || providerId === OPEN_ROUTER_PROVIDER)
-    return false;
-  return openRouterFailoverSlugFor(apiModelId) !== undefined;
-}
-
-export function failoverMappedModelIds(): readonly string[] {
-  return listCanonicalModels()
-    .filter((model) => isOpenRouterFailoverRoute(model) && model.openRouterSlug)
-    .map(providerApiModelId);
 }

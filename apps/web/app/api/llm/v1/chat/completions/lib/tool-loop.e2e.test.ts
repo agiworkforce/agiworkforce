@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
-import { listCanonicalModels, type ModelMetadata } from '@agiworkforce/types';
+import {
+  chargeMicrousdForProviderCost,
+  listCanonicalModels,
+  type ModelMetadata,
+} from '@agiworkforce/types';
+import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 type ScanModule0 = typeof import('@/lib/server/container-files');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
@@ -80,6 +85,9 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 });
 
 import { runToolLoop, type ToolLoopProviderExecutor } from './tool-loop';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
+
+const SANDBOX_OWNER = 'user-sandbox-owner';
 import type { ProcessedRequest } from './request-processor';
 import type { E2BExecutor } from '@/lib/e2b/types';
 import { EXECUTE_CODE_TOOL, e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
@@ -206,13 +214,23 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     const processed = makeProcessed();
     processed.chatRequest.code_execution = true;
     processed.llmRequest.tool_choice = { type: 'function', function: { name: EXECUTE_CODE_TOOL } };
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(runCode).toHaveBeenCalledWith({
       language: 'python',
       code: 'print(1+1)',
       signal: expect.any(AbortSignal),
     });
+    expect(mockGetE2BExecutor).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: SANDBOX_OWNER,
+        resource: { kind: 'chat_run', id: 'req-1' },
+      }),
+      expect.any(Function),
+    );
+    expect(mockGetE2BExecutor.mock.calls[0]?.[0]).not.toHaveProperty('conversationId');
     expect(dispose).toHaveBeenCalled();
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
@@ -238,13 +256,15 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(output).toContain('data: [DONE]');
 
     const activity = agentEvents(output);
-    expect(activity.map((entry) => entry.sequence)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(activity.map((entry) => entry.sequence)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(activity.map((entry) => entry.event.type)).toEqual([
       'task-state-changed',
       'task-state-changed',
       'lifecycle',
+      'progress-update',
       'tool-execution-start',
       'tool-execution-end',
+      'progress-update',
       'text-delta',
       'task-state-changed',
       'stop',
@@ -269,7 +289,14 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(activity[2]).toMatchObject({
       event: { type: 'lifecycle', phase: 'started' },
     });
+    // The tool call is announced once as a draft when its name first streams (97173dd436).
     expect(activity[3]?.event).toEqual({
+      type: 'progress-update',
+      progressId: 'tool-draft:1',
+      summary: 'Running code',
+      status: 'running',
+    });
+    expect(activity[4]?.event).toEqual({
       type: 'tool-execution-start',
       toolCallId: 'call_1',
       name: 'execute_code',
@@ -277,24 +304,29 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       summary: 'Running code',
       input: { language: 'python', code: 'print(1+1)' },
     });
-    expect(activity[4]?.event).toMatchObject({
+    expect(activity[5]?.event).toMatchObject({
       type: 'tool-execution-end',
       toolCallId: 'call_1',
       name: 'execute_code',
       output: '2\n',
       isError: false,
     });
-    expect(activity[5]?.event).toEqual({
+    expect(activity[6]?.event).toMatchObject({
+      type: 'progress-update',
+      summary: 'The answer is 2.',
+      status: 'running',
+    });
+    expect(activity[7]?.event).toEqual({
       type: 'text-delta',
       delta: 'The answer is 2.',
     });
-    expect(activity[6]?.event).toMatchObject({
+    expect(activity[8]?.event).toMatchObject({
       type: 'task-state-changed',
       taskId: 'req-1',
       previousState: 'running',
       state: 'ready_for_review',
     });
-    expect(activity[7]?.event).toEqual({ type: 'stop', reason: 'end-turn' });
+    expect(activity[9]?.event).toEqual({ type: 'stop', reason: 'end-turn' });
   });
 
   it('tells the model that a failed notebook cell has no process exit code', async () => {
@@ -335,7 +367,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     const processed = makeProcessed();
     processed.chatRequest.code_execution = true;
-    await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    await drain(runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }));
 
     const continuation = mockBuildToolLoopStream.mock.calls[1]?.[2] as {
       messages: Array<{ role: string; content: string }>;
@@ -419,7 +451,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.freeLane = {} as NonNullable<ProcessedRequest['freeLane']>;
     processed.chatRequest.code_execution = true;
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
     expect(runCode).toHaveBeenCalledTimes(1);
@@ -464,7 +498,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.freeLane = {} as NonNullable<ProcessedRequest['freeLane']>;
     processed.chatRequest.code_execution = true;
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
     expect(runCode).toHaveBeenCalledTimes(1);
@@ -505,7 +541,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.freeLane = {} as NonNullable<ProcessedRequest['freeLane']>;
     processed.chatRequest.code_execution = true;
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
     expect(runCode).toHaveBeenCalledOnce();
@@ -547,7 +585,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.freeLane = {} as NonNullable<ProcessedRequest['freeLane']>;
     processed.chatRequest.code_execution = true;
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
     expect(runCode).toHaveBeenCalledTimes(1);
@@ -601,7 +641,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.chatRequest.code_execution = true;
     processed.chatRequest.max_tokens = 1000;
 
-    await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    await drain(runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }));
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
     expect(runCode).toHaveBeenCalledTimes(1);
@@ -639,7 +679,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.freeLane = {} as NonNullable<ProcessedRequest['freeLane']>;
     processed.chatRequest.code_execution = true;
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
     expect(runCode).toHaveBeenCalledTimes(1);
@@ -682,7 +724,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.freeLane = {} as NonNullable<ProcessedRequest['freeLane']>;
     processed.chatRequest.code_execution = true;
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
     expect(runCode).toHaveBeenCalledTimes(1);
@@ -716,7 +760,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.freeLane = {} as NonNullable<ProcessedRequest['freeLane']>;
     processed.chatRequest.code_execution = true;
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
     expect(runCode).toHaveBeenCalledExactlyOnceWith({
@@ -747,7 +793,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.freeLane = {} as NonNullable<ProcessedRequest['freeLane']>;
     processed.chatRequest.code_execution = true;
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
     expect(runCode).not.toHaveBeenCalled();
@@ -783,7 +831,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       dispose: vi.fn().mockResolvedValue(undefined),
     } as E2BExecutor);
 
-    await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
+    await drain(runToolLoop(makeProcessed(), { userId: SANDBOX_OWNER, approvalMode: 'auto' }));
 
     expect(mockGetE2BExecutor).not.toHaveBeenCalled();
     expect(runCode).not.toHaveBeenCalled();
@@ -801,11 +849,21 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.llmRequest.model = FREE_QWEN_MODEL;
     processed.llmRequest.max_tokens = 8_192;
     processed.maxTokens = 8_192;
+    // Room for the first step's observed usage and about half its output cap
+    // again, priced on the model the fixture picked, so the second step is
+    // re-fitted below the first whatever that model costs.
+    const reservedMicrousd = chargeMicrousdForProviderCost(
+      LLMCostCalculator.calculateCostMicrousd('qwen', FREE_QWEN_MODEL, {
+        promptTokens: 10_000,
+        completionTokens: 9_000 + 4_096,
+        totalTokens: 10_000 + 9_000 + 4_096,
+      }),
+    );
     processed.freeTrial = {
       kind: 'free_trial',
       userId: 'free-user',
       requestId: 'free-loop',
-      reservedMicrousd: 5_000,
+      reservedMicrousd,
     };
 
     const providerExecutor = vi.fn<ToolLoopProviderExecutor>(async (input) => {
@@ -853,6 +911,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         providerExecutor,
         toolExecutor: vi.fn().mockResolvedValue({ content: 'ok', isError: false }),
@@ -905,6 +964,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     const output = await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         providerExecutor,
         toolExecutor: vi.fn().mockResolvedValue({ content: 'ok', isError: false }),
@@ -969,6 +1029,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         providerExecutor,
         toolExecutor: vi.fn().mockResolvedValue({ content: 'ok', isError: false }),
@@ -977,6 +1038,103 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     expect(order).toEqual(['reserve:provider:1', 'provider:1', 'reserve:provider:2', 'provider:2']);
     expect(processed.managedUsage.estimatedCostCents).toBe(12);
+  });
+
+  function paidProcessed(): ProcessedRequest {
+    const processed = makeProcessed();
+    processed.provider = 'openai';
+    processed.chatRequest.model = PAID_OPENAI_MODEL;
+    processed.llmRequest.model = PAID_OPENAI_MODEL;
+    processed.subscriptionTier = 'pro';
+    processed.managedUsage = {
+      db: {} as never,
+      userId: 'user-1',
+      idempotencyKey: 'managed-paid-turn-limit',
+      requestHash: 'b'.repeat(64),
+      leaseToken: 'lease-paid-limit',
+      estimatedCostCents: 7,
+    };
+    return processed;
+  }
+
+  function windowRefusal(): ManagedUsageRequestError {
+    const refusal = new ManagedUsageRequestError(
+      'You have used your rolling 5-hour capacity.',
+      429,
+      'rolling_five_hour_limit_reached',
+    );
+    refusal.limitContext = { resetsAt: '2026-11-28T22:00:00.000Z', alternativeModel: null };
+    return refusal;
+  }
+
+  const firstStepWithTool: ToolLoopProviderExecutor = async () => ({
+    lines: [
+      {
+        line: chunk({ content: 'Here is the first part.' }),
+        publicTextDelta: 'Here is the first part.',
+      },
+    ],
+    finishReason: 'tool_calls',
+    pendingToolCalls: [{ id: 'call_limit', qualifiedName: 'execute_code', args: {} }],
+    textContent: 'Here is the first part.',
+    publicTextTail: 'Here is the first part.',
+    generatedFileRefs: [],
+    thinkingBlocks: [],
+    canonicalText: 'Here is the first part.',
+    usage: {
+      providerCalls: 1,
+      inputTokens: 10,
+      outputTokens: 5,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      cacheWrite1hTokens: 0,
+      reasoningTokens: 0,
+    },
+  });
+
+  it('stops a paid turn at a plan limit between steps with the work kept, the reset and no error', async () => {
+    mockReserveManagedUsageProviderStep.mockImplementation(async (input) => {
+      if (input.operationKey === 'provider:2') throw windowRefusal();
+      return { operationResult: 'covered', estimatedCostCents: 7 };
+    });
+
+    const output = await drain(
+      runToolLoop(paidProcessed(), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        providerExecutor: vi.fn<ToolLoopProviderExecutor>(firstStepWithTool),
+        toolExecutor: vi.fn().mockResolvedValue({ content: 'ok', isError: false }),
+      }),
+    );
+
+    expect(output).toContain('Here is the first part.');
+    expect(output).toContain('"x_usage_limit":{"code":"rolling_five_hour_limit_reached"');
+    expect(output).toContain('"resets_at":"2026-11-28T22:00:00.000Z"');
+    expect(output).toContain('"finish_reason":"usage_limit"');
+    expect(agentEvents(output).some((event) => event.event.type === 'error')).toBe(false);
+  });
+
+  it('still refuses with the limit error when the first step is refused and nothing was done', async () => {
+    mockReserveManagedUsageProviderStep.mockRejectedValue(windowRefusal());
+    const providerExecutor = vi.fn<ToolLoopProviderExecutor>(firstStepWithTool);
+
+    const output = await drain(
+      runToolLoop(paidProcessed(), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        providerExecutor,
+        toolExecutor: vi.fn().mockResolvedValue({ content: 'ok', isError: false }),
+      }),
+    );
+
+    expect(providerExecutor).not.toHaveBeenCalled();
+    expect(output).not.toContain('x_usage_limit');
+    expect(
+      agentEvents(output).some(
+        (event) =>
+          event.event.type === 'error' && event.event.code === 'rolling_five_hour_limit_reached',
+      ),
+    ).toBe(true);
   });
 
   it('uses the stable global provider operation key on a durable continuation', async () => {
@@ -997,6 +1155,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         initialCompletedSteps: 2,
         providerExecutor: vi.fn().mockResolvedValue({
@@ -1050,7 +1209,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     mockGetE2BExecutor.mockResolvedValue(null);
 
     const processed = makeProcessed();
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(output).toContain('"status":"failed"');
     expect(output).toContain('Code execution is unavailable');
@@ -1119,7 +1280,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     mockBuildToolLoopStream.mockResolvedValueOnce(step1);
 
     const processed = makeProcessed('conv-789');
-    await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    await drain(runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }));
 
     expect(mockGetE2BExecutor).not.toHaveBeenCalled();
     expect(mockPauseE2BSession).not.toHaveBeenCalled();
@@ -1132,7 +1293,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     const processed = makeProcessed('conv-work');
     processed.chatRequest.work_mode = 'agiwork';
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
     const progress = agentEvents(output)
       .map((entry) => entry.event)
       .filter((event) => event.type === 'progress-update');
@@ -1142,6 +1305,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
         type: 'progress-update',
         progressId: 'provider-step:1',
         summary: 'Planning the work',
+        status: 'running',
+      },
+      {
+        type: 'progress-update',
+        progressId: expect.stringMatching(/^narration:/),
+        summary: 'Final answer.',
         status: 'running',
       },
       {
@@ -1177,6 +1346,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     processed.chatRequest.work_mode = 'agiwork';
     const output = await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         toolExecutor: vi.fn().mockResolvedValue({ content: '4', isError: false }),
       }),
@@ -1195,6 +1365,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       },
       {
         type: 'progress-update',
+        progressId: 'tool-draft:1',
+        summary: 'Running code',
+        status: 'running',
+      },
+      {
+        type: 'progress-update',
         progressId: 'provider-step:1',
         summary: 'Selected 1 next action',
         status: 'completed',
@@ -1203,6 +1379,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
         type: 'progress-update',
         progressId: 'provider-step:2',
         summary: 'Reviewing results and choosing next steps',
+        status: 'running',
+      },
+      {
+        type: 'progress-update',
+        progressId: expect.stringMatching(/^narration:/),
+        summary: 'Four.',
         status: 'running',
       },
       {
@@ -1219,7 +1401,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     const processed = makeProcessed('conv-work');
     processed.chatRequest.work_mode = 'agiwork';
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto' }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
     const progress = agentEvents(output)
       .map((entry) => entry.event)
       .filter((event) => event.type === 'progress-update');
@@ -1240,7 +1424,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       .mockReturnValueOnce(0)
       .mockReturnValueOnce(4 * 60_000);
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto', now }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto', now }),
+    );
 
     expect(mockBuildToolLoopStream).not.toHaveBeenCalled();
     expect(output).toContain('agent_time_budget_reached');
@@ -1281,6 +1467,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     const output = await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         now,
         onInvocationCheckpoint,
@@ -1338,7 +1525,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     const onStepBudgetCheckpoint = vi.fn().mockResolvedValue(undefined);
 
     const output = await drain(
-      runToolLoop(processed, { approvalMode: 'auto', maxSteps: 1, onStepBudgetCheckpoint }),
+      runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        maxSteps: 1,
+        onStepBudgetCheckpoint,
+      }),
     );
 
     expect(runCode).toHaveBeenCalledTimes(1);
@@ -1391,6 +1583,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     const output = await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         maxSteps: 1,
         initialCompletedSteps: 1,
@@ -1410,12 +1603,65 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
   it('still fails terminally at the step limit when the caller cannot store a checkpoint', async () => {
     const { processed } = stepBudgetFixture();
 
-    const output = await drain(runToolLoop(processed, { approvalMode: 'auto', maxSteps: 1 }));
+    const output = await drain(
+      runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto', maxSteps: 1 }),
+    );
 
     expect(output).toContain('max_agent_steps_reached');
     expect(output).toContain('Agent stopped after reaching the 1-step execution limit.');
     const activity = agentEvents(output);
     expect(activity[activity.length - 1]?.event).toEqual({ type: 'stop', reason: 'error' });
+  });
+
+  it('makes the last step of a chat turn an answer step instead of stopping at the limit', async () => {
+    const { processed, runCode } = stepBudgetFixture();
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(
+        sseStreamFrom([
+          chunk({
+            tool_calls: [
+              { index: 0, id: 'call_1', function: { name: 'execute_code', arguments: '' } },
+            ],
+          }),
+          chunk({
+            tool_calls: [
+              {
+                index: 0,
+                function: { arguments: JSON.stringify({ language: 'python', code: 'print(1+1)' }) },
+              },
+            ],
+          }),
+          chunk({}, 'tool_calls'),
+        ]),
+      )
+      .mockResolvedValueOnce(
+        sseStreamFrom([chunk({ content: 'The workbook is ready.' }), chunk({}, 'stop')]),
+      );
+
+    // Web chat always passes a caller-tool checkpoint; only a caller-tool run keeps its last step.
+    // The owner scope is required: getE2BExecutor refuses a call with no owner (WEB-E2B-UNSCOPED-COMPUTE-01).
+    const output = await drain(
+      runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        maxSteps: 2,
+        onCallerToolCheckpoint: vi.fn().mockResolvedValue(undefined),
+      }),
+    );
+
+    expect(runCode).toHaveBeenCalledTimes(1);
+    expect(output).toContain('The workbook is ready.');
+    expect(output).not.toContain('max_agent_steps_reached');
+    const first = mockBuildToolLoopStream.mock.calls[0]?.[2] as { tool_choice?: unknown };
+    const last = mockBuildToolLoopStream.mock.calls[1]?.[2] as {
+      tool_choice?: unknown;
+      tools?: unknown[];
+      messages: Array<{ content?: unknown }>;
+    };
+    expect(first.tool_choice).not.toBe('none');
+    expect(last.tool_choice).toBe('none');
+    expect(last.tools?.length).toBeGreaterThan(0);
+    expect(String(last.messages.at(-1)?.content)).toContain('This is the last step of this reply');
   });
 
   it('delegates provider and tool operations through replay-aware executors', async () => {
@@ -1444,6 +1690,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     const output = await drain(
       runToolLoop(makeProcessed(), {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         providerExecutor,
         toolExecutor,
@@ -1473,6 +1720,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     await expect(
       drain(
         runToolLoop(makeProcessed(), {
+          userId: SANDBOX_OWNER,
           approvalMode: 'auto',
           providerExecutor,
           shouldPropagateExecutionError: (error) => error === controlError,
@@ -1500,6 +1748,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     await expect(
       drain(
         runToolLoop(makeProcessed(), {
+          userId: SANDBOX_OWNER,
           approvalMode: 'auto',
           toolExecutor,
           shouldPropagateExecutionError: (error) => error === controlError,
@@ -1520,6 +1769,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     await expect(
       drain(
         runToolLoop(processed, {
+          userId: SANDBOX_OWNER,
           approvalMode: 'auto',
           providerExecutor,
           shouldPropagateExecutionError: (error) => error === controlError,
@@ -1544,6 +1794,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     });
     const output = await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         providerExecutor,
         shouldPropagateExecutionError: () => false,
@@ -1587,6 +1838,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     await expect(
       drain(
         runToolLoop(processed, {
+          userId: SANDBOX_OWNER,
           approvalMode: 'auto',
           shouldPropagateExecutionError: (error) => error === controlError,
         }),
@@ -1604,6 +1856,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     );
     const output = await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         shouldPropagateExecutionError: () => false,
       }),
@@ -1628,7 +1881,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
         sseStreamFrom([chunk({ content: 'Reader timed out.' }), chunk({}, 'stop')]),
       );
       const output = drain(
-        runToolLoop(processed, { approvalMode: 'auto', maxDurationMs: 1000, now: () => 0 }),
+        runToolLoop(processed, {
+          userId: SANDBOX_OWNER,
+          approvalMode: 'auto',
+          maxDurationMs: 1000,
+          now: () => 0,
+        }),
       );
       await started;
       await vi.advanceTimersByTimeAsync(1000);
@@ -1644,6 +1902,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     const output = await drain(
       runToolLoop(makeProcessed(), {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         isCancellationRequested,
       }),
@@ -1677,9 +1936,9 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     mockBuildToolLoopStream.mockResolvedValueOnce(step1);
 
     const processed = makeProcessed('conv-manual');
-    await expect(drain(runToolLoop(processed, { approvalMode: 'manual' }))).resolves.toContain(
-      'x_tool_approval_request',
-    );
+    await expect(
+      drain(runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'manual' })),
+    ).resolves.toContain('x_tool_approval_request');
     expect(mockPauseE2BSession).not.toHaveBeenCalled();
   });
 

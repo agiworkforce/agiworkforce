@@ -5,7 +5,6 @@ import Stripe from 'stripe';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveCheckoutReturnOrigin } from '@/lib/server/checkout-return-origin';
 import type { ProfileRow, SubscriptionRow } from '@/lib/server/neon-types';
-import { getOptionalEnv } from '@shared/utils/env';
 import { withErrorHandler } from '@/lib/error-handler';
 import { IDEMPOTENCY_KEY_HEADER } from '@/lib/api-gateway-policy';
 import { BILLING_API_ROUTE_DEADLINE_MS } from '@/lib/deadline-policy';
@@ -21,7 +20,7 @@ import { resolveCheckoutPlan } from '@/lib/services/plan-catalog-service';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getStripeClient } from '@/lib/server/stripe-client';
-import { buildCheckoutTaxParams } from '@/lib/billing/tax-policy';
+import { buildCheckoutLocalizationParams, buildCheckoutTaxParams } from '@/lib/billing/tax-policy';
 import { buildCheckoutTrialParams, resolveTrialDaysForCheckout } from '@/lib/billing/trial-policy';
 import {
   withdrawalConsentMessage,
@@ -47,6 +46,7 @@ import {
   holdsLivePaidSubscription,
   waitlistAccessRequiredResponse,
 } from '@/lib/server/billing-waitlist-access';
+import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { CANONICAL_POLICY_ROUTES } from '@/lib/legal-constants';
 import { absoluteUrl } from '@/lib/seo/site';
 import { referralTrialDays } from '@/lib/services/referral-service';
@@ -54,12 +54,6 @@ import { assertPlanChangeAllowed } from '@/lib/services/billing-plan-change-gate
 import { TRIAL_REMINDER_DAYS, formatChargeAmount } from '@/lib/services/trial-reminder-service';
 
 const CHECKOUT_SCOPE = { resolveOrganization: false } as const;
-
-const CHECKOUT_ENABLED_RAW = process.env['STRIPE_CHECKOUT_ENABLED']?.trim().toLowerCase();
-const CHECKOUT_ENABLED =
-  CHECKOUT_ENABLED_RAW !== '0' &&
-  CHECKOUT_ENABLED_RAW !== 'false' &&
-  CHECKOUT_ENABLED_RAW !== 'off';
 
 const TRIAL_CHECKOUT_TTL_SECONDS = 3600;
 const DAY_MS = 86_400_000;
@@ -86,7 +80,8 @@ function trialDisclosure(input: {
   const price = formatChargeAmount(input.amountMinor, input.currency);
   return (
     `Your ${input.trialDays}-day free trial ends on ${endsOn}. On that date your card is ` +
-    `charged ${price} plus any applicable tax, and again every ${period}, unless you cancel ` +
+    `charged ${price} plus any applicable tax, or its equivalent in the local currency you ` +
+    `chose at that day's exchange rate, and again every ${period}, unless you cancel ` +
     `before then. ${TRIAL_REMINDER_DAYS} days before the trial ends we email you a reminder ` +
     'with a one-click cancel link, and you can also cancel any time in Settings > Billing.' +
     (input.referral
@@ -175,7 +170,7 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
     return csrfError as NextResponse;
   }
 
-  if (!CHECKOUT_ENABLED || !getOptionalEnv('STRIPE_SECRET_KEY')) {
+  if (!(await checkoutChargesEnabled())) {
     throw createError.validation(
       'Paid-plan checkout is not available yet. Local and BYOK are free.',
     );
@@ -227,27 +222,21 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
   const seatQuantities = resolveCheckoutSeatQuantities({ ...validationResult.data, plan });
   const quantity = totalTeamSeats(seatQuantities);
   const requestIdempotencyKey = request.headers.get(IDEMPOTENCY_KEY_HEADER)?.trim() || null;
-  const country = request.headers.get('x-vercel-ip-country')?.trim().toUpperCase() || 'US';
-  const priceSelection = await getCheckoutPriceSelection(plan, billingInterval, country);
+  const priceSelection = await getCheckoutPriceSelection(plan, billingInterval);
   if (!priceSelection) {
     throw createError.validation(
-      `Checkout pricing is not configured for ${plan} ${billingInterval} in your region.`,
+      `Checkout pricing is not configured for ${plan} ${billingInterval}.`,
     );
   }
   const { priceId, currency } = priceSelection;
 
   const premiumSelection =
     seatQuantities.premium > 0
-      ? await getCheckoutPriceSelection(teamSeatPlanTier('premium'), billingInterval, country)
+      ? await getCheckoutPriceSelection(teamSeatPlanTier('premium'), billingInterval)
       : null;
   if (seatQuantities.premium > 0 && !premiumSelection) {
     throw createError.validation(
       `${TEAM_SEAT_TYPE_LABELS.premium} seats are not available for ${plan} ${billingInterval} checkout yet. Choose ${TEAM_SEAT_TYPE_LABELS.standard} seats.`,
-    );
-  }
-  if (premiumSelection && premiumSelection.currency !== currency) {
-    throw createError.validation(
-      `${TEAM_SEAT_TYPE_LABELS.premium} seats are not sold in ${currency.toUpperCase()}. Choose ${TEAM_SEAT_TYPE_LABELS.standard} seats.`,
     );
   }
   const lineItems = [
@@ -495,7 +484,6 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
     const checkoutSessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: 'subscription',
       locale: 'auto', // Auto-detect browser locale to prevent i18n module errors
-      currency,
       customer: stripeCustomerId,
       line_items: lineItems,
       success_url: `${returnOrigin}/billing?success=true&session_id={CHECKOUT_SESSION_ID}`,
@@ -521,6 +509,7 @@ async function handleCheckout(request: NextRequest): Promise<NextResponse> {
       },
       allow_promotion_codes: true,
       ...buildCheckoutTaxParams({ hasExistingCustomer: true }),
+      ...buildCheckoutLocalizationParams(),
     };
     const checkoutSession = requestIdempotencyKey
       ? await stripe.checkout.sessions.create(checkoutSessionParams, {

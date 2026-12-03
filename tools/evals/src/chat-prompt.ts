@@ -9,7 +9,8 @@
  * artifacts render, the artifact runtime is sent, email and writing blocks show
  * as cards, the markers come from the artifacts package, and the product
  * capabilities are the handshake's grant for the case's `plan` (free when
- * absent), from a fixture a web test holds to the product. A version that
+ * absent), with the features that plan leaves out, from fixtures a web test
+ * holds to the product. A version that
  * states the serving model is told the measured model, as the user's choice,
  * from the model catalog. Every case gets the chat setup the route sends for a
  * saved web chat on an account with default settings: memory off and past chat
@@ -35,6 +36,12 @@ export const CHAT_SYSTEM_PROMPT_ID = 'chat.system';
 const PROMPTS_DIR = fileURLToPath(new URL('../../../apps/web/lib/prompts/', import.meta.url));
 const PRODUCT_CAPABILITIES = fileURLToPath(
   new URL('../datasets/fixtures/product-capabilities.json', import.meta.url),
+);
+const PLAN_LOCKED_FEATURES = fileURLToPath(
+  new URL('../datasets/fixtures/plan-locked-features.json', import.meta.url),
+);
+const FILE_FORMATS = fileURLToPath(
+  new URL('../datasets/fixtures/file-formats.json', import.meta.url),
 );
 const MODEL_CATALOG = fileURLToPath(
   new URL('../../../packages/contracts/types/src/models.json', import.meta.url),
@@ -81,6 +88,22 @@ interface ChatSetupState {
   readonly skills: 'on';
 }
 
+/**
+ * The cards a web chat turn offers on a deployment with no market-data or
+ * places key, the state the route's liveCardFacts reports for such a turn. A
+ * version without a card list ignores it.
+ */
+const WEB_LIVE_CARDS: readonly string[] = [
+  'weather',
+  'currency',
+  'world_time',
+  'translation',
+  'quiz',
+  'product_comparison',
+  'recipe',
+  'news',
+];
+
 interface AssemblyModule {
   readonly assembleChatSystemPrompt: (
     sections: Sections,
@@ -89,6 +112,10 @@ interface AssemblyModule {
       readonly memory?: ChatTurnMemory;
       readonly artifactMarkers?: Readonly<Record<'html' | 'react' | 'mermaid', string>>;
       readonly productCapabilities?: readonly string[];
+      readonly liveCards?: readonly string[];
+      readonly planLockedFeatures?: readonly string[];
+      readonly fileFormats?: string;
+      readonly toolValues?: Readonly<Record<string, Readonly<Record<string, string>>>>;
       readonly servingModel?: ServingModelState | null;
       readonly setup?: {
         readonly chat: ChatSetupState;
@@ -99,10 +126,18 @@ interface AssemblyModule {
       readonly sourceLinks?: boolean;
       readonly writingCards?: boolean;
       readonly artifactApps?: boolean;
+      readonly conversation?: {
+        readonly userTexts: readonly string[];
+        readonly assistantTexts: readonly string[];
+        readonly attachments: boolean;
+      };
     },
     clock: { readonly utc: string },
-  ) => { readonly body: string; readonly time: string };
+  ) => { readonly body: string; readonly guidance: string; readonly time: string };
   readonly formatKnowledgeCutoff: (value: string | undefined) => string | null;
+  readonly toolPlaceholderValues: (
+    tools: readonly unknown[] | undefined,
+  ) => Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 interface ModelCatalog {
@@ -115,10 +150,34 @@ interface ModelCatalog {
   readonly developers: Readonly<Record<string, { readonly label: string }>>;
 }
 
+/**
+ * Where the turn's guidance goes. `turn` is what the chat route sends: the
+ * guidance with the time as turn context after the history. `system` is the
+ * placement before the cache fix, kept so the gate can compare the two.
+ */
+export type GuidancePlacement = 'turn' | 'system';
+
+/** The text a turn is sent, split the way the chat route splits it. */
+export interface PlacedChatPrompt {
+  readonly system: string;
+  /** Already wrapped as the route wraps it; empty when the turn has none. */
+  readonly turnContext: string;
+}
+
 export interface ChatPromptRenderer {
   readonly version: number;
   readonly stamp: string;
+  /** Everything the turn is told, in one string, for reading its content. */
   readonly render: (evalCase: EvalCase) => string;
+  readonly place: (evalCase: EvalCase) => PlacedChatPrompt;
+}
+
+const TURN_CONTEXT_MODULE = fileURLToPath(
+  new URL('../../../packages/ai/provider-protocol/src/turn-context.ts', import.meta.url),
+);
+
+interface TurnContextModule {
+  readonly formatTurnContext: (text: string) => string;
 }
 
 export function chatPromptStamp(version: number): string {
@@ -181,6 +240,19 @@ function webChatSetup(evalCase: EvalCase, capabilities: readonly string[]): Chat
   };
 }
 
+function conversationOf(evalCase: EvalCase) {
+  const turns = evalCase.turns ?? [];
+  const textsOf = (role: string) =>
+    turns
+      .filter((turn) => turn.role === role && typeof turn.content === 'string')
+      .map((turn) => turn.content as string);
+  return {
+    userTexts: [...textsOf('user'), evalCase.prompt],
+    assistantTexts: textsOf('assistant'),
+    attachments: false,
+  };
+}
+
 /**
  * `modelKey` is the model the run measures, stated to a version that names the
  * serving model; absent, such a version says the model is not known.
@@ -189,7 +261,9 @@ export async function loadChatPromptRenderer(
   version: number,
   recordedOn: string,
   modelKey?: string,
+  guidancePlacement: GuidancePlacement = 'turn',
 ): Promise<ChatPromptRenderer> {
+  const turnContext = (await import(pathToFileURL(TURN_CONTEXT_MODULE).href)) as TurnContextModule;
   const template = (await import(
     pathToFileURL(`${PROMPTS_DIR}chat-system-prompt.ts`).href
   )) as TemplateModule;
@@ -207,41 +281,69 @@ export async function loadChatPromptRenderer(
     ChatTurnPlan,
     readonly string[]
   >;
+  const planLocked = JSON.parse(readFileSync(PLAN_LOCKED_FEATURES, 'utf8')) as Record<
+    ChatTurnPlan,
+    readonly string[]
+  >;
+  const fileFormats = JSON.parse(readFileSync(FILE_FORMATS, 'utf8')) as Record<
+    ChatTurnPlan,
+    string
+  >;
   const servingModel = servingModelFor(modelKey, assembly.formatKnowledgeCutoff);
   const retentionDays = temporaryChatRetentionDays();
   const memoryTools = exportedToolNames(MEMORY_TOOLS_MODULE);
   const fileSearchTools = exportedToolNames(FILE_SEARCH_TOOLS_MODULE);
   const utc = `${recordedOn}T12:00:00.000Z`;
+  const assemble = (evalCase: EvalCase) => {
+    const toolNames = (evalCase.tools ?? []).map((tool) => tool.name);
+    const plan = evalCase.plan ?? DEFAULT_PLAN;
+    const productCapabilities = capabilities[plan];
+    const { body, guidance, time } = assembly.assembleChatSystemPrompt(
+      sections,
+      {
+        toolNames,
+        ...(evalCase.memory === undefined ? {} : { memory: evalCase.memory }),
+        artifactMarkers,
+        productCapabilities,
+        liveCards: WEB_LIVE_CARDS,
+        planLockedFeatures: planLocked[plan],
+        fileFormats: fileFormats[plan],
+        toolValues: assembly.toolPlaceholderValues(evalCase.tools),
+        servingModel,
+        setup: {
+          chat: webChatSetup(evalCase, productCapabilities),
+          tools: {
+            memoryTools: toolNames.some((name) => memoryTools.has(name)),
+            fileSearchTools: toolNames.some((name) => fileSearchTools.has(name)),
+          },
+          temporaryChatRetentionDays: retentionDays,
+        },
+        settingsGuidance: 'web',
+        sourceLinks: true,
+        writingCards: true,
+        artifactApps: true,
+        conversation: conversationOf(evalCase),
+      },
+      { utc },
+    );
+    return { body, guidance, time };
+  };
+  const join = (parts: ReadonlyArray<string | undefined>) => parts.filter(Boolean).join('\n\n');
   return {
     version,
     stamp: chatPromptStamp(version),
     render: (evalCase) => {
-      const toolNames = (evalCase.tools ?? []).map((tool) => tool.name);
-      const productCapabilities = capabilities[evalCase.plan ?? DEFAULT_PLAN];
-      const { body, time } = assembly.assembleChatSystemPrompt(
-        sections,
-        {
-          toolNames,
-          ...(evalCase.memory === undefined ? {} : { memory: evalCase.memory }),
-          artifactMarkers,
-          productCapabilities,
-          servingModel,
-          setup: {
-            chat: webChatSetup(evalCase, productCapabilities),
-            tools: {
-              memoryTools: toolNames.some((name) => memoryTools.has(name)),
-              fileSearchTools: toolNames.some((name) => fileSearchTools.has(name)),
-            },
-            temporaryChatRetentionDays: retentionDays,
-          },
-          settingsGuidance: 'web',
-          sourceLinks: true,
-          writingCards: true,
-          artifactApps: true,
-        },
-        { utc },
-      );
-      return [body, evalCase.system, time].filter(Boolean).join('\n\n');
+      const { body, guidance, time } = assemble(evalCase);
+      return join([body, evalCase.system, guidance, time]);
+    },
+    place: (evalCase) => {
+      const { body, guidance, time } = assemble(evalCase);
+      const inSystem = guidancePlacement === 'system';
+      const context = join(inSystem ? [time] : [guidance, time]);
+      return {
+        system: join(inSystem ? [body, guidance, evalCase.system] : [body, evalCase.system]),
+        turnContext: context ? turnContext.formatTurnContext(context) : '',
+      };
     },
   };
 }
@@ -252,6 +354,13 @@ export function withChatPrompt(
 ): readonly EvalDataset[] {
   return datasets.map((dataset) => ({
     ...dataset,
-    cases: dataset.cases.map((evalCase) => ({ ...evalCase, system: renderer.render(evalCase) })),
+    cases: dataset.cases.map((evalCase) => {
+      const placed = renderer.place(evalCase);
+      return {
+        ...evalCase,
+        system: placed.system,
+        ...(placed.turnContext ? { turnContext: placed.turnContext } : {}),
+      };
+    }),
   }));
 }

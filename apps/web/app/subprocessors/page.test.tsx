@@ -68,8 +68,10 @@ describe('SubprocessorsPage', () => {
 
     expect(copy).not.toMatch(/Always, for the MiniMax, Qwen and Zhipu models/);
     expect(copy).not.toMatch(/reached through OpenRouter rather than directly/);
-    expect(copy).toMatch(/when AGI holds its own key for one of these providers/);
-    expect(copy).toMatch(/When AGI does hold that provider’s key, the request goes direct/);
+    expect(copy).toMatch(/A Qwen request goes through OpenRouter to Alibaba Cloud.s US East hosts/);
+    expect(copy).toMatch(
+      /Cloud refuses an OpenRouter route that does not name the hosts allowed to serve it/,
+    );
   });
 
   it('drops the recipient that receives nothing and records why', () => {
@@ -86,11 +88,11 @@ describe('SubprocessorsPage', () => {
       ?.textContent?.match(/found on (\d{1,2} [A-Z][a-z]+) \d{4}$/)?.[1];
     const lede =
       screen
-        .getByText(/^Three reviews of what actually leaves this product/)
+        .getByText(/^Four reviews of what actually leaves this product/)
         .textContent?.replace(/\s+/g, ' ') ?? '';
 
-    expect(latestFinding).toBe('21 September');
-    expect(lede).toContain(`12 September and ${latestFinding}, found this page had been wrong`);
+    expect(latestFinding).toBe('29 November');
+    expect(lede).toContain(`21 September and ${latestFinding}, found this page had been wrong`);
     expect(lede).not.toContain(POLICY_LAST_UPDATED.subprocessors);
   });
 

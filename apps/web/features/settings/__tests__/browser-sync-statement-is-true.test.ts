@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { MANAGED_CLOUD_PUBLISHED_ARTIFACT_VISIBILITIES } from '@agiworkforce/cloud-contracts';
 
 const privacySection = readFileSync(
   join(process.cwd(), 'features/settings/sections/PrivacySection.tsx'),
@@ -90,9 +89,9 @@ describe('the artifact storage notice describes what actually happens', () => {
   const syncRoute = webSource('app/api/chat/sync/route.ts');
 
   it('keeps its wording in the copy module the component renders', () => {
-    expect(noticeCopy).toContain('saved to your account automatically');
+    expect(noticeCopy).toContain('Saved to your account');
     expect(noticeComponent).toContain("from '../lib/artifact-storage-notice-copy'");
-    expect(noticeComponent).not.toMatch(/saved to your account/);
+    expect(noticeComponent).not.toMatch(/save automatically/);
   });
 
   it.each([
@@ -111,7 +110,7 @@ describe('the artifact storage notice describes what actually happens', () => {
   });
 
   it('claims artifacts are saved automatically because the chat page syncs them and every saved assistant turn is indexed', () => {
-    expect(noticeCopy).toContain('saved to your account automatically');
+    expect(noticeCopy).toContain('Saved to your account');
     expect(webSource('features/chat/pages/WebChatPage.tsx')).toContain('useArtifactCloudSync()');
     expect(webSource('app/api/chat/conversations/[id]/messages/lib/persist-message.ts')).toContain(
       'scheduleArtifactIndexing(',
@@ -122,7 +121,10 @@ describe('the artifact storage notice describes what actually happens', () => {
   });
 
   it('excepts temporary chats because the server refuses them before it indexes or stores an artifact', () => {
-    expect(noticeCopy).toContain('except in temporary chats');
+    expect(noticeCopy).not.toMatch(/temporary|local/i);
+    expect(webSource('features/chat/components/artifacts/ArtifactsPanel.tsx')).toContain(
+      '!activeConversation.isTemporary',
+    );
     expectInOrder(
       webSource('app/api/chat/conversations/[id]/messages/lib/persist-message.ts'),
       'if (conversation.is_temporary) throw',
@@ -142,7 +144,10 @@ describe('the artifact storage notice describes what actually happens', () => {
   });
 
   it('excepts chats with any local turn because their artifact batch stays off the account', () => {
-    expect(noticeCopy).toContain('chats that use a local model');
+    expect(noticeCopy).not.toMatch(/temporary|local/i);
+    expect(webSource('features/chat/components/artifacts/ArtifactsPanel.tsx')).toContain(
+      '!conversationHoldsLocalTurns(conversationMessages)',
+    );
     const store = webSource('features/chat/stores/artifacts-store.ts');
     const batch = sliceBetween(store, 'collectArtifactPushBatch():', 'applyArtifactPushResult(');
     expect(batch).toContain('conversationHoldsLocalTurns(');
@@ -161,24 +166,5 @@ describe('the artifact storage notice describes what actually happens', () => {
     );
     expect(pushBatch).toContain('temporaryConversationIds()');
     expect(pushBatch).toContain('conversationHoldsLocalTurns(');
-  });
-
-  it('names a public link and the workspace because publishing reaches a link or the workspace', () => {
-    expect(noticeCopy).toContain('publish an artifact, to a public link or your workspace');
-    const publisher = webSource('features/chat/components/artifacts/publishArtifactClient.ts');
-    expect(publisher).toContain('ManagedCloudPublishedArtifactPublishResponseSchema.safeParse(');
-    expect(publisher).toContain('visibility: body.visibility');
-    expect([...MANAGED_CLOUD_PUBLISHED_ARTIFACT_VISIBILITIES].sort()).toEqual([
-      'invited',
-      'organization',
-      'public',
-    ]);
-  });
-
-  it('names sharing the chat because a shared chat carries a snapshot of its artifacts', () => {
-    expect(noticeCopy).toContain('share the chat it is in');
-    expect(webSource('features/chat/hooks/use-share-conversation.ts')).toContain(
-      'snapshotArtifacts(',
-    );
   });
 });

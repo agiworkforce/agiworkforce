@@ -8,7 +8,8 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
   buildServerProviderAdapter: vi.fn(),
 }));
 vi.mock('@/lib/services/cloud-code-agent-service', () => ({
-  executePersistedAgentTurn: vi.fn(async () => ({
+  executePersistedAgentTurn: vi.fn(),
+  executeDetachedAgentTurn: vi.fn(async () => ({
     turnId: 'turn-1',
     stopReason: 'done' as const,
     stepsUsed: 3,
@@ -26,7 +27,10 @@ import {
   CloudCodeNotFoundError,
   getCloudCodeSession,
 } from '@/lib/services/cloud-code-session-service';
-import { executePersistedAgentTurn } from '@/lib/services/cloud-code-agent-service';
+import {
+  executeDetachedAgentTurn,
+  executePersistedAgentTurn,
+} from '@/lib/services/cloud-code-agent-service';
 import {
   CloudCodeApprovalExpiredError,
   decideCloudCodeAgentApproval,
@@ -143,7 +147,6 @@ function decide(db: unknown, decision: 'approve' | 'reject' = 'approve') {
     stepIndex: 4,
     decision,
     planTier: 'pro',
-    signal: new AbortController().signal,
   });
 }
 
@@ -162,8 +165,8 @@ describe('a pending Cloud Code approval can actually be decided', () => {
     const harness = fakeDb({});
     const record = await decide(harness.db);
 
-    expect(vi.mocked(executePersistedAgentTurn)).toHaveBeenCalledTimes(1);
-    const call = vi.mocked(executePersistedAgentTurn).mock.calls[0]?.[0];
+    expect(vi.mocked(executeDetachedAgentTurn)).toHaveBeenCalledTimes(1);
+    const call = vi.mocked(executeDetachedAgentTurn).mock.calls[0]?.[0];
     expect(call?.preApproved).toMatchObject({
       approved: true,
       toolName: 'run_command',
@@ -177,15 +180,26 @@ describe('a pending Cloud Code approval can actually be decided', () => {
   it('rejecting also resumes, so the model is told instead of the turn being abandoned', async () => {
     const harness = fakeDb({});
     await decide(harness.db, 'reject');
-    const call = vi.mocked(executePersistedAgentTurn).mock.calls[0]?.[0];
+    const call = vi.mocked(executeDetachedAgentTurn).mock.calls[0]?.[0];
     expect(call?.preApproved?.approved).toBe(false);
   });
 
   it('runs the command stored with the approval, not one supplied by the caller', async () => {
     const harness = fakeDb({});
     await decide(harness.db);
-    const call = vi.mocked(executePersistedAgentTurn).mock.calls[0]?.[0];
+    const call = vi.mocked(executeDetachedAgentTurn).mock.calls[0]?.[0];
     expect(call?.preApproved?.args).toEqual({ command: DANGEROUS_COMMAND });
+  });
+});
+
+describe('a resumed turn belongs to the server, not to the approving request', () => {
+  it('hands the resumed turn to the detached runner, which no request can abort', async () => {
+    const harness = fakeDb({});
+    await decide(harness.db);
+
+    expect(vi.mocked(executeDetachedAgentTurn)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(executePersistedAgentTurn)).not.toHaveBeenCalled();
+    expect(vi.mocked(executeDetachedAgentTurn).mock.calls[0]?.[0]).not.toHaveProperty('signal');
   });
 });
 
@@ -194,20 +208,20 @@ describe('a decision resumes the turn exactly once', () => {
     const harness = fakeDb({});
     await decide(harness.db);
     await expect(decide(harness.db)).rejects.toBeInstanceOf(CloudCodeConflictError);
-    expect(vi.mocked(executePersistedAgentTurn)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(executeDetachedAgentTurn)).toHaveBeenCalledTimes(1);
   });
 
   it('lets only one of two concurrent decisions through', async () => {
     const harness = fakeDb({});
     const results = await Promise.allSettled([decide(harness.db), decide(harness.db, 'reject')]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    expect(vi.mocked(executePersistedAgentTurn)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(executeDetachedAgentTurn)).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a decision on a turn that is not suspended', async () => {
     const harness = fakeDb({ turnState: 'completed' });
     await expect(decide(harness.db)).rejects.toBeInstanceOf(CloudCodeConflictError);
-    expect(vi.mocked(executePersistedAgentTurn)).not.toHaveBeenCalled();
+    expect(vi.mocked(executeDetachedAgentTurn)).not.toHaveBeenCalled();
   });
 });
 
@@ -216,7 +230,7 @@ describe('expiry is enforced rather than described', () => {
     const harness = fakeDb({ approvalExpired: true });
     await expect(decide(harness.db)).rejects.toBeInstanceOf(CloudCodeApprovalExpiredError);
     expect(harness.approval.state).toBe('expired');
-    expect(vi.mocked(executePersistedAgentTurn)).not.toHaveBeenCalled();
+    expect(vi.mocked(executeDetachedAgentTurn)).not.toHaveBeenCalled();
   });
 
   it('hides an expired approval from the pending list', async () => {
@@ -248,7 +262,7 @@ describe('the resumed turn continues instead of restarting', () => {
       ],
     });
     await decide(harness.db);
-    const call = vi.mocked(executePersistedAgentTurn).mock.calls[0]?.[0];
+    const call = vi.mocked(executeDetachedAgentTurn).mock.calls[0]?.[0];
     const messages = call?.priorMessages ?? [];
 
     expect(messages[0]).toEqual({ role: 'user', content: 'Fix the failing test' });
@@ -275,13 +289,13 @@ describe('the resumed turn continues instead of restarting', () => {
       ],
     });
     await decide(harness.db);
-    expect(vi.mocked(executePersistedAgentTurn).mock.calls[0]?.[0].initialStepIndex).toBe(2);
+    expect(vi.mocked(executeDetachedAgentTurn).mock.calls[0]?.[0].initialStepIndex).toBe(2);
   });
 
   it('derives its own reservation key rather than reusing the turn key', async () => {
     const harness = fakeDb({});
     await decide(harness.db);
-    const key = vi.mocked(executePersistedAgentTurn).mock.calls[0]?.[0].idempotencyKey ?? '';
+    const key = vi.mocked(executeDetachedAgentTurn).mock.calls[0]?.[0].idempotencyKey ?? '';
     expect(key).toContain(TURN_ID);
     expect(key).toContain('4');
     expect(key.length).toBeGreaterThanOrEqual(8);
@@ -292,7 +306,7 @@ describe('approvals are owner-scoped', () => {
   it('reports a turn outside the caller scope as not found', async () => {
     const harness = fakeDb({ turnFound: false });
     await expect(decide(harness.db)).rejects.toBeInstanceOf(CloudCodeNotFoundError);
-    expect(vi.mocked(executePersistedAgentTurn)).not.toHaveBeenCalled();
+    expect(vi.mocked(executeDetachedAgentTurn)).not.toHaveBeenCalled();
   });
 
   it('rejects a turn id that is not a uuid before touching the database', async () => {
@@ -306,7 +320,6 @@ describe('approvals are owner-scoped', () => {
         stepIndex: 0,
         decision: 'approve',
         planTier: 'pro',
-        signal: new AbortController().signal,
       }),
     ).rejects.toBeInstanceOf(CloudCodeNotFoundError);
     expect(harness.query).not.toHaveBeenCalled();

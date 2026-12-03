@@ -33,6 +33,7 @@ const PERIOD_END_LABEL: Record<PlanPeriodEndKind, string> = {
   ends: 'Access ends',
   renews: 'Renews',
   period: 'Current period ends',
+  lapsed: 'Period ended',
 };
 
 const secondaryLinkClassName =
@@ -75,7 +76,9 @@ export function UpgradeChooser() {
 
   const rawUsedPercent = billing?.usage?.usedPercent;
   const usedPercent =
-    typeof rawUsedPercent === 'number' && Number.isFinite(rawUsedPercent)
+    !isFreeBillingPlanTier(currentPlan) &&
+    typeof rawUsedPercent === 'number' &&
+    Number.isFinite(rawUsedPercent)
       ? Math.max(0, Math.min(100, Math.round(rawUsedPercent)))
       : null;
   const periodEndKind = planPeriodEndKind(subscription);
@@ -115,9 +118,7 @@ export function UpgradeChooser() {
             data-testid="upgrade-current-plan"
             className="rounded-2xl border border-border bg-muted/30 p-5"
           >
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Your plan
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">Your plan</p>
             <div className="mt-2 flex items-baseline justify-between gap-4">
               <h2 className="text-h1">{currentDisplay.pricing.label}</h2>
               <span className="text-sm text-muted-foreground">
@@ -196,7 +197,7 @@ export function UpgradeChooser() {
                   <h2 id="upgrade-recommended-title" className="text-h2">
                     {nextDisplay.pricing.label}
                   </h2>
-                  <Badge variant="secondary" className="shrink-0 text-sm uppercase tracking-wide">
+                  <Badge variant="secondary" className="shrink-0 text-sm">
                     Recommended
                   </Badge>
                 </div>
@@ -209,9 +210,7 @@ export function UpgradeChooser() {
 
                 {newFeatures.length > 0 ? (
                   <ul className="mt-5 flex flex-col gap-2 text-sm text-muted-foreground">
-                    <li className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      What changes
-                    </li>
+                    <li className="text-xs font-medium text-muted-foreground">What changes</li>
                     {newFeatures.map((feature) => (
                       <li key={feature} className="flex gap-2.5">
                         <span aria-hidden className="mt-px text-muted-foreground">

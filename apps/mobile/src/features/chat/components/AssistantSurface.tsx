@@ -264,6 +264,7 @@ function SliderSurface({
           label={fence.label}
           min={fence.min}
           max={fence.max}
+          step={fence.step}
           value={value}
           onChange={setValue}
           colors={colors}
@@ -712,7 +713,6 @@ function AssistantSurfaceBody({
         </PanelSection>
         <PanelSection colors={colors} divided>
           <CopyControl label={label} text={fence.copyText} color={colors.textSecondary} />
-          {fence.notice ? <SecondaryText text={fence.notice} colors={colors} /> : null}
         </PanelSection>
       </SurfacePanel>
     );

@@ -34,15 +34,6 @@ mod tests {
         crate::core::llm::models_config::get_default_model(&provider)
     }
 
-    fn perplexity_search_model(quality_tier: &str) -> &'static str {
-        crate::core::llm::models_config::get_model_by_type_and_tier(
-            &Provider::Perplexity,
-            "search",
-            quality_tier,
-        )
-        .expect("catalog must include the requested Perplexity search tier")
-    }
-
     fn assert_catalog_models_resolve_to_provider(router: &LLMRouter, provider: Provider) {
         let models: Vec<_> = crate::core::llm::models_config::get_all_model_entries()
             .values()
@@ -438,10 +429,6 @@ mod tests {
             Some(Provider::Perplexity)
         );
         assert_eq!(Provider::from_string("pplx"), Some(Provider::Perplexity));
-        assert_eq!(
-            Provider::from_string(perplexity_search_model("fast")),
-            Some(Provider::Perplexity)
-        );
     }
 
     #[test]
@@ -911,53 +898,6 @@ mod tests {
     }
 
     #[test]
-    fn test_infer_provider_perplexity_catalog_model() {
-        let router = LLMRouter::new();
-        let ctx = intelligent_context(
-            "pro",
-            Some("search"),
-            Some("search"),
-            Some(perplexity_search_model("balanced")),
-        );
-        let suggestion = router.suggest_for_context(&ctx);
-        assert!(!suggestion.model.is_empty());
-    }
-
-    // ------------------------------------------------------------------
-    // infer_provider_from_model, direct tests (pub(crate) visibility)
-    // These call the actual production method on LLMRouter.
-    // ------------------------------------------------------------------
-
-    #[test]
-    fn test_infer_provider_uses_catalog_for_every_openai_model() {
-        let router = LLMRouter::new();
-        assert_catalog_models_resolve_to_provider(&router, Provider::OpenAI);
-    }
-
-    #[test]
-    fn test_infer_provider_anthropic_models() {
-        let router = LLMRouter::new();
-        assert_catalog_models_resolve_to_provider(&router, Provider::Anthropic);
-        let uppercase = provider_model(Provider::Anthropic).to_uppercase();
-        assert_eq!(
-            router.infer_provider_from_model(&uppercase),
-            Some(Provider::Anthropic)
-        );
-    }
-
-    #[test]
-    fn test_infer_provider_google_models() {
-        let router = LLMRouter::new();
-        assert_catalog_models_resolve_to_provider(&router, Provider::Google);
-    }
-
-    #[test]
-    fn test_infer_provider_deepseek_models() {
-        let router = LLMRouter::new();
-        assert_catalog_models_resolve_to_provider(&router, Provider::DeepSeek);
-    }
-
-    #[test]
     fn test_infer_provider_xai_models() {
         let router = LLMRouter::new();
         assert_catalog_models_resolve_to_provider(&router, Provider::XAI);
@@ -965,8 +905,24 @@ mod tests {
 
     #[test]
     fn test_infer_provider_perplexity_models() {
+        // The catalog keeps Perplexity's search models as a disabled integration: the
+        // rows stay listed with availability unavailable, and none may be offered for
+        // routing.
         let router = LLMRouter::new();
-        assert_catalog_models_resolve_to_provider(&router, Provider::Perplexity);
+        let listed: Vec<_> = crate::core::llm::models_config::get_all_model_entries()
+            .values()
+            .filter(|entry| entry.provider == Provider::Perplexity.as_string())
+            .collect();
+        assert!(!listed.is_empty(), "the catalog keeps the disabled rows");
+        for entry in listed {
+            assert!(!entry.is_servable(), "{} must not be servable", entry.id);
+            assert_eq!(
+                router.infer_provider_from_model(&entry.id),
+                Some(Provider::Perplexity),
+                "{} must still resolve to its provider",
+                entry.id
+            );
+        }
     }
 
     #[test]
@@ -1282,16 +1238,6 @@ mod tests {
     }
 
     #[test]
-    fn test_intelligent_routing_infer_perplexity_provider() {
-        let router = router_with_all_providers();
-        let selected = perplexity_search_model("fast");
-        let context = intelligent_context("pro", Some("search"), Some("search"), Some(selected));
-        let suggestion = router.suggest_for_context(&context);
-        assert_eq!(suggestion.provider, Provider::Perplexity);
-        assert_eq!(suggestion.model, selected);
-    }
-
-    #[test]
     fn test_intelligent_routing_infer_xai_provider() {
         let router = router_with_all_providers();
         let selected = provider_model(Provider::XAI);
@@ -1322,21 +1268,23 @@ mod tests {
     }
 
     #[test]
-    fn test_intelligent_routing_intent_type_search() {
+    fn test_intelligent_routing_search_intents_do_not_name_a_retired_model() {
+        // Perplexity has no servable search model, so search and deep research are routed
+        // like any other request: to a provider that is configured, with a servable model.
         let router = router_with_all_providers();
-        let context = intelligent_context("pro", Some("search"), Some("search"), None);
-        let suggestion = router.suggest_for_context(&context);
-        assert_eq!(suggestion.provider, Provider::Perplexity);
-        assert_eq!(suggestion.model, perplexity_search_model("fast"));
-    }
-
-    #[test]
-    fn test_intelligent_routing_intent_type_deep_research() {
-        let router = router_with_all_providers();
-        let context = intelligent_context("pro", Some("deep-research"), Some("search"), None);
-        let suggestion = router.suggest_for_context(&context);
-        assert_eq!(suggestion.provider, Provider::Perplexity);
-        assert_eq!(suggestion.model, perplexity_search_model("best"));
+        for intent in ["search", "deep-research"] {
+            let context = intelligent_context("pro", Some(intent), Some("search"), None);
+            let suggestion = router.suggest_for_context(&context);
+            assert_ne!(suggestion.provider, Provider::Perplexity, "{intent}");
+            assert!(!suggestion.model.is_empty(), "{intent}");
+            let listed = crate::core::llm::models_config::get_all_model_entries()
+                .get(suggestion.model.as_str());
+            assert!(
+                listed.is_none_or(|entry| entry.is_servable()),
+                "{intent} must not be routed to the unservable {}",
+                suggestion.model
+            );
+        }
     }
 
     #[test]

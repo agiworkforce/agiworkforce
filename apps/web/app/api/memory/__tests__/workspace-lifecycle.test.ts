@@ -117,10 +117,16 @@ describe('memory reads are bound to the active workspace in SQL', () => {
         updated_at: '2026-09-19T00:00:00.000Z',
       });
       mocks.query.mockReset();
-      mocks.query
-        .mockResolvedValueOnce([recentPinned, tiedHigh, tiedMiddle])
-        .mockResolvedValueOnce([tiedMiddle, tiedLow, recentUnpinned])
-        .mockResolvedValueOnce([recentUnpinned]);
+      // Each page reads the memory list and then the memory policy; only the
+      // list query takes the next page, the policy reads find no rows.
+      const listPages = [
+        [recentPinned, tiedHigh, tiedMiddle],
+        [tiedMiddle, tiedLow, recentUnpinned],
+        [recentUnpinned],
+      ];
+      mocks.query.mockImplementation(async (sql: string) =>
+        /from user_memories m\b/.test(sql) ? (listPages.shift() ?? []) : [],
+      );
 
       const pages: Array<{ memories: Array<{ id: string }>; hasMore: boolean }> = [];
       for (const offset of [0, 2, 4]) {
@@ -131,8 +137,9 @@ describe('memory reads are bound to the active workspace in SQL', () => {
         pages.push(await response.json());
       }
 
-      expect(mocks.query).toHaveBeenCalledTimes(3);
+      // One list query per page; each page also reads the memory policy once.
       expect(memoryCalls()).toHaveLength(3);
+      expect(mocks.query).toHaveBeenCalledTimes(6);
       for (const [index, [sql, params]] of memoryCalls().entries()) {
         expect(sql.replace(/\s+/g, ' ').trim()).toContain(
           'order by m.pinned desc, m.updated_at desc, m.id desc limit $2 offset $3',

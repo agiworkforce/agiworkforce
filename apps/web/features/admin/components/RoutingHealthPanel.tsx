@@ -84,7 +84,7 @@ export default function RoutingHealthPanel() {
         <h2 id="routing-health-title" className="text-h5">
           Routing health
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           The breakers the router already acts on, read only. A provider breaker opens on server
           errors and timeouts; a credential cooldown opens on rate limits and auth refusals, and
           reads unfunded when the account behind the key is out of money, which serves nothing until
@@ -130,8 +130,8 @@ export default function RoutingHealthPanel() {
               <tbody>
                 {summary.providers.map((row) => (
                   <tr key={row.provider} className="border-t border-border">
-                    <td className="p-3 font-mono text-xs">{row.provider}</td>
-                    <td className="p-3 text-xs">{row.credentialClass}</td>
+                    <td className="p-3 font-mono text-sm">{row.provider}</td>
+                    <td className="p-3 text-sm">{row.credentialClass}</td>
                     <td className="p-3">
                       <BreakerStateBadge state={row.providerState} />
                     </td>
@@ -141,7 +141,7 @@ export default function RoutingHealthPanel() {
                         {row.credentialUnfunded ? (
                           <span
                             data-credential-unfunded
-                            className={`whitespace-nowrap rounded-md border px-2 py-1 text-xs ${UNFUNDED_CLASS}`}
+                            className={`whitespace-nowrap rounded-md border px-2 py-1 text-sm ${UNFUNDED_CLASS}`}
                           >
                             {UNFUNDED_LABEL}
                           </span>
@@ -154,12 +154,12 @@ export default function RoutingHealthPanel() {
                     <td className="p-3 tabular-nums">
                       {formatRate(row.providerObservations.successRate)}
                     </td>
-                    <td className="p-3 text-xs text-muted-foreground">
+                    <td className="p-3 text-sm text-muted-foreground">
                       degrade {row.degradeAtFailures} · open {row.openAtFailures} · window{' '}
                       {formatWindowMs(row.observationWindowMs)} · reset{' '}
                       {formatWindowMs(row.resetMs)}
                     </td>
-                    <td data-cooldown className="p-3 text-xs text-muted-foreground">
+                    <td data-cooldown className="p-3 text-sm text-muted-foreground">
                       {row.providerObservations.cooldownUntil
                         ? formatDateTime(row.providerObservations.cooldownUntil)
                         : NONE}
@@ -168,7 +168,7 @@ export default function RoutingHealthPanel() {
                       <button
                         aria-expanded={openProvider === row.provider}
                         onClick={() => void toggleProvider(row.provider)}
-                        className="rounded-full border border-border px-3 py-1 text-xs transition-colors hover:border-foreground/30"
+                        className="rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30"
                       >
                         {openProvider === row.provider ? 'Hide' : `${row.liveRoutes} live`}
                       </button>
@@ -183,9 +183,9 @@ export default function RoutingHealthPanel() {
             <div className={CARD_CLASS}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-h5">
-                  Route lockouts, <span className="font-mono text-xs">{openProvider}</span>
+                  Route lockouts, <span className="font-mono text-sm">{openProvider}</span>
                 </h3>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   opens at {summary.lockoutOpenAtFailures} consecutive failures over{' '}
                   {formatWindowMs(summary.lockoutWindowMs)}
                 </span>
@@ -222,7 +222,7 @@ export default function RoutingHealthPanel() {
                     <tbody>
                       {routes.map((route) => (
                         <tr key={route.routeId} className="border-t border-border">
-                          <td className="p-3 font-mono text-xs">{route.routeId}</td>
+                          <td className="p-3 font-mono text-sm">{route.routeId}</td>
                           <td className="p-3">
                             <BreakerStateBadge state={route.state} />
                           </td>

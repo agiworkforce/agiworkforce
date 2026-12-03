@@ -59,6 +59,7 @@ beforeEach(() => {
 });
 
 vi.mock('@/lib/rate-limit', () => ({
+  clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
   withRateLimit: vi.fn().mockResolvedValue(null),
   acquireManagedTurnSlot: vi.fn(async () => admitManagedTurnSlot()),
 }));
@@ -177,6 +178,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 vi.mock('@/lib/workflows/start-cloud-agent-workflow', () => ({
   startCloudAgentWorkflowExecution: workflowMocks.start,
+  handOverStalledCloudAgentWorkflow: vi.fn(async () => true),
 }));
 vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
@@ -441,7 +443,8 @@ describe('WEB-CONNECTORS-NO-RUNTIME-EFFECT-01 · connectors reach the turn', () 
 
     expect(connectorCatalogMocks.load).not.toHaveBeenCalled();
     expect(toolPolicyMocks.loadPolicy).toHaveBeenCalledTimes(1);
-    expect(toolPolicyMocks.loadPolicy).toHaveBeenCalledWith(expect.anything(), USER_ID);
+    // A plain chat turn carries no agent, so no agent approval level applies.
+    expect(toolPolicyMocks.loadPolicy).toHaveBeenCalledWith(expect.anything(), USER_ID, null);
     expect(toolPolicyMocks.loadTurn).not.toHaveBeenCalled();
   });
 });

@@ -19,6 +19,7 @@ import {
   type CatalogueEntry,
   type ModelCatalogueEntry,
 } from '@/lib/server/model-catalogue';
+import type { ManagedCloudAccount } from '@/lib/server/managed-cloud-routing/admission';
 import {
   modelKeepsInputsOutOfTraining,
   readProviderTrainingOptOut,
@@ -49,14 +50,18 @@ function toWireEntry(entry: CatalogueEntry): ModelCatalogueEntry {
   return wire;
 }
 
-async function resolveViewer(
-  request: NextRequest,
-): Promise<{ planTier: string; trainingOptOut: boolean }> {
+async function resolveViewer(request: NextRequest): Promise<{
+  planTier: string;
+  trainingOptOut: boolean;
+  account: ManagedCloudAccount | null;
+}> {
   let scope: Awaited<ReturnType<typeof getUserScopedDb>>;
   try {
-    scope = await getUserScopedDb(request, { resolveOrganization: false });
+    // The workspace is resolved so its model policy and pinned region reach the
+    // availability answer, the same rules the chat request applies.
+    scope = await getUserScopedDb(request);
   } catch {
-    return { planTier: ANONYMOUS_PLAN_TIER, trainingOptOut: false };
+    return { planTier: ANONYMOUS_PLAN_TIER, trainingOptOut: false, account: null };
   }
   const [planTier, trainingOptOut] = await Promise.all([
     resolveEntitledPlanTier(scope.db, scope.userId).catch(() => ANONYMOUS_PLAN_TIER),
@@ -65,7 +70,11 @@ async function resolveViewer(
       return true;
     }),
   ]);
-  return { planTier, trainingOptOut };
+  return {
+    planTier,
+    trainingOptOut,
+    account: { db: scope.db, userId: scope.userId, organizationId: scope.organizationId },
+  };
 }
 
 async function handleGet(request: NextRequest): Promise<NextResponse> {
@@ -77,8 +86,8 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
 
   try {
     const catalog = modelsData as { version: number; lastUpdated: string };
-    const { planTier, trainingOptOut } = await resolveViewer(request);
-    const models = (await buildCatalogueEntries(planTier))
+    const { planTier, trainingOptOut, account } = await resolveViewer(request);
+    const models = (await buildCatalogueEntries(planTier, undefined, account))
       .filter(
         (entry) =>
           !trainingOptOut || isAutoModeModelId(entry.id) || modelKeepsInputsOutOfTraining(entry.id),

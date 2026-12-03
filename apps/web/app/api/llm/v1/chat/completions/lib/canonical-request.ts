@@ -20,7 +20,13 @@ import {
   normalizeModelId,
 } from '@agiworkforce/types';
 import type { ChatRequest, Effort, ThinkingConfig } from '@agiworkforce/types';
-import { getRoutePricing } from '@agiworkforce/model-registry';
+import {
+  UPSTREAM_ENDPOINT_PIN_FEATURE,
+  UPSTREAM_REGION_PIN_FEATURE,
+  getRoutePricing,
+  getRouteUpstreamPin,
+  harnessFeatureImplemented,
+} from '@agiworkforce/model-registry';
 import { normalizeProviderId } from '@/lib/services/llm-cost-calculator';
 import { openRouterFailoverSlugFor, openRouterSlugFor } from '@/lib/services/aggregator-routing';
 import type { ProcessedRequest } from './request-processor';
@@ -52,6 +58,9 @@ function toWireMessage(
   if (msg.tool_call_id !== undefined) wire.tool_call_id = msg.tool_call_id;
   if (msg.tool_calls !== undefined) wire.tool_calls = msg.tool_calls as OpenAIWireToolCall[];
   if (msg.__canonicalThinking !== undefined) wire.__canonicalThinking = msg.__canonicalThinking;
+  if (msg.__canonicalBlockOrder !== undefined)
+    wire.__canonicalBlockOrder = msg.__canonicalBlockOrder;
+  if (msg.effort !== undefined) wire.__effort = msg.effort;
   return wire;
 }
 
@@ -107,13 +116,18 @@ function splitTools(tools: unknown[] | undefined): {
   return { functionTools, rawVendorTools };
 }
 
-function dispatchRoute(modelId: string, provider: string | undefined) {
+function dispatchRouteId(modelId: string, provider: string | undefined): string | undefined {
   if (!provider) return undefined;
   const modelKey = normalizeModelId(modelId) ?? modelId;
-  return (
-    getRegistryRoute(`${provider}/${modelKey}`) ??
-    getRegistryRoute(`${normalizeProviderId(provider) ?? provider}/${modelKey}`)
-  );
+  const direct = `${provider}/${modelKey}`;
+  if (getRegistryRoute(direct)) return direct;
+  const normalized = `${normalizeProviderId(provider) ?? provider}/${modelKey}`;
+  return getRegistryRoute(normalized) ? normalized : undefined;
+}
+
+function dispatchRoute(modelId: string, provider: string | undefined) {
+  const routeId = dispatchRouteId(modelId, provider);
+  return routeId ? (getRegistryRoute(routeId) ?? undefined) : undefined;
 }
 
 function gatewayUpstreamModelId(modelId: string, provider: string | undefined): string | undefined {
@@ -142,15 +156,27 @@ const OPENROUTER_METADATA_ROUTING_KEY = 'openRouterProviderRouting';
  * refused rather than billed, and failover moves to the next route. A route
  * with no positive price (a free tier, an auto router) sends no ceiling.
  */
-function openRouterPriceCeiling(modelId: string): Record<string, unknown> | undefined {
+export function openRouterPriceCeiling(
+  modelId: string,
+  now: Date = new Date(),
+): Record<string, unknown> | undefined {
   const modelKey = normalizeModelId(modelId) ?? modelId;
   const sheet = getRoutePricing(`${OPENROUTER_ROUTE_PROVIDER}/${modelKey}`);
   if (!sheet || sheet.unit !== 'per_million_tokens') return undefined;
-  if (!(sheet.inputPerMillion && sheet.inputPerMillion > 0)) return undefined;
-  if (!(sheet.outputPerMillion && sheet.outputPerMillion > 0)) return undefined;
+  // The ceiling follows the rate in force: a sheet whose introductory price has
+  // ended is capped at its post-promotion rate, or the gateway would refuse
+  // every endpoint once the developer's price rises.
+  const promoEnded =
+    sheet.promoExpiresAt !== null &&
+    sheet.postPromoPrices !== null &&
+    Date.parse(sheet.promoExpiresAt) <= now.getTime();
+  const prompt = promoEnded ? (sheet.postPromoPrices?.input ?? null) : sheet.inputPerMillion;
+  const completion = promoEnded ? (sheet.postPromoPrices?.output ?? null) : sheet.outputPerMillion;
+  if (!(prompt && prompt > 0)) return undefined;
+  if (!(completion && completion > 0)) return undefined;
   return {
     [OPENROUTER_METADATA_ROUTING_KEY]: {
-      maxPrice: { prompt: sheet.inputPerMillion, completion: sheet.outputPerMillion },
+      maxPrice: { prompt, completion },
     },
   };
 }
@@ -168,6 +194,50 @@ function requiresZeroDataRetention(processed: ProcessedRequest, modelId: string)
   if (processed.zeroDataRetentionOnly) return true;
   if (!processed.provider || !OPENROUTER_DISPATCH_PROVIDERS.has(processed.provider)) return false;
   return getModelRegistryFacts(modelId)?.isRouter === true;
+}
+
+const VERCEL_GATEWAY_METADATA_OPTIONS_KEY = 'vercelGatewayProviderOptions';
+const VERCEL_GATEWAY_ROUTE_PROVIDER = 'vercel_gateway';
+
+function metadataObject(metadata: ChatRequest['metadata'], key: string): Record<string, unknown> {
+  const value = metadata?.[key];
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
+/**
+ * A route pinned to a region is held there on the wire, with fallbacks off, so
+ * a request the gateway cannot serve in that region fails instead of running
+ * elsewhere. This is what makes the resolver's region admission true: it admits
+ * a pinned gateway route as in-region only when the harness declares the pin
+ * feature, and the pin is sent here for exactly that harness and feature.
+ */
+function applyUpstreamPin(chatRequest: ChatRequest, routeId: string, harnessId: string): void {
+  const pin = getRouteUpstreamPin(routeId);
+  if (!pin) return;
+  const feature = pin.endpoints ? UPSTREAM_ENDPOINT_PIN_FEATURE : UPSTREAM_REGION_PIN_FEATURE;
+  if (!harnessFeatureImplemented(harnessId, feature)) return;
+  const provider = routeId.slice(0, routeId.indexOf('/'));
+  if (provider === OPENROUTER_ROUTE_PROVIDER && pin.endpoints) {
+    chatRequest.metadata = {
+      ...chatRequest.metadata,
+      [OPENROUTER_METADATA_ROUTING_KEY]: {
+        ...metadataObject(chatRequest.metadata, OPENROUTER_METADATA_ROUTING_KEY),
+        order: [...pin.endpoints],
+        allowFallbacks: false,
+      },
+    };
+    return;
+  }
+  if (provider === VERCEL_GATEWAY_ROUTE_PROVIDER) {
+    chatRequest.metadata = {
+      ...chatRequest.metadata,
+      [VERCEL_GATEWAY_METADATA_OPTIONS_KEY]: {
+        ...metadataObject(chatRequest.metadata, VERCEL_GATEWAY_METADATA_OPTIONS_KEY),
+        ...(pin.region ? { inferenceRegion: { scope: 'zone', geoRegion: pin.region } } : {}),
+        ...(pin.endpoints ? { only: [...pin.endpoints] } : {}),
+      },
+    };
+  }
 }
 
 export function toCanonicalChatRequest(processed: ProcessedRequest): ChatRequest {
@@ -212,6 +282,8 @@ export function toCanonicalChatRequest(processed: ProcessedRequest): ChatRequest
     const ceiling = openRouterPriceCeiling(llmRequest.model);
     if (ceiling) chatRequest.metadata = { ...chatRequest.metadata, ...ceiling };
   }
+  const routeId = dispatchRouteId(llmRequest.model, processed.provider);
+  if (routeId && harnessId) applyUpstreamPin(chatRequest, routeId, harnessId);
   return chatRequest;
 }
 

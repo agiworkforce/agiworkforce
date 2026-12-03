@@ -383,6 +383,35 @@ describe('LiveVoiceSession', () => {
     expect(cb.onError).not.toHaveBeenCalled();
   });
 
+  it('reports standby and asks the host to end a call that stays quiet past its idle limit', async () => {
+    mockApiFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        sessionId: 'live_1',
+        sdp: 'answer-sdp',
+        settlement: SETTLEMENT,
+        settings: { idleEndSeconds: 60 },
+      }),
+    });
+    const cb = { ...callbacks(), onStandby: jest.fn(), onIdleEnded: jest.fn() };
+    await startSession(cb);
+    mockState.peer.channel.receive({ type: 'session.started' });
+
+    mockState.peer.channel.receive({ type: 'session.paused' });
+    expect(cb.onStandby).toHaveBeenLastCalledWith(true);
+    jest.advanceTimersByTime(30_000);
+    mockState.peer.channel.receive({ type: 'session.resumed' });
+    expect(cb.onStandby).toHaveBeenLastCalledWith(false);
+    jest.advanceTimersByTime(60_000);
+    expect(cb.onIdleEnded).not.toHaveBeenCalled();
+
+    mockState.peer.channel.receive({ type: 'session.paused' });
+    jest.advanceTimersByTime(59_000);
+    expect(cb.onIdleEnded).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1_000);
+    expect(cb.onIdleEnded).toHaveBeenCalledTimes(1);
+  });
+
   it('stops a running task with an instruction, never the undefined delegation cancel', async () => {
     const { session } = await startSession();
     mockState.peer.channel.receive({ type: 'session.started' });

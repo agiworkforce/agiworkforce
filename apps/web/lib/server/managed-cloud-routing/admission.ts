@@ -1,9 +1,17 @@
 import 'server-only';
 
 import { modelRegistry, providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
+import { getModelMetadataById } from '@agiworkforce/types';
 import {
+  evaluateRouteAccess,
+  explainRouteAdmission,
+  isPickOnlySlot,
   resolveAutoRoute,
+  routeAccessRefusalFor,
+  routeDimensionsOf,
   type AutoRoutingRequest,
+  type ModelAccessDecision,
+  type RouteAccessPolicy,
   type IntrinsicCapability,
   type RoutingTaskType,
   type SelectedAutoRoute,
@@ -11,20 +19,36 @@ import {
 } from '@agiworkforce/routing';
 import { logger } from '@/lib/logger';
 import { modelKeepsInputsOutOfTraining } from '@/lib/server/provider-training-opt-out';
-import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
-import { evaluateModelAccess, type ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+import {
+  dispatchProviderForRoute,
+  dispatchProviderForSelectedRoute,
+} from '@/lib/services/aggregator-routing';
 import {
   productionPolicySource,
   type ManagedCloudAccount,
   type ManagedCloudPolicySource,
 } from './policy-source';
-import { buildManagedCloudRoutingRequest, resolveResidencyRegion } from './routing-request';
+import {
+  buildManagedCloudRoutingRequest,
+  managedRouteIdForHop,
+  resolveResidencyRegion,
+} from './routing-request';
 
 export type { ManagedCloudAccount, ManagedCloudPolicySource } from './policy-source';
 
 const UTILITY_SELECTION = 'auto';
 const UTILITY_TIER = 'free';
 const UTILITY_TASK_TYPE: RoutingTaskType = 'simple_chat';
+/**
+ * Every slot the economy tier may use, in the registry's order, except the
+ * pick-only ones. Offered to a utility call as its slot preference so the slot
+ * walk reaches the tier's other providers when the first slot's provider has
+ * no funded key; the task policy alone names only the first. A pick-only slot
+ * admits an explicit pick only, so a utility call never lands on it.
+ */
+const UTILITY_SLOTS: readonly string[] = (
+  modelRegistry.policies.auto.tierAllowedSlots[UTILITY_TIER] ?? []
+).filter((slotId) => !isPickOnlySlot(slotId));
 
 /**
  * The resolver honours `usOnly` only on the plans that offer it, judged by the
@@ -42,7 +66,8 @@ const US_ONLY_EXCLUDED_PROVIDERS: ReadonlySet<string> = new Set(
 export interface ManagedCloudPolicySnapshot {
   noTrainingOnly: boolean;
   zeroDataRetentionOnly: boolean;
-  organizationPolicy: ModelAccessPolicy | null;
+  /** The workspace model policy and its inference block, as one evaluator input. */
+  organizationPolicy: RouteAccessPolicy | null;
   residencyRegion: string | null;
   usOnly: boolean;
 }
@@ -53,9 +78,19 @@ export interface ManagedCloudNeed {
   requiredCapabilities?: readonly IntrinsicCapability[];
   /** The selection is a pinned model: refuse rather than fall back to Auto. */
   exactSelection?: boolean;
+  /**
+   * The provider the call must dispatch through, for a caller whose transport
+   * is already fixed (the Code session provider proxy, the Code agent loop that
+   * speaks the model's own API). Admission then judges exactly the selection's
+   * managed route on that provider, and refuses, never swaps, when there is
+   * none or it is not admitted.
+   */
+  provider?: string;
   /** The content itself must stay off providers that may train (Google user data, health). */
   keepOutOfTraining?: boolean;
   requestId?: string;
+  /** Routing slots to prefer among the admitted routes; a preference, never a gate. */
+  preferSlots?: readonly string[];
   /** The model and task the conversation last served, for Auto's continuity. */
   continuity?: { currentModelKey?: string | null; previousTaskType?: RoutingTaskType | null };
   /** The rules the enclosing turn already read, so this call reads none of its own. */
@@ -76,7 +111,10 @@ export type ManagedCloudCall =
   | {
       kind: 'utility';
       account: ManagedCloudAccount;
-      need?: Pick<ManagedCloudNeed, 'keepOutOfTraining' | 'turnPolicy' | 'requiredCapabilities'>;
+      need?: Pick<
+        ManagedCloudNeed,
+        'keepOutOfTraining' | 'turnPolicy' | 'requiredCapabilities' | 'preferSlots'
+      >;
     }
   | {
       kind: 'background' | 'unattended' | 'preview';
@@ -91,10 +129,42 @@ export type ManagedCloudCall =
       need: ManagedCloudNeed;
     };
 
-export type ManagedCloudCallKind = ManagedCloudCall['kind'];
+export type ManagedCloudCallKind = ManagedCloudCall['kind'] | ManagedFixedModelCall['kind'];
+
+/**
+ * A call that is not a chat completion and has one model on one provider:
+ * image and video generation, speech, transcription, live voice, embeddings,
+ * the output classifier. Its model and transport are already chosen, so there
+ * is nothing to rank; admission judges exactly that registry route under the
+ * account's rules and the operator switches, and refuses, never swaps, when
+ * the route is missing or not admitted. The chat runtime profile does not
+ * apply, since these calls do not run on the chat runtime.
+ */
+export interface ManagedFixedModelCall {
+  kind: 'fixed_model';
+  account: ManagedCloudAccount;
+  need: {
+    modelKey: string;
+    provider: string;
+    keepOutOfTraining?: boolean;
+    turnPolicy?: ManagedCloudPolicySnapshot;
+  };
+}
+
+export interface ManagedFixedModelAdmitted {
+  status: 'admitted';
+  routeId: string;
+  dispatchProvider: string;
+  policy: ManagedCloudPolicySnapshot;
+}
+
+export type ManagedFixedModelAdmission = ManagedFixedModelAdmitted | ManagedCloudRefused;
 
 export type ManagedCloudRefusalReason =
-  /** A workspace policy, retention requirement or region could not be read. */
+  /**
+   * A workspace policy, retention requirement or region could not be read, or
+   * the operator switches could not be, so nothing can be shown to be open.
+   */
   | 'policy_unreadable'
   /** The content must stay out of training and no route that keeps it there can serve. */
   | 'no_training_route'
@@ -113,6 +183,13 @@ export interface ManagedCloudRefused {
   status: 'refused';
   reason: ManagedCloudRefusalReason;
   code: UnavailableAutoRoute['code'] | null;
+  /**
+   * The workspace restriction that left no route, with its dimension
+   * (developer, operator, gateway, processing or storage location, model), when
+   * the workspace's route policy and nothing else is what refused. A caller
+   * shows its reason rather than a generic "not available".
+   */
+  policy?: ModelAccessDecision;
 }
 
 export type ManagedCloudAdmission = ManagedCloudAdmitted | ManagedCloudRefused;
@@ -161,12 +238,20 @@ async function readPolicy(
   }
 }
 
-function callShape(call: ManagedCloudCall): {
+function callShape(call: ManagedCloudCall | ManagedFixedModelCall): {
   account: ManagedCloudAccount | null;
   selection: string;
   tier: string;
   need: Partial<ManagedCloudNeed> & { taskType: RoutingTaskType };
 } {
+  if (call.kind === 'fixed_model') {
+    return {
+      account: call.account,
+      selection: call.need.modelKey,
+      tier: UTILITY_TIER,
+      need: { ...call.need, taskType: UTILITY_TASK_TYPE },
+    };
+  }
   if (call.kind === 'utility') {
     return {
       account: call.account,
@@ -183,7 +268,10 @@ function callShape(call: ManagedCloudCall): {
   };
 }
 
-function keepsOutOfTraining(route: SelectedAutoRoute, dispatchProvider: string): boolean {
+function keepsOutOfTraining(
+  route: Pick<SelectedAutoRoute, 'provider' | 'modelKey'>,
+  dispatchProvider: string,
+): boolean {
   return (
     providerKeepsInputsOutOfTraining(route.provider) &&
     providerKeepsInputsOutOfTraining(dispatchProvider) &&
@@ -192,15 +280,23 @@ function keepsOutOfTraining(route: SelectedAutoRoute, dispatchProvider: string):
 }
 
 function refused(
-  call: ManagedCloudCall,
+  call: ManagedCloudCall | ManagedFixedModelCall,
   reason: ManagedCloudRefusalReason,
   code: UnavailableAutoRoute['code'] | null = null,
+  policy?: ModelAccessDecision | null,
 ): ManagedCloudRefused {
   logger.warn(
-    { kind: call.kind, reason, code, userId: call.account?.userId ?? null },
+    {
+      kind: call.kind,
+      reason,
+      code,
+      policyCode: policy?.code ?? null,
+      dimension: policy?.dimension ?? null,
+      userId: call.account?.userId ?? null,
+    },
     '[managed-cloud-routing] call refused',
   );
-  return { status: 'refused', reason, code };
+  return { status: 'refused', reason, code, ...(policy ? { policy } : {}) };
 }
 
 export interface ManagedCloudRoutingRequest {
@@ -211,19 +307,48 @@ export interface ManagedCloudRoutingRequest {
   withoutTrainingRule: () => AutoRoutingRequest;
 }
 
+/**
+ * The providers a call may be dispatched to. A utility call also leaves out a
+ * provider whose key the chat route found out of funds: it is a background
+ * nicety with no one to retry it, so it goes to a funded provider instead.
+ */
+async function providersThatCanServe(
+  call: ManagedCloudCall | ManagedFixedModelCall,
+  source: ManagedCloudPolicySource,
+): Promise<ReadonlySet<string>> {
+  const available = source.availableProviderIds();
+  if (call.kind !== 'utility' || available.size === 0) return available;
+  const unfunded = await source.unfundedProviderIds([...available]);
+  return unfunded.size === 0
+    ? available
+    : new Set([...available].filter((id) => !unfunded.has(id)));
+}
+
 export async function managedCloudRoutingRequest(
-  call: ManagedCloudCall,
+  call: ManagedCloudCall | ManagedFixedModelCall,
   source: ManagedCloudPolicySource = productionPolicySource,
 ): Promise<ManagedCloudRoutingRequest | ManagedCloudRefused> {
   const { account, selection, tier, need } = callShape(call);
-  const read = need.turnPolicy ?? (account ? await readPolicy(account, source) : OPEN_POLICY);
-  if (!read) return refused(call, 'policy_unreadable');
+  const requiredRouteId = need.provider
+    ? managedRouteIdForHop({ modelKey: selection, provider: need.provider })
+    : undefined;
+  if (requiredRouteId === null) return refused(call, 'no_route', 'explicit_route_ineligible');
+  const [read, killSwitches] = await Promise.all([
+    need.turnPolicy ?? (account ? readPolicy(account, source) : OPEN_POLICY),
+    source.killSwitches(account),
+  ]);
+  if (!read || killSwitches.status === 'unverifiable') return refused(call, 'policy_unreadable');
   const policy: ManagedCloudPolicySnapshot = {
     ...read,
     noTrainingOnly: read.noTrainingOnly || need.keepOutOfTraining === true,
   };
 
-  const managedProviders = source.availableProviderIds();
+  const managedProviders = await providersThatCanServe(call, source);
+  // An empty list reads as "not known" further on; for a utility call it means
+  // no managed provider can serve it at all.
+  if (call.kind === 'utility' && managedProviders.size === 0) {
+    return refused(call, 'no_route', 'no_eligible_route');
+  }
   const noTrainingProviders = new Set(
     [...managedProviders].filter(providerKeepsInputsOutOfTraining),
   );
@@ -245,6 +370,13 @@ export async function managedCloudRoutingRequest(
       homeRegion: source.deploymentRegion(),
       residencyRegion: policy.residencyRegion,
       noTrainingOnly,
+      switchedOff: killSwitches.switchedOff,
+      ...(requiredRouteId ? { requiredRouteId } : {}),
+      ...(need.preferSlots
+        ? { preferSlots: need.preferSlots }
+        : call.kind === 'utility'
+          ? { preferSlots: UTILITY_SLOTS }
+          : {}),
     }),
     ...(call.kind === 'utility' && policy.usOnly
       ? { excludedProviders: US_ONLY_EXCLUDED_PROVIDERS }
@@ -262,10 +394,82 @@ export async function managedCloudRoutingRequest(
   };
 }
 
+export const FIXED_MODEL_POLICY_UNREADABLE_MESSAGE =
+  'Model availability could not be confirmed. Try again in a moment.';
+
+/** What a refused fixed-model admission tells the person, in one line. */
+export function fixedModelRefusalMessage(
+  admission: Pick<ManagedCloudRefused, 'reason' | 'policy'>,
+  modelId: string,
+): string {
+  const name = getModelMetadataById(modelId)?.name ?? modelId;
+  switch (admission.reason) {
+    case 'policy_unreadable':
+      return FIXED_MODEL_POLICY_UNREADABLE_MESSAGE;
+    case 'no_training_route':
+      return `${name} uses a provider that may train on what you send, and your privacy setting keeps your content away from those.`;
+    case 'no_route':
+      return (
+        admission.policy?.reason ??
+        `${name} is not available for your workspace right now. Choose another model.`
+      );
+  }
+}
+
+async function admitFixedModel(
+  call: ManagedFixedModelCall,
+  source: ManagedCloudPolicySource,
+): Promise<ManagedFixedModelAdmission> {
+  const built = await managedCloudRoutingRequest(call, source);
+  if (built.status === 'refused') return built;
+  const routeId = built.request.requiredRouteId;
+  if (!routeId) return refused(call, 'no_route', 'explicit_route_ineligible');
+  const offRuntime = ({ runtimeProfileId: _chatRuntime, ...request }: AutoRoutingRequest) =>
+    request;
+  const reasons = explainRouteAdmission(routeId, offRuntime(built.request));
+  if (reasons.length > 0) {
+    const trainingIsTheBlocker =
+      built.policy.noTrainingOnly &&
+      explainRouteAdmission(routeId, offRuntime(built.withoutTrainingRule())).length === 0;
+    logger.info(
+      { kind: call.kind, routeId, reasons },
+      '[managed-cloud-routing] fixed-model route not admitted',
+    );
+    const policyRefusal = built.policy.organizationPolicy
+      ? evaluateRouteAccess(built.policy.organizationPolicy, {
+          provider: getModelMetadataById(call.need.modelKey)?.provider ?? null,
+          transportProvider: call.need.provider,
+          modelId: call.need.modelKey,
+          route: routeDimensionsOf(routeId),
+        })
+      : null;
+    return refused(
+      call,
+      trainingIsTheBlocker ? 'no_training_route' : 'no_route',
+      'explicit_route_ineligible',
+      policyRefusal?.allowed === false ? policyRefusal : null,
+    );
+  }
+  const dispatchProvider = dispatchProviderForRoute(routeId) ?? call.need.provider;
+  if (built.policy.noTrainingOnly && !keepsOutOfTraining(call.need, dispatchProvider)) {
+    return refused(call, 'no_training_route', 'explicit_route_ineligible');
+  }
+  return { status: 'admitted', routeId, dispatchProvider, policy: built.policy };
+}
+
+export async function admitManagedCloudRoute(
+  call: ManagedFixedModelCall,
+  source?: ManagedCloudPolicySource,
+): Promise<ManagedFixedModelAdmission>;
 export async function admitManagedCloudRoute(
   call: ManagedCloudCall,
+  source?: ManagedCloudPolicySource,
+): Promise<ManagedCloudAdmission>;
+export async function admitManagedCloudRoute(
+  call: ManagedCloudCall | ManagedFixedModelCall,
   source: ManagedCloudPolicySource = productionPolicySource,
-): Promise<ManagedCloudAdmission> {
+): Promise<ManagedCloudAdmission | ManagedFixedModelAdmission> {
+  if (call.kind === 'fixed_model') return admitFixedModel(call, source);
   const built = await managedCloudRoutingRequest(call, source);
   if (built.status === 'refused') return built;
   const { request, policy } = built;
@@ -274,21 +478,37 @@ export async function admitManagedCloudRoute(
   if (decision.status === 'unavailable') {
     const trainingIsTheBlocker =
       policy.noTrainingOnly && resolveAutoRoute(built.withoutTrainingRule()).status === 'selected';
-    return refused(call, trainingIsTheBlocker ? 'no_training_route' : 'no_route', decision.code);
+    return refused(
+      call,
+      trainingIsTheBlocker ? 'no_training_route' : 'no_route',
+      decision.code,
+      trainingIsTheBlocker ? null : routeAccessRefusalFor(request),
+    );
   }
 
+  // Auto still returns a parked route when nothing it may use has a funded key;
+  // a utility call would only fail on it, so it is refused here instead.
+  if (
+    call.kind === 'utility' &&
+    request.availableProviderIds &&
+    !request.availableProviderIds.has(decision.provider)
+  ) {
+    return refused(call, 'no_route', 'no_eligible_route');
+  }
   const dispatchProvider = dispatchProviderForSelectedRoute(decision);
   if (policy.noTrainingOnly && !keepsOutOfTraining(decision, dispatchProvider)) {
     return refused(call, 'no_training_route');
   }
-  if (
-    policy.organizationPolicy &&
-    !evaluateModelAccess(policy.organizationPolicy, {
-      provider: decision.provider,
+  if (policy.organizationPolicy) {
+    // The resolver already refused every governed route; this is the belt to
+    // that braces, judged on the selected route's own dimensions.
+    const access = evaluateRouteAccess(policy.organizationPolicy, {
+      provider: getModelMetadataById(decision.modelKey)?.provider ?? null,
+      transportProvider: decision.provider,
       modelId: decision.modelKey,
-    }).allowed
-  ) {
-    return refused(call, 'no_route');
+      route: routeDimensionsOf(decision.routeId),
+    });
+    if (!access.allowed) return refused(call, 'no_route', null, access);
   }
   return { status: 'admitted', route: decision, dispatchProvider, policy, request };
 }

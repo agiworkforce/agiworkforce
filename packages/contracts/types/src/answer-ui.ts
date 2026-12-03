@@ -42,6 +42,7 @@ export const ANSWER_UI_BLOCK_TYPES = [
   'slider',
   'input',
   'readout',
+  'clock',
   'disclosure',
   'gallery',
   'map',
@@ -207,6 +208,39 @@ export interface AnswerUiReadoutBlock {
   value: string;
 }
 
+export interface AnswerUiClockBlock {
+  type: 'clock';
+  id: string;
+  label: string;
+  timeZone: string;
+  at: string;
+}
+
+export interface AnswerUiClockAngles {
+  hour: number;
+  minute: number;
+}
+
+const DEGREES_PER_HOUR = 30;
+const DEGREES_PER_MINUTE = 6;
+const MINUTES_PER_HOUR = 60;
+
+export function answerUiClockAngles(instantMs: number, timeZone: string): AnswerUiClockAngles {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    hour: 'numeric',
+    minute: 'numeric',
+  }).formatToParts(new Date(instantMs));
+  const read = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  const hour = read('hour');
+  const minute = read('minute');
+  return {
+    hour: (hour % 12) * DEGREES_PER_HOUR + (minute / MINUTES_PER_HOUR) * DEGREES_PER_HOUR,
+    minute: minute * DEGREES_PER_MINUTE,
+  };
+}
+
 export interface AnswerUiGalleryImage {
   url: string;
   alt: string;
@@ -349,6 +383,7 @@ export type AnswerUiBlock =
   | AnswerUiSliderBlock
   | AnswerUiInputBlock
   | AnswerUiReadoutBlock
+  | AnswerUiClockBlock
   | AnswerUiGalleryBlock
   | AnswerUiMapBlock
   | AnswerUiActionsBlock
@@ -451,9 +486,14 @@ export type AnswerUiExpression =
   | { kind: 'num'; value: number }
   | { kind: 'ref'; id: string }
   | { kind: 'neg'; arg: AnswerUiExpression }
-  | { kind: 'bin'; op: '+' | '-' | '*' | '/'; left: AnswerUiExpression; right: AnswerUiExpression };
+  | {
+      kind: 'bin';
+      op: '+' | '-' | '*' | '/' | '^';
+      left: AnswerUiExpression;
+      right: AnswerUiExpression;
+    };
 
-const EXPRESSION_TOKEN_RE = /\s*(?:(\d+(?:\.\d+)?)|([a-z][a-z0-9_]*)|([-+*/()]))/iy;
+const EXPRESSION_TOKEN_RE = /\s*(?:(\d+(?:\.\d+)?)|([a-z][a-z0-9_]*)|([-+*/^()]))/iy;
 const EXPRESSION_MAX_NESTING = 16;
 
 type ExpressionToken = { num: number } | { ref: string } | { op: string };
@@ -497,17 +537,37 @@ export function parseAnswerUiExpression(source: string): AnswerUiExpression | nu
   };
 
   const parseProduct = (nesting: number): AnswerUiExpression | null => {
-    let left = parseFactor(nesting);
+    let left = parseUnary(nesting);
     while (left && (peekOp() === '*' || peekOp() === '/')) {
       const op = peekOp() as '*' | '/';
       position += 1;
-      const right = parseFactor(nesting);
+      const right = parseUnary(nesting);
       left = right ? { kind: 'bin', op, left, right } : null;
     }
     return left;
   };
 
-  const parseFactor = (nesting: number): AnswerUiExpression | null => {
+  // Unary minus sits below ^, as in written maths: -2^2 is -(2^2), and 2^-1 is 2^(-1).
+  const parseUnary = (nesting: number): AnswerUiExpression | null => {
+    if (nesting > EXPRESSION_MAX_NESTING) return null;
+    if (peekOp() === '-') {
+      position += 1;
+      const arg = parseUnary(nesting + 1);
+      return arg ? { kind: 'neg', arg } : null;
+    }
+    return parsePower(nesting);
+  };
+
+  // ^ is right-associative: 2^3^2 is 2^(3^2).
+  const parsePower = (nesting: number): AnswerUiExpression | null => {
+    const base = parseAtom(nesting);
+    if (!base || peekOp() !== '^') return base;
+    position += 1;
+    const exponent = parseUnary(nesting + 1);
+    return exponent ? { kind: 'bin', op: '^', left: base, right: exponent } : null;
+  };
+
+  const parseAtom = (nesting: number): AnswerUiExpression | null => {
     if (nesting > EXPRESSION_MAX_NESTING) return null;
     const token = tokens[position];
     if (!token) return null;
@@ -515,10 +575,6 @@ export function parseAnswerUiExpression(source: string): AnswerUiExpression | nu
     if ('num' in token)
       return Number.isFinite(token.num) ? { kind: 'num', value: token.num } : null;
     if ('ref' in token) return { kind: 'ref', id: token.ref };
-    if (token.op === '-') {
-      const arg = parseFactor(nesting + 1);
-      return arg ? { kind: 'neg', arg } : null;
-    }
     if (token.op === '(') {
       const inner = parseSum(nesting + 1);
       if (!inner || peekOp() !== ')') return null;
@@ -590,9 +646,11 @@ export function evaluateAnswerUiExpression(
             ? left - right
             : expression.op === '*'
               ? left * right
-              : right === 0
-                ? null
-                : left / right;
+              : expression.op === '^'
+                ? Math.pow(left, right)
+                : right === 0
+                  ? null
+                  : left / right;
       return result !== null && Number.isFinite(result) ? result : null;
     }
   }
@@ -601,12 +659,48 @@ export function evaluateAnswerUiExpression(
 export const ANSWER_UI_NUMBER_LOCALE = 'en-US';
 export const ANSWER_UI_UNSET_VALUE = 'not set';
 
+const ANSWER_UI_FRACTION_DIGITS = 2;
+const CURRENCY_SYMBOL_END_RE = /\p{Sc}\s?$/u;
+
+/**
+ * Rounds half away from zero on the number's shortest decimal form, so 1.005 reads 1.01 as a
+ * person would round it, rather than 1.00 from the binary value 1.00499999…. Every answer UI
+ * figure (readouts, slider values, chart tables and hover) goes through this one rule.
+ */
+export function roundAnswerUiNumber(value: number, digits = ANSWER_UI_FRACTION_DIGITS): number {
+  // Past 2^53 a double has no fractional part left to round.
+  if (!Number.isFinite(value) || Math.abs(value) >= Number.MAX_SAFE_INTEGER) return value;
+  const [mantissa, exponent = '0'] = String(Math.abs(value)).split('e');
+  const scaled = Number(`${mantissa}e${Number(exponent) + digits}`);
+  if (!Number.isFinite(scaled)) return value;
+  const rounded = Number(`${Math.round(scaled)}e-${digits}`);
+  return value < 0 && rounded !== 0 ? -rounded : rounded;
+}
+
 export function formatAnswerUiNumber(value: number): string {
-  return new Intl.NumberFormat(ANSWER_UI_NUMBER_LOCALE, { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(ANSWER_UI_NUMBER_LOCALE, {
+    maximumFractionDigits: ANSWER_UI_FRACTION_DIGITS,
+  }).format(roundAnswerUiNumber(value));
+}
+
+/** A money amount: whole amounts read "5,000", anything with cents keeps two decimals ("5,000.50"). */
+export function formatAnswerUiMoney(value: number): string {
+  const rounded = roundAnswerUiNumber(value);
+  const digits = Number.isInteger(rounded) ? 0 : ANSWER_UI_FRACTION_DIGITS;
+  return new Intl.NumberFormat(ANSWER_UI_NUMBER_LOCALE, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(rounded);
+}
+
+function isCurrencyUnit(unit: string | undefined): boolean {
+  return unit !== undefined && /^\p{Sc}$/u.test(unit.trim());
 }
 
 export function formatAnswerUiSliderValue(control: AnswerUiSliderBlock, value: number): string {
-  const number = formatAnswerUiNumber(value);
+  const number = isCurrencyUnit(control.unit)
+    ? formatAnswerUiMoney(value)
+    : formatAnswerUiNumber(value);
   if (!control.unit) return number;
   return control.unitPosition === 'prefix'
     ? `${control.unit}${number}`
@@ -719,20 +813,36 @@ export function renderAnswerUiTemplate(
   controls: ReadonlyMap<string, AnswerUiControlBlock>,
   values: AnswerUiValues,
 ): string {
+  let before = '';
   return parseAnswerUiTemplate(template)
     .map((part) => {
-      if (part.kind === 'text') return part.text;
-      if (part.kind === 'ref') {
-        const control = controls.get(part.id);
-        return control ? answerUiDisplayValue(control, values[part.id]) : `{${part.id}}`;
-      }
-      if (!part.expression) return `{=${part.source}}`;
-      const result = evaluateAnswerUiExpression(part.expression, (id) =>
-        answerUiNumericValue(controls.get(id), values[id]),
-      );
-      return result === null ? ANSWER_UI_UNSET_VALUE : formatAnswerUiNumber(result);
+      const rendered = renderTemplatePart(part, before, controls, values);
+      before = rendered;
+      return rendered;
     })
     .join('');
+}
+
+function renderTemplatePart(
+  part: AnswerUiTemplatePart,
+  before: string,
+  controls: ReadonlyMap<string, AnswerUiControlBlock>,
+  values: AnswerUiValues,
+): string {
+  if (part.kind === 'text') return part.text;
+  if (part.kind === 'ref') {
+    const control = controls.get(part.id);
+    return control ? answerUiDisplayValue(control, values[part.id]) : `{${part.id}}`;
+  }
+  if (!part.expression) return `{=${part.source}}`;
+  const result = evaluateAnswerUiExpression(part.expression, (id) =>
+    answerUiNumericValue(controls.get(id), values[id]),
+  );
+  if (result === null) return ANSWER_UI_UNSET_VALUE;
+  // A computed slot written right after a currency sign ("${= total}") is money.
+  return CURRENCY_SYMBOL_END_RE.test(before)
+    ? formatAnswerUiMoney(result)
+    : formatAnswerUiNumber(result);
 }
 
 export function resolveAnswerUiNumber(

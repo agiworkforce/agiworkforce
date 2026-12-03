@@ -193,7 +193,7 @@ jobs:
           fi
           pnpm exec playwright test e2e/matrix/public-design-standard.spec.ts --project=chromium --workers=1 --retries=0 --output=test-results/public-standard
 
-      - name: Measure the shared footer at this width
+      - name: Measure the shared footer and public frontend baseline
         if: ${{ !cancelled() && (steps.public_standard.outcome == 'success' || steps.public_standard.outcome == 'failure') }}
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/public-footer
@@ -227,7 +227,15 @@ jobs:
             sleep 1
           done
           test "$ready" = true
+          baseline_failed=false
+          if [ "$PUBLIC_DESIGN_WIDTHS" = 390 ]; then
+            PUBLIC_BASELINE_EXPECTED_REVISION="$GITHUB_SHA" \
+              PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/public-frontend-baseline \
+              pnpm --filter @agiworkforce/web exec playwright test e2e/matrix/public-frontend-baseline.spec.ts --project=chromium --workers=1 --retries=0 --output=test-results/public-frontend-baseline \
+              || baseline_failed=true
+          fi
           pnpm --filter @agiworkforce/web exec playwright test e2e/matrix/public-footer-measured.spec.ts --project=chromium --workers=1 --retries=0 --output=test-results/public-footer
+          test "$baseline_failed" = false
 
       - name: Remove verified owned runtime resources
         if: always()

@@ -47,6 +47,35 @@ export function artifactExtensionLabel(
   return (raw || 'file').toUpperCase().slice(0, 6);
 }
 
+// Header label for an artifact's kind. Short format codes read as acronyms
+// (CSV, TS, PDF); word types read in sentence case ("Spreadsheet", not
+// "SPREADSHEET"), matching the rest of the interface.
+const TYPE_DISPLAY_LABEL: Record<string, string> = {
+  javascript: 'JavaScript',
+  typescript: 'TypeScript',
+  markdown: 'Markdown',
+  mermaid: 'Mermaid diagram',
+};
+const ACRONYM_MAX_CHARS = 4;
+
+export function artifactTypeDisplayLabel(
+  artifact: Pick<ArtifactData, 'language' | 'type'>,
+): string {
+  const raw = (
+    artifact.type === 'code' || artifact.type === 'document'
+      ? (artifact.language ?? artifact.type)
+      : artifact.type
+  )
+    .trim()
+    .toLowerCase();
+  if (!raw) return 'File';
+  const mapped = TYPE_DISPLAY_LABEL[raw];
+  if (mapped) return mapped;
+  if (raw.length <= ACRONYM_MAX_CHARS && /^[a-z0-9]+$/.test(raw)) return raw.toUpperCase();
+  const words = raw.replace(/[_-]+/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function artifactTitle(artifact: Pick<ArtifactData, 'title'>): string {
   return artifact.title?.trim() || UNTITLED_ARTIFACT_TITLE;
 }

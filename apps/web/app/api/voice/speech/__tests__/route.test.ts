@@ -108,6 +108,10 @@ vi.mock('@shared/utils/env', () => ({
   requireEnv: vi.fn(() => 'sk-test'),
   getOptionalEnv: vi.fn(() => undefined),
 }));
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', () => ({
+  // The route gate adds managed admission to the model policy; its own test covers that half.
+  buildManagedRouteGateResponse: (...args: unknown[]) => mocks.modelPolicyGate(...args),
+}));
 vi.mock('@/lib/managed-compute-gate', () => ({
   MANAGED_COMPUTE_BETA_HEADER: 'x-agi-managed-compute-beta',
   MANAGED_COMPUTE_ORG_HEADER: vi.fn(),

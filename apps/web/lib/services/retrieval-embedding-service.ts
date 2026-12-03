@@ -21,12 +21,14 @@ import {
   resolveEffectiveModelPricingForInputTokens,
   type ModelMetadata,
   type PricedModel,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 
 import type { UsageAttribution } from '@/lib/billing/usage-attribution';
 import { logger } from '@/lib/logger';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 import { embedTextsWithGoogle, GoogleEmbeddingError } from '@/lib/server/google-embeddings';
+import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 import { evaluateManagedComputeAccess } from '@/lib/services/managed-compute-access';
 import {
   finalizeManagedUsageRequest,
@@ -93,25 +95,70 @@ export class RetrievalEmbeddingError extends Error {
   }
 }
 
-export function resolveRetrievalEmbeddingRoute(
+/** Every managed route of the embedding slot this deployment can call, in registry order. */
+export function retrievalEmbeddingRouteCandidates(
   availableProviders: ReadonlySet<string> = listAvailableManagedProviderIds(),
-): RetrievalEmbeddingRoute | null {
+): RetrievalEmbeddingRoute[] {
   const modelId = getRoutingSlotModel(EMBEDDING_SLOT);
   const model = getModelMetadataById(modelId);
-  if (!model || model.modelType !== 'embedding') return null;
+  if (!model || model.modelType !== 'embedding') return [];
+  const candidates: RetrievalEmbeddingRoute[] = [];
   for (const route of listManagedRoutesForModel(modelId)) {
     const registryRoute = getRegistryRoute(route.routeId);
     if (!registryRoute || !EMBEDDING_HARNESSES.has(registryRoute.harnessId)) continue;
     if (!availableProviders.has(route.provider)) continue;
-    return {
+    candidates.push({
       routeId: route.routeId,
       provider: route.provider,
       harnessId: registryRoute.harnessId as EmbeddingHarness,
       providerModelId: route.providerModelId,
       model,
-    };
+    });
   }
-  return null;
+  return candidates;
+}
+
+export function resolveRetrievalEmbeddingRoute(
+  availableProviders: ReadonlySet<string> = listAvailableManagedProviderIds(),
+): RetrievalEmbeddingRoute | null {
+  return retrievalEmbeddingRouteCandidates(availableProviders)[0] ?? null;
+}
+
+/**
+ * The first candidate managed admission admits for this account, judged on its
+ * exact route: the workspace's model and operator rules, zero data retention,
+ * the training opt-out, the legal exclusion, a region pin and the operator
+ * switches. A refused route is skipped, never dispatched; an unreadable policy
+ * stops the call.
+ */
+async function admittedRetrievalEmbeddingRoute(
+  input: MeteredEmbeddingInput,
+  candidates: readonly RetrievalEmbeddingRoute[],
+): Promise<RetrievalEmbeddingRoute> {
+  for (const candidate of candidates) {
+    const admission = await admitManagedCloudRoute({
+      kind: 'fixed_model',
+      account: { db: input.db, userId: input.userId, organizationId: input.organizationId },
+      need: {
+        modelKey: candidate.model.id,
+        provider: candidate.provider,
+        ...(input.forceNoTraining === true ? { keepOutOfTraining: true } : {}),
+      },
+    });
+    if (admission.status === 'admitted') return candidate;
+    if (admission.reason === 'policy_unreadable') {
+      throw new RetrievalEmbeddingError(
+        'Embedding availability could not be confirmed.',
+        'no_route',
+      );
+    }
+  }
+  throw new RetrievalEmbeddingError(
+    candidates.length === 0
+      ? 'No embedding route is configured.'
+      : "No embedding route is allowed by this workspace's rules.",
+    'no_route',
+  );
 }
 
 function estimateEmbeddingTokens(texts: readonly string[]): number {
@@ -213,14 +260,14 @@ export async function embedTextsMetered(
   const texts = input.texts.map((text) => text.slice(0, MAX_EMBEDDING_INPUT_CHARS));
 
   const managedProviders = listAvailableManagedProviderIds();
-  const route = resolveRetrievalEmbeddingRoute(
-    input.forceNoTraining === true || (await sideCallTrainingOptOut(input.db, input.userId))
-      ? noTrainingProviderIds(managedProviders)
-      : managedProviders,
+  const route = await admittedRetrievalEmbeddingRoute(
+    input,
+    retrievalEmbeddingRouteCandidates(
+      input.forceNoTraining === true || (await sideCallTrainingOptOut(input.db, input.userId))
+        ? noTrainingProviderIds(managedProviders)
+        : managedProviders,
+    ),
   );
-  if (!route) {
-    throw new RetrievalEmbeddingError('No embedding route is configured.', 'no_route');
-  }
 
   const entitlement = await resolveEntitlementBundle(input.db, input.userId);
   const access = await evaluateManagedComputeAccess(
@@ -269,7 +316,7 @@ export async function embedTextsMetered(
       estimatedCostMicrousd: estimateEmbeddingCostMicrousd(route.model, estimatedTokens),
       leaseSeconds: EMBEDDING_LEASE_SECONDS,
       planTier: entitlement.plan,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(route.model.id),
       ...(input.attribution ? { attribution: input.attribution } : {}),
     });
   } catch (error) {

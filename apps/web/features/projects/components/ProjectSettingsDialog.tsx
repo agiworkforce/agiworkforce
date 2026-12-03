@@ -13,6 +13,8 @@ import {
   Textarea,
   useConfirmAction,
   useUnsavedChangesGuard,
+  hasKnownProjectIcon,
+  resolveProjectIcon,
 } from '@agiworkforce/ui';
 import { Label, translateUiPlural } from '@agiworkforce/ui';
 import { Copy, Download, Smile, Trash2 } from 'lucide-react';
@@ -43,6 +45,11 @@ export interface ProjectSettingsDialogProps {
   ) => void;
   onDelete: (id: string) => void;
   onDuplicated?: () => void;
+}
+
+function ProjectIcon({ iconId }: { iconId?: string | null }) {
+  const Icon = resolveProjectIcon(iconId);
+  return <Icon className="h-4 w-4" aria-hidden="true" />;
 }
 
 export function ProjectSettingsDialog(props: ProjectSettingsDialogProps) {
@@ -227,8 +234,8 @@ function ProjectSettingsSession({
     confirm({
       title: isHealthSpace ? 'Delete Health?' : 'Delete project?',
       description: isHealthSpace
-        ? 'Health, its chats, its files and its memories will be permanently deleted, including the uploaded file contents. Connected health records stay connected until you disconnect them. This action cannot be undone.'
-        : `“${project.name}” and its knowledge files will be permanently deleted, including the uploaded file contents. Conversations in this project will be moved to “All Chats”. This action cannot be undone.`,
+        ? 'Health, its chats, its files and its memories will be permanently deleted, including the uploaded file contents. Connected health records stay connected until you disconnect them. This can’t be undone.'
+        : `“${project.name}” and its knowledge files will be permanently deleted, including the uploaded file contents. Chats in this project will move to “All Chats”. This can’t be undone.`,
       confirmLabel: 'Delete',
       onConfirm: handleDelete,
     });
@@ -250,10 +257,7 @@ function ProjectSettingsSession({
             <fieldset disabled={isSaving} className="min-w-0 space-y-5 border-0 p-0">
               {/* Project name with emoji affordance */}
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="ps-project-name"
-                  className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-                >
+                <Label htmlFor="ps-project-name" className="text-sm font-medium text-foreground">
                   Project name
                 </Label>
                 <div className="relative">
@@ -261,7 +265,9 @@ function ProjectSettingsSession({
                     aria-hidden="true"
                     className="absolute start-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground"
                   >
-                    {project.iconEmoji ? (
+                    {hasKnownProjectIcon(project.iconEmoji) ? (
+                      <ProjectIcon iconId={project.iconEmoji} />
+                    ) : project.iconEmoji ? (
                       <span className="text-base leading-none">{project.iconEmoji}</span>
                     ) : (
                       <Smile className="h-4 w-4" aria-hidden="true" />
@@ -284,10 +290,7 @@ function ProjectSettingsSession({
               </div>
 
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="ps-description"
-                  className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-                >
+                <Label htmlFor="ps-description" className="text-sm font-medium text-foreground">
                   Description
                 </Label>
                 <Textarea
@@ -308,10 +311,7 @@ function ProjectSettingsSession({
 
               {/* Instructions */}
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="ps-instructions"
-                  className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-                >
+                <Label htmlFor="ps-instructions" className="text-sm font-medium text-foreground">
                   Instructions
                 </Label>
                 <p id="ps-instructions-hint" className="text-xs text-muted-foreground">
@@ -338,9 +338,7 @@ function ProjectSettingsSession({
               <ProjectChatDefaultsField value={chatDefaults} onChange={setChatDefaults} />
 
               <div className="space-y-1.5">
-                <p className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                  Personalization
-                </p>
+                <p className="text-sm font-medium text-foreground">Personalization</p>
                 <label className="flex items-start gap-3">
                   <input
                     type="checkbox"
@@ -378,9 +376,7 @@ function ProjectSettingsSession({
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                  Memory
-                </p>
+                <p className="text-sm font-medium text-foreground">Memory</p>
                 <label className="flex items-start gap-3">
                   <input
                     type="checkbox"
@@ -405,9 +401,7 @@ function ProjectSettingsSession({
 
             {/* Knowledge Files */}
             <div className="space-y-2">
-              <p className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                Files
-              </p>
+              <p className="text-sm font-medium text-foreground">Files</p>
               <p className="text-xs text-muted-foreground">
                 Context for every chat in this project.
               </p>

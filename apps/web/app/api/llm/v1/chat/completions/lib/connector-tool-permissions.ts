@@ -45,8 +45,8 @@ const WIRE_TO_DB: Readonly<Record<ConnectorToolPermissionLevel, string>> = Objec
 export class CriticalStandingAllowError extends Error {
   constructor(connectorId: string, toolName: string) {
     super(
-      `${connectorId}/${toolName} can delete or send data that cannot be recovered, so it asks ` +
-        'every time and cannot be allowed always.',
+      `${connectorId}/${toolName} can move money or delete data that cannot be recovered, so it ` +
+        'asks every time and cannot be allowed always.',
     );
     this.name = 'CriticalStandingAllowError';
   }
@@ -723,5 +723,19 @@ export function scopeConnectorPermissionsToTurn(
   return withDisabledConnectorIds(
     turn.temporary ? withoutStandingApprovals(permissions) : permissions,
     new Set(turn.disabledConnectorIds),
+  );
+}
+
+export function isConnectorReadDenied(
+  permissions: ConnectorToolPermissions,
+  connectorId: string,
+): boolean {
+  const readOnly = connectorCategoryToolName('read_only');
+  return (
+    permissions.isConnectorDenied(connectorId) ||
+    permissions.entries.some(
+      (entry) =>
+        entry.connectorId === connectorId && entry.toolName === readOnly && entry.level === 'deny',
+    )
   );
 }

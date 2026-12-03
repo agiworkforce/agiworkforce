@@ -1,7 +1,7 @@
 #!/bin/bash
 # Start or stop the local compiled web app for the web-lane human-style runs.
 # Usage: server.sh start [rate-limit-scale] | stop | status
-W=${AGI_CHECKOUT:-$HOME/Desktop/agiworkforce}
+W=${AGI_CHECKOUT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}
 D=$HOME/.cache/agi-audit/web-lane
 L=$D/logs
 P=$D/pids

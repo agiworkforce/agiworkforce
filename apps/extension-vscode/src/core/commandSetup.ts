@@ -119,6 +119,7 @@ import {
   describeHandoffReview,
 } from '../integrations/developerSessionHandoff';
 import {
+  EFFORT_LABEL,
   DEVELOPER_SESSION_PROTOCOL_VERSION,
   EFFORT_DESCRIPTION,
   PRODUCT_BRAND,
@@ -131,7 +132,6 @@ import {
   DEVELOPER_AUTO_MODE_DESCRIPTION,
   DEVELOPER_ASK_MODE_DESCRIPTION,
   DEVELOPER_REASONING_EFFORTS,
-  DEVELOPER_REASONING_EFFORT_LABELS,
   type DeveloperReasoningEffort,
 } from '@agiworkforce/local-runtime-contract';
 import {
@@ -247,6 +247,8 @@ const SWITCH_MODEL_ANYWAY = 'Switch anyway';
 
 const MEMORY_TURN_ON_ACTION = 'Turn memory on';
 const MEMORY_KEPT_OFF_HERE = `Memory stays off here because ${optOutSettingFor('memory.enabled')} is on for this workspace. Your user setting was not changed.`;
+
+const ACCOUNT_MEMORY_SETTINGS_ACTION = 'Open memory settings';
 
 async function requireMemoryEnabledForCapture(context: vscode.ExtensionContext): Promise<boolean> {
   if (Config.memoryEnabled()) return true;
@@ -1795,9 +1797,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
           action: 'switch-model',
         },
         {
-          label: `$(brain) Effort: ${DEVELOPER_REASONING_EFFORT_LABELS[currentEffort]}`,
+          label: `$(brain) Effort: ${EFFORT_LABEL[currentEffort]}`,
           description: `Set reasoning effort (${DEVELOPER_REASONING_EFFORTS.map(
-            (effort) => DEVELOPER_REASONING_EFFORT_LABELS[effort],
+            (effort) => EFFORT_LABEL[effort],
           ).join(' / ')})`,
           action: 'effort',
         },
@@ -1926,21 +1928,21 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       const currentEffort = Config.agentEffort();
       type EffortItem = vscode.QuickPickItem & { effort: DeveloperReasoningEffort };
       const effortItems: EffortItem[] = DEVELOPER_REASONING_EFFORTS.map((effort) => ({
-        label: DEVELOPER_REASONING_EFFORT_LABELS[effort],
+        label: EFFORT_LABEL[effort],
         description: EFFORT_DESCRIPTION[effort],
         effort,
         picked: currentEffort === effort,
       }));
       const effortPick = await vscode.window.showQuickPick(effortItems, {
         title: `${PRODUCT_NAMES.code}, Effort`,
-        placeHolder: `Current: ${DEVELOPER_REASONING_EFFORT_LABELS[currentEffort]}`,
+        placeHolder: `Current: ${EFFORT_LABEL[currentEffort]}`,
         matchOnDescription: true,
       });
       if (effortPick !== undefined) {
         const selectedEffort = effortPick.effort;
         if (await setAgentEffortWithConsent(context, selectedEffort)) {
           vscode.window.showInformationMessage(
-            `${PRODUCT_NAMES.code} effort set to: ${DEVELOPER_REASONING_EFFORT_LABELS[selectedEffort]}`,
+            `${PRODUCT_NAMES.code} effort set to: ${EFFORT_LABEL[selectedEffort]}`,
           );
         }
       }
@@ -2061,6 +2063,21 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
     register('agi-workforce.memory.create', async (prefill?: unknown) => {
       if (!(await requireMemoryEnabledForCapture(context))) return;
+      // VS Code's own switch can be on while the account's is off, and then the
+      // account refuses the fact; say so before asking for one.
+      const accountStore = getAccountMemoryStore();
+      if (accountStore !== undefined && (await accountStore.accountMemoryOff())) {
+        const choice = await vscode.window.showInformationMessage(
+          'Memory is off for your account, so new facts are not saved. Turn it on in memory settings on the web.',
+          ACCOUNT_MEMORY_SETTINGS_ACTION,
+        );
+        if (choice === ACCOUNT_MEMORY_SETTINGS_ACTION) {
+          await vscode.env.openExternal(
+            vscode.Uri.parse(`${getCloudWebOrigin()}/settings/memory?from=vscode-extension`),
+          );
+        }
+        return;
+      }
       const text = await vscode.window.showInputBox({
         title: `${PRODUCT_NAMES.code}, Add Memory Fact`,
         value: typeof prefill === 'string' ? prefill : '',
@@ -2183,8 +2200,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
   context.subscriptions.push(
     register('agi-workforce.showAccountUsage', async () => {
-      const { getTokenCounter, formatBilledCredits, formatSessionCreditEstimate } =
-        await import('../data/tokenCounter');
+      const { getTokenCounter, formatBilledCredits } = await import('../data/tokenCounter');
       const {
         CREDIT_BALANCE_LABEL,
         formatCreditBalance,
@@ -2192,7 +2208,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         formatUsageMeterFallbackLabel,
         resolveUsageMeter,
       } = await import('../data/usageMeter');
-      const { creditWindowRows, summarizeUsageHistory } = await import('../data/usagePresentation');
+      const { usageWindowRows, summarizeUsageHistory } = await import('../data/usagePresentation');
 
       const counter = getTokenCounter();
       const [capturedAccountToken, capturedTierInfo, capturedAccountIdentity, usageHistory] =
@@ -2254,7 +2270,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         items.push(
           { label: 'Usage', kind: vscode.QuickPickItemKind.Separator },
           {
-            label: '$(rocket) Upgrade for higher capacity',
+            label: '$(rocket) Upgrade for more models and features',
             description: 'See plans on Web',
             action: 'upgrade',
           },
@@ -2279,20 +2295,20 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
             label: `$(graph) Total tokens`,
             description: formatK(counter.totalTokens),
           },
-          {
-            label: `$(calculator) Rough session estimate`,
-            description: `${formatSessionCreditEstimate(counter)} · not an invoice, provider bill, or AGI quota`,
-          },
-          {
-            label: `$(credit-card) Billed this session`,
-            description: formatBilledCredits(counter),
-          },
+          ...(counter.billedCredits > 0 || counter.unsettledRequests > 0
+            ? [
+                {
+                  label: `$(credit-card) Billed this session`,
+                  description: formatBilledCredits(counter),
+                },
+              ]
+            : []),
         );
 
-      if (!freePlan && tierInfo?.credits !== undefined) {
+      if (!freePlan && (tierInfo?.usageBuckets?.length ?? 0) > 0) {
         items.push(
           { label: `${planLabel} plan usage`, kind: vscode.QuickPickItemKind.Separator },
-          ...creditWindowRows(tierInfo.credits).map((row) => ({
+          ...usageWindowRows(tierInfo?.usageBuckets ?? []).map((row) => ({
             label: `$(pulse) ${row.label}: ${row.usage}`,
             description: row.reset ?? 'No reset pending',
           })),

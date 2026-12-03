@@ -12,9 +12,16 @@ export interface VoiceEntryButtonProps {
   onStart: () => void;
   disabled?: boolean;
   className?: string;
+  /** Design revision 3, R3-2: shown filled in the primary slot when there is nothing to send. */
+  primary?: boolean;
 }
 
-export function VoiceEntryButton({ onStart, disabled = false, className }: VoiceEntryButtonProps) {
+export function VoiceEntryButton({
+  onStart,
+  disabled = false,
+  className,
+  primary = false,
+}: VoiceEntryButtonProps) {
   return (
     <button
       type="button"
@@ -24,9 +31,11 @@ export function VoiceEntryButton({ onStart, disabled = false, className }: Voice
       title={LABEL}
       aria-label={LABEL}
       className={cn(
-        'relative flex h-8 min-h-0 w-8 shrink-0 touch-manipulation items-center justify-center rounded-full transition-colors sm:h-9 sm:w-9',
+        'relative flex h-9 min-h-0 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full transition-colors',
+        primary
+          ? 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-80'
+          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
         PHONE_TOUCH_HIT_AREA_CLASS,
-        'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-90',
         disabled && 'cursor-not-allowed opacity-50',
         className,
       )}

@@ -9,7 +9,12 @@ import {
   removeArtifactBlocks,
   type ArtifactInclusion,
 } from '@agiworkforce/artifacts';
-import type { SharedArtifactType } from '@agiworkforce/types';
+import {
+  buildArtifactRuntimeErrorFixRequest,
+  parseArtifactRuntimeError,
+  type ArtifactRuntimeError,
+  type SharedArtifactType,
+} from '@agiworkforce/types';
 import {
   buildSandboxedHtml,
   configureArtifactSandboxOrigin,
@@ -97,6 +102,9 @@ export const ARTIFACT_PANEL_CSS = `
   .sp-artifact-action:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
   .sp-artifact-panel__status { margin: 0; padding: 4px 12px 0; }
   .sp-artifact-panel__status:empty { display: none; }
+  .sp-artifact-panel__runtime-error { display: flex; align-items: center; gap: 8px; padding: 4px 12px 0; }
+  .sp-artifact-panel__runtime-error[hidden] { display: none; }
+  .sp-artifact-panel__runtime-error-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sp-artifact-panel__body { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; }
   .sp-artifact-panel__source {
     margin: 0;
@@ -439,6 +447,8 @@ export interface ArtifactOutputsDependencies {
   writeClipboard: (text: string) => Promise<void>;
   saveFile: (name: string, blob: Blob) => void;
   sandboxOrigin: string | null;
+  /** Sends a turn asking for a fix; false when nothing was sent. */
+  requestFix?: (prompt: string) => boolean;
 }
 
 export interface ArtifactOutputsAPI {
@@ -529,7 +539,19 @@ export function createArtifactOutputs(
   panelViews.append(previewViewBtn, sourceViewBtn);
   const panelBody = el('div', { class: 'sp-artifact-panel__body', tabindex: '0' });
   const panelNote = el('p', { class: 'sp-artifact-panel__note', hidden: '' });
-  panelEl.append(panelHeader, panelViews, panelStatus, panelBody, panelNote);
+  const panelRuntimeError = el('div', {
+    class: 'sp-artifact-panel__runtime-error',
+    role: 'status',
+    hidden: '',
+  });
+  const runtimeErrorText = el('span', { class: 'sp-artifact-panel__runtime-error-text' });
+  const runtimeErrorFix = el(
+    'button',
+    { class: 'sp-artifact-view', type: 'button' },
+    t('spArtifactRuntimeErrorFix'),
+  );
+  panelRuntimeError.append(runtimeErrorText, runtimeErrorFix);
+  panelEl.append(panelHeader, panelViews, panelStatus, panelRuntimeError, panelBody, panelNote);
 
   let showSource = false;
   let sandboxUnavailable = false;
@@ -539,6 +561,30 @@ export function createArtifactOutputs(
   let frameRendered = false;
   let frameEpoch = 0;
   let frameDeadline: ReturnType<typeof setTimeout> | null = null;
+  let frameTitle = '';
+  let frameRuntimeError: ArtifactRuntimeError | null = null;
+
+  function hideRuntimeError(): void {
+    frameRuntimeError = null;
+    panelRuntimeError.hidden = true;
+    runtimeErrorText.textContent = '';
+  }
+
+  function showRuntimeError(error: ArtifactRuntimeError): void {
+    frameRuntimeError = error;
+    runtimeErrorText.textContent = t('spArtifactRuntimeError', [error.message]);
+    runtimeErrorText.title = runtimeErrorText.textContent;
+    runtimeErrorFix.hidden = !deps.requestFix;
+    panelRuntimeError.hidden = false;
+  }
+
+  runtimeErrorFix.addEventListener('click', () => {
+    if (!frameRuntimeError || !deps.requestFix) return;
+    const sent = deps.requestFix(
+      buildArtifactRuntimeErrorFixRequest({ title: frameTitle, error: frameRuntimeError }),
+    );
+    if (sent) hideRuntimeError();
+  });
 
   const outputsEl = el('span', { class: 'sp-outputs', hidden: '' });
   const outputsTrigger = el('button', {
@@ -779,6 +825,7 @@ export function createArtifactOutputs(
     frameEpoch += 1;
     frame = null;
     framePayload = null;
+    hideRuntimeError();
     frameReady = false;
     frameRendered = false;
     panelBody.classList.remove('sp-artifact-panel__body--frame');
@@ -807,7 +854,7 @@ export function createArtifactOutputs(
       class: 'sp-artifact-panel__frame',
       src: `${deps.sandboxOrigin}/`,
       title: artifact.title,
-      sandbox: 'allow-scripts allow-same-origin',
+      sandbox: 'allow-scripts allow-same-origin allow-forms',
       referrerpolicy: 'no-referrer',
     });
     iframe.addEventListener('load', () => {
@@ -817,6 +864,7 @@ export function createArtifactOutputs(
     });
     frame = iframe;
     framePayload = payload;
+    frameTitle = artifact.title;
     panelStatus.textContent = t('spArtifactPreviewStarting');
     panelBody.classList.add('sp-artifact-panel__body--frame');
     panelBody.replaceChildren(iframe);
@@ -840,6 +888,11 @@ export function createArtifactOutputs(
         clearFrameDeadline();
         panelStatus.textContent = '';
         return;
+      case 'runtime-error': {
+        const runtimeError = parseArtifactRuntimeError(data);
+        if (runtimeError) showRuntimeError(runtimeError);
+        return;
+      }
       case 'render-error':
         frameReady = true;
         frameRendered = true;

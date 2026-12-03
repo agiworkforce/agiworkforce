@@ -5,13 +5,13 @@ paths:
 
 # .claude/rules
 
-Path-scoped instructions for Claude Code, tracked and shared with every clone.
+Path-scoped pointers for Claude Code, tracked and shared with every clone.
 
-Scope rules here instead of growing root `CLAUDE.md`. A rule earns a file when
-it applies to one subtree and differs from the repository-wide contract in
-`AGENTS.md`. Anything true repository-wide belongs in `AGENTS.md`, and anything
-worth never violating belongs in a guard rather than in prose.
+Other coding agents do not read this folder, so a rule's content lives in `docs/standards/` (or
+`AGENTS.md` when it holds repository-wide) and the file here only points Claude Code at it when
+it touches the governed paths. A rule worth never violating belongs in a guard rather than in
+prose.
 
-Name each file for the subtree or subject it governs, and start it with a
-`paths:` frontmatter list of the globs it applies to. A rule without `paths:`
-loads into every session, so it must earn that cost.
+Name each file for the subtree or subject it governs, and start it with a `paths:` frontmatter
+list of the globs it applies to. A rule without `paths:` loads into every session, so it must earn
+that cost.

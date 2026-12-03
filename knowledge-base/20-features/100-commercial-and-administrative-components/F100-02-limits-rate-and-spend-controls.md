@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Usage meters per window with urgency levels at 90 and 95 percent (usage-vocabulary.ts:14-17).
 - Workspace spend limit: monthly cap in credits, enforcement Notify or Block, alert threshold percent (spend-limit route PutSchema; WorkspaceSpendLimit.tsx:264-270).
 - Personal Monthly spend limit: a whole number of credits (apps/web/app/api/settings/spend-limit/route.ts:25-29).
-- Free accounts see 'Upgrade for higher capacity' instead of plan meters (UsageSection.tsx:1313).
+- Free accounts see 'Upgrade for more models and features' instead of plan meters (UsageSection.tsx:1313).
 
 **Journey**
 
@@ -256,7 +256,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/services/managed-usage-request-service.test.ts`: By file name: reservation and refusal behaviour. Contents not read.
 - `apps/web/lib/services/tier-unit-quota-service.test.ts`: By file name: unit quotas. Contents not read.
 - `apps/web/lib/services/__tests__/spend-limit-service.test.ts`: By file name: workspace and personal spend limit. Contents not read.
-- `apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts`: By file name: the policy spend cap at reservation. Contents not read.
+- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)
 - `apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.test.ts`: Includes a check of the Retry-After value 30 (line 55); the rest not read.
 - `apps/web/lib/__tests__/rate-limit.test.ts`: By file name: rate limit behaviour. Contents not read.
 - `apps/web/db/neon/personal-spend-limit-migration.test.ts`: By file name: the personal limit migration. Contents not read.

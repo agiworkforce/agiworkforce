@@ -6,6 +6,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { setTimeout } from 'node:timers/promises';
 import { URL } from 'node:url';
+import { expect } from '@playwright/test';
 
 export const CODE_UI_TASK = 'Explain how to run the tests for this fixture project.';
 export const CODE_UI_REPLY = 'Run npm test to check the fixture project.';
@@ -256,16 +257,33 @@ export async function exerciseCodeUi({
 
   const openSessions = page.getByRole('button', { name: 'Open session list' });
   const drawer = page.getByRole('dialog');
-  const chooseFolder = page.getByRole('button', { name: 'Choose a local folder', exact: true });
-  const usage = page.getByRole('button', { name: 'Code usage', exact: true });
+  const home = page.getByTestId('code-home');
+  const composerArea = page.getByTestId('code-composer-area');
+  const notices = page.getByTestId('code-notices');
+  const chooseFolder = notices.getByRole('button', { name: 'Choose a local folder', exact: true });
+  const header = page
+    .locator('header')
+    .filter({ has: page.getByRole('heading', { name: 'New session', exact: true }) });
+  const usage = header.getByRole('button', { name: 'Code usage', exact: true });
   await chooseFolder.waitFor({ state: 'visible' });
   await usage.waitFor({ state: 'visible' });
+  await expect(home).toBeEmpty();
   assert.equal(await usage.getAttribute('aria-expanded'), 'false');
   assert.equal(await page.getByTestId('code-usage-dashboard').count(), 0);
   await page.setViewportSize({ width: 1200, height: 440 });
   const draftSidePanel = page.getByRole('button', { name: 'Side panel', exact: true });
-  await draftSidePanel.click();
-  const draftToolLauncher = page.getByRole('complementary', { name: 'Panel shortcuts' });
+  const openDraftTools = async () => {
+    if ((await draftSidePanel.getAttribute('aria-pressed')) !== 'true')
+      await draftSidePanel.click();
+    await expect(draftSidePanel).toHaveAttribute('aria-pressed', 'true');
+  };
+  await openDraftTools();
+  const draftToolLauncher = page
+    .getByRole('complementary', { name: 'Panel shortcuts' })
+    .or(page.getByRole('group', { name: 'Panel shortcuts' }));
+  await expect(
+    draftToolLauncher.getByRole('button', { name: 'Files', exact: true }),
+  ).toBeDisabled();
   assert.equal(
     await draftToolLauncher.getByRole('button', { name: 'Terminal', exact: true }).isDisabled(),
     true,
@@ -300,9 +318,10 @@ export async function exerciseCodeUi({
   ]) {
     await page.setViewportSize(viewport);
     await page.getByRole('link', { name: 'Code usage', exact: true }).waitFor();
-    const home = await page.getByTestId('code-home').boundingBox();
-    const composer = await page.getByTestId('code-composer-area').boundingBox();
-    assert.ok(home && composer && home.y + home.height <= composer.y + 1);
+    await expect(home).toBeEmpty();
+    const canvas = await home.boundingBox();
+    const composer = await composerArea.boundingBox();
+    assert.ok(canvas && composer && canvas.y + canvas.height <= composer.y + 1);
     assert.ok(composer.y + composer.height <= viewport.height + 1);
   }
   await page.setViewportSize({ width: 840, height: 740 });
@@ -318,16 +337,35 @@ export async function exerciseCodeUi({
     roots.map((root) => root.path),
     [project],
   );
+  await openDraftTools();
+  await draftToolLauncher.getByRole('button', { name: 'Files', exact: true }).click();
+  const draftFiles = page.getByRole('complementary', { name: 'Files', exact: true });
+  await expect(draftFiles.getByText('Read-only', { exact: true })).toBeVisible();
+  await draftFiles.getByRole('button', { name: CODE_UI_EDIT_FILE, exact: true }).click();
+  const readme = draftFiles.getByRole('region', { name: CODE_UI_EDIT_FILE, exact: true });
+  await expect(readme.locator('code')).toHaveText(CODE_UI_ORIGINAL);
+  await expect(readme.getByRole('textbox')).toHaveCount(0);
+  await expect(draftFiles.getByRole('button', { name: 'Delete file' })).toHaveCount(0);
+  await draftFiles.getByRole('button', { name: 'package.json', exact: true }).click();
+  const manifest = draftFiles.getByRole('region', { name: 'package.json', exact: true });
+  await expect(manifest.locator('code')).toContainText('node --test');
+  await expect(manifest.locator('code .shiki-token').first()).toBeVisible();
+  await expect(manifest.locator('pre[aria-hidden="true"]')).toHaveText('1');
+  assert.equal(modelCalls(), 0);
+  await page.screenshot({
+    path: path.join(reportDir, 'code-ui-draft-files.png'),
+    animations: 'disabled',
+  });
+  await draftFiles.getByRole('button', { name: 'Close files', exact: true }).click();
+  await draftSidePanel.click();
 
   const composeField = page.getByTestId('code-composer-field');
-  const composerArea = page.getByTestId('code-composer-area');
   const firstTask = composeField.getByRole('textbox');
   const microphone = composeField.getByRole('button', { name: 'Start voice input' });
   const start = composeField.getByRole('button', { name: 'Start the task' });
   await microphone.waitFor({ state: 'visible' });
   assert.equal(await microphone.isDisabled(), true);
-  assert.equal(
-    await microphone.getAttribute('aria-description'),
+  await expect(microphone).toHaveAccessibleDescription(
     'Voice input requires a supported Cloud session.',
   );
   await composeField.getByRole('button', { name: 'Add to this session' }).waitFor();
@@ -341,7 +379,6 @@ export async function exerciseCodeUi({
   await start.waitFor({ state: 'visible' });
   await microphone.waitFor({ state: 'visible' });
   assert.equal(await start.isDisabled(), true);
-  const notices = page.getByTestId('code-notices');
   const allowCommands = notices.getByRole('button', { name: 'Allow running commands' });
   await allowCommands.waitFor({ state: 'visible' });
   await page.screenshot({
@@ -351,7 +388,7 @@ export async function exerciseCodeUi({
   await allowCommands.click();
   await allowCommands.waitFor({ state: 'hidden' });
   assert.equal(await firstTask.inputValue(), CODE_UI_TASK);
-  await draftSidePanel.click();
+  await openDraftTools();
   await draftToolLauncher.getByRole('button', { name: 'Terminal', exact: true }).click();
   const draftTerminal = page.getByTestId('local-terminal-dock');
   await draftTerminal.getByRole('tab', { name: 'project', exact: true }).waitFor();
@@ -421,7 +458,7 @@ export async function exerciseCodeUi({
   await draftTerminal.waitFor({ state: 'hidden' });
   await draftTerminal.waitFor({ state: 'attached' });
   if (!commandMode) {
-    await draftSidePanel.click();
+    await openDraftTools();
     await draftToolLauncher.getByRole('button', { name: 'Terminal', exact: true }).click();
     await draftTerminal.getByRole('button', { name: 'Close project', exact: true }).click();
     const closeShell = page.getByRole('alertdialog', { name: 'Close this terminal?' });
@@ -607,7 +644,9 @@ export async function exerciseCodeUi({
     pointerAndKeyboardComposerFocusVerified: true,
     microphoneAndDraftSendVisibilityVerified: true,
     accountFooterAndSidebarOptionsVerified: true,
+    blankDraftCanvasAndHeaderUsageVerified: true,
     sideToolsAvailableBeforeFirstTask: true,
+    readOnlyDraftFilesBeforeFirstTaskVerified: true,
     terminalAvailableBeforeFirstTask: true,
     interactiveWorkspaceTerminalVerified: !commandMode,
     workspaceTerminalScrollbackAndEditorVerified: !commandMode,

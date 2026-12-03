@@ -188,15 +188,12 @@ export function DirectoryCard({
             type="button"
             disabled
             aria-label={`${entry.name}, ${addLabel}`}
-            title={addLabel}
             className={cn(
-              'relative z-[var(--z-control)]',
-              DIRECTORY_ICON_BUTTON,
-              DIRECTORY_ADD_BUTTON,
-              'cursor-not-allowed hover:bg-transparent hover:text-muted-foreground',
+              'relative z-[var(--z-control)] inline-flex h-7 shrink-0 cursor-not-allowed items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground',
             )}
           >
-            <Lock aria-hidden className="size-4" />
+            <Lock aria-hidden className="size-3.5" />
+            <span aria-hidden>{addLabel}</span>
           </button>
         ) : finishSetup && trailingAction ? (
           <button

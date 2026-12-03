@@ -174,7 +174,10 @@ describe('the action offered for a surface', () => {
       expect(unreleased === NOTIFY_CTA || unreleased.label.startsWith('Check '), surface).toBe(
         true,
       );
-      expect(surfaceCta(surface, ALL_RELEASED).label).toMatch(/^Get /);
+      const released = surfaceCta(surface, ALL_RELEASED);
+      if (surface === 'chrome') expect(released.label).toBe('Add to Chrome');
+      else if (surface === 'vscode') expect(released.label).toBe('Install for VS Code');
+      else expect(released.label).toMatch(/^Get /);
     }
   });
 

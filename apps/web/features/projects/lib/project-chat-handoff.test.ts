@@ -51,6 +51,7 @@ const meta: Required<ComposerSendMeta> = {
   searchRequested: true,
   styleInstruction: 'Use a concise project brief.',
   artifactInstruction: 'Return a marked HTML artifact.',
+  attachmentRefusalNote: '[attachment unavailable: cut.jpg could not be sent.]',
   skillName: 'Planning',
   mcpContext: { resources: [{ connectorId: 'connector-1', uri: 'mcp://brief' }] },
   agiWorkGoal: { goal: 'Build the release plan', deliverable: 'A checked plan' },
@@ -119,6 +120,17 @@ describe('project chat handoff', () => {
 
     acknowledgeProjectChatHandoff(storage, id);
     expect(readProjectChatHandoff(storage, 'project-1', id)).toBeNull();
+  });
+
+  it('carries a message the server is to decide, instead of turning it into chat', () => {
+    const storage = memoryStorage();
+    const id = saveProjectChatHandoff(storage, {
+      content: 'What is our launch date?',
+      projectId: 'project-1',
+      meta: { workMode: 'auto', projectId: 'project-1' },
+    });
+
+    expect(readProjectChatHandoff(storage, 'project-1', id)?.meta.workMode).toBe('auto');
   });
 
   it('snapshots the selected model into the handoff', () => {

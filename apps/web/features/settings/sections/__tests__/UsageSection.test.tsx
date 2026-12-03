@@ -31,10 +31,6 @@ function inDays(days: number): string {
   return new Date(Date.now() + days * DAY_MS).toISOString();
 }
 
-function creditWindow(allowance: number, used: number) {
-  return { allowance, used, remaining: Math.max(0, allowance - used), reset_at: null };
-}
-
 function freeSummary() {
   return {
     plan_tier: 'free',
@@ -52,11 +48,8 @@ function freeSummary() {
     flagship_weekly_reset_at: null,
     credit_balance_cents: 0,
     overage_enabled: false,
-    credits: {
-      monthly: creditWindow(20, 10),
-      weekly: creditWindow(15, 6),
-      five_hour: creditWindow(2, 1.2),
-      flagship_weekly: null,
+    usage_windows: ['session', 'weekly', 'period'],
+    prepaid_credits: {
       purchased: { remaining: 0, overage_enabled: false },
       bonus: { remaining: 0, next_expiry_at: null },
       purchase_expiry: { expiring_credits: 0, next_expiry_at: null },
@@ -64,7 +57,7 @@ function freeSummary() {
   };
 }
 
-function proSummary(credits: Record<string, unknown> = {}) {
+function proSummary(prepaid: Record<string, unknown> = {}) {
   return {
     plan_tier: 'pro',
     usage_percentage: 20,
@@ -82,15 +75,12 @@ function proSummary(credits: Record<string, unknown> = {}) {
     credit_balance_cents: 0,
     overage_enabled: true,
     usage_allocation: 'provisioned',
-    credits: {
-      monthly: creditWindow(2_000, 400),
-      weekly: creditWindow(500, 200),
-      five_hour: creditWindow(50, 30),
-      flagship_weekly: creditWindow(150, 15.25),
+    usage_windows: ['session', 'weekly', 'weeklyFlagship', 'period'],
+    prepaid_credits: {
       purchased: { remaining: 423.7, overage_enabled: true },
       bonus: { remaining: 60, next_expiry_at: '2026-10-15T12:00:00.000Z' },
       purchase_expiry: { expiring_credits: 0, next_expiry_at: null },
-      ...credits,
+      ...prepaid,
     },
   };
 }
@@ -254,7 +244,7 @@ describe('UsageSection', () => {
     renderSection();
 
     expect(
-      await screen.findByRole('heading', { name: 'Upgrade for higher capacity' }),
+      await screen.findByRole('heading', { name: 'Upgrade for more models and features' }),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Upgrade' })).toBeTruthy();
     expect(screen.queryAllByTestId('progress')).toHaveLength(0);
@@ -284,7 +274,7 @@ describe('UsageSection', () => {
     stubUsageApi({
       summary: () =>
         answer({
-          ...proSummary({ monthly: creditWindow(2_000, 0) }),
+          ...proSummary(),
           usage_percentage: 0,
           usage_allocation: 'pending',
           has_usage_remaining: false,
@@ -297,7 +287,7 @@ describe('UsageSection', () => {
 
     expect(
       await screen.findByText(
-        'Your billing period ended and has not renewed yet, so there are no credits to use. Check Billing.',
+        'Your billing period ended and has not renewed yet, so there is no plan usage available. Check Billing.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/2,000 left|0 of 2,000/)).toBeNull();
@@ -317,13 +307,13 @@ describe('UsageSection', () => {
     let summary: Answer = answer(proSummary());
     stubUsageApi({ summary: () => summary, limits: () => answer(monthlyLimits()) });
     renderSection();
-    await screen.findByText(/Used 30 of 50 credits · 20 left/);
+    await screen.findAllByText(/^40% left · Resets in/);
 
     summary = FAILED;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh usage data' }));
 
     expect(await screen.findByText(/\(refresh failed\)/)).toBeTruthy();
-    expect(screen.getAllByText(/Used 30 of 50 credits · 20 left/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^40% left · Resets in/).length).toBeGreaterThan(0);
   });
 
   it('refreshes this month’s allowances along with the plan windows', async () => {
@@ -360,42 +350,36 @@ describe('UsageSection', () => {
   it('drops the plan chip, already shown on Billing', async () => {
     stubUsageApi({ summary: () => answer(freeSummary()), limits: () => answer(QUIET_MONTH) });
     renderSection();
-    await screen.findByRole('heading', { name: 'Upgrade for higher capacity' });
+    await screen.findByRole('heading', { name: 'Upgrade for more models and features' });
     expect(screen.queryByText('Free')).toBeNull();
     expect(screen.queryByText('Pro')).toBeNull();
   });
 });
 
-describe('UsageSection stated in credits', () => {
-  function stubPro(credits: Record<string, unknown> = {}) {
+describe('UsageSection: the plan as a share, credits only for packs (owner decision 2026-12-02)', () => {
+  function stubPro(prepaid: Record<string, unknown> = {}) {
     return stubUsageApi({
-      summary: () => answer(proSummary(credits)),
+      summary: () => answer(proSummary(prepaid)),
       limits: () => answer(monthlyLimits()),
       history: () => FAILED,
     });
   }
 
-  it('leads with the plan allowance in credits', async () => {
+  it('states no plan allowance in credits', async () => {
     stubPro();
     renderSection();
-    expect(
-      await screen.findByText(
-        'Premium · 2,000 credits/month · 500 credits/week · 50 credits per 5 hours',
-      ),
-    ).toBeTruthy();
+    await screen.findByText(managedUsageBucketLabel('session'));
+    expect(screen.queryByText(/credits\/(month|week)|credits per 5 hours/)).toBeNull();
+    expect(screen.queryByText(/Used [\d,.]+ of [\d,.]+ credits/)).toBeNull();
   });
 
   it('shows Ultra’s weekly and monthly allowances without a session meter', async () => {
     const summary = {
-      ...proSummary({
-        monthly: creditWindow(20_000, 400),
-        weekly: creditWindow(5_000, 200),
-        five_hour: null,
-        flagship_weekly: creditWindow(1_500, 100),
-      }),
+      ...proSummary(),
       plan_tier: 'max_15x',
       session_usage_percentage: 0,
       session_reset_at: null,
+      usage_windows: ['weekly', 'weeklyFlagship', 'period'],
     };
     stubUsageApi({
       summary: () => answer(summary),
@@ -403,25 +387,19 @@ describe('UsageSection stated in credits', () => {
       history: () => FAILED,
     });
     renderSection();
-    expect(
-      await screen.findByText('Ultra · 20,000 credits/month · 5,000 credits/week'),
-    ).toBeVisible();
+    expect(await screen.findByText(managedUsageBucketLabel('weekly'))).toBeVisible();
     expect(screen.queryByText(managedUsageBucketLabel('session'))).toBeNull();
     expect(screen.getByText(managedUsageBucketLabel('weekly'))).toBeVisible();
   });
 
-  it('labels every bar with the amount used, the allowance, what is left and when it resets', async () => {
+  it('labels every bar with the share left and when it resets', async () => {
     stubPro();
     renderSection();
     await screen.findByText(managedUsageBucketLabel('session'));
-    expect(
-      screen.getAllByText(/Used 30 of 50 credits · 20 left · Resets in/).length,
-    ).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Used 200 of 500 credits · 300 left/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Used 15\.3 of 150 credits · 134\.8 left/).length).toBeGreaterThan(
-      0,
-    );
-    expect(screen.getAllByText(/Used 400 of 2,000 credits · 1,600 left/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^40% left · Resets in/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^60% left · Resets in/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^90% left · Resets in/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^80% left · Resets in/).length).toBeGreaterThan(0);
   });
 
   it('keeps the bar fill on the percentage the server sends', async () => {
@@ -456,12 +434,14 @@ describe('UsageSection stated in credits', () => {
     ).toBeTruthy();
     expect(screen.getByText('60 credits')).toBeTruthy();
     expect(screen.getByText(/^Next expiry /)).toBeTruthy();
-    expect(screen.getByText('423.7 credits')).toBeTruthy();
-    expect(screen.getByText("Purchased credits don't expire.")).toBeTruthy();
+    expect(screen.getByText('423.70 credits')).toBeTruthy();
+    expect(
+      screen.getByText('Purchased credits expire 12 months after purchase, or 6 months in Japan.'),
+    ).toBeTruthy();
     expect(screen.queryByText(/\$\d/)).toBeNull();
   });
 
-  it('says which purchased credits expire where local law requires it', async () => {
+  it('dates the web credits that expire and says credits bought in the app do not', async () => {
     stubPro({
       purchase_expiry: { expiring_credits: 100, next_expiry_at: '2027-03-01T00:00:00.000Z' },
     });
@@ -469,7 +449,7 @@ describe('UsageSection stated in credits', () => {
 
     expect(
       await screen.findByText(
-        /^100 credits expire as local law requires where they were bought, the next on .+\. The rest don't expire\.$/,
+        /^100 credits bought on the web expire, the next on .+\. Credits bought in the app don’t expire\.$/,
       ),
     ).toBeTruthy();
   });
@@ -518,7 +498,7 @@ describe('UsageSection this month', () => {
     expect(screen.getByText('This month')).toBeTruthy();
     expect(screen.getByText('3 requests, no monthly cap')).toBeTruthy();
     expect(screen.queryByText('Video')).toBeNull();
-    expect(screen.getByText('4 images · 12 credits')).toBeTruthy();
+    expect(screen.getByText('4 images · 12 credits from your credits')).toBeTruthy();
     expect(screen.getByText('Responses running now')).toBeTruthy();
     expect(screen.getByText('1 of 3 at a time')).toBeTruthy();
   });
@@ -557,8 +537,8 @@ describe('UsageSection this month', () => {
   });
 });
 
-describe('UsageSection voice estimate', () => {
-  it('estimates the voice minutes the tightest window buys at the price the server quotes', async () => {
+describe('UsageSection voice', () => {
+  it('shows no voice estimate, which only a plan allowance in credits could give', async () => {
     stubUsageApi({
       summary: () => answer(proSummary()),
       limits: () => answer(monthlyLimits({ voiceMinuteCredits: 13.05 })),
@@ -566,21 +546,8 @@ describe('UsageSection voice estimate', () => {
     });
     renderSection();
 
-    const row = await screen.findByTestId('usage-voice-estimate');
-    expect(row.textContent).toContain("About 1 minute of voice left at today's price");
-  });
-
-  it('says when the shared budget has no voice left, and shows nothing without a price', async () => {
-    stubUsageApi({
-      summary: () => answer(proSummary({ five_hour: creditWindow(50, 50) })),
-      limits: () => answer(monthlyLimits({ voiceMinuteCredits: 13.05 })),
-      history: () => FAILED,
-    });
-    renderSection();
-
-    expect((await screen.findByTestId('usage-voice-estimate')).textContent).toContain(
-      'No voice left until a limit above resets',
-    );
+    await screen.findByText(managedUsageBucketLabel('session'));
+    expect(screen.queryByTestId('usage-voice-estimate')).toBeNull();
   });
 });
 
@@ -1004,7 +971,7 @@ describe('UsageSection resets and limit uplifts', () => {
       limits: () => answer(monthlyLimits()),
     });
     renderSection();
-    await screen.findByRole('heading', { name: 'Upgrade for higher capacity' });
+    await screen.findByRole('heading', { name: 'Upgrade for more models and features' });
     expect(screen.queryByRole('heading', { name: 'Resets' })).toBeNull();
     expect(screen.queryByTestId('usage-uplift')).toBeNull();
   });

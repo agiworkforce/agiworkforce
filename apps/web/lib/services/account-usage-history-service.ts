@@ -13,6 +13,7 @@ import {
   type MonthlyImageUsage,
 } from '@agiworkforce/types';
 
+import { mergeRowsByLabel, usageSubjectLabel } from '@/lib/billing/usage-labels';
 import {
   BREAKDOWN_LIMIT,
   OUT_TOKENS,
@@ -25,6 +26,11 @@ import {
   type FreshnessRow,
 } from '@/lib/services/usage-aggregation';
 import type { UsageWorkload } from '@/lib/billing/usage-attribution';
+import {
+  creditFundedCostSql,
+  planSharePercent,
+  readPlanWeeklyBudgetMicrousd,
+} from '@/lib/services/usage-funding';
 
 export type UsageHistoryGranularity = AccountUsageHistoryGranularity;
 
@@ -69,7 +75,9 @@ export interface AccountUsageRecord {
   projectName: string | null;
   inputTokens: number;
   outputTokens: number;
+  /** Credits that bought or given credits paid for; 0 for a request the plan paid for. */
   credits: number;
+  funding: 'plan' | 'credits';
 }
 
 interface CreditAggregateRow {
@@ -99,6 +107,7 @@ interface RecordRow {
   input_tokens: string | number | null;
   output_tokens: string | number | null;
   cost_microusd: string | number | null;
+  is_overage: boolean | null;
 }
 
 const OWN_SETTLED_ROWS = `
@@ -108,10 +117,14 @@ const OWN_SETTLED_ROWS = `
     and created_at >= $2
     and created_at < $3`;
 
+/**
+ * Credits are summed only where credits paid (see `creditFundedCostSql`): a
+ * plan's spending in credits would state the plan's allowance.
+ */
 const SUMS = `count(*)::int as requests,
             sum(${TOKENS})::bigint as input_tokens,
             sum(${OUT_TOKENS})::bigint as output_tokens,
-            sum(coalesce(actual_cost_microusd, 0))::bigint as cost_microusd`;
+            sum(${creditFundedCostSql()})::bigint as cost_microusd`;
 
 function toTotals(row: CreditAggregateRow | undefined): AccountUsageTotals {
   return {
@@ -161,6 +174,19 @@ async function aggregateBy(
   return rows.map(toBreakdownRow);
 }
 
+function labelAndMergeModelRows(rows: AccountUsageBreakdownRow[]): AccountUsageBreakdownRow[] {
+  return mergeRowsByLabel(
+    rows.map((row) => ({ ...row, label: usageSubjectLabel(row.key) })),
+    (into, row) => ({
+      ...into,
+      requests: into.requests + row.requests,
+      inputTokens: into.inputTokens + row.inputTokens,
+      outputTokens: into.outputTokens + row.outputTokens,
+      credits: into.credits + row.credits,
+    }),
+  );
+}
+
 async function aggregateByProject(
   db: DatabaseAdapter,
   userId: string,
@@ -179,7 +205,7 @@ async function aggregateByProject(
                 organization_id,
                 ${TOKENS} as input_tokens,
                 ${OUT_TOKENS} as output_tokens,
-                coalesce(actual_cost_microusd, 0) as cost_microusd
+                ${creditFundedCostSql()} as cost_microusd
          ${OWN_SETTLED_ROWS}${workloadClause(scope, 4)}
             and usage->>'projectId' is not null
        ) own
@@ -210,14 +236,14 @@ export async function readAccountUsageHistory(
       db.query<PeriodRow>(
         `select date_trunc($4::text, created_at, 'UTC') as period,
                 count(*)::int as requests,
-                sum(coalesce(actual_cost_microusd, 0))::bigint as cost_microusd
+                sum(${creditFundedCostSql()})::bigint as cost_microusd
          ${OWN_SETTLED_ROWS}${workloadClause(scope, 5)}
         group by 1
         order by 1 asc`,
         [userId, window.from, window.to, granularity, ...workloadParams(scope)],
       ),
       aggregateBy(db, userId, window, `usage->>'workload'`, scope),
-      aggregateBy(db, userId, window, 'model', scope),
+      aggregateBy(db, userId, window, 'model', scope).then(labelAndMergeModelRows),
       aggregateByProject(db, userId, window, scope),
       db.query<FreshnessRow>(
         `select max(created_at) filter (where ${SETTLED}) as latest_activity_at,
@@ -269,7 +295,8 @@ export async function readAccountUsageRecords(
                 usage->>'projectId' as project_id,
                 ${TOKENS} as input_tokens,
                 ${OUT_TOKENS} as output_tokens,
-                coalesce(actual_cost_microusd, 0) as cost_microusd
+                ${creditFundedCostSql()} as cost_microusd,
+                is_overage
          ${OWN_SETTLED_ROWS}
             and ($4::text is null or id::text = $4::text)
           order by created_at desc
@@ -293,6 +320,7 @@ export async function readAccountUsageRecords(
     inputTokens: num(row.input_tokens),
     outputTokens: num(row.output_tokens),
     credits: creditsFromMicrousd(num(row.cost_microusd)),
+    funding: row.is_overage === true ? 'credits' : 'plan',
   }));
 }
 
@@ -310,7 +338,7 @@ export async function readMonthlyImageUsage(
                    then (usage->>'outputCount')::int else 0 end
             ), 0)::int as images,
             count(*)::int as requests,
-            coalesce(sum(coalesce(actual_cost_microusd, 0)), 0)::bigint as cost_microusd
+            coalesce(sum(${creditFundedCostSql()}), 0)::bigint as cost_microusd
        from public.managed_usage_requests
       where user_id = $1
         and ${SETTLED}
@@ -333,8 +361,12 @@ export async function readManagedUsageTurnCost(
   userId: string,
   requestId: string,
 ): Promise<ManagedUsageTurnCost | null> {
-  const [row] = await db.query<{ status: string; cost_microusd: string | number | null }>(
-    `select status, actual_cost_microusd as cost_microusd
+  const [row] = await db.query<{
+    status: string;
+    cost_microusd: string | number | null;
+    is_overage: boolean | null;
+  }>(
+    `select status, actual_cost_microusd as cost_microusd, is_overage
        from public.managed_usage_requests
       where user_id = $1
         and idempotency_key = $2
@@ -345,5 +377,25 @@ export async function readManagedUsageTurnCost(
   if (!SETTLED_TURN_STATUSES.has(row.status)) {
     return { requestId, status: 'pending', credits: null };
   }
-  return { requestId, status: 'settled', credits: creditsFromMicrousd(num(row.cost_microusd)) };
+  const costMicrousd = num(row.cost_microusd);
+  if (row.is_overage === true) {
+    return {
+      requestId,
+      status: 'settled',
+      credits: creditsFromMicrousd(costMicrousd),
+      funding: 'credits',
+    };
+  }
+  // The plan paid: a share of its week, never its cost in credits.
+  const share =
+    costMicrousd > 0
+      ? planSharePercent(costMicrousd, await readPlanWeeklyBudgetMicrousd(db, userId))
+      : null;
+  return {
+    requestId,
+    status: 'settled',
+    credits: 0,
+    funding: 'plan',
+    ...(share === null ? {} : { planSharePercent: share }),
+  };
 }

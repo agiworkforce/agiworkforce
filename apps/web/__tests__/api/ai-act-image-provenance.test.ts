@@ -5,8 +5,35 @@ type ScanModule0 = typeof import('@/lib/error-handler');
 type ScanModule1 = typeof import('@/lib/server/media-storage');
 type ScanModule2 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule3 = typeof import('@/lib/server/image-generation-jobs');
+type ManagedAdmissionModule = typeof import('@/lib/server/managed-cloud-routing/admission');
 
 vi.mock('server-only', () => ({}));
+
+// Provenance is this file's subject. The generation job admits its fixed model on
+// its route, which reads the workspace policy and the operator switches from the
+// database this file fakes; admission has its own tests
+// (image-job-executor.admission.test.ts), so here the route is admitted. The route
+// gate keeps the model-policy half it always exercised, as media-image-generate does.
+vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) => ({
+  ...(await importOriginal<ManagedAdmissionModule>()),
+  admitManagedCloudRoute: async () => ({ status: 'admitted' }),
+}));
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', async () => {
+  const { buildModelPolicyGateResponse } = await import('@/lib/managed-compute-gate');
+  return {
+    buildManagedRouteGateResponse: (
+      userId: string,
+      request: Parameters<typeof buildModelPolicyGateResponse>[1],
+      model: Parameters<typeof buildModelPolicyGateResponse>[2],
+      headers?: HeadersInit,
+    ) => buildModelPolicyGateResponse(userId, request, model, headers),
+  };
+});
+// The request classifier is its own suite's subject; provenance needs an allowed request.
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<ImageRequestClassifierModule>()),
+  screenImageRequest: async () => ({ allowed: true, classifierModel: 'fixture-classifier' }),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -191,6 +218,7 @@ const imageJobs = vi.hoisted(() => {
 });
 vi.mock('@/lib/server/image-generation-jobs', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
+  countRequestedImagesSince: async () => 0,
   createImageGenerationJob: imageJobs.create,
   claimImageGenerationJobAttempt: imageJobs.claim,
   completeImageGenerationJob: imageJobs.complete,
@@ -265,6 +293,8 @@ import {
   AI_GENERATED_PROVENANCE_HEADER,
   hasAiGeneratedProvenance,
 } from '@/lib/compliance/ai-act';
+
+type ImageRequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CsrfModule = typeof import('@/lib/csrf');
 type CorsModule = typeof import('@/lib/cors');

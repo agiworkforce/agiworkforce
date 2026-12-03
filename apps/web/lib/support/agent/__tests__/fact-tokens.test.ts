@@ -10,7 +10,7 @@ import {
   canUseBillingPlanCapability,
   connectorsReleased,
   getBillingPlanPricing,
-  getEffectivePlanCreditAllowance,
+  getPlanCreditAllowance,
   type BillingPlanCapability,
   type BillingPlanTier,
 } from '@agiworkforce/types';
@@ -161,24 +161,22 @@ describe('help articles follow the release registries', () => {
     const installArticle = rendered('install-the-cli');
     expect(installArticle).not.toMatch(/ships its own copy/i);
     expect(installArticle).toContain(
-      `Desktop is ${SURFACE_STATUS.desktop.toLowerCase()} and VS Code is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
+      `Desktop is ${SURFACE_STATUS.desktop.toLowerCase()}. VS Code is ${SURFACE_STATUS.vscode.toLowerCase()}.`,
     );
   });
 
   it.each([
     ['chrome-extension', 'The Chrome extension, agiworkforce, is {{STATUS.chrome}}.'],
-    [
-      'troubleshooting',
-      'The Chrome extension is {{STATUS.chrome}} and the VS Code extension is {{STATUS.vscode}}.',
-    ],
+    ['troubleshooting', 'The Chrome extension is {{STATUS.chrome}}.'],
+    ['troubleshooting', 'The VS Code extension is {{STATUS.vscode}}.'],
     ['troubleshooting', 'The CLI is {{STATUS.cli}}, and these steps apply to an installed CLI.'],
     ['configuration', 'The CLI is {{STATUS.cli}}, and this page applies to an installed CLI.'],
     [
       'custom-instructions',
-      'The CLI is {{STATUS.cli}} and the VS Code extension is {{STATUS.vscode}}',
+      'The CLI is {{STATUS.cli}}. The VS Code extension is {{STATUS.vscode}}.',
     ],
     ['mcp-connections', 'The CLI is {{STATUS.cli}}.'],
-    ['privacy-controls', 'The CLI is {{STATUS.cli}} and VS Code is {{STATUS.vscode}}.'],
+    ['privacy-controls', 'The CLI is {{STATUS.cli}}. VS Code is {{STATUS.vscode}}.'],
   ])('%s takes its surface status from the registry', (id, sentence) => {
     expect(article(id).replace(/\s+/g, ' ')).toContain(sentence);
   });
@@ -192,10 +190,10 @@ describe('help articles follow the release registries', () => {
     },
   );
 
-  it('does not send a VS Code user to a CLI the registry holds unreleased', () => {
+  it('gives VS Code users the published install and CLI setup actions', () => {
     const section = rendered('troubleshooting').split('An extension will not connect')[1] ?? '';
-    expect(section).toContain('so use the web app.');
-    if (!isReleased('cli')) expect(section.split('Still stuck')[0]).not.toMatch(/use the CLI/i);
+    expect(section).toContain('**Install for VS Code**');
+    expect(section).toContain('**Install AGI CLI**');
   });
 
   it('names every surface and its release state in the glossary', () => {
@@ -311,20 +309,28 @@ describe('static support answers follow the catalogue and the registry', () => {
     const basic = getBillingPlanPricing('basic').label;
     const pro = getBillingPlanPricing('pro').label;
     expect(answer).toContain(`What is the difference between ${basic} and ${pro}?`);
-    for (const capability of ['agi_work', 'deep_research', 'image_generation'] as const) {
-      expect(canUseBillingPlanCapability('pro', capability), capability).toBe(true);
-      expect(canUseBillingPlanCapability('basic', capability), capability).toBe(false);
+    // Owner decision 2026-12-01: Deep Research and images start at Basic; AGI Work at Premium.
+    for (const capability of ['deep_research', 'image_generation'] as const) {
+      expect(canUseBillingPlanCapability('basic', capability), capability).toBe(true);
     }
-    expect(answer).toContain('AGI Work, Deep Research, and Image generation');
-    expect(getEffectivePlanCreditAllowance('pro', null, null).monthly).toBeGreaterThan(
-      getEffectivePlanCreditAllowance('basic', null, null).monthly,
+    expect(canUseBillingPlanCapability('basic', 'agi_work')).toBe(false);
+    expect(canUseBillingPlanCapability('pro', 'agi_work')).toBe(true);
+    expect(answer).toContain(`${basic} includes `);
+    expect(answer).toContain('plus Deep Research and Image generation.');
+    expect(answer).toContain(`${pro} adds higher usage and AGI Work.`);
+    expect(getPlanCreditAllowance('pro').monthly).toBeGreaterThan(
+      getPlanCreditAllowance('basic').monthly,
     );
   });
 
   it('does not sell Chrome chat or an unreleased surface as a Pro addition', () => {
     const answer = staticText('faq-003');
     expect(canUseBillingPlanCapability('free', 'managed_chat')).toBe(true);
-    expect(answer).not.toMatch(/Chrome/);
+    const basic = getBillingPlanPricing('basic').label;
+    const pro = getBillingPlanPricing('pro').label;
+    if (isReleased('chrome'))
+      expect(answer).toContain(`${basic} includes Cloud chat on the web and Chrome, plus `);
+    expect(answer.split(`${pro} adds `)[1]).not.toContain('Chrome');
     for (const surface of SURFACE_IDS) {
       if (surface === 'web' || isReleased(surface)) continue;
       expect(answer, surface).not.toMatch(new RegExp(`\\b${SURFACE_NAMES[surface]}\\b`));

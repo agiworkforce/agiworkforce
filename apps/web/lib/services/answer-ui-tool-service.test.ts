@@ -6,6 +6,10 @@ import { containsAnswerUiHtml, parseInteractiveCardDelta } from '@agiworkforce/c
 import {
   ANSWER_UI_CARD_KIND,
   INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
+  answerUiControls,
+  answerUiInitialValues,
+  renderAnswerUiTemplate,
+  walkAnswerUiBlocks,
   type AnswerUiBlock,
   type AnswerUiCardBody,
   type InteractiveCard,
@@ -48,15 +52,144 @@ function blockOf<T extends AnswerUiBlock['type']>(
   return match as Extract<AnswerUiBlock, { type: T }>;
 }
 
+function walkReadouts(body: AnswerUiCardBody): string[] {
+  const templates: string[] = [];
+  walkAnswerUiBlocks(body.blocks, (block) => {
+    if (block.type === 'readout') templates.push(block.value);
+    else if ('readout' in block && typeof block.readout === 'string') templates.push(block.readout);
+  });
+  return templates;
+}
+
 describe('render_answer_ui tool definition', () => {
   it('is the same object on every call, so the cached tool list never changes', () => {
     expect(JSON.stringify(answerUiToolDefinition())).toBe(JSON.stringify(answerUiToolDefinition()));
   });
 
-  it('keeps the guidance on when not to use it in the stable description', () => {
+  it('names the answers that get UI without being asked, as the leaders draw them', () => {
     const description = answerUiToolDefinition().function.description;
-    expect(description).toMatch(/Do not use it for short factual answers/);
-    expect(description).toMatch(/most answers need no UI/);
+    expect(description).toMatch(/without being asked/);
+    expect(description).toMatch(
+      /rate, growth, loan, savings or projection calculation gets a keyvalue card of the key figures plus a chart/,
+    );
+    expect(description).toMatch(
+      /sliders with a readout when the user is likely to vary the inputs/,
+    );
+    expect(description).toMatch(
+      /one slider for every input they could vary \(amount, rate, term, regular deposit\), not only the one just mentioned, each starting at the value your text uses/,
+    );
+    expect(description).toMatch(/multi-day plan or trip gets a checklist and a budget readout/);
+    expect(description).toMatch(/choosing between options gets cards in columns/);
+    expect(description).toMatch(/process the user will carry out gets numbered steps/);
+  });
+
+  it('keeps plain answers plain', () => {
+    const description = answerUiToolDefinition().function.description;
+    expect(description).toMatch(
+      /A single fact, a definition, a short explanation, code or writing gets no UI/,
+    );
+    expect(description).not.toMatch(/most answers need no UI/);
+  });
+
+  it('asks for a text answer that is complete without the UI', () => {
+    const description = answerUiToolDefinition().function.description;
+    expect(description).toMatch(
+      /must read complete on its own, because some apps show only the text/,
+    );
+    expect(description).not.toMatch(/at most one short sentence/);
+    const { outcome } = render({ blocks: [{ type: 'text', text: 'Hello' }] });
+    expect(outcome.content).toMatch(
+      /If your text does not yet answer the question on its own, finish it/,
+    );
+    expect(outcome.content).not.toMatch(/at most a sentence or two/);
+  });
+
+  it('keeps the formula and template rules', () => {
+    const description = answerUiToolDefinition().function.description;
+    expect(description).toContain(
+      '{= expression} computes with + - * / ^ ( ) over slider and number ids',
+    );
+    expect(description).toContain('"=rent"');
+    expect(description).toContain('computes with + - * / ^ ( )');
+  });
+
+  it('teaches a growth calculator whose amount, rate, term and deposit all slide', () => {
+    const description = answerUiToolDefinition().function.description;
+    const example = /the balance is "(\$\{=[^"]+\})"/.exec(description)?.[1];
+    expect(example).toBeDefined();
+    const slider = (id: string, value: number, max: number, unit?: string) => ({
+      type: 'slider',
+      id,
+      label: id,
+      min: 0,
+      max,
+      step: 1,
+      value,
+      ...(unit ? { unit } : {}),
+    });
+    const { body } = render({
+      blocks: [
+        slider('principal', 5000, 100000, '$'),
+        slider('rate', 6, 20, '%'),
+        slider('years', 10, 40),
+        slider('monthly', 100, 2000, '$'),
+        { type: 'readout', id: 'total', label: 'Balance', value: example },
+      ],
+    });
+    const controls = answerUiControls(body);
+    const shown = (values: Record<string, number>) =>
+      renderAnswerUiTemplate(blockOf(body, 'readout').value, controls, {
+        ...answerUiInitialValues(body),
+        ...values,
+      });
+    // Exact values: 9,096.98367 with no deposit; 25,484.91835 with $100 a month (R09);
+    // 20,193.69420 at 7% over 20 years with no deposit; 72,286.36023 with $100 a month.
+    expect(shown({ monthly: 0 })).toBe('$9,096.98');
+    expect(shown({})).toBe('$25,484.92');
+    expect(shown({ rate: 7, years: 20, monthly: 0 })).toBe('$20,193.69');
+    expect(shown({ rate: 7, years: 20 })).toBe('$72,286.36');
+  });
+
+  it('reads a ** power the way code writes it', () => {
+    const { body } = render({
+      blocks: [
+        { type: 'slider', id: 'years', label: 'Years', min: 1, max: 30, step: 1, value: 10 },
+        {
+          type: 'readout',
+          id: 'total',
+          label: 'Total',
+          value: '${= 5000 * 1.005 ** (years * 12)}',
+        },
+      ],
+    });
+    const [template] = walkReadouts(body);
+    expect(template).toBe('${= 5000 * 1.005 ^ (years * 12)}');
+    expect(
+      renderAnswerUiTemplate(template!, answerUiControls(body), answerUiInitialValues(body)),
+    ).toBe('$9,096.98');
+  });
+
+  it('leaves out a readout whose only formula is outside the grammar, and says why', () => {
+    const { body, outcome } = render({
+      blocks: [
+        { type: 'slider', id: 'years', label: 'Years', min: 1, max: 30, step: 1, value: 10 },
+        { type: 'readout', id: 'total', label: 'Total', value: '${= sqrt(years) * 100}' },
+      ],
+    });
+    expect(blockOf(body, 'slider').id).toBe('years');
+    expect(walkReadouts(body)).toEqual([]);
+    expect(outcome.content).toMatch(/Removed a formula that used something other than/);
+    expect(outcome.content).toMatch(/give that figure in text/);
+  });
+
+  it('keeps a readout that still shows a figure after a broken slot is removed', () => {
+    const { body } = render({
+      blocks: [
+        { type: 'slider', id: 'rent', label: 'Rent', min: 0, max: 100, value: 40 },
+        { type: 'readout', id: 'total', label: 'Total', value: 'Rent {rent}, root {= sqrt(rent)}' },
+      ],
+    });
+    expect(walkReadouts(body)).toEqual(['Rent {rent}, root']);
   });
 });
 
@@ -246,7 +379,10 @@ describe('render_answer_ui input repair', () => {
         },
         {
           type: 'files',
-          items: [{ name: 'report.pdf', text: 'Q3 report' }, { name: 'config.json' }],
+          items: [
+            { name: 'report.pdf', text: 'Q3 report', url: 'https://example.com/report.pdf' },
+            { name: 'config.json', url: 'https://example.com/config.json' },
+          ],
         },
         { type: 'follow_ups', items: ['Show more code block types', 'Explain diffs'] },
       ],
@@ -322,6 +458,56 @@ describe('render_answer_ui input repair', () => {
   });
 });
 
+describe('render_answer_ui files', () => {
+  it('drops a file with no https url instead of showing an example card', () => {
+    const { body } = render({
+      title: 'Files',
+      blocks: [
+        {
+          type: 'files',
+          items: [{ name: 'summary.txt' }, { name: 'kept.csv', url: 'https://example.com/k.csv' }],
+        },
+      ],
+    });
+    expect(blockOf(body, 'files').items.map((item) => item.name)).toEqual(['kept.csv']);
+  });
+
+  it('shows no files block when none has a url', () => {
+    const { body } = render({
+      title: 'Files',
+      blocks: [
+        { type: 'text', text: 'Here.' },
+        { type: 'files', items: [{ name: 'summary.txt' }] },
+      ],
+    });
+    expect(body.blocks.some((block) => block.type === 'files')).toBe(false);
+  });
+});
+
+describe('render_answer_ui chart points', () => {
+  const values = Array.from({ length: 34 }, (_, index) => Number((index * 0.15).toFixed(2)));
+
+  it('keeps the whole range of a line chart that has more points than the limit', () => {
+    const { body } = render({
+      title: 'Curve',
+      blocks: [{ type: 'line', title: 'y', series: [{ name: 'y', values }] }],
+    });
+    const points = blockOf(body, 'chart').series[0]?.points ?? [];
+    expect(points).toHaveLength(24);
+    expect(points[0]?.y).toBe(0);
+    expect(points[points.length - 1]?.y).toBe(values[values.length - 1]);
+  });
+
+  it('still cuts a bar chart to its category limit', () => {
+    const { body } = render({
+      title: 'Bars',
+      blocks: [{ type: 'bar', title: 'y', series: [{ name: 'y', values }] }],
+    });
+    expect(blockOf(body, 'chart').series[0]?.points).toHaveLength(24);
+    expect(blockOf(body, 'chart').series[0]?.points.at(-1)?.y).toBe(values[23]);
+  });
+});
+
 describe('render_answer_ui fallback text', () => {
   it('writes a plain-text version with no markdown table pipes', () => {
     const { body, outcome } = render({
@@ -347,12 +533,14 @@ describe('render_answer_ui fallback text', () => {
     expect(outcome.card.fallback).toEqual({ headline: 'Plans', text });
   });
 
-  it('tells the model what rendered without repeating it', () => {
+  it('tells the model what rendered and to finish the answer without duplicating the UI', () => {
     const { outcome } = render({
       blocks: [{ type: 'slider', id: 'rent', label: 'Rent', max: 10 }],
     });
     expect(outcome.content).toMatch(/^Rendered the UI below your reply: slider\./);
-    expect(outcome.content).toMatch(/do not repeat what the UI shows/);
+    expect(outcome.content).toMatch(
+      /do not paste the UI rows again as a table or list, or draw the same chart/,
+    );
   });
 });
 

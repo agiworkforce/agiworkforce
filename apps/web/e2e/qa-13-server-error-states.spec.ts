@@ -253,11 +253,11 @@ test('failed writes stay recoverable on projects, library, tasks and schedules',
   );
   await page.goto('/chat/schedules', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Daily briefing' }).click({ timeout: 20_000 });
-  const scheduleDialog = page.getByRole('dialog', { name: 'Create Schedule' });
+  const scheduleDialog = page.getByRole('dialog', { name: 'Create schedule' });
   await expect(scheduleDialog).toBeVisible();
-  await scheduleDialog.getByRole('button', { name: 'Create Schedule' }).click();
+  await scheduleDialog.getByRole('button', { name: 'Create schedule' }).click();
   const scheduleFailure = scheduleDialog.getByRole('alert');
   await expect(scheduleFailure).toContainText('Something went wrong on our side');
   await expect(scheduleFailure).not.toContainText(RAW_FAILURE);
-  await expect(scheduleDialog.getByLabel('Schedule Name')).toHaveValue('Daily briefing');
+  await expect(scheduleDialog.getByLabel('Schedule name')).toHaveValue('Daily briefing');
 });

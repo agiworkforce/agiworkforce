@@ -25,13 +25,18 @@ import type {
   ProviderCatalogContext,
   StreamChunk,
 } from '@agiworkforce/types';
-import { CHAT_MODEL_TYPES, getModelMetadataById } from '@agiworkforce/types';
+import {
+  CHAT_MODEL_TYPES,
+  getLongReasoningEffortStep,
+  getModelMetadataById,
+} from '@agiworkforce/types';
 import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';
 
 import {
   classifyError,
   toStreamErrorClassification,
   withStreamIdleWatchdog,
+  LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   parseRetryAfterFromError,
 } from '@agiworkforce/provider-runtime';
 
@@ -281,6 +286,7 @@ export function createOpenAIAdapter(config: OpenAIAdapterConfig = {}): ProviderA
         try {
           const responsesParams = translateChatRequestToResponses(req, {
             compat: detected.defaults,
+            promptCacheBreakpoints: true,
             ...(config.responsesStore !== undefined ? { store: config.responsesStore } : {}),
             ...(config.serviceTier ? { serviceTier: config.serviceTier } : {}),
           });
@@ -294,23 +300,26 @@ export function createOpenAIAdapter(config: OpenAIAdapterConfig = {}): ProviderA
             { signal },
           );
           const { data: sdkStream, request_id: requestId } = await responsePromise.withResponse();
-          const watched = withStreamIdleWatchdog(
-            translateOpenAIResponsesStream(
+          const watched = translateOpenAIResponsesStream(
+            withStreamIdleWatchdog(
               sdkStream as unknown as AsyncIterable<ResponsesStreamEvent>,
-              {
-                onDiagnostics(stream) {
-                  try {
-                    config.onResponsesDiagnostics?.({
-                      ...(requestId ? { requestId } : {}),
-                      request: requestDiagnostics,
-                      stream,
-                    });
-                  } catch {
-                    // Diagnostics must never change provider behavior.
-                  }
-                },
-              },
+              getLongReasoningEffortStep(req.model, req.effort) === null
+                ? {}
+                : { idleMs: LONG_REASONING_STREAM_IDLE_TIMEOUT_MS },
             ),
+            {
+              onDiagnostics(stream) {
+                try {
+                  config.onResponsesDiagnostics?.({
+                    ...(requestId ? { requestId } : {}),
+                    request: requestDiagnostics,
+                    stream,
+                  });
+                } catch {
+                  // Diagnostics must never change provider behavior.
+                }
+              },
+            },
           );
           for await (const chunk of watched) {
             yield chunk;

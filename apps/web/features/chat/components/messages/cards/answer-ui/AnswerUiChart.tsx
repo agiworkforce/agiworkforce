@@ -1,7 +1,8 @@
 'use client';
 
-import { useId, useMemo } from 'react';
-import { ChartSpecView, summarizeChart } from '@agiworkforce/unified-chat';
+import { useId, useMemo, useRef, useState } from 'react';
+import { ChartSpecView, ChartViewControls, summarizeChart } from '@agiworkforce/unified-chat';
+import type { ChartView } from '@agiworkforce/unified-chat';
 import {
   formatAnswerUiNumber,
   type AnswerUiChartBlock,
@@ -9,10 +10,7 @@ import {
   type AnswerUiValues,
   type ChartRow,
 } from '@agiworkforce/types';
-import {
-  ANSWER_UI_CHART_DATA_LABEL,
-  answerUiChartSpec,
-} from '@agiworkforce/unified-chat/answer-ui';
+import { answerUiChartSpec } from '@agiworkforce/unified-chat/answer-ui';
 
 export const ANSWER_UI_CHART_HEIGHT_PX = 240;
 const CHART_LOADING_LABEL = 'Drawing chart';
@@ -33,6 +31,10 @@ export function AnswerUiChart({
 }) {
   const titleId = useId();
   const summaryId = useId();
+  const dataId = useId();
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<ChartView>('chart');
+  const [exportError, setExportError] = useState<string | null>(null);
   const spec = useMemo(() => answerUiChartSpec(block, controls, values), [block, controls, values]);
   const resetKey = useMemo(() => JSON.stringify(spec.rows), [spec.rows]);
 
@@ -42,80 +44,93 @@ export function AnswerUiChart({
       data-chart-kind={block.chart}
       aria-labelledby={titleId}
       aria-describedby={summaryId}
-      className="min-w-0 rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] p-3"
+      className="group/chart min-w-0 rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] p-3"
     >
-      <figcaption
-        id={titleId}
-        className="px-1 pb-2 text-sm font-semibold text-[color:var(--chat-text-primary)]"
-      >
-        {block.title}
-      </figcaption>
+      <div className="flex items-start justify-between gap-2 pb-2">
+        <figcaption
+          id={titleId}
+          className="min-w-0 px-1 pt-1 text-sm font-semibold text-[color:var(--chat-text-primary)] wrap-anywhere"
+        >
+          {block.title}
+        </figcaption>
+        <ChartViewControls
+          view={view}
+          onViewChange={setView}
+          dataId={dataId}
+          chartName={block.title}
+          canvasRef={canvasRef}
+          onExportError={setExportError}
+        />
+      </div>
+      {exportError ? (
+        <p role="alert" className="px-1 pb-2 text-sm text-danger-text">
+          {exportError}
+        </p>
+      ) : null}
       <p id={summaryId} className="sr-only">
         {summarizeChart(spec)}
       </p>
-      <ChartSpecView
-        spec={spec}
-        height={ANSWER_UI_CHART_HEIGHT_PX}
-        resetKey={resetKey}
-        loadingLabel={CHART_LOADING_LABEL}
-        fallback={
-          <p className="flex h-full items-center justify-center px-4 text-center text-sm text-[color:var(--chat-text-secondary)]">
-            {CHART_FAILED_LABEL}
-          </p>
-        }
-      />
-      <details className="group mt-2 rounded-xl border border-[var(--chat-border)]">
-        <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-xl px-3 text-sm font-medium text-[color:var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
-          {ANSWER_UI_CHART_DATA_LABEL}
-        </summary>
-        <div className="overflow-x-auto border-t border-[var(--chat-border-subtle)]">
-          <table data-testid="answer-ui-chart-table" className="w-full text-start text-sm">
-            <caption className="sr-only">{block.title}</caption>
-            <thead>
-              <tr className="border-b border-[var(--chat-border-subtle)]">
+      <div ref={canvasRef} hidden={view === 'table'}>
+        <ChartSpecView
+          spec={spec}
+          height={ANSWER_UI_CHART_HEIGHT_PX}
+          resetKey={resetKey}
+          formatValue={formatAnswerUiNumber}
+          loadingLabel={CHART_LOADING_LABEL}
+          fallback={
+            <p className="flex h-full items-center justify-center px-4 text-center text-sm text-[color:var(--chat-text-secondary)]">
+              {CHART_FAILED_LABEL}
+            </p>
+          }
+        />
+      </div>
+      <div id={dataId} hidden={view !== 'table'} className="overflow-x-auto">
+        <table data-testid="answer-ui-chart-table" className="w-full text-start text-sm">
+          <caption className="sr-only">{block.title}</caption>
+          <thead>
+            <tr className="border-b border-[var(--chat-border-subtle)]">
+              <th
+                scope="col"
+                className="px-3 py-2 text-start font-medium text-[color:var(--chat-text-secondary)]"
+              >
+                {block.xLabel ?? (block.chart === 'scatter' ? 'x' : 'Label')}
+              </th>
+              {spec.series.map((series) => (
                 <th
+                  key={series.dataKey}
                   scope="col"
-                  className="px-3 py-2 text-start font-medium text-[color:var(--chat-text-secondary)]"
+                  className="px-3 py-2 text-end font-medium text-[color:var(--chat-text-secondary)]"
                 >
-                  {block.xLabel ?? (block.chart === 'scatter' ? 'x' : 'Label')}
+                  {series.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {spec.rows.map((row, index) => (
+              <tr
+                key={`${index}:${String(row[spec.xKey])}`}
+                className="border-b border-[var(--chat-border-subtle)] last:border-b-0"
+              >
+                <th
+                  scope="row"
+                  className="px-3 py-2 text-start font-normal text-[color:var(--chat-text-primary)]"
+                >
+                  {cellValue(row[spec.xKey])}
                 </th>
                 {spec.series.map((series) => (
-                  <th
+                  <td
                     key={series.dataKey}
-                    scope="col"
-                    className="px-3 py-2 text-end font-medium text-[color:var(--chat-text-secondary)]"
+                    className="px-3 py-2 text-end tabular-nums text-[color:var(--chat-text-primary)]"
                   >
-                    {series.name}
-                  </th>
+                    {cellValue(row[series.dataKey])}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {spec.rows.map((row, index) => (
-                <tr
-                  key={`${index}:${String(row[spec.xKey])}`}
-                  className="border-b border-[var(--chat-border-subtle)] last:border-b-0"
-                >
-                  <th
-                    scope="row"
-                    className="px-3 py-2 text-start font-normal text-[color:var(--chat-text-primary)]"
-                  >
-                    {cellValue(row[spec.xKey])}
-                  </th>
-                  {spec.series.map((series) => (
-                    <td
-                      key={series.dataKey}
-                      className="px-3 py-2 text-end tabular-nums text-[color:var(--chat-text-primary)]"
-                    >
-                      {cellValue(row[series.dataKey])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

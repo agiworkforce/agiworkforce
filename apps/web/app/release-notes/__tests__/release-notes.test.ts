@@ -77,9 +77,13 @@ describe('release notes', () => {
 
   it('never prints a release as more mature than the managed cloud it runs on', () => {
     expect(MANAGED_CLOUD_STATUS).toBe(`public ${MANAGED_CLOUD_MATURITY}`);
+    // VS Code also runs against the CLI with the user's own provider keys, so it is not bound to
+    // managed cloud and its releases carry their own maturity; the loop below holds each of them
+    // to the managed cloud ceiling anyway. A newly published surface outside managed cloud fails here
+    // until someone decides how its releases are held.
     expect(
-      RELEASED_DOC_PLATFORMS.every((platform) => MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)),
-    ).toBe(true);
+      RELEASED_DOC_PLATFORMS.filter((platform) => !MANAGED_CLOUD_ONLY_PLATFORMS.includes(platform)),
+    ).toEqual(['vscode']);
 
     const ceiling = DOC_MATURITIES.indexOf(MANAGED_CLOUD_MATURITY);
     let onReleasedSurface = 0;
@@ -175,5 +179,76 @@ describe('release notes describe capabilities the code actually carries', () => 
     expect(noteFor('2026-09-15').maturity).not.toBe('ga');
     expect(noteFor('2026-09-15').body.join(' ')).toContain('no installer has been published yet');
     expect(SURFACE_STATUS.desktop).not.toBe(SURFACE_STATUS.web);
+  });
+});
+
+describe('release notes written by app since 2026-09-28', () => {
+  const FIRST_GROUPED_DATE = '2026-09-28';
+  const SURFACE_OF_LABEL = {
+    Web: 'web',
+    API: 'web',
+    Desktop: 'desktop',
+    Mobile: 'mobile',
+    CLI: 'cli',
+    Chrome: 'chrome',
+    'VS Code': 'vscode',
+  } as const;
+  const LABEL_PATTERN = new RegExp(`^(${Object.keys(SURFACE_OF_LABEL).join('|')}): `, 'u');
+  const grouped = RELEASE_NOTES.filter((note) => /^\d{4}-\d{2}-\d{2}$/u.test(note.date)).filter(
+    (note) => note.date >= FIRST_GROUPED_DATE,
+  );
+
+  function labelOf(line: string): keyof typeof SURFACE_OF_LABEL {
+    const label = LABEL_PATTERN.exec(line)?.[1];
+    if (!label) throw new Error(`no app label on: ${line}`);
+    return label as keyof typeof SURFACE_OF_LABEL;
+  }
+
+  it('covers the stretch from 2026-09-28 with one release per day, newest first', () => {
+    expect(grouped.length).toBeGreaterThan(0);
+    expect(RELEASE_NOTES[0]?.date).toBe(grouped[0]?.date);
+    const dates = grouped.map((note) => note.date);
+    expect(dates).toEqual([...new Set(dates)].sort().reverse());
+  });
+
+  it('writes one plain sentence per line, under the label of the app it is about', () => {
+    for (const note of grouped) {
+      expect(new Set(note.body).size, note.date).toBe(note.body.length);
+      for (const line of note.body) {
+        expect(line, line).toMatch(LABEL_PATTERN);
+        expect(line.endsWith('.'), line).toBe(true);
+        expect(line.slice(0, -1), line).not.toMatch(/\.\s/u);
+      }
+    }
+  });
+
+  it('groups each release by app, in one run per app', () => {
+    for (const note of grouped) {
+      const labels = note.body.map(labelOf);
+      const runs = labels.filter((label, index) => label !== labels[index - 1]);
+      expect(new Set(runs).size, `${note.date} splits an app across the list`).toBe(runs.length);
+    }
+  });
+
+  it('lists exactly the surfaces whose apps it names', () => {
+    for (const note of grouped) {
+      const named = new Set(note.body.map((line) => SURFACE_OF_LABEL[labelOf(line)]));
+      expect([...note.surfaces].sort(), note.date).toEqual([...named].sort());
+    }
+  });
+
+  it('names no model id, and announces nothing that ships switched off', () => {
+    const modelIds = Object.values(modelsCatalogJson.models)
+      .flatMap((model) => [model.id, model.apiModelId])
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    const escaped = modelIds.map((id) => id.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'));
+    const modelIdPattern = new RegExp(`(?<![\\w.-])(?:${escaped.join('|')})(?![\\w-])`, 'iu');
+    for (const note of grouped) {
+      expect(note.billing, note.date).toBeUndefined();
+      for (const line of note.body) {
+        expect(line, line).not.toMatch(modelIdPattern);
+        expect(line, line).not.toMatch(/cloud computer|action hash|exact[- ]action/iu);
+      }
+    }
   });
 });

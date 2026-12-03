@@ -1,6 +1,8 @@
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { getModelMetadataById, type ModelSpeed } from '@agiworkforce/types';
 
+import { isPickOnlySlot } from './pick-only-slots';
+
 const SPEED_ORDER: readonly ModelSpeed[] = ['very-fast', 'fast'];
 
 export function speedFirstSlots(): string[] {
@@ -8,6 +10,7 @@ export function speedFirstSlots(): string[] {
     Record<string, { modelKey?: string | null }>
   >;
   return Object.entries(slots)
+    .filter(([slot]) => !isPickOnlySlot(slot))
     .flatMap(([slot, definition]) => {
       const speed = definition.modelKey
         ? getModelMetadataById(definition.modelKey)?.speed

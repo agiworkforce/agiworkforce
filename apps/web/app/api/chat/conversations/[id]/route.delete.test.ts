@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
+type SessionStoreModule = typeof import('@/lib/e2b/session-store');
+
 const CONVERSATION_ID = '11111111-1111-4111-8111-111111111111';
 
 const mocks = vi.hoisted(() => ({
@@ -37,7 +39,8 @@ vi.mock('@/lib/services/published-artifact-service', () => ({
 vi.mock('@/lib/e2b/runtime', () => ({
   killE2BSession: (...args: unknown[]) => mocks.killE2BSession(...args),
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<SessionStoreModule>()),
   managedCloudE2BSessionScope: (userId: string, conversationId: string) => ({
     tenantId: 'managed-cloud',
     userId,

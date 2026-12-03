@@ -43,7 +43,22 @@ export const IMAGE_MODELS: ImageModelOption[] = getModels({
   })
   .filter((model): model is ImageModelOption => model !== null);
 
-export const IMAGE_MODEL_DEFAULT = IMAGE_MODELS[0]?.id ?? '';
+/**
+ * No explicit pick: the server chooses, from the account's saved image model
+ * in Settings and otherwise Automatic, the registry's image slot.
+ */
+export const IMAGE_MODEL_AUTOMATIC = '';
+export const IMAGE_MODEL_AUTOMATIC_LABEL = 'Automatic';
+export const IMAGE_MODEL_DEFAULT = IMAGE_MODEL_AUTOMATIC;
+
+export function selectEditCapableImageModel<T extends { id: string; source?: string }>(
+  models: readonly T[],
+  admissionFor: (modelId: string) => { supports_edit?: boolean } | undefined,
+): T | undefined {
+  return models.find(
+    (model) => model.source !== 'promotional' && admissionFor(model.id)?.supports_edit === true,
+  );
+}
 
 const IMAGE_ASPECT_OPTIONS: ReadonlyArray<ImageAspectOption> = [
   { id: 'auto', label: 'Auto' },
@@ -110,6 +125,13 @@ export function getImageModelLabel(modelId?: string | null): string | null {
 }
 
 export function getImageAspectOptionsForModel(modelId?: string): ImageAspectOption[] {
+  if (!modelId) {
+    // Automatic may land on any image model, so it offers the shapes they all take.
+    const apis = [...new Set(IMAGE_MODELS.map((model) => model.imageApi))];
+    return IMAGE_ASPECT_OPTIONS.filter((option) =>
+      apis.every((api) => IMAGE_PICKER_RATIOS_BY_API[api].has(option.id)),
+    );
+  }
   const imageApi = resolveImageModel(modelId)?.imageApi;
   if (!imageApi) return IMAGE_ASPECT_OPTIONS.filter((option) => option.id === 'auto');
   const supported = IMAGE_PICKER_RATIOS_BY_API[imageApi];
@@ -168,12 +190,13 @@ export function resolveImageGenerationRequestOptions(
   transparentBackground?: boolean,
 ): ResolvedImageGenerationRequestOptions {
   const model = resolveImageModel(modelId);
-  if (!model) return {};
-  const normalizedAspect = normalizeImageAspectRatioForModel(model.id, aspectRatio);
+  // Without an explicit pick the server chooses the model, but the shape, the
+  // edit and its source image still travel: dropping them turned an edit into
+  // a new text-to-image generation.
+  const normalizedAspect = normalizeImageAspectRatioForModel(model?.id ?? '', aspectRatio);
   return {
     ...(normalizedAspect === 'auto' ? {} : { aspectRatio: normalizedAspect }),
-    provider: model.provider,
-    model: model.id,
+    ...(model ? { provider: model.provider, model: model.id } : {}),
     ...(edit
       ? {
           operation: edit.operation,

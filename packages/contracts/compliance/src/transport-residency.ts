@@ -9,8 +9,13 @@
  * The distinction is not academic. The same model reaches a United States
  * gateway on one subscription tier and the model vendor's own endpoint on
  * another, so a single classification would describe one of those two routes
- * wrongly. "Our data must not leave the United States" is a question about this
- * file; "we do not use Chinese vendors" is a question about the other one.
+ * wrongly. "Where does this transport run inference, and who operates it" is a
+ * question about this file and the registry's provider governance; "we do not
+ * use Chinese vendors" is a question about the other one. Managed inference is
+ * not required to run in the United States (owner direction of 2026-11-29): the
+ * registry's `auto.residencyAdmission` holds the legal exclusion list, which
+ * gates every managed route, and the region pin, which applies only when an
+ * account's policy names a region.
  *
  * WHAT THIS IS NOT: a complete jurisdiction map. Of the transports this product
  * dispatches through, roughly half publish nothing about where inference runs.
@@ -41,10 +46,13 @@
  * The `_anthropic` suffixed entries are the same vendors' Anthropic-protocol
  * endpoints and carry the same answer.
  *
- * Every model reachable through these is also carried by gateways that
- * re-host it, at an identical published price, so excluding these transports
- * costs no capability and no money. That is what makes this list safe to apply
- * before the rest of the map exists.
+ * Most models reachable through these are also carried by gateways that
+ * re-host them, so excluding these transports usually costs no capability. It
+ * is not true of every model: whether a model still has a managed route is
+ * what `pnpm check:model-catalog` and the registry's availability invariant
+ * report, and a model whose only other hosts are operated from a country of
+ * concern has none. The registry's operatorJurisdiction records, per
+ * transport, the same operator fact this list encodes.
  */
 export const NON_US_VENDOR_TRANSPORTS = Object.freeze([
   'deepseek',

@@ -18,6 +18,7 @@ import {
   assertSearchResidency,
   isSearchSourceKind,
   parseSearchRetrievalStrategy,
+  strategyUsesLexical,
   type SearchResidencyState,
   type SearchSourceKind,
 } from '@agiworkforce/data-layer/search';
@@ -25,7 +26,10 @@ import {
   createPostgresSearchProvider,
   resolveRetrievalResidency,
 } from '@/lib/services/retrieval-search-service';
-import { toSearchDocumentResults } from '@/lib/services/retrieval-search-results';
+import {
+  hitMatchesQueryText,
+  toSearchDocumentResults,
+} from '@/lib/services/retrieval-search-results';
 import { buildWorkspaceAccessGateResponse } from '@/lib/managed-compute-gate';
 import { scheduleFocusHref } from '@/features/schedules/lib/schedule-links';
 import {
@@ -499,7 +503,9 @@ async function handleGet(request: NextRequest) {
       contextAfter: match.after,
     };
   });
-  const documents = toSearchDocumentResults(indexed.hits).map((doc) => ({
+  const documents = toSearchDocumentResults(
+    strategyUsesLexical(strategy) ? indexed.hits.filter(hitMatchesQueryText) : indexed.hits,
+  ).map((doc) => ({
     ...doc,
     newChatHref: buildNewChatHref({
       source: { kind: 'document', id: doc.sourceId },

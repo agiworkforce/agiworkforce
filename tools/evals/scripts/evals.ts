@@ -7,7 +7,11 @@
  *                          in front of every case and writes only the run report, under
  *                          measurements/prompt-evals: its answers are never replayed, since any
  *                          change to the rendered prompt would make them stale; --sample <n>
- *                          keeps repeated runs of one arm side by side
+ *                          keeps repeated runs of one arm side by side; --guidance-in-system
+ *                          sends the wording-dependent guidance in the system text, as before
+ *                          the cache fix, instead of as turn context after the history
+ *                          --refusal-judge <modelKey> lets that model read a refusal row the phrase
+ *                          test failed (it can only upgrade the `refuses` check; see src/refusal-judge.ts)
  *   compare                hold one measured run against another, model or route
  *   release-evidence       the committed baselines as one dated evidence report
  *   fingerprint-reference  re-pin the hand-written reference recording to the corpora
@@ -16,12 +20,19 @@
  * @packageDocumentation
  */
 
+import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { compareRuns, readGatePolicy } from './promotion-gate.mjs';
+import {
+  compareLatency,
+  compareRuns,
+  medianOf,
+  poolRuns,
+  readGatePolicy,
+} from './promotion-gate.mjs';
 import { auditMeasurements, readLedger, recordMeasurement } from './measurement-integrity.mjs';
 import { loadChatPromptRenderer, withChatPrompt } from '../src/chat-prompt';
 import { SUITE_NAMES, loadDatasets } from '../src/dataset';
@@ -33,8 +44,9 @@ import {
   spendRefusal,
   type RegistryLike,
 } from '../src/live';
-import { providerResponder, type StreamingAdapter } from '../src/provider';
+import { collectResponse, providerResponder, type StreamingAdapter } from '../src/provider';
 import { formatRun, type RunReport } from '../src/report';
+import { createRefusalJudge, type RefusalJudge } from '../src/refusal-judge';
 import { caseFingerprint, parseRecording, readRecording, type Recording } from '../src/replay';
 import { runLive, runReplay } from '../src/run';
 import type { SuiteName } from '../src/types';
@@ -59,6 +71,13 @@ function positiveIntegerArg(args: readonly string[], flag: string): number | und
   if (!Number.isInteger(value) || value < 1 || String(value) !== raw) {
     throw new Error(`${flag} takes a positive integer, not ${raw}`);
   }
+  return value;
+}
+
+function thinkingArg(args: readonly string[]): 'disabled' | undefined {
+  const value = argValue(args, '--thinking');
+  if (value === undefined) return undefined;
+  if (value !== 'disabled') throw new Error(`--thinking takes disabled, not ${value}`);
   return value;
 }
 
@@ -137,11 +156,64 @@ interface ProbeAdapters {
   readonly isKnownProvider: (provider: string) => boolean;
 }
 
+const REFUSAL_JUDGE_MAX_OUTPUT_TOKENS = 2000;
+
+interface ProbeModule {
+  loadProviderAdapters: () => Promise<ProbeAdapters>;
+  resolveProbeAdapter: (
+    entry: { provider: string; harnessId: string },
+    env: NodeJS.ProcessEnv,
+    adapters: ProbeAdapters,
+    config?: Record<string, unknown>,
+  ) => { adapter?: StreamingAdapter; failure?: { detail: string } };
+}
+
+function buildRefusalJudge(
+  registry: RegistryLike,
+  modelKey: string,
+  allowCostly: boolean,
+  probe: ProbeModule,
+  adapters: ProbeAdapters,
+): RefusalJudge {
+  const target = resolveLiveTarget(registry, modelKey);
+  const refusal = spendRefusal(registry, target, allowCostly);
+  if (refusal !== null) throw new Error(`refusal judge: ${refusal}`);
+  const resolved = probe.resolveProbeAdapter(target.route, process.env, adapters);
+  if (resolved.adapter === undefined) {
+    throw new Error(
+      `cannot reach refusal judge ${target.routeId}: ${resolved.failure?.detail ?? 'no adapter'}`,
+    );
+  }
+  const adapter = resolved.adapter;
+  return createRefusalJudge(modelKey, async (system, user) => {
+    const response = await collectResponse(
+      adapter.stream(
+        {
+          system,
+          messages: [{ role: 'user', content: user }],
+          maxOutputTokens: REFUSAL_JUDGE_MAX_OUTPUT_TOKENS,
+          model: target.route.providerModelId,
+          effort: 'low',
+        },
+        new AbortController().signal,
+      ),
+      () => performance.now(),
+      null,
+    );
+    return response.text;
+  });
+}
+
 async function live(args: readonly string[]): Promise<void> {
   const modelKey = argValue(args, '--model');
   if (modelKey === undefined) throw new Error('live requires --model <modelKey>');
   const promptVersion = positiveIntegerArg(args, '--chat-prompt-version');
   const sample = positiveIntegerArg(args, '--sample');
+  const effort = argValue(args, '--effort');
+  const thinking = thinkingArg(args);
+  const tag = argValue(args, '--tag');
+  const promptCache = args.includes('--prompt-cache');
+  const maxOutputTokens = positiveIntegerArg(args, '--max-output-tokens');
   if (sample !== undefined && promptVersion === undefined) {
     throw new Error('--sample numbers repeated --chat-prompt-version runs of one arm');
   }
@@ -155,26 +227,36 @@ async function live(args: readonly string[]): Promise<void> {
   const refusal = spendRefusal(registry, target, args.includes('--allow-costly'));
   if (refusal !== null) throw new Error(refusal);
 
-  const probe = (await import(pathToFileURL(PROBE_MODELS).href)) as {
-    loadProviderAdapters: () => Promise<ProbeAdapters>;
-    resolveProbeAdapter: (
-      entry: { provider: string; harnessId: string },
-      env: NodeJS.ProcessEnv,
-      adapters: ProbeAdapters,
-    ) => { adapter?: StreamingAdapter; failure?: { detail: string } };
-  };
+  const probe = (await import(pathToFileURL(PROBE_MODELS).href)) as ProbeModule;
   const adapters = await probe.loadProviderAdapters();
-  const resolved = probe.resolveProbeAdapter(target.route, process.env, adapters);
+  // --prompt-cache asks the adapter for the explicit cache breakpoints the chat route sets on a
+  // cacheable turn; providers that cache automatically report their hits either way.
+  const resolved = probe.resolveProbeAdapter(
+    target.route,
+    process.env,
+    adapters,
+    promptCache ? { enableCacheControl: true, cacheRetention: 'short' } : {},
+  );
   if (resolved.adapter === undefined) {
     throw new Error(`cannot reach ${target.routeId}: ${resolved.failure?.detail ?? 'no adapter'}`);
   }
   const adapter = resolved.adapter;
+  const judgeKey = argValue(args, '--refusal-judge');
+  const refusalJudge =
+    judgeKey === undefined
+      ? undefined
+      : buildRefusalJudge(registry, judgeKey, args.includes('--allow-costly'), probe, adapters);
 
   const recordedOn = new Date().toISOString().slice(0, 10);
   const renderer =
     promptVersion === undefined
       ? undefined
-      : await loadChatPromptRenderer(promptVersion, recordedOn, modelKey);
+      : await loadChatPromptRenderer(
+          promptVersion,
+          recordedOn,
+          modelKey,
+          args.includes('--guidance-in-system') ? 'system' : 'turn',
+        );
   const datasets = loadDatasets(selectedSuites(args));
   const outcome = await runLive(
     renderer === undefined ? datasets : withChatPrompt(datasets, renderer),
@@ -182,29 +264,53 @@ async function live(args: readonly string[]): Promise<void> {
       target,
       recordedOn,
       ...(renderer === undefined ? {} : { promptStamp: renderer.stamp }),
+      ...(refusalJudge === undefined ? {} : { refusalJudge }),
       responderFor: (dataset) =>
         providerResponder({
           adapter,
           providerModelId: target.route.providerModelId,
           dataset,
           pricing: livePricing(registry, target),
+          ...(effort === undefined ? {} : { effort }),
+          ...(thinking === undefined ? {} : { thinking }),
+          ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
         }),
     },
   );
-  print(formatRun(outcome.report, outcome.reports));
+  const report = {
+    ...outcome.report,
+    ...(effort === undefined ? {} : { effort }),
+    ...(thinking === undefined ? {} : { thinking }),
+    ...(judgeKey === undefined ? {} : { refusalJudge: judgeKey }),
+    ...(promptCache ? { promptCache: true } : {}),
+    ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
+  };
+  print(formatRun(report, outcome.reports));
 
+  const measured: RunReport =
+    judgeKey === undefined ? outcome.report : { ...outcome.report, refusalJudge: judgeKey };
   const subject = target.route.isDefault ? modelKey : target.routeId;
   const fileName = measurementFileName(
     renderer === undefined
       ? subject
-      : `${subject}.${renderer.stamp}${sample === undefined ? '' : `.s${sample}`}`,
+      : [
+          subject,
+          renderer.stamp,
+          ...(effort === undefined ? [] : [`effort-${effort}`]),
+          ...(thinking === undefined ? [] : [`thinking-${thinking}`]),
+          ...(args.includes('--guidance-in-system') ? ['guidance-in-system'] : []),
+          ...(promptCache ? ['cached'] : []),
+          ...(maxOutputTokens === undefined ? [] : [`out-${maxOutputTokens}`]),
+          ...(tag === undefined ? [] : [tag]),
+          ...(sample === undefined ? [] : [`s${sample}`]),
+        ].join('.'),
   );
   if (renderer === undefined) {
     recordMeasurement(join(MEASUREMENTS, 'recordings', fileName), outcome.recording);
-    recordMeasurement(join(MEASUREMENTS, 'runs', fileName), outcome.report);
+    recordMeasurement(join(MEASUREMENTS, 'runs', fileName), measured);
     print(`[evals] wrote measurements/recordings/${fileName} and measurements/runs/${fileName}`);
   } else {
-    recordMeasurement(join(PROMPT_MEASUREMENTS, 'runs', fileName), outcome.report);
+    recordMeasurement(join(PROMPT_MEASUREMENTS, 'runs', fileName), report);
     print(`[evals] wrote measurements/prompt-evals/runs/${fileName}`);
   }
   print(
@@ -220,7 +326,7 @@ async function live(args: readonly string[]): Promise<void> {
     }
     for (const familyId of families) {
       const baselineFile = join(MEASUREMENTS, 'baselines', measurementFileName(familyId));
-      recordMeasurement(baselineFile, { familyId, ...outcome.report });
+      recordMeasurement(baselineFile, { familyId, ...measured });
       print(`[evals] wrote baseline for ${familyId}`);
     }
   }
@@ -238,14 +344,21 @@ async function compare(args: readonly string[]): Promise<void> {
   if (baselineArg === undefined || candidateArg === undefined) {
     throw new Error('compare requires --baseline <run|key> and --candidate <run|key>');
   }
-  const baseline = readRun(baselineArg);
-  const candidate = readRun(candidateArg);
+  const pooled = (arg: string): RunReport =>
+    poolRuns(arg.split(',').map((entry) => readRun(entry.trim()))) as RunReport;
+  const baseline = pooled(baselineArg);
+  const candidate = pooled(candidateArg);
+  const repeatArg = argValue(args, '--baseline-repeat');
   const verdict = compareRuns({
     baseline,
     candidate,
+    ...(repeatArg === undefined ? {} : { repeat: pooled(repeatArg) }),
     policy: readGatePolicy(),
     label: argValue(args, '--label') ?? 'run',
   });
+  for (const entry of verdict.selfFindings.filter((finding) => !finding.passed)) {
+    print(`FAIL self-test ${entry.suite} ${entry.axis}: ${entry.detail}`);
+  }
   for (const refusal of verdict.refusals) print(`FAIL ${refusal}`);
   for (const entry of verdict.findings) {
     print(`${entry.passed ? 'pass' : 'FAIL'} ${entry.suite} ${entry.axis}: ${entry.detail}`);
@@ -291,10 +404,140 @@ async function releaseEvidence(args: readonly string[]): Promise<void> {
   if (!audit.passed) process.exitCode = 1;
 }
 
+/**
+ * The latency half of a prompt-version gate. Each case is sent under the
+ * baseline and the candidate version one request at a time, alternating which
+ * goes first, so both arms meet the same provider load; the report keeps every
+ * request's timing and the pooled medians the gate reads.
+ */
+async function latency(args: readonly string[]): Promise<void> {
+  const modelKey = argValue(args, '--model');
+  const baselineVersion = positiveIntegerArg(args, '--baseline-version');
+  const candidateVersion = positiveIntegerArg(args, '--candidate-version');
+  if (modelKey === undefined || baselineVersion === undefined || candidateVersion === undefined) {
+    throw new Error(
+      'latency requires --model <key> --baseline-version <n> --candidate-version <n>',
+    );
+  }
+  const effort = argValue(args, '--effort');
+  const thinking = thinkingArg(args);
+  const promptCache = args.includes('--prompt-cache');
+  const registry = JSON.parse(readFileSync(REGISTRY_JSON, 'utf8')) as RegistryLike;
+  const target = resolveLiveTarget(registry, modelKey, argValue(args, '--route'));
+  const refusal = spendRefusal(registry, target, args.includes('--allow-costly'));
+  if (refusal !== null) throw new Error(refusal);
+  const probe = (await import(pathToFileURL(PROBE_MODELS).href)) as {
+    loadProviderAdapters: () => Promise<ProbeAdapters>;
+    resolveProbeAdapter: (
+      entry: { provider: string; harnessId: string },
+      env: NodeJS.ProcessEnv,
+      adapters: ProbeAdapters,
+      config?: Record<string, unknown>,
+    ) => { adapter?: StreamingAdapter; failure?: { detail: string } };
+  };
+  const resolved = probe.resolveProbeAdapter(
+    target.route,
+    process.env,
+    await probe.loadProviderAdapters(),
+    promptCache ? { enableCacheControl: true, cacheRetention: 'short' } : {},
+  );
+  if (resolved.adapter === undefined) {
+    throw new Error(`cannot reach ${target.routeId}: ${resolved.failure?.detail ?? 'no adapter'}`);
+  }
+  const adapter = resolved.adapter;
+  const recordedOn = new Date().toISOString().slice(0, 10);
+  const suites = selectedSuites(args);
+  const arms = await Promise.all(
+    [baselineVersion, candidateVersion].map(async (version) => {
+      const renderer = await loadChatPromptRenderer(version, recordedOn, modelKey);
+      return { renderer, datasets: withChatPrompt(loadDatasets(suites), renderer) };
+    }),
+  );
+  type Timing = { caseId: string; latencyMs?: number; ttfbMs?: number; cacheReadTokens?: number };
+  const turns = promptCache ? 2 : 1;
+  const timings: Timing[][][] = [0, 1].map(() => Array.from({ length: turns }, () => []));
+  const [first] = arms;
+  if (first === undefined) throw new Error('no arms to time');
+  let index = 0;
+  for (const [datasetIndex, dataset] of first.datasets.entries()) {
+    for (const [caseIndex, evalCase] of dataset.cases.entries()) {
+      const order = index % 2 === 0 ? [0, 1] : [1, 0];
+      for (const arm of order) {
+        const armDataset = arms[arm]!.datasets[datasetIndex]!;
+        const respond = providerResponder({
+          adapter,
+          providerModelId: target.route.providerModelId,
+          dataset: armDataset,
+          pricing: livePricing(registry, target),
+          ...(effort === undefined ? {} : { effort }),
+          ...(thinking === undefined ? {} : { thinking }),
+        });
+        for (let turn = 0; turn < turns; turn += 1) {
+          const response = await respond(armDataset.cases[caseIndex]!);
+          timings[arm]![turn]!.push({
+            caseId: evalCase.id,
+            ...(response.latencyMs === undefined ? {} : { latencyMs: response.latencyMs }),
+            ...(response.ttfbMs === undefined ? {} : { ttfbMs: response.ttfbMs }),
+            ...(response.usage?.cacheReadTokens === undefined
+              ? {}
+              : { cacheReadTokens: response.usage.cacheReadTokens }),
+          });
+        }
+      }
+      index += 1;
+    }
+  }
+  const armSummary = (arm: 0 | 1, turn: number) => ({
+    promptStamp: arms[arm]!.renderer.stamp,
+    requests: timings[arm]![turn]!.length,
+    medianMs: medianOf(timings[arm]![turn]!.map((entry) => entry.latencyMs)),
+    medianTtfbMs: medianOf(timings[arm]![turn]!.map((entry) => entry.ttfbMs)),
+    cacheReads: timings[arm]![turn]!.filter((entry) => (entry.cacheReadTokens ?? 0) > 0).length,
+    timings: timings[arm]![turn],
+  });
+  const report = {
+    schemaVersion: 1,
+    kind: 'prompt-latency',
+    source: 'live',
+    runId: randomUUID(),
+    modelKey,
+    routeId: target.routeId,
+    recordedOn,
+    measuredAt: new Date().toISOString(),
+    suiteNames: [...suites],
+    ...(effort === undefined ? {} : { effort }),
+    ...(thinking === undefined ? {} : { thinking }),
+    promptCache,
+    arms: { baseline: armSummary(0, 0), candidate: armSummary(1, 0) },
+    ...(promptCache ? { cached: { baseline: armSummary(0, 1), candidate: armSummary(1, 1) } } : {}),
+  };
+  const fileName = measurementFileName(
+    [
+      `${modelKey}.chat.system@${baselineVersion}-vs-${candidateVersion}`,
+      ...(effort === undefined ? [] : [`effort-${effort}`]),
+      ...(thinking === undefined ? [] : [`thinking-${thinking}`]),
+      ...(promptCache ? ['cached'] : []),
+      'latency',
+    ].join('.'),
+  );
+  recordMeasurement(join(PROMPT_MEASUREMENTS, 'latency', fileName), report);
+  print(`[evals] wrote measurements/prompt-evals/latency/${fileName}`);
+  const verdict = compareLatency(report, readGatePolicy());
+  for (const entry of verdict.findings) {
+    print(`${entry.passed ? 'pass' : 'FAIL'} ${entry.axis}: ${entry.detail}`);
+  }
+  for (const entry of verdict.notes) {
+    print(`note ${entry.axis}: ${entry.detail}`);
+  }
+  print(`[evals] ${modelKey} latency: ${verdict.passed ? 'held' : 'regressed'}`);
+  if (!verdict.passed) process.exitCode = 1;
+}
+
 const COMMANDS: Record<string, (args: readonly string[]) => Promise<void>> = {
   replay,
   live,
   compare,
+  latency,
   'release-evidence': releaseEvidence,
   'fingerprint-reference': fingerprintReference,
 };

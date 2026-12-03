@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   anthropicResponder,
@@ -90,6 +90,15 @@ describe('extractResponse', () => {
 });
 
 describe('anthropicResponder', () => {
+  // The responder reads ANTHROPIC_BASE_URL when it builds the request, so a run from a shell that
+  // sets it (an agent session, a proxy) would otherwise change the URL this case pins.
+  beforeEach(() => {
+    vi.stubEnv('ANTHROPIC_BASE_URL', '');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('sends one Messages request carrying the resolved model and the prompt', async () => {
     const calls: Array<{ url: string; init: RequestInit }> = [];
     const respond = anthropicResponder({

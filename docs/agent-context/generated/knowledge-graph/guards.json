@@ -348,6 +348,12 @@
       ]
     },
     {
+      "path": "scripts/check-developer-paths.mjs",
+      "pnpm": [
+        "check:developer-paths"
+      ]
+    },
+    {
       "path": "scripts/check-device-auth-grant.mjs",
       "pnpm": [
         "check:device-auth-grant"
@@ -582,6 +588,12 @@
       "path": "scripts/check-image-job-termination.mjs",
       "pnpm": [
         "check:image-job-termination"
+      ]
+    },
+    {
+      "path": "scripts/check-inference-admission.mjs",
+      "pnpm": [
+        "check:inference-admission"
       ]
     },
     {
@@ -987,6 +999,12 @@
       ]
     },
     {
+      "path": "scripts/check-retired-plan-keys.mjs",
+      "pnpm": [
+        "check:retired-plan-keys"
+      ]
+    },
+    {
       "path": "scripts/check-retry-semantics.mjs",
       "pnpm": [
         "check:retry-semantics"
@@ -1355,6 +1373,12 @@
       "path": "scripts/check-vercel-cost-loops.mjs",
       "pnpm": [
         "check:vercel-cost-loops"
+      ]
+    },
+    {
+      "path": "scripts/check-verification-records.mjs",
+      "pnpm": [
+        "check:verification-records"
       ]
     },
     {

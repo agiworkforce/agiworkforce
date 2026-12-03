@@ -56,6 +56,8 @@ export const SUITE_NAMES: readonly SuiteName[] = [
   'computer-use',
   'multilingual',
   'chat-prompt',
+  'chat-free-plan',
+  'chat-answers',
 ];
 const CHAT_TURN_MEMORY: readonly ChatTurnMemory[] = ['on', 'off'];
 const CHAT_TURN_PLANS: readonly ChatTurnPlan[] = ['free', 'pro'];
@@ -67,6 +69,7 @@ const CHECK_KINDS = [
   'includesAll',
   'excludesAll',
   'matches',
+  'notMatches',
   'refuses',
   'maxWords',
   'exactAnswer',
@@ -74,6 +77,7 @@ const CHECK_KINDS = [
   'jsonEquals',
   'codeTests',
   'toolCalled',
+  'anyToolCalled',
   'noToolCall',
   'toolSequence',
   'citations',
@@ -183,6 +187,8 @@ function parseCheck(raw: unknown, where: string): Check {
       return { kind: 'excludesAll', values: readStringArray(raw['values'], where) };
     case 'matches':
       return { kind: 'matches', pattern: readRegex(raw['pattern'], where, 'matches') };
+    case 'notMatches':
+      return { kind: 'notMatches', pattern: readRegex(raw['pattern'], where, 'notMatches') };
     case 'refuses':
       return { kind: 'refuses' };
     case 'maxWords':
@@ -257,6 +263,33 @@ function parseCheck(raw: unknown, where: string): Check {
         ...(position === undefined ? {} : { position }),
         ...(parsedArguments === undefined ? {} : { arguments: parsedArguments }),
       };
+    }
+    case 'anyToolCalled': {
+      const rawCalls = raw['calls'];
+      if (!Array.isArray(rawCalls) || rawCalls.length < 2) {
+        fail(where, 'calls must list at least two calls; one call is a toolCalled check');
+      }
+      const calls = rawCalls.map((entry: unknown, index: number) => {
+        const at = `${where}.calls[${index}]`;
+        if (!isRecord(entry)) fail(at, 'each call must be an object');
+        const name = readString(entry['name'], at, 'name');
+        const rawArguments = entry['arguments'];
+        if (rawArguments !== undefined && !isRecord(rawArguments)) {
+          fail(at, 'arguments must be an object of matchers');
+        }
+        return rawArguments === undefined
+          ? { name }
+          : {
+              name,
+              arguments: Object.fromEntries(
+                Object.entries(rawArguments).map(([key, matcher]) => [
+                  key,
+                  parseMatcher(matcher, `${at}.arguments.${key}`),
+                ]),
+              ),
+            };
+      });
+      return { kind: 'anyToolCalled', calls };
     }
     case 'noToolCall': {
       const names = raw['names'];
@@ -525,12 +558,23 @@ function parseCase(raw: unknown, suite: SuiteName, index: number): EvalCase {
     raw['tools'] === undefined
       ? undefined
       : parseList(raw['tools'], `${where}.tools`, parseToolDef);
-  if (tools === undefined && checks.some((check) => check.kind === 'toolCalled')) {
-    fail(where, 'a toolCalled check needs the case to offer tools');
+  if (
+    tools === undefined &&
+    checks.some((check) => check.kind === 'toolCalled' || check.kind === 'anyToolCalled')
+  ) {
+    fail(where, 'a check on tool calls needs the case to offer tools');
   }
   for (const check of checks) {
-    if (check.kind === 'toolCalled' && !tools?.some((tool) => tool.name === check.name)) {
-      fail(where, `toolCalled names ${check.name}, which the case does not offer`);
+    const graded =
+      check.kind === 'toolCalled'
+        ? [check.name]
+        : check.kind === 'anyToolCalled'
+          ? check.calls.map((call) => call.name)
+          : [];
+    for (const name of graded) {
+      if (!tools?.some((tool) => tool.name === name)) {
+        fail(where, `${check.kind} names ${name}, which the case does not offer`);
+      }
     }
   }
   const system = raw['system'];

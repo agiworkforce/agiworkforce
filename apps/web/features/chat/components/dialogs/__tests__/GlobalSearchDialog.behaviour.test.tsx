@@ -52,6 +52,67 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('GlobalSearchDialog', () => {
+  it('counts project sources in the result summary', async () => {
+    service.search.mockResolvedValue({
+      results: [],
+      stats: {
+        totalResults: 11,
+        sessionMatches: 2,
+        messageMatches: 4,
+        projectMatches: 0,
+        fileMatches: 4,
+        documentMatches: 1,
+        scheduleMatches: 0,
+        searchTime: 4,
+      },
+    });
+    const user = userEvent.setup();
+    render(<GlobalSearchDialog open onOpenChange={() => {}} />);
+    await user.type(screen.getAllByRole('textbox')[0]!, 'cubes');
+
+    expect(
+      await screen.findByText(
+        /Found 11 results \(2 conversations, 4 messages, 4 files, 1 project source\)/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it('highlights a match with theme text colour so dark theme stays readable', async () => {
+    service.search.mockResolvedValue({
+      results: [
+        {
+          type: 'session',
+          sessionId: 's1',
+          sessionTitle: 'Zebra chat',
+          content: 'a zebra',
+          matchedText: 'a zebra',
+          createdAt: new Date('2026-11-24T00:00:00Z'),
+          updatedAt: new Date('2026-11-24T00:00:00Z'),
+        },
+      ],
+      stats: {
+        totalResults: 1,
+        sessionMatches: 1,
+        messageMatches: 0,
+        projectMatches: 0,
+        fileMatches: 0,
+        documentMatches: 0,
+        scheduleMatches: 0,
+        searchTime: 4,
+      },
+    });
+    const user = userEvent.setup();
+    render(<GlobalSearchDialog open onOpenChange={() => {}} />);
+    await user.type(screen.getAllByRole('textbox')[0]!, 'zebra');
+
+    const mark = await waitFor(() => {
+      const found = document.querySelector('mark');
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    expect(mark).toHaveClass('text-foreground');
+  });
+
   it('searches Local Code session titles on the device and clears the query before Cloud search', async () => {
     desktop.host = {};
     const session = {

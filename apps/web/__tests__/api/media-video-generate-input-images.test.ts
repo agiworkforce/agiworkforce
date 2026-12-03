@@ -5,7 +5,28 @@ type ScanModule1 = typeof import('@/lib/errors');
 type ScanModule2 = typeof import('@/lib/error-handler');
 type ScanModule3 = typeof import('@/lib/services/managed-usage-request-service');
 
+const videoRequestScreen = vi.hoisted(() => ({
+  screen: vi.fn(async () => ({ allowed: true, classifierModel: 'fixture-classifier' })),
+}));
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<ImageRequestClassifierModule>()),
+  screenImageRequest: (...args: unknown[]) => videoRequestScreen.screen(...(args as [])),
+}));
 vi.mock('server-only', () => ({}));
+
+// The route gate adds managed admission to the workspace model policy, and its own test covers
+// that half; this file keeps the policy half it always exercised.
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', async () => {
+  const { buildModelPolicyGateResponse } = await import('@/lib/managed-compute-gate');
+  return {
+    buildManagedRouteGateResponse: (
+      userId: string,
+      request: Parameters<typeof buildModelPolicyGateResponse>[1],
+      model: Parameters<typeof buildModelPolicyGateResponse>[2],
+      headers?: HeadersInit,
+    ) => buildModelPolicyGateResponse(userId, request, model, headers),
+  };
+});
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -331,6 +352,8 @@ import { POST } from '@/app/api/media/video/generate/route';
 import { getModels, isExecutableVideoModel, type ModelMetadata } from '@agiworkforce/types';
 import { managedMediaVideoInputImageLimit } from '@agiworkforce/cloud-contracts';
 import { MANAGED_COMPUTE_PRIVATE_BETA_ENV } from '@/lib/managed-compute-gate';
+
+type ImageRequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type LoggerModule = typeof import('@/lib/logger');
 type CorsModule = typeof import('@/lib/cors');

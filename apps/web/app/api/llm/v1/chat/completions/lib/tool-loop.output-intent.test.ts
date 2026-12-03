@@ -89,51 +89,72 @@ describe('image output intent through the actual tool loop', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each([
-    'Write a professional email to the project team.',
-    'Create seven independent reusable prompt blocks.',
-    'Render a functional project form with a dropdown and slider.',
-    'Visually render a flowchart, a sequence diagram and a timeline.',
-    'Please craft a concise formal notification of leave.',
-    'Could you arrange the supplied content into a polished comparison?',
-  ])(
-    'passes the real user request to the executor and rejects an unnecessary image: %s',
+  async function runTurn(prompt: string): Promise<string> {
+    let output = '';
+    const decoder = new TextDecoder();
+    for await (const chunk of runToolLoop(processed(prompt), {
+      approvalMode: 'auto',
+      userId: 'fixture-user',
+    })) {
+      output += decoder.decode(chunk);
+    }
+    return output;
+  }
+
+  it.each(['thanks', 'what colour is it?', 'Write a professional email to the project team.'])(
+    'makes no image and refuses nothing when the model answers "%s" in text',
     async (prompt) => {
-      provider.stream
-        .mockResolvedValueOnce(
-          stream(
-            {
-              tool_calls: [
-                {
-                  index: 0,
-                  id: 'fixture-image-call',
-                  type: 'function',
-                  function: {
-                    name: GENERATE_IMAGE_TOOL_NAME,
-                    arguments: JSON.stringify({ prompt: 'A screenshot of the requested content' }),
-                  },
-                },
-              ],
-            },
-            'tool_calls',
-          ),
-        )
-        .mockResolvedValueOnce(stream({ content: 'Here is the requested content.' }, 'stop'));
-      let output = '';
-      const decoder = new TextDecoder();
-      for await (const chunk of runToolLoop(processed(prompt), {
-        approvalMode: 'auto',
-        userId: 'fixture-user',
-      })) {
-        output += decoder.decode(chunk);
-      }
-      expect(output).toContain('No image was generated');
-      expect(output).toContain('Here is the requested content.');
+      provider.stream.mockResolvedValueOnce(
+        stream({ content: 'Here is a plain text answer.' }, 'stop'),
+      );
+      const output = await runTurn(prompt);
+      expect(output).toContain('Here is a plain text answer.');
+      expect(output).not.toContain('No image was generated');
+      expect(output).not.toContain('error');
       expect(imagePipeline.generate).not.toHaveBeenCalled();
-      expect(network.fetch).not.toHaveBeenCalled();
       expect(imageSource.latest).not.toHaveBeenCalled();
+      expect(network.fetch).not.toHaveBeenCalled();
     },
   );
+
+  it('edits the latest image in the chat when the model calls the edit tool for "make the wall green"', async () => {
+    imageSource.latest.mockResolvedValue('00000000-0000-4000-8000-000000000002');
+    imagePipeline.generate.mockResolvedValue(
+      Response.json({
+        success: true,
+        catalog_model: 'fixture-image-model',
+        images: [{ url: '/api/files/00000000-0000-4000-8000-000000000001' }],
+      }),
+    );
+    provider.stream
+      .mockResolvedValueOnce(
+        stream(
+          {
+            tool_calls: [
+              {
+                index: 0,
+                id: 'fixture-edit-call',
+                type: 'function',
+                function: {
+                  name: EDIT_IMAGE_TOOL_NAME,
+                  arguments: JSON.stringify({ prompt: 'The same bicycle by a green wall' }),
+                },
+              },
+            ],
+          },
+          'tool_calls',
+        ),
+      )
+      .mockResolvedValueOnce(stream({ content: 'The wall is green now.' }, 'stop'));
+    const output = await runTurn('make the wall green');
+    expect(output).toContain('The wall is green now.');
+    expect(imagePipeline.generate).toHaveBeenCalledTimes(1);
+    const body = await imagePipeline.generate.mock.calls[0]?.[0]?.readBody();
+    expect(body).toMatchObject({
+      operation: 'edit',
+      source_image: { asset_id: '00000000-0000-4000-8000-000000000002' },
+    });
+  });
 
   it('executes an explicit picture request with a stub while retaining the conversational model on SSE frames', async () => {
     provider.stream
@@ -181,8 +202,6 @@ describe('image output intent through the actual tool loop', () => {
   });
 
   it.each([
-    [GENERATE_IMAGE_TOOL_NAME, 'another one', false],
-    [GENERATE_IMAGE_TOOL_NAME, 'another one', true],
     [EDIT_IMAGE_TOOL_NAME, 'Make it warmer.', false],
     [EDIT_IMAGE_TOOL_NAME, 'Make it warmer.', true],
   ] as const)(

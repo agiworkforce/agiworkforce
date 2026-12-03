@@ -92,15 +92,20 @@ describe('ComposerFooter inline, bottom row stays a single usable line', () => {
     expect(wrapper!.className).toContain('@min-[24rem]:block');
   });
 
-  it('turns the effort and model labels into their icons as the composer narrows', () => {
+  it('keeps the effort level as one line of text beside its icon as the composer narrows', () => {
     const { container } = renderFooter();
     const effort = container.querySelector('button[aria-label^="Reasoning effort"]');
-    if (effort) {
-      expect(effort.querySelector('span')?.className).toContain('@max-[32rem]:hidden');
-      expect(effort.querySelector('svg')?.getAttribute('class')).toContain('@max-[32rem]:block');
-    }
+    expect(effort).toBeTruthy();
+    const label = effort!.querySelector('span');
+    expect(label?.className).not.toContain('hidden');
+    expect(label?.className).toContain('whitespace-nowrap');
+    expect(effort!.querySelector('svg')?.getAttribute('class')).toContain('@max-[32rem]:block');
     const model = container.querySelector('button[aria-label$="change model"]');
-    expect(model?.querySelector('span.truncate')?.className).toContain('@max-[26rem]:hidden');
+    // R3-6: a narrow composer keeps the model name, only shorter.
+    expect(model?.querySelector('span.truncate')?.className).not.toContain('@max-[26rem]:hidden');
+    expect(model?.querySelector('span.truncate')?.className).toContain(
+      '@max-[26rem]:max-w-[6.5rem]',
+    );
   });
 
   it('names the trigger with its visible label first and keeps the full name in its text', () => {

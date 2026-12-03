@@ -54,6 +54,7 @@ function record(over: Partial<AccountUsageRecord> = {}): AccountUsageRecord {
     inputTokens: 1_200,
     outputTokens: 300,
     credits: 1.23456,
+    funding: 'credits',
     ...over,
   };
 }
@@ -72,7 +73,7 @@ beforeEach(() => {
 });
 
 describe('GET /api/usage/export', () => {
-  it('downloads the settled requests of the window as CSV in credits', async () => {
+  it('downloads the settled requests of the window as CSV, credits only where credits paid', async () => {
     const response = await exportUsage(`?from=${FROM}&to=${TO}`);
 
     expect(response.status).toBe(200);
@@ -87,24 +88,24 @@ describe('GET /api/usage/export', () => {
       `# window_to,${TO}`,
       '# rows,1',
       '# truncated,false',
-      'created_at,request_id,product_area,operation,model,project,input_tokens,output_tokens,credits',
-      '2026-08-22T10:00:00.000Z,agi.chat.web.send.turn-0001,chat,send,model-a,Launch plan,1200,300,1.2346',
+      'created_at,request_id,product_area,operation,model,project,input_tokens,output_tokens,credits,paid_with',
+      '2026-08-22T10:00:00.000Z,agi.chat.web.send.turn-0001,chat,send,model-a,Launch plan,1200,300,1.2346,credits',
     ]);
   });
 
   it('falls back to the project ID, and leaves unattributed columns empty', async () => {
     mocks.records.mockResolvedValue([
       record({ workload: null, operation: null, projectName: null }),
-      record({ projectId: null, projectName: null, credits: 0 }),
+      record({ projectId: null, projectName: null, credits: 0, funding: 'plan' }),
     ]);
 
     const [, , , , , first, second] = lines(await (await exportUsage()).text());
 
     expect(first).toBe(
-      '2026-08-22T10:00:00.000Z,agi.chat.web.send.turn-0001,,,model-a,project-1,1200,300,1.2346',
+      '2026-08-22T10:00:00.000Z,agi.chat.web.send.turn-0001,,,model-a,project-1,1200,300,1.2346,credits',
     );
     expect(second).toBe(
-      '2026-08-22T10:00:00.000Z,agi.chat.web.send.turn-0001,chat,send,model-a,,1200,300,0',
+      '2026-08-22T10:00:00.000Z,agi.chat.web.send.turn-0001,chat,send,model-a,,1200,300,0,plan',
     );
   });
 

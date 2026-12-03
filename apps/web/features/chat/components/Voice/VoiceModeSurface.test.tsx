@@ -1,7 +1,8 @@
 import { onAppCommand } from '@shared/lib/app-commands';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { VISUAL_SOURCE_MESSAGE } from '@agiworkforce/types';
+import { VISUAL_SOURCE_MESSAGE, getModels, isAutoModeModelId } from '@agiworkforce/types';
+import { useModelStore } from '@shared/stores/model-store';
 
 import {
   VOICE_SESSION_EVENT,
@@ -283,14 +284,7 @@ describe('VoiceModeSurface call notices', () => {
 });
 
 describe('VoiceModeSurface cards', () => {
-  afterEach(() => {
-    useVoiceSessionStore.setState({ sources: [] });
-  });
-
-  it('shows cited sources with the chat sources control and tool results with the chat timeline', async () => {
-    useVoiceSessionStore.setState({
-      sources: [{ url: 'https://example.com/hours', title: 'Opening hours' }],
-    });
+  it('shows tool results with the chat timeline and leaves sources to the answer they belong to', async () => {
     controller.current = session({
       state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening },
       toolOutcomes: [
@@ -305,13 +299,30 @@ describe('VoiceModeSurface cards', () => {
     });
     renderSurface();
 
-    expect(screen.getByTestId('voice-sources').textContent).toContain('Sources');
+    expect(screen.queryByTestId('voice-sources')).toBeNull();
     const results = screen.getByTestId('voice-tool-results');
     expect(results.textContent).toContain('Tool run complete');
     await act(async () => {
       (results.querySelector('button') as HTMLButtonElement).click();
     });
     expect(results.textContent).toContain('Checking your calendar');
+  });
+});
+
+describe('VoiceModeSurface standby', () => {
+  afterEach(() => {
+    useVoiceSessionStore.setState({ standby: false });
+  });
+
+  it('says in one line that a quiet call is standing by until someone speaks', () => {
+    useVoiceSessionStore.setState({ standby: true });
+    controller.current = session({
+      state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening },
+    });
+    renderSurface();
+    expect(screen.getByTestId('voice-standby-hint').textContent).toBe(
+      'Standing by. Speak to pick up where you left off.',
+    );
   });
 });
 
@@ -493,15 +504,29 @@ describe('VoiceModeSurface live camera', () => {
 });
 
 describe('VoiceModeSurface call clock and agent status', () => {
-  const live = { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening };
+  const live = {
+    ...INITIAL_VOICE_SESSION_STATE,
+    status: VOICE_SESSION_STATUS.listening,
+    connected: true,
+  };
 
-  it('shows the elapsed call time once the call is connected', () => {
+  it('shows the elapsed call time, labelled, once the call is connected', () => {
     controller.current = session({ state: live, callElapsedMs: 83_000 });
     renderSurface();
 
     const timer = screen.getByRole('timer');
-    expect(timer.textContent).toBe('1:23');
+    expect(timer.textContent).toBe('Call time 1:23');
     expect(timer).toHaveAccessibleName('Call time 1:23');
+  });
+
+  it('shows no clock when no call started, even once a typed turn leaves the view listening', () => {
+    controller.current = session({
+      state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening },
+      callElapsedMs: 18_000,
+    });
+    renderSurface();
+
+    expect(screen.queryByTestId('voice-call-time')).toBeNull();
   });
 
   it('shows no clock while the call is still connecting', () => {
@@ -639,5 +664,40 @@ describe('VoiceModeSurface tool approvals and results', () => {
       'href',
       '/api/files/file_2',
     );
+  });
+});
+
+describe('VoiceModeSurface model note', () => {
+  const [picked, inUse] = getModels({ modelTypes: ['chat'] })
+    .filter((model) => !isAutoModeModelId(model.id))
+    .slice(0, 2);
+  const callOnVoiceModel = () => {
+    controller.current = session({
+      state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening },
+    });
+  };
+
+  afterEach(() => {
+    useVoiceSessionStore.setState({ backendModel: null });
+  });
+
+  it('says which model the call runs on when the picked one cannot take it', () => {
+    useModelStore.setState({ selectedModelId: picked!.id });
+    useVoiceSessionStore.setState({ backendModel: inUse!.id });
+    callOnVoiceModel();
+    renderSurface();
+
+    expect(screen.getByTestId('voice-backend-note')).toHaveTextContent(
+      `This call runs on ${inUse!.name}. ${picked!.name} answers typed turns.`,
+    );
+  });
+
+  it('stays silent when the call runs on the model that was picked', () => {
+    useModelStore.setState({ selectedModelId: picked!.id });
+    useVoiceSessionStore.setState({ backendModel: picked!.id });
+    callOnVoiceModel();
+    renderSurface();
+
+    expect(screen.queryByTestId('voice-backend-note')).toBeNull();
   });
 });

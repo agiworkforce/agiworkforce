@@ -7,6 +7,8 @@ const mediaStoreMocks = vi.hoisted(() => ({
   retireStaleJobs: vi.fn(),
 }));
 
+const toastMocks = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn(), success: vi.fn() }));
+vi.mock('sonner', () => ({ toast: toastMocks }));
 vi.mock('@shared/stores/media-store', () => ({
   useMediaStore: () => mediaStoreMocks,
 }));
@@ -223,6 +225,31 @@ describe('useMediaGeneration', () => {
     });
   });
 
+  it('reports the two moments it can see, the request sent and the result in hand, in order', async () => {
+    const seen: string[] = [];
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      seen.push('fetch');
+      return {
+        ok: true,
+        json: async () => ({
+          images: [{ url: 'https://cdn.example/generated.png' }],
+          provider: GOOGLE_IMAGE_MODEL.provider,
+          catalog_model: GOOGLE_IMAGE_MODEL.id,
+        }),
+      } as Response;
+    });
+    const { result } = renderHook(() => useMediaGeneration());
+
+    await act(async () => {
+      await result.current.generateImage('draw a lighthouse', {
+        onStage: (stage) => seen.push(stage),
+      });
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(seen).toEqual(['generating', 'fetch', 'saving']);
+  });
+
   it('serializes an exact image aspect_ratio without collapsing it to legacy size', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
@@ -339,6 +366,34 @@ describe('useMediaGeneration', () => {
 
     expect(fetchMock).toHaveBeenCalledOnce();
   });
+
+  it.each(['resets_at', 'reset_at'])(
+    'reads the reset time of a usage-limit refusal from %s',
+    async (field) => {
+      const resetAt = '2026-08-10T17:00:00.000Z';
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: false,
+        status: 429,
+        json: async () => ({
+          error: {
+            message: 'You have used your rolling 5-hour capacity.',
+            code: 'rolling_five_hour_limit_reached',
+            [field]: resetAt,
+          },
+        }),
+      } as Response);
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await act(async () => {
+        await expect(result.current.generateImage('draw a limit fixture')).rejects.toSatisfy(
+          (error: unknown) =>
+            error instanceof MediaGenerationApiError &&
+            error.code === 'rolling_five_hour_limit_reached' &&
+            error.resetAt === resetAt,
+        );
+      });
+    },
+  );
 
   it('rejects an unbounded structured Retry-After instead of disabling retry indefinitely', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
@@ -570,7 +625,10 @@ describe('useMediaGeneration', () => {
         expect(fetchMock).not.toHaveBeenCalled();
         expect(mediaStoreMocks.updateJob).toHaveBeenLastCalledWith(
           expect.any(String),
-          expect.objectContaining({ status: 'failed', errorMessage: 'You stopped this image.' }),
+          expect.objectContaining({
+            status: 'failed',
+            errorMessage: 'You stopped this image. Nothing was charged.',
+          }),
         );
         expect(cancelImageGenerations('fixture-auth-scope')).toBe(false);
       },
@@ -694,6 +752,62 @@ describe('useMediaGeneration', () => {
         idempotency_key: key,
       });
       expect(request?.signal?.aborted).toBe(true);
+    });
+
+    it.each([
+      [202, 'processing', 'it will finish, be charged and appear in your Library'],
+      [200, 'canceled', 'Nothing was charged'],
+    ])(
+      'says what Stop did when the server answers %s with the job %s',
+      async (httpStatus, jobStatus, expected) => {
+        const dispatched = deferred<void>();
+        vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+          if (input === '/api/media/image/cancel') {
+            return Promise.resolve(
+              new Response(JSON.stringify({ status: jobStatus }), { status: httpStatus }),
+            );
+          }
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('The operation was aborted.', 'AbortError'));
+            });
+            dispatched.resolve();
+          });
+        });
+        const { result } = renderHook(() => useMediaGeneration());
+        const settled = result.current
+          .generateImage('cancel mid provider call', { cancelScope: 'fixture-late-cancel' })
+          .catch((error: unknown) => error);
+        await dispatched.promise;
+
+        expect(cancelImageGenerations('fixture-late-cancel')).toBe(true);
+        const error = (await settled) as Error & { code?: string };
+        expect(error.code).toBe(IMAGE_GENERATION_CANCELLED_CODE);
+        expect(error.message).toContain(expected);
+      },
+    );
+  });
+
+  describe('stale saved model notice', () => {
+    it('shows the server line when a saved image model fell back to Automatic', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            images: [{ url: '/api/files/fixture' }],
+            provider: GOOGLE_IMAGE_MODEL.provider,
+            catalog_model: GOOGLE_IMAGE_MODEL.id,
+            model_notice: "Fixture Image isn't available for this image, so Automatic was used.",
+          }),
+          { status: 200 },
+        ),
+      );
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await result.current.generateImage('a fox');
+
+      expect(toastMocks.info).toHaveBeenCalledWith(
+        "Fixture Image isn't available for this image, so Automatic was used.",
+      );
     });
   });
 

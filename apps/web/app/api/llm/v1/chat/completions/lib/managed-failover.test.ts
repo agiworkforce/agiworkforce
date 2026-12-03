@@ -22,6 +22,17 @@ if (!TRANSIENT_RETRY_MODEL) {
   throw new Error('Canonical transient same-route retry fixture is missing');
 }
 
+// These fixtures rotate synthetic candidates the registry cannot name. The hop
+// admission rules are covered on registry routes by
+// managed-failover.readmission.test.ts and on a real turn by
+// failover-policy-plumbing.test.ts.
+type RoutingRequestModule = typeof import('@/lib/server/managed-cloud-routing/routing-request');
+
+vi.mock('@/lib/server/managed-cloud-routing/routing-request', async (importOriginal) => ({
+  ...(await importOriginal<RoutingRequestModule>()),
+  explainManagedHopAdmission: () => [],
+}));
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -39,6 +50,9 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
 }));
 
 vi.mock('./request-processor', () => ({
+  appendWebSearchTool: vi.fn((provider: string, tools: unknown[] | undefined) =>
+    provider === 'openai' ? [...(tools ?? []), { type: 'web_search' }] : tools,
+  ),
   resolveRequestEffort: vi.fn(() => undefined),
   buildThinkingConfig: vi.fn(() => undefined),
   fastTierFor: vi.fn((provider: string, model: string) =>
@@ -381,8 +395,8 @@ describe('rotation eligibility (gateway parity)', () => {
       httpError(429, 'resource_exhausted: quota exceeded for this window'),
     ],
     [
-      // Rotating at all is the narrow `isBillingRotationAllowed` exception: an
-      // Auto request the user never aimed at the unfunded route may cross once.
+      // Rotating at all is the narrow `billingRotationScope` exception: an Auto
+      // request the user never aimed at the unfunded route may cross once.
       'billing exhausted (429 insufficient_quota)',
       httpError(429, 'insufficient_quota: exceeded your current quota'),
     ],
@@ -420,9 +434,10 @@ describe('rotation eligibility (gateway parity)', () => {
     expect(plan.next(unfunded)).toBeNull();
   });
 
-  it('never rotates a pinned model on an exhausted credit balance, even with a plan to walk', () => {
-    // `fallbackModels` is deliberately populated: the resolver empties it for an
-    // explicit selection, so an empty plan would prove nothing about the rule.
+  it('never moves a named pick to another model on an exhausted credit balance', () => {
+    // `fallbackModels` is deliberately populated with OTHER models: a named pick
+    // may move to another route of its own model (managed-failover.readmission
+    // .test.ts), never to a different model.
     const processed = makeProcessed({ requestedModel: 'primary-model' });
     expect(makePlan(processed).next(new Error('Your credit balance is too low'))).toBeNull();
   });
@@ -497,7 +512,7 @@ describe('rotation eligibility (gateway parity)', () => {
     // sends it when the account is out of credit. Walking the ladder on it is
     // exactly the unbounded shopping of an unfunded account that
     // `NEVER_ROTATE_CATEGORIES` exists to forbid; the single crossing that does
-    // happen is the narrow `isBillingRotationAllowed` exception.
+    // happen is the narrow `billingRotationScope` exception.
     const plan = makePlan(makeProcessed());
     const unfunded = () => httpError(429, 'insufficient_quota: exceeded your current quota');
     expect(plan.next(unfunded())?.model).toBe('candidate-a');
@@ -574,6 +589,8 @@ describe('rotation eligibility (gateway parity)', () => {
 
     expect(attempt?.model).toBe('candidate-a');
     expect(attempt?.provider).toBe('openai');
+    // Google's search shape is rebuilt as OpenAI's, never sent to OpenAI as is.
+    expect(attempt?.processed.llmRequest.tools).toEqual([{ type: 'web_search' }]);
   });
 
   it('spends at most one same-provider retry on a grounded request before giving up on that provider', () => {
@@ -961,10 +978,11 @@ describe('attempt view (attribution + single reservation)', () => {
   });
 });
 
-describe('OpenRouter route failover', () => {
+describe('no OpenRouter route-retry outside the plan', () => {
   const savedKey = process.env['OPENROUTER_API_KEY'];
 
   beforeEach(() => {
+    // The retry only ever fired with the key present.
     process.env['OPENROUTER_API_KEY'] = 'sk-or-test';
   });
 
@@ -989,63 +1007,21 @@ describe('OpenRouter route failover', () => {
     });
   }
 
-  it('retries the same model on OpenRouter instead of switching model', () => {
+  it('rotates onto the plan, never onto OpenRouter for the same model', () => {
     const attempt = makePlan(anthropicRequest()).next(httpError(503));
-    expect(attempt).not.toBeNull();
-    expect(attempt!.provider).toBe('openrouter');
-    expect(attempt!.model).toBe(ANTHROPIC_FAILOVER_MODEL);
-    expect(attempt!.processed.fallbackReason).toBe('openrouter_route_failover');
-  });
-
-  it('works for an explicit selection, which model rotation cannot serve', () => {
-    const attempt = makePlan(anthropicRequest({ fallbackModels: [] })).next(httpError(503));
-    expect(attempt?.provider).toBe('openrouter');
-    expect(attempt?.model).toBe(ANTHROPIC_FAILOVER_MODEL);
-  });
-
-  it('is attempted at most once, then falls through to model rotation', () => {
-    const plan = makePlan(anthropicRequest());
-    expect(plan.next(httpError(503))?.provider).toBe('openrouter');
-    const second = plan.next(httpError(503));
-    expect(second?.provider).not.toBe('openrouter');
-    expect(second?.model).toBe('candidate-a');
-  });
-
-  it('does not fire without an OpenRouter key', () => {
-    delete process.env['OPENROUTER_API_KEY'];
-    const attempt = makePlan(anthropicRequest({ fallbackModels: [] })).next(httpError(503));
-    expect(attempt).toBeNull();
-  });
-
-  it('fires on a credential failure: OpenRouter carries its own key for the same model', () => {
-    const attempt = makePlan(anthropicRequest()).next(httpError(401, 'authentication error'));
-    expect(attempt?.provider).toBe('openrouter');
-    expect(attempt?.model).toBe(ANTHROPIC_FAILOVER_MODEL);
-  });
-
-  it('does not fire after a client abort', () => {
-    expect(makePlan(anthropicRequest(), true).next(httpError(503))).toBeNull();
-  });
-
-  it('does not fire for a model with no OpenRouter route', () => {
-    const attempt = makePlan(makeProcessed()).next(httpError(503));
     expect(attempt?.provider).not.toBe('openrouter');
+    expect(attempt?.model).toBe('candidate-a');
+    expect(attempt?.processed.fallbackReason).toBe('managed_failover');
   });
 
-  it('does not fire when the request carries provider-native tool payloads', () => {
-    const withNativeTools = anthropicRequest({
-      fallbackModels: [],
-      llmRequest: {
-        model: ANTHROPIC_FAILOVER_MODEL,
-        messages: [{ role: 'user', content: 'hi' }],
-        max_tokens: 100,
-        tools: [{ type: 'web_search_20260209', name: 'web_search' }],
-      } as unknown as ProcessedRequest['llmRequest'],
-    });
-    expect(makePlan(withNativeTools).next(httpError(503))).toBeNull();
+  it.each([
+    ['an outage', httpError(503)],
+    ['a credential failure', httpError(401, 'authentication error')],
+  ])('answers an explicit selection with no plan with the failure on %s', (_, error) => {
+    expect(makePlan(anthropicRequest({ fallbackModels: [] })).next(error)).toBeNull();
   });
 
-  it('still fires when the request carries ordinary function tools', () => {
+  it('answers ordinary function tools with no plan with the failure too', () => {
     const withFunctionTools = anthropicRequest({
       fallbackModels: [],
       llmRequest: {
@@ -1055,7 +1031,7 @@ describe('OpenRouter route failover', () => {
         tools: [{ type: 'function', function: { name: 'get_weather', parameters: {} } }],
       } as unknown as ProcessedRequest['llmRequest'],
     });
-    expect(makePlan(withFunctionTools).next(httpError(503))?.provider).toBe('openrouter');
+    expect(makePlan(withFunctionTools).next(httpError(503))).toBeNull();
   });
 });
 

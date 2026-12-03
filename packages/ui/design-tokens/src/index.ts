@@ -331,6 +331,7 @@ export const agiRadii = {
   menu: '10px',
   lg: '12px',
   xl: '16px',
+  bubble: '18px',
   '2xl': '24px',
   '3xl': '32px',
   full: '9999px',
@@ -344,6 +345,7 @@ export const agiRadiiVar = {
   menu: '--corner-menu',
   lg: '--corner-surface',
   xl: '--corner-panel',
+  bubble: '--corner-bubble',
   '2xl': '--corner-overlay',
   '3xl': '--corner-hero',
   full: '--corner-pill',
@@ -357,6 +359,7 @@ export const agiCornerCssVars = {
   '--corner-menu': agiRadii.menu,
   '--corner-surface': agiRadii.lg,
   '--corner-panel': agiRadii.xl,
+  '--corner-bubble': agiRadii.bubble,
   '--corner-overlay': agiRadii['2xl'],
   '--corner-hero': agiRadii['3xl'],
   '--corner-pill': agiRadii.full,
@@ -447,6 +450,15 @@ export const agiMotionCssVars = {
   '--curve-standard': agiMotion.curve.standard,
   '--curve-exit': agiMotion.curve.exit,
 } as const satisfies CssVariableMap;
+
+export const agiStreamReveal = {
+  stepMs: 230,
+  idleFlushMs: 460,
+  preferredBoundaryShare: 0.5,
+  maxHoldChars: 120,
+  fadeDuration: agiMotion.duration.reveal,
+  fadeCurve: agiMotion.curve.standard,
+} as const;
 
 /**
  * Concrete family names, never the var(--font-*) indirection chat.css uses.
@@ -597,7 +609,7 @@ export const agiChatCssVars = {
     '--chat-radius-lg': agiRadii.lg,
     '--chat-radius-xl': agiRadii.xl,
     '--chat-radius-2xl': agiRadii['2xl'],
-    '--chat-user-bubble-radius': agiRadii.xl,
+    '--chat-user-bubble-radius': agiRadii.bubble,
     '--chat-font-sans': agiTypography.sans,
     '--chat-font-serif': agiTypography.serif,
     '--chat-font-display': agiTypography.display,
@@ -642,7 +654,7 @@ export const agiChatCssVars = {
     '--chat-radius-lg': agiRadii.lg,
     '--chat-radius-xl': agiRadii.xl,
     '--chat-radius-2xl': agiRadii['2xl'],
-    '--chat-user-bubble-radius': agiRadii.xl,
+    '--chat-user-bubble-radius': agiRadii.bubble,
     '--chat-font-sans': agiTypography.sans,
     '--chat-font-serif': agiTypography.serif,
     '--chat-font-display': agiTypography.display,

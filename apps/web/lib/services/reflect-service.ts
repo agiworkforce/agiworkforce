@@ -256,8 +256,8 @@ export function buildManagedReflectRecap(input: {
       label: period.label,
     },
     summary: {
-      headline: `${topTopic.label} led your ${period.label.toLowerCase()}`,
-      body: `You started ${input.totalConversations} conversations across ${dailyCounts.size} active days. This recap describes patterns without scoring them.`,
+      headline: `${topTopic.label} was your most common topic`,
+      body: `You started ${input.totalConversations} ${input.totalConversations === 1 ? 'chat' : 'chats'} on ${dailyCounts.size} ${dailyCounts.size === 1 ? 'day' : 'days'} in the ${period.label.toLowerCase()}. Work runs and temporary chats are not counted.`,
     },
     stats: {
       totalConversations: input.totalConversations,

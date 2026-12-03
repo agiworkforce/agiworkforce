@@ -16,6 +16,7 @@ import { CookieConsent } from '@shared/components/CookieConsent';
 import { SupportWidgetEntry } from '@/features/support/components/SupportWidgetEntry';
 import { SkipLinks } from '@shared/components/accessibility/SkipLinks';
 import { JsonLd } from '@shared/components/seo/JsonLd';
+import { OrphanedHeadMetadata } from '@shared/components/seo/OrphanedHeadMetadata';
 import { BrowserIdentityBoundary } from './BrowserIdentityBoundary';
 import { EmbeddedPageProvider } from '@shared/components/layout/EmbeddedPage';
 import { OG_IMAGE, SITE_LEGAL_NAME, SITE_NAME, SITE_URL } from '@/lib/seo/site';
@@ -33,6 +34,7 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+  preload: false,
 });
 
 const newsreader = Newsreader({
@@ -142,7 +144,6 @@ export default async function RootLayout({
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <div
           id={UNSUPPORTED_BROWSER_NOTICE_ID}
-          role="alert"
           hidden
           suppressHydrationWarning
           className="border-b border-border bg-background px-4 py-3 text-center text-sm text-foreground"
@@ -159,6 +160,7 @@ export default async function RootLayout({
         {/* Site-wide structured data: Organization, WebSite (no SearchAction),
             and SoftwareApplication. Nonce-carried for the strict CSP. */}
         <JsonLd data={[organizationSchema(), webSiteSchema(), softwareApplicationSchema()]} />
+        <OrphanedHeadMetadata />
         {/*
          * DPDP consent gating: Clerk's own product telemetry is switched off.
          *

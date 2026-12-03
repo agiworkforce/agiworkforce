@@ -3,7 +3,7 @@ import 'server-only';
 import type { NextRequest, NextResponse } from 'next/server';
 import type { WorkspaceFeature } from '@agiworkforce/types';
 
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { buildWorkspaceFeatureGateResponse } from '@/lib/managed-compute-gate';
 import type { UserScopedDb } from '@/lib/server/rls-db';
 import { evaluatePluginPolicyForUser } from '@/lib/services/connector-policy-gate';
@@ -25,7 +25,7 @@ export async function refusePluginInstall(
 ): Promise<NextResponse | null> {
   if (install.authorsSkills) requireUserSkillAuthoring();
 
-  const surface = resolveCloudChatSurface(request);
+  const surface = authenticatedRequestSurface(request);
   for (const feature of install.authorsSkills ? AUTHORED_SKILL_FEATURES : INSTALL_FEATURES) {
     const refused = await buildWorkspaceFeatureGateResponse(
       scope.userId,
