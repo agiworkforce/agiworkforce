@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-03
 
 Canonical procedure for creating the `agiworkforce.agi-workforce` listing once
 and releasing every version after it, on the Visual Studio Marketplace and on
@@ -89,7 +89,7 @@ a published policy.
 
 Who does what: **Owner** steps need the owner's Microsoft, Azure, Eclipse or
 GitHub account; **Lead** steps run from this repository with `gh` and admin
-rights on `siddharthanagula3/agiworkforce`.
+rights on `agiworkforce/agiworkforce`.
 
 1. **Owner. Protect `vscode-marketplace` and `open-vsx` before any publish
    identity exists.** Run "First release" steps 2 and 3 of
@@ -110,26 +110,31 @@ rights on `siddharthanagula3/agiworkforce`.
 3. **Owner. Create the publish identity.** In the Azure portal, under Microsoft
    Entra ID, create an app registration (or a user-assigned managed identity)
    used only for Marketplace publication. Add a federated credential for
-   GitHub Actions with organization `siddharthanagula3`, repository
+   GitHub Actions with organization `agiworkforce`, repository
    `agiworkforce`, entity type **Environment**, environment
-   `vscode-marketplace` (subject
-   `repo:siddharthanagula3/agiworkforce:environment:vscode-marketplace`). Give it
-   no Azure subscription roles and no client secret. From the Azure CLI:
+   `vscode-marketplace`. Give it no Azure subscription roles and no client
+   secret. Read the subject GitHub issues from the repository first: since the
+   move to the organization (2026-12-03) the repository uses immutable
+   subjects, so the subject carries the owner and repository ids
+   (`repo:agiworkforce@335345721/agiworkforce@1087257707:environment:vscode-marketplace`,
+   read from the API on 2026-12-03). From the Azure CLI:
 
    ```bash
-   gh api repos/siddharthanagula3/agiworkforce/actions/oidc/customization/sub
+   gh api repos/agiworkforce/agiworkforce/actions/oidc/customization/sub
    az ad app federated-credential create --id '<application (client) ID>' --parameters '{
      "name": "agiworkforce-vscode-marketplace",
      "issuer": "https://token.actions.githubusercontent.com",
-     "subject": "repo:siddharthanagula3/agiworkforce:environment:vscode-marketplace",
+     "subject": "<sub_claim_prefix from the command above>:environment:vscode-marketplace",
      "audiences": ["api://AzureADTokenExchange"]
    }'
    ```
 
-   The first command must show `"use_immutable_subject":false` and the prefix
-   `repo:siddharthanagula3/agiworkforce` (true on 2026-11-11). If immutable
-   subjects are ever turned on, the subject gains the owner and repository ids
-   and the credential has to be updated to match. A job that declares an
+   The subject is the `sub_claim_prefix` the first command prints, then
+   `:environment:vscode-marketplace`. Create the credential with the CLI command
+   above, or the portal's "Other issuer" scenario, so the subject is exactly that
+   value. Re-read the
+   command whenever the repository is renamed or moved, and update the credential
+   to match. A job that declares an
    environment presents that environment, not its ref, as the subject (GitHub
    OIDC reference, read 2026-11-11), so the tag binding comes from the
    environment's `v-vscode-*`-only policy (step 1). Entra matches the subject
@@ -194,7 +199,7 @@ the job stops with "Command not found: ovsx" after the Marketplace publish.
    then delete the token and claim verified ownership through the
    namespace-access request the wiki describes.
 4. **Owner.** Only after "First submission" step 1 shows `open-vsx` protected, register
-   repository `siddharthanagula3/agiworkforce`, workflow
+   repository `agiworkforce/agiworkforce`, workflow
    `release-vscode-extension.yml`, environment `open-vsx` under
    <https://open-vsx.org/user-settings/trusted-publishers>. The environment's
    `v-vscode-*`-only policy is what binds that trust to release tags.

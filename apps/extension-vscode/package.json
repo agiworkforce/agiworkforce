@@ -7,10 +7,10 @@
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
-    "url": "https://github.com/siddharthanagula3/agiworkforce"
+    "url": "https://github.com/agiworkforce/agiworkforce"
   },
   "bugs": {
-    "url": "https://github.com/siddharthanagula3/agiworkforce/issues"
+    "url": "https://github.com/agiworkforce/agiworkforce/issues"
   },
   "homepage": "https://agiworkforce.com",
   "engines": {

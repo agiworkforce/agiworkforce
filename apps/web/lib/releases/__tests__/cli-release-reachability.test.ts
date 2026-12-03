@@ -13,7 +13,7 @@ import { CLI_SIGNED_MANIFEST_ASSETS, fetchCliReleaseAvailability } from '../gith
 // want in production but would let one case answer for the next. Each case gets
 // its own release version, so its asset URLs are its own.
 function release(version: string, { signed = true }: { signed?: boolean } = {}) {
-  const base = `https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cli-${version}`;
+  const base = `https://github.com/agiworkforce/agiworkforce/releases/download/v-cli-${version}`;
   const manifest = signed
     ? CLI_SIGNED_MANIFEST_ASSETS.map((name) => ({
         name,
