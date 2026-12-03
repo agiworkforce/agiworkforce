@@ -4,6 +4,8 @@ import {
   DEFAULT_WORKSPACE_CONTROLS,
   WORKSPACE_FEATURES,
   WORKSPACE_FEATURE_LABELS,
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  REMOTE_CONTROL_RELEASE_STATE,
 } from '@agiworkforce/types';
 
 const mocks = vi.hoisted(() => ({
@@ -37,6 +39,7 @@ vi.mock('../../hooks/use-workspace-roles', () => ({
 
 import {
   describeLayer,
+  featureHint,
   GOVERNED_FEATURES,
   WorkspaceFeatureControls,
 } from '../WorkspaceFeatureControls';
@@ -136,11 +139,36 @@ describe('WorkspaceFeatureControls', () => {
     expect(GOVERNED_FEATURES).toEqual(expect.arrayContaining([...WORKSPACE_FEATURES]));
   });
 
-  it('saves Remote Control, Hooks, Event triggers and Projects as controls patches', () => {
+  it('says Remote Control is coming soon while its release state is coming soon', () => {
+    expect(REMOTE_CONTROL_RELEASE_STATE).toBe('coming_soon');
     withPolicy();
     render(<WorkspaceFeatureControls />);
 
-    for (const label of ['Remote Control', 'Hooks', 'Event triggers', 'Projects']) {
+    const remoteControl = screen.getByRole('switch', { name: 'Allow Remote Control' });
+    expect(remoteControl).toBeDisabled();
+    const row = remoteControl.closest('li');
+    expect(within(row as HTMLElement).getByText(REMOTE_CONTROL_COMING_SOON_LABEL)).toBeVisible();
+    expect(screen.queryByText(/Pairing a phone to a desktop/)).toBeNull();
+  });
+
+  it('describes Remote Control again once it is released', () => {
+    expect(featureHint('remote_control', 'coming_soon')).toBe(REMOTE_CONTROL_COMING_SOON_LABEL);
+    expect(featureHint('remote_control', 'released')).toBe(
+      'Pairing a phone to a desktop, and driving a session from it.',
+    );
+    expect(featureHint('code', 'coming_soon')).toBe(
+      'Cloud Code sessions, their agent, commands and notebooks.',
+    );
+  });
+
+  it('saves Hooks, Event triggers and Projects as controls patches and leaves Remote Control as it was', () => {
+    withPolicy();
+    render(<WorkspaceFeatureControls />);
+
+    const remoteControl = screen.getByRole('switch', { name: 'Allow Remote Control' });
+    expect(remoteControl).toBeDisabled();
+    const remoteControlBefore = (remoteControl as HTMLInputElement).checked;
+    for (const label of ['Hooks', 'Event triggers', 'Projects']) {
       fireEvent.click(screen.getByRole('switch', { name: `Allow ${label}` }));
     }
     fireEvent.click(screen.getByRole('button', { name: 'Save features and defaults' }));
@@ -148,7 +176,7 @@ describe('WorkspaceFeatureControls', () => {
     const [patch] = mocks.updatePolicy.mock.calls[0] as [
       { controls: typeof DEFAULT_WORKSPACE_CONTROLS },
     ];
-    expect(patch.controls.featureAccess.remote_control).toBe(false);
+    expect(patch.controls.featureAccess.remote_control).toBe(remoteControlBefore);
     expect(patch.controls.featureAccess.hooks).toBe(false);
     expect(patch.controls.featureAccess.event_triggers).toBe(false);
     expect(patch.controls.featureAccess.projects).toBe(false);

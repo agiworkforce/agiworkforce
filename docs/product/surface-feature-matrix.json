@@ -6316,8 +6316,10 @@
           "verification": null
         },
         "cli": {
-          "state": "absent",
-          "why": "Nothing under apps/cli/src is a remote-control host or client.",
+          "state": "present",
+          "via": "module",
+          "entry": "apps/cli/src/remote_control/host.rs",
+          "mount": "apps/cli/src/remote_control/mod.rs",
           "ledger": {
             "items": 4,
             "done": 0,

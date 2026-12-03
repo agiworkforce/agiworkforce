@@ -909,7 +909,7 @@
       "id": "uploads-are-inspected-and-scanned",
       "section": "1.8 Known gaps this file deliberately records rather than papers over",
       "kind": "prose",
-      "sentence": "**Production requires an external malware scanner.** `apps/web/lib/security/upload-scan.ts` runs structural checks on every chat attachment and project source, and calls the external scanner at `UPLOAD_SCAN_WEBHOOK_URL` (bearer `UPLOAD_SCAN_WEBHOOK_TOKEN`), failing closed on any error or unsafe verdict.",
+      "sentence": "**Production requires an external malware scanner unless it opts out.** `apps/web/lib/security/upload-scan.ts` runs structural checks on every chat attachment and project source, and calls the external scanner at `UPLOAD_SCAN_WEBHOOK_URL` (bearer `UPLOAD_SCAN_WEBHOOK_TOKEN`), failing closed on any error or unsafe verdict.",
       "implementation": ["apps/web/lib/security/upload-scan.ts"],
       "proof": [
         {
@@ -3421,12 +3421,12 @@
       "why": "external-fact"
     },
     {
-      "id": "scanner-vendor-is-a-founder-action",
+      "id": "production-runs-structural-upload-checks-only",
       "section": "1.8 Known gaps this file deliberately records rather than papers over",
       "kind": "prose",
-      "sentence": "Founder action: contract a scanning vendor that accepts `POST application/octet-stream` and answers `{ \"safe\": boolean, \"detail\"?: string }` and set both variables in production, or set `UPLOAD_SCAN_REQUIRED=false` to accept structural scanning only, which logs `upload_scanner_unconfigured` once per instance.",
+      "sentence": "Production opts out by the owner's decision of 2026-12-01: it sets `UPLOAD_SCAN_REQUIRED=false` and neither scanner variable, so uploads get the structural checks only, each instance logs `upload_scanner_unconfigured` once, and the ClamAV service in `services/upload-scanner` is not running. docs/security/upload-scanning.md restores it.",
       "implementation": ["docs/security/upload-scanning.md"],
-      "why": "blocked-by-human"
+      "why": "accepted-risk"
     },
     {
       "id": "section-two-is-only-about-token-width",

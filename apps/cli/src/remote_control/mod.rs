@@ -1,5 +1,6 @@
 mod envelope;
 mod host;
+mod release;
 
 use std::collections::{HashSet, VecDeque};
 use std::path::Path;
@@ -20,6 +21,7 @@ use tokio_tungstenite::WebSocketStream;
 use crate::platform::runtime::session::PrivacyMode;
 use envelope::{DispatchSession, VerifyError};
 use host::{relayable_thread, CodeHost, Outgoing};
+pub use release::{coming_soon_label, coming_soon_message, released};
 
 const PAIR_PATH: &str = "/api/pair/initiate";
 const ACTIVITY_PATH: &str = "/api/code/local-sessions/activity";
@@ -765,6 +767,7 @@ pub async fn run_with<H: DeveloperSessionHost + 'static>(
     status: impl Fn(RemoteControlStatus) + Send + Sync + 'static,
 ) -> Result<()> {
     crate::cloud::CloudClient::admit(privacy).map_err(|refused| anyhow!("{refused}"))?;
+    release::require_released()?;
     let status: StatusSink = Arc::new(status);
     let jwt = crate::tier_cache::load_jwt()
         .ok_or_else(|| anyhow!("Sign in with `agi login` before starting Remote Control"))?;
@@ -1331,6 +1334,39 @@ mod tests {
         let (_sender, stop) = tokio::sync::watch::channel(false);
         let step = or_stopped(&stop, async { 7 }).await;
         assert!(matches!(step, Step::Done(7)));
+    }
+
+    #[tokio::test]
+    async fn a_cloud_session_is_told_remote_control_is_coming_soon_before_any_sign_in() {
+        if released() {
+            return;
+        }
+        let workspace = tempfile::tempdir().expect("workspace");
+        let store = tempfile::tempdir().expect("store");
+        let host = crate::app_server::CliDeveloperSessionHost::new_with_store(
+            crate::config::CliConfig::default(),
+            workspace.path().to_path_buf(),
+            crate::runtime::session_control::ManagedSessionStore::new(store.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+        let statuses = Arc::new(std::sync::Mutex::new(0usize));
+        let seen = Arc::clone(&statuses);
+        let (_sender, stop) = tokio::sync::watch::channel(false);
+
+        let refused = run_with(
+            Arc::new(host),
+            workspace.path(),
+            PrivacyMode::Managed,
+            false,
+            stop,
+            move |_| *seen.lock().unwrap() += 1,
+        )
+        .await
+        .expect_err("Remote Control is not released");
+
+        assert_eq!(refused.to_string(), coming_soon_message());
+        assert_eq!(*statuses.lock().unwrap(), 0);
     }
 
     #[tokio::test]

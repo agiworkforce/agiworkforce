@@ -73,6 +73,12 @@
       "served": "57bf292f5d600c39f520f986118d64e1f4084401",
       "main": "97928e06e1bf217517688a9e90e8d9b06a6cf599",
       "note": "Not a production read. On 2026-11-30 the owner confirmed that nothing was deployed to production after the 2026-11-21 release of 57bf292f5d600c39f520f986118d64e1f4084401 (owner's words: \"Nothing deployed since\"), whose own production read is the 2026-11-21 record above: /subprocessors printed Last updated 2026-11-13 there. On that confirmation, production still prints the dates POLICY_LAST_UPDATED gives at that commit, so the /subprocessors versions dated 2026-11-21 (637e6645c2) and 2026-11-29 (c39c65b183) were never published by this site. The commit named as main is the one that moves the privacy, security, data-use and subprocessors dates to 2026-11-30; it reaches main with the integration branch and has to arrive by a merge commit, not a squash or a rebase. No email notice is asserted."
+    },
+    {
+      "checkedOn": "2026-12-02",
+      "served": "22649ece43383d15f95ce4bdadb5239b1899811e",
+      "main": "a71342dd6ea3784375e3dbe0755a86fa5cdeb31d",
+      "note": "Production read on 2026-12-02 with public requests: /api/version returned application commit 22649ece43383d15f95ce4bdadb5239b1899811e and deployment dpl_6NiYo2KuwCUT6VZu3d3XFft9j8b8 with migration sequence 425, and /subprocessors printed Last updated 2026-11-21 with the Fly.io row still naming the upload malware scanner. That commit is on main's history, so it is recorded as served directly; its POLICY_LAST_UPDATED gives /subprocessors 2026-11-21. This contradicts the 2026-11-30 record, which on the owner's word took production to be serving 57bf292f5d (subprocessors 2026-11-13); when 22649ece43 was promoted is not known here, and that record is left as written. a71342dd6e is the commit on this branch that moves the subprocessors date from the unpublished 2026-11-30 to 2026-12-02; it has to reach main by a merge commit, not a squash or a rebase. No other page was read. No email notice is asserted."
     }
   ],
   "documents": {
@@ -803,6 +809,12 @@
           "digest": "67b08f5374d175f3",
           "summary": "The Qwen row now says a Qwen request goes through OpenRouter to Alibaba Cloud's US East hosts, and that Alibaba Cloud Model Studio's own service receives nothing from Cloud while its route is held under review, so no model on the free models list is served. The provider row says a Qwen model picked on the Free plan goes through OpenRouter to Alibaba Cloud. No recipient is added or removed, and the listed regions are unchanged.",
           "note": "Same-date correction of the unpublished 2026-11-30 version, made 2026-12-02. Substantive. The free models list dialled Alibaba Cloud Model Studio on AGI's key outside route admission, so the transport's legal_pending hold (provider-governance.json qwen, POLICY-QWEN-LEGAL-PENDING-01) did not reach it. decideFreeQuotaOffering in apps/web/lib/free-quota-authorization.ts now refuses an offering whose transport the registry does not qualify (providerTransportQualified in the model registry), as transport_held, so Cloud sends nothing to Model Studio on any path and the Singapore sentences are no longer true. Tested by apps/web/lib/free-quota-transport-hold.test.ts and free-quota-turn.test.ts. The Qwen row keeps its name, provider ids and region, which describes where that service runs. Re-date it to the ship day if it ships later. The public summary on the first entry for this date was revised the same day to match."
+        },
+        {
+          "date": "2026-12-02",
+          "digest": "c8f90a50eb57e24d",
+          "summary": "The Fly.io row no longer lists an upload malware scanner, because none runs. Fly.io runs one service for us, the real-time signaling server used by collaborative and multi-device sessions. No subprocessor is added or removed.",
+          "note": "Substantive, the Fly.io row. Owner decision of 2026-12-01 (Basic checks only): uploads ship with the structural checks in apps/web/lib/security/upload-scan.ts only, the ClamAV service in services/upload-scanner stays stopped, and production has UPLOAD_SCAN_REQUIRED=false with no UPLOAD_SCAN_WEBHOOK_URL or UPLOAD_SCAN_WEBHOOK_TOKEN, so runExternalScanner calls nothing and the row's second role was untrue. The signaling role is kept as written. No recipient name or provider id changes. It replaces the 2026-11-30 version, which production had not published (production printed 2026-11-21 on 2026-12-02, publications record of that day). Dated 2026-12-02, the day it was written; re-date it to the ship day if it ships later. Restoring the scanner per docs/security/upload-scanning.md re-lists it on this row first. Needs owner and human legal review before release, with the 2026-11-30 changes it carries."
         }
       ]
     },
