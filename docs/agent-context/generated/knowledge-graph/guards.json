@@ -122,6 +122,12 @@
       ]
     },
     {
+      "path": "scripts/check-claude-agents.mjs",
+      "pnpm": [
+        "check:claude-agents"
+      ]
+    },
+    {
       "path": "scripts/check-clerk-bot-protection.mjs"
     },
     {
