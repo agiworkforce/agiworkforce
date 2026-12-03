@@ -42,7 +42,12 @@ function parseArgs(argv: string[]): Args {
   return { raw, out, heading, subhead, width: Number(width), height: Number(height) };
 }
 
-function drawBackgroundAndText(args: Args): Buffer {
+interface Backdrop {
+  png: Buffer;
+  textBottom: number;
+}
+
+function drawBackgroundAndText(args: Args): Backdrop {
   const { width, height, heading, subhead } = args;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
@@ -75,9 +80,15 @@ function drawBackgroundAndText(args: Args): Buffer {
 
   ctx.fillStyle = SUBHEAD_COLOR;
   ctx.font = `500 ${subheadSize}px sans-serif`;
-  ctx.fillText(subhead, centerX, accentY + subheadSize * 2, width * 0.85);
+  const subheadBaseline = accentY + subheadSize * 2;
+  ctx.fillText(subhead, centerX, subheadBaseline, width * 0.85);
 
-  return canvas.toBuffer('image/png');
+  const subheadDescent = subheadSize * 0.3;
+  const gapBelowText = subheadSize * 1.5;
+  return {
+    png: canvas.toBuffer('image/png'),
+    textBottom: Math.ceil(subheadBaseline + subheadDescent + gapBelowText),
+  };
 }
 
 async function composite(args: Args): Promise<void> {
@@ -86,9 +97,15 @@ async function composite(args: Args): Promise<void> {
     throw new Error(`Raw capture not found: ${raw}`);
   }
 
-  const backgroundPng = drawBackgroundAndText(args);
+  const backdrop = drawBackgroundAndText(args);
+  const bottomMargin = Math.round(height * 0.06);
 
-  const frameMaxHeight = Math.round(height * 0.78);
+  // Tablet aspect ratios leave less height below the text block than phones do,
+  // so the frame is capped to the room under the subhead and never covers it.
+  const frameMaxHeight = Math.min(
+    Math.round(height * 0.78),
+    height - backdrop.textBottom - bottomMargin,
+  );
   const frameMaxWidth = Math.round(width * 0.86);
   const rawMeta = await sharp(raw).metadata();
   const rawWidth = rawMeta.width ?? width;
@@ -100,10 +117,10 @@ async function composite(args: Args): Promise<void> {
   const resizedRaw = await sharp(raw).resize(frameWidth, frameHeight).png().toBuffer();
 
   const frameLeft = Math.round((width - frameWidth) / 2);
-  const frameTop = Math.round(height - frameHeight - height * 0.06);
+  const frameTop = Math.round(height - frameHeight - bottomMargin);
 
   mkdirSync(dirname(out), { recursive: true });
-  await sharp(backgroundPng)
+  await sharp(backdrop.png)
     .composite([{ input: resizedRaw, left: frameLeft, top: frameTop }])
     .resize(width, height)
     .png()
