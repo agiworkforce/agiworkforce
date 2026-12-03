@@ -187,7 +187,10 @@ async function expectStableEmailGeometry(email: Locator) {
         previous = signature;
         return stableSamples;
       },
-      { message: 'The email field must retain its geometry after download content settles' },
+      {
+        timeout: DOWNLOAD_SETTLE_TIMEOUT_MS,
+        message: 'The email field must retain its geometry after download content settles',
+      },
     )
     .toBeGreaterThanOrEqual(3);
 }
