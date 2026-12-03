@@ -25,7 +25,7 @@ import {
   readCodeExecutionResult,
 } from './CodeExecutionOutput';
 import { ToolCallCard } from './ToolCallCard';
-import { MarkdownContent } from './markdown/MarkdownContent';
+import { MarkdownContent, finishedAnswerFor } from './markdown/MarkdownContent';
 import { StreamingMarkdownContent } from './markdown/StreamingMarkdownContent';
 import { StreamAnnouncer } from './markdown/StreamAnnouncer';
 import { GeneratedFileLinksContext } from './markdown/generatedFileLinks';
@@ -849,6 +849,7 @@ export function MessageBubble({
                   content={bodyContent}
                   trustedImageUrls={trustedImageUrls}
                   onFollowUp={onFollowUp}
+                  finishedAnswer={finishedAnswerFor(message.metadata?.['finishReason'])}
                 />
               )}
             </GeneratedFileLinksContext.Provider>

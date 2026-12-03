@@ -7,9 +7,11 @@ import { ProvenanceFooter } from './ProvenanceFooter';
 import { ResearchStatusChip, readMessageResearchStatus } from './ResearchStatusChip';
 import { CompactionMarker, readMessageCompaction } from './CompactionMarker';
 import {
+  isLengthLimitedMessage,
   isMessageContinuable,
   hasStreamError,
   getStreamErrorNotice,
+  LENGTH_LIMIT_NOTICE,
 } from '../lib/continue-generation';
 import type { Artifact, MessageArtifactProjection, MessageRouting } from '../lib/types';
 import type { MessageActionSlots } from './ActionBar';
@@ -207,7 +209,12 @@ export function MessageList({
         ) : null}
         {showContinue && lastMessage ? (
           <div className="px-gutter-compact pb-3">
-            <div className="mx-auto flex w-full max-w-3xl justify-start">
+            <div className="mx-auto flex w-full max-w-3xl items-center justify-start gap-2">
+              {isLengthLimitedMessage(lastMessage) ? (
+                <span className="text-xs" style={{ color: 'var(--chat-text-secondary)' }}>
+                  {t('list.lengthLimit', LENGTH_LIMIT_NOTICE)}
+                </span>
+              ) : null}
               <button
                 type="button"
                 onClick={() => onContinueGeneration?.(lastMessage.id)}

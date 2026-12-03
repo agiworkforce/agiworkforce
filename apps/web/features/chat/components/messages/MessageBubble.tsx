@@ -161,8 +161,8 @@ import {
   StreamAnnouncer,
   WebImageStrip,
   webImageRowMatches,
+  finishedAnswerFor,
   type BranchItem,
-  type FinishedAnswer,
 } from '@agiworkforce/unified-chat';
 import {
   hasUnavailableWebSearch,
@@ -2241,8 +2241,7 @@ const MessageBubbleComponent = function MessageBubble({
       ? mediaFrameStyle(media.frame, media.aspectRatio)
       : undefined;
 
-  const finishedAnswer: FinishedAnswer =
-    message.metadata?.finishReason === 'stopped' ? 'stopped' : 'complete';
+  const finishedAnswer = finishedAnswerFor(message.metadata?.finishReason);
   const { cleanedContent, leadProse, trailingProse, canLinkNumericCitations } = useMemo(() => {
     // While an artifact block streams, the growing raw fence stays out of the
     // chat body (the "Creating" row stands in for it), mirroring how completed

@@ -19,10 +19,19 @@ jest.mock('@/components/ui/Text', () => {
   return { Text };
 });
 
+const mockMarkdownOptions: Array<Record<string, unknown> | undefined> = [];
+
 jest.mock('@/src/features/chat/components/MessageContentRenderer', () => {
   const RN = require('react-native');
   return {
-    renderMarkdownContent: (content: string) => <RN.Text>{content}</RN.Text>,
+    renderMarkdownContent: (
+      content: string,
+      _colors: unknown,
+      options?: Record<string, unknown>,
+    ) => {
+      mockMarkdownOptions.push(options);
+      return <RN.Text>{content}</RN.Text>;
+    },
   };
 });
 
@@ -152,5 +161,36 @@ describe('MessageBubble Continue generating', () => {
     render(<MessageBubble message={cutOffAnswer()} />);
 
     expect(screen.queryByTestId('continue-generating')).toBeNull();
+  });
+});
+
+describe('MessageBubble on an answer cut at the length limit', () => {
+  beforeEach(() => {
+    mockMarkdownOptions.length = 0;
+  });
+
+  it('says so in one line above Continue generating', () => {
+    render(<MessageBubble message={cutOffAnswer()} onContinueMessage={jest.fn()} />);
+
+    expect(screen.getByTestId('length-limit-notice').props.children).toBe('Length limit reached.');
+    expect(screen.getByTestId('continue-generating')).toBeTruthy();
+  });
+
+  it('closes the markup the cut left open, as for a stopped answer', () => {
+    render(<MessageBubble message={cutOffAnswer()} onContinueMessage={jest.fn()} />);
+
+    expect(mockMarkdownOptions.some((options) => options?.stopped === true)).toBe(true);
+  });
+
+  it('shows no length notice for an answer continuable for another reason', () => {
+    render(
+      <MessageBubble
+        message={cutOffAnswer({ metadata: { finishReason: 'pause_turn' } })}
+        onContinueMessage={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId('length-limit-notice')).toBeNull();
+    expect(screen.getByTestId('continue-generating')).toBeTruthy();
   });
 });
