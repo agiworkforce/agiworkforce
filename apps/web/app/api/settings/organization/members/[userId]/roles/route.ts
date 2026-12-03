@@ -10,6 +10,7 @@ import { createError } from '@/lib/errors';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { requireStepUp } from '@/lib/server/step-up-auth';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import { setMemberRoles } from '@/lib/services/organization-role-service';
 import { requireWorkspaceConsolePermission } from '../../../workspace-access';
@@ -40,6 +41,17 @@ async function handleSetRoles(request: NextRequest, context: RouteContext) {
     'Your workspace role does not allow assigning roles.',
   );
   const { roleIds } = await readValidatedJsonBody(request, RoleIdListSchema, 'Invalid roles');
+
+  // Custom roles carry any permission set, so every change to the roles a member
+  // holds asks for a fresh proof rather than guessing which ones are administrative.
+  await requireStepUp({
+    userId,
+    action: 'organization.member_role_change',
+    resourceId: targetUserId,
+    organizationId,
+    request,
+    endpoint: '/api/settings/organization/members/[userId]/roles',
+  });
 
   const change = await setMemberRoles(getNeonDb(), {
     organizationId,

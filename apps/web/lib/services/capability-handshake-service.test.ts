@@ -260,28 +260,13 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
     rollingWeeklyResetsAt: '2026-08-24T00:00:00.000Z',
   };
 
-  it('publishes the managed-usage windows with their authoritative resetsAt and policySource', () => {
+  it('publishes no plan usage budget, in credits or cents (owner decision 2026-12-02)', () => {
     const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', resets: RESETS });
-    const byId = new Map(document.limits.map((limit) => [limit.id, limit]));
 
-    expect(byId.get('managed_usage_billing_period_cents')?.resetsAt).toBe(
-      RESETS.billingPeriodEndsAt,
+    expect(document.limits.map((limit) => limit.id)).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/^managed_usage_/)]),
     );
-    expect(byId.get('managed_usage_rolling_five_hour_cents')?.resetsAt).toBe(
-      RESETS.rollingFiveHourResetsAt,
-    );
-    expect(byId.get('managed_usage_rolling_weekly_cents')?.resetsAt).toBe(
-      RESETS.rollingWeeklyResetsAt,
-    );
-    for (const id of [
-      'managed_usage_billing_period_cents',
-      'managed_usage_rolling_five_hour_cents',
-      'managed_usage_rolling_weekly_cents',
-    ]) {
-      expect(byId.get(id)?.policySource).toBe('managed-usage-caps:pro');
-      expect(byId.get(id)?.unit).toBe('usage_cents');
-      expect(typeof byId.get(id)?.limit).toBe('number');
-    }
+    expect(document.limits.some((limit) => limit.unit === 'usage_cents')).toBe(false);
   });
 
   it('carries every tier-policy cap that actually exists, sourced to the tier that set it', () => {
@@ -331,10 +316,10 @@ describe('BILL-15, effective-entitlement limits on the existing /api/me handshak
     expect(allowed.policySource).toBeNull();
   });
 
-  it('attaches the cloud-model usage windows to the capability they gate', () => {
+  it('attaches no usage budget to the cloud-model capability', () => {
     const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'pro', resets: RESETS });
     const decision = resolveCapabilityDecision(document, 'canUseCloudModels');
-    expect(decision.limits.map((limit) => limit.id)).toContain(
+    expect(decision.limits.map((limit) => limit.id)).not.toContain(
       'managed_usage_rolling_five_hour_cents',
     );
   });

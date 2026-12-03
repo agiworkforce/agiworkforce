@@ -5,7 +5,9 @@ import {
   describeCloudScheduleSweep,
   isMobileScheduleRecurrenceSupported,
   MOBILE_SCHEDULE_CADENCE_NOTE,
+  scheduledTasksLockedTitle,
 } from '@/src/features/schedules/policy';
+import { getBillingPlanPricing, scheduledTasksMinimumPlan } from '@agiworkforce/types';
 import {
   isoToZonedDateInput,
   scheduleTimingProblem,
@@ -218,5 +220,20 @@ describe('Mobile one-time schedule timing', () => {
       ),
     ).toBe('Enter a valid date and time.');
     expect(scheduleTimingProblem(undefined)).toBe('Enter a valid date and time.');
+  });
+});
+
+describe('scheduledTasksLockedTitle', () => {
+  it('names the plan the catalog says includes scheduled tasks where plans can be sold', () => {
+    const minimumPlan = scheduledTasksMinimumPlan();
+
+    expect(minimumPlan).not.toBeNull();
+    expect(scheduledTasksLockedTitle(true)).toBe(
+      `Scheduled tasks require ${getBillingPlanPricing(minimumPlan!).label}`,
+    );
+  });
+
+  it('stays neutral where the app cannot sell a plan', () => {
+    expect(scheduledTasksLockedTitle(false)).toBe("Scheduled tasks aren't included in your plan");
   });
 });

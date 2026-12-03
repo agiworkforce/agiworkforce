@@ -1,3 +1,4 @@
+import { remoteControlReleased } from '@agiworkforce/types';
 import { isTauri } from './runtimeEnvironment';
 
 /**
@@ -7,10 +8,12 @@ import { isTauri } from './runtimeEnvironment';
  * command. Without it `verifyEnvelope` throws on an unknown command, falls past
  * every named reason, and drops the message, so the desktop would sit there
  * paired and reporting Connected while nothing the phone sends ever arrives.
- * Only the Tauri core registers it.
+
+ * Only the Tauri core registers it. Remote Control is also Coming soon (decision
+ * E31), so no host carries it until the release state is turned on.
  */
 export function remoteControlSupported(): boolean {
-  return isTauri;
+  return isTauri && remoteControlReleased();
 }
 
 export const REMOTE_CONTROL_UNAVAILABLE =

@@ -183,7 +183,10 @@ describe('fireEventTriggerJob', () => {
   it('routes a run started by a non-Google event under the account setting', async () => {
     await fireEventTriggerJob(context());
 
-    expect(mocks.scheduledAgentExecutor).toHaveBeenCalledWith({ googleUserDataEvent: false });
+    expect(mocks.scheduledAgentExecutor).toHaveBeenCalledWith({
+      googleUserDataEvent: false,
+      untrustedEventContent: true,
+    });
     expect(mocks.processClaimedScheduleRun.mock.calls[0]?.[2]).toBe(mocks.executor);
   });
 
@@ -195,7 +198,10 @@ describe('fireEventTriggerJob', () => {
 
       await fireEventTriggerJob(googleEvent);
 
-      expect(mocks.scheduledAgentExecutor).toHaveBeenCalledWith({ googleUserDataEvent: true });
+      expect(mocks.scheduledAgentExecutor).toHaveBeenCalledWith({
+        googleUserDataEvent: true,
+        untrustedEventContent: true,
+      });
       expect(mocks.processClaimedScheduleRun.mock.calls[0]?.[2]).toBe(mocks.executor);
     },
   );

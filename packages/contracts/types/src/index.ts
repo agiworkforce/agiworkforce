@@ -21,6 +21,7 @@ export * from './error-taxonomy';
 export * from './connector-vocabulary';
 
 export * from './connector-release';
+export * from './remote-control-release';
 
 export * from './message-block-kinds';
 

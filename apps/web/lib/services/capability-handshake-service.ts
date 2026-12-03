@@ -54,9 +54,7 @@ import {
   hasReleasedConnectors,
   isCapabilityDocumentStale,
   modelsCatalog,
-  requireBillingPlanTier,
   surfaceCapabilityGrant,
-  wirePlanOf,
   type CapabilityDenialReason,
   type CapabilityDocumentRef,
   type CapabilityLayerGrant,
@@ -70,12 +68,6 @@ import {
 } from '@agiworkforce/types';
 import type { EffectiveCapabilityDocumentWire } from '@agiworkforce/cloud-contracts';
 import type { CloudCodeExecutionPolicy } from '@/lib/server/code-execution-policy';
-import {
-  getPlanSessionUsageCapCents,
-  getPlanUsageBudgetCents,
-  getPlanWeeklyUsageBudgetCents,
-  isPlanUsageUncapped,
-} from '@/lib/server/managed-usage-policy';
 
 type CatalogModelCapabilityKey = Extract<
   keyof ModelCapabilities,
@@ -223,45 +215,14 @@ const NO_CAPABILITY_LIMIT_RESETS: CapabilityLimitResets = {
 
 function buildLimits(
   tier: string | null | undefined,
-  catalogVersion: number | null,
   resets: CapabilityLimitResets,
 ): CapabilityLimit[] {
   const policy = getTierPolicy(tier);
   const tierSource = `tier:${policy.tier}`;
-  const billingTier = requireBillingPlanTier(tier);
-  const usageSource = `managed-usage-caps:${wirePlanOf(billingTier).tier}`;
-  const allowance = { tier: billingTier, catalogVersion };
-  const uncapped = isPlanUsageUncapped(allowance);
-  const limits: CapabilityLimit[] = [
-    {
-      id: 'managed_usage_billing_period_cents',
-      capabilityId: 'canUseCloudModels',
-      limit: uncapped ? null : getPlanUsageBudgetCents(allowance),
-      unit: 'usage_cents',
-      window: 'billing_period',
-      resetsAt: resets.billingPeriodEndsAt,
-      policySource: usageSource,
-    },
-    {
-      id: 'managed_usage_rolling_five_hour_cents',
-      capabilityId: 'canUseCloudModels',
-      limit: getPlanSessionUsageCapCents(allowance),
-      unit: 'usage_cents',
-      window: 'rolling_five_hour',
-      resetsAt:
-        getPlanSessionUsageCapCents(allowance) === null ? null : resets.rollingFiveHourResetsAt,
-      policySource: usageSource,
-    },
-    {
-      id: 'managed_usage_rolling_weekly_cents',
-      capabilityId: 'canUseCloudModels',
-      limit: uncapped ? null : getPlanWeeklyUsageBudgetCents(allowance),
-      unit: 'usage_cents',
-      window: 'rolling_weekly',
-      resetsAt: resets.rollingWeeklyResetsAt,
-      policySource: usageSource,
-    },
-  ];
+  // Owner decision 2026-12-02 (docs/product/definition.md, Billing and Usage):
+  // a plan's usage budget is never published to a client, in credits or in
+  // cents. Clients read percentages and resets from /api/usage instead.
+  const limits: CapabilityLimit[] = [];
 
   if (policy.messagesPerDayCap != null) {
     limits.push({
@@ -360,11 +321,7 @@ export function buildMeCapabilityHandshake(
       input.workspaceDisabledCapabilities ?? [],
     ),
   };
-  const limits = buildLimits(
-    input.tier,
-    input.catalogVersion ?? null,
-    input.resets ?? NO_CAPABILITY_LIMIT_RESETS,
-  );
+  const limits = buildLimits(input.tier, input.resets ?? NO_CAPABILITY_LIMIT_RESETS);
   return buildEffectiveCapabilityDocument({
     sessionId: input.userId,
     version: computeCapabilityDocumentVersion({

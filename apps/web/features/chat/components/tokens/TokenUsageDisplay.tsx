@@ -1,6 +1,6 @@
 import { Badge } from '@agiworkforce/ui';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@agiworkforce/ui';
-import { formatCreditAmount } from '@agiworkforce/types';
+import { formatCreditAmount, formatPlanShare } from '@agiworkforce/types';
 import { getModelPresentationLabel } from '@agiworkforce/unified-chat';
 import { Zap, TrendingUp } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
@@ -19,16 +19,28 @@ interface TokenUsageDisplayProps {
   variant?: 'compact' | 'detailed';
 }
 
-function settledCreditsLabel(settled: SettledTurnCredits | null): string | null {
+interface SettledUsageLabel {
+  heading: string;
+  value: string;
+}
+
+/**
+ * Credits only where bought or given credits paid; what the plan paid is a
+ * share of its week, never credits (owner decision 2026-12-02). An older
+ * server names no payer and sent every cost in credits, which stays as it was.
+ */
+function settledUsageLabel(settled: SettledTurnCredits | null): SettledUsageLabel | null {
   if (!settled) return null;
   switch (settled.status) {
     case 'settled':
-      return formatCreditAmount(settled.credits);
+      return settled.funding === 'plan'
+        ? { heading: 'Plan usage', value: formatPlanShare(settled.planSharePercent) }
+        : { heading: 'Credits', value: formatCreditAmount(settled.credits) };
     case 'loading':
     case 'pending':
-      return 'Credits settling';
+      return { heading: 'Usage', value: 'Usage settling' };
     case 'unavailable':
-      return 'Credits unavailable';
+      return { heading: 'Usage', value: 'Usage unavailable' };
     case 'unmetered':
       return null;
   }
@@ -43,7 +55,8 @@ export function TokenUsageDisplay({
   className,
   variant = 'compact',
 }: TokenUsageDisplayProps) {
-  const creditsLabel = settledCreditsLabel(useSettledTurnCredits(requestId));
+  const usageLabel = settledUsageLabel(useSettledTurnCredits(requestId));
+  const creditsLabel = usageLabel?.value ?? null;
 
   const formatTokens = (num: number) => {
     if (num >= 1000) {
@@ -94,7 +107,7 @@ export function TokenUsageDisplay({
               </div>
               {creditsLabel && (
                 <div className="flex items-center justify-between gap-4">
-                  <span className="font-medium">Credits:</span>
+                  <span className="font-medium">{`${usageLabel?.heading ?? 'Usage'}:`}</span>
                   <span className="font-mono font-medium">{creditsLabel}</span>
                 </div>
               )}

@@ -3,7 +3,7 @@
 Status: Current
 Owner: Founder + platform lead
 Last reviewed: 2026-09-22
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 This is the conflict-resolution index for current product and architecture decisions. It is intentionally shorter than the archived PRD corpus.
 
@@ -34,6 +34,8 @@ its date; a later record or the code can supersede it):
 - `2026-09-15-founder-decisions.md`
 - `2026-09-27-founder-decisions.md`
 - `2026-11-10-founder-decisions.md`
+- `2026-11-12-founder-decisions.md`
+- `2026-11-13-founder-decisions.md`
 - `2026-11-27-founder-decisions.md`
 - `2026-11-28-founder-decisions.md`
 - `2026-11-28-basic-price-8-usd.md` (regional parts superseded by `2026-11-28-global-usd-catalog.md`)
@@ -41,6 +43,8 @@ its date; a later record or the code can supersede it):
 - `2026-11-28-recorded-founder-instructions.md`
 - `2026-11-30-recorded-founder-instructions.md`
 - `2026-12-01-free-and-plan-limits.md`
+- `2026-12-02-founder-decisions.md`
+- `2026-12-02-engineering-decisions.md` (E29 supersedes the default clause of D-2026-09-15-01)
 - `wire-or-cut.md`
 
 Archived source material:

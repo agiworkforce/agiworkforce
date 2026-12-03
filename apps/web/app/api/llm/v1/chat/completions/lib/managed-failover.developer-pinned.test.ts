@@ -10,7 +10,9 @@ type ModelTiersModule = typeof import('@/lib/model-tiers');
  * The developer-pinned OpenRouter routes give a model served only by its
  * developer a second admitted route (ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01),
  * and the failover rules E2E-35 and E2E-55 set for it:
- * - an exhausted account on the first route moves a named pick to that route;
+ * - an exhausted account on the first route moves a named pick to that route,
+ *   judged by the production adapter table: the plan names the registry
+ *   transport `open_router`, the adapters dispatch as `openrouter`;
  * - our own first-token deadline expiring is not a provider failure and never
  *   re-runs the request on another route;
  * - a gateway's 402 is our account running low: it rotates to another admitted
@@ -42,9 +44,11 @@ import {
   isFreePostToolSameRouteRetryEligible,
   MANAGED_ACCOUNT_UNFUNDED_ALERT,
 } from './managed-failover';
+import { ADAPTER_PROVIDERS } from './adapter-providers';
+import { buildFailoverRoutes } from './failover-plan';
 import { ProviderFirstTokenDeadlineError } from './provider-deadlines';
 import { upstreamFailureCopy } from './upstream-error-copy';
-import type { FailoverRoute } from './failover-plan';
+import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
 import type { ProcessedRequest } from './request-processor';
 import type { ManagedCloudPolicySnapshot } from '@/lib/server/managed-cloud-routing/admission';
 
@@ -86,14 +90,8 @@ const OPEN_POLICY: ManagedCloudPolicySnapshot = {
   usOnly: false,
 };
 
-function planned(route: Route): FailoverRoute {
-  return {
-    modelKey: route.modelKey,
-    provider: route.provider,
-    routeId: route.routeId,
-    harnessId: route.harnessId,
-  };
-}
+/** The provider a route dispatches on, as the request processor sets it for the first attempt. */
+const dispatchProvider = (route: Route): string => dispatchProviderForSelectedRoute(route);
 
 function namedPick(first: Route, fallback: Route): ProcessedRequest {
   return {
@@ -104,14 +102,14 @@ function namedPick(first: Route, fallback: Route): ProcessedRequest {
     } as unknown as ProcessedRequest['chatRequest'],
     requestedModel: first.modelKey,
     originalModel: first.modelKey,
-    provider: first.provider,
+    provider: dispatchProvider(first),
     servingHarnessId: first.harnessId,
     estimatedCostCents: 1,
     estimatedPromptTokens: 10,
     maxTokens: 100,
     usedFallback: false,
     fallbackReason: undefined,
-    fallbackRoutes: [planned(fallback)],
+    fallbackRoutes: buildFailoverRoutes([fallback]),
     fallbackModels: [fallback.modelKey],
     subscriptionTier: 'max',
     resolvedTaskType: 'simple_chat',
@@ -125,14 +123,18 @@ function namedPick(first: Route, fallback: Route): ProcessedRequest {
   } as unknown as ProcessedRequest;
 }
 
-function next(processed: ProcessedRequest, error: Error) {
+type FailoverOptions = Parameters<typeof createFailoverPlan>[1];
+
+function next(processed: ProcessedRequest, error: Error, options: Partial<FailoverOptions> = {}) {
   return createFailoverPlan(processed, {
     signal: new AbortController().signal,
-    isProviderDispatchable: () => true,
+    isProviderDispatchable: (candidate) => Boolean(ADAPTER_PROVIDERS[candidate]),
+    ...options,
   }).next(error);
 }
 
 const outOfFunds = () => Object.assign(new Error('insufficient_quota'), { status: 402 });
+const keyRefused = () => Object.assign(new Error('invalid api key'), { status: 401 });
 const gatewayAccountLow = () =>
   Object.assign(
     new Error(
@@ -143,6 +145,7 @@ const gatewayAccountLow = () =>
 
 beforeEach(() => {
   loggerMocks.error.mockClear();
+  loggerMocks.warn.mockClear();
 });
 
 describe('a developer-pinned gateway route', () => {
@@ -162,11 +165,46 @@ describe('a developer-pinned gateway route', () => {
 });
 
 describe('E2E-35: a named GPT model whose first route is out of funds', () => {
-  it('rotates to its developer-pinned OpenRouter route', () => {
-    expect(next(namedPick(DIRECT, PINNED), outOfFunds())).toMatchObject({
+  it('rotates to its developer-pinned OpenRouter route, on an adapter that exists', () => {
+    const attempt = next(namedPick(DIRECT, PINNED), outOfFunds());
+
+    expect(attempt).toMatchObject({
       model: DIRECT.modelKey,
-      provider: PINNED.provider,
+      provider: dispatchProvider(PINNED),
     });
+    expect(ADAPTER_PROVIDERS[attempt?.provider ?? '']).toBeDefined();
+    expect(loggerMocks.warn).not.toHaveBeenCalledWith(
+      expect.anything(),
+      'Managed failover candidate skipped: provider not dispatchable',
+    );
+  });
+
+  it('skips the gateway hop while the shared breaker holds its credential open', () => {
+    // The breaker names credentials by registry transport, as route-breaker.ts
+    // derives them from route ids.
+    expect(
+      next(namedPick(DIRECT, PINNED), outOfFunds(), {
+        openCredentialProviders: [PINNED.provider],
+      }),
+    ).toBeNull();
+  });
+
+  it('skips the gateway hop while its credential is cooling down', () => {
+    const cooling = vi.fn(({ provider }: { provider: string }) => provider === PINNED.provider);
+
+    expect(
+      next(namedPick(DIRECT, PINNED), outOfFunds(), { isCredentialCooling: cooling }),
+    ).toBeNull();
+    expect(cooling).toHaveBeenCalledWith(expect.objectContaining({ provider: PINNED.provider }));
+  });
+
+  it('records a refused gateway key under the id the shared breaker reads', () => {
+    const onCredentialRejected = vi.fn();
+
+    const attempt = next(namedPick(PINNED, DIRECT), keyRefused(), { onCredentialRejected });
+
+    expect(attempt).toMatchObject({ model: DIRECT.modelKey, provider: DIRECT.provider });
+    expect(onCredentialRejected).toHaveBeenCalledWith(PINNED.provider);
   });
 });
 
@@ -175,7 +213,7 @@ describe('E2E-55: a gateway hop asks for what the turn reserved', () => {
     const turn = namedPick(DIRECT, PINNED);
     const attempt = next(turn, outOfFunds());
 
-    expect(attempt?.provider).toBe(PINNED.provider);
+    expect(attempt?.provider).toBe(dispatchProvider(PINNED));
     expect(attempt?.processed.llmRequest.max_tokens).toBe(turn.maxTokens);
   });
 });
@@ -198,7 +236,7 @@ describe('E2E-55: our own first-token deadline', () => {
     const providerTimeout = Object.assign(new Error('upstream request timeout'), { status: 504 });
 
     expect(next(namedPick(DIRECT, PINNED), providerTimeout)).toMatchObject({
-      provider: PINNED.provider,
+      provider: dispatchProvider(PINNED),
     });
   });
 });
@@ -211,7 +249,7 @@ describe('E2E-55: a gateway that cannot afford the request', () => {
     expect(loggerMocks.error).toHaveBeenCalledWith(
       expect.objectContaining({
         operationsAlert: MANAGED_ACCOUNT_UNFUNDED_ALERT,
-        provider: PINNED.provider,
+        provider: dispatchProvider(PINNED),
         viaGateway: true,
       }),
       expect.any(String),

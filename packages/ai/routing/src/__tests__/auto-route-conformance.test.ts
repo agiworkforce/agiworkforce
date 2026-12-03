@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { modelRegistry } from '@agiworkforce/model-registry';
+import { getAllowedModelsForTier } from '@agiworkforce/types';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -127,7 +128,9 @@ interface ConformanceRegistryView {
     auto: {
       aliases: Record<string, unknown>;
       tasks: Record<string, unknown>;
-      tierAllowedSlots: Record<string, unknown>;
+      tierAllowedSlots: Record<string, readonly string[]>;
+      slots: Record<string, { modelKey: string }>;
+      pickOnlySlots?: readonly string[];
       providerPolicies: { usOnly: { allowedTiers: string[] } };
     };
   };
@@ -136,6 +139,20 @@ interface ConformanceRegistryView {
 const registry = modelRegistry as unknown as ConformanceRegistryView;
 const aliases = Object.keys(registry.policies.auto.aliases).sort();
 const modelKeys = Object.keys(registry.models).sort();
+// Each model a tier admits through a pick-only slot: a conversation on it that
+// switches to Auto must be answered by Auto's own choice, in both resolvers.
+const pickOnlyContinuity = [
+  ...new Set(
+    TIERS.flatMap((tier) =>
+      (registry.policies.auto.tierAllowedSlots[tier] ?? [])
+        .filter((slotId) => registry.policies.auto.pickOnlySlots?.includes(slotId))
+        .map((slotId) => `${tier}|${registry.policies.auto.slots[slotId]!.modelKey}`),
+    ),
+  ),
+].sort();
+// Each Premium-floor model: a Premium conversation on it that switches to Auto,
+// so a model moved off Basic still keeps its conversations on Premium.
+const premiumContinuity = getAllowedModelsForTier('pro_additions').sort();
 const usOnlyTiers = TIERS.filter((tier) =>
   registry.policies.auto.providerPolicies.usOnly.allowedTiers.includes(tier),
 );
@@ -236,6 +253,29 @@ function computeCases(): Record<string, string> {
       trustMode: 'byok',
       currentModelKey: modelKey,
       previousTaskType: 'coding',
+    });
+  }
+
+  for (const modelKey of premiumContinuity) {
+    record(`premium_continuity|${modelKey}`, {
+      selection: 'auto',
+      taskType: 'simple_chat',
+      subscriptionTier: 'pro',
+      trustMode: 'managed_cloud',
+      currentModelKey: modelKey,
+      previousTaskType: 'simple_chat',
+    });
+  }
+
+  for (const tierAndModel of pickOnlyContinuity) {
+    const [subscriptionTier, modelKey] = tierAndModel.split('|') as [string, string];
+    record(`pick_continuity|${tierAndModel}`, {
+      selection: 'auto',
+      taskType: 'simple_chat',
+      subscriptionTier,
+      trustMode: 'managed_cloud',
+      currentModelKey: modelKey,
+      previousTaskType: 'simple_chat',
     });
   }
 

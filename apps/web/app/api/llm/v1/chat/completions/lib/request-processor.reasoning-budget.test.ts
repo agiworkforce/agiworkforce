@@ -21,6 +21,11 @@ const mocks = vi.hoisted(() => ({
   reserveManagedUsage: vi.fn(),
 }));
 
+// A research turn is counted against the plan's runs in the key-value store,
+// which these tests do not run; the count itself is tested on its own.
+vi.mock('@/lib/server/deep-research-count', () => ({
+  admitDeepResearchRun: async () => ({ release: async () => undefined }),
+}));
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<LibServerRlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({

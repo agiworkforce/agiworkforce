@@ -4,7 +4,10 @@ import {
   isFreeBillingPlanTier,
   isSelfServePaidPlanTier,
 } from './billing-catalog';
-import type { ManagedUsageCredits } from './managed-usage-balance';
+import type {
+  ManagedUsageBonusCredits,
+  ManagedUsagePurchasedCredits,
+} from './managed-usage-balance';
 import { PRODUCT_NAMES } from './product-names';
 import type { ManagedUsageBucketReading } from './usage-vocabulary';
 
@@ -47,7 +50,11 @@ export interface UsageSnapshotExhaustionInput {
   planTier: string | null | undefined;
   hasUsageRemaining: boolean;
   usageAllocation?: 'provisioned' | 'pending' | null;
-  credits?: ManagedUsageCredits | null;
+  /** The bought and given balances; nothing about the plan's own allowance. */
+  credits?: {
+    purchased: ManagedUsagePurchasedCredits;
+    bonus?: ManagedUsageBonusCredits | null;
+  } | null;
   readings: readonly ManagedUsageBucketReading[];
 }
 

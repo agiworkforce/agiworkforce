@@ -4,9 +4,7 @@ import {
   MANAGED_USAGE_BUCKET_COPY,
   MANAGED_USAGE_BUCKET_ORDER,
   MONTHLY_METERED_UNIT_COPY,
-  formatCreditWindowUsage,
   formatCreditAmount,
-  formatPlanCreditAllowanceLine,
   formatResetsAvailable,
   formatUpliftLine,
   formatUsageResetIn,
@@ -18,8 +16,7 @@ import {
   type AccountUsageHistoryGranularity,
   type AccountUsageBreakdownRow,
   type AccountUsageHistoryResponse,
-  type ManagedUsageCreditWindow,
-  type ManagedUsageCredits,
+  type ManagedUsagePrepaidCredits,
   type UsageLimitPromotionState,
 } from '@agiworkforce/types';
 import { Alert, Modal, ScrollView, View } from 'react-native';
@@ -55,7 +52,11 @@ import {
   type UsageOverage,
 } from '@/services/usage';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
-import { getBillingPlanPricing, isFreeBillingPlanTier } from '@agiworkforce/types';
+import {
+  getBillingPlanPricing,
+  isFreeBillingPlanTier,
+  purchasedCreditLifetimeLine,
+} from '@agiworkforce/types';
 import { formatAttachmentSize } from '@/src/features/chat/utils/attachmentSize';
 import { useAuthStore } from '@/src/features/auth/store';
 import { beginCloudPostAuthIntent } from '@/src/features/auth/services/postAuthIntent';
@@ -83,13 +84,11 @@ function UsagePercentBar({
   label,
   percentage,
   resetLabel,
-  credits,
   onInfo,
 }: {
   label: string;
   percentage: number;
   resetLabel: string | null;
-  credits?: ManagedUsageCreditWindow | null;
   onInfo?: () => void;
 }) {
   const colors = useThemeColors();
@@ -163,9 +162,7 @@ function UsagePercentBar({
         }}
       >
         <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote, flexShrink: 1 }}>
-          {credits
-            ? formatCreditWindowUsage(credits.used, credits.allowance)
-            : `${Math.round(clamped)}% used`}
+          {`${Math.round(clamped)}% used`}
         </Text>
         {resetLabel && (
           <Text style={{ color: colors.textMuted, fontSize: typeScale.caption, flexShrink: 1 }}>
@@ -196,6 +193,15 @@ const HISTORY_CAPTION: Record<AccountUsageHistoryGranularity, string> = {
 };
 
 const HISTORY_ROW_LIMIT = 8;
+
+/**
+ * Requests, and credits only where bought or given credits paid: a plan's
+ * usage is never stated in credits (owner decision 2026-12-02).
+ */
+function requestsAndCredits(requests: number, credits: number): string {
+  const count = formatCount(requests, 'request', 'requests');
+  return credits > 0 ? `${count} · ${formatCreditAmount(credits)} from your credits` : count;
+}
 
 function formatCount(value: number, one: string, many: string): string {
   return `${value.toLocaleString()} ${value === 1 ? one : many}`;
@@ -367,7 +373,9 @@ function ResourceStatus({
   );
 }
 
-function bonusRow(bonus: ManagedUsageCredits['bonus']): { value: string; detail: string } | null {
+function bonusRow(
+  bonus: ManagedUsagePrepaidCredits['bonus'],
+): { value: string; detail: string } | null {
   if (bonus === undefined) return null;
   if (bonus === null) {
     return { value: 'Unavailable', detail: 'Could not read your bonus credits. Refresh to retry.' };
@@ -386,7 +394,7 @@ function bonusRow(bonus: ManagedUsageCredits['bonus']): { value: string; detail:
   };
 }
 
-function purchasedRow(credits: ManagedUsageCredits): { value: string; detail: string } {
+function purchasedRow(credits: ManagedUsagePrepaidCredits): { value: string; detail: string } {
   const remaining = credits.purchased.remaining;
   if (remaining === null) {
     return {
@@ -399,22 +407,18 @@ function purchasedRow(credits: ManagedUsageCredits): { value: string; detail: st
     value: remaining > 0 ? formatCreditAmount(remaining) : 'None',
     detail:
       expiry && expiry.expiring_credits > 0 && expiry.next_expiry_at
-        ? `${formatCreditAmount(expiry.expiring_credits)} expire as local law requires where they were bought, the next on ${formatLongDate(expiry.next_expiry_at)}. The rest don't expire.`
-        : "Purchased credits don't expire.",
+        ? `${formatCreditAmount(expiry.expiring_credits)} bought on the web expire, the next on ${formatLongDate(expiry.next_expiry_at)}.${expiry.expiring_credits < remaining ? ' Credits bought in the app don’t expire.' : ''}`
+        : purchasedCreditLifetimeLine('store'),
   };
 }
 
-function CreditBalancesCard({ credits }: { credits: ManagedUsageCredits }) {
-  const included = (
-    <DetailRow
-      label="Included in your plan"
-      value={`${formatCreditAmount(credits.monthly.remaining)} left`}
-      detail={`Of ${formatCreditAmount(credits.monthly.allowance)} this month`}
-    />
-  );
-  if (!NATIVE_PURCHASES_AVAILABLE) {
-    return <SectionCard title="Credit balances">{included}</SectionCard>;
-  }
+/**
+ * Only bought and given credits are shown in credits; the plan's own usage is
+ * the percentage meters above (owner decision 2026-12-02). While the store
+ * sells nothing the card is not shown, as before.
+ */
+function CreditBalancesCard({ credits }: { credits: ManagedUsagePrepaidCredits }) {
+  if (!NATIVE_PURCHASES_AVAILABLE) return null;
   const bonus = bonusRow(credits.bonus);
   const purchased = purchasedRow(credits);
   return (
@@ -422,7 +426,6 @@ function CreditBalancesCard({ credits }: { credits: ManagedUsageCredits }) {
       title="Credit balances"
       note="Past a plan limit, bonus credits go first, soonest expiring, then purchased."
     >
-      {included}
       {bonus ? <DetailRow label="Bonus credits" value={bonus.value} detail={bonus.detail} /> : null}
       <DetailRow label="Purchased credits" value={purchased.value} detail={purchased.detail} />
     </SectionCard>
@@ -555,7 +558,11 @@ function AllowancesCard({ resource }: { resource: UsageResource<AccountUsageLimi
           {showImages ? (
             <DetailRow
               label="Images"
-              value={`${formatCount(allowances.images.images, 'image', 'images')} · ${formatCreditAmount(allowances.images.credits)}`}
+              value={`${formatCount(allowances.images.images, 'image', 'images')}${
+                allowances.images.credits > 0
+                  ? ` · ${formatCreditAmount(allowances.images.credits)} from your credits`
+                  : ''
+              }`}
             />
           ) : null}
           {allowances.responses ? (
@@ -623,7 +630,7 @@ function HistoryRows({
             {labelFor(row)}
           </Text>
           <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote }}>
-            {`${formatCount(row.requests, 'request', 'requests')} · ${formatCreditAmount(row.credits)}`}
+            {requestsAndCredits(row.requests, row.credits)}
           </Text>
         </View>
       ))}
@@ -698,7 +705,7 @@ function UsageHistoryCard({ accountKey }: { accountKey: string }) {
       {history && history.totals.requests > 0 ? (
         <>
           <Text style={{ color: colors.textPrimary, fontSize: typeScale.footnote }}>
-            {`${formatCount(history.totals.requests, 'request', 'requests')} · ${formatCreditAmount(history.totals.credits)}`}
+            {requestsAndCredits(history.totals.requests, history.totals.credits)}
           </Text>
           <HistoryRows
             caption={HISTORY_CAPTION[history.granularity]}
@@ -933,13 +940,6 @@ export default function CloudUsageScreen() {
   const planLabel = snapshot ? getBillingPlanPricing(snapshot.planTier).label : '';
   const periodResetDate = snapshot ? formatResetDate(snapshot.usageResetAt) : null;
   const periodResetLabel = periodResetDate ? `Resets ${periodResetDate}` : null;
-  const planAllowanceLine = snapshot?.credits
-    ? formatPlanCreditAllowanceLine(planLabel, {
-        monthly: snapshot.credits.monthly.allowance,
-        weekly: snapshot.credits.weekly.allowance,
-        fiveHour: snapshot.credits.five_hour?.allowance ?? null,
-      })
-    : null;
 
   if (!isClerkLoaded || !isClerkSignedIn) {
     return (
@@ -978,7 +978,7 @@ export default function CloudUsageScreen() {
           <Text
             style={{ color: colors.textPrimary, fontSize: typeScale.headline, fontWeight: '600' }}
           >
-            Upgrade for higher capacity
+            Upgrade for more models and features
           </Text>
           <Pressable
             onPress={() =>
@@ -1117,7 +1117,6 @@ export default function CloudUsageScreen() {
                     label={managedUsageBucketLabel('session')}
                     percentage={snapshot.sessionUsagePercentage}
                     resetLabel={formatUsageResetIn(snapshot.sessionResetAt)}
-                    credits={snapshot.credits?.five_hour}
                     onInfo={openLimitsSheet}
                   />
                 </View>
@@ -1152,7 +1151,6 @@ export default function CloudUsageScreen() {
                         label={managedUsageBucketLabel('weekly')}
                         percentage={snapshot.weeklyUsagePercentage}
                         resetLabel={formatUsageResetIn(snapshot.weeklyResetAt)}
-                        credits={snapshot.credits?.weekly}
                         onInfo={openLimitsSheet}
                       />
                     </View>
@@ -1168,7 +1166,6 @@ export default function CloudUsageScreen() {
                           label={managedUsageBucketLabel('weeklyFlagship')}
                           percentage={snapshot.flagshipWeeklyUsagePercentage}
                           resetLabel={formatUsageResetIn(snapshot.flagshipWeeklyResetAt)}
-                          credits={snapshot.credits?.flagship_weekly}
                         />
                       </View>
                     )}
@@ -1214,25 +1211,11 @@ export default function CloudUsageScreen() {
                   )}
                 </View>
 
-                {planAllowanceLine && (
-                  <Text
-                    style={{
-                      color: colors.textSecondary,
-                      fontSize: typeScale.caption,
-                      paddingHorizontal: 14,
-                      paddingTop: 10,
-                    }}
-                  >
-                    {planAllowanceLine}
-                  </Text>
-                )}
-
                 <View style={{ padding: 16, gap: 20 }}>
                   <UsagePercentBar
                     label={managedUsageBucketLabel('period')}
                     percentage={snapshot.usagePercentage}
                     resetLabel={periodResetLabel}
-                    credits={snapshot.credits?.monthly}
                     onInfo={openLimitsSheet}
                   />
                 </View>
@@ -1295,7 +1278,9 @@ export default function CloudUsageScreen() {
                   onApplied={() => void load()}
                 />
               ) : null}
-              {snapshot.credits ? <CreditBalancesCard credits={snapshot.credits} /> : null}
+              {snapshot.prepaidCredits ? (
+                <CreditBalancesCard credits={snapshot.prepaidCredits} />
+              ) : null}
               {storeSellsTopUps ? (
                 <SettingsGroup>
                   <SettingsRow

@@ -567,8 +567,8 @@
       "minimal": "Sehr wenig Nachdenken; schnelle Antworten.",
       "low": "Etwas Nachdenken; zügige Antworten.",
       "medium": "Nachdenken und Tempo im Gleichgewicht.",
-      "high": "Mehr Nachdenken; langsamer, mehr Guthaben.",
-      "xhigh": "Viel mehr Nachdenken; langsamer, mehr Guthaben.",
+      "high": "Mehr Nachdenken; langsamer, mehr Nutzung.",
+      "xhigh": "Viel mehr Nachdenken; langsamer, mehr Nutzung.",
       "max": "Am meisten Nachdenken; am langsamsten."
     }
   }

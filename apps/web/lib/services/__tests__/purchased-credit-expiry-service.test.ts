@@ -13,14 +13,20 @@ vi.mock('@/lib/services/billing-notice-service', () => ({
 }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { PURCHASED_CREDIT_EXPIRY_RULES } from '@agiworkforce/types';
+import {
+  PURCHASED_CREDIT_EXPIRY_RULES,
+  WEB_PURCHASED_CREDIT_EXPIRY_RULE,
+} from '@agiworkforce/types';
 import { remindExpiringPurchasedCredits } from '../purchased-credit-expiry-service';
 
 const PURCHASE_ID = '11111111-1111-4111-8111-111111111111';
 
-function database(): DatabaseAdapter {
-  const query = vi.fn(async (sql: string) => {
+/** A due purchase under the schedule whose first parameter is `country` (or the web default's country list). */
+function database(due: 'JP' | 'web' = 'JP'): DatabaseAdapter {
+  const query = vi.fn(async (sql: string, params?: unknown[]) => {
     if (sql.includes('from public.expiring_credit_purchases')) {
+      const isWebSchedule = Array.isArray(params?.[0]);
+      if ((due === 'web') !== isWebSchedule) return [];
       return [
         {
           id: PURCHASE_ID,
@@ -58,6 +64,37 @@ describe('remindExpiringPurchasedCredits', () => {
         ),
       }),
     );
+  });
+
+  it('reminds a web pack 30 days ahead, naming the 12-month web rule (owner decision 2026-12-02)', async () => {
+    const db = database('web');
+
+    const summary = await remindExpiringPurchasedCredits(db, 10);
+
+    expect(summary).toMatchObject({ reminded: 1, failed: 0 });
+    const webQuery = vi
+      .mocked(db.query)
+      .mock.calls.find(([, params]) => Array.isArray((params as unknown[] | undefined)?.[0]));
+    expect(webQuery?.[0]).toContain('purchase_row.purchase_country <> all($1::text[])');
+    expect(webQuery?.[1]).toEqual([['JP'], WEB_PURCHASED_CREDIT_EXPIRY_RULE.reminderDays, 11]);
+    expect(WEB_PURCHASED_CREDIT_EXPIRY_RULE.reminderDays).toBe(30);
+    expect(mocks.sendBillingNotice).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        message: expect.stringContaining(
+          'Credits bought on the web expire 12 months after purchase, so use them before that date.',
+        ),
+      }),
+    );
+  });
+
+  it('reminds a Japanese pack 7 days ahead', async () => {
+    const db = database('JP');
+
+    await remindExpiringPurchasedCredits(db, 10);
+
+    const japanQuery = vi.mocked(db.query).mock.calls.find(([, params]) => params?.[0] === 'JP');
+    expect(japanQuery?.[1]).toEqual(['JP', 7, 11]);
   });
 
   it('marks the purchases reminded once the notice is settled', async () => {

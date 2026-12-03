@@ -135,7 +135,7 @@ import { publisherFromTitle, rankSources } from '@agiworkforce/search';
 import { toolInvocationIdempotencyKey } from '@agiworkforce/provider-runtime';
 
 import { executionChartsToPersist } from './execution-charts';
-import { messageCarriesSummarizedUntrustedHistory } from './summarized-history';
+import { hasNonTextPart, hasUntrustedContext, priorToolCallNames } from './turn-trust-context';
 import { runToolCallOnce } from './tool-idempotency';
 import {
   ARTIFACT_REPAIR_MISSING_NOTICE,
@@ -308,12 +308,11 @@ import {
   settleGoogleGroundingSpend,
 } from '@/lib/web-search/grounding-cost';
 import {
-  includedMonthlySearchCalls,
   INCLUDED_SEARCH_ADMISSION,
   reserveSearchCharge,
   resolveSearchBudget,
   resolveSearchCallerKind,
-  SEARCH_BOUND_WINDOW_DAYS,
+  searchPaymentRoute,
   type SearchAdmission,
   type SearchBudgetDecision,
 } from '@/lib/web-search/search-budget';
@@ -399,6 +398,8 @@ import {
   URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN,
   URL_FETCH_MAX_CALLS_PER_TURN,
   urlFetchBudgetExhaustedMessage,
+  URL_FETCH_TOOL,
+  withGatedPageFetch,
 } from '@/lib/url-fetch/url-fetch-tool';
 import {
   isWebSearchTool,
@@ -484,7 +485,6 @@ import {
   resolveToolCallGate,
   sensitiveSourceReachable,
   toolResultCarriesUntrustedContent,
-  untrustedToolContentInContext,
   type ToolCallGate,
 } from './tool-call-gate';
 import {
@@ -4087,46 +4087,7 @@ export function* contextUrlTexts(
   }
 }
 
-function priorToolCallNames(
-  messages: readonly ProcessedRequest['llmRequest']['messages'][number][],
-): string[] {
-  return messages.flatMap((message) =>
-    Array.isArray(message.tool_calls)
-      ? parseAssistantToolCalls(message.tool_calls).map((call) => call.qualifiedName)
-      : [],
-  );
-}
-
-/**
- * An attachment reaches the loop in `multimodal_content`, never in `content`.
- *
- * The original check looked only at `content`, which `buildLlmRequest` has
- * already normalised: array content is MOVED into `multimodal_content` and
- * `content` is left a string. So the leg that was supposed to notice
- * attachments could not fire, and an uploaded document, image or file did not
- * count as private context for the trifecta gate. Both shapes are read here,
- * because the wire type still permits either.
- */
-function hasNonTextPart(message: ProcessedRequest['llmRequest']['messages'][number]): boolean {
-  const parts: unknown[] = Array.isArray(message.content)
-    ? (message.content as unknown[])
-    : (message.multimodal_content ?? []);
-  return parts.some((part) => (part as { type?: string })?.type !== 'text');
-}
-
-export function hasUntrustedContext(
-  processed: Pick<ProcessedRequest, 'untrustedContextPresent'>,
-  messages: readonly ProcessedRequest['llmRequest']['messages'][number][],
-): boolean {
-  return (
-    processed.untrustedContextPresent === true ||
-    messages.some(
-      (message) =>
-        hasNonTextPart(message) || messageCarriesSummarizedUntrustedHistory(message.content),
-    ) ||
-    untrustedToolContentInContext(priorToolCallNames(messages))
-  );
-}
+export { hasUntrustedContext };
 
 export function toolAuditEventType(toolName: string): AuditEventType {
   if (isBrowserCommand(toolName)) return 'browser_action';
@@ -4862,6 +4823,7 @@ export async function* runToolLoop(
         deviceHostPresent: deviceHost !== undefined,
         cloudHostPresent: processed.cloudHost !== undefined,
         untrustedContentInContext,
+        ...(processed.untrustedEventPresent === true ? { untrustedEventInContext: true } : {}),
         sensitiveSourceAvailable,
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(toolCall.qualifiedName)
           ? { knownUrls: collectContextUrls(contextUrlTexts(messages)) }
@@ -5614,7 +5576,6 @@ export async function* runToolLoop(
     processed.webAllowance?.functionSearches ?? 0,
     agiWorkTurn ? WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN : WEB_SEARCH_MAX_CALLS_PER_TURN,
   );
-  const includedSearchCallsForTurn = includedMonthlySearchCalls(processed.subscriptionTier ?? null);
   let urlFetchCallsUsed = turnHistory.fetchCalls;
   const urlFetchCallBudget = Math.max(
     processed.webAllowance?.pageFetches ?? 0,
@@ -6036,6 +5997,7 @@ export async function* runToolLoop(
         userId,
         planTier: processed.subscriptionTier ?? null,
         callerKind: searchCallerKind,
+        research: processed.researchMode === true,
       });
       if (freeSpend && decision.outcome !== 'blocked') {
         return admitOnFreeTrialWindows(freeSpend);
@@ -6050,11 +6012,10 @@ export async function* runToolLoop(
           refusal: {
             content:
               decision.reason === 'plan_bound'
-                ? searchPlanBoundExhaustedMessage(
-                    includedSearchCallsForTurn,
-                    SEARCH_BOUND_WINDOW_DAYS,
-                  )
-                : searchUnaffordableMessage(),
+                ? searchPlanBoundExhaustedMessage(decision.refusal.message)
+                : decision.reason === 'count_unavailable'
+                  ? searchTemporarilyUnavailableMessage()
+                  : searchUnaffordableMessage(),
             isError: true,
             unavailable: true,
           },
@@ -6143,10 +6104,11 @@ export async function* runToolLoop(
       const pool = await reserveGroundingPoolUses(GOOGLE_GROUNDING_PROVIDER, nativeSearchUses);
       // The model runs native grounding itself, so it can only be priced after
       // the fact. The same policy still decides whether the customer pays.
-      const groundingDecision = freeTrialSpend
+      // Grounding already ran, so the plan's search count cannot refuse it: it
+      // is paid for by the same route as any other call and still counted.
+      const groundingRoute = freeTrialSpend
         ? null
-        : await resolveSearchBudget({
-            userId,
+        : searchPaymentRoute({
             planTier: processed.subscriptionTier ?? null,
             callerKind: searchCallerKind,
           });
@@ -6155,7 +6117,7 @@ export async function* runToolLoop(
         userId,
       );
       const groundingHold =
-        groundingDecision?.outcome === 'charge'
+        groundingRoute === 'charge'
           ? await reserveSearchCharge({
               userId,
               organizationId: processed.organizationId ?? null,
@@ -7983,8 +7945,15 @@ export async function* runToolLoop(
         seenCallerToolNames.add(name);
         return true;
       });
+      // A provider-run page fetch is never offered beside untrusted content, and
+      // a result this turn brought in can be the first of it; the gated fetch
+      // takes its place from the next step on.
+      const fetchGatedTools = untrustedContentInContext
+        ? withGatedPageFetch(requestTools)
+        : requestTools;
+      if (fetchGatedTools !== requestTools) availableTools.add(URL_FETCH_TOOL);
       const turnTools =
-        stepMcpTools.length > 0 ? [...(requestTools ?? []), ...stepMcpTools] : requestTools;
+        stepMcpTools.length > 0 ? [...(fetchGatedTools ?? []), ...stepMcpTools] : fetchGatedTools;
       // The tool list is part of the cached prompt prefix, so it stays the same
       // from step to step and a closed tool is refused when it is called. A
       // provider-run tool is the exception: nothing here sees its call to refuse.

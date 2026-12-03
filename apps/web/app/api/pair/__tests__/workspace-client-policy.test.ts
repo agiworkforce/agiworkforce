@@ -27,6 +27,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+// Remote Control ships as Coming soon; these cases cover the policy, plan and switch behind it.
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<AgiTypesModule>()),
+  remoteControlReleased: () => true,
+}));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: vi.fn(async () => null),
@@ -83,6 +88,8 @@ import { SERVICE_UNAVAILABLE_RETRY_AFTER_SECONDS } from '@/lib/service-unavailab
 
 import { POST as initiate } from '../initiate/route';
 import { POST as claim } from '../claim/route';
+
+type AgiTypesModule = typeof import('@agiworkforce/types');
 
 function workspaceAllowing(allowedSurfaces: SourceSurface[]): AdminPolicy {
   return {

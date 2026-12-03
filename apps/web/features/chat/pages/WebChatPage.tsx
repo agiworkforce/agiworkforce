@@ -102,7 +102,12 @@ import {
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
 import { selectWithoutPicking } from '@features/chat/lib/last-picked-model';
-import { isAutoModeModelId, paywallLimitHeadline, selectUsageWarning } from '@agiworkforce/types';
+import {
+  extraUsageCreditsOf,
+  isAutoModeModelId,
+  paywallLimitHeadline,
+  selectUsageWarning,
+} from '@agiworkforce/types';
 import {
   UsageWarningBanner,
   isVoiceSessionActive,
@@ -1939,9 +1944,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         ? null
         : selectUsageWarning(readManagedUsageBuckets(managedUsageSummary), Date.now(), {
             planTier: managedUsageSummary?.plan_tier ?? null,
-            extraUsageCredits: managedUsageSummary?.credits?.purchased.overage_enabled
-              ? managedUsageSummary.credits.purchased.remaining
-              : null,
+            extraUsageCredits: extraUsageCreditsOf(managedUsageSummary),
           }),
     [managedUsageSummary, promotedModelActive],
   );
@@ -1978,7 +1981,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       usageWarningDismissals,
     ],
   );
-  const attachedUsageBanner = useMemo(() => renderUsageBanner(true), [renderUsageBanner]);
+  const usageBanner = useMemo(() => renderUsageBanner(false), [renderUsageBanner]);
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
   const unavailableModelNotice = (
     <UnavailableModelNotice
@@ -8213,6 +8216,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     />
                     {studyModeIndicator}
                     {!isEmptyChat && turnErrorNoticeElement}
+                    {usageBanner}
                     {voiceModeActive ? (
                       <VoiceModeSurface
                         variant={
@@ -8267,7 +8271,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                           limitReached: freeUsageLimitReached,
                         }}
                         {...(cloudUsageBlock ? { usageBlock: cloudUsageBlock } : {})}
-                        notice={attachedUsageBanner}
                         suppressAutoFocus={!isEmptyChat && Boolean(highlightMessageId)}
                       />
                     )}

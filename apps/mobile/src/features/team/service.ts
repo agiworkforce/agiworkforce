@@ -155,15 +155,17 @@ export async function addWorkspaceMember(
   organizationId: string,
   email: string,
   role: WorkspaceRole,
+  headers: Record<string, string> = {},
 ): Promise<void> {
-  await api.post('/api/settings/team', { organizationId, email, role });
+  await api.post('/api/settings/team', { organizationId, email, role }, { headers });
 }
 
 export async function updateWorkspaceMemberRole(
   memberId: string,
   role: WorkspaceRole,
+  headers: Record<string, string> = {},
 ): Promise<void> {
-  await api.patch(`/api/settings/team/${encodeURIComponent(memberId)}`, { role });
+  await api.patch(`/api/settings/team/${encodeURIComponent(memberId)}`, { role }, { headers });
 }
 
 export async function transferWorkspaceOwnership(

@@ -344,8 +344,8 @@ export const BILLING_PLAN_CAPABILITY_TIERS: Readonly<
   remote_control: PAID_TIERS,
   cloud_sync: CLOUD_CHAT_TIERS,
   agi_work: PRO_TIERS,
-  deep_research: PRO_TIERS,
-  image_generation: PRO_TIERS,
+  deep_research: PAID_TIERS,
+  image_generation: PAID_TIERS,
   video_generation: ['max_15x', 'enterprise'],
   managed_api: PRO_TIERS,
   developer_surfaces: PRO_TIERS,
@@ -570,6 +570,13 @@ export interface BillingPlanProductLimits {
   maxAttachmentBytes: number;
   maxAttachmentsPerMessage: number;
   dailyAttachmentUploads: BillingPlanLimit;
+  weeklyAttachmentUploads: BillingPlanLimit;
+  dailyImages: BillingPlanLimit;
+  weeklyImages: BillingPlanLimit;
+  dailyWebSearches: BillingPlanLimit;
+  weeklyWebSearches: BillingPlanLimit;
+  weeklyDeepResearch: BillingPlanLimit;
+  monthlyDeepResearch: BillingPlanLimit;
   maxChatFileBytes: number;
   dailyChatFileUploadBytes: number;
   maxConcurrentChatFileIntakes: number;
@@ -593,21 +600,106 @@ const PAID_LARGE_CHAT_FILES = {
   maxConcurrentChatFileIntakes: 5,
 } as const;
 
+type PlanFeatureCountFields = Pick<
+  BillingPlanProductLimits,
+  | 'dailyAttachmentUploads'
+  | 'weeklyAttachmentUploads'
+  | 'dailyImages'
+  | 'weeklyImages'
+  | 'dailyWebSearches'
+  | 'weeklyWebSearches'
+  | 'weeklyDeepResearch'
+  | 'monthlyDeepResearch'
+>;
+
+/**
+ * Plans that never reach Managed Cloud count nothing here; the capability
+ * gates are what keep them off the cloud features.
+ */
+const UNCOUNTED_PLAN_FEATURES: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 'unlimited',
+  weeklyAttachmentUploads: 'unlimited',
+  dailyImages: 'unlimited',
+  weeklyImages: 'unlimited',
+  dailyWebSearches: 'unlimited',
+  weeklyWebSearches: 'unlimited',
+  weeklyDeepResearch: 'unlimited',
+  monthlyDeepResearch: 'unlimited',
+};
+
+// Owner decision 2026-12-01: per-plan feature counts. Each count is a ceiling
+// on top of the plan's usage-credit windows, which every counted use still
+// spends from, so raising a count never raises what a plan can spend.
+const FREE_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 5,
+  weeklyAttachmentUploads: 25,
+  dailyImages: 0,
+  weeklyImages: 0,
+  dailyWebSearches: 50,
+  weeklyWebSearches: 250,
+  weeklyDeepResearch: 0,
+  monthlyDeepResearch: 0,
+};
+
+const BASIC_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 25,
+  weeklyAttachmentUploads: 125,
+  dailyImages: 10,
+  weeklyImages: 50,
+  dailyWebSearches: 100,
+  weeklyWebSearches: 500,
+  weeklyDeepResearch: 5,
+  monthlyDeepResearch: 10,
+};
+
+const PREMIUM_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 100,
+  weeklyAttachmentUploads: 500,
+  dailyImages: 40,
+  weeklyImages: 200,
+  dailyWebSearches: 400,
+  weeklyWebSearches: 2_000,
+  weeklyDeepResearch: 20,
+  monthlyDeepResearch: 40,
+};
+
+const MAX_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 500,
+  weeklyAttachmentUploads: 2_500,
+  dailyImages: 200,
+  weeklyImages: 1_000,
+  dailyWebSearches: 2_000,
+  weeklyWebSearches: 10_000,
+  weeklyDeepResearch: 100,
+  monthlyDeepResearch: 200,
+};
+
+const ULTRA_PLAN_FEATURE_COUNTS: PlanFeatureCountFields = {
+  dailyAttachmentUploads: 1_000,
+  weeklyAttachmentUploads: 5_000,
+  dailyImages: 400,
+  weeklyImages: 2_000,
+  dailyWebSearches: 4_000,
+  weeklyWebSearches: 20_000,
+  weeklyDeepResearch: 200,
+  monthlyDeepResearch: 400,
+};
+
 const MAX_PLAN_PRODUCT_LIMITS: BillingPlanProductLimits = {
   projects: 'unlimited',
   knowledgeStorageBytes: 50 * BYTES_PER_GIB,
   monthlyDownloadBytes: 15 * BYTES_PER_GIB,
   customMcpServers: 'unlimited',
-  maxConcurrentTurns: 5,
+  maxConcurrentTurns: 20,
   maxArtifactAiCallsPerApp: 400,
   maxSandboxes: MAX_MANAGED_SANDBOXES_PER_USER,
   sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
   maxConnectorTools: 300,
-  maxScheduledTasks: 15,
+  maxScheduledTasks: 50,
   codeHarnessDailyCeilingCents: 2500,
   maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
   maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-  dailyAttachmentUploads: 'unlimited',
+  ...MAX_PLAN_FEATURE_COUNTS,
   ...PAID_LARGE_CHAT_FILES,
 };
 
@@ -628,7 +720,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 0,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...UNCOUNTED_PLAN_FEATURES,
     ...NO_LARGE_CHAT_FILES,
   },
   byok: {
@@ -645,7 +737,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 0,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...UNCOUNTED_PLAN_FEATURES,
     ...NO_LARGE_CHAT_FILES,
   },
   free: {
@@ -662,12 +754,12 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 0,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 5,
+    ...FREE_PLAN_FEATURE_COUNTS,
     ...NO_LARGE_CHAT_FILES,
   },
   basic: {
     projects: 'unlimited',
-    knowledgeStorageBytes: 4 * BYTES_PER_GIB,
+    knowledgeStorageBytes: 5 * BYTES_PER_GIB,
     monthlyDownloadBytes: BYTES_PER_GIB,
     customMcpServers: 5,
     maxConcurrentTurns: 1,
@@ -675,11 +767,11 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     maxSandboxes: 5,
     sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
     maxConnectorTools: 50,
-    maxScheduledTasks: 3,
+    maxScheduledTasks: 0,
     codeHarnessDailyCeilingCents: 100,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...BASIC_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 2 * BYTES_PER_GIB,
     maxConcurrentChatFileIntakes: 3,
@@ -689,16 +781,16 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     knowledgeStorageBytes: 20 * BYTES_PER_GIB,
     monthlyDownloadBytes: 3 * BYTES_PER_GIB,
     customMcpServers: 25,
-    maxConcurrentTurns: 3,
+    maxConcurrentTurns: 4,
     maxArtifactAiCallsPerApp: 200,
     maxSandboxes: 10,
     sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
     maxConnectorTools: 150,
-    maxScheduledTasks: 5,
+    maxScheduledTasks: 10,
     codeHarnessDailyCeilingCents: 500,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...PREMIUM_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 10 * BYTES_PER_GIB,
     maxConcurrentChatFileIntakes: 3,
@@ -709,16 +801,18 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     knowledgeStorageBytes: 100 * BYTES_PER_GIB,
     monthlyDownloadBytes: 30 * BYTES_PER_GIB,
     customMcpServers: 'unlimited',
-    maxConcurrentTurns: 10,
+    maxConcurrentTurns: 40,
     maxArtifactAiCallsPerApp: 600,
     maxSandboxes: MAX_MANAGED_SANDBOXES_PER_USER,
     sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
     maxConnectorTools: 500,
-    maxScheduledTasks: 25,
+    // The owner approved 100; one sweep runs at most PLATFORM_SCHEDULE_RUNS_PER_SWEEP
+    // schedules per user, so Ultra holds at that ceiling until the sweep grows.
+    maxScheduledTasks: PLATFORM_SCHEDULE_RUNS_PER_SWEEP,
     codeHarnessDailyCeilingCents: 7500,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...ULTRA_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 50 * BYTES_PER_GIB,
   },
@@ -727,7 +821,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     knowledgeStorageBytes: 26843545600,
     monthlyDownloadBytes: downloadCapBytes(BILLING_PLAN_PRICING.team.monthlyPriceUsd),
     customMcpServers: 25,
-    maxConcurrentTurns: 3,
+    maxConcurrentTurns: 4,
     maxArtifactAiCallsPerApp: 200,
     maxSandboxes: 10,
     sandboxTtlMs: MANAGED_SANDBOX_LONGEST_RUN_MS,
@@ -736,7 +830,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 500,
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...PREMIUM_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
   },
   team_premium: {
@@ -758,7 +852,7 @@ export const BILLING_PLAN_PRODUCT_LIMITS: Readonly<
     codeHarnessDailyCeilingCents: 'custom',
     maxAttachmentBytes: MAX_ATTACHMENT_BYTES,
     maxAttachmentsPerMessage: ATTACHMENTS_PER_MESSAGE,
-    dailyAttachmentUploads: 'unlimited',
+    ...MAX_PLAN_FEATURE_COUNTS,
     ...PAID_LARGE_CHAT_FILES,
     dailyChatFileUploadBytes: 50 * BYTES_PER_GIB,
   },
@@ -816,6 +910,162 @@ export function getPlanDailyAttachmentUploads(plan: string | null | undefined): 
   const limits = getBillingPlanProductLimits(plan);
   if (!limits) return 0;
   return toEnforceableBillingPlanLimit(limits.dailyAttachmentUploads);
+}
+
+/** What a plan counts uses of, on top of the usage credits each use spends. */
+export type PlanCountedFeature =
+  'image_generation' | 'web_search' | 'file_upload' | 'deep_research';
+
+/**
+ * A fixed UTC window: a calendar day, an ISO week from Monday 00:00, or a
+ * calendar month. Fixed rather than rolling so a refusal can say exactly when
+ * the count starts again.
+ */
+export type PlanCountWindow = 'day' | 'week' | 'month';
+
+const PLAN_COUNT_FIELDS: Readonly<
+  Record<PlanCountedFeature, Partial<Record<PlanCountWindow, keyof PlanFeatureCountFields>>>
+> = Object.freeze({
+  image_generation: { day: 'dailyImages', week: 'weeklyImages' },
+  web_search: { day: 'dailyWebSearches', week: 'weeklyWebSearches' },
+  file_upload: { day: 'dailyAttachmentUploads', week: 'weeklyAttachmentUploads' },
+  deep_research: { week: 'weeklyDeepResearch', month: 'monthlyDeepResearch' },
+});
+
+export interface PlanCountLimit {
+  window: PlanCountWindow;
+  limit: number;
+}
+
+/**
+ * The windows a plan counts a feature over, shortest first. An empty list
+ * means the plan does not count it; an unknown plan gets zero in every window.
+ */
+export function getPlanFeatureCountLimits(
+  plan: string | null | undefined,
+  feature: PlanCountedFeature,
+): PlanCountLimit[] {
+  const limits = getBillingPlanProductLimits(plan);
+  return (
+    Object.entries(PLAN_COUNT_FIELDS[feature]) as [PlanCountWindow, keyof PlanFeatureCountFields][]
+  ).flatMap(([window, field]) => {
+    const limit = limits ? toEnforceableBillingPlanLimit(limits[field]) : 0;
+    return limit === null ? [] : [{ window, limit }];
+  });
+}
+
+const MS_PER_DAY = 24 * 60 * MINUTE_MS;
+const DAYS_PER_WEEK = 7;
+
+export function planCountWindowStart(window: PlanCountWindow, now: Date): Date {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  if (window === 'month') return new Date(Date.UTC(year, month, 1));
+  const day = Date.UTC(year, month, now.getUTCDate());
+  if (window === 'day') return new Date(day);
+  const daysSinceMonday = (now.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
+  return new Date(day - daysSinceMonday * MS_PER_DAY);
+}
+
+export function planCountWindowResetsAt(window: PlanCountWindow, now: Date): Date {
+  const start = planCountWindowStart(window, now);
+  if (window === 'month') {
+    return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+  }
+  return new Date(start.getTime() + (window === 'day' ? 1 : DAYS_PER_WEEK) * MS_PER_DAY);
+}
+
+export interface PlanCountRefusal extends PlanCountLimit {
+  used: number;
+  resetsAt: Date;
+}
+
+/**
+ * The window that refuses `adding` more uses, or null when every window has
+ * room. When several are full, the one that reopens last is named, because
+ * nothing runs again before it does.
+ */
+export function exhaustedPlanCount(
+  limits: readonly PlanCountLimit[],
+  usedIn: (window: PlanCountWindow) => number,
+  now: Date,
+  adding = 1,
+): PlanCountRefusal | null {
+  let refusal: PlanCountRefusal | null = null;
+  for (const { window, limit } of limits) {
+    const used = usedIn(window);
+    if (used + adding <= limit) continue;
+    const resetsAt = planCountWindowResetsAt(window, now);
+    if (!refusal || resetsAt > refusal.resetsAt) refusal = { window, limit, used, resetsAt };
+  }
+  return refusal;
+}
+
+const PLAN_COUNTED_FEATURE_NOUNS: Readonly<
+  Record<PlanCountedFeature, { one: string; other: string }>
+> = Object.freeze({
+  image_generation: { one: 'image', other: 'images' },
+  web_search: { one: 'web search', other: 'web searches' },
+  file_upload: { one: 'file upload', other: 'file uploads' },
+  deep_research: { one: 'Deep Research run', other: 'Deep Research runs' },
+});
+
+const PLAN_COUNT_WINDOW_WORDS: Readonly<Record<PlanCountWindow, { per: string; current: string }>> =
+  Object.freeze({
+    day: { per: 'a day', current: 'today’s' },
+    week: { per: 'a week', current: 'this week’s' },
+    month: { per: 'a month', current: 'this month’s' },
+  });
+
+const UTC_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+const UTC_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** A window reset in words that read the same everywhere: "Monday, 8 December at 00:00 UTC". */
+export function describePlanCountReset(resetsAt: Date): string {
+  return `${UTC_WEEKDAYS[resetsAt.getUTCDay()]}, ${resetsAt.getUTCDate()} ${
+    UTC_MONTHS[resetsAt.getUTCMonth()]
+  } at 00:00 UTC`;
+}
+
+/**
+ * What the person is told when a count is reached: what the plan includes,
+ * that it is used, and when it starts again. Never an upgrade alone, so the
+ * message is complete on a surface that cannot sell a plan.
+ */
+export function planCountLimitMessage(
+  plan: string | null | undefined,
+  feature: PlanCountedFeature,
+  refusal: Pick<PlanCountRefusal, 'window' | 'limit' | 'resetsAt'>,
+): string {
+  const label = isBillingPlanTier(plan) ? getBillingPlanPricing(plan).label : 'Your';
+  const noun = PLAN_COUNTED_FEATURE_NOUNS[feature];
+  const words = PLAN_COUNT_WINDOW_WORDS[refusal.window];
+  const when = describePlanCountReset(refusal.resetsAt);
+  if (refusal.limit <= 0) return `${label} plans do not include ${noun.other}.`;
+  return `${label} plans include ${refusal.limit} ${
+    refusal.limit === 1 ? noun.one : noun.other
+  } ${words.per}, and ${words.current} are used. More are available on ${when}.`;
 }
 
 export function toEnforceableBillingPlanLimit(limit: BillingPlanLimit | undefined): number | null {
@@ -878,6 +1128,14 @@ export function agiCodeMinimumPlan(): SelfServeIndividualPlanTier | null {
   return SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(planIncludesAgiCode) ?? null;
 }
 
+/** The first plan on the upgrade ladder that may keep scheduled tasks; null is unlimited, 0 is none. */
+export function scheduledTasksMinimumPlan(): SelfServeIndividualPlanTier | null {
+  return (
+    SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find((tier) => getPlanMaxScheduledTasks(tier) !== 0) ??
+    null
+  );
+}
+
 export function getNextUpgradeTier(
   plan: string | null | undefined,
 ): SelfServeIndividualPlanTier | null {
@@ -933,7 +1191,8 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       showResetTime: true,
       suggestStandardModel: false,
       clearedByCredits: false,
-      reason: 'You have reached the current free usage limit. Upgrade for more hosted capacity.',
+      reason:
+        'You have reached the current free usage limit. Upgrade for more models and features.',
     },
     free_trial_model_only: {
       kind: 'free_trial',

@@ -90,7 +90,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** a paid or Free account (Free shows only the upgrade card)
 - **Steps:**
   1. Open Settings and click Usage.
-  2. Read the This month card and the Plan usage limits card (on Free it reads Upgrade for higher capacity).
+  2. Read the This month card and the Plan usage limits card (on Free it reads Upgrade for more models and features).
   3. Read the remaining figures, which show as a percentage left or None left.
   4. Send a chat message, click Refresh usage data (if shown), and check that the figure moved.
 

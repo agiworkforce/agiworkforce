@@ -42,12 +42,18 @@ describe('the published precedence order is the gate order', () => {
     );
   });
 
-  it('says an unattended escalation is denied, because the gate denies it', () => {
+  // The gate's own test covers the verdicts: an escalation asks, an unattended run that
+  // can pause waits for an answer, and one that cannot is denied.
+  it('says an escalation asks, pauses an unattended run that can pause and refuses one that cannot', () => {
     const escalations = TOOL_APPROVAL_PRECEDENCE.filter(
       (row) => TOOL_CALL_GATE_RANKS[row.rank - 1]?.outcome === 'escalate',
     );
     expect(escalations.length).toBeGreaterThan(0);
-    for (const row of escalations) expect(row.outcome).toMatch(/unattended/);
+    for (const row of escalations) {
+      expect(row.outcome).toMatch(/^Asks\./);
+      expect(row.outcome).toMatch(/scheduled or triggered task pauses/);
+      expect(row.outcome).toMatch(/cannot wait refuses/);
+    }
   });
 });
 

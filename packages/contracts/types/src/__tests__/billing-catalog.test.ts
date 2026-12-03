@@ -41,8 +41,10 @@ import {
   getPlanCodeHarnessDailyCeilingCents,
   planIncludesAgiCode,
   agiCodeMinimumPlan,
+  scheduledTasksMinimumPlan,
   ENTERPRISE_CODE_HARNESS_DAILY_CEILING_CENTS,
   getPlanSandboxTtlMs,
+  PLATFORM_SCHEDULE_RUNS_PER_SWEEP,
   canUseBillingPlanCapability,
   billingPlanCapabilityPlanLabels,
   isSelfServePaidPlanTier,
@@ -336,12 +338,12 @@ describe('billing catalog', () => {
         ),
       ).toEqual({
         free: 0,
-        basic: 3,
-        pro: 5,
-        max: 15,
-        max_15x: 25,
+        basic: 0,
+        pro: 10,
+        max: 50,
+        max_15x: 50,
         team: 10,
-        team_premium: 15,
+        team_premium: 50,
       });
     });
 
@@ -357,12 +359,17 @@ describe('billing catalog', () => {
       const tools = tiers.map((tier) => getPlanMaxConnectorTools(tier) ?? Number.MAX_SAFE_INTEGER);
       const tasks = tiers.map((tier) => getPlanMaxScheduledTasks(tier) ?? Number.MAX_SAFE_INTEGER);
 
-      expect(turns).toEqual([1, 1, 3, 5, 10]);
-      for (const series of [tools, tasks]) {
-        for (let index = 1; index < series.length; index += 1) {
-          expect(series[index]!).toBeGreaterThan(series[index - 1]!);
-        }
+      expect(turns).toEqual([1, 1, 4, 20, 40]);
+      for (let index = 1; index < tools.length; index += 1) {
+        expect(tools[index]!).toBeGreaterThan(tools[index - 1]!);
       }
+      // Scheduled tasks start at Premium (owner decision 2026-12-01) and grow to
+      // Max; Ultra holds at the per-user sweep ceiling Max already reaches.
+      expect(tasks.slice(0, 2)).toEqual([0, 0]);
+      expect(tasks[2]!).toBeGreaterThan(0);
+      expect(tasks[3]!).toBeGreaterThan(tasks[2]!);
+      expect(tasks[4]!).toBeGreaterThanOrEqual(tasks[3]!);
+      expect(Math.max(...tasks)).toBeLessThanOrEqual(PLATFORM_SCHEDULE_RUNS_PER_SWEEP);
 
       expect(sandboxes[0]).toBeGreaterThan(0);
       expect(ttls[0]).toBeGreaterThan(0);
@@ -397,6 +404,17 @@ describe('billing catalog', () => {
 
       expect(minimum).toBe(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.find(planIncludesAgiCode));
       expect(minimum).not.toBeNull();
+    });
+
+    it('names the first plan on the upgrade ladder that includes scheduled tasks', () => {
+      const minimum = scheduledTasksMinimumPlan();
+
+      expect(minimum).not.toBeNull();
+      expect(getPlanMaxScheduledTasks(minimum)).not.toBe(0);
+      const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
+      for (const lower of ladder.slice(0, ladder.indexOf(minimum!))) {
+        expect(getPlanMaxScheduledTasks(lower), lower).toBe(0);
+      }
     });
 
     it('fails unknown tiers closed and keeps Enterprise at the per-user sandbox ceiling', () => {

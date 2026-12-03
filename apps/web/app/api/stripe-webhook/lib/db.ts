@@ -414,7 +414,7 @@ export async function grantCreditTopUp(
       transactionDescription,
       'purchase',
       JSON.stringify({
-        ...purchasedCreditMetadata(grant.purchaseCountry, new Date()),
+        ...purchasedCreditMetadata(grant.purchaseCountry, new Date(), 'web'),
         charged_cents: grant.chargedCents,
         charged_currency: grant.chargedCurrency.toLowerCase(),
       }),

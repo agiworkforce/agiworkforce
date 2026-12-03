@@ -78,7 +78,7 @@ export default function CodeSessionScreen() {
     router.replace('/(app)/companion' as Parameters<typeof router.replace>[0]);
   }, [router]);
 
-  if (!FEATURES.companion) return <FeatureUnavailable feature="Remote" />;
+  if (!FEATURES.companion) return <FeatureUnavailable feature="Remote" reason="coming_soon" />;
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.surfaceBase }}>

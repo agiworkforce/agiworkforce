@@ -43,10 +43,13 @@ describe('public billing truth', () => {
       for (const entry of readdirSync(directory, { withFileTypes: true })) {
         const path = resolve(directory, entry.name);
         if (entry.isDirectory()) {
+          // The workflow build writes a bundle of the whole registry here; it is gitignored output,
+          // not copy a user can read.
           if (
             !['__tests__', '__mocks__', '__fixtures__', 'generated', 'tests', 'fixtures'].includes(
               entry.name,
-            )
+            ) &&
+            !/[\\/]\.well-known[\\/]workflow$/u.test(path)
           )
             scan(path);
           continue;
@@ -212,7 +215,7 @@ describe('public billing truth', () => {
   });
 
   it('aligns both locales with the canonical paid-plan usage ratios', () => {
-    expect(managedUsageMultiplier('pro', 'basic')).toBe(5);
+    expect(managedUsageMultiplier('pro', 'basic')).toBeNull();
     expect(managedUsageMultiplier('max', 'pro')).toBe(5);
 
     for (const locale of ['en', 'es']) {

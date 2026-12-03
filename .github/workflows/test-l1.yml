@@ -51,14 +51,28 @@ jobs:
         run: node scripts/production-deploy-scope.mjs --ci-lanes test-l1.yml >> "$GITHUB_OUTPUT"
 
   test-l1:
+    name: test-l1 (${{ matrix.label }})
     runs-on: ubuntu-24.04
     needs: scope
     if: needs.scope.outputs.test_l1_changed == 'true'
-    timeout-minutes: 120
+    # The web suite under coverage outgrew one job's limit, so it is cut into
+    # vitest shards beside one part for every other project, which also runs
+    # the Priority Level 1 tests. coverage-merge joins the parts and applies
+    # the floors; scripts/run-coverage.mjs refuses to shard a project that
+    # has its own line floor.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: web-1, label: web 1 of 4, args: --project apps/web --shard 1/4 }
+          - { id: web-2, label: web 2 of 4, args: --project apps/web --shard 2/4 }
+          - { id: web-3, label: web 3 of 4, args: --project apps/web --shard 3/4 }
+          - { id: web-4, label: web 4 of 4, args: --project apps/web --shard 4/4 }
+          - { id: rest, label: every other project, args: --except apps/web }
     env:
       NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL_TEST }}
       DATABASE_URL: ${{ secrets.NEON_DATABASE_URL_TEST }}
-
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,12 +96,57 @@ jobs:
         run: pnpm --filter @agiworkforce/mobile setup:privacy-parser
 
       - name: Run Priority Level 1 tests
+        if: matrix.id == 'rest'
         run: pnpm test:l1
-        continue-on-error: false
+
+      - name: Measure coverage slice
+        if: ${{ !cancelled() }}
+        env:
+          COVERAGE_ARGS: ${{ matrix.args }}
+          COVERAGE_SLICE: ${{ matrix.id }}
+        run: node scripts/run-coverage.mjs $COVERAGE_ARGS --out "coverage/slices/$COVERAGE_SLICE"
+
+      - name: Preserve coverage slice
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-slice-${{ matrix.id }}
+          path: coverage/slices/${{ matrix.id }}
+          if-no-files-found: error
+
+  coverage-merge:
+    name: Coverage merge
+    runs-on: ubuntu-24.04
+    needs: test-l1
+    # Runs after a failed slice too, so the merge names what is missing; the
+    # verdict requires it whenever the test_l1 lane ran.
+    if: ${{ !cancelled() && needs.test-l1.result != 'skipped' }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Collect coverage slices
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-slice-*
+          path: coverage/slices
 
       - name: Generate Coverage Report
         if: ${{ !cancelled() }}
-        run: pnpm test:coverage
+        run: pnpm test:coverage:merge
 
       - name: Preserve coverage evidence
         if: always()
@@ -108,8 +167,8 @@ jobs:
         run: pnpm check:llm-failures:staged
 
   upload-coverage:
-    needs: test-l1
-    if: ${{ always() && github.event_name == 'push' && needs.test-l1.result == 'success' && vars.CODECOV_ENABLED == 'true' }}
+    needs: coverage-merge
+    if: ${{ always() && github.event_name == 'push' && needs.coverage-merge.result == 'success' && vars.CODECOV_ENABLED == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -135,7 +194,7 @@ jobs:
           verbose: true
 
   coverage-publication-status:
-    needs: test-l1
+    needs: coverage-merge
     if: ${{ always() && github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -166,6 +225,7 @@ jobs:
     needs:
       - scope
       - test-l1
+      - coverage-merge
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

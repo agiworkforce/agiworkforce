@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -40,6 +40,8 @@ import {
   type WorkspaceInvitations,
   type WorkspacePosture,
 } from './administration';
+import { useStepUp } from '@/src/features/auth/hooks/useStepUp';
+import { isStepUpCancelled } from '@/src/features/auth/services/stepUp';
 import { toUserMessage } from '@/services/userMessage';
 
 function titleCase(value: string): string {
@@ -113,10 +115,13 @@ function InviteMemberModal({
   visible,
   onCancel,
   onInvite,
+  overlay,
 }: {
   visible: boolean;
   onCancel: () => void;
   onInvite: (email: string, role: InvitableRole) => Promise<void>;
+  /** Shown above the sheet: a second modal cannot open beside this one. */
+  overlay?: ReactNode;
 }) {
   const colors = useThemeColors();
   const [email, setEmail] = useState('');
@@ -209,6 +214,7 @@ function InviteMemberModal({
           </View>
         </View>
       </KeyboardAvoidingView>
+      {overlay}
     </Modal>
   );
 }
@@ -221,6 +227,7 @@ export function WorkspaceAdministration({ organizationId }: { organizationId: st
   const [busyInvitationId, setBusyInvitationId] = useState<string | null>(null);
   const [undelivered, setUndelivered] = useState<InvitationReceipt | null>(null);
   const currentOrganizationId = useRef(organizationId);
+  const { withStepUp, modal: stepUpModal } = useStepUp();
 
   useEffect(() => {
     currentOrganizationId.current = organizationId;
@@ -254,16 +261,22 @@ export function WorkspaceAdministration({ organizationId }: { organizationId: st
   const invite = useCallback(
     async (email: string, role: InvitableRole) => {
       try {
-        const receipt = await inviteWorkspaceMember(organizationId, email, role);
+        // Inviting someone as an administrator asks for a fresh proof naming the address.
+        const receipt = await withStepUp(
+          'organization.member_role_change',
+          email.trim().toLowerCase(),
+          (headers) => inviteWorkspaceMember(organizationId, email, role, headers),
+        );
         setInviting(false);
         if (currentOrganizationId.current !== organizationId) return;
         if (!receipt.emailSent) setUndelivered(receipt);
         await load();
       } catch (error) {
+        if (isStepUpCancelled(error)) return;
         Alert.alert('The invitation was not sent', toUserMessage(error, 'Please try again.'));
       }
     },
-    [load, organizationId],
+    [load, organizationId, withStepUp],
   );
 
   const runInvitationAction = useCallback(
@@ -360,7 +373,12 @@ export function WorkspaceAdministration({ organizationId }: { organizationId: st
 
   return (
     <>
-      <InviteMemberModal visible={inviting} onCancel={() => setInviting(false)} onInvite={invite} />
+      <InviteMemberModal
+        visible={inviting}
+        onCancel={() => setInviting(false)}
+        onInvite={invite}
+        overlay={stepUpModal}
+      />
       {undeliveredNotice}
       <SettingsInfo
         title="Seats and invitations"

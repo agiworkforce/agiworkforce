@@ -1676,6 +1676,8 @@ export function TeamSection({
         </AlertDialogContent>
       </AlertDialog>
       {confirmDialog}
+      {updateRole.stepUpDialog}
+      {createInvitation.stepUpDialog}
       {active && membershipConfirmation?.isCurrent() ? membershipConfirmDialog : null}
     </div>
   );

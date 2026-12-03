@@ -261,6 +261,19 @@ pub(crate) fn memory_enabled() -> bool {
     MEMORY_ENABLED.load(Ordering::Relaxed)
 }
 
+static MEMORY_WITHHELD_FOR_RUN: AtomicBool = AtomicBool::new(false);
+
+/// Memory the person switched off in this run, whether or not the choice could be saved.
+/// Every managed request reads it, so a failed save cannot leave the gateway adding memory
+/// to a session that shows it off.
+pub(crate) fn set_memory_withheld_for_run(withheld: bool) {
+    MEMORY_WITHHELD_FOR_RUN.store(withheld, Ordering::Relaxed);
+}
+
+pub(crate) fn memory_withheld_for_run() -> bool {
+    MEMORY_WITHHELD_FOR_RUN.load(Ordering::Relaxed)
+}
+
 /// Serializes the tests that flip the process-wide policy against the tests
 /// that rely on the default. The policy is genuinely global, so the tests that
 /// mutate it must not run concurrently with the ones that read it.

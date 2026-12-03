@@ -65,10 +65,23 @@ const MEMBER_ROLE_PERMISSIONS = expandOrganizationPermissions(
   BUILT_IN_ORGANIZATION_ROLES.member.permissions,
 );
 
-export function roleGrantsAdministration(role: OrganizationRole): boolean {
-  return [...expandOrganizationPermissions(BUILT_IN_ORGANIZATION_ROLES[role].permissions)].some(
+/** A permission set grants administration when it holds anything a plain member does not. */
+export function permissionsGrantAdministration(permissions: Iterable<string>): boolean {
+  return [...expandOrganizationPermissions(permissions)].some(
     (permission) => !MEMBER_ROLE_PERMISSIONS.has(permission),
   );
+}
+
+export function roleGrantsAdministration(role: OrganizationRole): boolean {
+  return permissionsGrantAdministration(BUILT_IN_ORGANIZATION_ROLES[role].permissions);
+}
+
+/**
+ * Granting or removing administration is a sensitive change, so it asks the
+ * administrator to verify themselves again, as an ownership transfer does.
+ */
+export function roleChangeNeedsStepUp(previous: OrganizationRole, next: OrganizationRole): boolean {
+  return roleGrantsAdministration(previous) || roleGrantsAdministration(next);
 }
 
 export function memberAdministrator(caller: {
@@ -273,6 +286,12 @@ export async function changeMemberRole(
     targetUserId: string;
     role: OrganizationRole;
     request?: Request;
+    /**
+     * Runs once the administrator is known to be allowed to make this change and
+     * before it is written, under the membership lock, with the role the target
+     * holds now. A throw abandons the change.
+     */
+    authorizeChange?: (change: { previousRole: OrganizationRole }) => Promise<void>;
   },
 ): Promise<OrganizationRole> {
   return withSeatAccountingErrors(() =>
@@ -310,6 +329,7 @@ export async function changeMemberRole(
         target,
         input.request,
       );
+      await input.authorizeChange?.({ previousRole: target.role });
 
       await tx.execute(
         `update public.organization_members

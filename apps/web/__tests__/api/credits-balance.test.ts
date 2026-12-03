@@ -208,7 +208,7 @@ describe('Credits Balance API', () => {
         expect(data.subscription.current_period_end).toBeDefined();
       });
 
-      it('states a paid plan in percentages, resets and credits, never in money', async () => {
+      it('states a paid plan in percentages and resets, never in credits or money (owner decision 2026-12-02)', async () => {
         const request = new NextRequest('http://localhost/api/llm/v1/credits/balance', {
           headers: { Authorization: 'Bearer valid-token' },
         });
@@ -222,15 +222,12 @@ describe('Credits Balance API', () => {
         expect(data.credits.seconds_until_reset).toBeGreaterThanOrEqual(0);
         expect(data.credits.usage_visible).toBe(true);
         expect(Object.keys(data.credits).sort()).toEqual([
-          'allowance_credits',
           'has_usage_remaining',
-          'remaining_credits',
           'reset_at',
           'seconds_until_reset',
           'usage_allocation',
           'usage_percentage',
           'usage_visible',
-          'used_credits',
         ]);
         expect(data.credits.usage_allocation).toBe('provisioned');
         // Credits are the published unit; cents and dollars are the internal
@@ -356,7 +353,8 @@ describe('Credits Balance API', () => {
 
         const data = await (await GET(request)).json();
         expect(data.credits.usage_allocation).toBe('pending');
-        expect(data.credits.remaining_credits).toBe(0);
+        expect(data.credits.has_usage_remaining).toBe(false);
+        expect(data.credits).not.toHaveProperty('remaining_credits');
       });
 
       it('uses the rolling Free daily snapshot when no paid ledger exists', async () => {

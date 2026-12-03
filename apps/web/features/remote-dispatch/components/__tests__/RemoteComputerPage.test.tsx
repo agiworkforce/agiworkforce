@@ -6,6 +6,8 @@ import { RemoteComputerPage, RemoteComputerScreen } from '../RemoteComputerPage'
 import type { RemoteTaskStatus } from '../../lib/remote-dispatch-client';
 import type { DictationLimit } from '@features/chat/hooks/use-dictation';
 
+type AgiTypesModule = typeof import('@agiworkforce/types');
+
 interface Handlers {
   onReady: (name: string | null) => void;
   onAway: () => void;
@@ -34,6 +36,11 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+// Remote Control ships as Coming soon (decision E31); these cases cover the released behavior.
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<AgiTypesModule>()),
+  remoteControlReleased: () => true,
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => mocks.router,
 }));

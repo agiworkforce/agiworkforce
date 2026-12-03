@@ -162,6 +162,12 @@ describe('the Slack channel tool allow-list', () => {
     expect(offeredAppTools()).toEqual([OPERATOR_TOOL]);
   });
 
+  it("keeps the provider's own page fetch off, since other people's messages reach the prompt", async () => {
+    await slackTurn(null);
+
+    expect(planInput()).toMatchObject({ untrustedContent: true });
+  });
+
   it('offers no tools at all for an empty allow-list, the unreadable-policy answer', async () => {
     await slackTurn([]);
 

@@ -31,6 +31,8 @@ import {
   listRevocableConnectorTokens,
   revokeConnectorOAuthGrant,
   upsertConnectorOAuthGrant,
+  withLockedConnectorOAuthGrant,
+  ConnectorGrantLockTimeoutError,
 } from '../oauth-store';
 import { encryptConnectorToken } from '@/lib/custom-connector-crypto';
 
@@ -1006,4 +1008,45 @@ describe('disconnect staged adapter model (not PostgreSQL concurrency proof)', (
       expect(mockExecute).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('withLockedConnectorOAuthGrant', () => {
+  it('bounds the wait for the row lock before it asks for the lock', async () => {
+    await withLockedConnectorOAuthGrant('user-1', 'linear', 'default', async () => 'done');
+
+    const bound = mockTxExecute.mock.calls.findIndex(([sql]) =>
+      /^set local lock_timeout = \d+$/.test(String(sql)),
+    );
+    expect(bound, 'no lock_timeout was set').toBeGreaterThanOrEqual(0);
+    const lockRead = mockTxQuery.mock.calls.findIndex(([sql]) => /for update/.test(String(sql)));
+    expect(lockRead).toBeGreaterThanOrEqual(0);
+    expect(mockTxExecute.mock.invocationCallOrder[bound]).toBeLessThan(
+      mockTxQuery.mock.invocationCallOrder[lockRead]!,
+    );
+    const waitMs = Number(/\d+$/.exec(String(mockTxExecute.mock.calls[bound]?.[0]))?.[0]);
+    expect(waitMs).toBeGreaterThan(10_000);
+    expect(waitMs).toBeLessThanOrEqual(30_000);
+  });
+
+  it.each([
+    ['lock_not_available', '55P03'],
+    ['query_canceled', '57014'],
+  ])('reports a cut lock wait (%s) as a lock timeout, not a server error', async (_name, code) => {
+    mockTxQuery.mockRejectedValue(Object.assign(new Error('lock wait cut'), { code }));
+    const run = vi.fn();
+
+    await expect(
+      withLockedConnectorOAuthGrant('user-1', 'linear', 'default', run),
+    ).rejects.toBeInstanceOf(ConnectorGrantLockTimeoutError);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('lets any other database error through unchanged', async () => {
+    const failure = Object.assign(new Error('deadlock detected'), { code: '40P01' });
+    mockTxQuery.mockRejectedValue(failure);
+
+    await expect(
+      withLockedConnectorOAuthGrant('user-1', 'linear', 'default', vi.fn()),
+    ).rejects.toBe(failure);
+  });
 });

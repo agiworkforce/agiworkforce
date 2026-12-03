@@ -15,10 +15,11 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   getBillingPlanPricing,
   getNextUpgradeTier,
-  getPlanDailyAttachmentUploads,
   getPlanMaxAttachmentBytes,
   getPlanMaxAttachmentsPerMessage,
   getPlanMaxChatFileBytes,
+  planCountLimitMessage,
+  type PlanCountWindow,
 } from '@agiworkforce/types';
 
 import { AppError, ErrorCode, createError } from '@/lib/errors';
@@ -35,7 +36,7 @@ import {
 } from '@/lib/server/chat-file-intake/readiness';
 import { countInFlightIntakes, sumInFlightIntakeBytes } from '@/lib/server/chat-file-intake/store';
 import { sumFileStorageBytes } from '@/lib/server/file-storage';
-import { getKeyValueStore } from '@/lib/server/key-value';
+import { admitCountedUse } from '@/lib/server/plan-count-store';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { getFileStorageLimitBytes } from '@/lib/services/free-plan-entitlements';
 import { UPGRADE_HREF } from '@/lib/services/managed-usage-request-service';
@@ -46,12 +47,14 @@ export const ATTACHMENT_TOO_LARGE_CODE = 'attachment_over_plan_limit';
 export const CHAT_ATTACHMENT_NEEDS_PROJECT_CODE = 'chat_attachment_needs_project';
 export const CHAT_IMAGE_TOO_LARGE_CODE = 'chat_image_over_limit';
 export const DAILY_UPLOAD_LIMIT_CODE = 'daily_upload_limit_reached';
+export const WEEKLY_UPLOAD_LIMIT_CODE = 'weekly_upload_limit_reached';
+export const UPLOAD_COUNT_UNAVAILABLE_CODE = 'upload_count_unavailable';
 export const CHAT_LARGE_FILES_UNAVAILABLE_CODE = 'chat_large_files_unavailable';
 export const CHAT_LARGE_FILES_UNAVAILABLE_MESSAGE = 'Files this large aren’t available yet.';
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
-const SECONDS_PER_DAY = 24 * 60 * 60;
-const UPLOAD_COUNTER_PREFIX = 'agi:uploads:daily:';
+/** Keys are `agi:uploads:daily:<userId>:<day>` and `agi:uploads:weekly:<userId>:<Monday>`. */
+const UPLOAD_COUNT_KEY_PREFIX = 'uploads';
 
 function sizeLabel(bytes: number): string {
   return `${Math.round(bytes / BYTES_PER_MEGABYTE)} MB`;
@@ -157,14 +160,18 @@ export async function assertAttachmentSizeAllowed(input: {
   return planTier;
 }
 
-function utcDay(now: Date): string {
-  return now.toISOString().slice(0, 10);
-}
+const UPLOAD_LIMIT_CODES: Readonly<Record<PlanCountWindow, string>> = Object.freeze({
+  day: DAILY_UPLOAD_LIMIT_CODE,
+  week: WEEKLY_UPLOAD_LIMIT_CODE,
+  month: WEEKLY_UPLOAD_LIMIT_CODE,
+});
 
 /**
- * Admits a new upload: its size against the plan, and on a plan that counts
- * uploads a day, one more upload. A count that cannot be kept refuses the
- * upload rather than letting it through uncounted.
+ * Admits a new upload: its size against the plan, and one more upload in each
+ * window the plan counts uploads over (dailyAttachmentUploads and
+ * weeklyAttachmentUploads in the catalog). A refused upload spends nothing,
+ * and a count that cannot be kept refuses the upload rather than letting it
+ * through uncounted.
  */
 export async function admitAttachmentUpload(input: {
   db: DatabaseAdapter;
@@ -176,38 +183,33 @@ export async function admitAttachmentUpload(input: {
   now?: Date;
 }): Promise<void> {
   const planTier = await assertAttachmentSizeAllowed(input);
-  const dailyLimit = getPlanDailyAttachmentUploads(planTier);
-  if (dailyLimit === null) return;
-  const label = getBillingPlanPricing(planTier).label;
-  const refuse = () =>
-    new AppError(
-      ErrorCode.RATE_LIMIT_EXCEEDED,
-      `${label} accounts can upload ${dailyLimit} ${dailyLimit === 1 ? 'file' : 'files'} a day, and today’s are used. Upload more after midnight UTC, or upgrade for more.`,
-      429,
-      { code: DAILY_UPLOAD_LIMIT_CODE, ...upgradeRecovery(planTier) },
+  const admission = await admitCountedUse({
+    plan: planTier,
+    feature: 'file_upload',
+    keyPrefix: UPLOAD_COUNT_KEY_PREFIX,
+    userId: input.userId,
+    ...(input.now ? { now: input.now } : {}),
+  });
+  if (admission.outcome === 'admitted') return;
+  if (admission.outcome === 'unavailable') {
+    throw new AppError(
+      ErrorCode.SERVICE_UNAVAILABLE,
+      'Uploads can’t be counted right now, so this file was not uploaded. Try again in a moment.',
+      503,
+      { code: UPLOAD_COUNT_UNAVAILABLE_CODE },
     ).asUserSafe();
-  if (dailyLimit <= 0) throw refuse();
-  const store = getKeyValueStore();
-  if (!store) throw refuse();
-  const key = `${UPLOAD_COUNTER_PREFIX}${input.userId}:${utcDay(input.now ?? new Date())}`;
-  let count: number;
-  try {
-    count = await store.increment(key, 1);
-  } catch (error) {
-    logger.error({ error, userId: input.userId }, '[uploads] the daily upload count failed');
-    throw refuse();
   }
-  try {
-    await store.expire(key, 2 * SECONDS_PER_DAY);
-  } catch (error) {
-    logger.error({ error, userId: input.userId }, '[uploads] the daily upload count failed');
-    await store.increment(key, -1).catch(() => undefined);
-    throw refuse();
-  }
-  if (count > dailyLimit) {
-    await store.increment(key, -1).catch(() => undefined);
-    throw refuse();
-  }
+  const { refusal } = admission;
+  throw new AppError(
+    ErrorCode.RATE_LIMIT_EXCEEDED,
+    planCountLimitMessage(planTier, 'file_upload', refusal),
+    429,
+    {
+      code: UPLOAD_LIMIT_CODES[refusal.window],
+      resets_at: refusal.resetsAt.toISOString(),
+      ...upgradeRecovery(planTier),
+    },
+  ).asUserSafe();
 }
 
 export const CHAT_ATTACHMENT_UNSUPPORTED_MESSAGE =

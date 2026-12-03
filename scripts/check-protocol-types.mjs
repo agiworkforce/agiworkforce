@@ -232,9 +232,9 @@ export const USAGE_AGGREGATION_OWNER = path.join(
 
 export const CLI_USAGE_MIRRORS = [
   { rust: 'AccountUsage', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsageSummaryResponse' },
-  { rust: 'UsageCreditWindow', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsageCreditWindow' },
   { rust: 'PurchasedCredits', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsagePurchasedCredits' },
-  { rust: 'UsageCredits', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsageCredits' },
+  { rust: 'PrepaidCredits', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsagePrepaidCredits' },
+  { rust: 'LegacyCredits', owner: MANAGED_USAGE_BALANCE, type: 'ManagedUsageCredits' },
   { rust: 'UsageHistory', owner: USAGE_HISTORY_OWNER, type: 'AccountUsageHistoryResponse' },
   { rust: 'UsageHistoryTotals', owner: USAGE_HISTORY_OWNER, type: 'AccountUsageTotals' },
   { rust: 'UsageHistoryPeriod', owner: USAGE_HISTORY_OWNER, type: 'AccountUsagePeriodRow' },

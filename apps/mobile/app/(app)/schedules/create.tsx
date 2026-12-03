@@ -13,6 +13,7 @@ import {
   getScheduleTemplate,
   scheduleDraftFromPrompt,
   useScheduleStore,
+  scheduledTasksLockedTitle,
   type CreateScheduleInput,
   type Schedule,
 } from '@/src/features/schedules';
@@ -196,9 +197,7 @@ export default function CreateScheduleScreen() {
         </View>
         <View className="flex-1 items-center justify-center px-8">
           <Text variant="heading" className="text-center">
-            {NATIVE_PURCHASES_AVAILABLE
-              ? 'Scheduled tasks require Basic'
-              : "Scheduled tasks aren't included in your plan"}
+            {scheduledTasksLockedTitle(NATIVE_PURCHASES_AVAILABLE)}
           </Text>
           <Text className="mt-2 text-center text-sm leading-5 text-white/50">
             {NATIVE_PURCHASES_AVAILABLE

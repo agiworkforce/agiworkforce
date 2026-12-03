@@ -121447,7 +121447,7 @@
                 "2. The app fetches the usage summary.",
                 "3. Meters and reset times are shown.",
                 "4. If the read fails, the app says it is unavailable.",
-                "5. On a Free plan the web shows 'Upgrade for higher capacity' and an Upgrade button instead of meters."
+                "5. On a Free plan the web shows 'Upgrade for more models and features' and an Upgrade button instead of meters."
               ],
               "feedback_and_outputs": [
                 "Percent used, credit balances, reset time.",
@@ -121462,7 +121462,7 @@
               "working": [
                 "Web hook shares one reading across components, polls every 300 seconds while the user is active, and keeps the last reading with a stale flag on a failed background poll (apps/web/lib/hooks/useManagedUsageSummary.ts:22, 53-82).",
                 "Web shows an error 'Could not load usage' only on a foreground failure (useManagedUsageSummary.ts:74, 80).",
-                "Web Usage section hides meters for Free plans and shows 'Upgrade for higher capacity' with an Upgrade button (UsageSection.tsx:1224, 1279, 1313-1328).",
+                "Web Usage section hides meters for Free plans and shows 'Upgrade for more models and features' with an Upgrade button (UsageSection.tsx:1224, 1279, 1313-1328).",
                 "Web unknown readings display 'Unavailable' with an aria label saying usage unavailable (UsageSection.tsx:321-327).",
                 "Mobile fetches /api/usage and projects session, weekly, flagship weekly and period percentages and credits (apps/mobile/services/usage.ts:45-60, 89-91).",
                 "Mobile usage screen shows per-card errors and 'Unavailable' with a retry hint (apps/mobile/src/features/settings/cloud-usage/index.tsx:352-356, 377, 398).",
@@ -121492,7 +121492,7 @@
               "acceptance_criteria": [
                 "The percent shown equals the server /api/usage value for the same account.",
                 "A failed read shows 'Unavailable' or an error and never shows 0% used.",
-                "A Free plan on web shows 'Upgrade for higher capacity' and no meters.",
+                "A Free plan on web shows 'Upgrade for more models and features' and no meters.",
                 "A background poll failure keeps the last reading and marks it stale.",
                 "The CLI usage command on an own-key session says why usage is not shown.",
                 "After a plan change the web plan label updates on the next focus."
@@ -121701,7 +121701,7 @@
                     "Sign in on a Free plan.",
                     "Open web Settings, Usage."
                   ],
-                  "expected": "'Upgrade for higher capacity' and an Upgrade button; no meters."
+                  "expected": "'Upgrade for more models and features' and an Upgrade button; no meters."
                 },
                 {
                   "name": "CLI own key",
@@ -131196,7 +131196,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web: Pricing page, usage comparison line on each plan card and row 'Cloud usage' in the table (apps/web/app/pricing/page.tsx:793; apps/web/features/billing/lib/plan-card-copy.ts:107)",
-                "Web: Settings > Usage; card heading 'Plan usage limits' on paid plans, 'Upgrade for higher capacity' with an Upgrade button on Free (apps/web/features/settings/sections/UsageSection.tsx:1313,1224)",
+                "Web: Settings > Usage; card heading 'Plan usage limits' on paid plans, 'Upgrade for more models and features' with an Upgrade button on Free (apps/web/features/settings/sections/UsageSection.tsx:1313,1224)",
                 "Desktop (public Electron app): same web pages",
                 "Mobile: plans screen usage line; Settings > Subscription > 'Usage' row (apps/mobile/src/features/settings/plans/index.tsx:62; apps/mobile/src/features/settings/cloud-billing/index.tsx:392)",
                 "CLI: commands 'usage' and 'plans' (apps/cli/src/lib.rs:1057-1060; apps/cli/src/usage_summary.rs:564)",
@@ -131490,7 +131490,7 @@
               },
               {
                 "state": "Free plan on web",
-                "behaviour": "No meters, only 'Upgrade for higher capacity'",
+                "behaviour": "No meters, only 'Upgrade for more models and features'",
                 "evidence": "apps/web/features/settings/sections/UsageSection.tsx:1313-1330"
               },
               {
@@ -134246,7 +134246,7 @@
                 "Referral friend trial of 7 days applies to Pro checkout for a referred user (apps/web/lib/services/referral-service.ts:223-236; referral-program.ts:9).",
                 "Promotion code check on an upgrade of an existing Stripe subscription, bound to the signed preview (apps/web/app/api/upgrade/route.ts:256-292).",
                 "Bonus credits: grant, 90-day expiry, daily expiry job, shown in Usage (apps/web/lib/services/bonus-credit-service.ts:7,66-90; vercel.json /api/cron/expire-bonus-credits; UsageSection.tsx:421-431).",
-                "Purchased lots expire only where local law requires, via a daily job (vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).",
+                "Purchased lots bought on the web expire 12 months after purchase (6 months in Japan), with a reminder 30 days ahead (7 in Japan); store packs never expire; a daily job expires due lots (packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE, PURCHASED_CREDIT_EXPIRY_RULES; vercel.json /api/cron/expire-purchased-credits; purchased-credit-expiry-service.ts; migration 0298).",
                 "Operator goodwill grants (apps/web/app/api/operator/route.ts:173) and usage-limit promotions behind the flag billing.usage_promotions (apps/web/lib/feature-flags/usage-promotions.ts:4; migration 0390)."
               ],
               "incomplete": [
@@ -134312,7 +134312,7 @@
               ],
               "proposed": [
                 "[proposed] Add one place that grants a code-granted trial, with an audit event, so the expiry job has a producer in the repository.",
-                "[proposed] Reconcile the commercial document (purchases older than 12 months excluded) with the interface copy (purchased credits do not expire except where local law requires).",
+                "[proposed] Change the web Usage page's credit balance copy, which still says purchased credits don't expire, to the 12-month web rule (UsageSection.tsx).",
                 "[proposed] Show the overage switch state in the CLI and VS Code usage summary."
               ]
             },
@@ -134393,7 +134393,7 @@
                 "kind": "service",
                 "name": "purchased-credit-expiry-service",
                 "path": "apps/web/lib/services/purchased-credit-expiry-service.ts",
-                "role": "Expires purchase lots where local law requires"
+                "role": "Expires web purchase lots after 12 months (6 in Japan) and sends the reminders"
               },
               {
                 "kind": "service",
@@ -134790,10 +134790,10 @@
                 "work_needed": "Confirm the applied state with the migration status command; update the headers."
               },
               {
-                "gap": "Documentation and interface disagree on purchase expiry (12 months vs no expiry except local law)",
-                "affects": "All apps showing purchased credits",
-                "evidence": "docs/product/commercial.md:236 vs UsageSection.tsx:410-413 and TopUpPanel.tsx:122-124",
-                "work_needed": "Check the code of the carry function and fix the document or the copy."
+                "gap": "The web Usage page still says purchased credits don't expire, while web packs expire after 12 months",
+                "affects": "Web Usage page",
+                "evidence": "apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE",
+                "work_needed": "Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do."
               },
               {
                 "gap": "Tauri desktop has no overage switch or promotion box",
@@ -135047,7 +135047,7 @@
                 "The Tauri desktop settings has its own UsageDashboard built from local stores (apps/desktop/src/features/settings/UsageDashboard.tsx:1-20). It is retained internal code, not the public Desktop (doc: AGENTS.md section 5). No read of /api/usage was found in that file."
               ],
               "not_available": [
-                "Free plan on web and mobile: the Usage page shows only 'Upgrade for higher capacity' and an Upgrade button, no plan line or dates (apps/web/features/settings/sections/UsageSection.tsx:1313, 1319-1329; apps/mobile/src/features/settings/cloud-usage/index.tsx:969-1021).",
+                "Free plan on web and mobile: the Usage page shows only 'Upgrade for more models and features' and an Upgrade button, no plan line or dates (apps/web/features/settings/sections/UsageSection.tsx:1313, 1319-1329; apps/mobile/src/features/settings/cloud-usage/index.tsx:969-1021).",
                 "Workspace contract-priced plans on web: the Usage page says allowances are set by the contract and links to 'View workspace usage' (apps/web/features/settings/sections/UsageSection.tsx:1330-1339).",
                 "Local and own-key modes have no AGI plan to show on CLI (apps/cli/src/usage_summary.rs:343-357) or mobile Usage (apps/mobile/src/features/settings/cloud-usage/index.tsx:1038)."
               ]
@@ -135399,7 +135399,7 @@
                     "Sign in as a Free account in Cloud mode.",
                     "Open Settings, Usage."
                   ],
-                  "expected": "Only 'Upgrade for higher capacity' (or the Free info text when purchases are off)."
+                  "expected": "Only 'Upgrade for more models and features' (or the Free info text when purchases are off)."
                 },
                 {
                   "name": "Lapsed period",
@@ -137941,7 +137941,7 @@
                   "what": "Bonus grants and purchased credit lots",
                   "where_stored": "Server database lots read by prepaid_credit_lots_microusd; exact table names not opened.",
                   "synced": "Server is the source. Apps read it.",
-                  "retained_or_deleted": "Bonus lots expire 90 days after grant and the daily sweep takes back lapsed amounts (apps/web/lib/services/bonus-credit-service.ts:7, 125-160). Purchased credits may expire where local law requires (apps/web/features/settings/sections/UsageSection.tsx:402)."
+                  "retained_or_deleted": "Bonus lots expire 90 days after grant and the daily sweep takes back lapsed amounts (apps/web/lib/services/bonus-credit-service.ts:7, 125-160). Purchased credits bought on the web expire 12 months after purchase, 6 in Japan; store packs do not expire (packages/contracts/types/src/billing-topups.ts)."
                 }
               ],
               "models_and_providers": "No model or provider reads this. Credits are an account balance. Spend is priced per model by the rate card elsewhere (see SYS-model-catalog-and-routing)."
@@ -138118,7 +138118,7 @@
                 "work_needed": "Correct the brief or add the display."
               },
               {
-                "gap": "Draft says purchased credits have an expiry date of their own. Code says they usually do not expire, with expiring amounts only where local law requires.",
+                "gap": "Draft says purchased credits have an expiry date of their own. Code agrees for web packs (12 months, 6 in Japan); store packs do not expire.",
                 "affects": "Testers",
                 "evidence": "apps/web/features/settings/sections/UsageSection.tsx:398-404",
                 "work_needed": "Correct wording."

@@ -17,6 +17,7 @@ import {
   isFreeBillingPlanTier,
   isProPlanTier,
   normalizeBillingPlanTier,
+  purchasedCreditLifetimeLine,
   quoteTopUp,
 } from '@agiworkforce/types';
 import { Button } from '@/ui/Button';
@@ -42,10 +43,11 @@ function formatHighlights(highlights: readonly string[]): string {
 }
 
 /**
- * Why the next plan is worth it. When its included credits cost less than a
- * pack, that is the reason; otherwise the prompt names what the plan adds, so a
- * plan that is not cheaper per credit (Basic over Free) still says what it is
- * for instead of the prompt disappearing.
+ * Why the next plan is worth it. For a paid plan whose next plan's included
+ * credits cost less than a pack, that is the reason; otherwise the prompt names
+ * what the plan adds. Free is always told what the next plan adds, never that
+ * it carries more usage: Free is more generous than the entry plan until the
+ * plan numbers are revised (D-2026-12-02-05).
  */
 function upgradePrompt(plan: string | null | undefined): string | null {
   const current = normalizeBillingPlanTier(plan);
@@ -56,8 +58,9 @@ function upgradePrompt(plan: string | null | undefined): string | null {
   const price = next ? getPlanPriceUsd(next, 'monthly') : null;
   if (!next || !price) return null;
   const ratio = MANAGED_USAGE_LIMITS[next].monthlyCredits / price / TOP_UP_UNITS_PER_USD;
-  if (Number.isFinite(ratio) && ratio > 1) {
-    return `${PLAN_LABEL[next]} gives you ${ratio.toLocaleString(undefined, { maximumFractionDigits: 1 })}x more credits per dollar.`;
+  // A plan's allowance is never stated in credits (owner decision 2026-12-02).
+  if (!isFreeBillingPlanTier(current) && Number.isFinite(ratio) && ratio > 1) {
+    return `${PLAN_LABEL[next]} gives you more usage for the money than credit packs.`;
   }
   const highlights = billingPlanUpgradeHighlights(next, current);
   return highlights.length > 0 ? `${PLAN_LABEL[next]} adds ${formatHighlights(highlights)}.` : null;
@@ -107,8 +110,7 @@ export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void })
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Credits you buy are added to your balance and don&rsquo;t change your plan or renewal
-          date. They don&rsquo;t expire, except where local law requires it, such as in Japan.
-          Purchases are non-refundable except where our{' '}
+          date. {purchasedCreditLifetimeLine('web')} Purchases are non-refundable except where our{' '}
           <button
             type="button"
             onClick={() => void openExternalUrl(`${WEB_APP_URL}/refund-policy`)}

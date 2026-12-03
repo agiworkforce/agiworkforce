@@ -1,3 +1,4 @@
+import { getBillingPlanPricing, scheduledTasksMinimumPlan } from '@agiworkforce/types';
 import type { RecurrenceType } from './store';
 
 export const MOBILE_SUPPORTED_SCHEDULE_RECURRENCES = [
@@ -57,4 +58,12 @@ export function requestsSubDailySchedule(text: string): boolean {
     /\bevery\s+(?:a\s+|\d+\s+)?minutes?\b/.test(normalized) ||
     /\bevery\s+\d+\s+(?:mins?|hrs?)\b/.test(normalized)
   );
+}
+
+/** Locked-state title; it names the plan that unlocks scheduled tasks only where the app may sell it. */
+export function scheduledTasksLockedTitle(purchasesAvailable: boolean): string {
+  const minimumPlan = scheduledTasksMinimumPlan();
+  return purchasesAvailable && minimumPlan
+    ? `Scheduled tasks require ${getBillingPlanPricing(minimumPlan).label}`
+    : "Scheduled tasks aren't included in your plan";
 }

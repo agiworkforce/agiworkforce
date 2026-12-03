@@ -22,6 +22,7 @@ import {
 import {
   creditsFromMicrousd,
   formatCredits,
+  formatPlanShare,
   isPausedResearchReport,
   type Citation,
   type ResearchReport,
@@ -351,10 +352,12 @@ export function ResearchReportView({
               })}
               {typeof report.totalDurationMs === 'number' &&
                 ` · ${formatResearchElapsed(report.totalDurationMs)}`}
-              {typeof report.settledCostMicrousd === 'number' &&
-                ` · ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
-                  maximumFractionDigits: 2,
-                })}`}
+              {typeof report.settledCostMicrousd === 'number'
+                ? ` · ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
+                    maximumFractionDigits: 2,
+                  })}`
+                : typeof report.planSharePercent === 'number' &&
+                  ` · ${formatPlanShare(report.planSharePercent)}`}
             </p>
           </div>
         </div>

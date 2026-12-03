@@ -283,12 +283,14 @@ test('records only verified openness metadata and leaves the rest unknown', () =
     });
   }
 
+  // Owner rule of 2026-12-01: a Qwen row carries openness only where Alibaba
+  // states it (verificationLog), and no license, since no published repository
+  // is tied to an API model name.
   for (const modelKey of registry.providerModelKeys.qwen) {
-    assert.deepEqual(openness(modelKey), {
-      openWeight: undefined,
-      license: undefined,
-      commercialRestrictions: undefined,
-    });
+    const authored = authoredOpenness(modelKey);
+    assert.deepEqual(openness(modelKey), authored, `${modelKey} must publish what was authored`);
+    assert.equal(authored.license, undefined, `${modelKey} must not claim a license`);
+    assert.equal(authored.commercialRestrictions, undefined);
   }
 });
 
@@ -330,7 +332,15 @@ test('selects the founder-approved roster and subscription bands', () => {
   }
   const basicRoster = new Set(compatibility.tierAllowedModels.economy);
   assert.equal(basicRoster.has(currentOpenAI.economy.modelKey), true);
-  assert.equal(basicRoster.has(compatibility.providers.google.defaultModel), true);
+  // Placement by plan, 2026-12-01: Google's default (the gemini-flash family)
+  // lasts about two hours of a five-hour window only from Premium.
+  assert.equal(basicRoster.has(compatibility.providers.google.defaultModel), false);
+  assert.equal(
+    compatibility.tierAllowedModels.pro_additions.includes(
+      compatibility.providers.google.defaultModel,
+    ),
+    true,
+  );
   assert.equal(basicRoster.has(currentOpenAI.balanced.modelKey), false);
   const anthropicModelKeys = new Set(registry.providerModelKeys.anthropic);
   const fastAnthropicFamilies = Object.values(registry.families).filter(

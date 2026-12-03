@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   listTriggers: vi.fn(),
   recordAuditEvent: vi.fn(),
   featureGate: vi.fn(),
+  startGmailWatch: vi.fn(),
+  getNeonDb: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -23,6 +25,8 @@ vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   recordAuditEvent: mocks.recordAuditEvent,
 }));
+vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: mocks.getNeonDb }));
+vi.mock('@/lib/triggers/gmail-watch', () => ({ startGmailWatch: mocks.startGmailWatch }));
 vi.mock('@/lib/triggers/trigger-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule1>();
   return { ...actual, createTrigger: mocks.createTrigger, listTriggers: mocks.listTriggers };
@@ -69,6 +73,8 @@ beforeEach(() => {
   mocks.requireCsrfToken.mockResolvedValue(null);
   mocks.featureGate.mockResolvedValue(null);
   mocks.getUserScopedDb.mockResolvedValue({ db: {}, userId: 'user-1', organizationId: null });
+  mocks.getNeonDb.mockReturnValue({ pool: true });
+  mocks.startGmailWatch.mockImplementation(async (_db: unknown, created: unknown) => created);
   mocks.listTriggers.mockResolvedValue([trigger]);
   mocks.createTrigger.mockResolvedValue({
     trigger,
@@ -138,6 +144,40 @@ describe('POST /api/triggers', () => {
     expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ eventType: 'event_trigger_created', userId: 'user-1' }),
     );
+  });
+
+  it('starts the Gmail watch for the created trigger and returns the watched trigger', async () => {
+    const gmailTrigger = {
+      ...trigger,
+      source: 'gmail' as const,
+      sourceAccount: 'owner@example.com',
+      eventTypes: ['message.received'],
+    };
+    const watched = { ...gmailTrigger, verificationStatus: 'verified' as const, name: 'watched' };
+    mocks.createTrigger.mockResolvedValue({
+      trigger: gmailTrigger,
+      verificationCode: null,
+      signingSecret: 'derived-secret',
+    });
+    mocks.startGmailWatch.mockResolvedValue(watched);
+
+    const response = await POST(
+      request({
+        taskId: TASK_ID,
+        name: 'Inbox',
+        source: 'gmail',
+        sourceAccount: 'owner@example.com',
+        eventTypes: ['message.received'],
+      }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(mocks.startGmailWatch).toHaveBeenCalledTimes(1);
+    expect(mocks.startGmailWatch).toHaveBeenCalledWith({ pool: true }, gmailTrigger);
+    await expect(response.json()).resolves.toMatchObject({
+      trigger: { id: TRIGGER_ID, source: 'gmail', name: 'watched' },
+      webhookPath: '/api/webhooks/gmail',
+    });
   });
 
   it('answers a rejected trigger as a validation error, not a server error', async () => {

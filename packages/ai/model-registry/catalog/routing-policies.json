@@ -651,13 +651,14 @@
       "byok": "premium"
     },
     "tierAllowedSlots": {
-      "free": ["free_workhorse", "free_workhorse_fast", "fast_anthropic"],
+      "free": ["free_workhorse", "free_workhorse_fast", "fast_anthropic", "fast_qwen"],
       "basic": [
         "workhorse_general",
         "reasoning_economy",
         "coding_fast",
         "vision_fast",
-        "fast_anthropic"
+        "fast_anthropic",
+        "advanced_qwen"
       ],
       "pro": [
         "workhorse_general",
@@ -668,7 +669,6 @@
         "reasoning_balanced",
         "creative_balanced",
         "multimodal_balanced",
-        "long_context_balanced",
         "search_fast",
         "search_premium",
         "computer_use_balanced",
@@ -688,7 +688,6 @@
         "creative_balanced",
         "creative_premium",
         "multimodal_balanced",
-        "long_context_balanced",
         "search_fast",
         "search_premium",
         "computer_use_balanced",
@@ -709,7 +708,6 @@
         "creative_balanced",
         "creative_premium",
         "multimodal_balanced",
-        "long_context_balanced",
         "search_fast",
         "search_premium",
         "computer_use_balanced",
@@ -730,7 +728,6 @@
         "creative_balanced",
         "creative_premium",
         "multimodal_balanced",
-        "long_context_balanced",
         "search_fast",
         "search_premium",
         "computer_use_balanced",
@@ -740,6 +737,7 @@
         "fast_anthropic"
       ]
     },
+    "pickOnlySlots": ["fast_qwen", "advanced_qwen"],
     "providerPolicies": {
       "usOnly": {
         "allowedTiers": ["max", "enterprise"],
@@ -980,8 +978,8 @@
         "minimumContextTokens": 50000,
         "preferredSlots": {
           "economy": ["workhorse_general", "vision_fast"],
-          "balanced": ["long_context_balanced", "workhorse_general"],
-          "premium": ["long_context_balanced", "workhorse_general"]
+          "balanced": ["long_context_balanced", "multimodal_balanced", "workhorse_general"],
+          "premium": ["long_context_balanced", "multimodal_balanced", "workhorse_general"]
         },
         "benchmarkWeights": {}
       },
@@ -1187,6 +1185,12 @@
       },
       "video_generation_pro_plus": {
         "modelKey": "family:google/veo"
+      },
+      "advanced_qwen": {
+        "modelKey": "family:qwen/qwen-plus"
+      },
+      "fast_qwen": {
+        "modelKey": "family:qwen/qwen-flash"
       }
     }
   }

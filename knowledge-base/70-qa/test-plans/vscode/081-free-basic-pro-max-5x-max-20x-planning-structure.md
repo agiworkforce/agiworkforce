@@ -106,5 +106,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Steps:**
   1. Press Cmd+Shift+P, type "Compare Plans" and choose "Code: Compare Plans".
   2. Read the detail line of each plan. Plans above your plan show "Adds over <your plan>: <features>", and your plan shows its own features.
-  3. Open Code: Open Actions and find "Upgrade for higher capacity" (or run Code: Upgrade Your Plan) to see the upgrade prompt.
+  3. Open Code: Open Actions and find "Upgrade for more models and features" (or run Code: Upgrade Your Plan) to see the upgrade prompt.
   4. Compare with Expected: each plan should explain what it adds, and a blocked feature should say which plan it needs. The blocked-feature wording is in the server copy, not the extension.

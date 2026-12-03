@@ -5,6 +5,8 @@ import { getClientIp, logSecurityEvent, recordAuditEvent } from '@/lib/security-
 import { withRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import { AppError } from '@/lib/errors';
+import { handleError } from '@/lib/error-handler';
+import { isStepUpRequiredError, requireStepUp } from '@/lib/server/step-up-auth';
 import { requireCsrfToken } from '@/lib/csrf';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { readJsonBody } from '@/lib/read-json-body';
@@ -35,6 +37,26 @@ interface GroupSummaryRow {
   mapped_role: ProvisionedRole | null;
   member_count: number | string;
   updated_at: string;
+}
+
+// A mapping rewrites the role of every member who holds the group, manual ones included, so it
+// also takes administration away from an administrator who sits in a group mapped below it.
+async function groupHoldsAdministrator(
+  db: DatabaseAdapter,
+  organizationId: string,
+  groupId: string,
+): Promise<boolean> {
+  const rows = await db.query<{ user_id: string }>(
+    `select om.user_id
+       from scim_group_members gm
+       join scim_provisioned_users u on u.id = gm.scim_user_id
+       join organization_members om
+         on om.organization_id = gm.organization_id and om.user_id = u.linked_user_id
+      where gm.group_id = $1 and gm.organization_id = $2 and om.role = 'admin'
+      limit 1`,
+    [groupId, organizationId],
+  );
+  return rows.length > 0;
 }
 
 async function listGroups(db: DatabaseAdapter, organizationId: string): Promise<GroupSummaryRow[]> {
@@ -157,6 +179,24 @@ export async function PATCH(request: NextRequest) {
     };
 
     const { reconciledMembers, revokedUserIds } = await db.transaction(async (tx) => {
+      // The interactive owner configuring the mapping is the one asked to step up. The provider's
+      // own SCIM pushes carry a bearer token and cannot present a proof; they only place people in
+      // groups, and the role a group confers is whatever this mapping, once confirmed, says.
+      if (
+        existing.mapped_role === 'admin' ||
+        nextRole === 'admin' ||
+        (await groupHoldsAdministrator(tx, access.organizationId, groupId))
+      ) {
+        await requireStepUp({
+          userId: access.userId,
+          action: 'organization.admin_access_change',
+          resourceId: groupId,
+          organizationId: access.organizationId,
+          request,
+          endpoint: '/api/admin/directory-sync/groups',
+        });
+      }
+
       await tx.execute(
         `update scim_groups
             set mapped_role = $3, version = version + 1
@@ -233,6 +273,8 @@ export async function PATCH(request: NextRequest) {
       members_reconciled: reconciledMembers,
     });
   } catch (error) {
+    // The dialog reads the code and details, which the flat refusal below drops.
+    if (isStepUpRequiredError(error)) return handleError(error);
     if (error instanceof AppError && error.statusCode < 500) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }

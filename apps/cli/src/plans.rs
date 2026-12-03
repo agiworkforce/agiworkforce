@@ -1,4 +1,3 @@
-use crate::cost_ledger::credit_amount;
 use crate::tier_cache::{self, UserTier};
 
 const PLAN_ORDER: [&str; 8] = [
@@ -15,11 +14,11 @@ const PLAN_ORDER: [&str; 8] = [
 const USAGE_LIMITS_CONTRACT: &str =
     include_str!("../../../packages/contracts/types/src/managed-usage-limits.ts");
 
+/// Whether a plan row in the shared usage limits has a 5-hour window. The
+/// weekly and monthly amounts are checked to be present, never kept or shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct WindowCredits {
     five_hour: Option<u32>,
-    weekly: u32,
-    monthly: u32,
 }
 
 fn contract_credits(value: &str) -> Option<u32> {
@@ -68,10 +67,10 @@ fn plan_window_credits(plan: &str) -> Option<WindowCredits> {
             _ => {}
         }
     }
+    weekly?;
+    monthly?;
     Some(WindowCredits {
         five_hour: five_hour?,
-        weekly: weekly?,
-        monthly: monthly?,
     })
 }
 
@@ -117,8 +116,8 @@ const PLAN_CAPABILITY_TIERS: [(&str, &[&str]); 18] = [
     ("remote_control", PAID_TIERS),
     ("cloud_sync", CLOUD_CHAT_TIERS),
     ("agi_work", PRO_TIERS),
-    ("deep_research", PRO_TIERS),
-    ("image_generation", PRO_TIERS),
+    ("deep_research", PAID_TIERS),
+    ("image_generation", PAID_TIERS),
     ("video_generation", &["max_15x", "enterprise"]),
     ("managed_api", PRO_TIERS),
     ("developer_surfaces", PRO_TIERS),
@@ -185,33 +184,27 @@ fn plan_label(plan: &str) -> String {
         .unwrap_or_else(|| plan.to_string())
 }
 
-fn window_phrase(credits: WindowCredits) -> String {
-    let five_hour = credits.five_hour.map_or_else(
-        || "no 5-hour limit".to_string(),
-        |five_hour| credit_amount(f64::from(five_hour)),
-    );
-    format!(
-        "{five_hour} / {} / {} credits",
-        credit_amount(f64::from(credits.weekly)),
-        credit_amount(f64::from(credits.monthly))
-    )
-}
-
-fn credits_phrase(plan: &str) -> String {
+/// What a row says beside the plan's name. A plan's allowance is never stated
+/// in credits (owner decision 2026-12-02); the plan list names only what is
+/// not a number: no 5-hour limit, free models only, per seat, or a contract.
+fn plan_note(plan: &str) -> Option<String> {
     if CONTRACT_PRICED_PLANS.contains(&plan) {
-        return "usage set by your contract".to_string();
+        return Some("usage set by your contract".to_string());
     }
     let Some(credits) = plan_window_credits(plan) else {
-        return "usage set by your contract".to_string();
+        return Some("usage set by your contract".to_string());
     };
-    let window = window_phrase(credits);
-    if plan == "free" {
-        format!("{window}, free models only")
-    } else if PER_SEAT_PLANS.contains(&plan) {
-        format!("{window} per seat")
-    } else {
-        window
+    let mut notes = Vec::new();
+    if credits.five_hour.is_none() {
+        notes.push("no 5-hour limit");
     }
+    if plan == "free" {
+        notes.push("free models only");
+    }
+    if PER_SEAT_PLANS.contains(&plan) {
+        notes.push("per seat");
+    }
+    (!notes.is_empty()).then(|| notes.join(", "))
 }
 
 fn capability_list(capabilities: &[&str]) -> String {
@@ -226,14 +219,16 @@ pub fn render_plans(current: Option<&UserTier>) -> Vec<String> {
     let current_plan = current
         .map(tier_cache::tier_slug)
         .filter(|plan| PLAN_ORDER.contains(&plan.as_str()));
-    let mut lines = vec!["Plans, with credits per 5 hours / week / month".to_string()];
+    let mut lines = vec!["Plans".to_string()];
     for plan in PLAN_ORDER {
         let is_current = current_plan.as_deref() == Some(plan);
         lines.push(format!(
-            "  {}{}: {}",
+            "  {}{}{}",
             plan_label(plan),
             if is_current { " (your plan)" } else { "" },
-            credits_phrase(plan)
+            plan_note(plan)
+                .map(|note| format!(": {note}"))
+                .unwrap_or_default()
         ));
         let capabilities = plan_capabilities(plan);
         match current_plan.as_deref() {
@@ -275,12 +270,6 @@ pub fn plans_lines() -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn window_credits(plan: &str) -> String {
-        window_phrase(
-            plan_window_credits(plan).unwrap_or_else(|| panic!("{plan} states no window credits")),
-        )
-    }
 
     fn labels(capabilities: &[&str]) -> String {
         capabilities
@@ -336,9 +325,9 @@ mod tests {
     }
 
     #[test]
-    fn without_a_plan_each_row_states_its_credits_per_window_and_what_it_includes() {
+    fn without_a_plan_each_row_states_what_it_includes_and_no_credit_figure() {
         let lines = render_plans(None);
-        assert_eq!(lines[0], "Plans, with credits per 5 hours / week / month");
+        assert_eq!(lines[0], "Plans");
         assert_eq!(
             lines.last().map(String::as_str),
             Some(
@@ -354,27 +343,20 @@ mod tests {
         assert_eq!(
             rows[0],
             (
-                format!("  Free: {}, free models only", window_credits("free")).as_str(),
+                "  Free: free models only",
                 format!("    Includes: {}", labels(&plan_capabilities("free"))).as_str(),
             )
         );
-        assert_eq!(rows[4].0, format!("  Ultra: {}", window_credits("max_15x")));
-        assert_eq!(
-            rows[5].0,
-            format!("  Team: {} per seat", window_credits("team"))
-        );
-        assert_eq!(
-            rows[6].0,
-            format!(
-                "  Team Premium: {} per seat",
-                window_credits("team_premium")
-            )
-        );
+        assert_eq!(rows[2].0, "  Premium");
+        assert_eq!(rows[4].0, "  Ultra: no 5-hour limit");
+        assert_eq!(rows[5].0, "  Team: per seat");
+        assert_eq!(rows[6].0, "  Team Premium: per seat");
         assert_eq!(rows[7].0, "  Enterprise: usage set by your contract");
         for (heading, detail) in rows {
             assert!(!heading.contains("(your plan)"), "{heading}");
             assert!(detail.starts_with("    Includes: "), "{detail}");
             assert!(!heading.contains('$') && !detail.contains('$'), "{heading}");
+            assert!(!heading.contains("credit"), "{heading}");
         }
     }
 
@@ -392,7 +374,7 @@ mod tests {
         assert_eq!(
             row("Premium"),
             (
-                format!("  Premium (your plan): {}", window_credits("pro")).as_str(),
+                "  Premium (your plan)",
                 format!("    Includes: {}", labels(&plan_capabilities("pro"))).as_str(),
             )
         );
@@ -428,10 +410,7 @@ mod tests {
     fn a_max_20x_account_sees_itself_marked_under_its_catalog_label() {
         let lines = render_plans(Some(&UserTier::Max15x));
         let rows = plan_rows(&lines);
-        assert_eq!(
-            rows[4].0,
-            format!("  Ultra (your plan): {}", window_credits("max_15x"))
-        );
+        assert_eq!(rows[4].0, "  Ultra (your plan): no 5-hour limit");
         assert_eq!(rows[3].1, "    No features beyond Ultra");
         assert_eq!(
             rows[7].1,
@@ -454,11 +433,7 @@ mod tests {
         );
         let ultra = plan_window_credits("max_15x").expect("Ultra credits");
         assert_eq!(ultra.five_hour, None);
-        assert!(
-            ultra.weekly > 0 && ultra.monthly > ultra.weekly,
-            "{ultra:?}"
-        );
-        assert!(credits_phrase("max_15x").starts_with("no 5-hour limit / "));
+        assert_eq!(plan_note("max_15x").as_deref(), Some("no 5-hour limit"));
         assert!(plan_window_credits("free")
             .and_then(|credits| credits.five_hour)
             .is_some());

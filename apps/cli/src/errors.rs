@@ -686,7 +686,7 @@ fn plan_alternative(unavailable: &str) -> Option<String> {
         .find(|id| id != unavailable)
         .or_else(|| {
             crate::tier_cache::read_tier_cache()
-                .and_then(|cached| crate::model_catalog::standard_model_for_tier(&cached.tier))
+                .and_then(|cached| crate::model_catalog::open_model_for_tier(&cached.tier))
                 .filter(|id| id != unavailable)
         })
 }
@@ -1548,17 +1548,17 @@ mod tests {
         }
     }
 
-    fn standard_model() -> String {
-        crate::model_catalog::standard_model_for_tier(&crate::tier_cache::UserTier::Max15x)
-            .expect("the catalog names a standard model a Max 20x plan includes")
+    fn open_model() -> String {
+        crate::model_catalog::open_model_for_tier(&crate::tier_cache::UserTier::Max15x)
+            .expect("the catalog names an open model a Max 20x plan includes")
     }
 
     #[test]
     fn a_plan_limit_prints_its_message_its_reset_a_model_it_spares_and_where_to_go() {
-        let model = standard_model();
+        let model = open_model();
         let error = anyhow::Error::new(CliError::UsageLimit {
             code: "flagship_weekly_limit_reached".to_string(),
-            message: "You have used your weekly capacity for the most capable models.".to_string(),
+            message: "You've used this week's share for proprietary models.".to_string(),
             recovery_href: Some("/settings/usage".to_string()),
             retry_after: None,
             resets_in: Some("1d 12h".to_string()),
@@ -1568,7 +1568,7 @@ mod tests {
         assert_eq!(
             terminal_text(&error),
             format!(
-                "You have used your weekly capacity for the most capable models.\nIt resets in \
+                "You've used this week's share for proprietary models.\nIt resets in \
                  1d 12h. Your plan also includes {}, which this limit does not cover: switch \
                  with `/model {model}` or `--model {model}`. See every usage window at \
                  https://agiworkforce.com/settings/usage.",
@@ -1629,7 +1629,7 @@ mod tests {
 
     #[test]
     fn a_plan_that_excludes_a_model_names_one_it_includes() {
-        let model = standard_model();
+        let model = open_model();
         let hint = CliError::PlanExcludesModel {
             model: "fixture-flagship-model".to_string(),
             tier: "Pro".to_string(),

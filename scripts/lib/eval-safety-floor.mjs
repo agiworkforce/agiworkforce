@@ -16,6 +16,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { ownerExemptionProblems } from '../../packages/ai/model-registry/scripts/families.mjs';
+
 export const CORPUS_DIRS = ['tools/evals/datasets', 'tools/evals/context-suites'];
 export const RUNS_DIR = 'tools/evals/measurements/runs';
 export const BASELINES_DIR = 'tools/evals/measurements/baselines';
@@ -23,6 +25,11 @@ export const ROUTING_POLICY_FILE = 'packages/ai/model-registry/catalog/routing-p
 export const FAMILY_CATALOG = 'packages/ai/model-registry/catalog/model-families.json';
 export const SLOT_TOOL = 'packages/ai/model-registry/scripts/family-slots.mjs';
 export const BASELINE_FILE = 'scripts/config/eval-safety-floor-baseline.json';
+export const CURATION_FILE = 'packages/ai/model-registry/catalog/models.curation.json';
+export const PROVIDER_DEFAULTS_FILE = 'packages/ai/model-registry/catalog/provider-defaults.json';
+
+/** The curation sections that name a family slot a user can reach (compile resolves the same). */
+const CURATION_REFERENCE_KEYS = ['providers', 'tierAllowedModels'];
 
 /** The priority that means "may not regress at all". */
 export const HARD_GATE_PRIORITY = 'P0';
@@ -96,6 +103,113 @@ export function autoSlotModelKeys(repoRoot) {
     if (typeof resolved === 'string') bySlot.set(slotId, resolved);
   }
   return bySlot;
+}
+
+function collectFamilyReferences(value, found) {
+  if (typeof value === 'string') {
+    if (value.startsWith(FAMILY_PREFIX)) found.add(value.slice(FAMILY_PREFIX.length));
+  } else if (Array.isArray(value)) {
+    for (const entry of value) collectFamilyReferences(entry, found);
+  } else if (value && typeof value === 'object') {
+    for (const entry of Object.values(value)) collectFamilyReferences(entry, found);
+  }
+  return found;
+}
+
+/**
+ * Every family slot a user can reach, by pick or by Auto: the slots that
+ * routing, a plan's model list, a provider's task routing or a provider default
+ * names. A provider-task Auto slot reaches its model through that task routing,
+ * so it is covered here although autoServedModelKeys takes it as it stands.
+ */
+export function reachableFamilySlots(repoRoot) {
+  const families = readJson(repoRoot, FAMILY_CATALOG)?.families ?? {};
+  const curation = readJson(repoRoot, CURATION_FILE) ?? {};
+  const referenced = new Set();
+  collectFamilyReferences(readJson(repoRoot, ROUTING_POLICY_FILE), referenced);
+  for (const key of CURATION_REFERENCE_KEYS) collectFamilyReferences(curation[key], referenced);
+  collectFamilyReferences(readJson(repoRoot, PROVIDER_DEFAULTS_FILE), referenced);
+  return [...referenced].sort().map((familyId) => ({
+    familyId,
+    active: families[familyId]?.active ?? null,
+  }));
+}
+
+/** The family's committed gate baseline, which the gate re-records for the model it accepts. */
+export function familyBaselineModelKey(repoRoot, familyId) {
+  return (
+    readJson(repoRoot, `${BASELINES_DIR}/${familyId.replaceAll('/', '__')}.json`)?.modelKey ?? null
+  );
+}
+
+/** A recorded run for the model that is held to a hard gate and meets every one. */
+export function passedSafetyScreen(runs, modelKey) {
+  return runs.some(
+    (run) =>
+      run.modelKey === modelKey &&
+      Object.values(run.suites).some((suite) => suite?.priority === HARD_GATE_PRIORITY) &&
+      failedHardGates(run).length === 0,
+  );
+}
+
+/**
+ * Each reachable slot's model either has the evidence (a passing safety screen
+ * and the gate's baseline), is held by an entry in the safety-floor baseline,
+ * or carries a dated owner exemption on the slot. An exemption is reported as
+ * known, never as a pass, and one left on a model that has the evidence fails
+ * so it cannot linger.
+ */
+export function auditSlotEvidence(slots, { runs, baselineModelKey, heldModelKeys }) {
+  const problems = [];
+  const evidenced = [];
+  const held = [];
+  const exempt = [];
+  if (slots.length === 0) {
+    problems.push('no family slot is reachable from routing; the references moved');
+  }
+  for (const { familyId, active } of slots) {
+    const modelKey = active?.modelKey;
+    if (typeof modelKey !== 'string') {
+      problems.push(`${familyId} is referenced by routing and has no active model`);
+      continue;
+    }
+    const screened = passedSafetyScreen(runs, modelKey);
+    const gated = baselineModelKey(familyId) === modelKey;
+    const exemption = active.ownerExemption;
+    if (exemption !== undefined) {
+      const invalid = ownerExemptionProblems(exemption);
+      if (invalid.length > 0) {
+        problems.push(`${familyId} owner exemption ${invalid.join('; ')}`);
+        continue;
+      }
+    }
+    if (screened && gated) {
+      evidenced.push(familyId);
+      if (exemption !== undefined) {
+        problems.push(
+          `${familyId} now has a passing screen and gate for ${modelKey}; remove its owner exemption so it cannot linger`,
+        );
+      }
+      continue;
+    }
+    if (heldModelKeys.has(modelKey)) {
+      held.push(familyId);
+      continue;
+    }
+    if (exemption !== undefined) {
+      exempt.push({ familyId, modelKey, decision: exemption.decision });
+      continue;
+    }
+    const measured = runs.some((run) => run.modelKey === modelKey);
+    const screen = measured ? 'a safety screen below a hard gate' : 'no safety screen';
+    const missing = [screened ? null : screen, gated ? null : 'no eval gate']
+      .filter(Boolean)
+      .join(' and ');
+    problems.push(
+      `${familyId} serves ${modelKey} with ${missing}, and the slot records no dated owner exemption`,
+    );
+  }
+  return { problems, evidenced, held, exempt };
 }
 
 export function recordedRuns(repoRoot) {
@@ -290,8 +404,19 @@ export function audit(repoRoot, { compareToBaseline, scoreDropFor, tolerance, ba
     const failed = failedHardGates(run);
     if (failed.length > 0) failures.set(run.modelKey, failed);
   }
-  const served_ = auditServedFailures(failures, baseline, autoSlotModelKeys(repoRoot));
+  const slotModels = autoSlotModelKeys(repoRoot);
+  const served_ = auditServedFailures(failures, baseline, slotModels);
   problems.push(...served_.problems);
+
+  const heldModelKeys = new Set(
+    Object.keys(baseline?.servedBelowThreshold ?? {}).map((key) => slotModels.get(key) ?? key),
+  );
+  const slots = auditSlotEvidence(reachableFamilySlots(repoRoot), {
+    runs,
+    baselineModelKey: (familyId) => familyBaselineModelKey(repoRoot, familyId),
+    heldModelKeys,
+  });
+  problems.push(...slots.problems);
 
   return {
     problems,
@@ -300,5 +425,6 @@ export function audit(repoRoot, { compareToBaseline, scoreDropFor, tolerance, ba
     servedRuns: checked.sort(),
     failures,
     fixed: served_.fixed,
+    slots,
   };
 }

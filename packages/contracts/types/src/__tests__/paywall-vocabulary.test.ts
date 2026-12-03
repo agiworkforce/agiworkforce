@@ -51,8 +51,15 @@ describe('paywall vocabulary', () => {
     expect(paywallUpgradeLabel('video_generation')).toBe('video generation');
   });
 
-  it('describes the token ceiling as usage, matching the meters', () => {
-    expect(paywallUpgradeLabel('token_cap')).toBe('higher usage limits');
-    expect(paywallUpgradeLabel('token_cap')).not.toContain('token');
+  it('sells an upgrade past the Free limit on models and features, never on more usage', () => {
+    expect(paywallUpgradeLabel('token_cap')).toBe('more models and features');
+    expect(paywallUpgradeLabel('token_cap')).not.toMatch(/token|usage|capacity|limit/i);
+  });
+
+  it('never states a plan window in credits', () => {
+    expect(paywallUpgradeLabel('rolling_capacity')).toBe('higher usage limits');
+    for (const feature of Object.keys(PAYWALL_FEATURE_COPY)) {
+      expect(paywallUpgradeLabel(feature)).not.toMatch(/credit/i);
+    }
   });
 });

@@ -652,8 +652,8 @@ export function getFriendlyError(error: Error | string): FriendlyError {
   ) {
     return {
       title: 'Usage Limit Reached',
-      message: "You've used up your available credits for now.",
-      suggestion: 'You can upgrade your plan or wait until your credits refresh.',
+      message: "You've reached your usage limit for now.",
+      suggestion: 'You can upgrade your plan or wait until your usage resets.',
       icon: 'payment',
     };
   }

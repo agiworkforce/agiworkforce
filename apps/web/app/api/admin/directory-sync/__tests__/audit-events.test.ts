@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'directory-sync-token-gate-secret-long-x';
 
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -52,6 +53,9 @@ import { DELETE as connectionDelete, POST as connectionsPost } from '../route';
 import { POST as tokensPost } from '../tokens/route';
 import { DELETE as tokenDelete } from '../tokens/[tokenId]/route';
 
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant } from '@/lib/server/step-up/grant-token';
+
 const ORG = '11111111-1111-4111-8111-111111111111';
 const CONNECTION = '33333333-3333-4333-8333-333333333333';
 
@@ -101,10 +105,25 @@ function seed(): FakeScimDbState {
   return state;
 }
 
+// Minting a token asks for a fresh proof for the organization; these cases are about what
+// happens around it, so the request presents one.
 function jsonRequest(url: string, method = 'GET', body?: unknown) {
+  const mintsToken = method === 'POST' && url.endsWith('/directory-sync/tokens');
   return new Request(url, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(mintsToken
+        ? {
+            [STEP_UP_TOKEN_HEADER]: createStepUpGrant({
+              userId: 'admin-user',
+              action: 'api_credential.reveal',
+              resourceId: ORG,
+              method: 'second_factor',
+            }).token,
+          }
+        : {}),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   }) as never;
 }

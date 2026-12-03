@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
-import { getRoutingSlotModel } from '@agiworkforce/types';
+import { getRoutingSlotModel, isFlagshipModel } from '@agiworkforce/types';
 import { NO_TRAINING_VOICE_MESSAGE } from '@/lib/server/provider-training-opt-out';
 type VoiceSessionScheduleModule = typeof import('../../lib/voice-session-schedule');
 type ScanModule0 = typeof import('@/lib/server/provider-training-opt-out');
@@ -190,8 +190,10 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
         getRoutingSlotModel('voice_live_backend'),
       ),
       planTier: 'pro',
-      isFlagship: false,
+      // The delegated backend model is proprietary, so a block draws on the proprietary share.
+      isFlagship: isFlagshipModel(getRoutingSlotModel('voice_live_backend')),
     });
+    expect(isFlagshipModel(getRoutingSlotModel('voice_live_backend'))).toBe(true);
     expect(step?.['reservation']).toMatchObject({
       ...voiceReservationIdentity('vs_1'),
       userId: 'user-1',

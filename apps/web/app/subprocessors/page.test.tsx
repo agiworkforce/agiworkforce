@@ -68,9 +68,7 @@ describe('SubprocessorsPage', () => {
 
     expect(copy).not.toMatch(/Always, for the MiniMax, Qwen and Zhipu models/);
     expect(copy).not.toMatch(/reached through OpenRouter rather than directly/);
-    expect(copy).toMatch(
-      /A Qwen request goes to Alibaba Cloud Model Studio on AGI.s own key, or through OpenRouter to Alibaba Cloud.s US East hosts/,
-    );
+    expect(copy).toMatch(/A Qwen request goes through OpenRouter to Alibaba Cloud.s US East hosts/);
     expect(copy).toMatch(
       /Cloud refuses an OpenRouter route that does not name the hosts allowed to serve it/,
     );

@@ -42,6 +42,7 @@ interface MockSubscription {
 }
 
 const PLAN_LABEL = {
+  basic: getBillingPlanPricing('basic').label,
   max: getBillingPlanPricing('max').label,
   pro: getBillingPlanPricing('pro').label,
 } as const;
@@ -144,12 +145,12 @@ describe('BillingSection', () => {
     expect(screen.getByTestId('service-notices')).toHaveAttribute('data-scope', 'billing');
   });
 
-  it('shows public relative usage copy without private ledger values', async () => {
+  it('names no multiple of Basic and no private ledger values on Premium', async () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
 
     render(<BillingSection />);
 
-    expect(screen.getByText('5x more usage than Basic')).toBeTruthy();
+    expect(screen.queryByText(/more usage than Basic/)).toBeNull();
     expect(screen.queryByText('Credit balance')).toBeNull();
     expect(screen.queryByText("Today's usage")).toBeNull();
     expect(screen.queryByText('$12.00')).toBeNull();
@@ -511,14 +512,15 @@ describe('BillingSection', () => {
     await waitFor(() => expect(billingMocks.startTopUpCheckout).toHaveBeenCalledWith(60));
   });
 
-  it(`tells a ${PLAN_LABEL.pro} subscriber which plan gives more credits per dollar than a pack`, () => {
+  it(`tells a ${PLAN_LABEL.pro} subscriber which plan gives more usage than a pack, with no plan credit figure`, () => {
     global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
     render(<BillingSection />);
 
     const block = within(screen.getByRole('region', { name: 'Buy credits' }));
     expect(
-      block.getByText(`${PLAN_LABEL.max} gives you 2x more credits per dollar than this pack.`),
+      block.getByText(`${PLAN_LABEL.max} gives you more usage for the money than this pack.`),
     ).toBeTruthy();
+    expect(block.queryByText(/credits per dollar|\dx more/)).toBeNull();
     expect(block.getByRole('link', { name: `See ${PLAN_LABEL.max}` })).toHaveAttribute(
       'href',
       '/upgrade/max',
@@ -538,9 +540,8 @@ describe('BillingSection', () => {
     const block = within(screen.getByRole('region', { name: 'Buy credits' }));
     expect(block.getByText('Credit packs are available on paid plans.')).toBeTruthy();
     expect(block.queryByRole('radio')).toBeNull();
-    expect(
-      block.getByText(`${PLAN_LABEL.pro} gives you 2x more credits per dollar than a credit pack.`),
-    ).toBeTruthy();
+    expect(block.getByText(new RegExp(`^${PLAN_LABEL.basic} adds `))).toBeTruthy();
+    expect(block.queryByText(/more usage/)).toBeNull();
     expect(block.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
   });
 
@@ -587,7 +588,7 @@ describe('BillingSection', () => {
 
     render(<BillingSection />);
 
-    expect(await screen.findByText('Past due')).toBeTruthy();
+    expect((await screen.findAllByText('Past due')).length).toBeGreaterThan(0);
     expect(screen.queryByText('past_due')).toBeNull();
     expect(screen.queryByText('Past_due')).toBeNull();
   });

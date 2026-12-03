@@ -14,6 +14,7 @@ import {
   managedUsageComparisonLines,
   managedUsageLimitsForCatalogVersion,
   managedUsageMultiplier,
+  shortWindowHoursFor,
 } from '../managed-usage-limits';
 
 const PLAN_COST_CEILING_OF_PRICE = 0.5;
@@ -46,13 +47,14 @@ describe('plan economics', () => {
     }
   });
 
-  it('gives Free 750, 1,500 and 2,000 credits per 5 hours, week and month', () => {
+  it('gives Free 1,500 a day, 1,800 a week and 2,000 a month', () => {
     expect(MANAGED_USAGE_LIMITS.free).toEqual({
       monthlyCredits: 2_000,
-      weeklyCredits: 1_500,
-      fiveHourCredits: 750,
+      weeklyCredits: 1_800,
+      fiveHourCredits: 1_500,
       dailyCredits: 0,
       unlimited: false,
+      shortWindowHours: 24,
     });
     for (const version of [1, 2, 3, 4, BILLING_PLAN_CATALOG_VERSION]) {
       expect(managedUsageLimitsForCatalogVersion(version).free).toBe(MANAGED_USAGE_LIMITS.free);
@@ -77,9 +79,11 @@ describe('plan economics', () => {
     }
   });
 
-  it('sets the Free five-hour window to half its week', () => {
+  it('lets Free use 75% of its month in a day and 90% in a week', () => {
     const free = MANAGED_USAGE_LIMITS.free;
-    expect(free.fiveHourCredits).toBe(Math.ceil(free.weeklyCredits * 0.5));
+    expect(free.fiveHourCredits).toBe(free.monthlyCredits * 0.75);
+    expect(free.weeklyCredits).toBe(free.monthlyCredits * 0.9);
+    expect(shortWindowHoursFor(free)).toBe(24);
     expect(free.fiveHourCredits).toBeLessThanOrEqual(free.weeklyCredits);
   });
 
@@ -122,7 +126,7 @@ describe('plan comparison copy', () => {
   it('compares each plan with the plan below it and Team seats with Pro', () => {
     expect(managedUsageComparisonLines('free')).toEqual([]);
     expect(managedUsageComparisonLines('basic')).toEqual([]);
-    expect(managedUsageComparisonLines('pro')).toEqual(['5x more usage than Basic']);
+    expect(managedUsageComparisonLines('pro')).toEqual([]);
     expect(managedUsageComparisonLines('max')).toEqual(['5x more usage than Premium']);
     expect(managedUsageComparisonLines('max_15x')).toEqual(['10x more weekly usage than Premium']);
     expect(managedUsageComparisonLines('team')).toEqual(['Same usage as Premium for every seat']);

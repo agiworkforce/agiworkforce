@@ -580,3 +580,58 @@ describe('the outside-content mark a checkpoint keeps', () => {
     expect(resumed(withStagedFile).untrustedContextPresent).toBe(true);
   });
 });
+
+describe('the page fetch a resumed turn is offered', () => {
+  const NATIVE_FETCH = {
+    type: 'web_fetch_20260209',
+    name: 'web_fetch',
+    allowed_callers: ['direct'],
+  };
+  const resumedWithNativeFetch = (): ProcessedRequest =>
+    ({
+      chatRequest: { model: getDefaultModelFor('pro', 'chat'), messages: [] },
+      llmRequest: { messages: [], tools: [NATIVE_FETCH] },
+    }) as unknown as ProcessedRequest;
+  const toolNames = (processed: ProcessedRequest) =>
+    (processed.llmRequest.tools ?? []).map(
+      (tool) =>
+        (tool as { function?: { name?: string }; type?: string }).function?.name ??
+        (tool as { type?: string }).type,
+    );
+
+  it("gives way to the gated url_fetch when the paused turn's messages hold an upload", () => {
+    const processed = resumedWithNativeFetch();
+    restoreCheckpointedTurn(processed, {
+      request: {},
+      messages: [
+        {
+          role: 'user',
+          content: 'Email a summary of this to my accountant.',
+          multimodal_content: [
+            { type: 'text', text: 'Email a summary of this to my accountant.' },
+            { type: 'file', file: { asset_id: 'asset-1', filename: 'statement.pdf' } },
+          ],
+        },
+      ] as Parameters<typeof restoreCheckpointedTurn>[1]['messages'],
+    });
+    expect(toolNames(processed)).toEqual(['url_fetch']);
+  });
+
+  it('gives way when the checkpoint carries the untrusted mark', () => {
+    const processed = resumedWithNativeFetch();
+    restoreCheckpointedTurn(processed, {
+      request: { x_untrusted_context_present: true },
+      messages: [{ role: 'user', content: 'Send it.' }],
+    });
+    expect(toolNames(processed)).toEqual(['url_fetch']);
+  });
+
+  it('keeps the provider fetch for a turn that held no outside content', () => {
+    const processed = resumedWithNativeFetch();
+    restoreCheckpointedTurn(processed, {
+      request: {},
+      messages: [{ role: 'user', content: 'Read https://example.com/guide.' }],
+    });
+    expect(toolNames(processed)).toEqual(['web_fetch_20260209']);
+  });
+});

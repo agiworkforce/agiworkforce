@@ -1167,6 +1167,8 @@ describe('PricingPage', () => {
         sandboxes: string;
         training?: string;
         proFeatures?: boolean;
+        /** Deep Research and image generation, which start at Basic (owner decision 2026-12-01). */
+        researchAndImages?: boolean;
         video?: boolean;
         teamAdmin?: boolean;
         enterpriseControls?: boolean;
@@ -1195,10 +1197,11 @@ describe('PricingPage', () => {
         [CAPABILITY.skills]: INCLUDED,
         [CAPABILITY.connectors]:
           plan === 'free' ? NOT_INCLUDED : connectorsPending ? COMING_SOON_LABEL : INCLUDED,
-        [CAPABILITY.remote_control]: included(plan !== 'free'),
+        // Remote Control ships as Coming soon (decision E31) on every plan that would include it.
+        [CAPABILITY.remote_control]: plan === 'free' ? NOT_INCLUDED : COMING_SOON_LABEL,
         [CAPABILITY.agi_work]: included(facts.proFeatures),
-        [CAPABILITY.deep_research]: included(facts.proFeatures),
-        [CAPABILITY.image_generation]: included(facts.proFeatures),
+        [CAPABILITY.deep_research]: included(facts.researchAndImages ?? facts.proFeatures),
+        [CAPABILITY.image_generation]: included(facts.researchAndImages ?? facts.proFeatures),
         [CAPABILITY.video_generation]: included(facts.video),
         [CAPABILITY.managed_api]: included(facts.proFeatures),
         [CAPABILITY.developer_surfaces]:
@@ -1225,23 +1228,24 @@ describe('PricingPage', () => {
     column('basic', {
       usage: INCLUDED,
       projects: 'noSetLimit',
-      storage: '4 GB',
+      storage: '5 GB',
       downloads: '1 GB',
       attachment: '25 MB',
       customMcp: '5',
       chats: '1',
-      scheduledTasks: '3',
+      scheduledTasks: NOT_INCLUDED,
       sandboxes: '5 at once, 24 h each',
+      researchAndImages: true,
     });
     column('pro', {
-      usage: '5x more usage than Basic',
+      usage: INCLUDED,
       projects: 'noSetLimit',
       storage: '20 GB',
       downloads: '3 GB',
       attachment: '25 MB',
       customMcp: '25',
-      chats: '3',
-      scheduledTasks: '5',
+      chats: '4',
+      scheduledTasks: '10',
       sandboxes: '10 at once, 24 h each',
       proFeatures: true,
     });
@@ -1252,8 +1256,8 @@ describe('PricingPage', () => {
       downloads: '15 GB',
       attachment: '25 MB',
       customMcp: 'noSetLimit',
-      chats: '5',
-      scheduledTasks: '15',
+      chats: '20',
+      scheduledTasks: '50',
       sandboxes: '20 at once, 24 h each',
       proFeatures: true,
     });
@@ -1264,8 +1268,8 @@ describe('PricingPage', () => {
       downloads: '30 GB',
       attachment: '25 MB',
       customMcp: 'noSetLimit',
-      chats: '10',
-      scheduledTasks: '25',
+      chats: '40',
+      scheduledTasks: '50',
       sandboxes: '20 at once, 24 h each',
       proFeatures: true,
       video: true,
@@ -1279,7 +1283,7 @@ describe('PricingPage', () => {
       downloads: '3.3 GB',
       attachment: '25 MB',
       customMcp: '25',
-      chats: '3',
+      chats: '4',
       scheduledTasks: '10',
       sandboxes: '10 at once, 24 h each',
       proFeatures: true,
@@ -1363,7 +1367,7 @@ describe('PricingPage', () => {
 
     expect(comparisonRow('Deep Research').cells).toEqual({
       Free: NOT_INCLUDED,
-      Basic: NOT_INCLUDED,
+      Basic: INCLUDED,
       Premium: INCLUDED,
       Max: INCLUDED,
       Ultra: INCLUDED,
@@ -1547,11 +1551,11 @@ describe('PricingPage', () => {
       );
     }
 
-    it('marks Free and Basic as not including either kind and offers no preview', () => {
+    it('marks Free as not including either kind, Basic as including images, and offers no preview', () => {
       render(<PricingPage />);
 
       expect(mediaCells('Free')).toEqual([NOT_INCLUDED, NOT_INCLUDED]);
-      expect(mediaCells('Basic')).toEqual([NOT_INCLUDED, NOT_INCLUDED]);
+      expect(mediaCells('Basic')).toEqual([INCLUDED, NOT_INCLUDED]);
       expect(mediaCells('Premium')).toEqual([INCLUDED, NOT_INCLUDED]);
       expect(mediaCells('Ultra')).toEqual([INCLUDED, INCLUDED]);
       showBusinessPlans();
@@ -1576,7 +1580,7 @@ describe('PricingPage', () => {
     expect(cardOf('Basic').queryByText(/than Free/)).toBeNull();
     expect(comparisonRow('compareRowManagedUsage').cells['Basic']).toBe(INCLUDED);
     expect(screen.queryByText(/more usage per session than Free/)).toBeNull();
-    expect(cardOf('Premium').getByText('cardExpandedUsage')).toBeVisible();
+    expect(cardOf('Premium').queryByText('cardExpandedUsage')).toBeNull();
     expect(cardOf('Max').getByText('cardExtendedUsage')).toBeVisible();
     expect(cardOf('Ultra').getByText('cardHighestUsage')).toBeVisible();
     expect(screen.getAllByText('5x more usage than Premium').length).toBeGreaterThan(0);

@@ -883,6 +883,10 @@ struct AutoPolicy {
     auto_profile_by_task: HashMap<String, RoutingProfile>,
     tier_maximum_profiles: HashMap<String, RoutingProfile>,
     tier_allowed_slots: HashMap<String, Vec<String>>,
+    /// Slots that admit an explicit pick and nothing automatic; mirrors the
+    /// TypeScript resolver's `isPickOnlySlot`.
+    #[serde(default)]
+    pick_only_slots: HashSet<String>,
     provider_policies: ProviderPolicies,
     aliases: HashMap<String, AutoAlias>,
     continuity: ContinuityPolicy,
@@ -1772,6 +1776,32 @@ fn clamp_profile(
     }
 }
 
+/// Mirrors the TypeScript resolver's `admittedOnlyByPickOnlySlots`: true when
+/// every slot this tier allows for the model is pick-only, so Auto continuity
+/// must not keep a conversation on it. A model no allowed slot carries is not
+/// judged here.
+fn admitted_only_by_pick_only_slots(
+    policy: &AutoPolicy,
+    model_key: &str,
+    allowed_slots: &HashSet<String>,
+) -> bool {
+    let mut pick_only = false;
+    for slot_id in allowed_slots {
+        if policy
+            .slots
+            .get(slot_id)
+            .is_none_or(|slot| slot.model_key != model_key)
+        {
+            continue;
+        }
+        if !policy.pick_only_slots.contains(slot_id) {
+            return false;
+        }
+        pick_only = true;
+    }
+    pick_only
+}
+
 /// Mirrors the TypeScript resolver's `tierAdmissionRejection`: a model reachable
 /// only through slots no tier grants stays reachable, but a model whose slots are
 /// all withheld from this tier is refused even when named explicitly.
@@ -2334,6 +2364,7 @@ fn resolve_against(
 
     if let Some(current_model_key) = request.current_model_key
         && policy.continuity.prefer_current_model_when_eligible
+        && !admitted_only_by_pick_only_slots(policy, current_model_key, &allowed_slots)
         && (!policy.continuity.reevaluate_on_task_change
             || request.previous_task_type == Some(request.task_type)
             || (policy.continuity.prefer_current_route_for_cache
@@ -2992,8 +3023,10 @@ mod tests {
         }
     }
 
+    // The 2026-12-01 rise has happened, so the catalog now lists that model's post-rise price as
+    // its base and only the 2027-01-01 rise is still published.
     #[test]
-    fn the_two_published_price_rises_land_on_their_dates() {
+    fn the_published_price_rise_lands_on_its_date() {
         let expiring = |instant: &str| {
             promotion_routes()
                 .into_iter()
@@ -3001,18 +3034,11 @@ mod tests {
                 .map(|(id, _)| id)
                 .collect::<Vec<_>>()
         };
-        for (instant, last_second_before, first_second_after) in [
-            (
-                "2026-12-01T00:00:00Z",
-                midnight(2026, 12, 1) - 1,
-                midnight(2026, 12, 1),
-            ),
-            (
-                "2027-01-01T00:00:00Z",
-                midnight(2027, 1, 1) - 1,
-                midnight(2027, 1, 1),
-            ),
-        ] {
+        for (instant, last_second_before, first_second_after) in [(
+            "2027-01-01T00:00:00Z",
+            midnight(2027, 1, 1) - 1,
+            midnight(2027, 1, 1),
+        )] {
             let routes = expiring(instant);
             assert!(!routes.is_empty(), "no route's promotion ends at {instant}");
             for route_id in routes {

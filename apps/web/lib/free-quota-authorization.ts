@@ -11,6 +11,7 @@ import {
   MODEL_STUDIO_MODEL_RETIRED_HINT,
   classifyModelStudioError,
 } from '@agiworkforce/provider-runtime';
+import { providerTransportQualified } from '@agiworkforce/model-registry';
 import {
   getProviderOffering,
   getProviderOfferingMediaRequestUnits,
@@ -353,6 +354,7 @@ export type FreeQuotaUnavailableReason =
   | 'attestation_stale'
   | 'attestation_excludes_offering'
   | 'managed_route_shares_allowance'
+  | 'transport_held'
   | 'provider_refused';
 
 export type FreeQuotaDecision =
@@ -403,6 +405,9 @@ export function decideFreeQuotaOffering(input: FreeQuotaDecisionInput): FreeQuot
   ) {
     return unavailable('not_integrated');
   }
+  // The allowance is dialled on AGI's key straight to the provider, outside route
+  // admission, so the transport's own hold is checked here or it is not checked at all.
+  if (!providerTransportQualified(offering.provider)) return unavailable('transport_held');
   if (!entry.quotaOnlyObserved) return unavailable('quota_only_not_observed');
   if (!input.termsReviewed) return unavailable('terms_review_missing');
   if (offering.quotaProbeProtocol !== 'chat' && !input.mediaServed) {

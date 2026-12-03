@@ -15,6 +15,22 @@ import {
   resolveModelFamilySlot,
 } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/free-trial-service');
+type ToolApprovalPolicyModule = typeof import('./tool-approval-policy');
+
+const approvalPolicyOverride = vi.hoisted(() => ({
+  policy: undefined as 'ask_every_time' | 'auto_approve_read_only' | 'autonomous' | undefined,
+}));
+
+vi.mock('./tool-approval-policy', async (importOriginal) => {
+  const actual = await importOriginal<ToolApprovalPolicyModule>();
+  return {
+    ...actual,
+    loadToolApprovalPolicy: vi.fn(
+      async (...args: Parameters<ToolApprovalPolicyModule['loadToolApprovalPolicy']>) =>
+        approvalPolicyOverride.policy ?? actual.loadToolApprovalPolicy(...args),
+    ),
+  };
+});
 type ScanModule1 = typeof import('@/lib/services/managed-content-safety-service');
 
 vi.mock('@/lib/services/free-trial-service', async (importOriginal) => {
@@ -779,12 +795,16 @@ describe('Free capability gate, model-agnostic web search', () => {
     }
   });
 
-  it('keeps the Free catalog to the fast OpenAI and fast Anthropic models, with the fast OpenAI one as the Free plan model', () => {
+  it('keeps the Free catalog to the fast OpenAI, fast Anthropic and open-weight flash models, with the fast OpenAI one as the Free plan model', () => {
     const freeModels = getAllowedModelsForTier('economy').filter(
       (modelId) => getModelMetadataById(modelId)?.tierPolicy?.minTier === 'free',
     );
     expect([...freeModels].sort()).toEqual(
-      [resolveModelFamilySlot('openai/gpt-fast'), getRoutingSlotModel('fast_anthropic')].sort(),
+      [
+        resolveModelFamilySlot('openai/gpt-fast'),
+        getRoutingSlotModel('fast_anthropic'),
+        resolveModelFamilySlot('qwen/qwen-flash'),
+      ].sort(),
     );
     expect(FREE_CHAT_MODEL).toBe(getDefaultModelFor('free', 'chat'));
     expect(FREE_CHAT_MODEL).toBe(resolveModelFamilySlot('openai/gpt-fast'));
@@ -966,6 +986,156 @@ describe('resolveWebFetchTools', () => {
         stream: true,
       });
       expect(tools, model.id).toContainEqual(expect.objectContaining({ name: 'web_fetch' }));
+    }
+  });
+});
+
+describe('native page fetch beside outside content', () => {
+  const anthropicModel = getRoutingSlotModel('fast_anthropic');
+  const freeSubscription = {
+    id: 'sub-free',
+    user_id: 'user-free',
+    plan_tier: 'free',
+    status: 'active' as const,
+    current_period_start: new Date('2026-07-01T00:00:00Z'),
+    current_period_end: new Date('2026-08-01T00:00:00Z'),
+    stripe_subscription_id: 'stripe-sub-free',
+    stripe_price_id: 'stripe-price-free',
+  };
+  const proSubscription = {
+    ...freeSubscription,
+    id: 'sub-pro',
+    user_id: 'user-pro',
+    plan_tier: 'pro',
+    stripe_subscription_id: 'stripe-sub-pro',
+    stripe_price_id: 'stripe-price-pro',
+  };
+  const ATTACHED_IMAGE = {
+    type: 'image_url',
+    image_url: {
+      url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    },
+  };
+  const fetchTurn = (key: string, content: unknown, stream = true) =>
+    new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'idempotency-key': key,
+        'x-agi-surface': 'web',
+      },
+      body: JSON.stringify({
+        model: anthropicModel,
+        messages: [{ role: 'user', content }],
+        web_fetch: true,
+        stream,
+      }),
+    });
+  const FETCH_TEXT = 'Fetch https://example.com/guide and summarize the page.';
+  const nativeFetchOffered = (tools: readonly unknown[] | undefined) =>
+    (tools ?? []).some((tool) => (tool as { name?: string }).name === 'web_fetch');
+
+  afterAll(() => {
+    approvalPolicyOverride.policy = undefined;
+  });
+
+  it('falls back to the gated url_fetch when native fetch is not permitted', () => {
+    const tools = requestProcessorModule.resolveWebFetchTools({
+      providerLower: 'anthropic',
+      model: anthropicModel,
+      tools: undefined,
+      toolsCapable: true,
+      stream: true,
+      nativeFetchPermitted: false,
+    });
+    expect(nativeFetchOffered(tools)).toBe(false);
+    expect(carriesTool(tools, 'url_fetch')).toBe(true);
+  });
+
+  it.each(['auto_approve_read_only', 'autonomous'] as const)(
+    'offers an Anthropic turn under %s its native fetch only while the chat holds no upload',
+    async (policy) => {
+      approvalPolicyOverride.policy = policy;
+      const auth = {
+        ok: true as const,
+        userId: 'user-free',
+        token: 'session-token',
+        subscription: freeSubscription,
+        boundSurface: 'web' as const,
+      };
+
+      const plain = await processRequest(fetchTurn(`free-fetch-plain-${policy}`, FETCH_TEXT), auth);
+      expect(plain.ok).toBe(true);
+      if (plain.ok) expect(nativeFetchOffered(plain.llmRequest.tools)).toBe(true);
+
+      const attached = await processRequest(
+        fetchTurn(`free-fetch-attached-${policy}`, [
+          { type: 'text', text: FETCH_TEXT },
+          ATTACHED_IMAGE,
+        ]),
+        auth,
+      );
+      expect(attached.ok).toBe(true);
+      if (attached.ok) {
+        expect(nativeFetchOffered(attached.llmRequest.tools)).toBe(false);
+        expect(carriesTool(attached.llmRequest.tools, 'url_fetch')).toBe(true);
+      }
+    },
+  );
+
+  it.each([
+    ['web_fetch', 'web_fetch_stream_required'],
+    ['code_execution', 'code_execution_stream_required'],
+  ] as const)(
+    'refuses a non-streaming native %s under Ask with 422 before reserving credits',
+    async (flag, code) => {
+      approvalPolicyOverride.policy = 'ask_every_time';
+      const request = new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': `nostream-${flag}`,
+          'x-agi-surface': 'web',
+        },
+        body: JSON.stringify({
+          model: anthropicModel,
+          messages: [{ role: 'user', content: FETCH_TEXT }],
+          [flag]: true,
+          stream: false,
+        }),
+      });
+      const result = await processRequest(request, {
+        ok: true,
+        userId: 'user-pro',
+        token: 'session-token',
+        subscription: proSubscription,
+      });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.response.status).toBe(422);
+        await expect(result.response.json()).resolves.toMatchObject({
+          error: { code, param: 'stream' },
+        });
+      }
+    },
+  );
+
+  it('refuses a non-streaming native fetch with 422 when the chat holds an upload under Auto', async () => {
+    approvalPolicyOverride.policy = 'autonomous';
+    const result = await processRequest(
+      fetchTurn(
+        'nostream-fetch-attached',
+        [{ type: 'text', text: FETCH_TEXT }, ATTACHED_IMAGE],
+        false,
+      ),
+      { ok: true, userId: 'user-pro', token: 'session-token', subscription: proSubscription },
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(422);
+      await expect(result.response.json()).resolves.toMatchObject({
+        error: { code: 'web_fetch_stream_required' },
+      });
     }
   });
 });

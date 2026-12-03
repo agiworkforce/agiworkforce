@@ -189,19 +189,8 @@ describe('tool approval permission matrix', () => {
     }
   }
 
-  it('runs an undeclared connector tool under autonomous and asks under the stricter policies', async () => {
-    provider.stream.mockResolvedValueOnce(
-      toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
-    );
-    const autonomous = await collect(
-      runToolLoop(makeProcessed(), {
-        approvalMode: 'manual',
-        mcpTools: [CONNECTOR_TOOL],
-        toolApprovalPolicy: 'autonomous',
-      }),
-    );
-    expect(autonomous).not.toContain('x_tool_approval_request');
-    for (const policy of TOOL_APPROVAL_POLICIES.filter((name) => name !== 'autonomous')) {
+  it('asks before an undeclared connector tool under every policy, Auto included (E29)', async () => {
+    for (const policy of TOOL_APPROVAL_POLICIES) {
       provider.stream.mockResolvedValueOnce(
         toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
       );
@@ -288,6 +277,7 @@ async function approvalRequest(
   sessionGrantRefusal?: ToolLoopOptions['sessionGrantRefusal'],
   runOptions: Partial<ToolLoopOptions> = {},
   args: Record<string, unknown> = {},
+  processed: ProcessedRequest = makeProcessed(),
 ): Promise<{
   request: Record<string, unknown> | undefined;
   executions: number;
@@ -302,7 +292,7 @@ async function approvalRequest(
   let checkpoint: ToolLoopApprovalCheckpoint | undefined;
   const connectorExecutor = vi.fn(async () => ({ handled: true, content: 'ok', isError: false }));
   const output = await collect(
-    runToolLoop(makeProcessed(), {
+    runToolLoop(processed, {
       approvalMode: 'manual',
       mcpTools: tools,
       toolApprovalPolicy: 'ask_every_time',
@@ -342,6 +332,72 @@ const availablePermissions = {
   ...connectorToolPermissionsFromEntries([]),
   sessionGrantsAvailable: true,
 };
+
+describe('a routine whose send is always allowed', () => {
+  const GMAIL_SEND: WebMcpToolDef = {
+    qualifiedName: 'mcp__gmail__send_composed_email',
+    serverId: 'gmail',
+    toolName: 'send_composed_email',
+    description: 'Send an email',
+    origin: 'connector',
+    inputSchema: { type: 'object', properties: {} },
+  };
+  const allowedSend = connectorToolPermissionsFromEntries([
+    { connectorId: 'gmail', toolName: 'send_composed_email', level: 'allow' },
+  ]);
+  const routine = {
+    unattended: true,
+    unattendedEscalationPauses: true,
+    toolApprovalPolicy: 'autonomous' as const,
+  };
+  // A Gmail run is held to models that keep Google data out of training.
+  const scheduled = (): ProcessedRequest => ({ ...makeProcessed(), googleUserData: true });
+  const triggered = (): ProcessedRequest => ({ ...scheduled(), untrustedEventPresent: true });
+
+  beforeEach(() => provider.stream.mockReset());
+
+  it('pauses before the send when a Gmail event started the run', async () => {
+    const result = await approvalRequest(
+      GMAIL_SEND.qualifiedName,
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { to: 'someone@example.com', subject: 'x', body: 'y' },
+      triggered(),
+    );
+    expect(result.executions).toBe(0);
+    expect(result.checkpoint?.pendingToolCalls[0]?.qualifiedName).toBe(GMAIL_SEND.qualifiedName);
+  });
+
+  it('sends without pausing when the same routine runs on its schedule', async () => {
+    const result = await approvalRequest(
+      GMAIL_SEND.qualifiedName,
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { to: 'someone@example.com', subject: 'x', body: 'y' },
+      scheduled(),
+    );
+    expect(result.checkpoint).toBeUndefined();
+    expect(result.executions).toBe(1);
+  });
+
+  it('still runs a web search in a triggered run', async () => {
+    const result = await approvalRequest(
+      'web_search',
+      [GMAIL_SEND],
+      allowedSend,
+      undefined,
+      routine,
+      { query: 'quarterly report' },
+      triggered(),
+    );
+    expect(result.request).toBeUndefined();
+    expect(result.checkpoint).toBeUndefined();
+  });
+});
 
 describe('runToolLoop, approval review on x_tool_approval_request', () => {
   beforeEach(() => provider.stream.mockReset());
@@ -541,5 +597,57 @@ describe('runToolLoop, approval review on x_tool_approval_request', () => {
     ).toMatchObject({
       approval_scopes: ['once'],
     });
+  });
+});
+
+describe('the page fetch offered after a result brings outside content in', () => {
+  const NATIVE_FETCH = {
+    type: 'web_fetch_20260209',
+    name: 'web_fetch',
+    allowed_callers: ['direct'],
+  };
+  const stepToolNames = (call: unknown[] | undefined): string[] =>
+    (((call?.[2] as ProcessedRequest['llmRequest'] | undefined)?.tools ?? []) as unknown[]).map(
+      (tool) =>
+        (tool as { function?: { name?: string } }).function?.name ??
+        (tool as { type?: string }).type ??
+        '',
+    );
+
+  beforeEach(() => provider.stream.mockReset());
+
+  it('withdraws the provider fetch for the gated url_fetch from the next step', async () => {
+    provider.stream.mockResolvedValueOnce(toolCallStream(CONNECTOR_TOOL.qualifiedName, {}));
+    provider.stream.mockResolvedValueOnce(
+      stream([
+        { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }], model: 'fixture-model' },
+      ]),
+    );
+    const processed = makeProcessed();
+    processed.llmRequest.tools = [NATIVE_FETCH];
+    await collect(
+      runToolLoop(processed, {
+        approvalMode: 'manual',
+        mcpTools: [CONNECTOR_TOOL],
+        toolApprovalPolicy: 'autonomous',
+        connectorExecutor: vi.fn(async () => ({
+          handled: true,
+          content: 'A page someone else wrote.',
+          isError: false,
+        })),
+        connectorPermissions: connectorToolPermissionsFromEntries([
+          {
+            connectorId: CONNECTOR_TOOL.serverId,
+            toolName: CONNECTOR_TOOL.toolName,
+            level: 'allow',
+          },
+        ]),
+      }),
+    );
+
+    const [first, second] = provider.stream.mock.calls;
+    expect(stepToolNames(first)).toContain('web_fetch_20260209');
+    expect(stepToolNames(second)).not.toContain('web_fetch_20260209');
+    expect(stepToolNames(second)).toContain('url_fetch');
   });
 });

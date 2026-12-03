@@ -1951,6 +1951,14 @@
             }
           }
         },
+        "pickOnlySlots": {
+          "type": "array",
+          "description": "Slots that exist only to admit an explicit pick on the tiers that list them. No task, backup or fallback may name one, and no automatic path (Auto continuity, a caller's slot preference) may place a turn on one.",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/nonEmptyString"
+          }
+        },
         "slotBackups": {
           "type": "object",
           "additionalProperties": {

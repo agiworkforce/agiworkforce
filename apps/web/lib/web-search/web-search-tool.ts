@@ -621,12 +621,16 @@ export function formatWebSearchResultForModel(
   return `Search results for "${outcome.query.replaceAll('<', '&lt;')}"${deliveryNote}${truncationNote}${droppedNote}\n\n${fenced}${webSearchBudgetLine(budget)}`;
 }
 
-export function searchPlanBoundExhaustedMessage(limit: number, windowDays: number): string {
+/**
+ * The plan's search count is used. `limitMessage` already says what the plan
+ * includes and when searches start again, so the model repeats that time
+ * rather than inventing one or pointing only at an upgrade.
+ */
+export function searchPlanBoundExhaustedMessage(limitMessage: string): string {
   return (
-    `Web search is unavailable on this account right now: it has used its ${limit} ` +
-    `included searches in the last ${windowDays} days. No further searches will run. ` +
+    `Web search did not run: ${limitMessage.trim()} No further searches will run. ` +
     'Answer now from what you already know, say plainly which parts you could not ' +
-    'confirm, and tell the user their plan includes no more searches this period.'
+    'confirm, and tell the user when web search is available again.'
   );
 }
 

@@ -10,6 +10,8 @@ import { createError } from '@/lib/errors';
 import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import { permissionsGrantAdministration } from '@/lib/services/organization-member-admin-service';
 import {
   isDirectoryGroupManager,
   setDirectoryGroupRoles,
@@ -50,6 +52,19 @@ async function handleSetGroupRoles(request: NextRequest, context: RouteContext) 
     roleIds,
     actorUserId: userId,
     actorPermissions: access.permissions,
+    // Every member of the group gains or loses the roles added or removed, so a change that
+    // touches administration asks for a fresh proof naming the group.
+    authorizeChange: async ({ changedPermissions }) => {
+      if (!permissionsGrantAdministration(changedPermissions)) return;
+      await requireStepUp({
+        userId,
+        action: 'organization.admin_access_change',
+        resourceId: groupId,
+        organizationId,
+        request,
+        endpoint: '/api/settings/organization/groups/[groupId]/roles',
+      });
+    },
   });
 
   if (change.added.length > 0 || change.removed.length > 0) {

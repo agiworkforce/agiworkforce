@@ -42,6 +42,8 @@ import {
   CHAT_LARGE_FILES_UNAVAILABLE_CODE,
   CHAT_LARGE_FILE_STORAGE_FULL_CODE,
   DAILY_UPLOAD_LIMIT_CODE,
+  UPLOAD_COUNT_UNAVAILABLE_CODE,
+  WEEKLY_UPLOAD_LIMIT_CODE,
   admitAttachmentUpload,
   admitChatLargeFileUpload,
   attachmentLimitBytes,
@@ -109,9 +111,13 @@ describe('per-plan attachment limits', () => {
     }
   });
 
-  it('counts five uploads a day on Free only', () => {
+  it('counts uploads a day on every cloud plan, from the catalog (owner decision 2026-12-01)', () => {
     expect(getPlanDailyAttachmentUploads('free')).toBe(5);
-    expect(getPlanDailyAttachmentUploads('pro')).toBeNull();
+    expect(getPlanDailyAttachmentUploads('basic')).toBe(25);
+    expect(getPlanDailyAttachmentUploads('pro')).toBe(100);
+    expect(getPlanDailyAttachmentUploads('max')).toBe(500);
+    expect(getPlanDailyAttachmentUploads('max_15x')).toBe(1_000);
+    expect(getPlanDailyAttachmentUploads('byok')).toBeNull();
   });
 
   it('fails closed for an unknown plan', () => {
@@ -216,68 +222,77 @@ describe('attachmentSizeRefusal', () => {
 });
 
 describe('admitAttachmentUpload', () => {
-  it('admits five Free uploads a day and refuses the sixth with the upgrade path', async () => {
-    mocks.planTier.mockResolvedValue('free');
-    const now = new Date('2026-10-10T12:00:00Z');
-    for (let index = 0; index < 5; index += 1) {
-      await admitAttachmentUpload({
-        db,
-        userId: 'user-1',
-        kind: 'chat-attachment',
-        byteCount: MIB,
-        now,
-      });
-    }
+  // Saturday 10 October 2026: the day began at 00:00 UTC and the week on Monday 5 October.
+  const now = new Date('2026-10-10T12:00:00Z');
+  const upload = (kind: 'chat-attachment' | 'knowledge-file' = 'chat-attachment') =>
+    admitAttachmentUpload({ db, userId: 'user-1', kind, byteCount: MIB, now });
 
-    const refusal = await admitAttachmentUpload({
-      db,
-      userId: 'user-1',
-      kind: 'knowledge-file',
-      byteCount: MIB,
-      now,
-    }).catch((error: unknown) => error);
+  it('admits five Free uploads a day and refuses the sixth, saying when uploads start again', async () => {
+    mocks.planTier.mockResolvedValue('free');
+    for (let index = 0; index < 5; index += 1) await upload();
+
+    const refusal = await upload('knowledge-file').catch((error: unknown) => error);
 
     expect(refusal).toMatchObject({
       statusCode: 429,
-      details: { code: DAILY_UPLOAD_LIMIT_CODE, recovery: { action: 'upgrade' } },
+      details: {
+        code: DAILY_UPLOAD_LIMIT_CODE,
+        resets_at: '2026-10-11T00:00:00.000Z',
+        recovery: { action: 'upgrade' },
+      },
     });
-    expect((refusal as Error).message).toContain('Free accounts can upload 5 files a day');
+    expect((refusal as Error).message).toBe(
+      'Free plans include 5 file uploads a day, and today’s are used. More are available on Sunday, 11 October at 00:00 UTC.',
+    );
   });
 
-  it('refuses a Free upload when the daily count cannot be kept', async () => {
-    mocks.planTier.mockResolvedValue('free');
+  it('counts a paid plan by day and by week, and names the week once that is used', async () => {
+    const store = memoryStore();
+    mocks.store.mockReturnValue(store);
+    mocks.planTier.mockResolvedValue('basic');
+    store.values.set('agi:uploads:weekly:user-1:2026-10-05', 125);
+
+    const refusal = await upload().catch((error: unknown) => error);
+
+    expect(refusal).toMatchObject({
+      statusCode: 429,
+      details: { code: WEEKLY_UPLOAD_LIMIT_CODE, resets_at: '2026-10-12T00:00:00.000Z' },
+    });
+    expect((refusal as Error).message).toContain('125 file uploads a week');
+    expect((refusal as Error).message).toContain('Monday, 12 October at 00:00 UTC');
+    // The refused upload spent neither window.
+    expect(store.values.get('agi:uploads:weekly:user-1:2026-10-05')).toBe(125);
+    expect(store.values.get('agi:uploads:daily:user-1:2026-10-10')).toBe(0);
+  });
+
+  it('refuses an upload when the count cannot be kept, without claiming the allowance is used', async () => {
+    mocks.planTier.mockResolvedValue('pro');
     mocks.store.mockReturnValue(null);
 
-    await expect(
-      admitAttachmentUpload({ db, userId: 'user-1', kind: 'chat-attachment', byteCount: MIB }),
-    ).rejects.toMatchObject({ statusCode: 429 });
+    const refusal = await upload().catch((error: unknown) => error);
+    expect(refusal).toMatchObject({
+      statusCode: 503,
+      details: { code: UPLOAD_COUNT_UNAVAILABLE_CODE },
+    });
+    expect((refusal as Error).message).not.toContain('used');
   });
 
-  it('gives the count back when its expiry cannot be set, so a refused upload never spends one', async () => {
+  it('gives every count back when an expiry cannot be set, so a refused upload never spends one', async () => {
     mocks.planTier.mockResolvedValue('free');
     const store = memoryStore();
     store.expire.mockRejectedValueOnce(new Error('store unreachable'));
     mocks.store.mockReturnValue(store);
-    const now = new Date('2026-10-10T12:00:00Z');
 
-    await expect(
-      admitAttachmentUpload({ db, userId: 'user-1', kind: 'chat-attachment', byteCount: MIB, now }),
-    ).rejects.toMatchObject({ statusCode: 429 });
+    await expect(upload()).rejects.toMatchObject({ statusCode: 503 });
 
     expect([...store.values.values()]).toEqual([0]);
   });
 
-  it('does not count paid uploads, and refuses one over the plan limit before counting', async () => {
+  it('refuses a paid upload over the size limit before counting it', async () => {
     const store = memoryStore();
     mocks.store.mockReturnValue(store);
     mocks.planTier.mockResolvedValue('pro');
 
-    await admitAttachmentUpload({
-      db,
-      userId: 'user-1',
-      kind: 'knowledge-file',
-      byteCount: 20 * MIB,
-    });
     await expect(
       admitAttachmentUpload({
         db,
@@ -286,6 +301,16 @@ describe('admitAttachmentUpload', () => {
         byteCount: 30 * MIB,
       }),
     ).rejects.toMatchObject({ statusCode: 413 });
+
+    expect(store.increment).not.toHaveBeenCalled();
+  });
+
+  it('does not count uploads on a plan that never reaches the cloud', async () => {
+    const store = memoryStore();
+    mocks.store.mockReturnValue(store);
+    mocks.planTier.mockResolvedValue('byok');
+
+    await upload();
 
     expect(store.increment).not.toHaveBeenCalled();
   });

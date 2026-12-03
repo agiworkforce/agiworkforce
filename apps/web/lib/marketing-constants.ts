@@ -43,7 +43,7 @@ export const POSITIONING = {
     .filter(Boolean)
     .join(' '),
   cloudInvite:
-    'Cloud is open by default. Higher capacity is a paid subscription that starts from the pricing page; if paid upgrades are not open to your account yet, you can join the upgrade waitlist there or enter an access code.',
+    'Cloud is open by default. More models and features come with a paid subscription that starts from the pricing page; if paid upgrades are not open to your account yet, you can join the upgrade waitlist there or enter an access code.',
 } as const;
 
 const BYOK_SURFACE_IDS = ['cli', 'vscode'] as const;
@@ -133,8 +133,7 @@ export const MARKETING_FEATURE_MATRIX: Record<PricingTabId, PlanFeatureRow[]> = 
       label: BILLING_PLAN_PRICING.pro.label,
       price: `$${BILLING_PLAN_PRICING.pro.monthlyPriceUsd}/mo`,
       billingInterval: 'Monthly only',
-      usageCapacity:
-        managedUsageComparisonLabel('pro', 'basic', BILLING_PLAN_PRICING.basic.label) ?? '',
+      usageCapacity: managedUsageComparisonLines('pro').join(' · '),
       bestFor: 'Professionals and small teams',
       ctaLabel: 'Get started',
       ctaHref: '/pricing',

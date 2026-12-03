@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { resolveAccountDisplayName } from '@agiworkforce/utils/display-name';
-import { creditsFromCents, formatCredits, PRODUCT_BRAND } from '@agiworkforce/types';
+import { PRODUCT_BRAND } from '@agiworkforce/types';
 import { Button } from '@/ui/Button';
 import { useAccountStore, useAuthStore } from '../../stores/auth';
 import type { CreditBalance, SubscriptionStatus } from '../../stores/auth';
@@ -215,22 +215,21 @@ export function AccountSettings() {
         ))}
       </div>
 
-      {accountData.credits ? <CreditsSection credits={accountData.credits} /> : null}
+      {accountData.credits ? <PlanUsageSection credits={accountData.credits} /> : null}
     </div>
   );
 }
 
-function CreditMeter({
+/** A plan window as the share used and its reset, never in credits (owner decision 2026-12-02). */
+function UsageMeter({
   label,
   usedCents,
   limitCents,
-  remainingCents,
   resetAt,
 }: {
   label: string;
   usedCents: number;
   limitCents: number;
-  remainingCents: number;
   resetAt?: string;
 }) {
   const percent = Math.min(100, Math.max(0, (usedCents / (limitCents || 1)) * 100));
@@ -238,9 +237,7 @@ function CreditMeter({
     <div className="p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="text-sm tabular-nums text-muted-foreground">
-          {formatCredits(creditsFromCents(remainingCents))} left
-        </p>
+        <p className="text-sm tabular-nums text-muted-foreground">{Math.round(percent)}% used</p>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
         <div
@@ -248,37 +245,37 @@ function CreditMeter({
           style={{ width: `${percent}%` }}
         />
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {resetAt ? `Resets ${new Date(resetAt).toLocaleString()}` : `${Math.round(percent)}% used`}
-      </p>
+      {resetAt ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {`Resets ${new Date(resetAt).toLocaleString()}`}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function CreditsSection({ credits }: { credits: CreditBalance }) {
+function PlanUsageSection({ credits }: { credits: CreditBalance }) {
   const hasDaily = (credits.daily_limit_cents ?? 0) > 0;
   const hasMonthly = (credits.allocated_cents ?? 0) > 0;
   if (!hasDaily && !hasMonthly) return null;
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-h5 text-foreground">Credits</h3>
+      <h3 className="text-h5 text-foreground">Plan usage</h3>
       <div className="divide-y divide-border/60 overflow-hidden rounded-lg border border-border bg-card/40">
         {hasDaily && (
-          <CreditMeter
-            label="Daily credits"
+          <UsageMeter
+            label="Daily usage"
             usedCents={credits.daily_used_cents ?? 0}
             limitCents={credits.daily_limit_cents ?? 0}
-            remainingCents={credits.daily_remaining_cents ?? 0}
             resetAt={credits.daily_reset_at}
           />
         )}
         {hasMonthly && (
-          <CreditMeter
-            label="Monthly credits"
+          <UsageMeter
+            label="Monthly usage"
             usedCents={credits.used_cents ?? 0}
             limitCents={credits.allocated_cents ?? 0}
-            remainingCents={credits.remaining_cents ?? 0}
             resetAt={credits.period_end}
           />
         )}

@@ -90,6 +90,7 @@ import {
   resetApiAccountState,
   recoverStreamSession,
 } from '../services/api';
+import { BILLING_PLAN_CAPABILITY_TIERS } from '@agiworkforce/types';
 import { CloudCredentialUnavailableError } from '../services/apiErrors';
 import { Alert } from 'react-native';
 import { registerAppTransactionForAccount } from '../src/features/age-assurance/appTransaction';
@@ -920,7 +921,7 @@ describe('429 free-capacity payload', () => {
     return {
       error: {
         message:
-          'No free capacity right now. Try again shortly, or use your own provider key. Paid plans carry more capacity. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.',
+          'No free capacity right now. Try again shortly, or use your own provider key. Paid plans add more models and features. If upgrades are not open to your account yet, the pricing page offers the upgrade waitlist or takes an access code.',
         type: 'insufficient_quota',
         code: 'free_capacity_unavailable',
         ...(retryAt ? { retry_at: retryAt } : {}),
@@ -1155,7 +1156,7 @@ describe('403 subscription feature classification', () => {
       expect(error).toMatchObject({
         code,
         feature: 'image_generation',
-        requiredTier: 'pro',
+        requiredTier: BILLING_PLAN_CAPABILITY_TIERS.image_generation[0],
         reason: shown,
         recoveryAction: code === 'subscription_required' ? 'subscribe' : 'manage_billing',
       });

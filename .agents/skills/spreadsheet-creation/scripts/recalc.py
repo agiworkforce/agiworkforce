@@ -9,14 +9,14 @@ import sys
 import zipfile
 from decimal import Decimal
 from pathlib import Path
-from xml.etree import ElementTree
-from xml.sax.saxutils import escape, unescape
 
 from openpyxl import load_workbook
 from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.utils.datetime import to_excel
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import safexml  # noqa: E402
+from safexml import escape, unescape  # noqa: E402
 from xlsx_helpers import ERROR_VALUES  # noqa: E402
 
 MAIN_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -37,15 +37,9 @@ def find_program(explicit, names):
     return None
 
 
-def parse_package_xml(data):
-    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
-        raise ValueError("package XML declares entities and is refused")
-    return ElementTree.fromstring(data)
-
-
 def sheet_parts(archive):
-    workbook = parse_package_xml(archive.read("xl/workbook.xml"))
-    rels = parse_package_xml(archive.read("xl/_rels/workbook.xml.rels"))
+    workbook = safexml.fromstring(archive.read("xl/workbook.xml"))
+    rels = safexml.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
     targets = {rel.get("Id"): rel.get("Target") for rel in rels.iter(f"{REL_NS}Relationship")}
     parts = {}
     for sheet in workbook.iter(f"{MAIN_NS}sheet"):

@@ -1,5 +1,4 @@
 import { isFreeBillingPlanTier } from './billing-catalog';
-import { formatCredits } from './credits';
 
 export type UrgencyLevel = 'info' | 'warning' | 'critical';
 
@@ -28,7 +27,8 @@ export interface ManagedUsageBucketCopy {
    * The window a credit figure belongs to, so a limit can be stated as an
    * amount rather than a share: "your 25 credits for this 5-hour window".
    */
-  creditWindowPhrase: string;
+  /** One short line shown under the usage line, when the bucket needs one. */
+  note?: string;
 }
 
 export const MANAGED_USAGE_BUCKET_COPY: Readonly<
@@ -38,25 +38,24 @@ export const MANAGED_USAGE_BUCKET_COPY: Readonly<
     label: 'Current session',
     description: 'Refills continuously as earlier usage ages out.',
     limitPhrase: 'your current session limit',
-    creditWindowPhrase: 'for this 5-hour window',
   },
   weekly: {
     label: 'This week',
     description: 'Across every model, refilling as the week rolls forward.',
     limitPhrase: 'your weekly limit',
-    creditWindowPhrase: 'for this week',
   },
+  // Owner rule of 2026-12-01: proprietary models use at most half of each
+  // week; open models and the everyday models Auto uses keep all of it.
   weeklyFlagship: {
-    label: 'Most capable models',
-    description: 'A share of the weekly allowance reserved for the largest models.',
-    limitPhrase: 'your weekly limit for the most capable models',
-    creditWindowPhrase: 'for the most capable models this week',
+    label: 'Proprietary models',
+    description: 'Up to half of each week. Open models can use all of it.',
+    limitPhrase: "this week's share for proprietary models",
+    note: "The everyday models Auto uses don't count.",
   },
   period: {
     label: 'This billing period',
     description: 'Resets on your billing date.',
     limitPhrase: 'your limit for this billing period',
-    creditWindowPhrase: 'for this billing period',
   },
 });
 
@@ -67,32 +66,6 @@ export const MANAGED_USAGE_BUCKET_COPY: Readonly<
  */
 export function creditAmount(credits: number): string {
   return Math.max(0, credits).toLocaleString('en-US', { maximumFractionDigits: 1 });
-}
-
-export function formatCreditWindowUsage(used: number, allowance: number): string {
-  const remaining = Math.max(0, allowance - used);
-  return `Used ${creditAmount(used)} of ${creditAmount(allowance)} credits · ${creditAmount(remaining)} left`;
-}
-
-export function managedUsageCreditLimitPhrase(
-  bucket: ManagedUsageBucket,
-  allowance: number,
-): string {
-  return `your ${formatCredits(allowance)} ${MANAGED_USAGE_BUCKET_COPY[bucket].creditWindowPhrase}`;
-}
-
-export function formatPlanCreditAllowanceLine(
-  planLabel: string,
-  allowance: { monthly: number; weekly: number; fiveHour: number | null },
-): string {
-  return [
-    planLabel,
-    `${creditAmount(allowance.monthly)} credits/month`,
-    `${creditAmount(allowance.weekly)} credits/week`,
-    ...(allowance.fiveHour === null
-      ? []
-      : [`${creditAmount(allowance.fiveHour)} credits per 5 hours`]),
-  ].join(' · ');
 }
 
 export const MANAGED_USAGE_BUCKET_ORDER: readonly ManagedUsageBucket[] = Object.freeze([
@@ -151,6 +124,19 @@ export function formatUsageRemaining(percentRemaining: number): string {
   return `${clamped}% left`;
 }
 
+/**
+ * What a plan paid for one thing, as a share of its week; never in credits
+ * (owner decision 2026-12-02). 0 is under a percent, and a missing share says
+ * only that the plan paid.
+ */
+export function formatPlanShare(percent: number | null | undefined): string {
+  if (typeof percent !== 'number' || !Number.isFinite(percent) || percent < 0) {
+    return 'Uses your plan';
+  }
+  const whole = Math.floor(percent);
+  return whole === 0 ? 'Under 1% of this week' : `About ${whole}% of this week`;
+}
+
 export const USAGE_WARNING_REMAINING_PERCENT = 25;
 
 export const USAGE_CRITICAL_REMAINING_PERCENT = 10;
@@ -159,13 +145,6 @@ export interface ManagedUsageBucketReading {
   bucket: ManagedUsageBucket;
   percentRemaining: number;
   resetAt?: string | number | Date | null;
-  /**
-   * Present once the server states the window in credits. The percentage stays
-   * the selector's input, so a server that cannot name an allowance still
-   * produces a warning, in the older share-based wording.
-   */
-  allowanceCredits?: number;
-  usedCredits?: number;
 }
 
 export interface ManagedUsageWarning {
@@ -248,17 +227,7 @@ function usageWarningHeadline(
   percentRemaining: number,
   usedPercent: number,
 ): string {
-  const allowance = reading.allowanceCredits;
-  if (typeof allowance === 'number' && Number.isFinite(allowance) && allowance > 0) {
-    const limit = managedUsageCreditLimitPhrase(reading.bucket, allowance);
-    if (percentRemaining <= 0) return `You have used ${limit}`;
-    const usedCredits = reading.usedCredits;
-    const consumed =
-      typeof usedCredits === 'number' && Number.isFinite(usedCredits)
-        ? usedCredits
-        : (allowance * usedPercent) / 100;
-    return `You have used ${creditAmount(consumed)} of ${limit}`;
-  }
+  // A plan's limit is stated as a share, never in credits (owner decision 2026-12-02).
   return percentRemaining <= 0
     ? `You've used all of ${MANAGED_USAGE_BUCKET_COPY[reading.bucket].limitPhrase}`
     : `You've used ${usedPercent}% of ${MANAGED_USAGE_BUCKET_COPY[reading.bucket].limitPhrase}`;

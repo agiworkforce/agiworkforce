@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+// These cases are about who may assign which role; the step-up proof for an
+// administrative change has its own file (route.step-up.test.ts).
+vi.mock('@/lib/server/step-up-auth', () => ({
+  STEP_UP_TOKEN_HEADER: 'x-step-up-token',
+  requireStepUp: vi.fn(async () => ({})),
+}));
 
 const permissionRole = vi.hoisted(() => ({ value: 'admin' as string | null }));
 vi.mock('@/lib/services/organization-permission-service', async () =>

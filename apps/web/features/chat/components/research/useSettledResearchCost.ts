@@ -1,30 +1,39 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { creditsFromMicrousd } from '@agiworkforce/types';
+import { creditsFromMicrousd, formatCreditAmount, formatPlanShare } from '@agiworkforce/types';
 
 export const SETTLEMENT_RETRY_MS = 8_000;
 
-const settledByRequest = new Map<string, number>();
+/**
+ * What a finished run cost, ready to show. Credits are stated only for a run
+ * that bought or given credits paid for; a run the plan paid for is a share of
+ * the plan's week (owner decision 2026-12-02).
+ */
+const settledByRequest = new Map<string, string>();
 
-async function readSettledCredits(requestId: string, signal: AbortSignal): Promise<number | null> {
+async function readSettledCost(requestId: string, signal: AbortSignal): Promise<string | null> {
   const response = await fetch(`/api/research/reports?requestId=${encodeURIComponent(requestId)}`, {
     signal,
     credentials: 'same-origin',
   });
   if (!response.ok) return null;
-  const body = (await response.json()) as { report?: { settledCostMicrousd?: unknown } };
+  const body = (await response.json()) as {
+    report?: { settledCostMicrousd?: unknown; planSharePercent?: unknown };
+  };
   const microusd = body.report?.settledCostMicrousd;
-  return typeof microusd === 'number' && Number.isFinite(microusd) && microusd >= 0
-    ? creditsFromMicrousd(microusd)
-    : null;
+  if (typeof microusd === 'number' && Number.isFinite(microusd) && microusd >= 0) {
+    return formatCreditAmount(creditsFromMicrousd(microusd));
+  }
+  const share = body.report?.planSharePercent;
+  return typeof share === 'number' && Number.isFinite(share) ? formatPlanShare(share) : null;
 }
 
-export function useSettledResearchCredits(
+export function useSettledResearchCost(
   requestId: string | undefined,
   ended: boolean,
-): number | null {
-  const [credits, setCredits] = useState<number | null>(() =>
+): string | null {
+  const [cost, setCost] = useState<string | null>(() =>
     requestId ? (settledByRequest.get(requestId) ?? null) : null,
   );
 
@@ -32,17 +41,17 @@ export function useSettledResearchCredits(
     if (!requestId || !ended) return;
     const known = settledByRequest.get(requestId);
     if (known !== undefined) {
-      setCredits(known);
+      setCost(known);
       return;
     }
     const controller = new AbortController();
     let retry: ReturnType<typeof setTimeout> | undefined;
     const read = async (retriesLeft: number): Promise<void> => {
       try {
-        const settled = await readSettledCredits(requestId, controller.signal);
+        const settled = await readSettledCost(requestId, controller.signal);
         if (settled !== null) {
           settledByRequest.set(requestId, settled);
-          setCredits(settled);
+          setCost(settled);
           return;
         }
       } catch {
@@ -58,5 +67,5 @@ export function useSettledResearchCredits(
     };
   }, [ended, requestId]);
 
-  return credits;
+  return cost;
 }

@@ -5,6 +5,7 @@ import { getModelMetadataById } from '@agiworkforce/types';
 import {
   evaluateRouteAccess,
   explainRouteAdmission,
+  isPickOnlySlot,
   resolveAutoRoute,
   routeAccessRefusalFor,
   routeDimensionsOf,
@@ -39,13 +40,15 @@ const UTILITY_SELECTION = 'auto';
 const UTILITY_TIER = 'free';
 const UTILITY_TASK_TYPE: RoutingTaskType = 'simple_chat';
 /**
- * Every slot the economy tier may use, in the registry's order. Offered to a
- * utility call as its slot preference so the slot walk reaches the tier's
- * other providers when the first slot's provider has no funded key; the task
- * policy alone names only the first.
+ * Every slot the economy tier may use, in the registry's order, except the
+ * pick-only ones. Offered to a utility call as its slot preference so the slot
+ * walk reaches the tier's other providers when the first slot's provider has
+ * no funded key; the task policy alone names only the first. A pick-only slot
+ * admits an explicit pick only, so a utility call never lands on it.
  */
-const UTILITY_SLOTS: readonly string[] =
-  modelRegistry.policies.auto.tierAllowedSlots[UTILITY_TIER] ?? [];
+const UTILITY_SLOTS: readonly string[] = (
+  modelRegistry.policies.auto.tierAllowedSlots[UTILITY_TIER] ?? []
+).filter((slotId) => !isPickOnlySlot(slotId));
 
 /**
  * The resolver honours `usOnly` only on the plans that offer it, judged by the

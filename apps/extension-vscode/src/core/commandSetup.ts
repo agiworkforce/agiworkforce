@@ -2200,8 +2200,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
   context.subscriptions.push(
     register('agi-workforce.showAccountUsage', async () => {
-      const { getTokenCounter, formatBilledCredits, formatSessionCreditEstimate } =
-        await import('../data/tokenCounter');
+      const { getTokenCounter, formatBilledCredits } = await import('../data/tokenCounter');
       const {
         CREDIT_BALANCE_LABEL,
         formatCreditBalance,
@@ -2209,7 +2208,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         formatUsageMeterFallbackLabel,
         resolveUsageMeter,
       } = await import('../data/usageMeter');
-      const { creditWindowRows, summarizeUsageHistory } = await import('../data/usagePresentation');
+      const { usageWindowRows, summarizeUsageHistory } = await import('../data/usagePresentation');
 
       const counter = getTokenCounter();
       const [capturedAccountToken, capturedTierInfo, capturedAccountIdentity, usageHistory] =
@@ -2271,7 +2270,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
         items.push(
           { label: 'Usage', kind: vscode.QuickPickItemKind.Separator },
           {
-            label: '$(rocket) Upgrade for higher capacity',
+            label: '$(rocket) Upgrade for more models and features',
             description: 'See plans on Web',
             action: 'upgrade',
           },
@@ -2296,20 +2295,20 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
             label: `$(graph) Total tokens`,
             description: formatK(counter.totalTokens),
           },
-          {
-            label: `$(calculator) Rough session estimate`,
-            description: `${formatSessionCreditEstimate(counter)} · not an invoice, provider bill, or AGI quota`,
-          },
-          {
-            label: `$(credit-card) Billed this session`,
-            description: formatBilledCredits(counter),
-          },
+          ...(counter.billedCredits > 0 || counter.unsettledRequests > 0
+            ? [
+                {
+                  label: `$(credit-card) Billed this session`,
+                  description: formatBilledCredits(counter),
+                },
+              ]
+            : []),
         );
 
-      if (!freePlan && tierInfo?.credits !== undefined) {
+      if (!freePlan && (tierInfo?.usageBuckets?.length ?? 0) > 0) {
         items.push(
           { label: `${planLabel} plan usage`, kind: vscode.QuickPickItemKind.Separator },
-          ...creditWindowRows(tierInfo.credits).map((row) => ({
+          ...usageWindowRows(tierInfo?.usageBuckets ?? []).map((row) => ({
             label: `$(pulse) ${row.label}: ${row.usage}`,
             description: row.reset ?? 'No reset pending',
           })),

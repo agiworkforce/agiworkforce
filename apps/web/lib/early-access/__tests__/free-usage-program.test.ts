@@ -23,8 +23,8 @@ const ADMIT = {
 };
 
 describe('Free usage program configuration', () => {
-  it('defaults accounts outside the cohort to the waitlist until the owner decides', () => {
-    expect(OUTSIDE_COHORT_DEFAULT_MODE).toBe('waitlist_only');
+  it('gives accounts outside the cohort the Free plan, as the owner decided', () => {
+    expect(OUTSIDE_COHORT_DEFAULT_MODE).toBe('provisional_free');
   });
 
   it('reads an admission row into the plan windows and the switched-off features', () => {
@@ -87,6 +87,9 @@ describe('Free usage program configuration', () => {
   it('names the date a budget pause ends and the date the cohort ended', () => {
     expect(freeUsageRefusalMessage('budget_exhausted', '2026-11-30T00:00:00.000Z')).toBe(
       'Early access testing has used its shared budget and is paused until Nov 30, 2026, 00:00 UTC. Upgrade to keep going.',
+    );
+    expect(freeUsageRefusalMessage('public_budget_exhausted', '2026-12-03T00:00:00.000Z')).toBe(
+      "Free cloud usage has reached today's shared limit and is paused until Dec 3, 2026, 00:00 UTC. Upgrade to keep going.",
     );
     expect(freeUsageRefusalMessage('cohort_ended', '2027-01-01T00:00:00.000Z')).toBe(
       'Early access ended on Jan 1, 2027. Upgrade to keep using cloud models.',

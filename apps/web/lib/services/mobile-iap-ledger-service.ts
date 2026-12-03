@@ -533,7 +533,11 @@ async function grantWithinTransaction(
       `Mobile ${input.verified.platform} top-up ${input.verified.storeTransactionId}`,
       'purchase',
       JSON.stringify({
-        ...purchasedCreditMetadata(input.verified.purchaseCountry, input.verified.purchasedAt),
+        ...purchasedCreditMetadata(
+          input.verified.purchaseCountry,
+          input.verified.purchasedAt,
+          'store',
+        ),
         charged_cents:
           input.verified.environment === 'sandbox'
             ? 0

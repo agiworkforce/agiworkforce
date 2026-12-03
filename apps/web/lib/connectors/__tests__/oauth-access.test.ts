@@ -233,6 +233,37 @@ describe('resolveConnectorAccessToken', () => {
     );
   });
 
+  it('hands a caller that saw the old token the one the other refresh already stored', async () => {
+    const expired = grant({ accessTokenExpiresAt: new Date(Date.now() + 5_000) });
+    let stored = expired;
+    // The unlocked read (no account key) is what a caller took before the other
+    // refresh committed; the locked read sees whatever is stored by then.
+    mocks.getGrant.mockImplementation(
+      async (_user: string, _connector: string, account?: string) =>
+        account === undefined ? expired : stored,
+    );
+    mocks.updateTokens.mockImplementation(
+      async (_user: string, _connector: string, tokens: Record<string, unknown>) => {
+        stored = grant({ ...tokens, accessTokenExpiresAt: tokens['accessTokenExpiresAt'] });
+      },
+    );
+    mocks.refresh.mockResolvedValue({
+      accessToken: 'fresh-access',
+      refreshToken: 'fresh-refresh',
+      tokenType: 'Bearer',
+      accessTokenExpiresAt: new Date(Date.now() + 3_600_000),
+      grantedScopes: ['read'],
+    });
+
+    const first = await resolveConnectorAccessToken('u1', 'linear');
+    const second = await resolveConnectorAccessToken('u1', 'linear');
+
+    expect(first).toMatchObject({ status: 'ready', accessToken: 'fresh-access' });
+    expect(second).toMatchObject({ status: 'ready', accessToken: 'fresh-access' });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.updateTokens).toHaveBeenCalledTimes(1);
+  });
+
   it('forces a refresh after a 401 even when the token looks unexpired', async () => {
     mocks.getGrant.mockResolvedValue(grant());
     mocks.refresh.mockResolvedValue({

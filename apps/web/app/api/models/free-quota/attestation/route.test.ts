@@ -29,6 +29,12 @@ const mocks = vi.hoisted(() => ({
   revalidateTag: vi.fn(),
 }));
 
+// These tests cover the allowance's other gates, so the direct transport's legal hold is
+// lifted here; free-quota-transport-hold.test.ts keeps it.
+vi.mock('@agiworkforce/model-registry', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  providerTransportQualified: () => true,
+}));
 vi.mock('next/cache', async (importOriginal) => ({
   ...(await importOriginal<ScanModule6>()),
   revalidateTag: mocks.revalidateTag,
