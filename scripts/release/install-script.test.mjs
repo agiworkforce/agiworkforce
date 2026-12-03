@@ -62,6 +62,13 @@ const INSTALLER_STATES = [
   ['pinned', PINNED],
 ];
 
+const CURRENT_REPO = 'agiworkforce/agiworkforce';
+const PREVIOUS_REPO = 'siddharthanagula3/agiworkforce';
+
+function cosignIdentity(repo, version = 'v-cli-2.0.0') {
+  return `https://github.com/${repo}/.github/workflows/release-cli.yml@refs/tags/${version}`;
+}
+
 function executable(file, body) {
   writeFileSync(file, body);
   chmodSync(file, 0o755);
@@ -97,6 +104,7 @@ function release({
   pinTestKey = true,
   host = 'linux',
   ldd = '#!/bin/sh\necho "ldd (GNU libc) 2.39"\n',
+  signedUnder = null,
 }) {
   const { uname, archive, exe } = HOSTS[host];
   const root = scratch('install-script-');
@@ -105,6 +113,7 @@ function release({
   const stage = path.join(root, 'stage');
   const home = path.join(root, 'home');
   const curlLog = path.join(root, 'curl.log');
+  const cosignLog = path.join(root, 'cosign.log');
   for (const dir of [bin, served, stage, home]) mkdirSync(dir, { recursive: true });
 
   executable(
@@ -131,6 +140,27 @@ function release({
     `#!/bin/sh\ncase "$1" in -m) echo ${uname[1]} ;; *) echo ${uname[0]} ;; esac\n`,
   );
   executable(path.join(bin, 'ldd'), ldd);
+  if (signedUnder !== null) {
+    // A cosign that accepts the Sigstore bundle only for the identity of a
+    // build signed under `signedUnder`, and logs every identity it was asked.
+    writeFileSync(path.join(served, 'SHA256SUMS.sigstore.json'), '{}\n');
+    executable(
+      path.join(bin, 'cosign'),
+      [
+        '#!/bin/bash',
+        'identity=""',
+        'while [ $# -gt 0 ]; do',
+        '  case "$1" in',
+        '    --certificate-identity) identity="$2"; shift 2 ;;',
+        '    *) shift ;;',
+        '  esac',
+        'done',
+        `echo "$identity" >> "${cosignLog}"`,
+        `[ "$identity" = "${cosignIdentity(signedUnder)}" ]`,
+        '',
+      ].join('\n'),
+    );
+  }
   executable(path.join(bin, 'sysctl'), '#!/bin/sh\necho 0\n');
 
   executable(path.join(stage, `agi${exe}`), agi);
@@ -169,6 +199,9 @@ function release({
     installDir,
     downloads() {
       return existsSync(curlLog) ? readFileSync(curlLog, 'utf8') : '';
+    },
+    identitiesTried() {
+      return existsSync(cosignLog) ? readFileSync(cosignLog, 'utf8').trim().split('\n') : [];
     },
     run(version, { args = ['--no-modify-path'], shell = '/bin/bash', pathPrefix = [] } = {}) {
       const result = spawnSync(
@@ -271,6 +304,69 @@ for (const [state, source] of INSTALLER_STATES) {
     assertUntouched(fixture.installDir);
   });
 }
+
+for (const [state, source] of INSTALLER_STATES) {
+  test(`${state} installer: downloads come from the organization repository, not the old path`, () => {
+    const fixture = release({ source, agi: versionBinary('agi 2.0.0') });
+    const result = fixture.run('2.0.0');
+    assert.equal(result.status, 0, result.stderr);
+    const downloads = fixture.downloads().trim().split('\n');
+    assert.ok(downloads.length > 0);
+    for (const url of downloads) {
+      assert.ok(
+        url.startsWith(`https://github.com/${CURRENT_REPO}/releases/download/v-cli-2.0.0/`),
+        url,
+      );
+    }
+    assert.doesNotMatch(fixture.downloads(), /siddharthanagula3/);
+  });
+
+  test(`${state} installer: a release signed under the organization path is verified with the first identity`, () => {
+    const fixture = release({ source, agi: versionBinary('agi 2.0.0'), signedUnder: CURRENT_REPO });
+    const result = fixture.run('2.0.0');
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(fixture.identitiesTried(), [cosignIdentity(CURRENT_REPO)]);
+  });
+
+  test(`${state} installer: a release signed before the move still verifies under the previous path`, () => {
+    const fixture = release({
+      source,
+      agi: versionBinary('agi 2.0.0'),
+      signedUnder: PREVIOUS_REPO,
+    });
+    const result = fixture.run('2.0.0');
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(fixture.identitiesTried(), [
+      cosignIdentity(CURRENT_REPO),
+      cosignIdentity(PREVIOUS_REPO),
+    ]);
+  });
+
+  test(`${state} installer: a release signed under any other repository is refused and nothing is installed`, () => {
+    const fixture = release({
+      source,
+      agi: versionBinary('agi 2.0.0'),
+      signedUnder: 'someone-else/agiworkforce',
+    });
+    existingInstall(fixture.installDir);
+    const result = fixture.run('2.0.0');
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Sigstore provenance verification failed/);
+    assert.deepEqual(fixture.identitiesTried(), [
+      cosignIdentity(CURRENT_REPO),
+      cosignIdentity(PREVIOUS_REPO),
+    ]);
+    assertUntouched(fixture.installDir);
+  });
+}
+
+test('the committed installer accepts exactly the two repository identities, never a pattern', () => {
+  assert.match(
+    COMMITTED,
+    /^SIGNING_REPOS=\("agiworkforce\/agiworkforce" "siddharthanagula3\/agiworkforce"\)$/mu,
+  );
+  assert.doesNotMatch(COMMITTED, /--certificate-identity-regexp/);
+});
 
 test('the committed installer is either unpinned or pinned the documented way', () => {
   const failures = pinnedReleaseKeyFailures(COMMITTED);
