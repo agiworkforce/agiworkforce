@@ -206,6 +206,8 @@ export type ScheduledRunApprovalCheckpoint = Pick<
 > & {
   route: ScheduledRunRoute;
   sensitiveContextPresent: boolean;
+  /** The run's prompt carried an outside system's event; a resume keeps counting it. */
+  untrustedContextPresent?: boolean;
 };
 
 export interface ScheduledRunApproval {
@@ -1465,7 +1467,7 @@ export async function listRecentScheduleRuns(
        select run.*, task.name as task_name,
               to_char(run.started_at at time zone 'utc', ${RECENT_RUN_SORT_KEY_FORMAT})
                 as ${RECENT_RUN_SORT_COLUMN},
-              (select sum(charge.actual_cost_microusd)
+              (select sum(charge.actual_cost_microusd) filter (where charge.is_overage)
                  from public.managed_usage_requests charge
                 where charge.user_id = $1
                   and charge.scheduled_task_id = run.task_id
@@ -1512,7 +1514,7 @@ export async function listScheduleRuns(
        limit $3 offset $4
      )
      select owner.id as owner_task_id, paged_runs.*,
-            (select sum(charge.actual_cost_microusd)
+            (select sum(charge.actual_cost_microusd) filter (where charge.is_overage)
                from public.managed_usage_requests charge
               where charge.user_id = $2
                 and charge.scheduled_task_id = $1

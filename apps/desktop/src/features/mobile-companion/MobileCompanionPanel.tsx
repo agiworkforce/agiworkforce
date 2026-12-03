@@ -7,6 +7,11 @@ import { QRPairingCard } from './QRPairingCard';
 import { RemoteApprovalCard } from './RemoteApprovalCard';
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
+import {
+  REMOTE_CONTROL_COMING_SOON_DETAIL,
+  REMOTE_CONTROL_COMING_SOON_LABEL,
+  remoteControlReleased,
+} from '@agiworkforce/types';
 import { REMOTE_CONTROL_UNAVAILABLE, remoteControlSupported } from '@/lib/remoteControlSupport';
 
 export function MobileCompanionPanel() {
@@ -26,15 +31,23 @@ export function MobileCompanionPanel() {
   useEffect(() => {}, []);
 
   if (!supported) {
+    const comingSoon = !remoteControlReleased();
     return (
       <div className="flex flex-col h-full gap-4 p-4">
         <div className="flex items-center gap-2">
           <Smartphone className="h-5 w-5 text-violet-500" />
           <h2 className="text-base font-semibold text-foreground">Remote</h2>
+          {comingSoon ? (
+            <Badge className="bg-slate-100 text-slate-600">
+              {REMOTE_CONTROL_COMING_SOON_LABEL}
+            </Badge>
+          ) : null}
         </div>
         <div className="flex items-start gap-2 rounded-lg border border-border p-3">
           <WifiOff className="mt-0.5 h-4 w-4 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">{REMOTE_CONTROL_UNAVAILABLE}</p>
+          <p className="text-sm text-muted-foreground">
+            {comingSoon ? REMOTE_CONTROL_COMING_SOON_DETAIL : REMOTE_CONTROL_UNAVAILABLE}
+          </p>
         </div>
       </div>
     );

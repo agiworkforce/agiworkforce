@@ -450,9 +450,11 @@ const COLLECT_LEDGER: readonly LedgerRow[] = [
       <>
         <strong>Examples:</strong> push tokens for the mobile apps. For a desktop download: a hashed
         IP, the user-agent, the referring page and a coarse country in the download record, and
-        separately, your <em>unhashed</em> IP address in our server logs. When you pair a device for
-        Remote Control: a pairing record holding the pairing code, your account and the workspace it
-        was made in, the paired device identifiers and a rotating connection credential.
+        separately, your <em>unhashed</em> IP address in our server logs. Remote Control is not
+        offered yet: pairing is refused, and we collect no pairing or relay data. If we offer it,
+        pairing a device would create a pairing record holding the pairing code, your account and
+        the workspace it was made in, the paired device identifiers and a rotating connection
+        credential.
         <br />
         <strong>Why, and how it is protected:</strong> delivering notifications you asked for,
         connecting the devices you paired, and understanding which builds are being downloaded.{' '}
@@ -796,13 +798,15 @@ const RETENTION_LEDGER: readonly LedgerRow[] = [
     label: 'Remote Control pairings',
     value: (
       <>
-        <strong>Retention:</strong> while the pairing lasts, at most seven days from when it was
-        made, plus about an hour after it expires.
+        <strong>Retention:</strong> none today, because Remote Control is not offered yet and no
+        pairing record is made. If it is offered, a record is kept while the pairing lasts, at most
+        seven days from when it was made, plus about an hour after it expires.
         <br />
-        <strong>Enforced by:</strong> the signaling server deletes the pairing record when either
-        device ends the pairing; otherwise its sweep deletes it about an hour after the pairing
-        expires. Deleting your account deletes it too. It is left out of your data export because it
-        holds a live credential.
+        <strong>Enforced by:</strong> the server refuses new pairings while Remote Control is not
+        offered. Once offered, the signaling server deletes the pairing record when either device
+        ends the pairing; otherwise its sweep deletes it about an hour after the pairing expires.
+        Deleting your account deletes it too. It is left out of your data export because it holds a
+        live credential.
       </>
     ),
   },
@@ -1114,21 +1118,22 @@ export default function PrivacyPage() {
                   </Prose>
                   <Prose size="sm">
                     <strong>Hosted AI providers we may route requests to (Cloud):</strong>{' '}
-                    Anthropic, OpenAI, Google and xAI directly, and Alibaba Cloud for Qwen models.
-                    DeepSeek, Moonshot and Zhipu models go through OpenRouter, to hosts named on
-                    /subprocessors. Cloud sends nothing to those three developers&rsquo; own
-                    services today, because their operators are in a country on our exclusion list.
-                    MiniMax models receive nothing from Cloud and are reachable only with your own
-                    key. Which one depends on the model you select, with one exception.{' '}
+                    Anthropic, OpenAI, Google and xAI directly. Qwen models go through OpenRouter to
+                    Alibaba Cloud, and DeepSeek, Moonshot and Zhipu models go through OpenRouter, to
+                    hosts named on /subprocessors. Cloud sends nothing to those three
+                    developers&rsquo; own services today, because their operators are in a country
+                    on our exclusion list. MiniMax models receive nothing from Cloud and are
+                    reachable only with your own key. Which one depends on the model you select,
+                    with one exception.{' '}
                     <strong>On the Free plan, a chat on the default model goes to OpenAI</strong>. A
-                    free model you choose by name from the free models list is served by Alibaba
-                    Cloud Model Studio, on AGI&rsquo;s own key at its international endpoint in
-                    Singapore. At Alibaba the model that answers can be a Qwen model or another
-                    developer&rsquo;s model that Alibaba hosts. The reply shows the model that
-                    answered. Alibaba&rsquo;s published privacy notice says it never uses your data
-                    for model training; we rely on that statement and cannot verify it. A Free
-                    account may also pick a model from Anthropic, and a chat on it goes to
-                    Anthropic.{' '}
+                    Free account may also pick a model from Anthropic or Qwen. A chat on the
+                    Anthropic model goes to Anthropic, and a chat on the Qwen model goes through
+                    OpenRouter to Alibaba Cloud, which processes it in its US East region. Cloud
+                    sends nothing to Alibaba Cloud Model Studio&rsquo;s own service today, so no
+                    model on the free models list is served while that route is held under review.
+                    The reply shows the model that answered. Alibaba&rsquo;s published privacy
+                    notice says it never uses your data for model training; we rely on that
+                    statement and cannot verify it.{' '}
                     <strong>
                       OpenRouter carries a Cloud request only on a route that names the hosts
                       allowed to serve it

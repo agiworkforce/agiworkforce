@@ -201,6 +201,16 @@ promotion. `pnpm evals:gate --family <familyId> --candidate <modelKey>` runs the
 same check by hand, and `node tools/evals/scripts/promotion-gate.mjs --audit`
 walks every committed baseline instead of one.
 
+A dated owner decision can keep a model in a slot without that evidence:
+`promote --slot <id> --apply --owner-exemption <decision id> --exemption-reason <text>`
+still runs every gate, refuses on a missing probe or catalog row, and writes
+the refusals it waived into an `ownerExemption` on the slot's active entry.
+`pnpm check:eval-safety-floor` counts every slot that routing, a plan or a
+provider default names: a slot passes only with a recorded run that meets every
+hard-gate corpus and a family baseline naming its model; a slot with an
+`ownerExemption` is reported as known, not passed; any other slot fails, and so
+does an exemption left on a slot that has the evidence.
+
 A suite's floor is the **higher** of the tolerated drop below the baseline and
 the corpus's own `passThreshold`. A measured baseline may raise the bar; it may
 never lower it under the corpus. That is not hypothetical: the first committed
@@ -309,6 +319,30 @@ files):
   }
 }
 ```
+
+A model the founder let serve without an eval run certifies through a
+**founder exemption**, and only when its family slot in
+`packages/ai/model-registry/catalog/model-families.json` carries a dated
+`ownerExemption`. The certification restates it:
+
+```json
+"founderExemption": {
+  "decision": "D-2026-12-02-12",
+  "decidedOn": "2026-12-02",
+  "signedBy": "founder",
+  "reason": "why no eval was run",
+  "waives": ["generalChatEval", "safetyEval"]
+}
+```
+
+The decision must be defined (a bolded item or heading opening with the id) in
+a record under `docs/decisions/`, and its id and date must match the slot's
+exemption. It may waive only the lines read from the committed measurement; a
+line computed from the registry is still computed, and an operational line still
+needs its signature, because no decision says a canary was watched. The gate
+prints each waived line as `WAIVED` with the decision, never as `pass`, and the
+summary names the exemption. A certification without `founderExemption` is
+judged exactly as before, whatever the catalog records.
 
 `routingProfiles` is the Auto slots the model occupies with the plan tiers that
 reach them; the gate recomputes it from the registry, so a stale claim fails

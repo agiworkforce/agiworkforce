@@ -78,7 +78,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Usage meters per window with urgency levels at 90 and 95 percent (usage-vocabulary.ts:14-17).
 - Workspace spend limit: monthly cap in credits, enforcement Notify or Block, alert threshold percent (spend-limit route PutSchema; WorkspaceSpendLimit.tsx:264-270).
 - Personal Monthly spend limit: a whole number of credits (apps/web/app/api/settings/spend-limit/route.ts:25-29).
-- Free accounts see 'Upgrade for higher capacity' instead of plan meters (UsageSection.tsx:1313).
+- Free accounts see 'Upgrade for more models and features' instead of plan meters (UsageSection.tsx:1313).
 
 **Journey**
 

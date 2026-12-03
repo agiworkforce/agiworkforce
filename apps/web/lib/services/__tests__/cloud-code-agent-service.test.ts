@@ -117,6 +117,8 @@ const FLAT_RESERVATION_CENTS = 25;
 
 const FLAGSHIP_MODEL = SLOT_REGISTRY.flagship_coding.modelId;
 const STANDARD_MODEL = SLOT_REGISTRY.coding_balanced.modelId;
+// Auto's own everyday model: closed weights, but outside the proprietary share.
+const SHARE_EXEMPT_MODEL = SLOT_REGISTRY.workhorse_general.modelId;
 const TIERED_MODEL = (() => {
   const candidate = listCanonicalModels().find(
     (model) => (model.inputTokenPricingTiers?.length ?? 0) > 0,
@@ -442,8 +444,8 @@ describe('Cloud Code flagship flag reflects the model actually called', () => {
     expect(vi.mocked(reserveManagedUsageProviderStep).mock.calls[0]?.[0].isFlagship).toBe(true);
   });
 
-  it('does not flag a standard model', async () => {
-    await runTurn({ model: STANDARD_MODEL });
+  it('does not flag a model outside the proprietary share', async () => {
+    await runTurn({ model: SHARE_EXEMPT_MODEL });
     expect(vi.mocked(reserveManagedUsageRequest).mock.calls[0]?.[0].isFlagship).toBe(false);
     expect(vi.mocked(reserveManagedUsageProviderStep).mock.calls[0]?.[0].isFlagship).toBe(false);
   });

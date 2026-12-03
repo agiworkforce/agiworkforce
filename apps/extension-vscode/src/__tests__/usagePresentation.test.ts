@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { managedUsageBucketLabel, usageWorkloadLabel } from '@agiworkforce/types';
-import { creditWindowRows, summarizeUsageHistory } from '../data/usagePresentation';
+import { summarizeUsageHistory, usageWindowRows } from '../data/usagePresentation';
 import { modelDisplayLabel } from '../features/model-picker/modelConstants';
 import { UsageHistorySchema, type UsageHistory } from '../protocol/apiResponses';
 import { requireCatalogModel } from './catalogModelFixtures';
@@ -68,7 +68,7 @@ describe('usage history response', () => {
 });
 
 describe('usage history summary', () => {
-  it('names each product area from the shared workload labels, in credits', () => {
+  it('names each product area from the shared workload labels, with credits where credits paid', () => {
     const summary = summarizeUsageHistory(history());
 
     expect(summary.byWorkload).toEqual([
@@ -76,6 +76,23 @@ describe('usage history summary', () => {
       { label: usageWorkloadLabel('code'), credits: '312 credits', requests: '11 requests' },
       { label: usageWorkloadLabel('unknown'), credits: '0.5 credits', requests: '1 request' },
     ]);
+  });
+
+  it('states requests alone, never credits, for usage the plan covered', () => {
+    const summary = summarizeUsageHistory(
+      history({
+        totals: { requests: 9, inputTokens: 0, outputTokens: 0, credits: 0 },
+        byWorkload: [{ key: 'chat', label: null, requests: 9, credits: 0 }],
+        byModel: [{ key: MODEL.id, label: null, requests: 9, credits: 0 }],
+        periods: [{ start: '2026-09-26T00:00:00.000Z', requests: 9, credits: 0 }],
+      }),
+    );
+
+    expect(summary.total).toBeNull();
+    expect(summary.totalRequests).toBe('9 requests');
+    expect(summary.byWorkload[0]?.credits).toBeNull();
+    expect(summary.byModel[0]?.credits).toBeNull();
+    expect(summary.byPeriod[0]?.credits).toBeNull();
   });
 
   it('keeps a label the server resolved over the shared one', () => {
@@ -111,52 +128,45 @@ describe('usage history summary', () => {
   });
 });
 
-describe('credit window rows', () => {
-  const credits = {
-    monthly: {
-      allowance: 2_000,
-      used: 800,
-      remaining: 1_200,
-      reset_at: '2026-10-01T00:00:00.000Z',
-    },
-    weekly: { allowance: 500, used: 520, remaining: 0, reset_at: '2026-09-29T12:00:00.000Z' },
-    five_hour: { allowance: 50, used: 12.5, remaining: 37.5, reset_at: '2026-09-27T14:30:00.000Z' },
-    flagship_weekly: null,
-    purchased: { remaining: null, overage_enabled: false },
-  };
+describe('usage window rows (owner decision 2026-12-02)', () => {
+  const buckets = [
+    { bucket: 'session', percentRemaining: 75, resetAt: '2026-09-27T14:30:00.000Z' },
+    { bucket: 'weekly', percentRemaining: 0, resetAt: '2026-09-29T12:00:00.000Z' },
+    { bucket: 'period', percentRemaining: 60, resetAt: '2026-10-01T00:00:00.000Z' },
+  ] as const;
 
-  it('states each window the plan has in credits with its own reset', () => {
-    expect(creditWindowRows(credits, NOW)).toEqual([
+  it('states each window the plan has as a percentage with its own reset, never in credits', () => {
+    const rows = usageWindowRows(buckets, NOW);
+    expect(rows).toEqual([
       {
         bucket: 'session',
         label: managedUsageBucketLabel('session'),
-        usage: 'Used 12.5 of 50 credits · 37.5 left',
+        usage: '25% used',
         reset: 'Resets in 2 hr 30 min',
         usedPercent: 25,
       },
       {
         bucket: 'weekly',
         label: managedUsageBucketLabel('weekly'),
-        usage: 'Used 520 of 500 credits · 0 left',
+        usage: '100% used',
         reset: 'Resets in 2 days',
         usedPercent: 100,
       },
       {
         bucket: 'period',
         label: managedUsageBucketLabel('period'),
-        usage: 'Used 800 of 2,000 credits · 1,200 left',
+        usage: '40% used',
         reset: 'Resets in 4 days',
         usedPercent: 40,
       },
     ]);
+    expect(JSON.stringify(rows)).not.toMatch(/credit/i);
   });
 
-  it('omits a window the plan has no allowance for', () => {
-    const rows = creditWindowRows(
-      { ...credits, five_hour: { allowance: 0, used: 0, remaining: 0, reset_at: null } },
-      NOW,
-    );
-
-    expect(rows.map((row) => row.bucket)).toEqual(['weekly', 'period']);
+  it('omits a window the plan does not have', () => {
+    expect(usageWindowRows(buckets.slice(1), NOW).map((row) => row.bucket)).toEqual([
+      'weekly',
+      'period',
+    ]);
   });
 });

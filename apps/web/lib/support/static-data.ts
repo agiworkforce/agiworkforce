@@ -1,5 +1,6 @@
 import {
   PRODUCT_NAMES,
+  billingPlanCapabilities,
   billingPlanCapabilitiesAddedOver,
   getBillingPlanPricing,
   type BillingPlanCapability,
@@ -34,17 +35,28 @@ const PRO_HEADLINE_CAPABILITIES: readonly BillingPlanCapability[] = [
   'image_generation',
 ];
 
-const PRO_ADDS_OVER_BASIC = new Intl.ListFormat('en', {
-  style: 'long',
-  type: 'conjunction',
-}).format(
-  billingPlanCapabilitiesAddedOver('pro', 'basic')
+const HEADLINE_LIST = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+
+function headlineCapabilities(capabilities: readonly BillingPlanCapability[]): string[] {
+  return capabilities
     .filter(
       (capability) =>
         PRO_HEADLINE_CAPABILITIES.includes(capability) && planCapabilityReleased(capability),
     )
-    .map((capability) => planCapabilityLabel(capability)),
-);
+    .map((capability) => planCapabilityLabel(capability));
+}
+
+const BASIC_HEADLINES = headlineCapabilities(billingPlanCapabilities('basic'));
+
+const BASIC_INCLUDES =
+  BASIC_HEADLINES.length > 0
+    ? `${planCapabilityLabel('managed_chat')}, plus ${HEADLINE_LIST.format(BASIC_HEADLINES)}`
+    : planCapabilityLabel('managed_chat');
+
+const PRO_ADDS_OVER_BASIC = HEADLINE_LIST.format([
+  'higher usage',
+  ...headlineCapabilities(billingPlanCapabilitiesAddedOver('pro', 'basic')),
+]);
 
 export interface FAQ {
   id: string;
@@ -102,7 +114,7 @@ export const STATIC_FAQS: FAQ[] = [
     id: 'faq-003',
     category: 'billing',
     question: `What is the difference between ${BASIC_PLAN_LABEL} and ${PRO_PLAN_LABEL}?`,
-    answer: `${BASIC_PLAN_LABEL} includes ${planCapabilityLabel('managed_chat')}. ${PRO_PLAN_LABEL} adds higher usage and ${PRO_ADDS_OVER_BASIC}. The pricing page shows current availability, regional prices and per-plan limits.`,
+    answer: `${BASIC_PLAN_LABEL} includes ${BASIC_INCLUDES}. ${PRO_PLAN_LABEL} adds ${PRO_ADDS_OVER_BASIC}. The pricing page shows current availability, regional prices and per-plan limits.`,
     display_order: 3,
     is_published: true,
     updated: '2026-10-12',

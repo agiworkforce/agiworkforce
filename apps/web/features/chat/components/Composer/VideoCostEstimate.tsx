@@ -1,8 +1,8 @@
 'use client';
 
-import { formatCredits } from '@agiworkforce/types';
+import { formatCredits, nextRequestPaidInCredits } from '@agiworkforce/types';
+import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { estimateVideoCredits } from '@/lib/billing/credit-estimates';
-import { spendableCreditsNow, useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { cn } from '@shared/lib/utils';
 
 export interface VideoCostEstimateProps {
@@ -22,14 +22,15 @@ export function VideoCostEstimate({
 }: VideoCostEstimateProps) {
   const { usage } = useManagedUsageSummary();
   const estimate = estimateVideoCredits({ modelId, resolution, aspectRatio, durationSecs });
-  if (estimate === null) return null;
+  // Only a video credits will pay for is priced in them: a plan's spending in
+  // credits would state its allowance (owner decision 2026-12-02).
+  if (estimate === null || !nextRequestPaidInCredits(usage)) return null;
 
-  const available = spendableCreditsNow(usage);
-  const exceeds = available !== null && estimate > available;
+  // A plan's remaining allowance is never sent in credits (owner decision
+  // 2026-12-02), so the estimate is not compared with it; the server's own
+  // admission refuses a video the account cannot cover.
   const amount = formatCredits(estimate, { maximumFractionDigits: estimate < 10 ? 1 : 0 });
-  const detail = exceeds
-    ? `This video is estimated at ${amount}, more than the ${formatCredits(available, { maximumFractionDigits: 1 })} you have available right now.`
-    : `This video is estimated at ${amount}. The final cost settles when it is delivered, and a failed video costs nothing.`;
+  const detail = `This video is estimated at ${amount}. The final cost settles when it is delivered, and a failed video costs nothing.`;
 
   return (
     <span
@@ -37,11 +38,7 @@ export function VideoCostEstimate({
       aria-label={detail}
       role="note"
       data-testid="video-cost-estimate"
-      className={cn(
-        'shrink-0 whitespace-nowrap text-xs',
-        exceeds ? 'text-warning-text' : 'text-muted-foreground',
-        className,
-      )}
+      className={cn('shrink-0 whitespace-nowrap text-xs', 'text-muted-foreground', className)}
     >
       {`About ${amount}`}
     </span>

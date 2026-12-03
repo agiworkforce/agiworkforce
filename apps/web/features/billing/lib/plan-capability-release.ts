@@ -4,8 +4,11 @@ import {
   CONNECTOR_RELEASE_STATE,
   CONNECTORS_COMING_SOON_MESSAGE,
   connectorsReleased,
+  REMOTE_CONTROL_RELEASE_STATE,
+  remoteControlReleased,
   type BillingPlanCapability,
   type ConnectorReleaseState,
+  type RemoteControlReleaseState,
 } from '@agiworkforce/types';
 import {
   isReleased,
@@ -18,11 +21,13 @@ import {
 export interface ProductReleaseState {
   readonly surfaces: SurfaceStatusMap;
   readonly connectors: ConnectorReleaseState;
+  readonly remoteControl: RemoteControlReleaseState;
 }
 
 export const CURRENT_RELEASE_STATE: ProductReleaseState = Object.freeze({
   surfaces: SURFACE_STATUS,
   connectors: CONNECTOR_RELEASE_STATE,
+  remoteControl: REMOTE_CONTROL_RELEASE_STATE,
 });
 
 const MANAGED_CHAT_SURFACE_PHRASES = {
@@ -63,6 +68,8 @@ export function planCapabilityReleased(
     case 'connectors':
     case 'artifact_connectors':
       return connectorsReleased(release.connectors);
+    case 'remote_control':
+      return remoteControlReleased(release.remoteControl);
     default:
       return true;
   }

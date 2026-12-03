@@ -211,7 +211,7 @@ function requireCiLanesWired() {
     // CodeQL is exempt: on a private repository its scope step is skipped by
     // design and the Rust output is empty.
     if (workflow !== 'codeql-analysis.yml') {
-      const laneJobs = [...new Set(lanes.map((lane) => lane.job))];
+      const laneJobs = [...new Set(lanes.flatMap((lane) => [lane.job, ...(lane.after ?? [])]))];
       const verdicts = Object.values(jobs).filter((job) =>
         (job?.steps ?? []).some(
           (step) =>
@@ -236,6 +236,17 @@ function requireCiLanesWired() {
       if (!job) {
         errors.push(`${relativePath} has no job ${lane.job} for lane ${lane.id}`);
         continue;
+      }
+      for (const name of lane.after ?? []) {
+        const after = jobs[name];
+        if (
+          after?.needs !== lane.job ||
+          after.if !== `\${{ !cancelled() && needs.${lane.job}.result != 'skipped' }}`
+        ) {
+          errors.push(
+            `${relativePath} ${name} must need ${lane.job} alone and run whenever ${lane.job} ran`,
+          );
+        }
       }
       if (job.needs !== 'scope') {
         errors.push(`${relativePath} ${lane.job} must need scope`);

@@ -86,11 +86,12 @@ jest.mock('@/src/features/settings/Common', () => {
 
 const mockFetchUsageSnapshot = jest.fn();
 const mockApplyLimitReset = jest.fn();
+const mockFetchUsageHistory = jest.fn(() => new Promise(() => undefined));
 jest.mock('@/services/usage', () => ({
   applyLimitReset: (...args: unknown[]) => mockApplyLimitReset(...args),
   fetchUsageSnapshot: (...args: unknown[]) => mockFetchUsageSnapshot(...args),
   fetchUsageAllowances: () => new Promise(() => undefined),
-  fetchUsageHistory: () => new Promise(() => undefined),
+  fetchUsageHistory: (...args: unknown[]) => mockFetchUsageHistory(...args),
   fetchUsageOverage: () => new Promise(() => undefined),
   saveUsageOverage: jest.fn(),
 }));
@@ -169,6 +170,37 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     expect(queryByText(/\$\d/)).toBeNull();
   });
 
+  it('states history in requests, and in credits only where credits paid for the usage', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(snap({ planTier: 'pro', usagePercentage: 25 }));
+    const row = (key: string, requests: number, credits: number) => ({
+      key,
+      label: null,
+      requests,
+      inputTokens: 0,
+      outputTokens: 0,
+      credits,
+    });
+    mockFetchUsageHistory.mockResolvedValue({
+      userId: 'user-a',
+      from: '2026-07-01T00:00:00.000Z',
+      to: '2026-07-31T00:00:00.000Z',
+      granularity: 'day',
+      totals: { requests: 9, inputTokens: 0, outputTokens: 0, credits: 0 },
+      periods: [{ start: '2026-07-30T00:00:00.000Z', requests: 9, credits: 0 }],
+      byWorkload: [row('chat', 6, 0), row('work', 3, 2.5)],
+      byModel: [],
+      byProject: [],
+      freshness: { asOf: '2026-07-31T00:00:00.000Z', latestActivityAt: null, unsettledRequests: 0 },
+    });
+
+    const { findAllByText, getByText, queryByText } = render(<CloudUsageScreen />);
+
+    expect((await findAllByText('9 requests')).length).toBeGreaterThan(0);
+    expect(getByText('6 requests')).toBeTruthy();
+    expect(getByText('3 requests · 2.50 credits from your credits')).toBeTruthy();
+    expect(queryByText(/9 requests ·/)).toBeNull();
+  });
+
   it.each([
     [40, lightColors.teal],
     [91, lightColors.agentWarning],
@@ -184,24 +216,25 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     expect(fill.width).toBe(`${percent}%`);
   });
 
-  it('lets the credits line and the reset text wrap instead of clipping one of them', async () => {
+  it('states plan usage as a percentage with its reset, never in credits (owner decision 2026-12-02)', async () => {
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
         planTier: 'pro',
         usagePercentage: 25,
-        credits: {
-          monthly: { allowance: 5000, used: 96.5, remaining: 4903.5, reset_at: null },
-          weekly: { allowance: 1200, used: 10, remaining: 1190, reset_at: null },
-          five_hour: null,
-          flagship_weekly: null,
+        prepaidCredits: {
           purchased: { remaining: 0, overage_enabled: false },
+          bonus: null,
+          purchase_expiry: null,
         },
       }),
     );
 
     const { getByText, getAllByTestId, queryByText } = render(<CloudUsageScreen />);
 
-    await waitFor(() => expect(getByText(/4,903\.5 left/)).toBeTruthy());
+    await waitFor(() => expect(getByText('25% used')).toBeTruthy());
+    expect(
+      queryByText(/Included in your plan|credits? (left|this month)|\bof [\d,.]+ credits/i),
+    ).toBeNull();
     expect(getByText(/^Resets /)).toBeTruthy();
     const caption = StyleSheet.flatten(getAllByTestId('usage-meter-caption')[0].props.style);
     expect(caption).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
@@ -212,12 +245,33 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     mockFetchUsageSnapshot.mockResolvedValue(
       snap({
         planTier: 'pro',
-        credits: {
-          monthly: { allowance: 5000, used: 1000, remaining: 4000, reset_at: null },
-          weekly: { allowance: 1200, used: 10, remaining: 1190, reset_at: null },
-          five_hour: null,
-          flagship_weekly: null,
+        prepaidCredits: {
           purchased: { remaining: 250, overage_enabled: false },
+          bonus: { remaining: 40, next_expiry_at: null },
+          purchase_expiry: null,
+        },
+      }),
+    );
+
+    const { getByText, queryByText } = render(<CloudUsageScreen />);
+
+    await waitFor(() => expect(getByText('Purchased credits')).toBeTruthy());
+    expect(queryByText('Included in your plan')).toBeNull();
+    expect(
+      getByText('Past a plan limit, bonus credits go first, soonest expiring, then purchased.'),
+    ).toBeTruthy();
+    expect(getByText('Bonus credits')).toBeTruthy();
+    expect(getByText('Purchased credits')).toBeTruthy();
+    expect(getByText('Purchased credits don’t expire.')).toBeTruthy();
+  });
+
+  it('dates the web credits that expire and says credits bought in the app do not', async () => {
+    mockFetchUsageSnapshot.mockResolvedValue(
+      snap({
+        planTier: 'pro',
+        prepaidCredits: {
+          purchased: { remaining: 250, overage_enabled: false },
+          purchase_expiry: { expiring_credits: 100, next_expiry_at: '2028-01-15T00:00:00.000Z' },
           bonus: { remaining: 40, next_expiry_at: null },
         },
       }),
@@ -225,13 +279,8 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
 
     const { getByText } = render(<CloudUsageScreen />);
 
-    await waitFor(() => expect(getByText('Included in your plan')).toBeTruthy());
-    expect(
-      getByText('Past a plan limit, bonus credits go first, soonest expiring, then purchased.'),
-    ).toBeTruthy();
-    expect(getByText('Bonus credits')).toBeTruthy();
-    expect(getByText('Purchased credits')).toBeTruthy();
-    expect(getByText("Purchased credits don't expire.")).toBeTruthy();
+    await waitFor(() => expect(getByText(/bought on the web expire, the next on/)).toBeTruthy());
+    expect(getByText(/Credits bought in the app don’t expire\.$/)).toBeTruthy();
   });
 
   it('keeps server diagnostics private and recovers on retry', async () => {
@@ -310,7 +359,7 @@ describe('Cloud Usage screen, percentage-first (Claude-style), real endpoint', (
     const { getByText, getByLabelText, queryByText } = render(<CloudUsageScreen />);
 
     await waitFor(() => {
-      expect(getByText('Upgrade for higher capacity')).toBeTruthy();
+      expect(getByText('Upgrade for more models and features')).toBeTruthy();
     });
     expect(queryByText(managedUsageBucketLabel('period'))).toBeNull();
     expect(queryByText('10% used')).toBeNull();

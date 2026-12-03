@@ -28,11 +28,14 @@ describe('shared subscription model gate', () => {
     }
   });
 
-  it('gives Free the fast OpenAI and fast Anthropic models, with Auto still on the fast OpenAI one', () => {
+  // Owner decision 2026-12-01: Free is the fast OpenAI, fast Anthropic and fast
+  // Qwen models; the last two are picks only.
+  it('gives Free the fast OpenAI, Anthropic and Qwen models, with Auto still on the fast OpenAI one', () => {
     const fastOpenAI = resolveModelFamilySlot('openai/gpt-fast');
     const fastAnthropic = getRoutingSlotModel('fast_anthropic');
-    expect([...FREE_TRIAL_MODELS].sort()).toEqual([fastOpenAI, fastAnthropic].sort());
-    for (const model of [fastOpenAI, fastAnthropic]) {
+    const fastQwen = getRoutingSlotModel('fast_qwen');
+    expect([...FREE_TRIAL_MODELS].sort()).toEqual([fastOpenAI, fastAnthropic, fastQwen].sort());
+    for (const model of [fastOpenAI, fastAnthropic, fastQwen]) {
       expect(canAccessModel(model, 'free')).toBe(true);
       expect(getMinimumRequiredTier(model)).toBe('free');
     }

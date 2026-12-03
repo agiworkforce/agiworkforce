@@ -80,6 +80,27 @@ export function urlFetchToolDef(): {
   };
 }
 
+/** A provider-run page fetch, such as Anthropic's `web_fetch_*` server tool. */
+export function isProviderWebFetchTool(tool: unknown): boolean {
+  const type = (tool as { type?: unknown } | null)?.type;
+  return typeof type === 'string' && type.startsWith('web_fetch_');
+}
+
+/**
+ * The tool list a turn may offer once it holds untrusted content. A provider-run
+ * page fetch runs inside the provider's turn, where the injection check never
+ * sees its call, so it gives way to the gated `url_fetch`. A list without one
+ * comes back unchanged.
+ */
+export function withGatedPageFetch<T>(tools: readonly T[] | undefined): T[] | undefined {
+  if (!tools?.some(isProviderWebFetchTool)) return tools as T[] | undefined;
+  const kept = tools.filter((tool) => !isProviderWebFetchTool(tool));
+  const hasGated = kept.some(
+    (tool) => (tool as { function?: { name?: unknown } }).function?.name === URL_FETCH_TOOL,
+  );
+  return hasGated ? kept : [...kept, urlFetchToolDef() as T];
+}
+
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&',
   lt: '<',

@@ -23,7 +23,11 @@ pub struct AccountSnapshot {
     pub signed_in: bool,
     pub email: Option<String>,
     pub tier: Option<String>,
+    /// Always `None`: a plan's allowance is never stated in credits to a client,
+    /// only as a percentage used (owner decision 2026-12-02). The protocol field
+    /// stays optional so released clients keep reading the status.
     pub balance_credits: Option<f64>,
+    /// Credits the account bought, the only credits a client is shown.
     pub purchased_credits: Option<f64>,
     pub cached: bool,
 }
@@ -210,7 +214,7 @@ async fn account_status_for(
                 signed_in: true,
                 email: envelope.email,
                 tier: tier.clone(),
-                balance_credits: envelope.balance_credits,
+                balance_credits: None,
                 purchased_credits: envelope.purchased_credits,
                 cached: tier_was_cached,
             })
@@ -223,14 +227,11 @@ async fn account_status_for(
         return AccountSnapshot::default();
     }
     let email = fetch_email(&context).await;
-    let (balance_credits, purchased_credits) =
-        match crate::usage_summary::fetch_account_usage_for(&context).await {
-            Ok(usage) => match usage.credits {
-                Some(credits) => (Some(credits.monthly.remaining), credits.purchased.remaining),
-                None => (None, None),
-            },
-            Err(_) => (None, None),
-        };
+    let balance_credits = None;
+    let purchased_credits = match crate::usage_summary::fetch_account_usage_for(&context).await {
+        Ok(usage) => usage.purchased().and_then(|purchased| purchased.remaining),
+        Err(_) => None,
+    };
     context
         .with_current(|| {
             if context.owner.is_some() {

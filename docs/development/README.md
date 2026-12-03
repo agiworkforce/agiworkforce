@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-12-02
 
 How to work in this repository: setup, commands, testing, debugging, migrations,
 CI, and the agent and parallel-agent workflows.
@@ -41,6 +41,9 @@ the process, not the rules.
 - [`ci-and-deploys.md`](./ci-and-deploys.md), the CI gates, the production and
   staging deploy contract, which deploy workflows are enabled, and the local
   pre-push gate.
+- [`remote-jobs.md`](./remote-jobs.md), `pnpm remote:verify`: the Linux CI lanes
+  of a commit in parallel E2B sandboxes before a push, with its limits and cost
+  controls.
 - [`troubleshooting.md`](./troubleshooting.md), symptoms whose cause is not where
   the error points.
 - [`dead-code-detection.md`](./dead-code-detection.md), `pnpm check:knip`, the

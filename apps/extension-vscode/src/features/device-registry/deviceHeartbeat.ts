@@ -9,6 +9,7 @@ import {
   deviceOperatingSystem,
   type DeviceHeartbeatRequest,
 } from '@agiworkforce/cloud-contracts';
+import { remoteControlReleased } from '@agiworkforce/types';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
 import { getExtensionUserAgent, getExtensionVersion } from '../../platform/version';
 
@@ -37,7 +38,7 @@ export function buildVscodeHeartbeat(facts: VscodeHostFacts): DeviceHeartbeatReq
       computerUse: false,
       localModels: false,
       localMcp: false,
-      remoteControl: true,
+      remoteControl: remoteControlReleased(),
     },
   };
   const parsed = DeviceHeartbeatRequestSchema.safeParse(candidate);

@@ -2784,6 +2784,11 @@
       "follows": "apps/web/db/neon/0460_cloud_code_step_checkpoint.sql"
     },
     {
+      "path": "apps/web/db/neon/0462_free_plan_open_to_every_account.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0461_feedback_updated_at.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4607,6 +4612,11 @@
       "path": "apps/web/db/neon/down/0461_feedback_updated_at.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0460_cloud_code_step_checkpoint.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0462_free_plan_open_to_every_account.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0461_feedback_updated_at.down.sql"
     }
   ]
 }

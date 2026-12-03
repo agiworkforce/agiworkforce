@@ -251,10 +251,7 @@ export function buildManagedAgentStream(
           })
         : null;
     const research: PersistedTurnResearch | null = researchReport
-      ? buildPersistedTurnResearch(
-          researchReport,
-          settledCostMicrousd === null ? {} : { settledCostMicrousd },
-        )
+      ? buildPersistedTurnResearch(researchReport)
       : null;
     await persistAssistantTurn({
       processed: input.processed,
@@ -341,7 +338,11 @@ export function buildManagedAgentStream(
 
   const servingRequest = (): ProcessedRequest => input.getServingRequest?.() ?? input.processed;
 
-  const recordRunUsage = async (costCents: number | null, settlementKey: string) => {
+  const recordRunUsage = async (
+    costCents: number | null,
+    settlementKey: string,
+    fundedByCredits?: boolean,
+  ) => {
     if (!input.runJournal) return;
     try {
       await recordCloudAgentRunSettledUsage(input.runJournal.db, {
@@ -354,6 +355,7 @@ export function buildManagedAgentStream(
           outputTokens: input.usage.outputTokens,
           reasoningTokens: input.usage.reasoningTokens,
           costCents,
+          ...(fundedByCredits === undefined ? {} : { fundedByCredits }),
         },
       });
     } catch (error) {
@@ -423,6 +425,7 @@ export function buildManagedAgentStream(
       await recordRunUsage(
         finalization.actualCostCents,
         input.processed.managedUsage.idempotencyKey,
+        input.processed.managedUsage.fundedByUsageCredits === true,
       );
       settledCostMicrousd = finalization.actualCostMicrousd ?? null;
       await recordResearchRunCost();

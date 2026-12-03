@@ -197,6 +197,8 @@ import {
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import { useModelStore } from '../src/features/model-picker/store';
 import { useTierStore } from '../src/features/billing/store';
+import { useCloudUsageStore } from '../src/features/settings/cloud-usage/store';
+import type { UsageSnapshot } from '../services/usage';
 import { useChatViewStore } from '../stores/chat/chatViewStore';
 import * as Clipboard from 'expo-clipboard';
 import { listMediaModels } from '../src/features/chat/actions/mediaMode';
@@ -902,6 +904,36 @@ describe('AddToChatSheet', () => {
         features.videoGen = false;
       }
     });
+
+    it.each([
+      [false, /counts toward your usage/],
+      [true, /^About .*credits/],
+    ])(
+      'prices a video in credits only when credits will pay (credits: %s)',
+      (nextRequestInCredits, expected) => {
+        const features = FEATURES as { videoGen: boolean };
+        features.videoGen = true;
+        useChatAppModeStore.setState({ appMode: 'cloud' });
+        useTierStore.setState({
+          tier: 'max_15x',
+          grantedCapabilities: ['canUseImages', 'canUseVideoGeneration'],
+        });
+        useChatViewStore.setState({ mediaMode: 'video' });
+        useCloudUsageStore.setState({
+          snapshot: { nextRequestInCredits } as unknown as UsageSnapshot,
+        });
+
+        try {
+          const { getByTestId } = renderSheet();
+          const text = getByTestId('video-cost-estimate').props.children as string;
+          expect(text).toMatch(expected);
+          if (!nextRequestInCredits) expect(text).not.toMatch(/credit/i);
+        } finally {
+          features.videoGen = false;
+          useCloudUsageStore.getState().clear();
+        }
+      },
+    );
 
     it('hides the Video row when the video slot has no live model and none was chosen', () => {
       const features = FEATURES as { videoGen: boolean };

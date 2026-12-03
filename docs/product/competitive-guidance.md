@@ -31,7 +31,7 @@ official documentation, founder decisions, or the trust-boundary contract.
 
 ## 1. Mission and authority
 
-You are developing AGI Workforce as one connected AI ecosystem. Treat current ChatGPT and Claude as the primary references for familiar, polished user experiences. Use Perplexity, Gemini, Manus, and xAI/Grok as additional references for research, multimodal interaction, agentic work, local/cloud execution, coding, extensibility, and related workflows.
+You are developing AGI Workforce as one connected AI ecosystem. Treat current ChatGPT, Claude and Gemini as the primary references for familiar, polished user experiences, features, architecture, safeguards and policy (D-2026-12-02-01). Use xAI/Grok, Perplexity and Manus as additional references for research, multimodal interaction, agentic work, local/cloud execution, coding, extensibility, and related workflows.
 
 Use Claude as the primary product reference for skills, plugins and connectors.
 Use current Cursor and Antigravity evidence for editor, workspace, execution and

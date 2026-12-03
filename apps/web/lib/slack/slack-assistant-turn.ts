@@ -491,6 +491,9 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
     webAllowed: slackChannelToolAllowed(input.channelTools, 'web'),
     codeAllowed: slackChannelToolAllowed(input.channelTools, 'code'),
     connectors: input.surface === 'direct_message' ? null : [],
+    // Slack messages other people wrote reach the prompt, and the turn is
+    // marked untrusted below, so the provider's own page fetch stays off.
+    untrustedContent: true,
   });
   const appsAllowed = slackChannelToolAllowed(input.channelTools, 'apps');
   // Slack has no setting that turns Google connectors on for it, so neither

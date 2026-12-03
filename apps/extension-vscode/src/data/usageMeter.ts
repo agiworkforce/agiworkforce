@@ -1,14 +1,12 @@
 import * as vscode from 'vscode';
 import {
   canUseBillingPlanCapability,
-  creditAmount,
   creditsFromCents,
   formatCredits,
   formatPrivacyModeLabel,
   MANAGED_USAGE_BUCKET_ORDER,
   type ManagedUsageBucket,
   type ManagedUsageBucketReading,
-  type ManagedUsageCredits,
   type UsageMeter,
   type UIPlanTier,
 } from '@agiworkforce/types';
@@ -31,7 +29,6 @@ export type ExtensionUsageMeter = UsageMeter & {
   bindingBucket?: ManagedUsageBucket;
   creditBalanceCents?: number;
   overageEnabled?: boolean;
-  credits?: ManagedUsageCredits;
 };
 
 export function selectBindingUsageBucket(
@@ -86,7 +83,6 @@ function buildManagedMeter(tierInfo: TierInfo): ExtensionUsageMeter | null {
           creditBalanceCents: tierInfo.creditBalanceCents,
           overageEnabled: tierInfo.overageEnabled === true,
         }),
-    ...(tierInfo.credits === undefined ? {} : { credits: tierInfo.credits }),
   };
 
   const buckets = tierInfo.usageBuckets ?? [];
@@ -168,14 +164,6 @@ export async function resolveUsageMeter(
     resetsAt: null,
     source: 'user-api-key',
   };
-}
-
-export function formatBucketCreditsLeft(reading: ManagedUsageBucketReading): string | null {
-  const { allowanceCredits, usedCredits } = reading;
-  if (allowanceCredits === undefined || usedCredits === undefined || allowanceCredits <= 0) {
-    return null;
-  }
-  return `${creditAmount(allowanceCredits - usedCredits)} of ${formatCredits(allowanceCredits)} left`;
 }
 
 export const CREDIT_BALANCE_LABEL = 'Credits';

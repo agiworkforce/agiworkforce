@@ -386,11 +386,25 @@ describe('applyAttachmentTurnStep', () => {
     expect(state.readingClosed).toBe(true);
   });
 
-  it('20 files on the expensive catalog fixture shrink to one-line cards within a quarter of T', () => {
-    const expensive = mostExpensiveCatalogRoute();
-    const limit = attachmentTurnTokenLimitForRoute(expensive.modelId, expensive.routeId);
-    const state = ledger(limit);
+  it('20 files whose full cards pass a quarter of T shrink to one-line cards within it', () => {
     const cards = Array.from({ length: 20 }, (_, index) => cardMarker(index + 1));
+    const fullTokens = cards.reduce(
+      (total, card) =>
+        total +
+        estimateAttachmentTokens(
+          renderLargeFileCard(card, { oneLine: false, fileToolsOffered: true }),
+        ),
+      0,
+    );
+    // The catalog's dearest route no longer binds tightly enough to force the shrink, so T is the
+    // smaller of its limit and the one at which a quarter of T is just under the full cards.
+    const expensive = mostExpensiveCatalogRoute();
+    const limit = Math.min(
+      attachmentTurnTokenLimitForRoute(expensive.modelId, expensive.routeId),
+      Math.ceil(fullTokens / POLICY.cardsShare) - 1,
+    );
+    expect(Math.floor(POLICY.cardsShare * limit)).toBeLessThan(fullTokens);
+    const state = ledger(limit);
     const messages: LedgerMessage[] = [userTurn('Which file has the totals?', cards)];
 
     applyAttachmentTurnStep(messages, state);

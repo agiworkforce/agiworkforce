@@ -8,7 +8,8 @@ import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 
-export type UnavailableReason = 'unsupported' | 'permission' | 'entitlement' | 'policy';
+export type UnavailableReason =
+  'unsupported' | 'coming_soon' | 'permission' | 'entitlement' | 'policy';
 
 interface FeatureUnavailableProps {
   feature?: string;
@@ -17,6 +18,7 @@ interface FeatureUnavailableProps {
 
 const REASON_ICONS = {
   unsupported: Sparkles,
+  coming_soon: Sparkles,
   permission: Lock,
   entitlement: CreditCard,
   policy: ShieldOff,
@@ -24,6 +26,7 @@ const REASON_ICONS = {
 
 function headingFor(reason: UnavailableReason, feature?: string): string {
   const named = feature ?? 'This';
+  if (reason === 'coming_soon') return `${named} is coming soon`;
   if (reason === 'permission') return `${named} needs permission you do not have`;
   if (reason === 'entitlement') return `${named} is not on your plan`;
   if (reason === 'policy') return `${named} is turned off for this workspace`;
@@ -31,6 +34,8 @@ function headingFor(reason: UnavailableReason, feature?: string): string {
 }
 
 function bodyFor(reason: UnavailableReason): string {
+  if (reason === 'coming_soon')
+    return 'It will turn on here when it launches. There is nothing to change.';
   if (reason === 'permission') {
     return 'Your role in this workspace does not include it. A workspace admin can grant it.';
   }
@@ -47,7 +52,7 @@ export function FeatureUnavailable({ feature, reason = 'unsupported' }: FeatureU
   const c = useThemeColors();
   const router = useRouter();
   const Icon = REASON_ICONS[reason];
-  const blocked = reason !== 'unsupported';
+  const blocked = reason !== 'unsupported' && reason !== 'coming_soon';
 
   const goBack = () => {
     if (router.canGoBack()) router.back();

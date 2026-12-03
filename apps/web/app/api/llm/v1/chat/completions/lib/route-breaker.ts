@@ -7,9 +7,14 @@ import 'server-only';
  * the rotation path runs inside a live stream's failure handler, where a round
  * trip per candidate would put the store on a real user's latency budget.
  */
-import { isRouteBreakerOpen } from '@agiworkforce/routing';
+import {
+  isRouteBreakerOpen,
+  routeOutcomeClassForCategory,
+  type ResilienceScope,
+} from '@agiworkforce/routing';
 
 import { logger } from '@/lib/logger';
+import { registryTransportForDispatchProvider } from '@/lib/services/aggregator-routing';
 import { resolveProviderFromModel } from '@/lib/services/provider-adapter-service';
 import {
   admitRouteRateBudgets,
@@ -17,7 +22,9 @@ import {
   getCredentialHealthSnapshot,
   getRouteHealthSnapshot,
   providerOfRouteId,
+  recordCredentialCooldownOutcome,
   recordCredentialOutcome,
+  recordRouteOutcome,
 } from '@/lib/services/free-lane/runtime-state-service';
 
 import { buildServingRouteId } from './tool-loop-anthropic';
@@ -65,6 +72,40 @@ function candidateRouteIds(processed: ProcessedRequest): readonly string[] {
 export function recordCredentialRejection(provider: string): void {
   void recordCredentialOutcome(provider, CREDENTIAL_REJECTED_OUTCOME).catch((error: unknown) => {
     logger.warn({ error, provider }, '[route-breaker] credential rejection was not recorded');
+  });
+}
+
+/**
+ * Writes one failover observation where the next request's breaker view reads
+ * it. The loop reports the dispatch provider (`openrouter`), but the view reads
+ * credentials by registry transport (`open_router`, from route ids), so
+ * credential health is stored under that spelling or the cooldown is never seen.
+ */
+export function recordResilienceObservation(observation: {
+  scope: ResilienceScope;
+  provider: string;
+  model: string;
+  routeId: string | null;
+  category: string;
+}): void {
+  const outcomeClass = routeOutcomeClassForCategory(observation.category);
+  if (!outcomeClass) return;
+  const outcome = { class: outcomeClass };
+  const credentialId = registryTransportForDispatchProvider(observation.provider);
+  const persist =
+    observation.scope === 'provider'
+      ? recordCredentialOutcome(credentialId, outcome)
+      : observation.scope === 'credential'
+        ? recordCredentialCooldownOutcome(credentialId, outcome)
+        : recordRouteOutcome(
+            observation.routeId ?? buildServingRouteId(observation.provider, observation.model),
+            outcome,
+          );
+  void persist.catch((error: unknown) => {
+    logger.warn(
+      { error, observation },
+      'Managed failover: resilience observation was not recorded',
+    );
   });
 }
 

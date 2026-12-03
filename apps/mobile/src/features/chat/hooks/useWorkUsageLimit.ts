@@ -37,7 +37,7 @@ export function exhaustedUsageRecoveryFromSnapshot(
       planTier: snapshot.planTier,
       hasUsageRemaining: snapshot.hasUsageRemaining,
       usageAllocation: snapshot.usageAllocation ?? null,
-      credits: snapshot.credits,
+      credits: snapshot.prepaidCredits,
       readings: usageReadingsFromSnapshot(snapshot),
     },
     now,

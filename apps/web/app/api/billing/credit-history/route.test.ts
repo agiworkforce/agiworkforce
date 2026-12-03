@@ -55,6 +55,16 @@ describe('GET /api/billing/credit-history', () => {
     expect(body.has_more).toBe(false);
   });
 
+  it('lists only credits: no spending the plan paid for and no revoked plan allowance', async () => {
+    mockQuery.mockResolvedValue([]);
+
+    await GET(req());
+
+    const sql = String(mockQuery.mock.calls[0]?.[0]);
+    expect(sql).toContain(`transaction_type <> 'deduction' or metadata->>'is_overage' = 'true'`);
+    expect(sql).toContain(`metadata->>'plan_refund' = 'true'`);
+  });
+
   it('labels a usage debit by the model and hides the route it was reserved against', async () => {
     const model = listCanonicalModels()[0];
     if (!model) throw new Error('The registry must list a canonical model');

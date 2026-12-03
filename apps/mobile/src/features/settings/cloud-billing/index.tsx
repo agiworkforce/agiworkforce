@@ -38,6 +38,7 @@ import {
   isSelfServeIndividualPlanTier,
   isTeamPlanTier,
   mobileIapPlanChangeDirection,
+  purchasedCreditLifetimeLine,
   type MobileIapCatalogProduct,
   type MobileIapProductKey,
 } from '@agiworkforce/types';
@@ -750,7 +751,7 @@ export default function CloudBillingScreen() {
             <>
               <SettingsInfo
                 title="Usage top-ups"
-                body="Credits add to your plan and don't expire."
+                body={`Credits add to your plan. ${purchasedCreditLifetimeLine('store')}`}
                 icon={Coins}
               />
               <SettingsGroup>

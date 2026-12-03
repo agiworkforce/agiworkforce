@@ -51,18 +51,14 @@ const INDIVIDUAL_PLAN_SUMMARY_KEYS = {
   free: ['cardLimitedChat', 'cardLimitedProjects', 'cardLimitedUploads', 'freeFeature2'],
   basic: [
     'basicFeature2',
+    'cardResearchAndImages',
     'cardExpandedProjects',
     'cardStandardChats',
-    'cardScheduledWork',
     'basicFeature3',
   ],
-  pro: [
-    'cardExpandedUsage',
-    'proFeature5',
-    'cardExpandedProjects',
-    'cardMoreChats',
-    'cardExpandedScheduling',
-  ],
+  // No usage claim: Free is more generous than Basic and Premium in their
+  // shorter windows until the plan numbers are revised (D-2026-12-02-05).
+  pro: ['proFeature5', 'cardExpandedProjects', 'cardMoreChats', 'cardExpandedScheduling'],
   max: [
     'cardExtendedUsage',
     'cardFlagshipModels',
@@ -368,7 +364,7 @@ export function pricingUsageExplainer(t: PricingT): string {
   return `${t('usageWindowsExplainer', { sessionExemptPlan: BILLING_PLAN_PRICING.max_15x.label })} ${t(
     'flagshipShare',
     {
-      baseline: BILLING_PLAN_PRICING.pro.label,
+      baseline: BILLING_PLAN_PRICING.basic.label,
       percent: Math.round(FLAGSHIP_OF_WEEKLY_BUDGET_RATIO * 100),
     },
   )}`;

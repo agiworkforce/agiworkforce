@@ -162,6 +162,7 @@ import {
 } from '@shared/config/llm';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import {
+  describePlanCountReset,
   interactionMode,
   resolveModelEffort,
   resolveThinkingSendPolicy,
@@ -5388,9 +5389,12 @@ const ChatComposerNewComponent = ({
           role="alert"
           className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm text-foreground"
         >
-          Your Free plan has used its {searchAllowance.limit} web searches in the last{' '}
-          {searchAllowance.windowDays} days. You can keep chatting without web search or try again
-          when an earlier search leaves that rolling window.
+          Your Free plan has used its {searchAllowance.limit} web searches{' '}
+          {searchAllowance.windowDays === 1 ? 'for today' : 'for this week'}. You can keep chatting
+          without web search
+          {searchAllowance.resetsAt
+            ? `, and searches are available again on ${describePlanCountReset(new Date(searchAllowance.resetsAt))}.`
+            : ' or try again later.'}
         </div>
       )}
 

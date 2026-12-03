@@ -25,6 +25,16 @@ function parsePositiveInt(raw: string | null, fallback: number, max?: number): n
 const USER_FACING_TRANSACTION_TYPES = ['purchase', 'adjustment', 'refund', 'bonus', 'deduction'];
 const TRANSACTION_TYPE_IN_LIST = USER_FACING_TRANSACTION_TYPES.map((t) => `'${t}'`).join(', ');
 
+/**
+ * The list is the history of bought and given credits (owner decision
+ * 2026-12-02): spending the plan paid for, and the revocation of a plan's
+ * allowance after a refund, are not credits and would state the plan's
+ * allowance in them. Admission marks every request that credits paid for,
+ * an account with no plan allowance included.
+ */
+const CREDITS_ONLY = `and (transaction_type <> 'deduction' or metadata->>'is_overage' = 'true')
+           and not (transaction_type = 'refund' and metadata->>'plan_refund' = 'true')`;
+
 interface CreditHistoryRow {
   id: string;
   transaction_type: string;
@@ -131,6 +141,7 @@ async function handleGetCreditHistory(request: NextRequest) {
          from public.credit_transactions
          where user_id = $1
            and transaction_type in (${TRANSACTION_TYPE_IN_LIST})
+           ${CREDITS_ONLY}
        )
        select (array_agg(id order by created_at, id))[1] as id,
               (array_agg(transaction_type order by created_at, id))[1] as transaction_type,

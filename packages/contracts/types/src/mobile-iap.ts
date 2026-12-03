@@ -194,11 +194,13 @@ const STOREFRONT_CODE = /^[A-Z]{2,3}$/;
 
 /**
  * App Store Review Guideline 3.1.1 and Google Play's payments policy forbid
- * purchased credits that expire. Where `PURCHASED_CREDIT_EXPIRY_RULES` expires
- * them, the stores do not sell top-ups at all; plans still sell there.
+ * purchased credits that expire. A store pack is judged by the store channel's
+ * rule, which never expires it unless local law does; where local law does
+ * (`PURCHASED_CREDIT_EXPIRY_RULES`), the stores do not sell top-ups at all and
+ * plans still sell there. The web pack's own lifetime has no bearing here.
  */
 export function mobileIapCountrySellsTopUps(country: string | null | undefined): boolean {
-  return purchasedCreditExpiryRule(country) === null;
+  return purchasedCreditExpiryRule(country, 'store') === null;
 }
 
 /**

@@ -24,6 +24,7 @@ import {
 import type { ErrorCategory } from '@agiworkforce/provider-runtime';
 
 import { logger } from '@/lib/logger';
+import { registryTransportForDispatchProvider } from '@/lib/services/aggregator-routing';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { readRedisWithinBudget, wasRedisReadAbandoned } from '@/lib/server/bounded-redis-read';
 import {
@@ -607,7 +608,9 @@ export function observeFreeLaneAttemptFailure(failure: {
   if (!failure.routeId) return;
   void recordFreeLaneRouteFailure({
     routeId: failure.routeId,
-    provider: failure.provider,
+    // The failover loop reports the dispatch provider (OpenRouter as `openrouter`);
+    // provider health is read under the registry transport of each route id.
+    provider: registryTransportForDispatchProvider(failure.provider),
     nowMs: Date.now(),
     category: failure.category,
     code: failure.code,

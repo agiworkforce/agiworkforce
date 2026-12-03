@@ -83,9 +83,9 @@ export const PRIVACY_MODE_DISPLAY = {
 } as const satisfies Readonly<Record<PrivacyMode, TrustBoundaryDisplayCopy>>;
 
 export const PRIVACY_MODE_USAGE_IMPLICATION = {
-  local: 'Local runs use this device and spend no plan credits.',
-  byok: 'BYOK requests are billed by the provider on your own key and spend no plan credits.',
-  managed: 'Cloud requests spend credits from your plan.',
+  local: 'Local runs use this device and count for no plan usage.',
+  byok: 'BYOK requests are billed by the provider on your own key and count for no plan usage.',
+  managed: 'Cloud requests count toward your plan usage.',
 } as const satisfies Readonly<Record<PrivacyMode, string>>;
 
 export const PROVIDER_MODE_DISPLAY = {

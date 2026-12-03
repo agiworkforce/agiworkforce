@@ -73,9 +73,9 @@ function fakeDb(rows: Record<string, unknown>[]): DatabaseAdapter {
   } as unknown as DatabaseAdapter;
 }
 
-const PRO_FIVE_HOUR_MICROUSD = 50 * MICROUSD_PER_CREDIT;
+const PRO_FIVE_HOUR_MICROUSD = 250 * MICROUSD_PER_CREDIT;
 const PRO_WEEKLY_MICROUSD = 500 * MICROUSD_PER_CREDIT;
-const PRO_FLAGSHIP_WEEKLY_MICROUSD = 150 * MICROUSD_PER_CREDIT;
+const PRO_FLAGSHIP_WEEKLY_MICROUSD = 250 * MICROUSD_PER_CREDIT;
 
 describe('managed usage request service', () => {
   it('serializes one shared public error envelope while callers choose the error type', () => {
@@ -383,6 +383,86 @@ describe('managed usage request service', () => {
         code: 'rolling_five_hour_limit_reached',
         message,
       });
+    },
+  );
+
+  // Owner rule of 2026-12-01: past the proprietary share an explicit pick runs
+  // on usage credits that are on and cover it; otherwise one line says when the
+  // share resets and that open models still work.
+  it.each([
+    [
+      'stripe',
+      true,
+      0,
+      "You've used this week's share for proprietary models and your usage credits don't cover this message; it resets in 6 days. Open models still work, or buy more credits.",
+    ],
+    [
+      'stripe',
+      false,
+      5_000_000,
+      "You've used this week's share for proprietary models; it resets in 6 days. Open models still work, or turn on usage credits in Settings > Billing.",
+    ],
+    [
+      'stripe',
+      false,
+      0,
+      "You've used this week's share for proprietary models; it resets in 6 days. Open models still work.",
+    ],
+    [
+      'manual',
+      true,
+      0,
+      "You've used this week's share for proprietary models and your usage credits don't cover this message; it resets in 6 days. Open models still work, or ask whoever manages your plan to add credits.",
+    ],
+    [
+      'manual',
+      false,
+      5_000_000,
+      "You've used this week's share for proprietary models; it resets in 6 days. Open models still work, or ask whoever manages your plan to turn on your usage credits.",
+    ],
+  ] as const)(
+    'refuses a %s-billed pick past the proprietary share in one line (credits on: %s)',
+    async (billing, overageEnabled, availableMicrousd, message) => {
+      const oldestAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const db = {
+        query: vi.fn(async (sql: string) =>
+          sql.includes('subscription.overage_enabled')
+            ? [
+                {
+                  ...(billing === 'stripe' ? STRIPE_BILLED : MANUALLY_BILLED),
+                  overage_enabled: overageEnabled,
+                  available_microusd: availableMicrousd,
+                },
+              ]
+            : sql.includes('min(created_at)')
+              ? [{ used_microusd: 1, oldest_at: oldestAt }]
+              : [
+                  {
+                    reservation_decision: 'flagship_weekly_limit',
+                    request_status: 'declined',
+                    lease_token: null,
+                    estimated_cost_microusd: 70000,
+                  },
+                ],
+        ),
+        execute: vi.fn(),
+      } as unknown as DatabaseAdapter;
+
+      const error = await reserveManagedUsageRequest({
+        db,
+        userId: 'user_1',
+        idempotencyKey: 'external-client:turn_share',
+        requestHash: 'f'.repeat(64),
+        provider: 'anthropic',
+        model: 'fixture-model',
+        estimatedCostCents: 7,
+        leaseToken: 'lease-share',
+        planTier: 'max',
+        isFlagship: true,
+      }).catch((caught) => caught);
+
+      expect(error).toMatchObject({ status: 429, code: 'flagship_weekly_limit_reached', message });
+      expect(String(error.message)).not.toContain('\n');
     },
   );
 

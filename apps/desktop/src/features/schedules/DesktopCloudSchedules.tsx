@@ -15,7 +15,13 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { getPlanMaxScheduledTasks, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
+import {
+  PLAN_LABEL,
+  TOOL_APPROVAL_ACTION_LABELS,
+  getBillingPlanPricing,
+  getPlanMaxScheduledTasks,
+  scheduledTasksMinimumPlan,
+} from '@agiworkforce/types';
 import { AgiMark, ApprovalCard, useConfirmAction } from '@agiworkforce/ui';
 import {
   MANAGED_CLOUD_SCHEDULE_DEFAULT_SOURCES,
@@ -467,6 +473,11 @@ export interface DesktopCloudSchedulesProps {
   loadModels?: DesktopCloudScheduleModelsLoader;
 }
 
+const SCHEDULES_MINIMUM_PLAN = scheduledTasksMinimumPlan();
+const SCHEDULES_UPGRADE_TARGET = SCHEDULES_MINIMUM_PLAN
+  ? `${PLAN_LABEL[SCHEDULES_MINIMUM_PLAN]} or higher`
+  : 'a plan that includes scheduled tasks';
+
 interface AuthenticatedDesktopCloudSchedulesProps {
   api: DesktopCloudSchedulesApi;
   loadModels: DesktopCloudScheduleModelsLoader;
@@ -634,7 +645,7 @@ function AuthenticatedDesktopCloudSchedules({
 
   const save = async () => {
     if (!schedulesEnabled) {
-      setFormError('Upgrade to Basic or higher to manage Managed Cloud schedules.');
+      setFormError(`Upgrade to ${SCHEDULES_UPGRADE_TARGET} to manage Managed Cloud schedules.`);
       return;
     }
     if (!editing && scheduleLimitReached) {
@@ -693,7 +704,7 @@ function AuthenticatedDesktopCloudSchedules({
     if (!schedulesEnabled && !schedule.isEnabled) {
       setRowErrors((current) => ({
         ...current,
-        [schedule.id]: 'Upgrade to Basic or higher before resuming unattended runs.',
+        [schedule.id]: `Upgrade to ${SCHEDULES_UPGRADE_TARGET} before resuming unattended runs.`,
       }));
       return;
     }
@@ -812,7 +823,7 @@ function AuthenticatedDesktopCloudSchedules({
     if (!schedulesEnabled) {
       setRowErrors((current) => ({
         ...current,
-        [schedule.id]: 'Upgrade to Basic or higher before running unattended tasks.',
+        [schedule.id]: `Upgrade to ${SCHEDULES_UPGRADE_TARGET} before running unattended tasks.`,
       }));
       return;
     }
@@ -880,7 +891,7 @@ function AuthenticatedDesktopCloudSchedules({
   const createBlockedReason = !schedulesEnabled
     ? plan === null
       ? 'Scheduling is disabled until your Cloud plan is confirmed.'
-      : 'Upgrade to Basic or higher to create Managed Cloud schedules.'
+      : `Upgrade to ${SCHEDULES_UPGRADE_TARGET} to create Managed Cloud schedules.`
     : scheduleLimitReached
       ? `This plan's ${scheduleLimit} schedule slots are in use.`
       : modelStatus === 'loading'
@@ -1055,7 +1066,7 @@ function AuthenticatedDesktopCloudSchedules({
             <p className="mt-1">
               {plan === null
                 ? 'Your Cloud plan is still loading or could not be confirmed. Scheduling stays disabled until account entitlements are available.'
-                : 'Free does not include unattended scheduled runs. Upgrade to Basic or higher to create, resume, edit, or run schedules.'}
+                : `${getBillingPlanPricing(plan).label} does not include unattended scheduled runs. Upgrade to ${SCHEDULES_UPGRADE_TARGET} to create, resume, edit, or run schedules.`}
             </p>
           </div>
         ) : scheduleLimit !== null ? (
@@ -1218,7 +1229,7 @@ function AuthenticatedDesktopCloudSchedules({
                           }
                           title={
                             !schedulesEnabled && !schedule.isEnabled
-                              ? 'Upgrade to Basic or higher to resume this schedule.'
+                              ? `Upgrade to ${SCHEDULES_UPGRADE_TARGET} to resume this schedule.`
                               : undefined
                           }
                           className={SECONDARY_BUTTON}
@@ -1234,7 +1245,7 @@ function AuthenticatedDesktopCloudSchedules({
                           disabled={Boolean(busy) || !availability.canRun || !schedulesEnabled}
                           title={
                             !schedulesEnabled
-                              ? 'Upgrade to Basic or higher to run this schedule.'
+                              ? `Upgrade to ${SCHEDULES_UPGRADE_TARGET} to run this schedule.`
                               : undefined
                           }
                           className={SECONDARY_BUTTON}

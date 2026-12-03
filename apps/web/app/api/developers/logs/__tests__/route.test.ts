@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { DEVELOPER_REQUEST_LOGS_PATH } from '@agiworkforce/cloud-contracts';
 
 vi.mock('server-only', () => ({}));
-
 const mocks = vi.hoisted(() => ({
   getUserScopedDb: vi.fn(),
   withRateLimit: vi.fn(),

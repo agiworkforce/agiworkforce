@@ -17,6 +17,7 @@ import {
   QuickSchedule,
   SCHEDULE_TEMPLATES,
   useScheduleStore,
+  scheduledTasksLockedTitle,
   type ScheduleTemplate,
 } from '@/src/features/schedules';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -46,9 +47,7 @@ const SCHEDULE_FILTERS: readonly { key: ScheduleStatusFilter; label: string }[] 
   { key: 'completed', label: 'Completed' },
 ];
 
-const LOCKED_TITLE = NATIVE_PURCHASES_AVAILABLE
-  ? 'Scheduled tasks require Basic'
-  : "Scheduled tasks aren't included in your plan";
+const LOCKED_TITLE = scheduledTasksLockedTitle(NATIVE_PURCHASES_AVAILABLE);
 
 export default function SchedulesScreen() {
   const colors = useThemeColors();

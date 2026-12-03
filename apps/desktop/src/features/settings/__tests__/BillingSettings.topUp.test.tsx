@@ -172,7 +172,10 @@ describe('BillingSettings usage top-up', () => {
     render(<BillingSettings />);
 
     const section = screen.getByRole('region', { name: 'Buy credits' });
-    expect(section).toHaveTextContent('don’t expire');
+    // Desktop packs are bought on the web, so they carry the web rule (owner decision 2026-12-02).
+    expect(section).toHaveTextContent(
+      'Purchased credits expire 12 months after purchase, or 6 months in Japan.',
+    );
     expect(section).toHaveTextContent(
       `Up to ${usd(DAILY_TOP_UP_LIMIT_USD * CENTS_PER_USD)} a day.`,
     );
@@ -226,56 +229,47 @@ describe('CreditTopUp upgrade prompt', () => {
   }
 
   it.each(['basic', 'pro'])(
-    'tells a %s plan how many more credits per dollar the next plan gives',
+    'tells a %s plan the next plan gives more usage for the money, with no credit figure',
     async (plan) => {
       const user = userEvent.setup();
       const onComparePlans = vi.fn();
       Object.assign(authState, { plan });
-      const { label, ratio } = creditsPerDollarRatio(plan);
+      const { label } = creditsPerDollarRatio(plan);
 
       render(<CreditTopUp onComparePlans={onComparePlans} />);
 
       expect(
-        screen.getByText(`${label} gives you ${ratio}x more credits per dollar.`),
+        screen.getByText(`${label} gives you more usage for the money than credit packs.`),
       ).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Compare plans' }));
       expect(onComparePlans).toHaveBeenCalledTimes(1);
     },
   );
 
-  it('tells a free plan what Basic adds, from the catalog, when its credits are not cheaper than a pack', async () => {
+  it('tells a free plan what Basic adds, from the catalog, and never that it carries more usage', async () => {
     const user = userEvent.setup();
     const onComparePlans = vi.fn();
     Object.assign(authState, { plan: 'free' });
-    const basicPerDollar =
-      MANAGED_USAGE_LIMITS.basic.monthlyCredits / (getPlanPriceUsd('basic', 'monthly') ?? 0);
 
     render(<CreditTopUp onComparePlans={onComparePlans} />);
 
-    if (basicPerDollar > TOP_UP_UNITS_PER_USD) {
-      const { label, ratio } = creditsPerDollarRatio('free');
-      expect(
-        screen.getByText(`${label} gives you ${ratio}x more credits per dollar.`),
-      ).toBeInTheDocument();
-    } else {
-      const prompt = screen.getByText(/^Basic adds /);
-      for (const highlight of billingPlanUpgradeHighlights('basic', 'free')) {
-        expect(prompt.textContent).toContain(highlight);
-      }
-      expect(screen.queryByText(/more credits per dollar/)).not.toBeInTheDocument();
+    const prompt = screen.getByText(/^Basic adds /);
+    for (const highlight of billingPlanUpgradeHighlights('basic', 'free')) {
+      expect(prompt.textContent).toContain(highlight);
     }
+    expect(screen.queryByText(/more usage/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Compare plans' }));
     expect(onComparePlans).toHaveBeenCalledTimes(1);
   });
 
-  it('states the ratio without a Compare plans action when none is wired', () => {
+  it('states the comparison without a Compare plans action when none is wired', () => {
     Object.assign(authState, { plan: 'pro' });
-    const { label, ratio } = creditsPerDollarRatio('pro');
+    const { label } = creditsPerDollarRatio('pro');
 
     render(<CreditTopUp />);
 
     expect(
-      screen.getByText(`${label} gives you ${ratio}x more credits per dollar.`),
+      screen.getByText(`${label} gives you more usage for the money than credit packs.`),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Compare plans' })).not.toBeInTheDocument();
   });
@@ -287,7 +281,7 @@ describe('CreditTopUp upgrade prompt', () => {
 
       render(<CreditTopUp onComparePlans={vi.fn()} />);
 
-      expect(screen.queryByText(/more credits per dollar/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/more usage for the money/)).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Compare plans' })).not.toBeInTheDocument();
     },
   );

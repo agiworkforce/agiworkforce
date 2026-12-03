@@ -6,10 +6,16 @@ type ScanModule0 = typeof import('@/lib/logger');
 type ScanModule1 = typeof import('@/lib/server/rls-db');
 type ScanModule2 = typeof import('@/lib/rate-limit');
 type ScanModule3 = typeof import('@/lib/cors');
+type UsageFundingModule = typeof import('@/lib/services/usage-funding');
 
 const mocks = vi.hoisted(() => ({ userScopedDb: vi.fn(), query: vi.fn() }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/services/usage-funding', async (importOriginal) => ({
+  ...(await importOriginal<UsageFundingModule>()),
+  readPlanWeeklyBudgetMicrousd: vi.fn(async () => 1_000_000_000),
+}));
+
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -52,9 +58,9 @@ beforeEach(() => {
 });
 
 describe('GET /api/usage/turns/[requestId]', () => {
-  it('reports the settled cost of a request in credits, looked up by its Idempotency-Key', async () => {
+  it('reports the settled cost of a credit-funded request in credits, looked up by its Idempotency-Key', async () => {
     mocks.query.mockResolvedValue([
-      { status: 'completed', cost_microusd: String(3.5 * MICROUSD_PER_CREDIT) },
+      { status: 'completed', cost_microusd: String(3.5 * MICROUSD_PER_CREDIT), is_overage: true },
     ]);
 
     const response = await read(KEY);
@@ -65,6 +71,7 @@ describe('GET /api/usage/turns/[requestId]', () => {
       requestId: KEY,
       status: 'settled',
       credits: 3.5,
+      funding: 'credits',
     });
     const [sql, params] = mocks.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('from public.managed_usage_requests');
@@ -75,18 +82,33 @@ describe('GET /api/usage/turns/[requestId]', () => {
     });
   });
 
-  it.each(['released', 'declined'])(
-    'reports a %s request as settled at what it actually cost',
-    async (status) => {
-      mocks.query.mockResolvedValue([{ status, cost_microusd: '0' }]);
+  it('reports what the plan paid as a share of its week and never in credits', async () => {
+    // 40,000,000 microUSD against a 1,000,000,000 week is 4%.
+    mocks.query.mockResolvedValue([
+      { status: 'completed', cost_microusd: '40000000', is_overage: false },
+    ]);
 
-      await expect((await read(KEY)).json()).resolves.toEqual({
-        requestId: KEY,
-        status: 'settled',
-        credits: 0,
-      });
-    },
-  );
+    const body = await (await read(KEY)).json();
+
+    expect(body).toEqual({
+      requestId: KEY,
+      status: 'settled',
+      credits: 0,
+      funding: 'plan',
+      planSharePercent: 4,
+    });
+  });
+
+  it('says under 1% as 0 and states no share for a request that cost nothing', async () => {
+    mocks.query.mockResolvedValue([
+      { status: 'completed', cost_microusd: '5000', is_overage: false },
+    ]);
+    await expect((await read(KEY)).json()).resolves.toMatchObject({ planSharePercent: 0 });
+
+    mocks.query.mockResolvedValue([{ status: 'released', cost_microusd: '0', is_overage: false }]);
+    const released = await (await read(KEY)).json();
+    expect(released).toEqual({ requestId: KEY, status: 'settled', credits: 0, funding: 'plan' });
+  });
 
   it.each(['reserving', 'reserved', 'provider_started', 'outcome_unknown'])(
     'states no figure for a %s request, since its cost is not final',

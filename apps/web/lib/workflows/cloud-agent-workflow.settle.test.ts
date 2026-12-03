@@ -876,6 +876,7 @@ describe('durable cloud agent workflow settlement', () => {
         outputTokens: 340,
         reasoningTokens: 96,
         costCents: 37,
+        fundedByCredits: false,
       },
     });
   });

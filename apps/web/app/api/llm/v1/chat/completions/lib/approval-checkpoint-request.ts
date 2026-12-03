@@ -1,3 +1,5 @@
+import { withGatedPageFetch } from '@/lib/url-fetch/url-fetch-tool';
+import { hasUntrustedContext } from './turn-trust-context';
 import { z } from 'zod';
 import {
   CONTEXT_POLICY_SNAPSHOT_KEY,
@@ -207,6 +209,14 @@ export function restoreCheckpointedTurn(
   processed.largeFileTurn = checkpointLargeFileTurn(checkpoint.request);
   restoreUntrustedContext(processed, checkpoint.request);
   restoreLargeFileTools(processed);
+  restoreCheckpointMessages(processed, checkpoint);
+  restoreGatedPageFetch(processed);
+}
+
+function restoreCheckpointMessages(
+  processed: ProcessedRequest,
+  checkpoint: Pick<CloudAgentApprovalCheckpoint, 'request' | 'messages'>,
+): void {
   const renderedModel = checkpoint.request['model'];
   const selection = CheckpointModelSelectionSchema.safeParse(
     checkpoint.request[CHECKPOINT_MODEL_SELECTION_KEY],
@@ -221,4 +231,15 @@ export function restoreCheckpointedTurn(
     { chatRequest: { model: renderedModel }, modelSelection: selection.data },
     processed.chatRequest.model,
   );
+}
+
+/**
+ * Request processing chose the page fetch from the text-only resume request,
+ * which cannot show the upload or outside content the paused turn held. Once
+ * the turn's own messages and mark are back, a provider-run fetch gives way to
+ * the gated one, as it did on the first leg.
+ */
+function restoreGatedPageFetch(processed: ProcessedRequest): void {
+  if (!hasUntrustedContext(processed, processed.llmRequest.messages)) return;
+  processed.llmRequest.tools = withGatedPageFetch(processed.llmRequest.tools);
 }

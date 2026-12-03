@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-29
+Last updated: 2026-12-02
 
 This is the compact source of truth for what AGI is, what v1 means, where the repo stands today, and how agents should avoid stale-doc hallucination.
 
@@ -125,9 +125,10 @@ The original Local thread remains Local forever. A BYOK continuation is a new re
 
 ## Competitive Ecosystem Synthesis Lock
 
-ChatGPT and Claude are the two primary application references. AGI targets a
-deliberate mixture of their verified ecosystem behavior, not a visual or branded
-clone.
+ChatGPT, Claude and Gemini are the three primary application references. AGI
+targets a deliberate mixture of their verified ecosystem behavior, not a visual
+or branded clone, and matches them in the harness around the models (tools,
+planning, delegation, memory, recovery, verification) for any model a user picks.
 
 - From ChatGPT, preserve one account/subscription across devices; searchable
   account history; shared projects, files, memory and connected apps; durable
@@ -294,14 +295,15 @@ Pro to Premium, Max 5x to Max and Max 20x to Ultra, with the internal ids `pro`,
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |
 | Free       | Free                             | Small daily allowance              | 1        | None       | No                         | No               | No               | No              |
 | Basic      | $8/month                         | Base paid usage                    | 5        | 5          | No                         | No               | No               | No              |
-| Premium    | $20/month                        | 5x Basic                           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
+| Premium    | $20/month                        | More usage than Basic              | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Max        | $100/month                       | 5x Premium                         | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Ultra      | $200/month                       | No session cap, 10x Premium weekly | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | Yes              | No              |
 | Team       | $25/seat/month or $240/seat/year | Same as Premium per seat           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | Yes             |
 | Enterprise | Contract                         | Contract                           | Contract | Contract   | Contract                   | Yes              | Yes              | Yes             |
 
 Entitlements (owner decision 2026-10-22): Remote Control and connectors,
-custom MCP servers included, come with paid plans only; past-chat reference
+custom MCP servers included, come with paid plans only (Remote Control ships as
+Coming soon until the founder turns it on, decision E31); past-chat reference
 stays on every plan; single sign-on stays on Enterprise. Published copy never
 says "unlimited": a limit the catalog leaves open is shown as "No set limit".
 The owner is `BILLING_PLAN_CAPABILITY_TIERS` in

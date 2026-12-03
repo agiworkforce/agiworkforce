@@ -4,13 +4,12 @@ import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   canUseBillingPlanCapability,
   connectorsReleased,
-  formatCredits,
   getBillingPlanPricing,
   getBillingPlanProductLimits,
-  getPlanCreditAllowance,
   getPlanPriceUsd,
   managedUsageComparisonLabel,
   managedUsageComparisonLines,
+  managedUsageMultiplier,
   normalizeBillingPlanTier,
   planIncludesAgiCode,
   PRODUCT_NAMES,
@@ -32,18 +31,6 @@ import {
 export type SelectablePaidPlan = SelfServePaidPlanTier;
 export const WEB_PAID_PLAN_ORDER: readonly SelectablePaidPlan[] =
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
-
-export interface PlanCreditWindows {
-  fiveHour: number;
-  weekly: number;
-  monthly: number;
-}
-
-export function planCreditWindows(plan: string | null | undefined): PlanCreditWindows | null {
-  const allowance = getPlanCreditAllowance(normalizeBillingPlanTier(plan));
-  if (allowance.unlimited || allowance.monthly <= 0) return null;
-  return { fiveHour: allowance.fiveHour, weekly: allowance.weekly, monthly: allowance.monthly };
-}
 
 export function planUsageComparisonLabel(plan: string | null | undefined): string | null {
   const tier = normalizeBillingPlanTier(plan);
@@ -150,7 +137,8 @@ export interface PlanValueChange {
 }
 
 export interface PlanChangeSummary {
-  credits: PlanValueChange[];
+  /** The plans' usage compared as a multiple, never in credits (owner decision 2026-12-02). */
+  usage: PlanValueChange[];
   limits: PlanValueChange[];
   lostCapabilities: string[];
 }
@@ -160,25 +148,14 @@ export function summarizePlanChange(
   to: BillingPlanTier,
   release: ProductReleaseState = CURRENT_RELEASE_STATE,
 ): PlanChangeSummary {
-  const fromWindows = planCreditWindows(from);
-  const toWindows = planCreditWindows(to);
-  const credits: PlanValueChange[] =
-    fromWindows && toWindows
+  const multiple = managedUsageMultiplier(from, to);
+  const usage: PlanValueChange[] =
+    multiple !== null && multiple > 1
       ? [
           {
-            label: 'Credits per 5 hours',
-            from: formatCredits(fromWindows.fiveHour),
-            to: formatCredits(toWindows.fiveHour),
-          },
-          {
-            label: 'Credits a week',
-            from: formatCredits(fromWindows.weekly),
-            to: formatCredits(toWindows.weekly),
-          },
-          {
-            label: 'Credits a month',
-            from: formatCredits(fromWindows.monthly),
-            to: formatCredits(toWindows.monthly),
+            label: 'Usage',
+            from: `${multiple}x ${getBillingPlanPricing(to).label}`,
+            to: getBillingPlanPricing(to).label,
           },
         ]
       : [];
@@ -196,7 +173,7 @@ export function summarizePlanChange(
       : [];
 
   return {
-    credits,
+    usage,
     limits,
     lostCapabilities: COMPARED_CAPABILITIES.flatMap((capability) =>
       planCapabilityReleased(capability, release) &&

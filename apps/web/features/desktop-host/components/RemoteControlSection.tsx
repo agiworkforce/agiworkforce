@@ -26,7 +26,9 @@ import {
   MOBILE_ADD_DEVICE_LABEL,
   MOBILE_CODE_SCREEN_LABEL,
   PRODUCT_NAMES,
+  remoteControlReleased,
 } from '@agiworkforce/types';
+import { RemoteControlComingSoon } from '@/features/remote-dispatch/components/RemoteControlComingSoon';
 import { browserPairingLink } from '@/features/remote-dispatch/lib/browser-pairing';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -65,6 +67,13 @@ function runtimeMessage(error: unknown, fallback: string): string {
 }
 
 export function RemoteControlSection() {
+  const host = useDesktopHost();
+  if (!host) return null;
+  if (!remoteControlReleased()) return <RemoteControlComingSoon heading={HEADING} />;
+  return <ReleasedRemoteControlSection />;
+}
+
+function ReleasedRemoteControlSection() {
   const host = useDesktopHost();
   const [state, setState] = useState<RemoteControlState | null>(null);
   const [supported, setSupported] = useState(true);

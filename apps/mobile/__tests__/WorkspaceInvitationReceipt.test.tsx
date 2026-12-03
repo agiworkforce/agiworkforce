@@ -22,6 +22,11 @@ jest.mock('@/lib/clipboard', () => ({
 
 jest.mock('@/lib/safeOpenURL', () => ({ openInAppBrowser: jest.fn() }));
 
+const mockWithStepUp = jest.fn();
+jest.mock('@/src/features/auth/hooks/useStepUp', () => ({
+  useStepUp: () => ({ withStepUp: mockWithStepUp, modal: null }),
+}));
+
 jest.mock('lucide-react-native', () => {
   const { View } = require('react-native');
   const Icon = () => <View />;
@@ -114,6 +119,20 @@ function routeReads() {
 describe('invitation delivery receipt adapter', () => {
   beforeEach(() => jest.clearAllMocks());
 
+  it('carries the step-up proof the caller obtained', async () => {
+    mockPost.mockResolvedValue(creationBody({ emailSent: true }));
+
+    await inviteWorkspaceMember('org-1', 'ada@example.com', 'admin', {
+      'x-step-up-token': 'fresh-proof',
+    });
+
+    expect(mockPost).toHaveBeenCalledWith(
+      '/api/settings/team/invitations',
+      { organizationId: 'org-1', email: 'ada@example.com', role: 'admin' },
+      { headers: { 'x-step-up-token': 'fresh-proof' } },
+    );
+  });
+
   it('keeps the delivery result and a manual link from the creation response', async () => {
     mockPost.mockResolvedValue(
       creationBody({ emailSent: false, reason: 'The invitation email could not be delivered.' }),
@@ -158,6 +177,28 @@ describe('WorkspaceAdministration invitation delivery', () => {
     jest.clearAllMocks();
     routeReads();
     mockCopy.mockResolvedValue(true);
+    mockWithStepUp.mockImplementation(
+      async (_action: string, _resource: string | null, send: (h: object) => Promise<unknown>) =>
+        send({ 'x-step-up-token': 'fresh-proof' }),
+    );
+  });
+
+  it('sends the invitation through step-up for the normalised address', async () => {
+    mockPost.mockResolvedValue(creationBody({ emailSent: true }));
+    const screen = render(<WorkspaceAdministration organizationId="org-1" />);
+    fireEvent.press(await screen.findByLabelText('Invite by email'));
+    fireEvent.changeText(screen.getByLabelText('Email address'), ' Ada@Example.com ');
+    fireEvent.press(screen.getByLabelText('Send invitation'));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(mockWithStepUp).toHaveBeenCalledWith(
+      'organization.member_role_change',
+      'ada@example.com',
+      expect.any(Function),
+    );
+    expect(mockPost.mock.calls[0]?.[2]).toEqual({
+      headers: { 'x-step-up-token': 'fresh-proof' },
+    });
   });
 
   async function sendInvitation(screen: ReturnType<typeof render>) {

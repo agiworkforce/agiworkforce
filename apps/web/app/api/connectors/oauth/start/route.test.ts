@@ -32,9 +32,17 @@ const mocks = vi.hoisted(() => ({
   authUser: vi.fn(),
   createPending: vi.fn(),
   listAccounts: vi.fn<(...args: unknown[]) => Promise<unknown[]>>(async () => []),
+  discoveryFetch: vi.fn<(...args: unknown[]) => Promise<Response>>(),
 }));
 
 vi.mock('server-only', () => ({}));
+type McpOAuthFetchModule = typeof import('@/lib/connectors/mcp-oauth-fetch');
+// Discovery would otherwise resolve DNS and open a real HTTPS connection to the provider, so a
+// slow or offline network decided how long these tests took.
+vi.mock('@/lib/connectors/mcp-oauth-fetch', async (importOriginal) => ({
+  ...(await importOriginal<McpOAuthFetchModule>()),
+  mcpOAuthFetch: (...a: unknown[]) => mocks.discoveryFetch(...a),
+}));
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   ...(await importOriginal<EntitlementResolutionModule>()),
@@ -81,6 +89,7 @@ vi.mock('@/lib/connectors/oauth-store', async () => ({
 }));
 
 import { GET } from './route';
+import { McpOAuthEgressRefusedError } from '@/lib/connectors/mcp-oauth-fetch';
 import { __resetConnectorOAuthRegistryCacheForTests } from '@/lib/connectors/oauth-registry';
 type ApiAuthModule = typeof import('@/lib/api-auth');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
@@ -125,6 +134,9 @@ beforeEach(() => {
   mocks.authUser.mockResolvedValue({ userId: 'user-1' });
   mocks.listAccounts.mockResolvedValue([]);
   mocks.createPending.mockResolvedValue(undefined);
+  mocks.discoveryFetch.mockRejectedValue(
+    new McpOAuthEgressRefusedError('unreachable', 'Request failed: no network in tests'),
+  );
   for (const key of ENV_KEYS) delete process.env[key];
   process.env['CONNECTOR_OAUTH_REDIRECT_BASE_URL'] = 'https://app.example.com';
   __resetConnectorOAuthRegistryCacheForTests();
@@ -214,6 +226,8 @@ describe('GET /api/connectors/oauth/start', () => {
     const response = await GET(request('?connectorId=linear&mode=json'));
 
     expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toMatchObject({ status: 'error' });
+    expect(String(mocks.discoveryFetch.mock.calls[0]?.[0])).toContain('mcp.linear.app');
     expect(mocks.createPending).not.toHaveBeenCalled();
   });
 

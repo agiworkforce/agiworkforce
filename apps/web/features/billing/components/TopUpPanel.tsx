@@ -9,26 +9,28 @@ import {
   MIN_TOP_UP_AMOUNT_USD,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   TOP_UP_PRESET_AMOUNTS_USD,
+  billingPlanUpgradeHighlights,
   formatCredits,
   getBillingPlanPricing,
+  getNextUpgradeTier,
   getPlanCreditAllowance,
   getPlanPriceUsd,
   isBasicPlanTier,
   isFreeBillingPlanTier,
   isProPlanTier,
+  purchasedCreditLifetimeLine,
   quoteTopUp,
   type SelfServeIndividualPlanTier,
   type TopUpQuote,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
-import { formatBillingMoney, formatRatio, formatUsdAmount } from '../lib/billing-format';
+import { formatBillingMoney, formatUsdAmount } from '../lib/billing-format';
 import { startTopUpCheckout } from '../services/stripe-payments';
 
 type PackChoice = number | 'other';
 
 interface BetterValuePlan {
   plan: SelfServeIndividualPlanTier;
-  ratio: number;
 }
 
 function formatPrice(quote: TopUpQuote): string {
@@ -43,7 +45,7 @@ function planCreditsPerDollar(plan: SelfServeIndividualPlanTier): number | null 
 }
 
 function betterValuePlan(tier: string, quote: TopUpQuote): BetterValuePlan | null {
-  if (!isFreeBillingPlanTier(tier) && !isBasicPlanTier(tier) && !isProPlanTier(tier)) return null;
+  if (!isBasicPlanTier(tier) && !isProPlanTier(tier)) return null;
   const ladder: readonly string[] = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER;
   let best: { plan: SelfServeIndividualPlanTier; rate: number } | null = null;
   for (const plan of SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.slice(ladder.indexOf(tier) + 1)) {
@@ -52,24 +54,46 @@ function betterValuePlan(tier: string, quote: TopUpQuote): BetterValuePlan | nul
   }
   if (!best || quote.priceCents <= 0) return null;
   const ratio = best.rate / (quote.credits / (quote.priceCents / 100));
-  return ratio > 1 ? { plan: best.plan, ratio } : null;
+  return ratio > 1 ? { plan: best.plan } : null;
+}
+
+function formatHighlights(highlights: readonly string[]): string {
+  if (highlights.length <= 2) return highlights.join(' and ');
+  return `${highlights.slice(0, -1).join(', ')} and ${highlights[highlights.length - 1]}`;
+}
+
+/**
+ * Free is more generous than the entry plan until the plan numbers are revised
+ * (D-2026-12-02-05), so a Free account is told what the next plan adds, never
+ * that it carries more usage.
+ */
+function FreeUpgradePrompt() {
+  const next = getNextUpgradeTier('free');
+  const highlights = next ? billingPlanUpgradeHighlights(next, 'free') : [];
+  if (!next || highlights.length === 0) return null;
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md border border-border px-3 py-2.5 text-[13px]">
+      <span>
+        {getBillingPlanPricing(next).label} adds {formatHighlights(highlights)}.
+      </span>
+      <Link href="/pricing" className="font-medium underline underline-offset-2">
+        Compare plans
+      </Link>
+    </p>
+  );
 }
 
 function UpgradePrompt({ tier, quote }: { tier: string; quote: TopUpQuote | null }) {
+  if (isFreeBillingPlanTier(tier)) return <FreeUpgradePrompt />;
   const offer = quote ? betterValuePlan(tier, quote) : null;
   if (!offer) return null;
   const label = getBillingPlanPricing(offer.plan).label;
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md border border-border px-3 py-2.5 text-[13px]">
-      <span>
-        {label} gives you {formatRatio(offer.ratio)}x more credits per dollar
-        {isFreeBillingPlanTier(tier) ? ' than a credit pack.' : ' than this pack.'}
-      </span>
-      <Link
-        href={isFreeBillingPlanTier(tier) ? '/pricing' : `/upgrade/${offer.plan}`}
-        className="font-medium underline underline-offset-2"
-      >
-        {isFreeBillingPlanTier(tier) ? 'Compare plans' : `See ${label}`}
+      {/* A plan's allowance is never stated in credits (owner decision 2026-12-02). */}
+      <span>{label} gives you more usage for the money than this pack.</span>
+      <Link href={`/upgrade/${offer.plan}`} className="font-medium underline underline-offset-2">
+        See {label}
       </Link>
     </p>
   );
@@ -119,8 +143,7 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
         </h2>
         <p className="mt-1 text-[13px] text-muted-foreground">
           Credits you buy are added to your balance and don&rsquo;t change your plan or renewal
-          date. They don&rsquo;t expire, except where local law requires it, such as in Japan.
-          Purchases are non-refundable except where our{' '}
+          date. {purchasedCreditLifetimeLine('web')} Purchases are non-refundable except where our{' '}
           <Link href="/refund-policy" className="underline underline-offset-2">
             refund policy
           </Link>{' '}

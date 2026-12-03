@@ -1,0 +1,50 @@
+diff --git a/lib/configure.js b/lib/configure.js
+index ee672cfbf26c24dabe42f447ae34d1855e96c64d..f9bd2d3e8c7f649cf9ec245c97e9192e34480b0a 100644
+--- a/lib/configure.js
++++ b/lib/configure.js
+@@ -299,0 +300,6 @@ async function configure (gyp, argv) {
++    // gyp lists its input files as prerequisites of the Makefile regeneration rule, and make reads a
++    // prerequisite with '=' (pnpm's patch_hash= directory) as an assignment and stops the build
++    if (nodeGypDir.includes('=')) {
++      argv.push('-Gauto_regeneration=0')
++    }
++
+diff --git a/lib/install.js b/lib/install.js
+index 3580cdd003b210dd1a93baa759c7cddb05e8c79d..4f1180a9019cbd083e97df84ad43b1f308899aa9 100644
+--- a/lib/install.js
++++ b/lib/install.js
+@@ -226,15 +226,19 @@ async function install (gyp, argv) {
+-            await pipeline(
+-              res.body,
+-              // content checksum
+-              new ShaSum((_, checksum) => {
+-                const filename = path.basename(release.tarballUrl).trim()
+-                contentShasums[filename] = checksum
+-                log.verbose('content checksum', filename, checksum)
+-              }),
+-              tar.extract({
+-                strip: 1,
+-                cwd: tarExtractDir,
+-                filter: isValid,
+-                onwarn
+-              })
+-            )
++            // tar 8 has no stream interface: read the body, checksum the same bytes, then extract them
++            const digester = crypto.createHash('sha256')
++            const chunks = []
++            for await (const chunk of res.body) {
++              digester.update(chunk)
++              chunks.push(chunk)
++            }
++            const checksum = digester.digest('hex')
++            const filename = path.basename(release.tarballUrl).trim()
++            contentShasums[filename] = checksum
++            log.verbose('content checksum', filename, checksum)
++            const body = Buffer.concat(chunks)
++            await tar.extract({
++              input: new Uint8Array(body.buffer, body.byteOffset, body.byteLength),
++              strip: 1,
++              cwd: tarExtractDir,
++              filter: isValid,
++              onwarn
++            })

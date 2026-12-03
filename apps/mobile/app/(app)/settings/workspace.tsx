@@ -180,16 +180,20 @@ export default function WorkspaceScreen() {
       void (async () => {
         setBusyMemberId(member.id);
         try {
-          await updateWorkspaceMemberRole(member.id, role);
+          // Granting or removing an administrative role asks for a fresh proof for this member.
+          await withStepUp('organization.member_role_change', member.userId, (headers) =>
+            updateWorkspaceMemberRole(member.id, role, headers),
+          );
           await load();
-        } catch {
+        } catch (error) {
+          if (isStepUpCancelled(error)) return;
           Alert.alert('Could not change role', 'The member’s role was not changed. Retry.');
         } finally {
           setBusyMemberId(null);
         }
       })();
     },
-    [load],
+    [load, withStepUp],
   );
 
   const transferOwnership = useCallback(

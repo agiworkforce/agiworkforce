@@ -11,6 +11,7 @@ import { readValidatedJsonBody } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { requireStepUp } from '@/lib/server/step-up-auth';
 import { invalidateActiveOrganizationCache } from '@/lib/server/request-context-cache';
 import {
   auditSourceOf,
@@ -24,6 +25,7 @@ import {
   memberAdministrator,
   readWorkspaceMember,
   removeMember,
+  roleChangeNeedsStepUp,
   roleGrantsAdministration,
   type WorkspaceMember,
 } from '@/lib/services/organization-member-admin-service';
@@ -85,6 +87,23 @@ async function handlePatch(
     targetUserId,
     role,
     request,
+    // A workspace API key cannot present a proof, and may assign only the member
+    // and viewer roles, so the proof is asked of a person.
+    ...(caller.kind === 'member'
+      ? {
+          authorizeChange: async ({ previousRole }) => {
+            if (!roleChangeNeedsStepUp(previousRole, role)) return;
+            await requireStepUp({
+              userId: caller.actorUserId,
+              action: 'organization.member_role_change',
+              resourceId: targetUserId,
+              organizationId: caller.organizationId,
+              request,
+              endpoint: ROUTE,
+            });
+          },
+        }
+      : {}),
   });
 
   await invalidateActiveOrganizationCache(targetUserId);

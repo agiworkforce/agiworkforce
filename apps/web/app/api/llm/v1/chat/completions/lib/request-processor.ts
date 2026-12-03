@@ -8,12 +8,14 @@ import {
   type ContextPolicySnapshot,
 } from '@/lib/services/context-policy-snapshot';
 import { withoutToolSchemaState, type ToolSchemaState } from './tool-schema-state';
+import { hasUntrustedContext } from './turn-trust-context';
 import {
   isManagedToolInventoryVersion,
   MANAGED_TOOL_INVENTORY_MESSAGE_NAME,
   type ManagedToolInventoryFields,
 } from './managed-tool-inventory';
 import { resolveUsageCreditsNotice } from '@/lib/server/usage-credits-notice';
+import { admitDeepResearchRun } from '@/lib/server/deep-research-count';
 import { conversationInstructionBlock } from '@/lib/prompts/conversation-instructions';
 import {
   agentAllowsImageGeneration,
@@ -468,6 +470,7 @@ import {
   fingerprintManagedUsageRequest,
   managedUsageFailure,
   parseManagedUsageIdempotencyKey,
+  isProprietaryShareSpent,
   reserveManagedUsageRequest,
   resolveManagedQuotaRecovery,
   usageCreditsEnabled,
@@ -2192,6 +2195,11 @@ export type ProcessedRequest = {
   sensitiveContextPresent?: boolean;
   contextPolicySnapshot?: ContextPolicySnapshot;
   untrustedContextPresent?: boolean;
+  /**
+   * A trigger's event, written by an outside system, is in the prompt. The gate
+   * counts it for outward calls only (`untrustedEventInContext`).
+   */
+  untrustedEventPresent?: boolean;
   toolApprovalPolicy?: ToolApprovalPolicy;
   toolLockdown?: boolean;
   connectorsAllowed?: boolean;
@@ -3965,7 +3973,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
       })
     : null;
   const error = new ManagedUsageRequestError(
-    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there are no credits to use. If you just renewed, try again in a few minutes. Check Billing.`,
+    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there is no plan usage available. If you just renewed, try again in a few minutes. Check Billing.`,
     402,
     BILLING_PERIOD_NOT_RENEWED_CODE,
   );
@@ -4362,6 +4370,29 @@ export async function processRequest(
 
 interface HeldReservation {
   reservation: ManagedUsageRequestReservation | null;
+}
+
+/**
+ * Every model the proprietary share does not bind: open-weight models, the
+ * everyday models Auto uses, and models no plan names (media, voice).
+ */
+const SHARE_EXEMPT_MODEL_KEYS: ReadonlySet<string> = new Set(
+  Object.keys(modelRegistry.models).filter((modelKey) => !isFlagshipModel(modelKey)),
+);
+
+/**
+ * Owner rule of 2026-12-01: once the proprietary share is spent, Auto places
+ * the turn only on a model the share does not bind, so an Auto turn never runs
+ * on usage credits for a model nobody picked. A model named explicitly is not
+ * narrowed here: past the share it runs on usage credits or is refused.
+ */
+export function withProprietaryShareSpent(
+  shareSpent: boolean,
+  request: AutoRoutingRequest,
+): AutoRoutingRequest {
+  return shareSpent && isAutoModeModelId(request.selection ?? 'auto')
+    ? { ...request, admittedModelKeys: SHARE_EXEMPT_MODEL_KEYS }
+    : request;
 }
 
 /**
@@ -5733,6 +5764,7 @@ async function processAdmittedRequest(
     rolloutInputs,
     workspaceRegion,
     killSwitches,
+    proprietaryShareSpent,
   ] = await timePhase(CHAT_TURN_PHASE.routeSelection, () =>
     Promise.all([
       resolveRouteHealthRuntimeState(routeSelection, routeResolutionNowMs),
@@ -5785,6 +5817,19 @@ async function processAdmittedRequest(
           routeResolutionNowMs,
         ),
       ),
+      // Read only for a paid Auto turn: once the proprietary share is spent,
+      // Auto may place the turn only on an open or everyday model.
+      isAutoModeModelId(routeSelection) &&
+      !freeTrialEnabled &&
+      !isFreePlanTier(subscription.plan_tier)
+        ? scopedDbPromise.then((scoped) =>
+            isProprietaryShareSpent({
+              db: scoped.db,
+              userId,
+              planTier: subscription.plan_tier,
+            }),
+          )
+        : Promise.resolve(false),
     ]),
   );
   if (!workspaceModelPolicyRead.readable) {
@@ -5866,32 +5911,35 @@ async function processAdmittedRequest(
 
   const { decision: baseRouteDecision, routingRequest: baseRoutingRequest } =
     await resolveWithObservedCapabilities(
-      buildWebCloudAutoRoutingRequest(
-        routeSelection,
-        subscription.plan_tier,
-        resolvedTaskType,
-        routeUsage,
-        chatRequest.routing_profile === 'speed' ? speedFirstSlots() : undefined,
-        {
-          ...baseRouteHealthState,
-          ...(routeAffinity ? { preferredRouteId: routeAffinity.routeId } : {}),
-          ...(routeAffinity?.modelKey && !routingProfileAlias
-            ? { currentModelKey: routeAffinity.modelKey }
-            : {}),
-          ...(routeAffinity?.taskType && !routingProfileAlias
-            ? { previousTaskType: routeAffinity.taskType }
-            : {}),
-        },
-        availableProviderIds,
-        zeroDataRetentionOnly,
-        zeroDataRetentionProviders,
-        workspaceModelPolicy,
-        userRoutingPreferences,
-        rolloutInputs,
-        residencyRegion,
-        ownership.selectedRouteId,
-        trainingOptOut,
-        switchedOff,
+      withProprietaryShareSpent(
+        proprietaryShareSpent,
+        buildWebCloudAutoRoutingRequest(
+          routeSelection,
+          subscription.plan_tier,
+          resolvedTaskType,
+          routeUsage,
+          chatRequest.routing_profile === 'speed' ? speedFirstSlots() : undefined,
+          {
+            ...baseRouteHealthState,
+            ...(routeAffinity ? { preferredRouteId: routeAffinity.routeId } : {}),
+            ...(routeAffinity?.modelKey && !routingProfileAlias
+              ? { currentModelKey: routeAffinity.modelKey }
+              : {}),
+            ...(routeAffinity?.taskType && !routingProfileAlias
+              ? { previousTaskType: routeAffinity.taskType }
+              : {}),
+          },
+          availableProviderIds,
+          zeroDataRetentionOnly,
+          zeroDataRetentionProviders,
+          workspaceModelPolicy,
+          userRoutingPreferences,
+          rolloutInputs,
+          residencyRegion,
+          ownership.selectedRouteId,
+          trainingOptOut,
+          switchedOff,
+        ),
       ),
       routeResolutionNowMs,
     );
@@ -6888,28 +6936,39 @@ async function processAdmittedRequest(
       ),
     };
   }
+  // Anthropic's own page fetch runs inside the provider's turn, where the
+  // injection check never sees it, and its documentation warns against it where
+  // untrusted input meets sensitive data. A chat that already holds outside
+  // content gets the gated `url_fetch` instead.
+  const turnCarriesUntrustedContent =
+    attachmentAssetIds.length > 0 ||
+    chatRequest.messages.some(
+      (message) => dynamicSystemMessageRefs.get(message) === 'untrusted_context',
+    ) ||
+    hasUntrustedContext({}, chatRequest.messages);
+  const nativeFetchPermitted = nativeToolPermitted(URL_FETCH_TOOL) && !turnCarriesUntrustedContent;
   const unstreamedToolNeedingApproval = chatRequest.stream
     ? undefined
     : [
         {
           requested: webSearchRequestedByCaller,
-          gatedTwin: WEB_SEARCH_TOOL,
+          permitted: nativeToolPermitted(WEB_SEARCH_TOOL),
           label: 'Web search',
           code: 'web_search_stream_required',
         },
         {
           requested: chatRequest.web_fetch === true,
-          gatedTwin: URL_FETCH_TOOL,
+          permitted: nativeFetchPermitted,
           label: 'Web fetch',
           code: 'web_fetch_stream_required',
         },
         {
           requested: chatRequest.code_execution === true,
-          gatedTwin: EXECUTE_CODE_TOOL,
+          permitted: nativeToolPermitted(EXECUTE_CODE_TOOL),
           label: 'Code execution',
           code: 'code_execution_stream_required',
         },
-      ].find((tool) => tool.requested && !nativeToolPermitted(tool.gatedTwin));
+      ].find((tool) => tool.requested && !tool.permitted);
   if (unstreamedToolNeedingApproval) {
     return {
       ok: false,
@@ -6927,7 +6986,7 @@ async function processAdmittedRequest(
         : NextResponse.json(
             {
               error: {
-                message: `${unstreamedToolNeedingApproval.label} needs approval under this account's tool approval setting, and only a streaming request can ask for it. Set stream: true.`,
+                message: `${unstreamedToolNeedingApproval.label} needs approval under this account's tool approval setting or because the chat holds outside content, and only a streaming request can ask for it. Set stream: true.`,
                 type: 'invalid_request_error',
                 code: unstreamedToolNeedingApproval.code,
                 param: 'stream',
@@ -7334,6 +7393,9 @@ async function processAdmittedRequest(
       }
     }
 
+    // A Deep Research run is counted when it starts; a resumed or approved
+    // continuation of the same run is not counted again.
+    let researchRun: { release: () => Promise<void> } | null = null;
     try {
       const scoped = await scopedDbPromise;
       if (scoped.userId !== userId) {
@@ -7342,6 +7404,9 @@ async function processAdmittedRequest(
           403,
           'tenant_mismatch',
         );
+      }
+      if (researchMode && !chatRequest.research_resume) {
+        researchRun = await admitDeepResearchRun({ userId, plan: subscription.plan_tier });
       }
       isFlagshipRequest = isFlagshipModel(chatRequest.model);
       quotaFeature = turnQuotaFeature({ model: chatRequest.model, deviceHost });
@@ -7403,8 +7468,31 @@ async function processAdmittedRequest(
         }),
       );
       held.reservation = managedUsage;
+      // The share was read before routing; a turn that spent its last part
+      // since then can leave an Auto turn on a proprietary model past it. Auto
+      // never runs on usage credits for a model nobody picked, so the hold is
+      // released and the person is told that a resend goes to an open model.
+      if (
+        isAutoModeModelId(requestedModel) &&
+        isFlagshipRequest &&
+        managedUsage.fundedByUsageCredits &&
+        (await isProprietaryShareSpent({
+          db: scoped.db,
+          userId,
+          planTier: subscription.plan_tier,
+        }))
+      ) {
+        held.reservation = null;
+        await releaseUnownedReservation(managedUsage, userId);
+        throw new ManagedUsageRequestError(
+          "This week's share for proprietary models ran out as Auto started. Send it again and Auto will answer with an open model.",
+          429,
+          'flagship_weekly_limit_reached',
+        );
+      }
       estimatedCostMicrousd = estimateMicrousdOf(managedUsage);
     } catch (error) {
+      await researchRun?.release();
       const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
       return { ok: false, response: managedUsageErrorResponse(managedError, subscription) };
     }
@@ -7672,7 +7760,7 @@ async function processAdmittedRequest(
       tools: resolvedTools,
       toolsCapable: resolvedModelCaps?.tools ?? true,
       stream: chatRequest.stream,
-      nativeFetchPermitted: nativeToolPermitted(URL_FETCH_TOOL) && !webSearchDomainPolicy,
+      nativeFetchPermitted: nativeFetchPermitted && !webSearchDomainPolicy,
       pageFetches: webAllowance.pageFetches,
     });
   }

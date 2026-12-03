@@ -107,12 +107,14 @@ describe('UpgradeChooser Basic card', () => {
     billingState.usage = null;
   });
 
-  it('lists Code and scheduled tasks under what changes', () => {
+  it('lists Code and image generation under what changes, and no scheduled tasks Basic lacks', () => {
     render(<UpgradeChooser />);
 
     const section = screen.getByTestId(`upgrade-recommended-${getNextUpgradeTier('free')}`);
     expect(within(section).getByText('Code')).toBeTruthy();
-    expect(within(section).getByText(/scheduled tasks?$/)).toBeTruthy();
+    expect(within(section).getByText('Image generation')).toBeTruthy();
+    // D-2026-12-01-05: Basic has images and no scheduled tasks.
+    expect(within(section).queryByText(/scheduled tasks?$/i)).toBeNull();
   });
 });
 

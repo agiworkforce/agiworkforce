@@ -14,6 +14,7 @@ import {
 
 const FAST_OPENAI = resolveModelFamilySlot('openai/gpt-fast');
 const FAST_ANTHROPIC = getRoutingSlotModel('fast_anthropic');
+const FAST_QWEN = getRoutingSlotModel('fast_qwen');
 
 function cloudModels(tier: string) {
   return getModelListForCloudAccess(true, tier).filter(
@@ -22,10 +23,12 @@ function cloudModels(tier: string) {
 }
 
 describe('the AGI Cloud models a Free account can pick on the phone', () => {
-  it('lists the fast OpenAI and fast Anthropic models, both ready to pick', () => {
+  it('lists the fast OpenAI, fast Anthropic and fast Qwen models, each ready to pick', () => {
     const listed = cloudModels('free');
 
-    expect(listed.map((model) => model.id).sort()).toEqual([FAST_OPENAI, FAST_ANTHROPIC].sort());
+    expect(listed.map((model) => model.id).sort()).toEqual(
+      [FAST_OPENAI, FAST_ANTHROPIC, FAST_QWEN].sort(),
+    );
     for (const model of listed) {
       expect(model.availability).toBe('ready');
       expect(model.lockReason).toBeUndefined();
@@ -43,7 +46,7 @@ describe('the AGI Cloud models a Free account can pick on the phone', () => {
     expect(getDefaultCloudModelIdForTier('free')).toBe(FAST_OPENAI);
   });
 
-  it('still keeps both models on a paid plan', () => {
+  it('still keeps the fast OpenAI and fast Anthropic models on a paid plan', () => {
     for (const tier of ['basic', 'pro', 'max']) {
       const ids = cloudModels(tier).map((model) => model.id);
       expect(ids).toEqual(expect.arrayContaining([FAST_OPENAI, FAST_ANTHROPIC]));

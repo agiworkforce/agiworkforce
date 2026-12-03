@@ -1,11 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import {
-  creditsFromMicrousd,
-  getRoutingSlotModel,
-  getVoiceLiveBackendModel,
-} from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/logger');
 type ScanModule1 = typeof import('@/lib/server/rls-db');
 type ScanModule2 = typeof import('@/lib/rate-limit');
@@ -72,7 +67,6 @@ import { ApiKeyScopeError } from '@/lib/api-key-scope-error';
 import { IpNotAllowedError } from '@/lib/ip-allow-list-gate';
 import { MfaRequiredError } from '@/lib/mfa-policy-gate';
 import { GET } from './route';
-import { liveVoiceBlockChargeMicrousd } from '@/lib/voice/live-voice-billing';
 
 const USER = 'user_2abcDEF';
 const DB = { query: vi.fn() };
@@ -100,14 +94,6 @@ beforeEach(() => {
   mocks.storage.mockResolvedValue(STORAGE);
 });
 
-function expectedVoiceMinuteCredits(planTier: string): number {
-  const microusd = liveVoiceBlockChargeMicrousd(
-    getRoutingSlotModel('voice_live'),
-    getVoiceLiveBackendModel(planTier),
-  )!;
-  return Math.ceil(creditsFromMicrousd(microusd) * 100) / 100;
-}
-
 describe('GET /api/usage/limits', () => {
   it('reports a Free account voice minutes from its monthly allowance, not the paid ledger', async () => {
     mocks.plan.mockResolvedValue('free');
@@ -129,7 +115,7 @@ describe('GET /api/usage/limits', () => {
     expect(mocks.allowanceSeconds).not.toHaveBeenCalled();
   });
 
-  it('reports this month for the plan the account is entitled to, in units and credits', async () => {
+  it('reports this month for the plan the account is entitled to, never a plan draw in credits', async () => {
     const response = await limits();
 
     expect(response.status).toBe(200);
@@ -142,7 +128,7 @@ describe('GET /api/usage/limits', () => {
       images: IMAGES,
       responses: { limit: 3, active: 1 },
       storage: STORAGE,
-      voiceMinuteCredits: expectedVoiceMinuteCredits('pro'),
+      voiceMinuteCredits: null,
     });
     expect(mocks.plan).toHaveBeenCalledWith(DB, USER);
     expect(mocks.units).toHaveBeenCalledWith(DB, USER, 'pro');

@@ -168,10 +168,18 @@ describe('Auto never reaches a flagship on its own', () => {
   });
 
   it('serves a live flagship the user picks by name on Max and refuses one still coming soon', () => {
-    const availability = (modelKey: string) =>
-      (modelRegistry.models as Record<string, { lifecycle: { availability: string } }>)[modelKey]
-        ?.lifecycle.availability;
-    expect(FLAGSHIP_MODELS.some((modelKey) => availability(modelKey) === 'live')).toBe(true);
+    const lifecycle = (modelKey: string) =>
+      (
+        modelRegistry.models as Record<
+          string,
+          { lifecycle: { availability: string; deprecated?: boolean } }
+        >
+      )[modelKey]?.lifecycle;
+    // A deprecated flagship is live upstream but no longer offered, so it is refused like one
+    // still coming soon.
+    const pickable = (modelKey: string) =>
+      lifecycle(modelKey)?.availability === 'live' && lifecycle(modelKey)?.deprecated !== true;
+    expect(FLAGSHIP_MODELS.some(pickable)).toBe(true);
     for (const flagship of FLAGSHIP_MODELS) {
       const decision = resolveAutoRoute({
         selection: flagship,
@@ -179,7 +187,7 @@ describe('Auto never reaches a flagship on its own', () => {
         subscriptionTier: 'max',
         trustMode: 'managed_cloud',
       });
-      if (availability(flagship) === 'live') {
+      if (pickable(flagship)) {
         expect(decision, flagship).toMatchObject({
           status: 'selected',
           modelKey: flagship,

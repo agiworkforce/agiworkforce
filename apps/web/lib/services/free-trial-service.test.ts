@@ -89,8 +89,8 @@ type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-progr
 const FIVE_HOUR_OLDEST = '2026-07-22T12:00:00.000Z';
 const WEEKLY_OLDEST = '2026-07-20T08:00:00.000Z';
 const PERIOD_END = '2026-08-01T00:00:00.000Z';
-const FIVE_HOUR_BUDGET = 200 * MICROUSD_PER_CREDIT;
-const WEEKLY_BUDGET = 1_500 * MICROUSD_PER_CREDIT;
+const FIVE_HOUR_BUDGET = 1_500 * MICROUSD_PER_CREDIT;
+const WEEKLY_BUDGET = 1_800 * MICROUSD_PER_CREDIT;
 const MONTHLY_BUDGET = 2_000 * MICROUSD_PER_CREDIT;
 
 const TIERED_MODEL = (() => {
@@ -126,6 +126,8 @@ const ANTHROPIC_CHAT_MODEL = (() => {
 const DOCUMENTED_IMAGE_TOKEN_MAXIMUM: Readonly<Record<string, number>> = {
   anthropic: 4_784,
   openai: Math.ceil(30_000 * 2.46),
+  // Model Studio vision guide: 16,384 tokens of 32x32 pixels plus two markers.
+  qwen: 16_384 + 2,
 };
 const DOCUMENTED_PAGE_IMAGE_TOKEN_MAXIMUM: Readonly<Record<string, number>> = {
   anthropic: 4_784,
@@ -298,10 +300,10 @@ beforeEach(() => {
 });
 
 describe('the Free usage windows', () => {
-  it('holds Free to the plan table: 200, 1,500 and 2,000 credits per 5 hours, week and month', () => {
+  it('holds Free to the plan table: 1,500 a day, 1,800 a week and 2,000 a month', () => {
     expect(FREE_TRIAL_INTERNAL_USAGE_POLICY).toEqual({
       fiveHourBudgetMicrousd: FIVE_HOUR_BUDGET,
-      fiveHourWindowHours: 5,
+      fiveHourWindowHours: 24,
       weeklyBudgetMicrousd: WEEKLY_BUDGET,
       weeklyWindowHours: 168,
       monthlyBudgetMicrousd: MONTHLY_BUDGET,
@@ -315,7 +317,7 @@ describe('the Free usage windows', () => {
       usagePercentage: toPublicUsagePercentage(20_000, MONTHLY_BUDGET),
       resetAt: PERIOD_END,
       sessionUsagePercentage: toPublicUsagePercentage(5_000, FIVE_HOUR_BUDGET),
-      sessionResetAt: '2026-07-22T17:00:00.000Z',
+      sessionResetAt: '2026-07-23T12:00:00.000Z',
       weeklyUsagePercentage: toPublicUsagePercentage(15_000, WEEKLY_BUDGET),
       weeklyResetAt: '2026-07-27T08:00:00.000Z',
       hasUsageRemaining: true,
@@ -325,7 +327,7 @@ describe('the Free usage windows', () => {
     });
     const [sql, params] = tx.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('from public.free_daily_usage_reservations');
-    expect(params).toEqual(['user-1', 5, 168, false]);
+    expect(params).toEqual(['user-1', 24, 168, false]);
   });
 
   it('leaves a turn in flight out of what the windows report, so a hold is not shown as spent', async () => {
@@ -433,7 +435,7 @@ describe('beginFreeTrialRequest', () => {
     await expect(beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 3_000 })).resolves.toEqual({
       ok: false,
       code: 'budget_reached',
-      resetAt: '2026-07-22T17:00:00.000Z',
+      resetAt: '2026-07-23T12:00:00.000Z',
     });
     expect(executed('insert into public.free_daily_usage_reservations')).toHaveLength(0);
   });
@@ -880,7 +882,7 @@ describe('the reset a refused Free turn reports', () => {
   it('reads the binding window reset under the owner scope', async () => {
     useWindows({ fiveHour: FIVE_HOUR_BUDGET, weekly: FIVE_HOUR_BUDGET, monthly: FIVE_HOUR_BUDGET });
 
-    await expect(freeTrialResetAt('user-1')).resolves.toBe('2026-07-22T17:00:00.000Z');
+    await expect(freeTrialResetAt('user-1')).resolves.toBe('2026-07-23T12:00:00.000Z');
     expect(scopes).toContainEqual({ userId: 'user-1', organizationId: null });
   });
 

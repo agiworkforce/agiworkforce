@@ -57,6 +57,8 @@ import {
   type CloudCodeRepositoryReference,
   type CloudCodeRuntime,
   type CloudCodeTurnMode,
+  extraUsageCreditsOf,
+  usageWindowsOfSummary,
 } from '@agiworkforce/types';
 import {
   DEVELOPER_AGENT_MODE_LABELS,
@@ -1640,7 +1642,7 @@ export function UsageRing({
 
   const bars = metered
     ? [
-        ...(usage.credits?.five_hour === null
+        ...(usageWindowsOfSummary(usage)?.includes('session') === false
           ? []
           : [
               {
@@ -1770,9 +1772,7 @@ export function CodeUsageWarning() {
     () =>
       selectUsageWarning(readManagedUsageBuckets(usage), Date.now(), {
         planTier: usage?.plan_tier ?? null,
-        extraUsageCredits: usage?.credits?.purchased.overage_enabled
-          ? usage.credits.purchased.remaining
-          : null,
+        extraUsageCredits: extraUsageCreditsOf(usage),
       }),
     [usage],
   );

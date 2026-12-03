@@ -187,20 +187,54 @@ export function autoReloadConsentText(terms: {
     `This can repeat, up to ${formatChargeUsd(DAILY_TOP_UP_LIMIT_USD * CENTS_PER_USD)} of top-ups a day.`,
     `If your balance is already below ${threshold}, the first charge may happen right away.`,
     'We email a receipt for every charge. If a charge fails, auto-reload turns off and we email you.',
+    purchasedCreditLifetimeLine('web'),
     'You can turn off auto-reload at any time in Settings > Billing, which stops future charges.',
   ].join(' ');
 }
 
+/**
+ * Where a credit pack was bought. App Store Review Guideline 3.1.1 and Google
+ * Play's payments policy forbid purchased credits that expire, so a store pack
+ * never expires; a web pack follows the web rule below.
+ */
+export type PurchasedCreditChannel = 'web' | 'store';
+
 export interface PurchasedCreditExpiryRule {
-  country: string;
-  appStoreStorefront: string;
+  /** ISO 3166-1 alpha-2 code the rule is for, or null for the web default. */
+  country: string | null;
   months: number;
+  /** Days before expiry the holder is reminded. */
   reminderDays: number;
 }
 
-export const PURCHASED_CREDIT_EXPIRY_RULES: readonly PurchasedCreditExpiryRule[] = [
+export interface LocalPurchasedCreditExpiryRule extends PurchasedCreditExpiryRule {
+  country: string;
+  appStoreStorefront: string;
+}
+
+/**
+ * Countries whose law sets how long purchased credits may last, on every
+ * channel. Japan's six months keep prepaid credits inside the Payment
+ * Services Act's exemption, so it is never lengthened; the stores do not sell
+ * packs in these countries at all.
+ */
+export const PURCHASED_CREDIT_EXPIRY_RULES: readonly LocalPurchasedCreditExpiryRule[] = [
   { country: 'JP', appStoreStorefront: 'JPN', months: 6, reminderDays: 7 },
 ];
+
+/**
+ * Owner decision 2026-12-02: a pack bought on the web expires 12 months after
+ * purchase wherever no local rule above applies, including a purchase whose
+ * billing country is unknown. Store packs are not covered by it.
+ */
+export const WEB_PURCHASED_CREDIT_EXPIRY_RULE: PurchasedCreditExpiryRule = Object.freeze({
+  country: null,
+  months: 12,
+  reminderDays: 30,
+});
+
+/** ISO 3166-1's user-assigned "unknown" code, recorded for a web purchase with no billing country. */
+export const UNKNOWN_PURCHASE_COUNTRY = 'ZZ';
 
 export interface PurchasedCreditMetadata {
   purchase_country?: string;
@@ -221,17 +255,33 @@ export function purchaseCountryFromAppStoreStorefront(storefront: unknown): stri
   );
 }
 
+/** The local law that expires credits bought in this country on any channel, if one does. */
+export function localPurchasedCreditExpiryRule(
+  country: string | null | undefined,
+): LocalPurchasedCreditExpiryRule | null {
+  return PURCHASED_CREDIT_EXPIRY_RULES.find((rule) => rule.country === country) ?? null;
+}
+
+/**
+ * How long a pack bought in this country on this channel lasts, or null when
+ * it never expires: a local rule wins, a web pack otherwise takes the web
+ * default, and a store pack otherwise never expires.
+ */
 export function purchasedCreditExpiryRule(
   country: string | null | undefined,
+  channel: PurchasedCreditChannel,
 ): PurchasedCreditExpiryRule | null {
-  return PURCHASED_CREDIT_EXPIRY_RULES.find((rule) => rule.country === country) ?? null;
+  const local = localPurchasedCreditExpiryRule(country);
+  if (local) return local;
+  return channel === 'web' ? WEB_PURCHASED_CREDIT_EXPIRY_RULE : null;
 }
 
 export function purchasedCreditExpiresAt(
   country: string | null | undefined,
   purchasedAt: Date,
+  channel: PurchasedCreditChannel,
 ): Date | null {
-  const rule = purchasedCreditExpiryRule(country);
+  const rule = purchasedCreditExpiryRule(country, channel);
   if (!rule) return null;
   const expiresAt = new Date(
     Date.UTC(
@@ -251,13 +301,52 @@ export function purchasedCreditExpiresAt(
   return expiresAt;
 }
 
+/**
+ * The one line that tells a buyer how long a pack lasts. Where the country is
+ * known its own rule is stated; where it is not, a web line names each local
+ * rule as the exception. A store pack never expires.
+ */
+export function purchasedCreditLifetimeLine(
+  channel: PurchasedCreditChannel,
+  country?: string | null,
+): string {
+  const rule = purchasedCreditExpiryRule(country, channel);
+  if (!rule) return 'Purchased credits don’t expire.';
+  const local = localPurchasedCreditExpiryRule(country);
+  if (local) {
+    return `Purchased credits in ${regionName(local.country)} expire ${local.months} months after purchase.`;
+  }
+  const exceptions =
+    country === undefined || country === null
+      ? PURCHASED_CREDIT_EXPIRY_RULES.map(
+          (exception) => `, or ${exception.months} months in ${regionName(exception.country)}`,
+        ).join('')
+      : '';
+  return `Purchased credits expire ${rule.months} months after purchase${exceptions}.`;
+}
+
+function regionName(country: string): string {
+  try {
+    return new Intl.DisplayNames('en-US', { type: 'region' }).of(country) ?? country;
+  } catch {
+    return country;
+  }
+}
+
+/**
+ * What a purchase records about its lifetime. The ledger creates an expiring
+ * lot only when both keys are present, so a web pack always carries a country,
+ * `UNKNOWN_PURCHASE_COUNTRY` when billing gave none.
+ */
 export function purchasedCreditMetadata(
   country: unknown,
   purchasedAt: Date,
+  channel: PurchasedCreditChannel,
 ): PurchasedCreditMetadata {
-  const purchaseCountry = normalizePurchaseCountry(country);
+  const purchaseCountry =
+    normalizePurchaseCountry(country) ?? (channel === 'web' ? UNKNOWN_PURCHASE_COUNTRY : null);
   if (!purchaseCountry) return {};
-  const expiresAt = purchasedCreditExpiresAt(purchaseCountry, purchasedAt);
+  const expiresAt = purchasedCreditExpiresAt(purchaseCountry, purchasedAt, channel);
   return expiresAt
     ? { purchase_country: purchaseCountry, purchase_expires_at: expiresAt.toISOString() }
     : { purchase_country: purchaseCountry };

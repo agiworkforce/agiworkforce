@@ -52,7 +52,7 @@ const STANDARD_MODEL = requireMobileCloudModel(
 );
 
 function usage(overageEnabled: boolean) {
-  return { credits: { purchased: { remaining: 0, overage_enabled: overageEnabled } } };
+  return { prepaidCredits: { purchased: { remaining: 0, overage_enabled: overageEnabled } } };
 }
 
 function ungovernedPolicy() {

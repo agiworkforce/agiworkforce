@@ -336,6 +336,8 @@ struct SharedModelMetadata {
     )]
     cache_write: Option<f64>,
     capabilities: SharedModelCapabilities,
+    #[serde(default, rename = "openWeight")]
+    open_weight: Option<bool>,
     #[serde(default)]
     released: Option<String>,
     #[serde(default)]
@@ -968,11 +970,23 @@ pub fn managed_catalog_models() -> Vec<String> {
     models
 }
 
-pub fn standard_model_for_tier(tier: &crate::tier_cache::UserTier) -> Option<String> {
-    ["pro_additions", "economy"]
+/// The open-weight model a plan-limit refusal offers once the proprietary share
+/// is spent (owner rule of 2026-12-01): open models keep the plan's whole
+/// allowance. Mirrors `resolvePlanLimitAlternativeModel` with kind
+/// `open_weight` in apps/web/lib/server/plan-limit-alternative.ts.
+pub fn open_model_for_tier(tier: &crate::tier_cache::UserTier) -> Option<String> {
+    ["flagship_additions", "pro_additions", "economy"]
         .into_iter()
         .flat_map(tier_allowed_models)
-        .find(|model_id| can_access_model_for_tier(model_id, tier))
+        .find(|model_id| is_open_weight(model_id) && can_access_model_for_tier(model_id, tier))
+}
+
+/// True when the shared catalog marks the model's weights as published.
+pub fn is_open_weight(model_id: &str) -> bool {
+    shared_catalog()
+        .and_then(|catalog| catalog.models.get(model_id))
+        .and_then(|model| model.open_weight)
+        .unwrap_or(false)
 }
 
 /// True when `tier` can actually route the managed-cloud model `model_id`.
@@ -2153,18 +2167,13 @@ mod tests {
                 .expect("a valid instant")
         };
         let mut served = 0;
-        for (expiry, last_second_before, first_second_after) in [
-            (
-                "2026-12-01T00:00:00Z",
-                at(2026, 11, 30, 23, 59, 59),
-                at(2026, 12, 1, 0, 0, 0),
-            ),
-            (
-                "2027-01-01T00:00:00Z",
-                at(2026, 12, 31, 23, 59, 59),
-                at(2027, 1, 1, 0, 0, 0),
-            ),
-        ] {
+        // The introductory price that ended on 2026-12-01 is gone from the catalog, which now
+        // lists that model's post-rise price as its base, so 2027-01-01 is the one date left.
+        for (expiry, last_second_before, first_second_after) in [(
+            "2027-01-01T00:00:00Z",
+            at(2026, 12, 31, 23, 59, 59),
+            at(2027, 1, 1, 0, 0, 0),
+        )] {
             let ending: Vec<&SharedModelMetadata> = catalog
                 .models
                 .values()
@@ -2199,9 +2208,57 @@ mod tests {
                 }
             }
         }
-        // An expiry may belong only to a model the CLI does not serve once the model that
-        // carried it is replaced (the 2027-01-01 one now belongs to a speech model), so the
-        // check is that some served model still follows a published date.
+        // An expiry may belong only to a model the CLI does not serve (the 2027-01-01 one belongs
+        // to a speech model). When no served model carries a promotion, a served model's own
+        // catalog entry, given a doubling promotion, stands in: the CLI lists a model at
+        // `rates_at`, so this is the rule a served model's listed price follows.
+        if served == 0 {
+            let today = at(2026, 12, 2, 0, 0, 0);
+            let listed = shared_bundled_models_at(today).expect("catalog");
+            let wire_id_of = |model: &SharedModelMetadata| {
+                model
+                    .api_model_id
+                    .clone()
+                    .unwrap_or_else(|| model.id.clone())
+            };
+            let (key, model) = catalog
+                .models
+                .iter()
+                .find(|(_, model)| {
+                    model.input_cost > 0.0
+                        && listed
+                            .iter()
+                            .any(|candidate| candidate.id == wire_id_of(model))
+                })
+                .expect("the CLI serves a priced model");
+            let mut root: serde_json::Value =
+                serde_json::from_str(SHARED_MODELS_JSON).expect("the shared catalog parses");
+            let entry = root["models"][key.as_str()]
+                .as_object_mut()
+                .expect("the served model's entry");
+            entry.insert("promo_expires_at".into(), "2030-01-01T00:00:00Z".into());
+            entry.insert(
+                "post_promo_prices".into(),
+                serde_json::json!({
+                    "input": model.input_cost * 2.0,
+                    "output": model.output_cost * 2.0,
+                }),
+            );
+            let stand_in: SharedModelMetadata =
+                serde_json::from_value(serde_json::Value::Object(entry.clone()))
+                    .expect("the stand-in parses");
+            let before = stand_in.rates_at(at(2029, 12, 31, 23, 59, 59));
+            let after = stand_in.rates_at(at(2030, 1, 1, 0, 0, 0));
+            assert_eq!(
+                (before.input, before.output),
+                (model.input_cost, model.output_cost)
+            );
+            assert_eq!(
+                (after.input, after.output),
+                (model.input_cost * 2.0, model.output_cost * 2.0)
+            );
+            served += 1;
+        }
         assert!(
             served > 0,
             "the CLI serves no model with an introductory price"

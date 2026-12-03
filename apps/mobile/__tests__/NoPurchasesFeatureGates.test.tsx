@@ -265,8 +265,8 @@ describe('Remote Control hidden in version 1', () => {
       <RemoteControlSettingsScreen />,
     );
 
-    expect(getByLabelText('unavailable-unsupported')).toBeTruthy();
-    expect(getByText(/^Remote isn.t available in this build$/)).toBeTruthy();
+    expect(getByLabelText('unavailable-coming_soon')).toBeTruthy();
+    expect(getByText('Remote is coming soon')).toBeTruthy();
     expect(queryByLabelText('Pair a computer')).toBeNull();
     expect(queryByLabelText('See plans')).toBeNull();
     expect(queryByText(/included in your plan/)).toBeNull();

@@ -192,9 +192,12 @@ describe('suite contracts, trust boundaries', () => {
         PRIVACY_MODE_USAGE_IMPLICATION[privacyMode],
       );
     }
-    expect(formatPrivacyModeUsageImplication('local')).toContain('no plan credits');
-    expect(formatPrivacyModeUsageImplication('byok')).toContain('no plan credits');
-    expect(formatPrivacyModeUsageImplication('managed')).toContain('credits from your plan');
+    expect(formatPrivacyModeUsageImplication('local')).toContain('no plan usage');
+    expect(formatPrivacyModeUsageImplication('byok')).toContain('no plan usage');
+    expect(formatPrivacyModeUsageImplication('managed')).toContain('toward your plan usage');
+    for (const privacyMode of PRIVACY_MODES) {
+      expect(formatPrivacyModeUsageImplication(privacyMode)).not.toMatch(/credit/i);
+    }
   });
 
   it('locks provider execution labels to their privacy boundaries', () => {

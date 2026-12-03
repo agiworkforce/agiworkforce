@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
+process.env['CSRF_SECRET'] = 'team-invitation-ceiling-secret-long-enough';
 
 const permissionRole = vi.hoisted(() => ({
   value: 'viewer' as string | null,
@@ -66,13 +67,18 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 
 import { POST } from '../route';
+import { STEP_UP_TOKEN_HEADER } from '@/lib/server/step-up-auth';
+import { createStepUpGrant } from '@/lib/server/step-up/grant-token';
 
 const organizationId = '11111111-1111-4111-8111-111111111111';
 
-function inviteRequest(role: string) {
+function inviteRequest(role: string, proof?: string) {
   return new Request('http://localhost:3000/api/settings/team/invitations', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(proof ? { [STEP_UP_TOKEN_HEADER]: proof } : {}),
+    },
     body: JSON.stringify({ organizationId, email: 'new@acme.test', role }),
   }) as never;
 }
@@ -145,11 +151,17 @@ describe('an invitation never carries a role above its inviter', () => {
     expect(createInvitation).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves an admin inviting an admin alone', async () => {
+  it('leaves an admin inviting an admin alone once they have verified themselves', async () => {
     permissionRole.value = 'admin';
     permissionRole.grants = [];
+    const proof = createStepUpGrant({
+      userId: 'actor-user',
+      action: 'organization.member_role_change',
+      resourceId: 'new@acme.test',
+      method: 'second_factor',
+    }).token;
 
-    const response = await POST(inviteRequest('admin'));
+    const response = await POST(inviteRequest('admin', proof));
 
     expect(response.status).toBe(201);
     expect(createInvitation).toHaveBeenCalledTimes(1);

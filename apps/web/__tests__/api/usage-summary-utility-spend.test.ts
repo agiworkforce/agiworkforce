@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 
 type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
 
@@ -43,6 +42,8 @@ vi.mock('@/lib/server/spendable-credits', () => ({
 }));
 
 const { getManagedUsageSummary } = await import('@/lib/services/managed-usage-summary-service');
+const { getPlanUsageBudgetMicrousd, toPublicUsagePercentage } =
+  await import('@/lib/server/managed-usage-policy');
 
 /**
  * The title and memory-extraction spends reach the ledger as ordinary
@@ -90,7 +91,6 @@ describe('managed usage summary, metered auxiliary spend', () => {
 
     expect(summary.session_usage_percentage).toBe(0);
     expect(summary.weekly_usage_percentage).toBe(0);
-    expect(summary.credits?.five_hour?.used).toBe(0);
   });
 
   it('counts a conversation-title or memory-extraction deduction in the rolling windows', async () => {
@@ -100,8 +100,6 @@ describe('managed usage summary, metered auxiliary spend', () => {
 
     expect(summary.session_usage_percentage).toBeGreaterThan(0);
     expect(summary.weekly_usage_percentage).toBeGreaterThan(0);
-    expect(summary.credits?.five_hour?.used).toBeGreaterThan(0);
-    expect(summary.credits?.weekly.used).toBeGreaterThan(0);
   });
 
   it('sums the deduction rows without filtering on the quota feature', async () => {
@@ -134,6 +132,8 @@ describe('managed usage summary, metered auxiliary spend', () => {
     for (const sql of windowQueries) {
       expect(sql).toContain("metadata->>'is_overage' is distinct from 'true'");
     }
-    expect(summary.credits?.monthly.used).toBe(500_000 / MICROUSD_PER_CREDIT);
+    const monthlyBudget = getPlanUsageBudgetMicrousd({ tier: 'pro', catalogVersion: null });
+    expect(summary.usage_percentage).toBe(toPublicUsagePercentage(500_000, monthlyBudget));
+    expect(summary.usage_percentage).not.toBe(toPublicUsagePercentage(800_000, monthlyBudget));
   });
 });

@@ -105,12 +105,14 @@ import {
 } from '../../services/managedCloudBoundary';
 import {
   canUseBillingPlanCapability,
-  formatCreditWindowUsage,
   formatCredits,
   getBillingPlanProductLimits,
+  managedUsageBucketLabel,
+  prepaidCreditsOfUsageSummary,
+  usageWindowsOfSummary,
   type BillingPlanLimit,
-  type ManagedUsageCreditWindow,
   type ManagedUsagePurchasedCredits,
+  type ManagedUsageSummaryResponse,
 } from '@agiworkforce/types';
 import type {
   ConnectorConnection,
@@ -387,12 +389,10 @@ function UsageMeter({
   label,
   value,
   resetAt,
-  credits,
 }: {
   label: string;
   value: number;
   resetAt: string | null;
-  credits?: ManagedUsageCreditWindow | null;
 }) {
   const normalizedValue = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
 
@@ -401,9 +401,7 @@ function UsageMeter({
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">{label}</p>
         <p className="text-sm tabular-nums text-muted-foreground">
-          {credits
-            ? formatCreditWindowUsage(credits.used, credits.allowance)
-            : `${Math.round(normalizedValue)}% used`}
+          {`${Math.round(normalizedValue)}% used`}
         </p>
       </div>
       <div
@@ -422,6 +420,12 @@ function UsageMeter({
       <p className="mt-2 text-xs text-muted-foreground">{formatUsageReset(resetAt)}</p>
     </div>
   );
+}
+
+/** Only bought credits are shown in credits; the plan is the percentages above (owner decision 2026-12-02). */
+function AccountPurchasedCredits({ usage }: { usage: ManagedUsageSummaryResponse }) {
+  const prepaid = prepaidCreditsOfUsageSummary(usage);
+  return prepaid ? <PurchasedCreditsCard purchased={prepaid.purchased} /> : null;
 }
 
 function PurchasedCreditsCard({ purchased }: { purchased: ManagedUsagePurchasedCredits }) {
@@ -515,29 +519,27 @@ function DesktopUsageSection() {
             } plan`}
             value={usage.usage_percentage}
             resetAt={usage.usage_reset_at}
-            credits={usage.credits?.monthly}
           />
-          {usage.credits?.five_hour !== null && (
+          {usageWindowsOfSummary(usage)?.includes('session') !== false && (
             <UsageMeter
               label="Current 5-hour window"
               value={usage.session_usage_percentage}
               resetAt={usage.session_reset_at}
-              credits={usage.credits?.five_hour}
             />
           )}
           <UsageMeter
             label="Weekly usage"
             value={usage.weekly_usage_percentage}
             resetAt={usage.weekly_reset_at}
-            credits={usage.credits?.weekly}
           />
-          <UsageMeter
-            label="Flagship model weekly usage"
-            value={usage.flagship_weekly_usage_percentage}
-            resetAt={usage.flagship_weekly_reset_at}
-            credits={usage.credits?.flagship_weekly}
-          />
-          {usage.credits ? <PurchasedCreditsCard purchased={usage.credits.purchased} /> : null}
+          {usageWindowsOfSummary(usage)?.includes('weeklyFlagship') !== false && (
+            <UsageMeter
+              label={managedUsageBucketLabel('weeklyFlagship')}
+              value={usage.flagship_weekly_usage_percentage}
+              resetAt={usage.flagship_weekly_reset_at}
+            />
+          )}
+          <AccountPurchasedCredits usage={usage} />
         </div>
       ) : null}
     </div>

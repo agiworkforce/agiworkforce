@@ -35,7 +35,7 @@ const WHEN: readonly LedgerRow[] = [
   {
     label: 'Plan upgrades',
     value:
-      "An upgrade starts a new billing period today: you pay the new plan's price, minus a credit for the unused time on your current plan. Your renewal date moves to the day you upgrade, and the credits you already used this period count against the new plan's allowance. Adding seats to a Team plan keeps the renewal date and charges only for the rest of the current period. Neither is a refund.",
+      "An upgrade starts a new billing period today: you pay the new plan's price, minus a credit for the unused time on your current plan. Your renewal date moves to the day you upgrade, and the usage you already had this period counts against the new plan's allowance. Adding seats to a Team plan keeps the renewal date and charges only for the rest of the current period. Neither is a refund.",
   },
   {
     label: 'Credit top-ups',
@@ -103,16 +103,16 @@ export default function RefundPolicyPage() {
               {WITHDRAWAL_CONSENT_STATEMENT}&rdquo; (wording of {WITHDRAWAL_CONSENT_VERSION}).
             </Prose>
             <Prose>
-              When you confirmed it, the refund is prorated by the credits you have used: for a plan
-              payment you get back the share of the period&rsquo;s plan credits you have not used,
-              and for a credit purchase the share of those credits you have not spent. When we hold
-              no record that you confirmed it, for example for a purchase made before checkout
-              asked, you get the whole payment back. The refund goes to the card you paid with as
-              soon as you confirm, and in any case within 14 days of your request. A withdrawn plan
-              ends that day, and the unused credits from a withdrawn payment leave your balance. We
-              go by the country of the payment&rsquo;s billing address, or of your billing details
-              when the payment has none. A statutory right that applies where you live applies
-              alongside this page, and nothing here reduces it.
+              When you confirmed it, the refund is prorated by what you have used: for a plan
+              payment you get back the share of the period&rsquo;s plan usage you have not used, and
+              for a credit purchase the share of those credits you have not spent. When we hold no
+              record that you confirmed it, for example for a purchase made before checkout asked,
+              you get the whole payment back. The refund goes to the card you paid with as soon as
+              you confirm, and in any case within 14 days of your request. A withdrawn plan ends
+              that day, and the unspent credits from a withdrawn credit purchase leave your balance.
+              We go by the country of the payment&rsquo;s billing address, or of your billing
+              details when the payment has none. A statutory right that applies where you live
+              applies alongside this page, and nothing here reduces it.
             </Prose>
           </Stack>
         </Section>

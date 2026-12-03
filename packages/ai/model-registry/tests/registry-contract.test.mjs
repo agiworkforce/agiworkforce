@@ -183,6 +183,7 @@ test('emits separated registry records and cross-language artifacts', () => {
     'free_workhorse',
     'free_workhorse_fast',
     'fast_anthropic',
+    'fast_qwen',
   ]);
   assert.equal(
     registry.policies.auto.slots.fast_anthropic.modelKey,
@@ -203,6 +204,35 @@ test('emits separated registry records and cross-language artifacts', () => {
     false,
     'Auto must never route a turn to the fast Anthropic slot; it serves explicit picks only',
   );
+  // Owner decisions of 2026-12-01: Free may pick Qwen Flash and Basic Qwen Plus
+  // through slots declared pick-only, so no Auto path may name them and the
+  // compiler refuses one that does.
+  assert.deepEqual(registry.policies.auto.pickOnlySlots, ['fast_qwen', 'advanced_qwen']);
+  const autoNamedSlots = JSON.stringify([
+    Object.values(registry.policies.auto.tasks).map((task) => task.preferredSlots),
+    registry.policies.auto.slotBackups,
+    registry.policies.auto.jurisdictionFallbackSlots,
+    registry.policies.auto.fallbackSlot,
+  ]);
+  for (const slotId of registry.policies.auto.pickOnlySlots) {
+    assert.equal(
+      autoNamedSlots.includes(`"${slotId}"`),
+      false,
+      `${slotId} serves explicit picks only; Auto must never place a turn on it`,
+    );
+  }
+  for (const slotId of ['advanced_qwen']) {
+    assert.ok(
+      registry.policies.auto.tierAllowedSlots.basic.includes(slotId),
+      `basic must admit an explicit pick through ${slotId}`,
+    );
+    const modelKey = registry.policies.auto.slots[slotId].modelKey;
+    assert.equal(
+      catalog.models[modelKey].tierPolicy?.minTier,
+      'basic',
+      `${slotId} carries ${modelKey}, which must be a Basic-floor model`,
+    );
+  }
   for (const slotId of registry.policies.auto.tierAllowedSlots.free) {
     const modelKey = registry.policies.auto.slots[slotId].modelKey;
     assert.equal(
@@ -399,4 +429,28 @@ test('every benchmark score names the source it was read from', () => {
     );
     assert.ok('version' in score && 'date' in score, `${label} must state version and date`);
   }
+});
+
+test('the compiler refuses a pick-only slot that an automatic route names', async () => {
+  const { validatePickOnlySlots } = await import('../scripts/compile.mjs');
+  const { auto } = JSON.parse(fs.readFileSync(ROUTING_POLICIES, 'utf8'));
+  assert.doesNotThrow(() => validatePickOnlySlots(auto));
+  const [pickOnly] = auto.pickOnlySlots;
+  const [taskType] = Object.keys(auto.tasks);
+  const named = JSON.parse(JSON.stringify(auto));
+  named.tasks[taskType].preferredSlots.economy = [
+    ...(named.tasks[taskType].preferredSlots.economy ?? []),
+    pickOnly,
+  ];
+  assert.throws(() => validatePickOnlySlots(named), /is named by task/);
+  const backedUp = JSON.parse(JSON.stringify(auto));
+  backedUp.slotBackups = { ...backedUp.slotBackups, [backedUp.fallbackSlot]: [pickOnly] };
+  assert.throws(() => validatePickOnlySlots(backedUp), /is named by slotBackups/);
+  const unlisted = JSON.parse(JSON.stringify(auto));
+  for (const tier of Object.keys(unlisted.tierAllowedSlots)) {
+    unlisted.tierAllowedSlots[tier] = unlisted.tierAllowedSlots[tier].filter(
+      (slotId) => slotId !== pickOnly,
+    );
+  }
+  assert.throws(() => validatePickOnlySlots(unlisted), /is allowed for no tier/);
 });

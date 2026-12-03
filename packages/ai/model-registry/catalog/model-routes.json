@@ -11,18 +11,12 @@
           "commercialStatus": "authorized_marketplace",
           "dataRetention": "provider_default",
           "pricing": {
-            "inputPerMillion": 2,
-            "outputPerMillion": 10,
-            "cacheReadPerMillion": 0.1,
-            "cacheWritePerMillion": 0.1875,
-            "promoExpiresAt": "2026-12-01T00:00:00Z",
-            "postPromoPrices": {
-              "input": 4,
-              "output": 20,
-              "cached_input": 0.2
-            }
+            "inputPerMillion": 4,
+            "outputPerMillion": 20,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 0.375
           },
-          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 2/10/0.1/0.1875 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints, read 2026-11-29, equal to the direct route. The introductory rate ends with the direct route's, at 2026-12-01T00:00:00Z, after which the sheet prices 4/20/0.2. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness.",
+          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. The standard google-ai-studio endpoint lists 4/20/0.2/0.375 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints, read 2026-12-02, equal to the direct route; the 2/10/0.1/0.1875 read there on 2026-11-29 was the introductory rate, which ended 2026-11-30 and is now charged only by the google-ai-studio/flex tier, which the pin does not name. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness.",
           "upstreamPin": {
             "endpoints": ["google-ai-studio"],
             "operatorJurisdiction": "US",
@@ -235,20 +229,6 @@
           "pricingNote": "Serverless list price per 1M tokens for deepseek-ai/DeepSeek-V4-Pro, verified against https://deepinfra.com/models on 2026-09-06."
         },
         {
-          "provider": "together",
-          "harnessId": "together/chat-completions",
-          "upstreamModelId": "deepseek-ai/DeepSeek-V4-Pro-0813",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 1.32,
-            "outputPerMillion": 3.96,
-            "cacheReadPerMillion": 0.13
-          },
-          "pricingNote": "Serverless list price per 1M tokens for deepseek-ai/DeepSeek-V4-Pro-0813, verified against https://www.together.ai/pricing on 2026-09-06."
-        },
-        {
           "provider": "novita",
           "harnessId": "novita/chat-completions",
           "upstreamModelId": "deepseek/deepseek-v4-pro-0813",
@@ -306,10 +286,11 @@
           "upstreamPin": {
             "region": "us",
             "endpoints": ["alibaba/us-east-1"],
+            "operatorJurisdiction": "SG",
             "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints",
             "verifiedOn": "2026-11-29"
           },
-          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. OpenRouter's endpoints API (https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints, read 2026-11-30) lists supports_implicit_caching false on both Alibaba endpoints and prices a cache write at 1.25x input, so this route caches explicitly with cache_control breakpoints, as the synced row for the same wire id already says."
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). The pin records SG, the headquarters OpenRouter lists for the host, as the 3.8 Flash pin does; whether the Chinese parent makes it a covered operator under the legal exclusion list stays open in POLICY-QWEN-LEGAL-PENDING-01, and recording CN here would refuse the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. OpenRouter's endpoints API (https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints, read 2026-11-30) lists supports_implicit_caching false on both Alibaba endpoints and prices a cache write at 1.25x input, so this route caches explicitly with cache_control breakpoints, as the synced row for the same wire id already says."
         },
         {
           "provider": "vercel_gateway",
@@ -345,7 +326,7 @@
             "endpoints": ["wafer/us", "wafer/fp4"],
             "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3/endpoints",
-            "verifiedOn": "2026-11-29"
+            "verifiedOn": "2026-12-02"
           },
           "quantization": "fp4"
         },
@@ -355,12 +336,21 @@
           "upstreamModelId": "zai/glm-5.3",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
           "pricing": {
-            "inputPerMillion": 0.7,
-            "outputPerMillion": 2.2,
-            "cacheReadPerMillion": 0.13,
+            "inputPerMillion": 0.5625,
+            "outputPerMillion": 2.5,
+            "cacheReadPerMillion": 0.125,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Held to the deepinfra provider with the gateway's only list (owner direction of 2026-12-02: open models on US-operated hosts); before 2026-12-02 the route named no provider and managed admission refused it. The AI Gateway listing (https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3/endpoints, read 2026-12-02) gives deepinfra a US headquarters, fp4 weights and 0.5625/2.50/0.125, under the 1.40/4.40/0.26 list, and Deep Infra Inc. names the United States as where it stores and processes data (https://deepinfra.com/privacy, read 2026-12-02). Wafer, cheaper on the same listing, is left out: its privacy policy (https://compliance.wafer.ai/en/documents/privacy-policy, read 2026-12-02) says its GPU inference nodes may be in any country, and Vercel's provider slug names no region. Vercel does not list deepinfra as zero-retention for this model, so the route declares provider_default and a zero-retention workspace is served by the OpenRouter route.",
+          "upstreamPin": {
+            "endpoints": ["deepinfra"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp4"
         },
         {
           "provider": "cheaperinference",
@@ -470,11 +460,12 @@
           "upstreamPin": {
             "region": "us",
             "endpoints": ["wafer/us"],
+            "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints",
-            "verifiedOn": "2026-11-29"
+            "verifiedOn": "2026-12-02"
           },
           "quantization": "nvfp4",
-          "pricingNote": "Pinned to the wafer/us endpoint with fallbacks off. The sheet stays at the list price as the request's max-price ceiling; the endpoint listed 0.042/0.184/0.041 on 2026-11-29."
+          "pricingNote": "Pinned to the wafer/us endpoint with fallbacks off. The sheet stays at the list price as the request's max-price ceiling; the endpoint listed 0.042/0.184/0.041 on 2026-12-02 and is on https://openrouter.ai/api/v1/endpoints/zdr. Wafer is Herdora Corp (dba Wafer AI), a United States controller, whose privacy policy (https://compliance.wafer.ai/en/documents/privacy-policy, version 1.2 published 2026-11-23, rendered and read 2026-12-02) says all inference traffic is processed in memory only and is neither logged nor stored, and that its GPU inference nodes may be in any country, so the us region rests on the endpoint slug."
         },
         {
           "provider": "vercel_gateway",
@@ -482,12 +473,21 @@
           "upstreamModelId": "zai/glm-5.3-flash",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
           "pricing": {
-            "inputPerMillion": 0.15,
-            "outputPerMillion": 0.5,
-            "cacheReadPerMillion": 0.03,
+            "inputPerMillion": 0.09,
+            "outputPerMillion": 0.3,
+            "cacheReadPerMillion": 0.018,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Held to the deepinfra provider with the gateway's only list (owner direction of 2026-12-02: open models on US-operated hosts); before 2026-12-02 the route named no provider and managed admission refused it. The AI Gateway listing (https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3-flash/endpoints, read 2026-12-02) gives deepinfra a US headquarters, fp4 weights and 0.09/0.30/0.018, and Deep Infra Inc. names the United States as where it stores and processes data (https://deepinfra.com/privacy, read 2026-12-02). Wafer is left out: its privacy policy (https://compliance.wafer.ai/en/documents/privacy-policy, read 2026-12-02) says its GPU inference nodes may be in any country, and Vercel's provider slug names no region. Vercel does not list deepinfra as zero-retention for this model, so the route declares provider_default and a zero-retention workspace is served by the OpenRouter route.",
+          "upstreamPin": {
+            "endpoints": ["deepinfra"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/zai/glm-5.3-flash/endpoints",
+            "verifiedOn": "2026-12-02"
+          },
+          "quantization": "fp4"
         },
         {
           "provider": "cheaperinference",
@@ -753,34 +753,6 @@
             "cacheReadPerMillion": 0.056
           },
           "pricingNote": "Serverless list price per 1M tokens for MiniMaxAI/MiniMax-M3, verified against https://deepinfra.com/models on 2026-09-06."
-        },
-        {
-          "provider": "together",
-          "harnessId": "together/chat-completions",
-          "upstreamModelId": "MiniMaxAI/MiniMax-M3",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.3,
-            "outputPerMillion": 1.2,
-            "cacheReadPerMillion": 0.06
-          },
-          "pricingNote": "Serverless list price per 1M tokens for MiniMaxAI/MiniMax-M3, verified against https://www.together.ai/pricing on 2026-09-06."
-        },
-        {
-          "provider": "novita",
-          "harnessId": "novita/chat-completions",
-          "upstreamModelId": "minimax/minimax-m3",
-          "responseFormats": ["json_schema"],
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 0.3,
-            "outputPerMillion": 1.2,
-            "cacheReadPerMillion": 0.06
-          },
-          "pricingNote": "Serverless list price per 1M tokens for minimax/minimax-m3, verified against https://novita.ai/pricing on 2026-09-06."
         }
       ]
     },
@@ -905,10 +877,20 @@
           "upstreamPin": {
             "region": "us",
             "endpoints": ["alibaba/us-east-1"],
+            "operatorJurisdiction": "SG",
             "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints",
             "verifiedOn": "2026-11-29"
           },
-          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. The pinned alibaba/us-east-1 endpoint lists supports_implicit_caching true and no cache write price on https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints (read 2026-11-30), so the route caches implicitly and creation bills at the input rate; the other Alibaba endpoint, which prices a write, is not pinned. The synced row for the same wire id declares explicit caching because it carries no pin."
+          "training": {
+            "trainsOnInputs": "never",
+            "sources": [
+              "https://openrouter.ai/privacy",
+              "https://openrouter.ai/api/frontend/v1/public/catalog/all-providers",
+              "https://www.alibabacloud.com/help/en/model-studio/privacy-notice"
+            ],
+            "verifiedOn": "2026-12-02"
+          },
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). The pin records SG, the headquarters OpenRouter lists for the host, which is the source every other pin here uses for its operator; the parent is the Chinese company, whether that makes it a covered operator under the legal exclusion list stays open in POLICY-QWEN-LEGAL-PENDING-01, and recording CN here would refuse the route for every managed request. Training: OpenRouter's provider data policy for the Alibaba host (https://openrouter.ai/api/frontend/v1/public/catalog/all-providers, read 2026-12-02) states training false, and the Model Studio privacy notice states Alibaba Cloud will never use the data for model training (read 2026-12-02). The endpoint is not on OpenRouter's zero-data-retention list. The pinned alibaba/us-east-1 endpoint lists supports_implicit_caching true and no cache write price on https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints (read 2026-11-30), so the route caches implicitly and creation bills at the input rate; the other Alibaba endpoint, which prices a write, is not pinned. The synced row for the same wire id declares explicit caching because it carries no pin."
         },
         {
           "provider": "together",
@@ -1026,12 +1008,13 @@
             "cacheReadPerMillion": 0.007,
             "cacheWritePerMillion": 0
           },
-          "pricingNote": "Pinned to the baseten/us endpoint with fallbacks off, which keeps the gateway from reaching any other operator and listed 0.30/1.20/0.007 on 2026-11-29. The cache read is 0.007 against the list's 0.006, about 0.2% over on the guard's reference turn, so the route is on allowAboveCreditPriceRoutes on purpose.",
+          "pricingNote": "Pinned to deepinfra/fp8, then baseten/us, with fallbacks off, so the gateway reaches only those two US-operated hosts (owner direction of 2026-12-02: open models on the cheapest US-operated hosts). DeepInfra is first because it is the cheapest standard endpoint whose operator states US operation and retention on its own page: Deep Infra Inc. of Palo Alto names the United States as where data is stored and processed and says it does not store API data (https://deepinfra.com/privacy, last modified 2026-08-15, read 2026-12-02); it listed 0.14/0.42/0.0042 at fp8. Baseten Labs, Inc. of San Francisco (https://www.baseten.co/privacy-policy/, read 2026-12-02) states zero data retention for Model APIs inputs and outputs and no training on customer content (https://www.baseten.co/security-practices/, updated 2026-11-12, read 2026-12-02); that page says workloads run in several regions, so the us region rests on the endpoint slug. baseten/us listed 0.30/1.20/0.007 (https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash/endpoints, read 2026-12-02), and the sheet is that dearer host's, so the request's max-price ceiling covers both. Both endpoints are on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-12-02). The cache read is 0.007 against the list's 0.006, about 0.2% over on the guard's reference turn, so the route is on allowAboveCreditPriceRoutes on purpose. DeepSeek's own API is operated from China and refused for managed traffic by the legal exclusion, so it is not a failover here.",
           "upstreamPin": {
             "region": "us",
-            "endpoints": ["baseten/us"],
+            "endpoints": ["deepinfra/fp8", "baseten/us"],
+            "operatorJurisdiction": "US",
             "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash/endpoints",
-            "verifiedOn": "2026-11-29"
+            "verifiedOn": "2026-12-02"
           }
         }
       ]

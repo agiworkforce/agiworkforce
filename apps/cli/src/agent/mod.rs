@@ -183,14 +183,35 @@ impl SdkStreamContext {
 /// Whether a new session carries memory. Memory off on the account binds every
 /// session on this machine, local and BYOK included, as it binds the web and
 /// desktop chat.
-fn session_memory_enabled() -> bool {
-    crate::cli_options::memory_enabled()
-        && crate::config::CliConfig::config_dir()
-            .map(|home| {
-                crate::memory_pipeline::load_memory_settings(&home).0
-                    && !crate::cloud::account_memory_off(&home)
-            })
-            .unwrap_or(true)
+pub(crate) fn session_memory_enabled() -> bool {
+    session_memory_enabled_in(
+        crate::cli_options::memory_enabled() && !crate::cli_options::memory_withheld_for_run(),
+        crate::config::CliConfig::config_dir().ok().as_deref(),
+    )
+}
+
+pub(crate) fn session_memory_enabled_in(flag_on: bool, home: Option<&std::path::Path>) -> bool {
+    home.map(|home| {
+        memory_policy_allows(
+            flag_on,
+            crate::memory_pipeline::load_memory_settings(home).0,
+            crate::cloud::account_memory_off(home),
+        )
+    })
+    .unwrap_or(flag_on)
+}
+
+/// Memory is on only when the run allows it, the person's own setting is on, and the
+/// account has not turned it off. Account memory off binds the setting, not the reverse.
+pub(crate) fn memory_policy_allows(flag_on: bool, auto_memory: bool, account_off: bool) -> bool {
+    flag_on && auto_memory && !account_off
+}
+
+/// What a /memories choice leaves the session with. A choice that could not be saved
+/// can switch memory off but never back on, so what the person sees and what the gateway
+/// is told cannot disagree in the unsafe direction.
+pub(crate) fn memory_after_choice(wanted: bool, saved: bool, session_was_on: bool) -> bool {
+    wanted && (saved || session_was_on)
 }
 
 /// The parts of a session's system prompt that do not depend on its trust
@@ -1741,6 +1762,15 @@ impl AgentSession {
             destination: pending.destination,
             provider: pending.destination_provider,
         }))
+    }
+
+    /// Switch the session's memory. Turning it off also drops the local and account memory
+    /// already in the system prompt, so later turns stop sending what the person withdrew.
+    pub(crate) fn set_memory_enabled(&mut self, enabled: bool, home: Option<&Path>) {
+        let was_enabled = std::mem::replace(&mut self.memory_enabled, enabled);
+        if was_enabled && !enabled {
+            self.rebuild_system_message_for(self.privacy_mode, home);
+        }
     }
 
     /// Rebuild the system prompt with the memory a session in `privacy_mode`
@@ -4735,6 +4765,85 @@ mod tests {
         assert!(!managed.contains("byok fact"), "{managed}");
         assert_eq!(session.memory_from_outside(PrivacyMode::Managed), None);
         assert_eq!(session.messages.len(), 1);
+    }
+
+    #[test]
+    fn a_memories_choice_that_cannot_be_saved_can_switch_memory_off_but_never_on() {
+        // (wanted, saved, session was on) -> on afterwards
+        for (wanted, saved, was_on, expected) in [
+            (true, true, false, true),
+            (true, true, true, true),
+            (false, true, true, false),
+            (false, false, true, false),
+            (true, false, true, true),
+            (true, false, false, false),
+        ] {
+            assert_eq!(
+                memory_after_choice(wanted, saved, was_on),
+                expected,
+                "wanted={wanted} saved={saved} was_on={was_on}"
+            );
+        }
+    }
+
+    #[test]
+    fn memory_off_on_the_account_binds_the_memories_choice() {
+        assert!(memory_policy_allows(true, true, false));
+        assert!(
+            !memory_policy_allows(true, true, true),
+            "account off wins over Auto memory on"
+        );
+        assert!(!memory_policy_allows(true, false, false));
+        assert!(!memory_policy_allows(false, true, false));
+
+        let home = tempfile::tempdir().expect("config home");
+        assert!(session_memory_enabled_in(true, Some(home.path())));
+        crate::memory_pipeline::save_memory_settings(home.path(), false, 30, 500).expect("save");
+        assert!(!session_memory_enabled_in(true, Some(home.path())));
+    }
+
+    #[test]
+    fn turning_memory_off_mid_session_drops_it_from_the_system_prompt() {
+        let home = tempfile::tempdir().expect("memory home");
+        let memories = home.path().join("memories");
+        std::fs::create_dir_all(&memories).expect("memories dir");
+        std::fs::write(memories.join("raw_memories.md"), "- local secret plan").expect("local");
+        std::fs::write(memories.join("managed_memories.md"), "- managed fact").expect("managed");
+        let mut session = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+        session.memory_enabled = true;
+        session.rebuild_system_message_for(PrivacyMode::Managed, Some(home.path()));
+        session.privacy_mode = PrivacyMode::Managed;
+        session
+            .messages
+            .push(Message::text("user", "Plan the release."));
+        assert!(session.messages[0].text_content().contains("managed fact"));
+
+        session.set_memory_enabled(false, Some(home.path()));
+
+        let prompt = session.messages[0].text_content();
+        assert!(!session.memory_enabled);
+        assert!(!prompt.contains("managed fact"), "{prompt}");
+        assert!(!prompt.contains("local secret plan"), "{prompt}");
+        assert_eq!(session.messages.len(), 2, "the transcript is untouched");
+        assert_eq!(session.messages[1].text_content(), "Plan the release.");
+    }
+
+    #[test]
+    fn turning_memory_on_again_does_not_restore_memory_into_a_running_prompt() {
+        let home = tempfile::tempdir().expect("memory home");
+        let memories = home.path().join("memories");
+        std::fs::create_dir_all(&memories).expect("memories dir");
+        std::fs::write(memories.join("raw_memories.md"), "- local secret plan").expect("local");
+        let mut session = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+        session.memory_enabled = false;
+        session.rebuild_system_message_for(PrivacyMode::Local, Some(home.path()));
+
+        session.set_memory_enabled(true, Some(home.path()));
+
+        assert!(session.memory_enabled);
+        assert!(!session.messages[0]
+            .text_content()
+            .contains("local secret plan"));
     }
 
     #[tokio::test]

@@ -5,7 +5,12 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { logger } from '@/lib/logger';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
-import { chargeMicrousdForProviderCost, getModelMetadataById } from '@agiworkforce/types';
+import {
+  chargeMicrousdForProviderCost,
+  getModelMetadataById,
+  MANAGED_USAGE_LIMITS,
+  shortWindowHoursFor,
+} from '@agiworkforce/types';
 import { FREE_TRIAL_MODELS } from '@/lib/free-trial-config';
 import { eventAllowsModel } from '@/lib/server/event-access';
 import { rollingResetAt, toIsoTimestamp } from '@/lib/server/capability-limit-resets';
@@ -41,6 +46,7 @@ import { isFreeFundingClass, type FreeFundingClass } from '@/lib/billing/funding
 import { getKeyValueStore } from '@/lib/server/key-value';
 import {
   admitFreeUsage,
+  recordFreeBudgetStop,
   reserveFreeNetworkSpend,
   type FreeRouteClass,
   type FreeUsageFeature,
@@ -50,7 +56,7 @@ import {
 
 export const FREE_TRIAL_INTERNAL_USAGE_POLICY = Object.freeze({
   fiveHourBudgetMicrousd: getPlanFiveHourUsageBudgetMicrousd('free'),
-  fiveHourWindowHours: 5,
+  fiveHourWindowHours: shortWindowHoursFor(MANAGED_USAGE_LIMITS.free),
   weeklyBudgetMicrousd: getPlanWeeklyUsageBudgetMicrousd('free'),
   weeklyWindowHours: 7 * 24,
   monthlyBudgetMicrousd: getPlanMonthlyUsageBudgetMicrousd('free'),
@@ -812,6 +818,7 @@ export async function beginFreeTrialRequest(params: {
           admission.ceilingMicrousd < Math.min(reserveMicrousd, accountRemaining)
         ) {
           // The account still has room; the shared budget does not.
+          await recordFreeBudgetStop(tx, { fundingClass, provider: params.provider });
           return {
             ok: false,
             code: 'program_refused',

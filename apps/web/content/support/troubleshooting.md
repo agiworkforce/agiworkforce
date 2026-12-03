@@ -53,8 +53,9 @@ files. Convert, split, or paste the contents as text.
 {{AVAILABILITY.connectors}} The connector steps below need a connected connector.
 
 Under the website's Run actions without asking default, eligible tools run automatically.
-A session may still wait for spending money, a delete that cannot be undone, a
-saved Ask choice, or a workspace restriction. Check the approval prompt, the connector's
+A session still waits before a send or post, a change in a connected app, a tool AGI
+does not know, spending money, a delete that cannot be undone, a saved Ask choice,
+or a workspace restriction. Check the approval prompt, the connector's
 **Recent calls** log, and its per-tool permissions: a tool set to
 **Never run this tool** is refused by your own setting.
 

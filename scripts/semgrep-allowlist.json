@@ -95,6 +95,16 @@
       "owner": "@siddhartha",
       "expires": "2027-02-28",
       "reason": "Test fixture only. 'reads HTML as text and never renders it' uploads a literal HTML page containing a script element to the in-memory fake storage, prepares it, and reads it back through readPreparedText; Semgrep flags the call because the fixture's length is passed beside the fake storage. The test asserts the file is classified as html and the prepared text equals the page byte for byte, so the markup is stored and returned as plain text, never parsed, rendered or executed. The same rule in any production path must fail."
+    },
+    {
+      "rule": "python.lang.security.use-defused-xml.use-defused-xml",
+      "paths": [
+        ".agents/skills/presentation-creation/scripts/safexml.py",
+        ".agents/skills/spreadsheet-creation/scripts/safexml.py"
+      ],
+      "owner": "@siddharthanagula3",
+      "expires": "2027-03-02",
+      "reason": "The hardened XML module of each Office skill, two byte-identical copies because each skill ships alone and both are standard library only. Before the stdlib tree parser reads a part, an expat pass refuses any DOCTYPE, entity or notation declaration, external entity reference or processing instruction, so no entity can be defined and neither entity expansion nor external entity resolution can happen; expat decodes the declared encoding, so UTF-16 input is checked too. Every skill script parses, escapes and unescapes through this module, so these imports are the only place the rule matches. Tests: presentation-creation/tests/test_safexml.py and spreadsheet-creation/scripts/test_safexml.py refuse DOCTYPE, ENTITY, external entity, processing instruction and UTF-16 parts, refuse billion laughs in under 0.5 s, and parse every part of a real deck and workbook identically to the stdlib parser."
     }
   ]
 }

@@ -707,10 +707,16 @@ describe('model catalog helpers', () => {
   });
 
   it('composes subscription-tier and runtime-profile admission in one shared selector', () => {
-    const basicModels = getModelsForTierAndSurface('basic', 'mobile/cloud-chat');
-    const proModels = getModelsForTierAndSurface('pro', 'mobile/cloud-chat');
-    const maxModels = getModelsForTierAndSurface('max', 'mobile/cloud-chat');
-    const ultraModels = getModelsForTierAndSurface('max_15x', 'mobile/cloud-chat');
+    // Every chat type, code included: since the owner's plan-class decision
+    // of 2026-12-01 Basic's roster names a model whose type is code.
+    const basicModels = getModelsForTierAndSurface('basic', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
+    const proModels = getModelsForTierAndSurface('pro', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
+    const maxModels = getModelsForTierAndSurface('max', 'mobile/cloud-chat', CHAT_TYPE_OPTIONS);
+    const ultraModels = getModelsForTierAndSurface(
+      'max_15x',
+      'mobile/cloud-chat',
+      CHAT_TYPE_OPTIONS,
+    );
 
     const economyIds = new Set(getAllowedModelsForTier('economy'));
     const proAdditionIds = new Set(getAllowedModelsForTier('pro_additions'));
@@ -723,7 +729,9 @@ describe('model catalog helpers', () => {
     expect([...economyIds].every((id) => proIds.has(id))).toBe(true);
     expect(ultraModels).toEqual(maxModels);
     const desktopBasicIds = new Set(
-      getModelsForTierAndSurface('basic', 'desktop/cloud-chat').map((model) => model.id),
+      getModelsForTierAndSurface('basic', 'desktop/cloud-chat', CHAT_TYPE_OPTIONS).map(
+        (model) => model.id,
+      ),
     );
     expect([...economyIds].every((id) => desktopBasicIds.has(id))).toBe(true);
     expect(getModelsForTierAndSurface('basic', 'not-a-runtime-profile')).toEqual([]);

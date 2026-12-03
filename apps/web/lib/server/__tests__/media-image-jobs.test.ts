@@ -6,6 +6,7 @@ import {
   claimImageGenerationJobAttempt,
   closeExhaustedImageGenerationJob,
   completeImageGenerationJob,
+  countRequestedImagesSince,
   createImageGenerationJob,
   deferImageGenerationJobFailure,
   failImageGenerationJob,
@@ -333,5 +334,29 @@ describe('durable image job persistence boundary', () => {
     const assetDb = { query: assetQuery } as never;
     await expect(listImageGenerationJobAssetIds(assetDb, JOB_ID)).resolves.toEqual([ASSET_ID]);
     expect((assetQuery.mock.calls[0] as [string])[0]).toMatch(/order by candidate_index/);
+  });
+});
+
+describe('countRequestedImagesSince', () => {
+  it('sums the images of unpaid-for-or-billed jobs since the window start, leaving out the replayed job', async () => {
+    const query = vi.fn(async () => [{ images: 7 }]);
+    const since = new Date('2026-12-01T00:00:00.000Z');
+
+    await expect(
+      countRequestedImagesSince({ query } as never, 'user-1', since, 'agi.media.web.image.op-1'),
+    ).resolves.toBe(7);
+
+    const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).toContain('sum(image_count)');
+    expect(sql).toContain("status not in ('failed', 'canceled') or billing_outcome = 'completed'");
+    expect(sql).toContain('idempotency_key <> $3');
+    expect(params).toEqual(['user-1', since.toISOString(), 'agi.media.web.image.op-1']);
+  });
+
+  it('reads zero when there are no jobs', async () => {
+    const query = vi.fn(async () => [{ images: null }]);
+    await expect(countRequestedImagesSince({ query } as never, 'user-1', new Date())).resolves.toBe(
+      0,
+    );
   });
 });

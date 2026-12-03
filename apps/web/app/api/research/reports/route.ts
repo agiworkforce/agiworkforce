@@ -8,6 +8,7 @@ import { createError } from '@/lib/errors';
 import { decodeKeysetCursor, isTimestampUuidCursor } from '@/lib/identity/pagination';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
+import { withFundedResearchCost } from '@/lib/services/research-report-funding';
 import {
   getResearchReportByRequestId,
   listResearchReports,
@@ -50,7 +51,8 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
       requestId: parsed.data.requestId,
     });
     if (!report) throw createError.notFound('Research report not found');
-    return NextResponse.json({ report });
+    const [funded] = await withFundedResearchCost(db, userId, [report]);
+    return NextResponse.json({ report: funded });
   }
 
   const page = await listResearchReports(db, {
@@ -60,7 +62,10 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
     ...(parsed.data.limit !== undefined ? { limit: parsed.data.limit } : {}),
     cursor,
   });
-  return NextResponse.json({ reports: page.reports, nextCursor: page.nextCursor });
+  return NextResponse.json({
+    reports: await withFundedResearchCost(db, userId, page.reports),
+    nextCursor: page.nextCursor,
+  });
 }
 
 export const GET = withCorsRoute(withErrorHandler(handleGet));

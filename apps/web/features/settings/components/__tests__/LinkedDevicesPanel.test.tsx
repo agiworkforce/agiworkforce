@@ -216,6 +216,31 @@ describe('LinkedDevicesPanel', () => {
     expect(screen.getByText('Can use Local models, Local MCP')).toBeVisible();
   });
 
+  it('does not list Remote Control as something a device can use while it is coming soon', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        devices: [
+          {
+            ...DESKTOP,
+            capabilities: {
+              browser: false,
+              computerUse: false,
+              localModels: true,
+              localMcp: false,
+              remoteControl: true,
+            },
+          },
+        ],
+        totalCount: 1,
+      }),
+    );
+
+    render(<LinkedDevicesPanel />);
+
+    expect(await screen.findByText('Can use Local models')).toBeVisible();
+    expect(screen.queryByText(/Remote Control/)).toBeNull();
+  });
+
   it('renames a device with CSRF headers and keeps the new name', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ devices: [DESKTOP], totalCount: 1 }))

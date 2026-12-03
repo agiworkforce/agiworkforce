@@ -7,7 +7,6 @@ import {
   normalizeUsagePercentage,
   selectUsageWarning,
   type ManagedUsageBucketReading,
-  type ManagedUsageCreditWindow,
   type ManagedUsageWarning,
 } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
@@ -23,36 +22,28 @@ import { typeScale } from '@/src/ui/theme/tokens';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import type { UsageSnapshot } from '@/services/usage';
 
-function inCredits(window: ManagedUsageCreditWindow | null | undefined) {
-  return window ? { allowanceCredits: window.allowance, usedCredits: window.used } : {};
-}
-
+/** Percentages and reset times only: a plan's allowance is never stated in credits. */
 export function usageReadingsFromSnapshot(snapshot: UsageSnapshot): ManagedUsageBucketReading[] {
-  const credits = snapshot.credits;
   return [
     {
       bucket: 'session',
       percentRemaining: 100 - normalizeUsagePercentage(snapshot.sessionUsagePercentage),
       resetAt: snapshot.sessionResetAt,
-      ...inCredits(credits?.five_hour),
     },
     {
       bucket: 'weekly',
       percentRemaining: 100 - normalizeUsagePercentage(snapshot.weeklyUsagePercentage),
       resetAt: snapshot.weeklyResetAt,
-      ...inCredits(credits?.weekly),
     },
     {
       bucket: 'weeklyFlagship',
       percentRemaining: 100 - normalizeUsagePercentage(snapshot.flagshipWeeklyUsagePercentage),
       resetAt: snapshot.flagshipWeeklyResetAt,
-      ...inCredits(credits?.flagship_weekly),
     },
     {
       bucket: 'period',
       percentRemaining: 100 - normalizeUsagePercentage(snapshot.usagePercentage),
       resetAt: snapshot.usageResetAt,
-      ...inCredits(credits?.monthly),
     },
   ];
 }

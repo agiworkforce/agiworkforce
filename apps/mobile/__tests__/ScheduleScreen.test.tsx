@@ -112,7 +112,7 @@ describe('Schedules screen Cloud boundary', () => {
     mockFetchSchedules.mockResolvedValue(undefined);
     useChatAppModeStore.setState({ appMode: 'local' });
     useWaitlistStore.setState({ cloudUnlocked: true });
-    useTierStore.setState({ tier: 'basic' });
+    useTierStore.setState({ tier: 'pro' });
     useScheduleStore.setState({
       schedules: [],
       runs: {},

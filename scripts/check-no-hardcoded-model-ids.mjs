@@ -111,6 +111,9 @@ export const MODEL_ID_OWNER_PATTERNS = Object.freeze([
   // A cost per passed case measurement: each record is keyed by the model and route it priced,
   // like the runs and baselines above.
   /^tools\/evals\/measurements\/cost-per-task\/[A-Za-z0-9._-]+\.json$/u,
+  // A 14C.591/592 certification is named after, and certifies, one model or route, the way a
+  // measurement is keyed by the model it measured.
+  /^tools\/evals\/certifications\/[A-Za-z0-9._-]+\.json$/u,
   // Audit evidence quotes the model ids a finding is about, as subject matter.
   /^audit\//u,
   // Archived renderings of /model-licenses, written only by

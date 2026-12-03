@@ -127,8 +127,8 @@
     "description": "Button that opens the shared usage page"
   },
   "spQuotaAllocationPending": {
-    "message": "Your plan's credits have not been allocated yet. Try again shortly, or contact support if this continues.",
-    "description": "Quota notice and composer gate while a paid plan's credit allowance has not been granted"
+    "message": "Your plan's usage has not been set up yet. Try again shortly, or contact support if this continues.",
+    "description": "Quota notice and composer gate while a paid plan's usage allowance has not been granted"
   },
   "spQuotaUsingPurchased": {
     "message": "Plan limit reached. Your purchased credits are covering usage.",

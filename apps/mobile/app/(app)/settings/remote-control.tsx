@@ -128,7 +128,7 @@ function SectionHeader({ children }: { children: string }) {
 }
 
 export default function RemoteControlSettingsScreen() {
-  if (!FEATURES.companion) return <FeatureUnavailable feature="Remote" />;
+  if (!FEATURES.companion) return <FeatureUnavailable feature="Remote" reason="coming_soon" />;
   return <RemoteControlSettings />;
 }
 

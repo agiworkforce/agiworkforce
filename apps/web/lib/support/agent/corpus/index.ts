@@ -1,5 +1,6 @@
 import {
   agiCodeMinimumPlan,
+  scheduledTasksMinimumPlan,
   BILLING_PLAN_CAPABILITY_TIERS,
   BILLING_PLAN_PRICING,
   COMPANY_SITE_NAME,
@@ -46,6 +47,7 @@ const CAPABILITY_PLAN_TOKENS: Readonly<Record<string, string>> = Object.fromEntr
 );
 
 const CODE_MINIMUM_PLAN = agiCodeMinimumPlan();
+const SCHEDULES_MINIMUM_PLAN = scheduledTasksMinimumPlan();
 
 const FACT_TOKENS: Readonly<Record<string, string>> = Object.freeze({
   ...SURFACE_STATUS_TOKENS,
@@ -69,6 +71,9 @@ const FACT_TOKENS: Readonly<Record<string, string>> = Object.freeze({
   'BYOK.availability': BYOK_SURFACES.availability,
   ...(CODE_MINIMUM_PLAN
     ? { 'PLAN.code_minimum': BILLING_PLAN_PRICING[CODE_MINIMUM_PLAN].label }
+    : {}),
+  ...(SCHEDULES_MINIMUM_PLAN
+    ? { 'PLAN.schedules_minimum': BILLING_PLAN_PRICING[SCHEDULES_MINIMUM_PLAN].label }
     : {}),
   'URL.site': SITE_URL,
   'URL.api': `${SITE_URL}/api`,

@@ -9,12 +9,12 @@ import posixpath
 import re
 import sys
 import zipfile
-from xml.sax.saxutils import escape, unescape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import deck_check  # noqa: E402
 import deckkit  # noqa: E402
+from safexml import escape, unescape  # noqa: E402
 
 REL = deckkit.REL
 ROOT_NS = deckkit.ROOT_NS

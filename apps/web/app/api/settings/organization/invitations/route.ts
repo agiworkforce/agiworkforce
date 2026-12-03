@@ -9,6 +9,8 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { readValidatedJsonBody, readValidatedSearchParams } from '@/lib/read-json-body';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import { stepUpEmailResource } from '@/lib/server/step-up/actions';
 import {
   auditSourceOf,
   auditSurfaceOf,
@@ -24,6 +26,7 @@ import {
 import {
   assertKeyMayAssignRole,
   memberAdministrator,
+  roleGrantsAdministration,
 } from '@/lib/services/organization-member-admin-service';
 import { assertMembershipRoleWithinActor } from '@/app/api/settings/team/membership-role-ceiling';
 import {
@@ -90,6 +93,19 @@ async function handlePost(request: NextRequest): Promise<NextResponse | Response
     role,
     request,
   });
+
+  // A workspace API key may not assign an administrative role (assertKeyMayAssignRole), so
+  // only a person reaches this, and a person can present the proof. Nothing is written yet.
+  if (roleGrantsAdministration(role)) {
+    await requireStepUp({
+      userId: caller.actorUserId,
+      action: 'organization.member_role_change',
+      resourceId: stepUpEmailResource(email),
+      organizationId: caller.organizationId,
+      request,
+      endpoint: ROUTE,
+    });
+  }
 
   const { invitation, token } = await createInvitation(caller.db, {
     organizationId: caller.organizationId,

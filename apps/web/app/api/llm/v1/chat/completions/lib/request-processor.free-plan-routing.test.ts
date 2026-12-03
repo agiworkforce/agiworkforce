@@ -51,12 +51,21 @@ describe('a free plan request that names auto', () => {
     }
   });
 
-  it('still reaches the economy pool on the basic plan, which the free plan may not', () => {
+  // Since 2026-12-01 a Free account may pick some economy models, so what keeps
+  // the pool off the free plan is that Free Auto never routes to it.
+  it('still reaches the economy pool on the basic plan, which free Auto never routes to', () => {
     const decision = resolveWebCloudModelRoute('auto', 'basic', 'reasoning');
     expect(decision.status).toBe('selected');
     if (decision.status !== 'selected') return;
     expect(decision.modelKey).not.toBe(getDefaultModelFor(FREE_TIER, 'chat'));
-    expect(canAccessModelForSubscriptionTier(decision.modelKey, FREE_TIER)).toBe(false);
+    for (const taskType of TASK_TYPES) {
+      const free = resolveWebCloudModelRoute('auto', FREE_TIER, taskType);
+      if (free.status !== 'selected') continue;
+      expect(
+        [free.modelKey, ...free.fallbacks.map((fallback) => fallback.modelKey)],
+        taskType,
+      ).not.toContain(decision.modelKey);
+    }
   });
 });
 

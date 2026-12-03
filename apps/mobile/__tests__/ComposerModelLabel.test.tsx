@@ -118,9 +118,9 @@ describe('composer model label', () => {
       mockWindowWidth.current = 750;
       __resetCloudAccountSessionForTests();
       activateCloudAccount('user-1');
-      mockFetchUsageSnapshot
-        .mockReset()
-        .mockResolvedValue({ credits: { purchased: { remaining: 0, overage_enabled: true } } });
+      mockFetchUsageSnapshot.mockReset().mockResolvedValue({
+        prepaidCredits: { purchased: { remaining: 0, overage_enabled: true } },
+      });
       useFastModeStore.setState({ enabled: false, accountState: null, checking: false });
       setPlan('max');
       useModelStore.setState({ selectedModel: fastModel.id });
@@ -191,7 +191,7 @@ describe('composer model label', () => {
 
     it('shows no Fast token while usage credits are off', async () => {
       mockFetchUsageSnapshot.mockResolvedValue({
-        credits: { purchased: { remaining: 0, overage_enabled: false } },
+        prepaidCredits: { purchased: { remaining: 0, overage_enabled: false } },
       });
       useFastModeStore.setState({ enabled: true });
 

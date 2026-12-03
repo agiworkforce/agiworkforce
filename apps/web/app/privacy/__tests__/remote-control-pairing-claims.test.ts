@@ -34,6 +34,16 @@ const erasure = read(WEB_APP, '..', 'lib', 'server', 'account-erasure.ts');
 const exportRoute = read(WEB_APP, 'api', 'user', 'export', 'route.ts');
 
 describe('/privacy, the Remote Control pairing record', () => {
+  it('says Remote Control is not offered yet and nothing is collected for it', () => {
+    expect(privacy).toContain(
+      'Remote Control is not offered yet: pairing is refused, and we collect no pairing or relay data.',
+    );
+    expect(privacy).toContain('none today, because Remote Control is not offered yet');
+    expect(privacy).toContain(
+      'the server refuses new pairings while Remote Control is not offered',
+    );
+  });
+
   it('names what the pairing record holds', () => {
     expect(privacy).toContain(
       'a pairing record holding the pairing code, your account and the workspace it was made in, the paired device identifiers and a rotating connection credential',

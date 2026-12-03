@@ -124,7 +124,10 @@ export const CloudAgentRunUsageSchema = z.object({
   inputTokens: z.number().int().min(0),
   outputTokens: z.number().int().min(0),
   reasoningTokens: z.number().int().min(0),
+  /** Credits that bought or given credits paid; null when the plan or the free allowance paid. */
   costCents: z.number().int().min(0).nullable(),
+  /** Who paid when a managed allowance did; absent on a run settled before this field. */
+  funding: z.enum(['plan', 'credits']).optional(),
   settledAt: z.string().datetime(),
 });
 

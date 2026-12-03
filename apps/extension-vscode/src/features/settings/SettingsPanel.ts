@@ -35,7 +35,7 @@ import {
   formatCreditBalance,
   formatCreditSpendability,
 } from '../../data/usageMeter';
-import { creditWindowRows, summarizeUsageHistory } from '../../data/usagePresentation';
+import { summarizeUsageHistory, usageWindowRows } from '../../data/usagePresentation';
 import { planDisplayLabel } from '../account-auth/planLabel';
 import { getSettingsWebviewContent } from './settingsWebviewContent';
 import { agentConfigPath } from '../config/agentConfig';
@@ -94,7 +94,7 @@ function buildPlanUsage(tierInfo: TierInfo, accountPlanName?: string): SettingsP
   const planTier = tierInfo.accountPlanTier ?? tierInfo.tier;
   return {
     planLabel: accountPlanName ?? planDisplayLabel(planTier) ?? planTier,
-    windows: tierInfo.credits === undefined ? [] : creditWindowRows(tierInfo.credits),
+    windows: usageWindowRows(tierInfo.usageBuckets ?? []),
     credits:
       tierInfo.creditBalanceCents === undefined
         ? null

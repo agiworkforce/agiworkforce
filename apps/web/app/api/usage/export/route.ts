@@ -31,6 +31,7 @@ const HEADER = [
   'input_tokens',
   'output_tokens',
   'credits',
+  'paid_with',
 ];
 
 async function handler(request: NextRequest) {
@@ -75,6 +76,7 @@ async function handler(request: NextRequest) {
       record.inputTokens,
       record.outputTokens,
       Number(record.credits.toFixed(4)),
+      record.funding,
     ]),
   ]);
 

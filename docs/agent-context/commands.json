@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-09",
+  "lastUpdated": "2026-12-02",
   "repoWide": {
     "install": "pnpm install",
     "lint": "pnpm lint",
@@ -91,7 +91,12 @@
     "capabilityPreconditions": "pnpm check:capability-preconditions",
     "referenceIntegrity": "pnpm check:reference-integrity",
     "referenceIntegrityBaseline": "node scripts/check-reference-integrity.mjs --write-baseline",
-    "testL1Coverage": "pnpm test:ci"
+    "testL1Coverage": "pnpm test:ci",
+    "remoteVerify": "scripts/dev/light-job.sh node scripts/remote-ci/run.mjs",
+    "remoteVerifyLane": "scripts/dev/light-job.sh node scripts/remote-ci/run.mjs --lane <lane-id>",
+    "remoteList": "node scripts/remote-ci/run.mjs --list",
+    "remoteTemplate": "scripts/dev/light-job.sh node scripts/remote-ci/template.mjs",
+    "remoteCleanup": "node scripts/remote-ci/run.mjs --cleanup"
   },
   "surfaces": {
     "desktop": {

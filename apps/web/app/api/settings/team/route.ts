@@ -10,6 +10,8 @@ import { logger } from '@/lib/logger';
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { requireStepUp } from '@/lib/server/step-up-auth';
+import { stepUpEmailResource } from '@/lib/server/step-up/actions';
 import {
   requireMemberPermission,
   resolveOrganizationPermissions,
@@ -19,6 +21,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import type { OrganizationMemberRow, ProfileRow } from '@/lib/server/neon-types';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { roleGrantsAdministration } from '@/lib/services/organization-member-admin-service';
 import { withSeatAccountingErrors } from '@/lib/services/organization-seat-service';
 import { expirePendingInvitations } from '@/lib/services/organization-invitation-service';
 import { organizationOwnsEmailDomain } from '@/lib/services/organization-verified-domains';
@@ -170,6 +173,19 @@ async function handleAddMember(request: NextRequest) {
         role,
         request,
       });
+
+      // The new member is an administrator from the first request, so this asks for the same
+      // fresh proof as promoting an existing member, before anything is written.
+      if (roleGrantsAdministration(role)) {
+        await requireStepUp({
+          userId,
+          action: 'organization.member_role_change',
+          resourceId: stepUpEmailResource(email),
+          organizationId,
+          request,
+          endpoint: '/api/settings/team',
+        });
+      }
 
       await expirePendingInvitations(tx, organizationId);
 

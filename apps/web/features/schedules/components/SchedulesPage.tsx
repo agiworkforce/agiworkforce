@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { toUserMessageWithStatus } from '@agiworkforce/unified-chat';
-import { getPlanMaxScheduledTasks, type BillingPlanTier } from '@agiworkforce/types';
+import {
+  getBillingPlanPricing,
+  getPlanMaxScheduledTasks,
+  scheduledTasksMinimumPlan,
+  type BillingPlanTier,
+} from '@agiworkforce/types';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -150,6 +155,11 @@ const RUNNING_POLL_INTERVAL_MS = 6_000;
  * bound a stale due time would poll forever.
  */
 const RUNNING_DUE_WINDOW_MS = 2 * 60_000;
+
+const SCHEDULES_MINIMUM_PLAN = scheduledTasksMinimumPlan();
+const SCHEDULES_PLAN_NOTICE = SCHEDULES_MINIMUM_PLAN
+  ? `Scheduled tasks are available on ${getBillingPlanPricing(SCHEDULES_MINIMUM_PLAN).label} and higher plans.`
+  : 'Scheduled tasks are not available on this plan.';
 
 const EMPTY_HISTORY: ScheduleHistoryState = {
   status: 'idle',
@@ -1067,7 +1077,7 @@ export function SchedulesPage({
 
         {!canCreateSchedules && (
           <p className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-            Scheduled tasks are available on Basic and higher plans.
+            {SCHEDULES_PLAN_NOTICE}
           </p>
         )}
 

@@ -132,7 +132,7 @@ The privacy screen says hosted Web and Desktop have neither Local nor BYOK, so e
 
 **Plans.**
 - Free plan: the privacy screen warns that free-model providers may train on chats unless "Only use models that do not train on your chats" is on. [code] (PrivacySection.tsx:508-514)
-- Connectors and Remote Control are paid capabilities (`BILLING_PLAN_CAPABILITY_TIERS`); `/api/pair/initiate` and `/api/pair/claim` refuse plans without `remote_control`. [requirement] (security.md:300-305)
+- Connectors and Remote Control are paid capabilities (`BILLING_PLAN_CAPABILITY_TIERS`); `/api/pair/initiate` and `/api/pair/claim` refuse plans without `remote_control`, and while Remote Control is Coming soon they, and the relay's `/api/pair/standing` recheck, refuse everyone with 403 `remote_control_coming_soon` (`apps/web/lib/feature-flags/remote-control-gate.ts`). [requirement] (security.md:300-305)
 - Per-plan caps: connector tool count, concurrent sandboxes, attachment size (every plan's max equals the scanner limit). [requirement] (security.md:307; upload-scanning.md:96-100)
 - Rate limits: LLM 30 per minute per user, 1500 per minute per IP, both failClosed; conversation ops 60 per minute. [requirement] (security.md:347-349)
 

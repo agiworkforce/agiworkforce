@@ -118,7 +118,9 @@ test.describe('a signed-in person uses one AGI Subscription', () => {
     await acceptCurrentTerms(page);
 
     await openUsage(page);
-    await expect(page.getByRole('heading', { name: 'Upgrade for higher capacity' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Upgrade for more models and features' }),
+    ).toBeVisible();
 
     const usage = await readUsage(page);
     expect(usage.status).toBe(200);

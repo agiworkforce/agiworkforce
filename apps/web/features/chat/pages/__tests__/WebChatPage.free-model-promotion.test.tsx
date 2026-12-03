@@ -395,8 +395,6 @@ describe('a Free account on the chat page while the free model promotion runs', 
         resetAt: new Date(
           Date.now() + 4 * 60 * 60 * 1_000 + 59 * 60 * 1_000 + 30_000,
         ).toISOString(),
-        allowanceCredits: 2,
-        usedCredits: 2,
       },
     ];
     try {

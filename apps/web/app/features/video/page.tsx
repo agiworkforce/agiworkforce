@@ -132,7 +132,7 @@ export default function VideoFeaturePage() {
                 {
                   label: 'Estimate',
                   value:
-                    'When the model has a published price, the composer shows an estimate in credits before you send. The final cost settles when the video is delivered.',
+                    'When you pay with credits and the model has a published price, the composer shows an estimate before you send. The final cost settles when the video is delivered.',
                 },
                 {
                   label: 'Wait',

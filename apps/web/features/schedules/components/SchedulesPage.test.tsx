@@ -19,7 +19,11 @@ vi.mock('@/features/connectors/hooks/use-connectors', async (importOriginal) => 
 }));
 import { ScheduleApiError, type ScheduleApi } from '../services/schedule-api';
 import type { ScheduleRun, ScheduleTask } from '../types';
-import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
+import {
+  getBillingPlanPricing,
+  PRIVACY_MODE_DISPLAY,
+  scheduledTasksMinimumPlan,
+} from '@agiworkforce/types';
 
 type UseConnectorsModule = typeof import('@/features/connectors/hooks/use-connectors');
 
@@ -178,8 +182,12 @@ describe('SchedulesPage', () => {
     render(<SchedulesPage api={api} subscriptionTier="free" onOpenChat={() => undefined} />);
 
     await screen.findByRole('heading', { name: schedule.name });
+    const minimumPlan = scheduledTasksMinimumPlan();
+    expect(minimumPlan).not.toBeNull();
     expect(
-      screen.getByText(/Scheduled tasks are available on Basic and higher plans/),
+      screen.getByText(
+        `Scheduled tasks are available on ${getBillingPlanPricing(minimumPlan!).label} and higher plans.`,
+      ),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Upgrade plan' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();

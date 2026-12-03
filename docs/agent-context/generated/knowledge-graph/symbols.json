@@ -629,6 +629,10 @@
     "_recycle": [
       ".agents/skills/presentation-creation/scripts/deckicons.py"
     ],
+    "_refuse": [
+      ".agents/skills/presentation-creation/scripts/safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/safexml.py"
+    ],
     "_rejection": [
       "tools/skill-vetting/tests/test_meta_analyzer_injection.py"
     ],
@@ -2070,9 +2074,6 @@
     "AccountUsageBreakdownRow": [
       "packages/contracts/types/src/account-usage-wire.ts"
     ],
-    "AccountUsageCredits": [
-      "apps/web/lib/services/managed-usage-summary-service.ts"
-    ],
     "AccountUsageFreshness": [
       "packages/contracts/types/src/account-usage-wire.ts"
     ],
@@ -2563,8 +2564,7 @@
       "apps/cli/src/mcp/registry.rs",
       "apps/cli/src/path_security/file_authority.rs",
       "crates/agiworkforce-agent-core/src/lib.rs",
-      "knowledge-base/70-qa/results/basics/fixtures/code-bench/sum.py",
-      "knowledge-base/tools/04_build_indexes.py"
+      "knowledge-base/70-qa/results/basics/fixtures/code-bench/sum.py"
     ],
     "ADD_ACCOUNT_PARAM": [
       "apps/mobile/src/features/auth/services/accountAddition.ts"
@@ -3150,6 +3150,12 @@
     ],
     "admitConversationTurn": [
       "apps/web/app/api/llm/v1/chat/completions/lib/conversation-turn-admission.ts"
+    ],
+    "admitCountedUse": [
+      "apps/web/lib/server/plan-count-store.ts"
+    ],
+    "admitDeepResearchRun": [
+      "apps/web/lib/server/deep-research-count.ts"
     ],
     "admitDeveloperSessionHandoff": [
       "apps/extension-vscode/src/integrations/developerSessionHandoff.ts"
@@ -7697,6 +7703,9 @@
     "applied_to": [
       "apps/desktop/src-tauri/src/ui/hooks/mod.rs"
     ],
+    "AppliedExemption": [
+      "tools/evals/scripts/certification-gate.d.mts"
+    ],
     "AppliedGroups": [
       "apps/cli/src/cloud/chat.rs"
     ],
@@ -11486,6 +11495,9 @@
     "AuditSeverity": [
       "packages/contracts/types/src/audit.ts"
     ],
+    "auditSlotEvidence": [
+      "scripts/lib/eval-safety-floor.mjs"
+    ],
     "auditSource": [
       "scripts/check-memory-isolation.mjs",
       "scripts/check-memory-write-gate.mjs"
@@ -13313,6 +13325,9 @@
     "BaseChatMessage": [
       "apps/web/shared/types/common.ts"
     ],
+    "baseContext": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
     "BaseContextItem": [
       "packages/contracts/types/src/context.ts"
     ],
@@ -13592,6 +13607,9 @@
       "apps/cli/src/agent/checkpoints.rs"
     ],
     "best_color": [
+      "apps/cli/src/tui/terminal_palette.rs"
+    ],
+    "best_color_at": [
       "apps/cli/src/tui/terminal_palette.rs"
     ],
     "bestOccurrence": [
@@ -13895,6 +13913,10 @@
     "BillingUsage": [
       "apps/web/features/billing/hooks/use-billing-queries.ts"
     ],
+    "billion_laughs": [
+      ".agents/skills/presentation-creation/tests/test_safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/test_safexml.py"
+    ],
     "binary": [
       "apps/cli/src/repo/setup.rs",
       "crates/agiworkforce-protocol/src/code_domain.rs",
@@ -14137,6 +14159,9 @@
       "apps/web/lib/blog/posts/choosing-a-model.ts",
       "apps/web/lib/blog/posts/one-conversation.ts",
       "apps/web/lib/blog/posts/trust-boundaries.ts"
+    ],
+    "body_insets": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "bodyPath": [
       "packages/ui/ui/src/auth-scene/sceneMath.ts"
@@ -15458,6 +15483,9 @@
     "build_from_memories": [
       "apps/desktop/src-tauri/src/core/agi/semantic_search.rs"
     ],
+    "build_gaps": [
+      "knowledge-base/tools/04_build_indexes.py"
+    ],
     "build_gemini_request_body": [
       "crates/agiworkforce-llm/src/lib.rs",
       "crates/agiworkforce-llm/src/stream.rs"
@@ -15465,6 +15493,9 @@
     "build_generated_document_manifest": [
       "apps/desktop/src-tauri/src/features/document/generated_file_manifest.rs",
       "apps/desktop/src-tauri/src/features/document/mod.rs"
+    ],
+    "build_graph": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "build_heartbeat": [
       "apps/cli/src/device_registry.rs"
@@ -17181,6 +17212,9 @@
     ],
     "CacheRecord": [
       "apps/desktop/src-tauri/src/core/llm/cache_manager.rs"
+    ],
+    "cacheRoot": [
+      "scripts/remote-ci/config.mjs"
     ],
     "CacheScope": [
       "crates/agiworkforce-mcp/src/server.rs"
@@ -20610,6 +20644,8 @@
     ],
     "check": [
       ".agents/skills/pdf-creation/scripts/pdftools.py",
+      ".agents/skills/presentation-creation/scripts/safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/safexml.py",
       "apps/cli/src/permissions.rs",
       "apps/desktop/gpui/src/updates.rs",
       "apps/desktop/src-tauri/src/automation/browser/dom_operations.rs",
@@ -20693,11 +20729,17 @@
     "CHECK_NAMES": [
       "packages/guardian/github/src/checks.ts"
     ],
+    "check_notes": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "check_or_reject": [
       "apps/desktop/src-tauri/src/core/llm/daily_budget.rs"
     ],
     "check_out": [
       "apps/cli/src/cloud/code_teleport.rs"
+    ],
+    "check_pages": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "check_patterns": [
       "apps/desktop/src-tauri/src/automation/mod.rs",
@@ -20733,6 +20775,9 @@
     ],
     "check_root": [
       "apps/cli/src/app_server/workspace_files.rs"
+    ],
+    "check_run_style": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "check_server_health": [
       "apps/desktop/src-tauri/src/core/mcp/health.rs"
@@ -28758,6 +28803,9 @@
     "collectWorkspacePackageAliases": [
       "scripts/lib/module-graph.mjs"
     ],
+    "color_level_of": [
+      "apps/cli/src/tui/terminal_palette.rs"
+    ],
     "color_name": [
       "apps/cli/src/agents.rs"
     ],
@@ -31264,6 +31312,9 @@
     "Connection": [
       "apps/cli/src/app_server/account_cloud.rs",
       "apps/cli/src/sessions.rs"
+    ],
+    "connection_env": [
+      "tools/evals/app-tier/local_db.py"
     ],
     "CONNECTION_FAILED_MESSAGE": [
       "apps/desktop/src/lib/errorMessages.ts"
@@ -34057,6 +34108,9 @@
     "ContextSourceToggle": [
       "packages/contracts/context/src/context-source.ts"
     ],
+    "contextsRead": [
+      "scripts/remote-ci/expressions.mjs"
+    ],
     "ContextSuggestion": [
       "packages/contracts/types/src/context.ts"
     ],
@@ -35494,6 +35548,9 @@
     "countEditableAssistantFences": [
       "packages/ui/unified-chat/src/components/markdown/assistantFenceEdits.ts"
     ],
+    "CountedUseAdmission": [
+      "apps/web/lib/server/plan-count-store.ts"
+    ],
     "countErrors": [
       "tools/evals/semantic-decisions/bench-scoring.mts"
     ],
@@ -35548,6 +35605,12 @@
     ],
     "countRecentProposals": [
       "apps/web/lib/support/actions/proposal-store.ts"
+    ],
+    "countRequestedImagesSince": [
+      "apps/web/lib/server/image-generation-jobs.ts"
+    ],
+    "countRunning": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "countSavedOcrPages": [
       "apps/web/lib/server/chat-file-preparation/index.ts",
@@ -37236,6 +37299,9 @@
     "createTaskTrigger": [
       "apps/desktop/src/api/cloudTriggers.ts"
     ],
+    "CreateTeamInvitationMutation": [
+      "apps/web/features/settings/hooks/use-settings-queries.ts"
+    ],
     "createTelemetryLogWriter": [
       "apps/desktop/electron/runtime/desktopTelemetry.ts"
     ],
@@ -37623,6 +37689,9 @@
     "CreditCard": [
       "packages/ui/icons/src/glyphs/Account.tsx"
     ],
+    "creditFundedCostSql": [
+      "apps/web/lib/services/usage-funding.ts"
+    ],
     "CreditLedger": [
       "packages/contracts/types/src/product-plan.ts"
     ],
@@ -37696,12 +37765,6 @@
     ],
     "creditWindow": [
       "apps/web/lib/billing/usage-credits.ts"
-    ],
-    "CreditWindowRow": [
-      "apps/extension-vscode/src/data/usagePresentation.ts"
-    ],
-    "creditWindowRows": [
-      "apps/extension-vscode/src/data/usagePresentation.ts"
     ],
     "criteriaCoverage": [
       "scripts/compliance/collect-soc2-evidence.mjs"
@@ -37834,6 +37897,9 @@
     ],
     "curatedDirectoryCategory": [
       "apps/web/features/directory/services/connectors-directory.ts"
+    ],
+    "CURATION_FILE": [
+      "scripts/lib/eval-safety-floor.mjs"
     ],
     "currency_for": [
       ".agents/skills/spreadsheet-creation/scripts/sheetkit.py"
@@ -39103,6 +39169,10 @@
     "decisionCost": [
       "apps/web/lib/services/semantic-decisions/config.ts"
     ],
+    "decisionDefined": [
+      "tools/evals/scripts/certification-gate.d.mts",
+      "tools/evals/scripts/certification-gate.mjs"
+    ],
     "DecisionEligibility": [
       "apps/web/lib/services/semantic-decisions/eligibility.ts"
     ],
@@ -39179,6 +39249,10 @@
     "DecisionResult": [
       "packages/ai/agent-core/src/index.ts",
       "packages/ai/agent-core/src/semantic-decisions.ts"
+    ],
+    "DECISIONS_DIR": [
+      "tools/evals/scripts/certification-gate.d.mts",
+      "tools/evals/scripts/certification-gate.mjs"
     ],
     "decisionSampledIn": [
       "packages/ai/agent-core/src/index.ts",
@@ -39573,6 +39647,12 @@
     ],
     "deep_research": [
       "apps/desktop/src-tauri/src/integrations/api_integrations/perplexity.rs"
+    ],
+    "DEEP_RESEARCH_COUNT_UNAVAILABLE_CODE": [
+      "apps/web/lib/server/deep-research-count.ts"
+    ],
+    "DEEP_RESEARCH_LIMIT_REACHED_CODE": [
+      "apps/web/lib/server/deep-research-count.ts"
     ],
     "deepestDescendant": [
       "apps/web/features/chat/lib/messageThread.ts",
@@ -40822,6 +40902,9 @@
     ],
     "DEFAULT_SESSION_TIMEOUT": [
       "apps/mobile/src/features/settings/account-security/service.ts"
+    ],
+    "DEFAULT_SHORT_WINDOW_HOURS": [
+      "packages/contracts/types/src/managed-usage-limits.ts"
     ],
     "DEFAULT_SHORTCUTS": [
       "apps/desktop/electron/garnishCore.ts",
@@ -42620,6 +42703,9 @@
     ],
     "describePhoneStep": [
       "packages/contracts/types/src/phone-steps.ts"
+    ],
+    "describePlanCountReset": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "describePlans": [
       "apps/web/lib/support/doc-metadata.ts"
@@ -48917,9 +49003,6 @@
     "EcosystemContext": [
       "apps/cli/src/ecosystem.rs"
     ],
-    "edge": [
-      "knowledge-base/tools/04_build_indexes.py"
-    ],
     "EDGE_COPY": [
       "apps/mobile/src/features/edge-cases/components/copy.ts"
     ],
@@ -50958,6 +51041,9 @@
     "envKeyProvider": [
       "apps/web/lib/crypto/envelope.ts"
     ],
+    "envNumber": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "envPositiveInteger": [
       "services/signaling-server/src/env.ts"
     ],
@@ -50981,6 +51067,9 @@
     ],
     "equalFooterState": [
       "apps/web/e2e/lib/public-footer-capture.ts"
+    ],
+    "Equivalence": [
+      ".agents/skills/presentation-creation/tests/test_safexml.py"
     ],
     "eraseAnonymousSubjectByEmail": [
       "apps/web/lib/server/anonymous-erasure.ts"
@@ -51541,7 +51630,8 @@
       "apps/desktop/src-tauri/src/sys/security/exec_gate.rs",
       "knowledge-base/70-qa/tools/stale-verifications.mjs",
       "scripts/check-document-classes.mjs",
-      "scripts/check-file-reference-canonical.mjs"
+      "scripts/check-file-reference-canonical.mjs",
+      "scripts/remote-ci/expressions.mjs"
     ],
     "evaluate_action": [
       "apps/desktop/src-tauri/src/automation/computer_use/safety.rs"
@@ -51604,6 +51694,9 @@
     ],
     "evaluateCodeHarnessDailyCeiling": [
       "apps/web/lib/e2b/provider-proxy-budget.ts"
+    ],
+    "evaluateCondition": [
+      "scripts/remote-ci/expressions.mjs"
     ],
     "evaluateConnectorAccess": [
       "packages/client/client-runtime/src/connectors/index.ts",
@@ -51813,6 +51906,9 @@
     ],
     "event_name": [
       "apps/desktop/src-tauri/src/core/mcp/events.rs"
+    ],
+    "EVENT_PATH": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "EVENT_STARTS_AT_ENV": [
       "apps/web/lib/server/event-access.ts"
@@ -52043,7 +52139,8 @@
       "scripts/run-guard-chain.mjs"
     ],
     "exec": [
-      "apps/cli/src/features/mod.rs"
+      "apps/cli/src/features/mod.rs",
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "exec_gate": [
       "apps/desktop/src-tauri/src/sys/security/mod.rs"
@@ -52908,6 +53005,9 @@
     "exerciseCodeUi": [
       "apps/desktop/electron/__tests__/fixtures/code-ui.mjs"
     ],
+    "exhaustedPlanCount": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "exhaustedTierUnitRefusal": [
       "apps/web/lib/services/tier-unit-quota-service.ts"
     ],
@@ -53012,6 +53112,9 @@
     ],
     "expandDeferredToolSchemas": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts"
+    ],
+    "expandMatrix": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "expandOrganizationPermissions": [
       "packages/contracts/types/src/enterprise/permissions.ts"
@@ -53412,6 +53515,9 @@
     ],
     "expressionRoots": [
       "scripts/check-security-egress-inventory.mjs"
+    ],
+    "expressionsIn": [
+      "scripts/remote-ci/expressions.mjs"
     ],
     "extend": [
       "crates/agiworkforce-agent-core/src/runaway.rs",
@@ -53946,6 +54052,9 @@
     "ExtraSection": [
       "packages/ui/unified-chat/src/lib/message-format-cards.ts"
     ],
+    "extraUsageCreditsOf": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
+    ],
     "ExtToWebviewMessage": [
       "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
       "apps/extension-vscode/src/features/sidebar-webview/index.ts",
@@ -54206,6 +54315,10 @@
     "FAMILIES": [
       "scripts/lib/theme-only-text-colours.mjs"
     ],
+    "FAMILIES_FILE": [
+      "tools/evals/scripts/certification-gate.d.mts",
+      "tools/evals/scripts/certification-gate.mjs"
+    ],
     "family": [
       ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
@@ -54217,6 +54330,12 @@
     ],
     "FAMILY_CATALOG_FILE": [
       "packages/ai/model-registry/scripts/families.mjs"
+    ],
+    "familyBaselineModelKey": [
+      "scripts/lib/eval-safety-floor.mjs"
+    ],
+    "FamilyCatalogSlice": [
+      "tools/evals/scripts/certification-gate.d.mts"
     ],
     "FamilyCompromise": [
       "apps/web/lib/server/refresh-token-family.ts"
@@ -55163,6 +55282,9 @@
     "file_changes": [
       "apps/cli/src/platform/runtime/session_activity.rs",
       "apps/desktop/gpui/src/lib.rs"
+    ],
+    "FILE_COMMANDS_DIR": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "file_delete": [
       "apps/desktop/src-tauri/src/sys/commands/file_ops.rs"
@@ -56301,6 +56423,9 @@
       "scripts/check-skill-authority.mjs",
       "scripts/lib/research-run-bounds.mjs"
     ],
+    "Findings": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "findings_in_range": [
       "tools/skill-vetting/src/skillspector/llm_analyzer_base.py"
     ],
@@ -56439,6 +56564,9 @@
     ],
     "findPendingCloudCodeApprovalRequest": [
       "apps/web/lib/services/cloud-code-agent-approval-service.ts"
+    ],
+    "findPlanCountRefusal": [
+      "apps/web/lib/billing/plan-feature-count.ts"
     ],
     "findPluginDirectoryRecord": [
       "apps/web/features/plugins/server/directory/memory-cache.ts"
@@ -57937,9 +58065,6 @@
       "apps/web/features/billing/lib/billing-format.ts",
       "packages/contracts/types/src/money-format.ts"
     ],
-    "formatBucketCreditsLeft": [
-      "apps/extension-vscode/src/data/usageMeter.ts"
-    ],
     "formatBytes": [
       "apps/desktop/src/lib/utils.ts",
       "apps/web/features/sites/lib/site-format.ts",
@@ -58025,9 +58150,6 @@
     ],
     "formatCreditsPerMillionTokens": [
       "packages/contracts/types/src/credits.ts"
-    ],
-    "formatCreditWindowUsage": [
-      "packages/contracts/types/src/usage-vocabulary.ts"
     ],
     "formatCurrency": [
       "apps/desktop/src/lib/utils.ts",
@@ -58246,7 +58368,7 @@
     "formatPlanAmount": [
       "apps/web/features/billing/lib/localized-pricing.ts"
     ],
-    "formatPlanCreditAllowanceLine": [
+    "formatPlanShare": [
       "packages/contracts/types/src/usage-vocabulary.ts"
     ],
     "formatPrivacyModeLabel": [
@@ -58341,9 +58463,6 @@
     "formatSessionAge": [
       "apps/extension-vscode/src/features/surfaces/index.ts",
       "apps/extension-vscode/src/features/surfaces/sessionRows.ts"
-    ],
-    "formatSessionCreditEstimate": [
-      "apps/extension-vscode/src/data/tokenCounter.ts"
     ],
     "formatSessionTimeout": [
       "packages/contracts/cloud-contracts/src/account-security.ts"
@@ -58622,6 +58741,9 @@
     "FounderConsolePage": [
       "apps/web/features/admin/index.ts"
     ],
+    "FounderExemptionClaim": [
+      "tools/evals/scripts/certification-gate.d.mts"
+    ],
     "FounderKpiRow": [
       "apps/web/features/admin/components/FounderKpiRow.tsx"
     ],
@@ -58775,9 +58897,6 @@
     "free_name": [
       ".agents/skills/presentation-creation/scripts/edit_deck.py"
     ],
-    "FREE_PLAN_MONTHLY_SEARCH_CALLS": [
-      "apps/web/lib/web-search/search-budget.ts"
-    ],
     "FREE_PLATFORM_SANDBOX_DAILY_BUDGET_MICROUSD": [
       "scripts/research/unit-economics-2026-09-05.mjs"
     ],
@@ -58889,6 +59008,9 @@
     ],
     "FREE_VOICE_SESSION_ALLOWANCE_SECONDS": [
       "apps/web/lib/voice/free-voice-allowance.ts"
+    ],
+    "FreeAlertRow": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "FreeAutoCandidate": [
       "packages/ai/routing/src/free-auto.ts",
@@ -59861,6 +59983,10 @@
     ],
     "fromAppearanceNamespace": [
       "apps/web/features/settings/lib/appearance-namespace.ts"
+    ],
+    "fromstring": [
+      ".agents/skills/presentation-creation/scripts/safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/safexml.py"
     ],
     "front_app_state": [
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",
@@ -63050,6 +63176,9 @@
     "getPlanDailyChatFileUploadBytes": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
+    "getPlanFeatureCountLimits": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "getPlanFiveHourUsageBudgetMicrousd": [
       "apps/web/lib/server/managed-usage-policy.ts"
     ],
@@ -63304,6 +63433,9 @@
     ],
     "getProviderProxyUsageParser": [
       "apps/web/lib/e2b/provider-proxy-usage.ts"
+    ],
+    "getProviderQualification": [
+      "packages/ai/model-registry/generated/registry.ts"
     ],
     "getProviderReasoningTokenBillingClass": [
       "packages/ai/model-registry/generated/registry.ts",
@@ -63919,6 +64051,7 @@
       "crates/agiworkforce-worktree/src/git.rs",
       "knowledge-base/70-qa/tools/build_plans.py",
       "knowledge-base/tools/kb_lib.py",
+      "scripts/remote-ci/config.mjs",
       "scripts/run-semgrep.py"
     ],
     "Git": [
@@ -64231,6 +64364,9 @@
     ],
     "githubConnectReturnPath": [
       "apps/web/lib/github-connect-return.ts"
+    ],
+    "githubContext": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "githubDark": [
       "apps/desktop/src/themes/presets/github-dark.ts"
@@ -64847,6 +64983,9 @@
     ],
     "GRACEFUL_SHUTDOWN_TIMEOUT_MS": [
       "services/signaling-server/src/constants.ts"
+    ],
+    "grade_result": [
+      "tools/evals/app-tier/grade_app.py"
     ],
     "gradeCase": [
       "tools/evals/src/grader.ts"
@@ -66454,6 +66593,9 @@
     "hasNewsIntent": [
       "apps/web/features/chat/utils/news-stories.ts"
     ],
+    "hasNonTextPart": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts"
+    ],
     "hasNotificationRoute": [
       "apps/desktop/src/features/notifications/notificationRoutes.ts"
     ],
@@ -66644,7 +66786,8 @@
       "apps/extension-vscode/src/features/sidebar-webview/turnChanges.ts"
     ],
     "hasUntrustedContext": [
-      "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts"
     ],
     "hasUsableClerkSessionToken": [
       "apps/web/lib/clerk-session.ts"
@@ -67208,6 +67351,9 @@
     "HmacSessionState": [
       "apps/mobile/lib/dispatchHmac.ts",
       "packages/contracts/types/src/dispatch.ts"
+    ],
+    "HOBBY_SANDBOX_MAX_MS": [
+      "scripts/remote-ci/config.mjs"
     ],
     "hold": [
       "apps/cli/src/output.rs"
@@ -68665,6 +68811,9 @@
     "IMAGE_JOB_STATUSES": [
       "packages/contracts/types/src/image-jobs.ts"
     ],
+    "IMAGE_LIMIT_REACHED_CODE": [
+      "apps/web/app/api/media/image/lib/managed-image-generation.ts"
+    ],
     "IMAGE_METADATA_FORMATS": [
       "packages/platform/utils/src/imageMetadata.ts",
       "packages/platform/utils/src/index.ts"
@@ -69528,9 +69677,6 @@
     "INCLUDED_SEARCH_ADMISSION": [
       "apps/web/lib/web-search/search-budget.ts"
     ],
-    "includedMonthlySearchCalls": [
-      "apps/web/lib/web-search/search-budget.ts"
-    ],
     "includedUsageCostUsd": [
       "packages/contracts/types/src/billing-revenue.ts"
     ],
@@ -69593,6 +69739,9 @@
     ],
     "index_message": [
       "apps/desktop/src-tauri/src/features/search/fts.rs"
+    ],
+    "index_pages": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "index_policy": [
       "apps/cli/src/repo/mod.rs"
@@ -70548,6 +70697,9 @@
     "insetHasPanelBackground": [
       "apps/mobile/test-utils/sheetColumn.ts"
     ],
+    "inside": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "inside_any": [
       "crates/agiworkforce-sandbox-policy/src/host_path.rs",
       "crates/agiworkforce-worktree/src/git.rs"
@@ -71429,7 +71581,8 @@
       "crates/agiworkforce-protocol/src/protocol.rs"
     ],
     "interpolate": [
-      "packages/ui/ui/src/lib/translate.ts"
+      "packages/ui/ui/src/lib/translate.ts",
+      "scripts/remote-ci/expressions.mjs"
     ],
     "interpolateFacts": [
       "apps/web/lib/support/agent/corpus/index.ts"
@@ -72214,6 +72367,9 @@
     ],
     "is_open": [
       "apps/desktop/src-tauri/src/features/speech/wake.rs"
+    ],
+    "is_open_weight": [
+      "apps/cli/src/model_catalog.rs"
     ],
     "is_openai_native_endpoint": [
       "crates/agiworkforce-llm/src/spec.rs"
@@ -74712,6 +74868,10 @@
     "isPhotosPermissionDenied": [
       "apps/mobile/src/features/image/photosAccess.ts"
     ],
+    "isPickOnlySlot": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/pick-only-slots.ts"
+    ],
     "isPinnedToToolbar": [
       "apps/extension/src/features/side-panel/onboarding.ts"
     ],
@@ -74901,6 +75061,9 @@
     "isProPlanTier": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
+    "isProprietaryShareSpent": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
+    ],
     "isProtectedCleanupPath": [
       "scripts/clean-repo.mjs"
     ],
@@ -74929,6 +75092,9 @@
     "isProviderRoutingAllowed": [
       "packages/contracts/compliance/src/index.ts",
       "packages/contracts/compliance/src/provider-jurisdiction.ts"
+    ],
+    "isProviderWebFetchTool": [
+      "apps/web/lib/url-fetch/url-fetch-tool.ts"
     ],
     "isProvisionalCloudCodeTitle": [
       "apps/web/lib/services/cloud-code-session-service.ts"
@@ -77785,6 +77951,9 @@
     "LegacyCodeRoute": [
       "apps/web/app/chat/code/page.tsx"
     ],
+    "LegacyCredits": [
+      "apps/cli/src/usage_summary.rs"
+    ],
     "legacyEmailSha256": [
       "apps/web/lib/server/email-pseudonym.ts"
     ],
@@ -79419,6 +79588,9 @@
     ],
     "listOwedContinuations": [
       "apps/web/lib/e2b/agent-home-control.ts"
+    ],
+    "listOwn": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "listOwnedEntryFiles": [
       "apps/web/lib/services/plugin-owned-source-service.ts"
@@ -82243,6 +82415,12 @@
       "apps/web/features/code/services/local-pull-request-api.ts",
       "apps/web/lib/services/cloud-code-local-pull-request.ts"
     ],
+    "localPurchasedCreditExpiryRule": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
+    "LocalPurchasedCreditExpiryRule": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
     "LocalQuestion": [
       "apps/web/features/code/hooks/use-local-session.ts",
       "apps/web/features/code/local-code.ts"
@@ -83340,6 +83518,7 @@
       "apps/mobile/scripts/release/parse-privacy-manifest.py",
       "apps/mobile/scripts/release/setup-privacy-parser.py",
       "apps/web/scripts/normalize-project-knowledge-keys.mjs",
+      "knowledge-base/tools/03_render_pages.py",
       "packages/tools/skills/reference-bundles/skill-creator/eval-viewer/generate_review.py",
       "packages/tools/skills/reference-bundles/skill-creator/scripts/aggregate_benchmark.py",
       "packages/tools/skills/reference-bundles/skill-creator/scripts/generate_report.py",
@@ -83356,6 +83535,8 @@
       "scripts/neon-migrate.mjs",
       "scripts/ops/wipe-test-billing.mjs",
       "scripts/run-semgrep.py",
+      "tools/evals/app-tier/grade_app.py",
+      "tools/evals/app-tier/run_app.py",
       "tools/skill-vetting/src/skillspector/cli.py"
     ],
     "main_checkout_root": [
@@ -86126,9 +86307,6 @@
     "managedUsageCostSourceRef": [
       "apps/web/lib/services/cogs-ledger-service.ts"
     ],
-    "managedUsageCreditLimitPhrase": [
-      "packages/contracts/types/src/usage-vocabulary.ts"
-    ],
     "ManagedUsageCredits": [
       "packages/contracts/types/src/managed-usage-balance.ts"
     ],
@@ -86170,6 +86348,9 @@
     ],
     "ManagedUsagePeriod": [
       "apps/web/lib/server/managed-usage-period.ts"
+    ],
+    "ManagedUsagePrepaidCredits": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
     ],
     "ManagedUsageProviderStepReservation": [
       "apps/web/lib/services/managed-usage-request-service.ts"
@@ -86469,6 +86650,9 @@
     ],
     "MAP_VIEWER_UNAVAILABLE_MESSAGE": [
       "apps/mobile/src/features/chat/components/cards/MapViewer.tsx"
+    ],
+    "mapAction": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "mapActionType": [
       "apps/desktop/src/hooks/agenticEventUtils.ts"
@@ -90115,6 +90299,9 @@
     "measureAnomalySeries": [
       "apps/web/lib/server/slo/anomaly.ts"
     ],
+    "MEASURED_LIMITS": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
     "MeasuredRunLike": [
       "tools/evals/scripts/promotion-gate.d.mts"
     ],
@@ -90565,6 +90752,9 @@
     "MEMORY_ADDED": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
     ],
+    "memory_after_choice": [
+      "apps/cli/src/agent/mod.rs"
+    ],
     "memory_cache_path": [
       "apps/cli/src/cloud/mod.rs"
     ],
@@ -90667,6 +90857,9 @@
     "memory_pipeline": [
       "apps/cli/src/lib.rs"
     ],
+    "memory_policy_allows": [
+      "apps/cli/src/agent/mod.rs"
+    ],
     "memory_relevance_score": [
       "crates/agiworkforce-agent-core/src/memory.rs"
     ],
@@ -90722,6 +90915,9 @@
     ],
     "MEMORY_WINDOW_INTERVAL": [
       "apps/cli/src/memory_pipeline.rs"
+    ],
+    "memory_withheld_for_run": [
+      "apps/cli/src/cli_options.rs"
     ],
     "memoryAdd": [
       "apps/extension/src/background/memory-bridge.ts"
@@ -91427,6 +91623,9 @@
     ],
     "mergeCloudStreamMessageProjections": [
       "apps/desktop/src/runtime/cloudStreamDeltas.ts"
+    ],
+    "mergeCoverageSlices": [
+      "scripts/run-coverage.mjs"
     ],
     "mergeCustomCommands": [
       "apps/web/features/settings/lib/custom-commands-namespace.ts"
@@ -94462,6 +94661,9 @@
     "MonthlyMeteredUnit": [
       "packages/contracts/types/src/account-usage-client.ts"
     ],
+    "monthUsage": [
+      "scripts/remote-ci/sandbox.mjs"
+    ],
     "MOONSHOT_MODEL_CATALOG": [
       "packages/ai/providers/moonshot/src/catalog.ts",
       "packages/ai/providers/moonshot/src/index.ts"
@@ -95970,6 +96172,9 @@
     "nextRecurrenceOccurrence": [
       "packages/platform/utils/src/scheduling/recurrence-rule.ts"
     ],
+    "nextRequestPaidInCredits": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
+    ],
     "nextRevealCut": [
       "packages/ui/unified-chat/src/components/markdown/streamReveal.ts"
     ],
@@ -96064,7 +96269,6 @@
       "apps/desktop/src-tauri/src/core/llm/prompt_policy.rs"
     ],
     "node": [
-      "knowledge-base/tools/04_build_indexes.py",
       "tools/skill-vetting/src/skillspector/nodes/analyzers/behavioral_ast.py",
       "tools/skill-vetting/src/skillspector/nodes/analyzers/behavioral_taint_tracking.py",
       "tools/skill-vetting/src/skillspector/nodes/analyzers/mcp_least_privilege.py",
@@ -98920,6 +99124,9 @@
     "OPEN_METEO_URL_ENV": [
       "apps/web/lib/services/weather-providers.ts"
     ],
+    "open_model_for_tier": [
+      "apps/cli/src/model_catalog.rs"
+    ],
     "OPEN_NOW_LABEL": [
       "packages/ui/unified-chat/src/lib/place-facts.ts"
     ],
@@ -100971,6 +101178,9 @@
     "originApprovedForBrowserControl": [
       "apps/extension/src/features/computer-use/browserControlConsent.ts"
     ],
+    "originHttpsUrl": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "originOf": [
       "apps/web/lib/connectors/directory/hosts.ts"
     ],
@@ -101267,6 +101477,9 @@
     "overflows": [
       "apps/cli/src/tui/widgets/scroll_gate.rs"
     ],
+    "overlaps_badly": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "OVERLAY_DRAWER_MAX_WIDTH": [
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
     ],
@@ -101404,6 +101617,16 @@
     ],
     "OwnerAction": [
       "apps/web/lib/services/organization-owner-protection.ts"
+    ],
+    "OwnerExemption": [
+      "tools/evals/scripts/certification-gate.d.mts"
+    ],
+    "ownerExemptionFor": [
+      "tools/evals/scripts/certification-gate.d.mts",
+      "tools/evals/scripts/certification-gate.mjs"
+    ],
+    "ownerExemptionProblems": [
+      "packages/ai/model-registry/scripts/families.mjs"
     ],
     "ownerHandler": [
       "apps/mobile/test-utils/ownerProps.ts"
@@ -101670,6 +101893,9 @@
     ],
     "pageFor": [
       "scripts/check-policy-versions.mjs"
+    ],
+    "pageFreeUsageStop": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "PageHead": [
       "apps/web/lib/connectors/directory/icon-fetch.ts"
@@ -102103,6 +102329,9 @@
     "para_xml": [
       ".agents/skills/presentation-creation/scripts/deckkit.py"
     ],
+    "paragraph_props": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "paragraphBreakBetween": [
       "packages/ai/provider-protocol/src/index.ts",
       "packages/ai/provider-protocol/src/openai-wire-compat.ts"
@@ -102293,9 +102522,6 @@
     "parse_package_json_workspaces": [
       "apps/cli/src/repo/mod.rs",
       "apps/cli/src/repo/workspace.rs"
-    ],
-    "parse_package_xml": [
-      ".agents/skills/spreadsheet-creation/scripts/recalc.py"
     ],
     "parse_pairing": [
       ".agents/skills/antislop-human/contrast-check.py"
@@ -103806,6 +104032,9 @@
       "packages/platform/key-value/src/index.ts",
       "packages/platform/key-value/src/window.ts"
     ],
+    "parseWorkflow": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
     "parseWorkingTreeStatus": [
       "packages/contracts/local-runtime/src/developer-sessions.ts",
       "packages/contracts/local-runtime/src/index.ts"
@@ -103934,6 +104163,9 @@
     ],
     "PassageStrategy": [
       "apps/web/lib/services/project-knowledge-passages.ts"
+    ],
+    "passedSafetyScreen": [
+      "scripts/lib/eval-safety-floor.mjs"
     ],
     "passFrame": [
       "packages/ui/unified-chat/src/components/markdown/__tests__/streamRevealClock.ts"
@@ -105063,6 +105295,9 @@
     "permissionsForRole": [
       "apps/web/lib/services/__tests__/organization-permission-service-mock.ts"
     ],
+    "permissionsGrantAdministration": [
+      "apps/web/lib/services/organization-member-admin-service.ts"
+    ],
     "PermissionsListResponse": [
       "crates/agiworkforce-protocol/bindings/PermissionsListResponse.ts",
       "crates/agiworkforce-protocol/src/developer_session.rs",
@@ -106029,6 +106264,9 @@
     "PLACE_PRICE_LEVELS": [
       "packages/contracts/types/src/places-search.ts"
     ],
+    "Placed": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "PlacedChatPrompt": [
       "tools/evals/src/chat-prompt.ts"
     ],
@@ -106496,17 +106734,35 @@
     "planContextTrim": [
       "apps/web/app/api/llm/v1/chat/completions/lib/context-window.ts"
     ],
+    "PlanCountedFeature": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "PlanCountLimit": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "planCountLimitMessage": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "PlanCountRefusal": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "PlanCountRefusalDetail": [
+      "apps/web/lib/billing/plan-feature-count.ts"
+    ],
+    "PlanCountWindow": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "planCountWindowResetsAt": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "planCountWindowStart": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "PlanCreditAllowance": [
       "packages/contracts/types/src/managed-usage-limits.ts"
     ],
     "planCreditAllowanceFromLimit": [
       "packages/contracts/types/src/managed-usage-limits.ts"
-    ],
-    "planCreditWindows": [
-      "apps/web/features/billing/lib/plan-display.ts"
-    ],
-    "PlanCreditWindows": [
-      "apps/web/features/billing/lib/plan-display.ts"
     ],
     "planCtaLabel": [
       "apps/web/features/billing/lib/plan-card-copy.ts"
@@ -106698,6 +106954,9 @@
     ],
     "PlanSellability": [
       "packages/contracts/types/src/billing-plan-catalog.ts"
+    ],
+    "planSharePercent": [
+      "apps/web/lib/services/usage-funding.ts"
     ],
     "planShortcutReplay": [
       "apps/extension/src/features/background/shortcuts.ts"
@@ -109656,6 +109915,12 @@
     "PrepaidCreditLot": [
       "apps/web/lib/services/bonus-credit-service.ts"
     ],
+    "PrepaidCredits": [
+      "apps/cli/src/usage_summary.rs"
+    ],
+    "prepaidCreditsOfUsageSummary": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
+    ],
     "PrepaidDrawdown": [
       "packages/contracts/types/src/enterprise/commitments.ts"
     ],
@@ -110376,6 +110641,9 @@
     ],
     "priorityRank": [
       "apps/web/lib/support/handoff/priority.ts"
+    ],
+    "priorToolCallNames": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-trust-context.ts"
     ],
     "priorTurnsHoldCache": [
       "packages/ai/routing/src/index.ts",
@@ -112904,6 +113172,9 @@
     "PROVIDER_COST_REPORT_CLIENTS": [
       "apps/web/app/api/cron/reconcile-provider-costs/lib/provider-cost-reports.ts"
     ],
+    "PROVIDER_DEFAULTS_FILE": [
+      "scripts/lib/eval-safety-floor.mjs"
+    ],
     "PROVIDER_DETAIL_DISCLOSURES": [
       "packages/contracts/types/src/error-taxonomy.ts"
     ],
@@ -113443,6 +113714,9 @@
     ],
     "ProviderTrait": [
       "packages/contracts/types/src/provider-adapter.ts"
+    ],
+    "providerTransportQualified": [
+      "packages/ai/model-registry/generated/registry.ts"
     ],
     "ProviderUsage": [
       "apps/desktop/src-tauri/src/sys/commands/llm.rs"
@@ -114179,7 +114453,13 @@
     "purchaseCountryFromAppStoreStorefront": [
       "packages/contracts/types/src/billing-topups.ts"
     ],
+    "purchased": [
+      "apps/cli/src/usage_summary.rs"
+    ],
     "PURCHASED_CREDIT_EXPIRY_RULES": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
+    "PurchasedCreditChannel": [
       "packages/contracts/types/src/billing-topups.ts"
     ],
     "purchasedCreditExpiresAt": [
@@ -114193,6 +114473,9 @@
     ],
     "PurchasedCreditExpirySummary": [
       "apps/web/lib/services/purchased-credit-expiry-service.ts"
+    ],
+    "purchasedCreditLifetimeLine": [
+      "packages/contracts/types/src/billing-topups.ts"
     ],
     "purchasedCreditMetadata": [
       "packages/contracts/types/src/billing-topups.ts"
@@ -114283,6 +114566,9 @@
     ],
     "PURIFY_CONFIG": [
       "apps/extension-vscode/src/webview/render.ts"
+    ],
+    "PURPOSE": [
+      "scripts/remote-ci/config.mjs"
     ],
     "purpose_key": [
       "apps/desktop/src-tauri/src/sys/security/master_password.rs"
@@ -114528,9 +114814,6 @@
     "pythonFigureProvenanceBootstrap": [
       "apps/web/lib/e2b/python-figure-provenance.ts"
     ],
-    "q": [
-      "tools/evals/app-tier/grade_app.py"
-    ],
     "QA_CALCULATOR_SOURCE": [
       "apps/web/test/fixtures/chat-rendering.ts"
     ],
@@ -114611,6 +114894,9 @@
     ],
     "quantize": [
       ".agents/skills/pdf-creation/scripts/localefmt.py"
+    ],
+    "query": [
+      "tools/evals/app-tier/local_db.py"
     ],
     "query_all": [
       "apps/desktop/src-tauri/src/automation/browser/cdp_client.rs",
@@ -115345,6 +115631,9 @@
     "reachable": [
       ".agents/skills/presentation-creation/scripts/edit_deck.py"
     ],
+    "reachableFamilySlots": [
+      "scripts/lib/eval-safety-floor.mjs"
+    ],
     "ReachableQuickPickItem": [
       "apps/extension-vscode/src/features/model-picker/reachability.ts"
     ],
@@ -115803,6 +116092,9 @@
     ],
     "readApiError": [
       "apps/web/features/settings/sections/AccountSection.tsx"
+    ],
+    "readApiKey": [
+      "scripts/remote-ci/config.mjs"
     ],
     "readAppBuild": [
       "apps/mobile/src/features/feedback/clientContext.ts"
@@ -116416,6 +116708,9 @@
     ],
     "readFileProcessingHealth": [
       "apps/web/features/admin/services/service-health-metrics.ts"
+    ],
+    "readFiles": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "readFileStorageMeter": [
       "apps/web/lib/server/file-storage.ts"
@@ -117122,6 +117417,9 @@
     ],
     "readPlanChangeState": [
       "apps/web/lib/server/stripe-plan-change.ts"
+    ],
+    "readPlanWeeklyBudgetMicrousd": [
+      "apps/web/lib/services/usage-funding.ts"
     ],
     "readPlatformCapabilities": [
       "scripts/check-domain-ownership.mjs"
@@ -119082,6 +119380,9 @@
       "apps/extension-vscode/src/core/subsystemHealth.ts",
       "apps/web/lib/observability/metrics.ts"
     ],
+    "recordFreeBudgetStop": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "recordFreeLaneRouteFailure": [
       "apps/web/lib/services/free-lane/runtime-state-service.ts"
     ],
@@ -119297,6 +119598,9 @@
     ],
     "recordResearchRunSettledCost": [
       "apps/web/lib/services/research-report-settlement.ts"
+    ],
+    "recordResilienceObservation": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/route-breaker.ts"
     ],
     "recordResponseRatingRemote": [
       "apps/mobile/src/features/chat/services/cloudMessageMutations.ts"
@@ -120217,6 +120521,10 @@
       "apps/desktop/src-tauri/src/automation/audit.rs",
       "apps/desktop/src-tauri/src/sys/commands/capabilities.rs"
     ],
+    "Refusal": [
+      ".agents/skills/presentation-creation/tests/test_safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/test_safexml.py"
+    ],
     "refusal_for": [
       "apps/cli/src/features/exec/tools/web/site_rules.rs"
     ],
@@ -120252,6 +120560,9 @@
     ],
     "refusalStatus": [
       "scripts/check-client-handshake-coverage.mjs"
+    ],
+    "refusalsUnderExemption": [
+      "packages/ai/model-registry/scripts/family-slots.mjs"
     ],
     "refuse_app": [
       "apps/desktop/src-tauri/src/sys/commands/computer_use.rs"
@@ -121544,12 +121855,33 @@
     "remote_control": [
       "apps/cli/src/lib.rs"
     ],
+    "REMOTE_CONTROL_COMING_SOON_CODE": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_COMING_SOON_DETAIL": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_COMING_SOON_LABEL": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_COMING_SOON_MESSAGE": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_COMING_SOON_REASON": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
     "REMOTE_CONTROL_COMMAND": [
       "apps/extension-vscode/src/features/remote-control/index.ts"
     ],
     "REMOTE_CONTROL_COMMANDS": [
       "packages/contracts/local-runtime/src/index.ts",
       "packages/contracts/local-runtime/src/remote-control.ts"
+    ],
+    "REMOTE_CONTROL_RELEASE_STATE": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "REMOTE_CONTROL_RELEASE_STATES": [
+      "packages/contracts/types/src/remote-control-release.ts"
     ],
     "REMOTE_CONTROL_UNAVAILABLE": [
       "apps/desktop/src/lib/remoteControlSupport.ts"
@@ -121725,6 +122057,12 @@
     "remoteControlAvailable": [
       "apps/desktop/electron/remote/remoteControlService.ts"
     ],
+    "RemoteControlComingSoon": [
+      "apps/web/features/remote-dispatch/components/RemoteControlComingSoon.tsx"
+    ],
+    "remoteControlComingSoonRefusal": [
+      "apps/web/lib/feature-flags/remote-control-gate.ts"
+    ],
     "RemoteControlCommand": [
       "packages/contracts/local-runtime/src/index.ts",
       "packages/contracts/local-runtime/src/remote-control.ts"
@@ -121746,6 +122084,12 @@
     "RemoteControlRefused": [
       "packages/platform/utils/src/remoteControl/index.ts",
       "packages/platform/utils/src/remoteControl/remoteControlHost.ts"
+    ],
+    "remoteControlReleased": [
+      "packages/contracts/types/src/remote-control-release.ts"
+    ],
+    "RemoteControlReleaseState": [
+      "packages/contracts/types/src/remote-control-release.ts"
     ],
     "RemoteControlSection": [
       "apps/web/features/desktop-host/components/RemoteControlSection.tsx",
@@ -122263,6 +122607,9 @@
     "render_code_worktrees": [
       "apps/desktop/gpui/src/ui/code_worktrees.rs"
     ],
+    "render_competitors": [
+      "knowledge-base/tools/03_render_pages.py"
+    ],
     "render_composer": [
       "apps/desktop/gpui/src/ui/frame.rs"
     ],
@@ -122311,6 +122658,9 @@
     ],
     "render_footer": [
       "apps/cli/src/sources.rs"
+    ],
+    "render_foundations": [
+      "knowledge-base/tools/03_render_pages.py"
     ],
     "render_header": [
       "apps/desktop/gpui/src/ui/frame.rs"
@@ -122374,6 +122724,9 @@
     ],
     "render_mobile": [
       "apps/cli/src/claude_parity.rs"
+    ],
+    "render_open_product_choices": [
+      "knowledge-base/tools/03_render_pages.py"
     ],
     "render_outcome": [
       "apps/cli/src/cloud/code_handoff.rs"
@@ -122453,6 +122806,9 @@
     ],
     "render_replay": [
       "apps/cli/src/claude_parity.rs"
+    ],
+    "render_requirement_areas": [
+      "knowledge-base/tools/03_render_pages.py"
     ],
     "render_resolution": [
       "apps/cli/src/merge_conflicts.rs"
@@ -123071,6 +123427,9 @@
     "repo": [
       "apps/cli/src/lib.rs"
     ],
+    "REPO_DIR": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "repo_relative": [
       "apps/cli/src/path_security.rs"
     ],
@@ -123191,7 +123550,8 @@
     ],
     "repoRoot": [
       "scripts/generate-agent-context-indexes.mjs",
-      "scripts/generate-doc-matrices.mjs"
+      "scripts/generate-doc-matrices.mjs",
+      "scripts/remote-ci/config.mjs"
     ],
     "report": [
       ".agents/skills/document-creation/scripts/docxdocs.py",
@@ -123436,6 +123796,9 @@
     ],
     "repositorySkillFileAccess": [
       "apps/web/features/plugins/server/directory/skill-companions.ts"
+    ],
+    "repositorySlug": [
+      "scripts/remote-ci/config.mjs"
     ],
     "RepositorySnapshot": [
       "crates/agiworkforce-protocol/src/code_domain.rs"
@@ -129296,6 +129659,9 @@
     "roleCanPerform": [
       "packages/contracts/types/src/resource-lifecycle.ts"
     ],
+    "roleChangeNeedsStepUp": [
+      "apps/web/lib/services/organization-member-admin-service.ts"
+    ],
     "roleGrantsAdministration": [
       "apps/web/lib/services/organization-member-admin-service.ts"
     ],
@@ -130534,6 +130900,9 @@
     "run_stdio_host": [
       "apps/desktop/src-tauri/src/integrations/native_messaging/host.rs"
     ],
+    "run_style": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "run_to_exit_code": [
       "apps/cli/src/lib.rs"
     ],
@@ -130702,11 +131071,17 @@
     "runCoverageScanner": [
       "scripts/lib/semgrep-coverage.mjs"
     ],
+    "runCoverageSlice": [
+      "scripts/run-coverage.mjs"
+    ],
     "runDashboardProducerCheck": [
       "scripts/check-dashboard-producers.mjs"
     ],
     "runDesktopBrowserCommand": [
       "apps/extension/src/features/native-bridge/desktopCommands.ts"
+    ],
+    "runDetached": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "runDevAccounts": [
       "apps/web/scripts/dev-accounts/cli.ts"
@@ -130723,6 +131098,9 @@
     ],
     "runEvalGate": [
       "packages/ai/model-registry/scripts/family-slots.mjs"
+    ],
+    "runFromArguments": [
+      "scripts/run-coverage.mjs"
     ],
     "runGatewayCompletion": [
       "apps/web/features/developers/lib/run-completion.ts"
@@ -130820,6 +131198,12 @@
     ],
     "runner_context": [
       "scripts/collect-linux-sandbox-metadata.py"
+    ],
+    "RUNNER_TEMP": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
+    "runnerLimits": [
+      "scripts/remote-ci/config.mjs"
     ],
     "running": [
       "crates/agiworkforce-protocol/src/cloud_uploads.rs",
@@ -131951,6 +132335,9 @@
     "SANDBOX_COMPUTE_RATE_ENV": [
       "packages/contracts/types/src/rate-card.ts"
     ],
+    "SANDBOX_CPUS": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "sandbox_disabled": [
       "apps/cli/src/sandbox.rs"
     ],
@@ -131972,6 +132359,9 @@
     "SANDBOX_FILTER_ENV": [
       "apps/cli/src/sandbox.rs"
     ],
+    "SANDBOX_HOME": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "SANDBOX_HOOKS_ENV": [
       "apps/cli/src/sandbox.rs",
       "apps/desktop/src-tauri/src/core/mcp/sandbox.rs"
@@ -131983,11 +132373,17 @@
       "crates/agiworkforce-sandbox-policy/src/host_path.rs",
       "crates/agiworkforce-sandbox-policy/src/lib.rs"
     ],
+    "SANDBOX_MARGIN_MS": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "SANDBOX_MAX_AGE_MS": [
       "apps/web/lib/e2b/reclaim-schedule.ts"
     ],
     "SANDBOX_MCP_ENV": [
       "apps/cli/src/sandbox.rs"
+    ],
+    "SANDBOX_MEMORY_MB": [
+      "scripts/remote-ci/config.mjs"
     ],
     "SANDBOX_MINIMUM_FUNDED_RUN_MS": [
       "packages/contracts/types/src/billing-catalog.ts"
@@ -132145,6 +132541,9 @@
       "apps/cli/src/sandbox.rs",
       "crates/agiworkforce-protocol/src/protocol.rs",
       "crates/agiworkforce-sandbox-policy/src/lib.rs"
+    ],
+    "SandboxPool": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "sandboxProtectedPaths": [
       "apps/desktop/electron/runtime/shellSandbox.ts"
@@ -133543,6 +133942,13 @@
     "ScheduledTaskRunJournal": [
       "apps/extension/src/features/background/scheduled-task-runs.ts"
     ],
+    "scheduledTasksLockedTitle": [
+      "apps/mobile/src/features/schedules/index.ts",
+      "apps/mobile/src/features/schedules/policy.ts"
+    ],
+    "scheduledTasksMinimumPlan": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "ScheduledTasksPanel": [
       "apps/desktop/src/features/scheduler/ScheduledTasksPanel.tsx"
     ],
@@ -134595,9 +135001,6 @@
       "apps/extension/src/assets/icons.ts",
       "packages/ui/icons/src/glyphs/Actions.tsx"
     ],
-    "SEARCH_BOUND_WINDOW_DAYS": [
-      "apps/web/lib/web-search/search-budget.ts"
-    ],
     "search_catalogue": [
       "apps/cli/src/cloud/marketplaces.rs"
     ],
@@ -134889,6 +135292,9 @@
       "apps/desktop/electron/runtime/filesystemService.ts",
       "apps/desktop/src-tauri/src/features/search/fts.rs",
       "apps/desktop/src-tauri/src/features/search/mod.rs"
+    ],
+    "searchPaymentRoute": [
+      "apps/web/lib/web-search/search-budget.ts"
     ],
     "searchPlanBoundExhaustedMessage": [
       "apps/web/lib/web-search/web-search-tool.ts"
@@ -137575,6 +137981,12 @@
     "session_manager": [
       "apps/desktop/src-tauri/src/features/terminal/mod.rs"
     ],
+    "session_memory_enabled": [
+      "apps/cli/src/agent/mod.rs"
+    ],
+    "session_memory_enabled_in": [
+      "apps/cli/src/agent/mod.rs"
+    ],
     "session_model_lines": [
       "apps/cli/src/usage_summary.rs"
     ],
@@ -138176,6 +138588,10 @@
       "apps/cli/src/agent/mod.rs"
     ],
     "set_memory_enabled": [
+      "apps/cli/src/agent/mod.rs",
+      "apps/cli/src/cli_options.rs"
+    ],
+    "set_memory_withheld_for_run": [
       "apps/cli/src/cli_options.rs"
     ],
     "set_message_feedback": [
@@ -139359,7 +139775,7 @@
       "apps/web/lib/billing/financial-record-retention.ts"
     ],
     "SETTLEMENT_RETRY_MS": [
-      "apps/web/features/chat/components/research/useSettledResearchCredits.ts"
+      "apps/web/features/chat/components/research/useSettledResearchCost.ts"
     ],
     "SettlementDrainResult": [
       "apps/web/lib/services/reconciliation-outcome.ts"
@@ -140279,7 +140695,8 @@
     ],
     "shellQuote": [
       "apps/web/features/security-scan/server/workspace.ts",
-      "apps/web/lib/device-steps/cloud-host-executor.ts"
+      "apps/web/lib/device-steps/cloud-host-executor.ts",
+      "scripts/remote-ci/lanes.mjs"
     ],
     "shellQuoteForCurrentPlatform": [
       "apps/extension-vscode/src/platform/workspaceFolders.ts"
@@ -140568,6 +140985,9 @@
     ],
     "ShortlistThresholds": [
       "apps/web/lib/services/semantic-decisions/questions/connector-tool-shortlist.ts"
+    ],
+    "shortWindowHoursFor": [
+      "packages/contracts/types/src/managed-usage-limits.ts"
     ],
     "should_auto_compact": [
       "apps/desktop/src-tauri/src/core/agent/context_compactor.rs"
@@ -143337,6 +143757,12 @@
     "SLIDE_SEPARATOR": [
       "packages/ui/unified-chat/src/lib/deck-model.ts"
     ],
+    "SlideChecker": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
+    "SlideContext": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
+    ],
     "Slider": [
       "apps/desktop/src/ui/Slider.tsx",
       "packages/ui/ui/src/index.ts",
@@ -143443,7 +143869,8 @@
     ],
     "slug": [
       "apps/cli/src/tui/widgets/theme_picker.rs",
-      "knowledge-base/70-qa/tools/build_plans.py"
+      "knowledge-base/70-qa/tools/build_plans.py",
+      "scripts/remote-ci/lanes.mjs"
     ],
     "slugify": [
       "apps/web/features/plugins/server/directory/entries.ts",
@@ -144154,8 +144581,8 @@
     "SPEND_CAP_UNLIMITED": [
       "packages/contracts/types/src/billing-plan-catalog.ts"
     ],
-    "spendableCreditsNow": [
-      "apps/web/lib/hooks/useManagedUsageSummary.ts"
+    "spend_guard": [
+      "tools/evals/app-tier/run_app.py"
     ],
     "SpendableCreditState": [
       "apps/web/lib/server/spendable-credits.ts"
@@ -144815,9 +145242,6 @@
       "apps/cli/src/tool_search.rs",
       "crates/agiworkforce-protocol/src/code_domain.rs"
     ],
-    "standard_model_for_tier": [
-      "apps/cli/src/model_catalog.rs"
-    ],
     "STANDARD_NET_TERM_DAYS": [
       "packages/contracts/types/src/enterprise/invoice-terms.ts"
     ],
@@ -144856,6 +145280,9 @@
     ],
     "StandingQuery": [
       "services/signaling-server/src/standing.ts"
+    ],
+    "standingRefusals": [
+      "packages/ai/model-registry/scripts/family-slots.mjs"
     ],
     "Star": [
       "packages/ui/icons/src/glyphs/RowActions.tsx"
@@ -145788,6 +146215,9 @@
     ],
     "StepUpDialogProps": [
       "apps/web/features/auth/StepUpDialog.tsx"
+    ],
+    "stepUpEmailResource": [
+      "apps/web/lib/server/step-up/actions.ts"
     ],
     "StepUpGrant": [
       "apps/mobile/src/features/auth/services/stepUp.ts"
@@ -147000,6 +147430,9 @@
     "stringArrayConst": [
       "scripts/lib/search-index-coverage.mjs"
     ],
+    "stringify": [
+      "scripts/remote-ci/expressions.mjs"
+    ],
     "stringUnionMembers": [
       "scripts/check-protocol-types.mjs"
     ],
@@ -147951,7 +148384,8 @@
       "apps/desktop/src-tauri/src/core/agi/mod.rs"
     ],
     "summarize": [
-      "scripts/run-guard-chain.mjs"
+      "scripts/run-guard-chain.mjs",
+      "tools/evals/app-tier/grade_app.py"
     ],
     "summarizeActivity": [
       "apps/desktop/src/features/settings/UsageDashboard.tsx"
@@ -150661,14 +151095,32 @@
     "temperature_aware_expiry": [
       "apps/desktop/src-tauri/src/core/llm/cache_manager.rs"
     ],
+    "TEMPLATE_APT_PACKAGES": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "TEMPLATE_BOUND_SURFACES": [
       "packages/contracts/types/src/surface-binding.ts"
+    ],
+    "TEMPLATE_BROWSERS": [
+      "scripts/remote-ci/config.mjs"
     ],
     "TEMPLATE_FIXTURE_HEADER_ROW": [
       "packages/ui/unified-chat/src/lib/workbook-styled-fixture.ts"
     ],
     "TEMPLATE_FIXTURE_TITLE": [
       "packages/ui/unified-chat/src/lib/workbook-styled-fixture.ts"
+    ],
+    "TEMPLATE_NAME": [
+      "scripts/remote-ci/config.mjs"
+    ],
+    "TEMPLATE_POSTGRES_MAJOR": [
+      "scripts/remote-ci/config.mjs"
+    ],
+    "TEMPLATE_PYTHON": [
+      "scripts/remote-ci/config.mjs"
+    ],
+    "TEMPLATE_STATE_FILE": [
+      "scripts/remote-ci/config.mjs"
     ],
     "TemplateBoundSurface": [
       "packages/contracts/types/src/surface-binding.ts"
@@ -150684,6 +151136,9 @@
     ],
     "TemplatePreview": [
       "apps/web/app/gallery/[templateId]/TemplatePreview.tsx"
+    ],
+    "templateRecipe": [
+      "scripts/remote-ci/template.mjs"
     ],
     "templatesOfKind": [
       "apps/web/features/chat/components/artifacts/templates/artifact-templates.ts"
@@ -151721,6 +152176,9 @@
     ],
     "TEXT_POLICY": [
       "scripts/check-document-classes.mjs"
+    ],
+    "text_style_chain": [
+      ".agents/skills/presentation-creation/scripts/deck_check.py"
     ],
     "TEXT_STYLE_LABEL": [
       "apps/web/features/chat/components/artifacts/DocumentFormattingToolbar.tsx"
@@ -154214,6 +154672,9 @@
     "toolCategoryFor": [
       "apps/web/lib/e2b/harnesses/tool-activity.ts"
     ],
+    "toolchainPins": [
+      "scripts/remote-ci/config.mjs"
+    ],
     "toolchainRoots": [
       "apps/desktop/electron/runtime/shellSandbox.ts"
     ],
@@ -154877,6 +155338,9 @@
     ],
     "ToolWithdrawalReason": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-turn-governor.ts"
+    ],
+    "toolWritesThroughConnector": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
     ],
     "toOmitted": [
       "apps/web/lib/services/usage-aggregation.ts"
@@ -155735,6 +156199,12 @@
     "TransportOperatorJurisdiction": [
       "packages/ai/model-registry/generated/registry.ts"
     ],
+    "TransportQualification": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "TransportQualificationStatus": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
     "TransportType": [
       "apps/desktop/src-tauri/src/core/mcp/extensions/manifest.rs",
       "apps/desktop/src-tauri/src/core/mcp/extensions/mod.rs"
@@ -156309,6 +156779,9 @@
     ],
     "TrustTriptych": [
       "apps/web/features/marketing/components/SurfaceSections.tsx"
+    ],
+    "truthy": [
+      "scripts/remote-ci/expressions.mjs"
     ],
     "try_build": [
       "apps/desktop/src-tauri/src/core/skills/skill.rs"
@@ -157028,9 +157501,6 @@
     "typeCredentialIntoAgentHome": [
       "apps/web/lib/e2b/agent-home-credential.ts"
     ],
-    "typed": [
-      "knowledge-base/tools/04_build_indexes.py"
-    ],
     "TypedReactFlowEdge": [
       "packages/contracts/types/src/tauri.ts"
     ],
@@ -157723,6 +158193,9 @@
     "UNKNOWN_PROVIDER_BRAND_COLOR": [
       "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
     ],
+    "UNKNOWN_PURCHASE_COUNTRY": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
     "UNKNOWN_STRUCTURED_LANGUAGE": [
       "packages/ui/unified-chat/src/components/markdown/assistantFence.ts"
     ],
@@ -158012,6 +158485,10 @@
     "unsafeCalls": [
       "scripts/check-tool-gate-approval-mode.mjs"
     ],
+    "UnsafeXMLError": [
+      ".agents/skills/presentation-creation/scripts/safexml.py",
+      ".agents/skills/spreadsheet-creation/scripts/safexml.py"
+    ],
     "unsandboxed_consequence": [
       "apps/desktop/src-tauri/src/core/mcp/sandbox.rs"
     ],
@@ -158128,6 +158605,9 @@
     "unsupported_version_control": [
       "apps/cli/src/repo/layout.rs",
       "apps/cli/src/repo/mod.rs"
+    ],
+    "UnsupportedExpression": [
+      "scripts/remote-ci/expressions.mjs"
     ],
     "UnsupportedFileInputError": [
       "packages/contracts/types/src/file-input.ts",
@@ -158642,6 +159122,9 @@
     "updateTaskTrigger": [
       "apps/desktop/src/api/cloudTriggers.ts"
     ],
+    "UpdateTeamMemberRoleMutation": [
+      "apps/web/features/settings/hooks/use-settings-queries.ts"
+    ],
     "updateTicketStatus": [
       "apps/web/lib/support/tickets/store.ts"
     ],
@@ -158949,6 +159432,9 @@
     ],
     "UPLOAD_CHOOSE_FILE_LABEL": [
       "packages/ui/ui/src/directory/constants.ts"
+    ],
+    "UPLOAD_COUNT_UNAVAILABLE_CODE": [
+      "apps/web/lib/server/attachment-allowance.ts"
     ],
     "UPLOAD_DONE_LABEL": [
       "packages/ui/ui/src/directory/constants.ts"
@@ -159412,9 +159898,6 @@
     "URL_FETCH_TOOL_PROMPT_ID": [
       "apps/web/lib/url-fetch/url-fetch-tool.ts"
     ],
-    "url_ok": [
-      "knowledge-base/tools/03_render_pages.py"
-    ],
     "UrlContextItem": [
       "packages/contracts/types/src/context.ts"
     ],
@@ -159607,17 +160090,11 @@
     "usageComparisonCopy": [
       "apps/web/features/billing/lib/plan-card-copy.ts"
     ],
-    "UsageCredits": [
-      "apps/cli/src/usage_summary.rs"
-    ],
     "usageCreditsEnabled": [
       "apps/web/lib/services/managed-usage-request-service.ts"
     ],
     "UsageCreditsFundingInput": [
       "apps/web/lib/server/usage-credits-notice.ts"
-    ],
-    "UsageCreditWindow": [
-      "apps/cli/src/usage_summary.rs"
     ],
     "UsageDashboard": [
       "apps/desktop/src/features/settings/UsageDashboard.tsx"
@@ -159631,6 +160108,9 @@
     ],
     "UsageFetchError": [
       "apps/cli/src/usage_summary.rs"
+    ],
+    "usageFile": [
+      "scripts/remote-ci/sandbox.mjs"
     ],
     "UsageFreshness": [
       "apps/web/lib/services/usage-aggregation.ts"
@@ -159861,6 +160341,15 @@
     ],
     "UsageWarningOptions": [
       "packages/contracts/types/src/usage-vocabulary.ts"
+    ],
+    "UsageWindowRow": [
+      "apps/extension-vscode/src/data/usagePresentation.ts"
+    ],
+    "usageWindowRows": [
+      "apps/extension-vscode/src/data/usagePresentation.ts"
+    ],
+    "usageWindowsOfSummary": [
+      "packages/contracts/types/src/managed-usage-balance.ts"
     ],
     "UsageWindowView": [
       "apps/extension/src/features/side-panel/usageWindows.ts"
@@ -161991,8 +162480,8 @@
     "useSettingsSyncStateStore": [
       "apps/mobile/stores/settings/settingsSyncStateStore.ts"
     ],
-    "useSettledResearchCredits": [
-      "apps/web/features/chat/components/research/useSettledResearchCredits.ts"
+    "useSettledResearchCost": [
+      "apps/web/features/chat/components/research/useSettledResearchCost.ts"
     ],
     "useSettledTurnCredits": [
       "apps/web/features/chat/lib/use-settled-turn-credits.ts"
@@ -163032,6 +163521,9 @@
     "validatePatch": [
       "apps/web/lib/early-access/free-program-admin.ts"
     ],
+    "validatePickOnlySlots": [
+      "packages/ai/model-registry/scripts/compile.mjs"
+    ],
     "validatePriceIdConsistency": [
       "apps/web/lib/validate-env.ts"
     ],
@@ -163788,6 +164280,12 @@
     "VersionControl": [
       "apps/cli/src/repo/layout.rs",
       "apps/cli/src/repo/mod.rs"
+    ],
+    "versionCopySources": [
+      "scripts/check-policy-versions.mjs"
+    ],
+    "versionDigest": [
+      "scripts/check-policy-versions.mjs"
     ],
     "versionDisableBlockers": [
       "apps/web/lib/feature-flags/version-disable.ts"
@@ -165711,6 +166209,9 @@
     "WEB_PROOF_LABEL": [
       "apps/web/features/marketing/components/app-preview/ScenePreviews.tsx"
     ],
+    "WEB_PURCHASED_CREDIT_EXPIRY_RULE": [
+      "packages/contracts/types/src/billing-topups.ts"
+    ],
     "WEB_REGISTRY_PATH": [
       "scripts/check-shortcut-registry.mjs"
     ],
@@ -166306,6 +166807,9 @@
     ],
     "weekdayOf": [
       "packages/platform/utils/src/scheduling/zoned-time.ts"
+    ],
+    "WEEKLY_UPLOAD_LIMIT_CODE": [
+      "apps/web/lib/server/attachment-allowance.ts"
     ],
     "weightedScore": [
       "packages/ai/routing/src/index.ts",
@@ -167079,6 +167583,9 @@
     "WITHDRAWAL_CONSENT_STATEMENT": [
       "apps/web/lib/billing/withdrawal-consent.ts"
     ],
+    "WITHDRAWAL_CONSENT_STATEMENTS": [
+      "apps/web/lib/billing/withdrawal-consent.ts"
+    ],
     "WITHDRAWAL_CONSENT_VERSION": [
       "apps/web/lib/billing/withdrawal-consent.ts"
     ],
@@ -167092,6 +167599,9 @@
       "apps/web/lib/billing/withdrawal-consent.ts"
     ],
     "withdrawalConsentMetadata": [
+      "apps/web/lib/billing/withdrawal-consent.ts"
+    ],
+    "WithdrawalConsentVersion": [
       "apps/web/lib/billing/withdrawal-consent.ts"
     ],
     "withdrawalIsModelEvidence": [
@@ -167161,6 +167671,12 @@
     ],
     "withFallbackReadings": [
       "apps/web/app/api/admin/routing-health/fallback-metrics.ts"
+    ],
+    "withFundedResearchCost": [
+      "apps/web/lib/services/research-report-funding.ts"
+    ],
+    "withGatedPageFetch": [
+      "apps/web/lib/url-fetch/url-fetch-tool.ts"
     ],
     "withGroqCacheUsageNormalization": [
       "packages/ai/providers/groq/src/cache-usage.ts",
@@ -167455,6 +167971,9 @@
     "withPrivateNoStore": [
       "apps/web/lib/private-cache-policy.ts"
     ],
+    "withProprietaryShareSpent": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts"
+    ],
     "withProviderDeadlines": [
       "apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts"
     ],
@@ -167713,6 +168232,9 @@
     "WorkbookRuleError": [
       ".agents/skills/spreadsheet-creation/scripts/xlsx_helpers.py"
     ],
+    "Workbooks": [
+      ".agents/skills/spreadsheet-creation/scripts/test_safexml.py"
+    ],
     "WorkbookSheet": [
       "apps/web/features/chat/lib/office-file-preview.ts",
       "apps/web/lib/services/managed-workbook-builder.ts",
@@ -167808,8 +168330,14 @@
     "WorkflowNodeData": [
       "packages/contracts/types/src/tauri.ts"
     ],
+    "WORKFLOWS": [
+      "scripts/remote-ci/lanes.mjs"
+    ],
     "WorkflowStatus": [
       "packages/contracts/types/src/workflow.ts"
+    ],
+    "workflowStem": [
+      "scripts/remote-ci/lanes.mjs"
     ],
     "workflowSteps": [
       "scripts/check-supply-chain.mjs"
@@ -169348,6 +169876,9 @@
     "write_account_skills": [
       "apps/cli/src/cloud/skills.rs"
     ],
+    "write_codebase_coverage": [
+      "knowledge-base/tools/04_build_indexes.py"
+    ],
     "write_config_file": [
       "apps/cli/src/config.rs"
     ],
@@ -169374,11 +169905,20 @@
     "write_file_without_following_async": [
       "apps/desktop/src-tauri/src/sys/utils.rs"
     ],
+    "write_gap_register": [
+      "knowledge-base/tools/04_build_indexes.py"
+    ],
+    "write_graph": [
+      "knowledge-base/tools/04_build_indexes.py"
+    ],
     "write_json": [
       "scripts/run-semgrep.py"
     ],
     "write_keep": [
       "crates/agiworkforce-worktree/src/managed.rs"
+    ],
+    "write_ledger_corrections": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "write_legacy": [
       "apps/cli/src/app_server/instruction_settings.rs"
@@ -169391,6 +169931,9 @@
     ],
     "WRITE_OUTCOMES": [
       "packages/contracts/types/src/resource-metadata-contract.ts"
+    ],
+    "write_outdated_documents": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "write_owner_only": [
       "apps/cli/src/secure_store.rs"
@@ -169408,6 +169951,9 @@
     ],
     "write_report": [
       "apps/cli/src/crash_reports.rs"
+    ],
+    "write_review": [
+      "knowledge-base/tools/04_build_indexes.py"
     ],
     "write_screenshot": [
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",

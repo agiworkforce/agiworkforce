@@ -147,6 +147,24 @@ fn decide(case: &str) -> String {
             previous_task_type: Some(RoutingTaskType::Coding),
             ..Default::default()
         },
+        ["premium_continuity", model_key] => AutoRoutingRequest {
+            selection: Some("auto"),
+            task_type: RoutingTaskType::SimpleChat,
+            subscription_tier: Some("pro"),
+            trust_mode: TrustMode::ManagedCloud,
+            current_model_key: Some(model_key),
+            previous_task_type: Some(RoutingTaskType::SimpleChat),
+            ..Default::default()
+        },
+        ["pick_continuity", tier, model_key] => AutoRoutingRequest {
+            selection: Some("auto"),
+            task_type: RoutingTaskType::SimpleChat,
+            subscription_tier: Some(tier),
+            trust_mode: TrustMode::ManagedCloud,
+            current_model_key: Some(model_key),
+            previous_task_type: Some(RoutingTaskType::SimpleChat),
+            ..Default::default()
+        },
         _ => panic!("unrecognized conformance case: {case}"),
     };
     encode(&resolve_auto_route(&request).expect("generated registry should load"))

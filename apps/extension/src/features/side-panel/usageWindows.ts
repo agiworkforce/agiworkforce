@@ -2,16 +2,15 @@ import {
   formatUsdAmount,
   getBillingPlanPricing,
   getPlanPriceUsd,
-  formatCreditWindowUsage,
   formatCredits,
   formatUsageRemaining,
   getNextUpgradeTier,
   isSelfServeIndividualPlanTier,
   managedUsageBucketLabel,
+  prepaidCreditsOfUsageSummary,
   selectUsageWarning,
   type ManagedUsageBucket,
   type ManagedUsageBucketReading,
-  type ManagedUsageCreditWindow,
   type ManagedUsageSummaryResponse,
   type ManagedUsageWarning,
 } from '@agiworkforce/types';
@@ -54,29 +53,6 @@ const WARNING_SCOPE_BUCKET: Readonly<Record<ManagedQuotaWarningScope, ManagedUsa
     rolling_weekly: 'weekly',
   });
 
-function creditWindowView(
-  bucket: ManagedUsageBucket,
-  window: ManagedUsageCreditWindow,
-): UsageWindowView {
-  const usedPercent =
-    window.allowance > 0 ? Math.min(100, (window.used / window.allowance) * 100) : 0;
-  return {
-    bucket,
-    label: managedUsageBucketLabel(bucket),
-    detail: formatCreditWindowUsage(window.used, window.allowance),
-    usedPercent,
-    resetAt: window.reset_at,
-    exhausted: window.allowance > 0 && window.remaining <= 0,
-    reading: {
-      bucket,
-      percentRemaining: 100 - usedPercent,
-      resetAt: window.reset_at,
-      allowanceCredits: window.allowance,
-      usedCredits: window.used,
-    },
-  };
-}
-
 function percentWindowView(
   bucket: ManagedUsageBucket,
   usagePercentage: number,
@@ -94,21 +70,32 @@ function percentWindowView(
   };
 }
 
+/**
+ * Each plan window as a percentage used and its reset; a plan's allowance is
+ * never shown in credits (owner decision 2026-12-02). An older server's
+ * `credits` block is read only for which windows the plan has, never for its
+ * amounts.
+ */
 export function usageWindowViews(usage: ManagedUsageSummaryResponse): UsageWindowView[] {
-  const credits = usage.credits;
-  if (credits) {
-    return [
-      ...(credits.five_hour ? [creditWindowView('session', credits.five_hour)] : []),
-      creditWindowView('weekly', credits.weekly),
-      ...(credits.flagship_weekly
-        ? [creditWindowView('weeklyFlagship', credits.flagship_weekly)]
-        : []),
-      creditWindowView('period', credits.monthly),
-    ];
-  }
+  const legacy = usage.credits;
+  const hasSession = legacy ? legacy.five_hour !== null : true;
+  const hasFlagship = legacy
+    ? legacy.flagship_weekly !== null
+    : usage.flagship_weekly_reset_at !== null || usage.flagship_weekly_usage_percentage > 0;
   return [
-    percentWindowView('session', usage.session_usage_percentage, usage.session_reset_at),
+    ...(hasSession
+      ? [percentWindowView('session', usage.session_usage_percentage, usage.session_reset_at)]
+      : []),
     percentWindowView('weekly', usage.weekly_usage_percentage, usage.weekly_reset_at),
+    ...(hasFlagship
+      ? [
+          percentWindowView(
+            'weeklyFlagship',
+            usage.flagship_weekly_usage_percentage,
+            usage.flagship_weekly_reset_at,
+          ),
+        ]
+      : []),
     percentWindowView('period', usage.usage_percentage, usage.usage_reset_at),
   ];
 }
@@ -116,7 +103,7 @@ export function usageWindowViews(usage: ManagedUsageSummaryResponse): UsageWindo
 export function purchasedCreditsView(
   usage: ManagedUsageSummaryResponse,
 ): PurchasedCreditsView | null {
-  const purchased = usage.credits?.purchased;
+  const purchased = prepaidCreditsOfUsageSummary(usage)?.purchased;
   if (!purchased) return null;
   return {
     balance: purchased.remaining === null ? null : formatCredits(purchased.remaining),
@@ -176,14 +163,12 @@ export function quotaWarningFromSignal(
 ): ManagedUsageWarning | null {
   const bucket = WARNING_SCOPE_BUCKET[signal.scope];
   const view = views.find((candidate) => candidate.bucket === bucket);
-  const allowanceCredits = view?.reading.allowanceCredits;
   return selectUsageWarning(
     [
       {
         bucket,
         percentRemaining: 100 - signal.usedPercent,
         resetAt: view?.resetAt ?? null,
-        ...(allowanceCredits !== undefined ? { allowanceCredits } : {}),
       },
     ],
     now,

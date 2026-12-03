@@ -25,7 +25,7 @@ import {
   FILES_RESEARCH_SOURCE,
   addResearchSource,
   formatCredits,
-  formatCreditAmount,
+  nextRequestPaidInCredits,
   removeResearchSource,
   researchSourceKey,
   researchSourceRequest,
@@ -40,12 +40,12 @@ import { normalizeWebDomain } from '@agiworkforce/cloud-contracts';
 import { cn } from '@shared/lib/utils';
 import { useModelStore } from '@shared/stores/model-store';
 import { estimateResearchCredits, roundedCredits } from '@/lib/billing/credit-estimates';
-import { useSettledResearchCredits } from './useSettledResearchCredits';
+import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
+import { useSettledResearchCost } from './useSettledResearchCost';
 import { RESEARCH_CARD_CLASS, ResearchAskingCard } from './ResearchAskingCard';
 import { faviconFor, formatResearchElapsed, topDomains } from './ResearchActivityView';
 import { useResearchPanelStore } from '../../stores/research-panel-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
-import { useResearchCostOutlook } from './ResearchCostEstimate';
 
 import { ResearchPlan } from './ResearchPlan';
 import { useResearchRunControls } from './research-run-controls';
@@ -286,7 +286,6 @@ export function ResearchActivity({
     rounds: research.maxIterations,
     searches: research.maxSearches,
   };
-  const costOutlook = useResearchCostOutlook(costEstimate);
   const runEstimate =
     isActive && research.maxIterations && research.maxSearches !== undefined
       ? estimateResearchCredits({
@@ -381,7 +380,8 @@ export function ResearchActivity({
     void runAction(messageId, guidance ? { kind: 'resume', guidance } : { kind: 'resume' });
   };
 
-  const fetchedCredits = useSettledResearchCredits(
+  const summary = useManagedUsageSummary();
+  const settledCost = useSettledResearchCost(
     research.requestId,
     !isStreaming && (research.phase === 'complete' || research.phase === 'interrupted'),
   );
@@ -413,14 +413,10 @@ export function ResearchActivity({
       }),
     );
   }
-  const settledCredits =
-    typeof research.credits === 'number' && Number.isFinite(research.credits)
-      ? research.credits
-      : fetchedCredits;
-  if (!isActive && settledCredits !== null) {
-    counts.push(formatCreditAmount(settledCredits));
+  if (!isActive && settledCost !== null) {
+    counts.push(settledCost);
   }
-  if (runEstimate) {
+  if (runEstimate && nextRequestPaidInCredits(summary.usage)) {
     counts.push(
       `usually about ${formatCredits(roundedCredits(runEstimate.typical), { maximumFractionDigits: 0 })}`,
     );
@@ -657,7 +653,7 @@ export function ResearchActivity({
             busy={isRetrying}
             costEstimate={costEstimate}
             autoStartSeconds={RESEARCH_PLAN_AUTOSTART_SECONDS}
-            autoStart={costOutlook.affordable}
+            autoStart
             sourcesEditor={sourcesEditor}
             onStart={(submission) =>
               onPlanDecision?.('start', {
@@ -684,8 +680,8 @@ export function ResearchActivity({
           sourceCount > 0 ? `${sourcesText} and counting` : label,
           formatResearchElapsed(liveElapsed),
         ];
-    if (complete && settledCredits !== null) {
-      facts.push(formatCreditAmount(settledCredits));
+    if (complete && settledCost !== null) {
+      facts.push(settledCost);
     }
     return (
       <div className="mb-3 flex flex-col gap-2">

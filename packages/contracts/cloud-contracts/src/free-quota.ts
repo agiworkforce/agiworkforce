@@ -275,6 +275,7 @@ export const FREE_QUOTA_UNAVAILABLE_REASONS = [
   'attestation_stale',
   'attestation_excludes_offering',
   'managed_route_shares_allowance',
+  'transport_held',
   'provider_withdrawn',
   'provider_refused',
 ] as const;

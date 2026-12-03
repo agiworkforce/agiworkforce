@@ -37,7 +37,7 @@ const TIER_CONTENT: Partial<Record<UIPlanTier, TierContent>> = {
       'Managed Cloud starter usage',
       'Cross-device chat sync',
       'One Cloud project',
-      'Upgrade only when you need more capacity',
+      'Upgrade when you want more models and features',
     ],
     ctaLabel: 'Included',
     ctaVariant: 'current',

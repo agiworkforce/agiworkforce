@@ -1286,24 +1286,50 @@ impl TuiApp {
                 }
             }
             OverlayResult::Memory(settings) => {
-                self.session.memory_enabled =
-                    settings.auto_memory && crate::cli_options::memory_enabled();
+                let home = crate::config::CliConfig::config_dir().ok();
+                let account_off = home
+                    .as_deref()
+                    .is_some_and(crate::cloud::account_memory_off);
+                let wanted = crate::agent::memory_policy_allows(
+                    crate::cli_options::memory_enabled(),
+                    settings.auto_memory,
+                    account_off,
+                );
                 // Persist; the memory pipeline (extract/prune/consolidate) reads it.
-                let saved = crate::config::CliConfig::config_dir()
-                    .map_err(|error| error.to_string())
+                let saved = home
+                    .as_deref()
+                    .ok_or_else(|| "the config directory is unavailable".to_string())
                     .and_then(|home| {
                         crate::memory_pipeline::save_memory_settings(
-                            &home,
+                            home,
                             settings.auto_memory,
                             settings.decay_threshold_days,
                             settings.max_facts,
                         )
                         .map_err(|error| error.to_string())
                     });
+                let enabled = crate::agent::memory_after_choice(
+                    wanted,
+                    saved.is_ok(),
+                    self.session.memory_enabled,
+                );
+                crate::cli_options::set_memory_withheld_for_run(!enabled);
+                self.session.set_memory_enabled(enabled, home.as_deref());
                 if let Err(error) = saved {
+                    let outcome = if enabled {
+                        ""
+                    } else {
+                        " Memory is off for this session."
+                    };
                     self.chat_messages.push(ChatMessage {
                         role: ChatRole::Error,
-                        text: format!("The memory settings were not saved: {error}"),
+                        text: format!("The memory settings were not saved: {error}.{outcome}"),
+                    });
+                } else if settings.auto_memory && account_off {
+                    self.chat_messages.push(ChatMessage {
+                        role: ChatRole::System,
+                        text: "Memory is off on your account, so this session keeps it off."
+                            .to_string(),
                     });
                 }
             }
