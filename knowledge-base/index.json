@@ -1,6 +1,6 @@
 {
- "built_on": "2026-11-30",
- "built_at_commit": "3aa16776d6",
+ "built_on": "2026-12-02",
+ "built_at_commit": "618d4a7bbf",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "documents": [
@@ -19,7 +19,7 @@
    "type": "glossary",
    "title": "Glossary",
    "path": "00-start/glossary.md",
-   "words": 7999,
+   "words": 8008,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1539,7 +1539,7 @@
    "type": "feature",
    "title": "Models, usage, billing and settings",
    "path": "20-features/004-signed-in-application-destinations/F004-13-models-usage-billing-and-settings.md",
-   "words": 4138,
+   "words": 4144,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1859,7 +1859,7 @@
    "type": "feature",
    "title": "Code workspace and several sessions at once",
    "path": "20-features/007-layout-systems/F007-03-code-workspace-and-several-sessions-at-once.md",
-   "words": 2786,
+   "words": 2800,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2169,7 +2169,7 @@
    "type": "feature",
    "title": "Usage meter and credit balance",
    "path": "20-features/009-compound-interface-components/F009-10-usage-meter-and-credit-balance.md",
-   "words": 3121,
+   "words": 3129,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8849,7 +8849,7 @@
    "type": "feature",
    "title": "Usage and context-window indicator",
    "path": "20-features/066-coding-workspace-frontend/F066-08-usage-and-context-window-indicator.md",
-   "words": 2981,
+   "words": 2970,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10119,7 +10119,7 @@
    "type": "feature",
    "title": "Plan allowance shown to the user",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-04-plan-allowance-shown-to-the-user.md",
-   "words": 2114,
+   "words": 2122,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10319,7 +10319,7 @@
    "type": "feature",
    "title": "Usage allowance and the multiplier baseline (5x, 15x)",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md",
-   "words": 3460,
+   "words": 3464,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10369,7 +10369,7 @@
    "type": "feature",
    "title": "Trials, promotions, credits and overage",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-07-trials-promotions-credits-and-overage.md",
-   "words": 4946,
+   "words": 4972,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10389,7 +10389,7 @@
    "type": "feature",
    "title": "Plan and billing period",
    "path": "20-features/082-usage-dashboard-and-limit-ui/F082-01-plan-and-billing-period.md",
-   "words": 3739,
+   "words": 3743,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10439,7 +10439,7 @@
    "type": "feature",
    "title": "Credit balances: included, purchased, bonus and expiry",
    "path": "20-features/082-usage-dashboard-and-limit-ui/F082-06-credit-balances-included-purchased-bonus-and-expir.md",
-   "words": 3170,
+   "words": 3181,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12429,7 +12429,7 @@
    "type": "feature",
    "title": "Limits, rate and spend controls",
    "path": "20-features/100-commercial-and-administrative-components/F100-02-limits-rate-and-spend-controls.md",
-   "words": 3838,
+   "words": 3840,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12789,7 +12789,7 @@
    "type": "feature",
    "title": "Workspaces, members and policy",
    "path": "20-features/103-data-and-persistence-categories/F103-02-workspaces-members-and-policy.md",
-   "words": 2550,
+   "words": 2559,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13369,7 +13369,7 @@
    "type": "feature",
    "title": "Moderation queue for platform staff",
    "path": "20-features/107-discovery-social-and-public-content-products/F107-12-moderation-queue-for-platform-staff.md",
-   "words": 2540,
+   "words": 2543,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13849,7 +13849,7 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 4308,
+   "words": 4088,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13999,7 +13999,7 @@
    "type": "system",
    "title": "Model catalog and routing",
    "path": "40-systems/model-catalog-and-routing.md",
-   "words": 7372,
+   "words": 7373,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14009,7 +14009,7 @@
    "type": "system",
    "title": "Observability and operations",
    "path": "40-systems/observability-and-operations.md",
-   "words": 5270,
+   "words": 5280,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14029,7 +14029,7 @@
    "type": "system",
    "title": "Security and privacy",
    "path": "40-systems/security-and-privacy.md",
-   "words": 5175,
+   "words": 5194,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14049,7 +14049,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 7595,
+   "words": 7671,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14059,7 +14059,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 5429,
+   "words": 5469,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14849,7 +14849,7 @@
    "type": "results",
    "title": "Results",
    "path": "70-qa/results/README.md",
-   "words": 485,
+   "words": 490,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14859,7 +14859,7 @@
    "type": "results",
    "title": "Six-app baseline run protocol",
    "path": "70-qa/results/basics/README.md",
-   "words": 1276,
+   "words": 1294,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14929,10 +14929,10 @@
    "type": "results",
    "title": "Web baseline",
    "path": "70-qa/results/basics/scripts/web.md",
-   "words": 1197,
+   "words": 2533,
    "has_metadata": true,
-   "last_reviewed": "2026-11-24",
-   "revision": "f51d16e747"
+   "last_reviewed": "2026-12-02",
+   "revision": "618d4a7bbf"
   },
   {
    "id": "DOC-70-qa-results-web-coverage",
@@ -16579,7 +16579,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 9. Compound interface components",
    "path": "70-qa/test-plans/desktop/009-compound-interface-components.md",
-   "words": 4673,
+   "words": 4675,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17189,7 +17189,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/desktop/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 4021,
+   "words": 4023,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18699,7 +18699,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/vscode/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 1383,
+   "words": 1385,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19439,7 +19439,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 78. UI gating and adaptation components",
    "path": "70-qa/test-plans/web/078-ui-gating-and-adaptation-components.md",
-   "words": 3268,
+   "words": 3270,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -19469,7 +19469,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 82. Usage dashboard and limit UI",
    "path": "70-qa/test-plans/web/082-usage-dashboard-and-limit-ui.md",
-   "words": 3976,
+   "words": 3978,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20379,7 +20379,7 @@
    "type": "gap-list",
    "title": "Gaps: Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "80-gaps/by-area/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 5369,
+   "words": 5366,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20789,7 +20789,7 @@
    "type": "index",
    "title": "Index of every page",
    "path": "index.md",
-   "words": 3058,
+   "words": 3204,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

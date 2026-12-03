@@ -739,7 +739,7 @@ revision: "f51d16e747"
 
 ## GAP-F082-06-04
 
-**Draft says purchased credits have an expiry date of their own. Code says they usually do not expire, with expiring amounts only where local law requires.**
+**Draft says purchased credits have an expiry date of their own. Code agrees for web packs (12 months, 6 in Japan); store packs do not expire.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F082-06](../../20-features/082-usage-dashboard-and-limit-ui/F082-06-credit-balances-included-purchased-bonus-and-expir.md)

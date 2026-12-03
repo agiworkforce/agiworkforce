@@ -34,7 +34,7 @@ Everything a tester needs, whether a person or a model that controls apps on mac
 | `start-here`  | Rules, method, macOS control notes, today's status                                                                                                       |
 | `setup`       | One page per app, and `accounts.md`                                                                                                                      |
 | `test-plans`  | 7,200 items across six apps, one file per app and product area. Each item: what should happen, where the code is, where to find it in the app, the steps |
-| `results`     | `<app>/results.csv` for the tester to fill in; `web/verifications.csv`, the verification record; `basics` links to the scorecards of the 66 basic capabilities |
+| `results`     | `<app>/results.csv` for the tester to fill in; `web/verifications.csv`, the verification record; `basics` links to the scorecards of the 70 basic capabilities |
 | `defects`     | `found-by-testing.csv` (testers add here), problems seen in the Web app, root causes, defects found by reading code                                      |
 | `code-status` | Per app: what the code audit says is built and whether the code it cited is still there                                                                  |
 | `evidence`    | Screenshots, recordings and logs. Existing sets are links to where they are kept outside the project; new evidence goes in `evidence/<app>/`             |
