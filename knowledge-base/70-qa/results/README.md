@@ -13,7 +13,7 @@ Where a tester writes down what was seen.
 
 | Sheet                         | For                                                       | State on 2026-11-24                                                                         |
 | ----------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `basics/scorecards/<app>.csv` | The 66 basic capabilities, per app and mode               | Web 38 of 38 run. CLI 9 of 108. Desktop, Mobile, VS Code, Chrome: none                      |
+| `basics/scorecards/<app>.csv` | The 70 basic capabilities, per app and mode               | Web 38 of 44 run (W-20 to W-23 added 2026-12-02). CLI 9 of 108. Desktop, Mobile, VS Code, Chrome: none                      |
 | `<app>/results.csv`           | The full plan: one line per item in `test-plans/<app>/` | Not started. The `earlier_live_check` column carries past results from the project's ledger |
 
 `basics/` is a link to the folder the baseline runs use (`~/.cache/agi-audit/leader-docs/2026-11-22/results/baseline`). It also holds the scripts, the test files (`fixtures/`) and the run folders.

@@ -781,12 +781,12 @@ revision: "f51d16e747"
 
 ## GAP-F081-07-04
 
-**Documentation and interface disagree on purchase expiry (12 months vs no expiry except local law)**
+**The web Usage page still says purchased credits don't expire, while web packs expire after 12 months**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F081-07](../../20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-07-trials-promotions-credits-and-overage.md)
-- Detail: Affects: All apps showing purchased credits. Work needed: Check the code of the carry function and fix the document or the copy.
-- Evidence: docs/product/commercial.md:236 vs UsageSection.tsx:410-413 and TopUpPanel.tsx:122-124
+- Detail: Affects: Web Usage page. Work needed: Use purchasedCreditLifetimeLine in UsageSection, as TopUpPanel and the mobile Usage page do.
+- Evidence: apps/web/features/settings/sections/UsageSection.tsx:410-411 vs packages/contracts/types/src/billing-topups.ts WEB_PURCHASED_CREDIT_EXPIRY_RULE
 
 ## GAP-F081-07-05
 

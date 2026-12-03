@@ -11034,11 +11034,9 @@
 {"id": "api:GET /api/code/sessions/{sessionId}/agent/approvals", "type": "endpoint", "title": "", "path": ""}
 {"id": "F066-08", "type": "feature", "title": "Usage and context-window indicator", "path": "20-features/066-coding-workspace-frontend/F066-08-usage-and-context-window-indicator.md"}
 {"id": "file:apps/mobile/src/features/cloud-code/components/CloudCodeTaskOptionsSheet.tsx", "type": "file", "title": "apps/mobile/src/features/cloud-code/components/CloudCodeTaskOptionsSheet.tsx", "path": "apps/mobile/src/features/cloud-code/components/CloudCodeTaskOptionsSheet.tsx"}
-{"id": "file:apps/web/features/code/components/CodeUsageDashboard.tsx", "type": "file", "title": "apps/web/features/code/components/CodeUsageDashboard.tsx", "path": "apps/web/features/code/components/CodeUsageDashboard.tsx"}
 {"id": "file:apps/web/features/code/components/CodeUsageRing.test.tsx", "type": "file", "title": "apps/web/features/code/components/CodeUsageRing.test.tsx", "path": "apps/web/features/code/components/CodeUsageRing.test.tsx"}
 {"id": "file:apps/web/features/code/components/CodeUsageWarning.test.tsx", "type": "file", "title": "apps/web/features/code/components/CodeUsageWarning.test.tsx", "path": "apps/web/features/code/components/CodeUsageWarning.test.tsx"}
 {"id": "test:apps/web/features/code/components/CodeUsageWarning.test.tsx", "type": "test", "title": "apps/web/features/code/components/CodeUsageWarning.test.tsx", "path": "apps/web/features/code/components/CodeUsageWarning.test.tsx"}
-{"id": "test:apps/web/features/code/components/CodeUsageDashboard.test.tsx", "type": "test", "title": "apps/web/features/code/components/CodeUsageDashboard.test.tsx", "path": "apps/web/features/code/components/CodeUsageDashboard.test.tsx"}
 {"id": "test:packages/ui/unified-chat/src/components/__tests__/UsageWarningBanner.test.tsx", "type": "test", "title": "packages/ui/unified-chat/src/components/__tests__/UsageWarningBanner.test.tsx", "path": "packages/ui/unified-chat/src/components/__tests__/UsageWarningBanner.test.tsx"}
 {"id": "test:packages/contracts/types/src/__tests__/usage-vocabulary.test.ts", "type": "test", "title": "packages/contracts/types/src/__tests__/usage-vocabulary.test.ts", "path": "packages/contracts/types/src/__tests__/usage-vocabulary.test.ts"}
 {"id": "test:apps/extension-vscode/src/__tests__/tokenCounter.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/tokenCounter.test.ts", "path": "apps/extension-vscode/src/__tests__/tokenCounter.test.ts"}
@@ -14505,7 +14503,6 @@
 {"id": "file:apps/web/db/neon/0015_organizations.sql", "type": "file", "title": "apps/web/db/neon/0015_organizations.sql", "path": "apps/web/db/neon/0015_organizations.sql"}
 {"id": "file:apps/web/db/neon/0201_workspace_policy_layers_and_revisions.sql", "type": "file", "title": "apps/web/db/neon/0201_workspace_policy_layers_and_revisions.sql", "path": "apps/web/db/neon/0201_workspace_policy_layers_and_revisions.sql"}
 {"id": "file:apps/web/app/api/settings/organization/members/[userId]/route.ts", "type": "file", "title": "apps/web/app/api/settings/organization/members/[userId]/route.ts", "path": "apps/web/app/api/settings/organization/members/[userId]/route.ts"}
-{"id": "file:apps/web/features/admin/pages/AdminConsolePage.tsx", "type": "file", "title": "apps/web/features/admin/pages/AdminConsolePage.tsx", "path": "apps/web/features/admin/pages/AdminConsolePage.tsx"}
 {"id": "file:apps/web/features/admin/pages/WorkspaceDeletionPage.tsx", "type": "file", "title": "apps/web/features/admin/pages/WorkspaceDeletionPage.tsx", "path": "apps/web/features/admin/pages/WorkspaceDeletionPage.tsx"}
 {"id": "test:apps/web/app/api/settings/organization/members/__tests__/route.test.ts", "type": "test", "title": "apps/web/app/api/settings/organization/members/__tests__/route.test.ts", "path": "apps/web/app/api/settings/organization/members/__tests__/route.test.ts"}
 {"id": "test:apps/web/lib/services/__tests__/organization-owner-protection.test.ts", "type": "test", "title": "apps/web/lib/services/__tests__/organization-owner-protection.test.ts", "path": "apps/web/lib/services/__tests__/organization-owner-protection.test.ts"}
@@ -20982,7 +20979,7 @@
 {"id": "GAP-F081-07-01", "type": "gap", "title": "No plan sets trial days, so checkout trials exist only through referral", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-07-02", "type": "gap", "title": "No producer of code-granted trials found, only the expiry job", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-07-03", "type": "gap", "title": "Migrations 0281, 0402, 0414 are marked not yet applied in their headers", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F081-07-04", "type": "gap", "title": "Documentation and interface disagree on purchase expiry (12 months vs no expiry except local law)", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F081-07-04", "type": "gap", "title": "The web Usage page still says purchased credits don't expire, while web packs expire after 12 months", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-07-05", "type": "gap", "title": "Tauri desktop has no overage switch or promotion box", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-07-06", "type": "gap", "title": "Mobile trial and top-up UI is switched off", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F081-07-07", "type": "gap", "title": "No overage, promotion or trial control on CLI, VS Code or Chrome", "path": "80-gaps/gaps.jsonl"}
@@ -21017,7 +21014,7 @@
 {"id": "GAP-F082-06-01", "type": "gap", "title": "Mobile hides bonus and purchased credits while store purchases are off.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F082-06-02", "type": "gap", "title": "CLI, VS Code and Chrome do not show bonus credits or expiry.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F082-06-03", "type": "gap", "title": "Brief marks Chrome 'done' for credits, but no balance is shown there.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F082-06-04", "type": "gap", "title": "Draft says purchased credits have an expiry date of their own. Code says they usually do not expire, with expiring amounts only where local law requires.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F082-06-04", "type": "gap", "title": "Draft says purchased credits have an expiry date of their own. Code agrees for web packs (12 months, 6 in Japan); store packs do not expire.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F082-06-05", "type": "gap", "title": "VS Code shows a single spendable total, not the included, purchased and bonus split.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F082-07-01", "type": "gap", "title": "Download CSV shows no error or retry when the export fails.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F082-07-02", "type": "gap", "title": "Mobile lacks project breakdown, CSV and report form.", "path": "80-gaps/gaps.jsonl"}
