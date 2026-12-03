@@ -113,11 +113,6 @@
       "@wdio/mocha-framework>mocha": "11.8.0",
       "test-exclude@<8": "8.0.0"
     },
-    "auditConfig": {
-      "ignoreGhsas": [
-        "GHSA-fc5q-39xc-vjpf"
-      ]
-    },
     "patchedDependencies": {
       "next-themes@0.4.6": "patches/next-themes@0.4.6.patch",
       "detox@20.51.4": "patches/detox@20.51.4.patch",
