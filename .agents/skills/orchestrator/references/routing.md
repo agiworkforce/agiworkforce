@@ -1,6 +1,6 @@
 # Routing by activity
 
-Starting points for the coordinator. Each row gives the family and effort to try first and the signal that should move the work. "Profile" is the agent definition in `~/.claude/agents/`; pass `model` and `effort` on the Agent call to override its defaults.
+Starting points for the coordinator. Each row gives the family and effort to try first and the signal that should move the work. "Profile" is the agent definition in the project's `.claude/agents/`: generic profiles at the top level, repository specialists in department folders; pass `model` and `effort` on the Agent call to override its defaults.
 
 ## Contents
 
@@ -88,6 +88,7 @@ Higher effort costs time and tokens on every turn the worker takes, so it multip
 
 Before choosing a general profile, check for something that already fits:
 
+- a repository specialist in the roster (`.agents/skills/agent-workforce/references/roster.md`);
 - a specialist skill for the domain (design, documents, a framework, a review procedure);
 - a built-in or project agent (an explorer, a planner, a code reviewer, a security reviewer);
 - a tool that answers the question directly (a documentation lookup, a language server, a database or API tool);

@@ -22,6 +22,8 @@
 {"path":".agents/skills/ads/references/platform-setup-checklists.md","unit":".agents/skills/ads","role":"doc","unparsed":"notCode"}
 {"path":".agents/skills/ads/references/rsa-output-spec.md","unit":".agents/skills/ads","role":"doc","unparsed":"notCode"}
 {"path":".agents/skills/ads/SKILL.md","unit":".agents/skills/ads","role":"doc","unparsed":"notCode"}
+{"path":".agents/skills/agent-workforce/references/roster.md","unit":".agents/skills/agent-workforce","role":"doc","unparsed":"notCode"}
+{"path":".agents/skills/agent-workforce/SKILL.md","unit":".agents/skills/agent-workforce","role":"doc","unparsed":"notCode"}
 {"path":".agents/skills/agiworkforce-design/SKILL.md","unit":".agents/skills/agiworkforce-design","role":"doc","unparsed":"notCode"}
 {"path":".agents/skills/ai-seo/evals/evals.json","unit":".agents/skills/ai-seo","role":"config","unparsed":"notCode"}
 {"path":".agents/skills/ai-seo/references/agent-readiness.md","unit":".agents/skills/ai-seo","role":"doc","unparsed":"notCode"}
