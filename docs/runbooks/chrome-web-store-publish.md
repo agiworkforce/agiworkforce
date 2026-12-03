@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-13
+Last updated: 2026-12-03
 
 Canonical procedure for creating the store item once and releasing every
 version after it.
@@ -41,7 +41,7 @@ release mode).
 
 Who does what: **Owner** steps need the owner's Google, Clerk or GitHub account
 or a decision that is his; **Lead** steps can be run from this repository with
-`gh` by someone with admin rights on `siddharthanagula3/agiworkforce`.
+`gh` by someone with admin rights on `agiworkforce/agiworkforce`.
 
 1. **Owner. Register the publisher.** Open <https://chrome.google.com/webstore/devconsole>
    with the Google account that will own the item, accept the developer agreement
@@ -119,8 +119,9 @@ or a decision that is his; **Lead** steps can be run from this repository with
    Dashboard's **Account** section (one service account per publisher). Create
    a workload-identity pool and a GitHub provider whose condition admits only
    this repository's `chrome-web-store` environment on a tag, by numeric ids
-   (repository 1087257707, owner 198491067, read with `gh api` on 2026-11-11),
-   which a renamed or recreated repository cannot reuse; then grant only that
+   (repository 1087257707, owner 335345721, read with `gh api` on 2026-12-03; the
+   owner id was 198491067 while the repository belonged to the user account),
+   and by the workflow path, which a renamed or recreated repository cannot reuse; then grant only that
    environment `roles/iam.workloadIdentityUser` on the service account:
 
    ```bash
@@ -129,7 +130,7 @@ or a decision that is his; **Lead** steps can be run from this repository with
      --location=global --workload-identity-pool=github \
      --issuer-uri="https://token.actions.githubusercontent.com/" \
      --attribute-mapping="google.subject=assertion.sub,attribute.environment=assertion.environment" \
-     --attribute-condition="assertion.repository_id == '1087257707' && assertion.repository_owner_id == '198491067' && assertion.environment == 'chrome-web-store' && assertion.ref_type == 'tag'"
+     --attribute-condition="assertion.repository_id == '1087257707' && assertion.repository_owner_id == '335345721' && assertion.environment == 'chrome-web-store' && assertion.ref_type == 'tag' && assertion.ref.startsWith('refs/tags/v-ext-') && assertion.workflow_ref.startsWith('agiworkforce/agiworkforce/.github/workflows/release-chrome-extension.yml@refs/tags/v-ext-')"
    gcloud iam service-accounts add-iam-policy-binding '<service account email>' \
      --role=roles/iam.workloadIdentityUser \
      --member="principalSet://iam.googleapis.com/projects/<project number>/locations/global/workloadIdentityPools/github/attribute.environment/chrome-web-store"
@@ -138,7 +139,9 @@ or a decision that is his; **Lead** steps can be run from this repository with
    The environment's `v-ext-*`-only policy narrows the tag to release tags.
    For a provider that already exists, apply the same condition with
    `gcloud iam workload-identity-pools providers update-oidc` and the same
-   `--attribute-condition`.
+   `--attribute-condition`. After a repository transfer the owner id and the
+   `workflow_ref` prefix change while the repository id stays, so an existing
+   provider must be updated this way.
 
 7. **Lead. Point the protected environment at the identity.** The probe
    confirms `chrome-web-store` is still protected before anything is stored

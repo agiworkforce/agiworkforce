@@ -23,7 +23,7 @@
 
 set -euo pipefail
 
-REPO="${REPO:-siddharthanagula3/agiworkforce}"
+REPO="${REPO:-agiworkforce/agiworkforce}"
 
 die() { printf '\nerror: %s\n' "$1" >&2; exit 1; }
 

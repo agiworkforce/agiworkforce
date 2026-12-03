@@ -21,7 +21,7 @@ warn() { echo -e "  ${yellow}!${nc} $1"; }
 info() { echo "    $1"; }
 
 FAILS=0
-REPO="siddharthanagula3/agiworkforce"
+REPO="agiworkforce/agiworkforce"
 INSTALLER="apps/web/public/install.sh"
 INSTALLER_URL="https://agiworkforce.com/install.sh"
 

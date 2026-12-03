@@ -31,8 +31,8 @@ import { GET as getLatestDesktopRelease } from '@/app/api/releases/desktop-cloud
 import { DesktopDownloadAvailability } from '../DesktopDownloadAvailability';
 import DownloadPage from '../page';
 
-const GITHUB_RELEASES = 'https://api.github.com/repos/siddharthanagula3/agiworkforce/releases';
-const DOWNLOAD_ROOT = 'https://github.com/siddharthanagula3/agiworkforce/releases/download';
+const GITHUB_RELEASES = 'https://api.github.com/repos/agiworkforce/agiworkforce/releases';
+const DOWNLOAD_ROOT = 'https://github.com/agiworkforce/agiworkforce/releases/download';
 
 const OS_NAMES: Record<string, RegExp> = {
   darwin: /\bmacOS\b/,

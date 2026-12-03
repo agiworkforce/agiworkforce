@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-03
 
 Canonical procedure for publishing the `agi` CLI (`apps/cli`) and for every
 release after the first.
@@ -128,7 +128,7 @@ decision. **Lead** steps can be run from this repository.
    `workflow_dispatch` from a branch can reach it:
 
    ```bash
-   REPO=siddharthanagula3/agiworkforce
+   REPO=agiworkforce/agiworkforce
    REVIEWER_ID=$(gh api users/siddharthanagula3 --jq .id)
    for entry in 'cli-release:v-cli-*' 'vscode-marketplace:v-vscode-*' 'open-vsx:v-vscode-*' 'chrome-web-store:v-ext-*'; do
      name="${entry%%:*}" tag="${entry#*:}"
@@ -207,7 +207,7 @@ decision. **Lead** steps can be run from this repository.
    for a `v-cli-*` tag and has the owner's approval can read it.
 
    ```bash
-   gh secret set AGI_CLI_RELEASE_SIGNING_KEY --env cli-release --repo siddharthanagula3/agiworkforce < agi-cli-release.key
+   gh secret set AGI_CLI_RELEASE_SIGNING_KEY --env cli-release --repo agiworkforce/agiworkforce < agi-cli-release.key
    node scripts/release/check-release-environments.mjs
    ```
 
@@ -286,16 +286,26 @@ decision. **Lead** steps can be run from this repository.
 
    ```bash
    verify_dir=$(mktemp -d)
-   gh release download v-cli-0.0.1 --repo siddharthanagula3/agiworkforce --pattern 'SHA256SUMS*' --dir "$verify_dir"
+   # A release signs under the repository path it was built from: releases cut
+   # before the move to the organization (2026-12-03, including v-cli-0.0.1) carry
+   # siddharthanagula3/agiworkforce, later ones agiworkforce/agiworkforce.
+   signing_repo=siddharthanagula3/agiworkforce
+   gh release download v-cli-0.0.1 --repo agiworkforce/agiworkforce --pattern 'SHA256SUMS*' --dir "$verify_dir"
    node scripts/release/release-signing-key.mjs export "$verify_dir/keys"
    openssl dgst -sha256 -verify "$verify_dir/keys/1.pem" -signature "$verify_dir/SHA256SUMS.sig" "$verify_dir/SHA256SUMS"
    cosign verify-blob --bundle "$verify_dir/SHA256SUMS.sigstore.json" \
-     --certificate-identity https://github.com/siddharthanagula3/agiworkforce/.github/workflows/release-cli.yml@refs/tags/v-cli-0.0.1 \
+     --certificate-identity "https://github.com/${signing_repo}/.github/workflows/release-cli.yml@refs/tags/v-cli-0.0.1" \
      --certificate-oidc-issuer https://token.actions.githubusercontent.com "$verify_dir/SHA256SUMS"
    ```
 
    Expect `Wrote 1 pinned release signing key(s)`, then `Verified OK` from
    `openssl` and `Verified OK` from `cosign`.
+
+   `install.sh` and `scripts/update-homebrew-tap.sh` accept exactly two Sigstore
+   identities, `agiworkforce/agiworkforce` first and `siddharthanagula3/agiworkforce`
+   second, both with `release-cli.yml` at the release tag, so a release signed
+   before the move still installs. Drop the second when no such release remains
+   offered.
 
    Then: `agi login` completes the device sign-in, `agi usage` answers in
    Managed mode, and the same command is refused after `/privacy-mode local`

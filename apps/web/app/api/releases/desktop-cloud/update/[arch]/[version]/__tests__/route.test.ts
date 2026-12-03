@@ -136,7 +136,7 @@ describe('GET /api/releases/desktop-cloud/update/[arch]/[version]', () => {
     });
     expect(mocks.fetchLatestDesktopRelease).toHaveBeenCalledWith('stable', {
       tagPrefix: 'v-cloud-desktop-',
-      owner: 'siddharthanagula3',
+      owner: 'agiworkforce',
       repo: 'agiworkforce',
     });
   });
