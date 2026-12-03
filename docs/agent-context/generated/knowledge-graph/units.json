@@ -2649,11 +2649,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 367,
+      "files": 368,
       "roles": {
         "asset": 20,
         "config": 40,
-        "doc": 291,
+        "doc": 292,
         "other": 7,
         "source": 6,
         "test": 3
