@@ -9,7 +9,7 @@ revision: "f51d16e747"
 
 What to test in each app. Two layers:
 
-1. **Basics** (66 across the six apps): the short script each app must pass first. They are in `../results/basics/scripts/` with their scorecards beside them.
+1. **Basics** (70 across the six apps): the short script each app must pass first. They are in `../results/basics/scripts/` with their scorecards beside them.
 2. **Full plans** (7,200 items): every capability the code says the app has, one file per area, in the folders here.
 
 | App     | Items | Folder     |
