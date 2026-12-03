@@ -780,6 +780,10 @@ fn first_run_launch_decision(onboarding_completed: bool) -> FirstRunLaunchDecisi
 // ---------------------------------------------------------------------------
 
 #[derive(Subcommand, Debug)]
+// Deferred so each subcommand builds its arguments in its own frame, only when it is used: the
+// eager tree needed about 2 MiB of an unoptimized build's stack. A debug agi.exe can still exceed
+// the 1 MiB Windows main thread; release builds need about 150 KiB.
+#[command(defer = true)]
 enum Command {
     /// Run non-interactively (alias: e).
     #[command(alias = "e")]
@@ -1182,6 +1186,7 @@ enum Command {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum CodeSubcommand {
     /// Hand a task to a new cloud Code session for this GitHub checkout, after
     /// a review of what moves to the cloud and what stays on this machine.
@@ -1251,6 +1256,7 @@ enum CodeSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum HistorySubcommand {
     /// Delete a conversation from your AGI account.
     Delete {
@@ -1265,6 +1271,7 @@ enum HistorySubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum LibrarySubcommand {
     /// Print a text file from your Library (text, Markdown, code or a table).
     Show {
@@ -1282,6 +1289,7 @@ enum LibrarySubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum SharesSubcommand {
     /// Turn off a shared link for everyone who has it.
     Revoke {
@@ -1294,6 +1302,7 @@ enum SharesSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum ConnectorsSubcommand {
     /// Disconnect a connector from your account.
     Disconnect {
@@ -1306,6 +1315,7 @@ enum ConnectorsSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum ProjectsSubcommand {
     /// List the account's projects, refreshed from the account.
     List,
@@ -1378,6 +1388,7 @@ enum ProjectsSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum ArtifactsSubcommand {
     /// List the account's artifacts, newest first.
     List {
@@ -1454,6 +1465,7 @@ enum ArtifactsSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum MemorySubcommand {
     /// List the memories in the account, refreshed from the account.
     List,
@@ -1522,6 +1534,7 @@ enum MemorySubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum SchedulesSubcommand {
     /// List the account's schedules with status, cadence and next run.
     List {
@@ -1655,6 +1668,7 @@ enum SchedulesSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum ScheduleTriggersSubcommand {
     /// List the event triggers on a schedule.
     List {
@@ -1880,6 +1894,7 @@ fn invocation_requires_project_trust(cli: &Cli) -> bool {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum ModelsSubcommand {
     /// List catalog models and discovered local models.
     List {
@@ -1909,6 +1924,7 @@ enum ModelsSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum ApprovalsSubcommand {
     /// Show saved approval rules.
     List,
@@ -1950,6 +1966,7 @@ enum ApprovalsSubcommand {
 }
 
 #[derive(Subcommand, Debug, Clone)]
+#[command(defer = true)]
 enum SessionAction {
     /// List sessions, with pinned sessions first.
     List {
@@ -2036,6 +2053,7 @@ pub(crate) fn installed_plugin_names() -> Vec<String> {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum PluginSubcommand {
     /// List installed plugins.
     List,
@@ -2103,6 +2121,7 @@ enum PluginSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum BackgroundSubcommand {
     /// Start a prompt in the background in this directory.
     Start {
@@ -2135,6 +2154,7 @@ enum BackgroundSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum EcosystemSubcommand {
     /// Scan for installed AI tools and IDEs.
     Scan,
@@ -2145,6 +2165,7 @@ enum EcosystemSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum McpSubcommand {
     /// Register an MCP server.
     Add {
@@ -2240,6 +2261,7 @@ enum McpSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum KeysSubcommand {
     /// Show every active key with its prefix, scopes and last use.
     List {
@@ -2258,6 +2280,7 @@ enum KeysSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum TriggersSubcommand {
     /// Show every trigger and its filter.
     List,
@@ -2318,6 +2341,7 @@ enum TriggersSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum HooksSubcommand {
     /// Show every configured hook, plugin-declared ones included.
     List,
@@ -2346,6 +2370,7 @@ enum RemoteMcpTransport {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum SyncSubcommand {
     /// Show which synced files have changed since last sync.
     Status,
@@ -2359,6 +2384,7 @@ enum SyncSubcommand {
 }
 
 #[derive(Subcommand, Debug)]
+#[command(defer = true)]
 enum MarketplaceSubcommand {
     /// Add a publisher's marketplace (a public GitHub repository with a marketplace manifest)
     /// to your account, so its plugins show up on every surface.
@@ -10516,16 +10542,18 @@ mod tests {
         .expect_err("a bearer token in argv is readable by other local users");
         assert_eq!(error.kind(), clap::error::ErrorKind::UnknownArgument);
 
-        let root = Cli::command();
+        let mut root = Cli::command();
+        root.build();
         let app_server = root
             .find_subcommand("app-server")
             .expect("app-server subcommand");
-        let token_values: Vec<&str> = app_server
+        let value_ids: Vec<&str> = app_server
             .get_arguments()
             .filter(|argument| argument.get_action().takes_values())
             .map(|argument| argument.get_id().as_str())
-            .filter(|id| id.contains("token"))
             .collect();
+        assert!(value_ids.contains(&"listen"), "{value_ids:?}");
+        let token_values: Vec<&&str> = value_ids.iter().filter(|id| id.contains("token")).collect();
         assert!(token_values.is_empty(), "{token_values:?}");
     }
 
