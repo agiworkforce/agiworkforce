@@ -204,7 +204,7 @@ verification (`pnpm db:rls-probe -- --target local|ci|branch`).
 | Android SDK (for mobile)          | Latest  |
 
 ```bash
-git clone https://github.com/siddharthanagula3/agiworkforce.git
+git clone https://github.com/agiworkforce/agiworkforce.git
 cd agiworkforce
 nvm use
 corepack enable && corepack prepare pnpm@10.34.7 --activate

@@ -17,20 +17,20 @@ class Agiworkforce < Formula
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cli-#{version}/agiworkforce-darwin-arm64.tar.gz"
+      url "https://github.com/agiworkforce/agiworkforce/releases/download/v-cli-#{version}/agiworkforce-darwin-arm64.tar.gz"
       sha256 "PLACEHOLDER_SHA256_DARWIN_ARM64"
     else
-      url "https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cli-#{version}/agiworkforce-darwin-x64.tar.gz"
+      url "https://github.com/agiworkforce/agiworkforce/releases/download/v-cli-#{version}/agiworkforce-darwin-x64.tar.gz"
       sha256 "PLACEHOLDER_SHA256_DARWIN_X64"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cli-#{version}/agiworkforce-linux-arm64.tar.gz"
+      url "https://github.com/agiworkforce/agiworkforce/releases/download/v-cli-#{version}/agiworkforce-linux-arm64.tar.gz"
       sha256 "PLACEHOLDER_SHA256_LINUX_ARM64"
     else
-      url "https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cli-#{version}/agiworkforce-linux-x64.tar.gz"
+      url "https://github.com/agiworkforce/agiworkforce/releases/download/v-cli-#{version}/agiworkforce-linux-x64.tar.gz"
       sha256 "PLACEHOLDER_SHA256_LINUX_X64"
     end
   end

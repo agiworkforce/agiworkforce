@@ -102,7 +102,7 @@ interface FetchDesktopReleaseOptions {
 const DESKTOP_TAG_PREFIX = 'v-desktop-';
 export const DESKTOP_CLOUD_TAG_PREFIX = 'v-cloud-desktop-';
 
-export const DEFAULT_DESKTOP_RELEASE_OWNER = 'siddharthanagula3';
+export const DEFAULT_DESKTOP_RELEASE_OWNER = 'agiworkforce';
 export const DEFAULT_DESKTOP_RELEASE_REPO = 'agiworkforce';
 
 export function resolveDesktopReleaseRepository(

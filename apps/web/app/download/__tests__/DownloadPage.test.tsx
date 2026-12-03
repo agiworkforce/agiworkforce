@@ -47,8 +47,7 @@ const CLI_RELEASE_PATH = '/api/releases/cli/latest';
 const CHECKSUM_PATH = '/api/download/checksums';
 const ARM64_SHA = 'a'.repeat(64);
 const X64_SHA = 'b'.repeat(64);
-const CLI_BASE_URL =
-  'https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cli-1.0.0';
+const CLI_BASE_URL = 'https://github.com/agiworkforce/agiworkforce/releases/download/v-cli-1.0.0';
 
 type Handler = (path: string) => Response | Promise<Response>;
 

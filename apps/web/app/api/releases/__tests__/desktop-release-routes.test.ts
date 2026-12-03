@@ -35,12 +35,12 @@ import { GET as getLatestCloudRelease } from '../desktop-cloud/latest/route';
 import { GET as downloadDesktop } from '../../download/route';
 
 const RAW_APPIMAGE = 'AGI.Workforce_1.10.0_amd64.AppImage';
-const RAW_APPIMAGE_URL = `https://github.com/siddharthanagula3/agiworkforce/releases/download/v-desktop-1.10.0/${RAW_APPIMAGE}`;
+const RAW_APPIMAGE_URL = `https://github.com/agiworkforce/agiworkforce/releases/download/v-desktop-1.10.0/${RAW_APPIMAGE}`;
 const RAW_SIGNATURE_URL = `${RAW_APPIMAGE_URL}.sig`;
 const CLOUD_ARM64_DMG = 'AGI-Cloud-1.2.0-arm64.dmg';
 const CLOUD_X64_DMG = 'AGI-Cloud-1.2.0-x64.dmg';
 const CLOUD_RELEASE_BASE_URL =
-  'https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cloud-desktop-1.2.0';
+  'https://github.com/agiworkforce/agiworkforce/releases/download/v-cloud-desktop-1.2.0';
 const CLOUD_ARM64_DMG_URL = `${CLOUD_RELEASE_BASE_URL}/${CLOUD_ARM64_DMG}`;
 const CLOUD_X64_DMG_URL = `${CLOUD_RELEASE_BASE_URL}/${CLOUD_X64_DMG}`;
 
@@ -104,7 +104,7 @@ function githubReleaseList() {
 function updaterRelease(id: number, version: string, prerelease: boolean) {
   const tag = `v-desktop-${version}`;
   const name = `AGI.Workforce_${version}_amd64.AppImage`;
-  const url = `https://github.com/siddharthanagula3/agiworkforce/releases/download/${tag}/${name}`;
+  const url = `https://github.com/agiworkforce/agiworkforce/releases/download/${tag}/${name}`;
   return {
     release: githubRelease(id, tag, {
       prerelease,
@@ -135,7 +135,7 @@ beforeEach(() => {
   neonQueryMock.mockResolvedValue([]);
   neonExecuteMock.mockResolvedValue(undefined);
   getOptionalEnvMock.mockImplementation((name: string) => {
-    if (name === 'DESKTOP_GITHUB_OWNER') return 'siddharthanagula3';
+    if (name === 'DESKTOP_GITHUB_OWNER') return 'agiworkforce';
     if (name === 'DESKTOP_GITHUB_REPO') return 'agiworkforce';
     return undefined;
   });
@@ -299,9 +299,7 @@ describe('desktop release routes', () => {
     const releaseListCall = fetchMock.mock.calls.find(([input]) =>
       /\/releases\?per_page=/.test(String(input)),
     );
-    expect(String(releaseListCall?.[0])).toContain(
-      '/repos/siddharthanagula3/agiworkforce/releases',
-    );
+    expect(String(releaseListCall?.[0])).toContain('/repos/agiworkforce/agiworkforce/releases');
     expect(String(releaseListCall?.[0])).not.toContain('agiworkforce-desktop-app');
   });
 
@@ -604,7 +602,7 @@ describe('desktop release routes', () => {
       }
       return Response.json([githubRelease(9, 'v-cli-99.0.0')], {
         headers: {
-          link: '<https://api.github.com/repos/siddharthanagula3/agiworkforce/releases?per_page=100&page=2>; rel="next"',
+          link: '<https://api.github.com/repos/agiworkforce/agiworkforce/releases?per_page=100&page=2>; rel="next"',
         },
       });
     });
@@ -715,9 +713,7 @@ describe('desktop release routes', () => {
     expect(latestResponse.status).toBe(200);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining(
-        'https://api.github.com/repos/siddharthanagula3/agiworkforce/releases',
-      ),
+      expect.stringContaining('https://api.github.com/repos/agiworkforce/agiworkforce/releases'),
       expect.any(Object),
     );
   });

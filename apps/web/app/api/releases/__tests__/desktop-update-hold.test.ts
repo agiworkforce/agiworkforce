@@ -19,7 +19,7 @@ vi.mock('@shared/utils/env', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
   getOptionalEnv: (name: string) =>
     name.endsWith('_GITHUB_OWNER')
-      ? 'siddharthanagula3'
+      ? 'agiworkforce'
       : name.endsWith('_GITHUB_REPO')
         ? 'agiworkforce'
         : undefined,
@@ -46,7 +46,7 @@ import { GET as getTauriUpdate } from '../[target]/[version]/route';
 import { GET as getLatestCloudRelease } from '../desktop-cloud/latest/route';
 
 const CLOUD_DMG_BASE =
-  'https://github.com/siddharthanagula3/agiworkforce/releases/download/v-cloud-desktop-1.3.0';
+  'https://github.com/agiworkforce/agiworkforce/releases/download/v-cloud-desktop-1.3.0';
 
 function stored(input: FlagDefinitionInput): FlagDefinition {
   return {
