@@ -780,8 +780,9 @@ fn first_run_launch_decision(onboarding_completed: bool) -> FirstRunLaunchDecisi
 // ---------------------------------------------------------------------------
 
 #[derive(Subcommand, Debug)]
-// Deferred so each subcommand builds its arguments in its own frame when it is parsed:
-// one eager tree takes about 2 MiB of an unoptimized build's stack, past the Windows main thread.
+// Deferred so each subcommand builds its arguments in its own frame, only when it is used: the
+// eager tree needed about 2 MiB of an unoptimized build's stack. A debug agi.exe can still exceed
+// the 1 MiB Windows main thread; release builds need about 150 KiB.
 #[command(defer = true)]
 enum Command {
     /// Run non-interactively (alias: e).
