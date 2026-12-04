@@ -139840,6 +139840,10 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/settings-nav.ts"
     ],
+    "SettingsNavPart": [
+      "packages/ui/ui/src/index.ts",
+      "packages/ui/ui/src/settings-nav.ts"
+    ],
     "SettingsPage": [
       "apps/desktop/e2e/page-objects/SettingsPage.ts"
     ],
