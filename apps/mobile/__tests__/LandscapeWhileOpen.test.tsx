@@ -424,9 +424,17 @@ describe('native orientation and sensor config', () => {
     );
   });
 
-  it('adds no motion purpose string and no activity recognition permission with the sensors module', () => {
+  it('links no motion sensor module, so the binary needs no motion purpose string', () => {
     const { expo } = appConfig;
-    expect(expo.plugins).toContainEqual(['expo-sensors', { motionPermission: false }]);
+    const { dependencies } = require('../package.json') as {
+      dependencies: Record<string, string>;
+    };
+    expect(dependencies['expo-sensors']).toBeUndefined();
+    expect(
+      expo.plugins.filter(
+        (plugin) => (Array.isArray(plugin) ? plugin[0] : plugin) === 'expo-sensors',
+      ),
+    ).toEqual([]);
     expect(expo.ios.infoPlist.NSMotionUsageDescription).toBeUndefined();
     expect(expo.android.blockedPermissions).toContain('android.permission.ACTIVITY_RECOGNITION');
   });
