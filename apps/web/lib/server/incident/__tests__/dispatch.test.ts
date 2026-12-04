@@ -246,6 +246,22 @@ describe('incident dispatch', () => {
     });
   });
 
+  it('keeps an incident marked internal off the public status mirror', async () => {
+    mocks.sendSupportEmail.mockResolvedValue({ delivered: false, reason: 'resend unreachable' });
+    process.env[STATUS_MIRROR_WRITE_URL_ENV] = 'https://mirror.example.test/status.json';
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) => new Response('', { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await notifyIncident({ ...ALERT, publishStatus: false }, NOW);
+
+    expect(
+      fetchMock.mock.calls.some(([url]) => url === 'https://mirror.example.test/status.json'),
+    ).toBe(false);
+    expect(result.delivery).toBe('undeliverable');
+  });
+
   it('still says nobody was told when the fallback transport also fails', async () => {
     mocks.sendSupportEmail.mockResolvedValue({ delivered: false, reason: 'no api key' });
     process.env[OUT_OF_BAND_WEBHOOK_ENV] = 'https://out-of-band.example.test/hook';
