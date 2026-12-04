@@ -1321,19 +1321,23 @@ describe('what MessageBubble passes for a turn in progress and its media', () =>
       startedAtMs: 1_000,
       summary: 'Preparing',
     });
-    const writing = {
-      ...placeholderOnly,
-      entries: [
-        {
-          kind: 'progress',
-          id: 'generation:1',
-          progressId: 'generation',
-          summary: 'Writing response',
-          status: 'running',
-          startedAtMs: 1_200,
-        },
-      ],
-    };
+    // As the live stream builds it: each delta's agent event goes through the reducer.
+    const events: AgentEventEnvelope['event'][] = [
+      { type: 'lifecycle', phase: 'started' },
+      { type: 'text-delta', delta: 'Hello! How' },
+    ];
+    let writing: AgentActivityState | undefined;
+    events.forEach((event, sequence) => {
+      writing = applyAgentActivityEvent(writing, {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: 'session-1',
+        turnId: 'turn-1',
+        sequence,
+        emittedAtMs: 1_000 + sequence * 200,
+        event,
+      } as AgentEventEnvelope);
+    });
+    expect(writing?.status).toBe('running');
     const view = render(
       <MessageBubble
         message={answer({
