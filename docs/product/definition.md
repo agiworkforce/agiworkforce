@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-02
+Last updated: 2026-12-04
 
 This is the compact source of truth for what AGI is, what v1 means, where the repo stands today, and how agents should avoid stale-doc hallucination.
 
@@ -27,9 +27,9 @@ AGI is a leading AI application suite across six first-class surfaces:
 
 The v1 product target is practical parity with current leading AI application
 ecosystems, with one major differentiation: users can choose Local models,
-Bring Your Own Key provider access, or AGI Managed Cloud. Managed Free is a
-public alpha available after sign-in; paid upgrades remain
-waitlist/access-code gated.
+Bring Your Own Key provider access, or AGI Managed Cloud. Managed Free is open to every signed-in account
+(D-2026-12-01-01). No paid plan is sold before 2027-01-01 (R-07), so paid
+upgrades remain waitlist/access-code gated.
 
 Parity means user-capability parity and workflow parity, not copying proprietary code, private assets, or protected branding. Claude and ChatGPT are competitive references; AGI must implement its own design system, names, contracts, providers, and trust-boundary UX.
 
@@ -43,8 +43,9 @@ Public v1 launches with:
   `packages/ai/model-registry/catalog`; compatibility catalogs are generated.
 - One normal chat surface that can also work with selected files, reference files, project context, generated files, artifacts, tools, connectors, and images.
 
-Managed Free is in public alpha and enabled after sign-in (founder decision,
-2026-06-27). Paid acquisition remains waitlist/access-code gated.
+Managed Free is open to every account after sign-in, with no invitation and no
+end date (D-2026-12-01-01; first opened as a public alpha on 2026-06-27). Paid
+acquisition remains waitlist/access-code gated.
 
 Development is serial by surface in the founder's 2026-09-21 order: Website,
 Mobile, Desktop, Chrome, CLI, then VS Code. One surface is active at a time, and
@@ -74,8 +75,8 @@ steps must be handed off explicitly rather than represented as complete.
 
 The parity ledger may track all six surfaces at all times, but tracking is not authorization to implement non-active surfaces.
 
-Managed Cloud Free access is in public alpha and open by default (founder
-decision, 2026-06-27). The private-beta waitlist gate does not apply to the Free
+Managed Cloud Free access is open to every account (D-2026-12-01-01; first
+opened as a public alpha on 2026-06-27). The private-beta waitlist gate does not apply to the Free
 experience; signed-in Free users can use the enabled managed routes. Paid
 upgrades remain waitlist/access-code gated until the founder opens purchasing.
 The `AGI_MANAGED_COMPUTE_PRIVATE_BETA` env remains only as an incident-response
@@ -93,11 +94,11 @@ no longer gate Free access:
 
 ## Trust Modes
 
-| User mode     | Internal mode                                         | Product meaning                                     | Non-negotiable rule                                                                                                                                                                                                                                           |
-| ------------- | ----------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local         | `local_only` / `Local`                                | Runs locally or through local host/runtime.         | Never silently routes chats, files, tools, or developer sessions to BYOK or managed cloud.                                                                                                                                                                    |
-| BYOK          | `byok` / `DirectByok`                                 | Uses the user's provider key directly.              | Local to BYOK is an explicit fork with context selection, secret scan, payload preview, visible provider label, and consent.                                                                                                                                  |
-| Managed Cloud | `cloud_managed` / `ManagedGateway` or `ManagedNative` | Uses AGI-managed provider access or hosted compute. | Free public alpha is enabled after sign-in; paid acquisition remains waitlist/access-code gated. Commercial, abuse, retention, deletion, and provider-term controls must keep pace. Still a distinct trust boundary: never silently route Local/BYOK into it. |
+| User mode     | Internal mode                                         | Product meaning                                     | Non-negotiable rule                                                                                                                                                                                                                                                              |
+| ------------- | ----------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local         | `local_only` / `Local`                                | Runs locally or through local host/runtime.         | Never silently routes chats, files, tools, or developer sessions to BYOK or managed cloud.                                                                                                                                                                                       |
+| BYOK          | `byok` / `DirectByok`                                 | Uses the user's provider key directly.              | Local to BYOK is an explicit fork with context selection, secret scan, payload preview, visible provider label, and consent.                                                                                                                                                     |
+| Managed Cloud | `cloud_managed` / `ManagedGateway` or `ManagedNative` | Uses AGI-managed provider access or hosted compute. | Free is open to every account after sign-in (D-2026-12-01-01); paid acquisition remains waitlist/access-code gated. Commercial, abuse, retention, deletion, and provider-term controls must keep pace. Still a distinct trust boundary: never silently route Local/BYOK into it. |
 
 The original Local thread remains Local forever. A BYOK continuation is a new reviewed branch, not a hidden mode flip.
 
@@ -107,7 +108,7 @@ The original Local thread remains Local forever. A BYOK continuation is a new re
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web     | Account, projects, synced app chats, artifacts, billing, admin, web routes, and capacity-specific access requests. Web chat is subscription-backed through Neon/account state; Web does not expose BYOK.                                                                     | Normal app chat sync allowed.                                                                                                                                                                                                                               |
 | Desktop | Account-synced Cloud app plus the trusted local developer host for Desktop Code, approved folders, device tools, artifacts, computer/browser use, voice control, and native bridges. Consumer Cloud chat and local developer sessions remain visibly separate trust domains. | Cloud app state syncs with Web, Mobile Cloud, and eligible Chrome chats. Developer sessions, tools, credentials, repositories, and files share the host-owned runtime used by CLI and VS Code; local data leaves the host only through an explicit handoff. |
-| Mobile  | Unpublished client with small on-device Local LLM and public-alpha Cloud work in the codebase. Mobile v1 does not expose BYOK.                                                                                                                                               | When released, signed-in Cloud chats, projects, memory, settings, and personalization share the app continuity contract with Web and Desktop. Local Mode data and files stay local unless explicitly transferred.                                           |
+| Mobile  | Unpublished client with small on-device Local LLM and Free Cloud work in the codebase. Mobile v1 does not expose BYOK.                                                                                                                                                       | When released, signed-in Cloud chats, projects, memory, settings, and personalization share the app continuity contract with Web and Desktop. Local Mode data and files stay local unless explicitly transferred.                                           |
 | CLI     | Developer agent, terminal engine, and canonical local developer-session host used by VS Code.                                                                                                                                                                                | Workspace/session scoped; no automatic sync into app chats.                                                                                                                                                                                                 |
 | VS Code | IDE-native thin client and presentation adapter over the CLI-hosted Rust developer session.                                                                                                                                                                                  | One local-runtime process per trusted workspace; handoff to app chat must be explicit and redacted.                                                                                                                                                         |
 | Chrome  | Cloud-only browser assistant with page context, capture/action approvals, native messaging, and a browser-local authoritative conversation cache.                                                                                                                            | Every signed-in conversation whose turns all ran in Managed Cloud automatically mirrors to the shared account store and appears in Web, Mobile Cloud, and Desktop. Unknown/Local/BYOK provenance stays browser-local.                                       |
@@ -293,13 +294,27 @@ Pro to Premium, Max 5x to Max and Max 20x to Ultra, with the internal ids `pro`,
 
 | Plan       | Public price                     | Public usage position              | Projects | Custom MCP | Managed developer surfaces | Image generation | Video generation | Shared controls |
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |
-| Free       | Free                             | Small daily allowance              | 1        | None       | No                         | No               | No               | No              |
-| Basic      | $8/month                         | Base paid usage                    | 5        | 5          | No                         | No               | No               | No              |
+| Free       | Free                             | More than Basic until 2027-01-01   | 5        | None       | Chrome (Cloud chat)        | No               | No               | No              |
+| Basic      | $8/month                         | Base paid usage                    | 5        | 5          | No                         | Yes              | No               | No              |
 | Premium    | $20/month                        | More usage than Basic              | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Max        | $100/month                       | 5x Premium                         | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | No               | No              |
 | Ultra      | $200/month                       | No session cap, 10x Premium weekly | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | Yes              | No              |
 | Team       | $25/seat/month or $240/seat/year | Same as Premium per seat           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | Yes             |
 | Enterprise | Contract                         | Contract                           | Contract | Contract   | Contract                   | Yes              | Yes              | Yes             |
+
+Free's usage position follows D-2026-12-02-05: Free stays more generous than
+Basic until the plan numbers are revised before checkout opens, and its short window is 24 hours instead of five (D-2026-12-01-02).
+Basic includes image generation, 10 images a day, and Free includes none
+(D-2026-12-01-05). The Free row's Projects and Managed developer surfaces cells
+supersede the 2026-07-18 lock (lead decision 2026-12-04, record pending): Free
+has 5 projects and Chrome Cloud chat, as the billing catalog enforces, because
+the leaders' Free plans have projects and no surface is held back for paid
+plans. The catalog counts Chrome as Cloud chat on every plan (`managed_chat`),
+with only the CLI and VS Code behind Premium (`developer_surfaces`). The other
+rows keep the 2026-07-18 lock in those two columns, although the catalog gives
+every paid plan no set project limit and Basic Chrome Cloud chat; which is
+intended is an open owner question (the project count is also asked in
+`knowledge-base/10-requirements/open-product-choices.md`, Projects).
 
 Entitlements (owner decision 2026-10-22): Remote Control and connectors,
 custom MCP servers included, come with paid plans only (Remote Control ships as
@@ -320,7 +335,7 @@ One global price list (owner decision 2026-11-28,
 base price, net of tax, in every country. Stripe shows an eligible buyer the
 amount in their currency and adds the tax their address owes; Apple and Google
 price the store products from a US base. There are no regional prices. A plan's
-5-hour, weekly and monthly credits are the same on every channel and in every
+usage windows are the same on every channel and in every
 country; channel economics decide whether a plan is sold on a channel, never
 what it includes. How it works: `docs/architecture/billing-and-pricing.md`.
 
@@ -335,10 +350,13 @@ beside it. The catalogue entry is `team_premium` in
 `packages/contracts/types/src/billing-catalog.ts`; it is a seat on a Team
 subscription and cannot be checked out as a plan of its own.
 
-The Image generation and Video generation columns state paid plan inclusion,
-which is unchanged. Separately, configured limited provider-funded media offers
-allow eligible managed-chat accounts up to 10 image and 5 video requests per user
-per UTC day, only when live inventory and request admission permit them. These
+The Image generation and Video generation columns state paid plan inclusion.
+Separately, configured limited provider-funded media offers allow eligible
+managed-chat accounts up to 10 image and 5 video requests per user per UTC day,
+only when live inventory and request admission permit them. Free accounts must
+not receive the image offer, since Free has no images (D-2026-12-01-05);
+whether the offer's admission enforces this is unverified, and whether the video
+offer reaches Free is an open owner question. These
 request caps are distinct from provider allowance units; availability is not a
 promise of capacity. Unknown availability preserves the draft and asks for retry,
 not Upgrade. Web exposes limited media; mobile restores the image fallback while
@@ -375,7 +393,8 @@ turned on it carries no waitlist or access code (owner decision 2026-10-19,
 `audit/registers/mobile-store-feature-justification.md` O2). Existing paid
 entitlements resolve on Mobile and Desktop, although those clients are not
 publicly obtainable until their verified releases are published. Free and Basic do not include managed-cloud
-CLI, Chrome, or VS Code access; Local/BYOK developer use remains available
+CLI or VS Code access, and Free includes Chrome Cloud chat (lead decision
+2026-12-04, record pending; Basic's Chrome access is an open owner question); Local/BYOK developer use remains available
 inside its separate trust boundary. Skills and chat tools remain available in
 Free chat, while AGI Work and managed developer surfaces need Premium or a higher plan.
 
@@ -386,7 +405,7 @@ options; it never trusts a browser-supplied currency. The same
 waitlist/access-code policy gates every supported country until the founder
 opens self-serve paid acquisition.
 
-Paid usage is enforced as overlapping billing-period, rolling seven-day, rolling five-hour, and flagship rolling-week windows. The five-hour allowance is 10% of that plan's weekly allowance, Ultra (`max_15x`) has no five-hour cap, and the flagship sub-limit is 30% of the weekly allowance (`packages/contracts/types/src/managed-usage-limits.ts`). These are spend windows, not seven daily buckets: usage ages out from its original transaction timestamp. Rolling spend windows warn at 80% and hard-stop at 100%; there is no downgrade or 150% financial grace band. The server-owned reservation includes the estimated in-flight request before provider work and serializes concurrent reservations for one tenant.
+Paid usage is enforced as overlapping billing-period, rolling seven-day, rolling five-hour, and flagship rolling-week windows. Each paid plan's five-hour allowance is half its weekly allowance, Ultra (`max_15x`) has no five-hour cap (D-2026-12-01-02), and proprietary models may use at most half of each week on every paid plan (D-2026-12-01-08). Free has a rolling 24-hour window in place of five hours: it may use 75% of its month in any 24 hours and 90% in any week (D-2026-12-01-02). The owner of these numbers is `packages/contracts/types/src/managed-usage-limits.ts`. These are spend windows, not seven daily buckets: usage ages out from its original transaction timestamp. Rolling spend windows warn at 80% and hard-stop at 100%; there is no downgrade or 150% financial grace band. The server-owned reservation includes the estimated in-flight request before provider work and serializes concurrent reservations for one tenant.
 
 An immediate tier upgrade starts a new billing period that day: Stripe charges the new plan's price less a credit for the unused time on the old one. A seat increase keeps the renewal date, and its preview and charge share one signed proration timestamp (`planChangeAnchor` in `apps/web/lib/server/stripe-plan-change.ts`). AGI carries already-consumed billing-period and rolling-window usage into the higher plan; usage never resets on upgrade, and purchased top-ups remain separate. If payment is incomplete or fails, the old plan and its counters remain active until the canonical paid webhook provisions the upgrade.
 
@@ -440,7 +459,7 @@ Web:
   public Web chat route.
 - Remaining Web gaps include settings parity, connector/app directory parity,
   global search, and complete projects/files/memory parity. Managed Free is
-  public alpha and available after sign-in; paid upgrades remain
+  open to every account after sign-in; paid upgrades remain
   waitlist/access-code gated.
 
 Desktop:
@@ -465,8 +484,8 @@ Mobile:
 
 - Mobile is not published. Its code currently prioritizes Local Mode and keeps hosted sends gated unless Cloud access is explicitly unlocked.
 - `apps/mobile/services/remoteChatGate.ts` fails closed when Cloud sends are disabled.
-- Mobile v1 has small on-device Local LLM chat plus signed-in Managed Free
-  public alpha. Web paid upgrades remain gated; Mobile v1 sells nothing in the
+- Mobile v1 has small on-device Local LLM chat plus signed-in Managed Free.
+  Web paid upgrades remain gated; Mobile v1 sells nothing in the
   app (`nativePurchases: false`). Mobile BYOK is not a v1 product path.
 - Mobile should not be the first heavy local PDF/PPTX/DOCX generation surface.
 
@@ -530,7 +549,7 @@ Build and release ownership:
 
 Services:
 
-- Managed Free compute is in public alpha and enabled after sign-in. Services
+- Managed Free compute is open to every account after sign-in. Services
   can keep building API gateway, signaling, enterprise controls, and
   billing/usage scaffolding. Paid upgrade entry remains waitlist/access-code
   gated; capacity-specific access requests remain separate.

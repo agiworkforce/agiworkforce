@@ -131495,7 +131495,7 @@
               },
               {
                 "state": "Free plan in CLI plans",
-                "behaviour": "CLI prints the Free credit numbers with 'free models only'",
+                "behaviour": "CLI prints the Free credit numbers with 'everyday models'",
                 "evidence": "apps/cli/src/plans.rs:176-190"
               },
               {
@@ -131622,7 +131622,7 @@
                 "gap": "Free credit numbers are larger than Basic in every window by design, so there is no multiplier from Free to Basic",
                 "affects": "Pricing comprehension",
                 "evidence": "packages/contracts/types/src/__tests__/managed-usage-limits.test.ts:120-124",
-                "work_needed": "Make sure pricing copy explains Free is free models only (mobile does: plans/index.tsx:64)"
+                "work_needed": "Make sure pricing copy says Free runs on everyday models and sells paid plans on models and features, not more usage (D-2026-12-01-04, D-2026-12-02-05; mobile does: plans/index.tsx:65)"
               },
               {
                 "gap": "Chrome plan and usage copy unverified; reset behaviour for the 'free_pool' alternative not traced",

@@ -98,7 +98,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 
 ### [Projects](../50-competitors/projects.md)
 
-- Free plan project count: docs/product/definition.md says 1 on Free, 5 on Basic, 25 on Premium; the billing catalogue says 5 on Free and unlimited on every paid plan. Which is intended?
+- Paid plan project count: docs/product/definition.md says 5 on Basic and 25 on Premium; the billing catalogue sets no project limit on any paid plan. Free has 5 in both (lead decision 2026-12-04, record pending). Which is intended for the paid plans?
 - Should a chat started inside a project open as an ordinary chat (as both leaders do) or keep landing in AGI Work (decision D-2026-09-10-03, revisit trigger is the owner's answer; a web tester flagged it again)?
 - Match Claude Code Projects (one coordinator with parallel threads, beta, selected paid users only), or wait? Only one competitor documents it.
 - Allow share-by-link to anyone signed in, outside a workspace, on individual plans (ChatGPT does; Claude does not).

@@ -9,14 +9,17 @@ on:
       - 'scripts/check-env-drift.mjs'
       - 'scripts/check-env-drift.test.mjs'
       - 'scripts/env-doctor.mjs'
+      - 'scripts/require-ci-secrets*.mjs'
       - '.github/workflows/env-drift.yml'
 
 permissions:
   contents: read
 
+# Only pull request runs cancel each other. A scheduled run cancelled by the
+# next one is a reading that never happened and looks like nothing at all.
 concurrency:
-  group: env-drift-${{ github.ref }}
-  cancel-in-progress: true
+  group: env-drift-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   contract-logic:
@@ -30,8 +33,18 @@ jobs:
         with:
           node-version: 24
 
-      - run: node --test scripts/check-env-drift.test.mjs
+      - run: node --test scripts/check-env-drift.test.mjs scripts/require-ci-secrets.test.mjs
 
+  # Reads the names of the variables configured in Vercel production (never
+  # their values: the request sets decrypt=false) and compares them with the
+  # declared contract. It used to name `production-web`, whose deploy token waits
+  # for a reviewer: after the last approved run on 2026-10-13 every scheduled run
+  # waited there until the next one cancelled it through the concurrency group,
+  # so production went unreconciled and nothing turned red. The job now names
+  # `production-web-readonly`, which is limited to `main`, has no reviewer, and
+  # holds only a Vercel token that cannot deploy (docs/development/ci-and-deploys.md,
+  # "Scheduled checks that need credentials"). Credentials sit on the steps that
+  # read them. A missing secret fails the job; it never waits and never passes.
   reconcile-production:
     name: Reconcile production env against the declared contract
     needs: contract-logic
@@ -39,12 +52,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
-      name: production-web
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      PAGER_WEBHOOK_URL: ${{ secrets.PAGER_WEBHOOK_URL }}
+      name: production-web-readonly
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -52,5 +60,25 @@ jobs:
         with:
           node-version: 24
 
+      - name: Require the reconcile credentials
+        # CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01 in audit/registers/known-flaws.md
+        env:
+          VERCEL_READ_TOKEN: ${{ secrets.VERCEL_READ_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: >-
+          node scripts/require-ci-secrets.mjs
+          --check 'Environment drift reconcile'
+          --flaw CI-ENV-DRIFT-UNREVIEWED-CREDENTIAL-MISSING-01
+          --owner-action 'Set up production-web-readonly (main only, no reviewer) and its Vercel secrets with the setup commands in audit/decisions/founder-actions.md, entry "[CI] Reviewer-free read-only production environment for the drift check and rollback drill"; never the "Apply environment protection" walk in .github/rulesets/README.md. Then rerun Environment Drift.'
+          VERCEL_READ_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID
+
+      # PAGER_WEBHOOK_URL is optional: unset, a drift fails this run and reaches
+      # the job log and the run notification only.
       - name: Reconcile the production environment
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_READ_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          PAGER_WEBHOOK_URL: ${{ secrets.PAGER_WEBHOOK_URL }}
         run: node scripts/check-env-drift.mjs --scope web --target production
