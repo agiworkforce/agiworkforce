@@ -8,6 +8,7 @@ pub mod launch_files;
 pub mod protected_paths;
 pub mod relay;
 pub mod resolve;
+pub mod shell_command_line;
 pub mod wrap;
 
 pub use full_read::{
