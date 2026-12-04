@@ -40,6 +40,20 @@ Record the Chrome version, OS, account/plan state, tagged commit, ZIP SHA-256,
 Store item ID, and pass/fail evidence. A failure must be fixed and the entire
 affected row repeated on the newly packaged artifact.
 
+## State on 2026-12-04
+
+The store item exists and is public at 0.0.5 (store listing read 2026-12-04; updated 2026-11-25).
+The repository variables `CWS_EXTENSION_ID` and `CHROME_EXTENSION_PUBLIC_KEY` are set and the
+`chrome-web-store` environment exists with two protection rules (GitHub API, 2026-12-04). The live
+0.0.5 was uploaded by hand: the tagged workflow's store submit for `v-ext-0.0.3` returned HTTP 400
+"Validation", so no live version has passed the gates above. Source is at 0.0.6. None of the
+release-evidence rows above has a record for the live ZIP; sign-in with the store identity has never
+been seen (EXT-CRX-KEY). The 2026-12-04 release discovery also reports that Google workload
+identity is still bound to the repository's old owner path after the move to the `agiworkforce`
+organization, which would block the tagged pipeline until the founder re-binds it (from the GitHub
+side only; the Google configuration was not read). The items below were read on 2026-11-11 and are not re-checked; the store-item item
+is superseded by this section.
+
 ## Open before the first submission
 
 Read on 2026-11-11 against the working tree. The owner steps, in order, are
