@@ -289,7 +289,7 @@
     {
       "id": "AC-05",
       "title": "Secrets stay out of source control",
-      "description": "The working-tree secret scan runs in the guard chain, and GitHub secret scanning with push protection is enabled on the repository. The pack reruns the scan and records open secret-scanning alert counts, never their values.",
+      "description": "The working-tree secret scan runs in the guard chain, and GitHub secret scanning with push protection is enabled on the repository. The pack reruns the scan and records open secret-scanning alert counts, never their values. Lapse on record: both GitHub settings read enabled on 2026-10-18 (audit/flows/soc2-readiness-2026-10-18.md) and disabled on 2026-12-04 (gh api, read by the Wave 2 records review), and were turned back on later that day (enabled on a gh api read the same day); when they went off and why is unknown, so pushes inside that window had no GitHub-side scan or push protection. After re-enabling, the alerts API listed 0 open alerts on 2026-12-04; whether GitHub's history scan had finished by then is not confirmed.",
       "criteria": ["CC6.1", "CC7.1"],
       "owner": "Security",
       "frequency": "per-change",

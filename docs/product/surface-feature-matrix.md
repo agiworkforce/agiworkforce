@@ -157,7 +157,7 @@ this document.
 
 ### Chat
 
-- **web**: unverified. Settled by: apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 184 mapped (149 done, 3 partial, 17 missing, 12 n/a, 3 unverified). Verified: pass on 2026-11-30 at b3d286b10b.
+- **web**: unverified. Settled by: apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 184 mapped (149 done, 3 partial, 17 missing, 12 n/a, 3 unverified). Verified: pass on 2026-12-04 at e41c8a720b.
 - **desktop**: present. `apps/desktop/src/features/v3/DesktopShellV3.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 184 mapped (151 done, 3 partial, 16 missing, 11 n/a, 3 unverified). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/chat/[id].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 184 mapped (131 done, 40 missing, 11 n/a, 2 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/tui/tui_app.rs`, reached by `apps/cli/src/tui/mod.rs` (module). Ledger: 184 mapped (105 done, 66 missing, 13 n/a). Verified: no record.
@@ -217,7 +217,7 @@ this document.
 
 ### Search
 
-- **web**: unverified. Settled by: packages/ui/unified-chat/src/lib/slashCommands.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 32 mapped (19 done, 7 missing, 6 n/a). Verified: no record.
+- **web**: unverified. Settled by: packages/ui/unified-chat/src/lib/slashCommands.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 32 mapped (19 done, 7 missing, 6 n/a). Verified: partial on 2026-12-04 at e41c8a720b.
 - **desktop**: unverified. Settled by: A desktop entry point that selects the search interaction mode. packages/ui/unified-chat/src/lib/slashCommands.ts is shared, but nothing under apps/desktop/src was found importing it; a desktop composer test that sends work_mode search would settle it. Ledger: 32 mapped (19 done, 7 missing, 6 n/a). Verified: no record.
 - **mobile**: unverified. Settled by: A mobile composer path that sends the search work mode. Nothing under apps/mobile was found naming the mode. Ledger: 32 mapped (14 done, 12 missing, 6 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/tool_search.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 32 mapped (8 done, 17 missing, 7 n/a). Verified: no record.
@@ -267,7 +267,7 @@ this document.
 
 ### Plan status
 
-- **web**: present. `apps/web/app/billing/page.tsx`, reached by `apps/web/app/billing/layout.tsx` (route). Ledger: 61 mapped (58 done, 3 missing). Verified: no record.
+- **web**: present. `apps/web/app/billing/page.tsx`, reached by `apps/web/app/billing/layout.tsx` (route). Ledger: 61 mapped (58 done, 3 missing). Verified: pass on 2026-12-04 at e41c8a720b.
 - **desktop**: unverified. Settled by: A desktop file that shows the plan status and that the surface's shell imports or routes to would settle this, naming both. Ledger: 61 mapped (58 done, 3 missing). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/settings/cloud-billing.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 61 mapped (35 done, 1 partial, 3 missing, 22 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/usage_summary.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 61 mapped (20 done, 41 n/a). Verified: no record.

@@ -24371,7 +24371,7 @@
               "Sign in with a Free account and make sure chat is set to Cloud.",
               "Open Settings and tap Subscription.",
               "Tap What your plan includes.",
-              "Look for the Includes heading and the line A usage allowance, free models only, and compare with Expected."
+              "Look for the Includes heading and the line A usage allowance on everyday models, and compare with Expected."
             ],
             "needs": "a Free account",
             "labels": [
@@ -24384,7 +24384,7 @@
                 "file": "apps/mobile/src/features/settings/screenTitles.ts"
               },
               {
-                "text": "A usage allowance, free models only",
+                "text": "A usage allowance on everyday models",
                 "file": "apps/mobile/src/features/settings/plans/index.tsx"
               }
             ],
@@ -29280,7 +29280,7 @@
       "tokens": 96583,
       "toolCalls": 27,
       "durationMs": 129966,
-      "resultPreview": "{\"items\":[{\"id\":\"S81.02\",\"reachable\":\"yes\",\"where\":\"Settings > Subscription > What your plan includes\",\"steps\":[\"Sign in with a Free account and make sure chat is set to Cloud.\",\"Open Settings and tap Subscription.\",\"Tap What your plan includes.\",\"Look for the Includes heading and the line A usage allowance, free models only, and compare with Expected.\"],\"needs\":\"a Free account\",\"labels\":[{\"text\":…"
+      "resultPreview": "{\"items\":[{\"id\":\"S81.02\",\"reachable\":\"yes\",\"where\":\"Settings > Subscription > What your plan includes\",\"steps\":[\"Sign in with a Free account and make sure chat is set to Cloud.\",\"Open Settings and tap Subscription.\",\"Tap What your plan includes.\",\"Look for the Includes heading and the line A usage allowance on everyday models, and compare with Expected.\"],\"needs\":\"a Free account\",\"labels\":[{\"text\":…"
     },
     {
       "type": "workflow_agent",

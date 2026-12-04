@@ -225,7 +225,7 @@ From reading the code. Not a test result.
 | Unlimited plan | No multiplier shown and caps are null | packages/contracts/types/src/managed-usage-limits.ts:123-135; apps/web/lib/server/managed-usage-policy.ts:121-135 |
 | Ultra session window | Usage views omit the session meter and add 'No session limit' | apps/web/features/billing/lib/plan-card-copy.ts:107-110; doc: docs/product/commercial.md |
 | Free plan on web | No meters, only 'Upgrade for more models and features' | apps/web/features/settings/sections/UsageSection.tsx:1313-1330 |
-| Free plan in CLI plans | CLI prints the Free credit numbers with 'free models only' | apps/cli/src/plans.rs:176-190 |
+| Free plan in CLI plans | CLI prints the Free credit numbers with 'everyday models' | apps/cli/src/plans.rs:176-190 |
 | Usage not provisioned yet | CLI prints 'Allowance: not provisioned yet' | apps/cli/src/usage_summary.rs:571-573 |
 | Retry | Not handled in the code beyond waiting for the reset time; the 'free_pool' alternative offered after a paid-plan refusal is not traced | apps/web/lib/services/managed-usage-request-service.ts:473-500 |
 
@@ -285,7 +285,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Multiplier copy is computed from the base table, while INR and store subscribers get scaled allowances** Affects: Non-USD web and store subscribers. Evidence: packages/contracts/types/src/billing-revenue.ts:113-145; apps/web/lib/server/managed-usage-policy.ts:45-60. Work needed: Decide whether to scale the copy or state that it is for the base price
 - **Flagship weekly cap is enforced for every plan with a weekly budget but displayed only for Premium and up** Affects: Free and Basic users if they can reach a flagship-class route; Premium users. Evidence: apps/web/lib/server/managed-usage-policy.ts:117-119; packages/contracts/types/src/managed-usage-limits.ts:254-262. Work needed: Establish whether Free and Basic can ever route to flagship-class models; align code and display
 - **Free plan shows credit numbers in the CLI and a hidden meter on web** Affects: Free users on CLI versus web. Evidence: apps/cli/src/plans.rs:176-190; apps/web/features/settings/sections/UsageSection.tsx:1313. Work needed: Owner decision on what Free usage screens show, then align apps
-- **Free credit numbers are larger than Basic in every window by design, so there is no multiplier from Free to Basic** Affects: Pricing comprehension. Evidence: packages/contracts/types/src/__tests__/managed-usage-limits.test.ts:120-124. Work needed: Make sure pricing copy explains Free is free models only (mobile does: plans/index.tsx:64)
+- **Free credit numbers are larger than Basic in every window by design, so there is no multiplier from Free to Basic** Affects: Pricing comprehension. Evidence: packages/contracts/types/src/__tests__/managed-usage-limits.test.ts:120-124. Work needed: Make sure pricing copy says Free runs on everyday models and sells paid plans on models and features, not more usage (D-2026-12-01-04, D-2026-12-02-05; mobile does: plans/index.tsx:65)
 - **Chrome plan and usage copy unverified; reset behaviour for the 'free_pool' alternative not traced** Affects: Chrome users; people hitting a limit on a paid plan. Evidence: brief S81.07, S81.08; apps/web/lib/services/managed-usage-request-service.ts:473-500. Work needed: Verify Chrome side panel copy; trace plan-limit-alternative.ts
 
 **Depends on**

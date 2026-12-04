@@ -48,6 +48,7 @@
 {"path":".github/workflows/release-mobile.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/workflows/release-vscode-extension.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/workflows/repo-operability.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
+{"path":".github/workflows/rollback-drill.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/workflows/security-scanning.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/workflows/test-l1.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
 {"path":".github/workflows/verify-desktop-candidate.yml","unit":".github","role":"config","lanes":["release-ci"],"unparsed":"notCode"}
