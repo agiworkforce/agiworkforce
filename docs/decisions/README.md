@@ -44,6 +44,7 @@ its date; a later record or the code can supersede it):
 - `2026-11-30-recorded-founder-instructions.md`
 - `2026-12-01-free-and-plan-limits.md`
 - `2026-12-02-founder-decisions.md`
+- `2026-12-04-founder-decisions.md`
 - `2026-12-02-engineering-decisions.md` (E29 supersedes the default clause of D-2026-09-15-01)
 - `wire-or-cut.md`
 

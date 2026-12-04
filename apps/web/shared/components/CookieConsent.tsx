@@ -173,16 +173,16 @@ export const CookieConsent = () => {
             animate={{ y: 0, opacity: 1 }}
             exit={reducedMotion ? { opacity: 0 } : { y: 24, opacity: 0 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)]"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-notification)] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4"
             data-cookie-banner
             role="region"
             aria-label="Cookie consent"
           >
             <div
               data-cookie-card
-              className="pointer-events-auto relative w-full border-t border-border bg-card text-card-foreground shadow-e3"
+              className="pointer-events-auto relative mx-auto w-full max-w-screen-xl rounded-3xl border border-border bg-card text-card-foreground shadow-e3"
             >
-              <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-4 pe-14 sm:px-6 sm:pe-16 lg:flex-row lg:items-center lg:gap-8">
+              <div className="flex flex-col gap-4 p-5 pe-14 sm:pe-16 lg:flex-row lg:items-center lg:gap-8">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2.5">
                     <Cookie

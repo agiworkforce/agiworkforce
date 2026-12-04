@@ -1844,8 +1844,6 @@ html[data-contrast='more'] *:focus-visible {
 }
 
 .chat-composer-container {
-  /* No consent inset here on purpose: the /chat shell already ends at
-     `--agi-consent-inset`, so adding it again would double the gap. */
   padding-bottom: 1rem;
 
   /* The card's side padding is the one token. The row under the card insets by
