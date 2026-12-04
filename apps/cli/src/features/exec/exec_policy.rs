@@ -14,11 +14,15 @@
 //! The bash tool calls [`evaluate`] and hard-blocks any `Forbidden` command.
 
 use agiworkforce_execpolicy::{
-    blocking_append_allow_prefix_rule, never_run_policy, Decision, Policy, PolicyParser,
+    blocking_append_allow_prefix_rule, is_never_run, never_run_policy, Decision, Policy,
+    PolicyParser,
 };
 use anyhow::{Context, Result};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use crate::safety::command_shape::{walk_command_units, CommandUnit};
+use crate::safety::program::LIFTED_SUBSTITUTION;
 use crate::safety::{classify_command, CommandSafety};
 
 /// Build the default execution policy. Cheap to construct; the bash tool builds
@@ -870,12 +874,21 @@ pub struct CommandEvaluation {
     pub matched_rule: bool,
     pub every_segment_matched_rule: bool,
     pub explicit_prompt_rule: bool,
+    /// The line could not be read with certainty: it cannot be split, a
+    /// shell's or wrapper's script cannot be told, the walk ran out of budget,
+    /// or a command one run-time operand from the floor (`xargs rm -rf`). The
+    /// floor still refused whatever it recognised. Callers force a prompt for
+    /// it only when the command runs without the OS sandbox, which is what
+    /// contains a sandboxed command nobody could read.
+    pub unreadable: bool,
 }
 
 const SEGMENT_BREAKS: &[char] = &[';', '&', '|', '\n', '\r'];
 
-fn is_redirection_ampersand(current: &str, next: Option<char>) -> bool {
-    matches!(current.chars().last(), Some('>') | Some('<')) || matches!(next, Some('>'))
+/// `follows_redirection` is true only right after an unquoted, unescaped `<`
+/// or `>`, so `2>&1` stays whole while `\>&` and `'>'&` background.
+fn is_redirection_ampersand(follows_redirection: bool, next: Option<char>) -> bool {
+    follows_redirection || matches!(next, Some('>'))
 }
 
 fn push_segment(segments: &mut Vec<String>, current: &mut String) {
@@ -944,14 +957,28 @@ fn read_balanced_parens(chars: &[char], start: usize) -> Option<(String, usize)>
 /// the ones hidden inside `$(...)` and backtick substitutions. Returns `None`
 /// when the string cannot be understood, so callers can fail closed.
 fn shell_segments(command: &str) -> Option<Vec<String>> {
+    split_shell_segments(command, false)
+}
+
+/// [`shell_segments`], leaving [`LIFTED_SUBSTITUTION`] where a substitution
+/// was lifted out, so reading a wrapper's words still sees that the shell
+/// puts run-time text there: `timeout $(echo 5) rm` is not `timeout rm`.
+/// [`parse_segment_argv`] drops the mark again.
+fn marked_shell_segments(command: &str) -> Option<Vec<String>> {
+    split_shell_segments(command, true)
+}
+
+fn split_shell_segments(command: &str, mark: bool) -> Option<Vec<String>> {
     let chars: Vec<char> = command.chars().collect();
     let mut segments = Vec::new();
     let mut current = String::new();
     let mut quote: Option<char> = None;
     let mut index = 0;
+    let mut after_redirection = false;
 
     while index < chars.len() {
         let character = chars[index];
+        let follows_redirection = std::mem::take(&mut after_redirection);
 
         if character == '\\' && quote != Some('\'') {
             let next = chars.get(index + 1)?;
@@ -963,7 +990,10 @@ fn shell_segments(command: &str) -> Option<Vec<String>> {
 
         if quote != Some('\'') && character == '`' {
             let (inner, next) = read_until(&chars, index + 1, '`')?;
-            segments.extend(shell_segments(&inner)?);
+            segments.extend(split_shell_segments(&inner, mark)?);
+            if mark {
+                current.push(LIFTED_SUBSTITUTION);
+            }
             index = next;
             continue;
         }
@@ -973,7 +1003,10 @@ fn shell_segments(command: &str) -> Option<Vec<String>> {
                 return None;
             }
             let (inner, next) = read_balanced_parens(&chars, index + 2)?;
-            segments.extend(shell_segments(&inner)?);
+            segments.extend(split_shell_segments(&inner, mark)?);
+            if mark {
+                current.push(LIFTED_SUBSTITUTION);
+            }
             index = next;
             continue;
         }
@@ -992,13 +1025,14 @@ fn shell_segments(command: &str) -> Option<Vec<String>> {
         if quote.is_none()
             && SEGMENT_BREAKS.contains(&character)
             && !(character == '&'
-                && is_redirection_ampersand(&current, chars.get(index + 1).copied()))
+                && is_redirection_ampersand(follows_redirection, chars.get(index + 1).copied()))
         {
             push_segment(&mut segments, &mut current);
             index += 1;
             continue;
         }
 
+        after_redirection = quote.is_none() && matches!(character, '<' | '>');
         current.push(character);
         index += 1;
     }
@@ -1020,7 +1054,11 @@ struct SegmentArgv {
 /// the shell still runs the original string, so a prefix that names only the
 /// program must not waive confirmation for the assignment.
 fn parse_segment_argv(segment: &str) -> Option<SegmentArgv> {
-    let mut tokens = shlex::split(segment)?;
+    let unmarked: String = segment
+        .chars()
+        .filter(|character| *character != LIFTED_SUBSTITUTION)
+        .collect();
+    let mut tokens = shlex::split(&unmarked)?;
     let assignments = tokens
         .iter()
         .take_while(|token| crate::safety::argv::is_env_assignment(token))
@@ -1039,13 +1077,59 @@ fn segment_argv(segment: &str) -> Option<Vec<String>> {
 /// How deep a wrapper chain (`sh -c 'sh -c ...'`) is followed.
 const MAX_WRAPPER_DEPTH: usize = 8;
 
+/// How many distinct command lines a line's shells and wrappers may offer up
+/// for conviction. A line that offers more is not checked further and is
+/// treated as unreadable, so it asks when unsandboxed.
+const MAX_SUSPECTS: usize = 4096;
+
+/// Command lines a shell or wrapper could be running although no reading of
+/// its grammar says so. Checked only for a forbidden match.
+#[derive(Default)]
+struct Suspects {
+    seen: HashSet<String>,
+    lines: Vec<String>,
+    overflowed: bool,
+}
+
+impl Suspects {
+    fn gather(&mut self, segment: &str, depth: usize) {
+        if depth >= MAX_WRAPPER_DEPTH || self.overflowed {
+            return;
+        }
+        let Some(candidates) = crate::safety::program::conviction_candidates(segment) else {
+            self.overflowed = true;
+            return;
+        };
+        for candidate in candidates {
+            if self.seen.len() >= MAX_SUSPECTS {
+                self.overflowed = true;
+                return;
+            }
+            if !self.seen.insert(candidate.clone()) {
+                continue;
+            }
+            let Some(inner) = marked_shell_segments(&candidate) else {
+                continue;
+            };
+            let (commands, _) = with_wrapped_commands(&inner, depth + 1, self);
+            self.lines.extend(commands);
+        }
+    }
+}
+
 /// `sh -c "rm -rf /"` is one argv to the policy and a different command to the
-/// machine. Every command line a wrapper carries is checked alongside it.
-fn with_wrapped_commands(segments: &[String], depth: usize) -> (Vec<String>, bool) {
+/// machine. Every command line a wrapper carries is checked alongside it, and
+/// every command line it might carry is gathered into `suspects`.
+fn with_wrapped_commands(
+    segments: &[String],
+    depth: usize,
+    suspects: &mut Suspects,
+) -> (Vec<String>, bool) {
     let mut expanded = Vec::with_capacity(segments.len());
     let mut complete = true;
     for segment in segments {
         expanded.push(segment.clone());
+        suspects.gather(segment, depth);
         let payload = match crate::safety::program::wrapped_payload_checked(segment) {
             Ok(Some(payload)) => payload,
             Ok(None) => continue,
@@ -1058,9 +1142,9 @@ fn with_wrapped_commands(segments: &[String], depth: usize) -> (Vec<String>, boo
             complete = false;
             continue;
         }
-        match shell_segments(&payload) {
+        match marked_shell_segments(&payload) {
             Some(inner) => {
-                let (commands, parsed) = with_wrapped_commands(&inner, depth + 1);
+                let (commands, parsed) = with_wrapped_commands(&inner, depth + 1, suspects);
                 expanded.extend(commands);
                 complete &= parsed;
             }
@@ -1070,12 +1154,123 @@ fn with_wrapped_commands(segments: &[String], depth: usize) -> (Vec<String>, boo
             }
         }
     }
-    (expanded, complete)
+    (expanded, complete && !suspects.overflowed)
+}
+
+/// What the command-shape walk finds a line running, read against the
+/// policy's forbidden rules. The policy's own argv keeps the spelling the line
+/// chose; the walk strips what the shell consumes before the program
+/// (grouping, keywords, assignments, redirections, comments), names the
+/// program by its base name and follows `eval`, `xargs` and `find -exec`, so
+/// `/bin/rm`, `(rm`, `then rm` and `xargs rm` reach the floor as `rm`. It only
+/// ever convicts: a base name never earns a command an allow rule.
+#[derive(Default)]
+struct FloorReading {
+    forbidden: bool,
+    unreadable: bool,
+}
+
+impl FloorReading {
+    /// The whole line. When the walk's limits cut it short, each segment is
+    /// walked again on its own, so plain padding does not push a command past
+    /// them (a segment the splitter rejects is only marked unreadable);
+    /// a segment still cut short is one nobody can vouch for.
+    fn of_line(policy: &Policy, command: &str) -> Self {
+        let mut reading = Self::default();
+        let (units, complete) = walk_command_units(command);
+        reading.read_units(policy, &units, true);
+        if !complete {
+            match shell_segments(command) {
+                Some(segments) => {
+                    for segment in segments {
+                        let (units, complete) = walk_command_units(&segment);
+                        reading.read_units(policy, &units, true);
+                        reading.unreadable |= !complete;
+                    }
+                }
+                None => reading.unreadable = true,
+            }
+        }
+        reading
+    }
+
+    /// A command line a shell or wrapper runs, or might run, read to convict
+    /// only.
+    fn convict(&mut self, policy: &Policy, line: &str) {
+        let unmarked: String = line
+            .chars()
+            .filter(|character| *character != LIFTED_SUBSTITUTION)
+            .collect();
+        let (units, _) = walk_command_units(&unmarked);
+        self.read_units(policy, &units, false);
+    }
+
+    fn read_units(&mut self, policy: &Policy, units: &[CommandUnit], vouching: bool) {
+        for unit in units {
+            for argv in unit.argvs() {
+                self.forbidden |= is_forbidden(policy, argv);
+                self.unreadable |= vouching
+                    && !unit.is_speculative()
+                    && unit.takes_operands_at_run_time()
+                    && may_become_a_floor_command(argv);
+            }
+        }
+    }
+}
+
+/// A forbidden rule (the floor's literal prefixes or a user deny rule) or a
+/// floor command recognised by meaning ([`is_never_run`]).
+fn is_forbidden(policy: &Policy, argv: &[String]) -> bool {
+    let evaluation = policy.check(argv, &|_: &[String]| Decision::Prompt);
+    (evaluation.is_match() && evaluation.decision == Decision::Forbidden) || is_never_run(argv)
+}
+
+/// Operands `find` may put in place of `{}` from a start point at the root,
+/// and `xargs` may append from its input.
+const RUN_TIME_PATHS: &[&str] = &["/", "/dev/sda"];
+const RUN_TIME_APPENDED: &[&str] = &["/", "/dev/sda", "of=/dev/sda"];
+
+/// True when the operands `xargs` appends, or `find` puts in place of `{}`,
+/// can turn `argv` into a never-run floor command by meaning: `echo / | xargs
+/// rm -rf` and `find / -maxdepth 0 -exec rm -rf {} \;` both run `rm -rf /`.
+/// `find` hands `{}` a path, never an option, so `find "$DIR" -exec rm {} +`
+/// cannot become `rm -rf /`.
+fn may_become_a_floor_command(argv: &[String]) -> bool {
+    if argv.iter().any(|word| word.contains("{}")) {
+        return RUN_TIME_PATHS.iter().any(|path| {
+            let filled: Vec<String> = argv.iter().map(|word| word.replace("{}", path)).collect();
+            is_never_run(&filled)
+        });
+    }
+    RUN_TIME_APPENDED.iter().any(|operand| {
+        let mut appended = argv.to_vec();
+        appended.push((*operand).to_string());
+        is_never_run(&appended)
+    })
+}
+
+fn forbidden_evaluation() -> CommandEvaluation {
+    CommandEvaluation {
+        decision: Decision::Forbidden,
+        matched_rule: true,
+        every_segment_matched_rule: false,
+        explicit_prompt_rule: false,
+        unreadable: false,
+    }
+}
+
+/// A command that already holds [`LIFTED_SUBSTITUTION`] would have it
+/// stripped before matching, so the argv checked would differ from what runs.
+fn holds_the_lift_mark(command: &str) -> bool {
+    command.contains(LIFTED_SUBSTITUTION)
 }
 
 pub(crate) fn command_argvs(command: &str) -> Option<Vec<Vec<String>>> {
-    let segments = shell_segments(command)?;
-    let (segments, complete) = with_wrapped_commands(&segments, 0);
+    if holds_the_lift_mark(command) {
+        return None;
+    }
+    let segments = marked_shell_segments(command)?;
+    let (segments, complete) = with_wrapped_commands(&segments, 0, &mut Suspects::default());
     if !complete {
         return None;
     }
@@ -1092,12 +1287,20 @@ pub fn evaluate(policy: &Policy, command: &str) -> Decision {
 }
 
 pub fn evaluate_command(policy: &Policy, command: &str) -> CommandEvaluation {
-    let Some(segments) = shell_segments(command) else {
+    let mut floor = FloorReading::of_line(policy, command);
+    if floor.forbidden {
+        return forbidden_evaluation();
+    }
+    let segments = (!holds_the_lift_mark(command))
+        .then(|| marked_shell_segments(command))
+        .flatten();
+    let Some(segments) = segments else {
         return CommandEvaluation {
             decision: Decision::Prompt,
-            matched_rule: true,
+            matched_rule: false,
             every_segment_matched_rule: false,
             explicit_prompt_rule: false,
+            unreadable: true,
         };
     };
     if segments.is_empty() {
@@ -1106,9 +1309,17 @@ pub fn evaluate_command(policy: &Policy, command: &str) -> CommandEvaluation {
             matched_rule: false,
             every_segment_matched_rule: false,
             explicit_prompt_rule: false,
+            unreadable: floor.unreadable,
         };
     }
-    let (segments, complete) = with_wrapped_commands(&segments, 0);
+    let mut suspects = Suspects::default();
+    let (segments, complete) = with_wrapped_commands(&segments, 0, &mut suspects);
+    for line in segments.iter().chain(&suspects.lines) {
+        floor.convict(policy, line);
+    }
+    if floor.forbidden {
+        return forbidden_evaluation();
+    }
 
     let fallback = |_: &[String]| heuristic_decision(command);
     let mut decision = if complete {
@@ -1116,7 +1327,8 @@ pub fn evaluate_command(policy: &Policy, command: &str) -> CommandEvaluation {
     } else {
         Decision::Prompt
     };
-    let mut matched_rule = !complete;
+    let mut matched_rule = false;
+    let mut unreadable = !complete;
     let mut every_segment_matched_rule = complete;
     let mut explicit_prompt_rule = false;
 
@@ -1152,11 +1364,41 @@ pub fn evaluate_command(policy: &Policy, command: &str) -> CommandEvaluation {
         }
     }
 
+    // A forbidden command a shell or wrapper might be running is refused even
+    // when no reading of its grammar says it runs: `zsh -opipefail -c
+    // 'rm -rf /'` is spelled differently by the shells, and runs in some.
+    let unmatched = |_: &[String]| Decision::Prompt;
+    for suspect in &suspects.lines {
+        let Some(parsed) = parse_segment_argv(suspect) else {
+            continue;
+        };
+        let evaluation = policy.check(&parsed.argv, &unmatched);
+        if (evaluation.is_match() && evaluation.decision == Decision::Forbidden)
+            || is_never_run(&parsed.argv)
+        {
+            decision = Decision::Forbidden;
+            matched_rule = true;
+            every_segment_matched_rule = false;
+        }
+    }
+
+    // A line too long for the walk to finish, and `xargs rm -rf` or `find
+    // -exec rm -rf {}`, one run-time operand away from the floor, are treated
+    // as unreadable: no rule waives them, and they ask when unsandboxed.
+    if floor.unreadable {
+        unreadable = true;
+    }
+    if unreadable {
+        decision = decision.max(Decision::Prompt);
+        every_segment_matched_rule = false;
+    }
+
     CommandEvaluation {
         decision,
         matched_rule,
         every_segment_matched_rule,
         explicit_prompt_rule,
+        unreadable,
     }
 }
 
@@ -1164,6 +1406,19 @@ pub fn evaluate_command(policy: &Policy, command: &str) -> CommandEvaluation {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn a_command_already_holding_the_lift_mark_is_not_parsed() {
+        let policy = default_policy();
+        let command = format!("ls {LIFTED_SUBSTITUTION}");
+        let evaluation = evaluate_command(&policy, &command);
+        assert_eq!(evaluation.decision, Decision::Prompt);
+        assert!(evaluation.unreadable);
+        assert!(command_argvs(&command).is_none());
+        // A substitution lifted out of a wrapper's words still holds its place.
+        assert!(command_argvs("timeout $(echo 5) cargo test").is_none());
+        assert!(command_argvs("timeout 5 cargo test $(echo x)").is_some());
+    }
 
     #[test]
     fn forbids_catastrophic_rm_rf_root() {
@@ -1693,5 +1948,321 @@ mod tests {
         ] {
             assert!(sed_script_runs_code(script), "{script}");
         }
+    }
+
+    /// The never-run floor is a best-effort tripwire matched on what the shell
+    /// runs, not on the first word of the policy's own split: for each spelling
+    /// listed here, a path, grouping, a keyword, a leading redirection, a
+    /// trailing comment or a wrapper that runs its arguments (`eval`, `xargs`,
+    /// `find -exec`) still reaches the forbidden program. Spellings it misses
+    /// are recorded in CLI-NEVER-RUN-FLOOR-SPELLINGS-01; the sandbox contains
+    /// them.
+    const FLOOR_SPELLINGS_PAST_THE_SPLITTER: &[&str] = &[
+        "/bin/rm -rf /",
+        "/usr/bin/rm -rf /*",
+        "./rm -rf /",
+        "'/bin/rm' -rf /",
+        "RM -rf /",
+        "rm.exe -rf /",
+        "bash -c '/bin/rm -rf /'",
+        "(rm -rf /)",
+        "( rm -rf / )",
+        "{ rm -rf /; }",
+        "if true; then rm -rf /; fi",
+        "while true; do rm -rf /; done",
+        "function wipe { rm -rf /; }; wipe",
+        "wipe() { rm -rf /; }; wipe",
+        "! rm -rf /",
+        "time rm -rf /",
+        "exec rm -rf /",
+        "eval 'rm -rf /'",
+        "eval rm -rf /",
+        "eval \"rm -rf /\"",
+        "echo | xargs rm -rf /",
+        "xargs -0 rm -rf / < list",
+        "find . -exec rm -rf / \\;",
+        "find . -exec true \\; -exec rm -rf / \\;",
+        "find . -execdir /bin/rm -rf / +",
+        "su -c 'rm -rf /'",
+        "$0 -c 'rm -rf /'",
+        "\"$SHELL\" -c 'rm -rf /'",
+        "/bin/ba?h -c 'rm -rf /'",
+        ">/dev/null bash -c 'rm -rf /'",
+        "2>&1 rm -rf /",
+        "rm >/dev/null -rf /",
+        "rm -rf / # don't worry",
+        "rm -rf / # fine",
+        "echo ok &>/dev/null rm -rf /",
+        "r\\\nm -rf /",
+        "\\rm -rf /",
+        "command -p rm -rf /",
+        "nohup /bin/rm -rf / &",
+        "/sbin/mkfs.ext4 /dev/sda",
+        "/bin/dd if=/dev/zero of=/dev/sda",
+        // The same commands by meaning: any flag order or cluster, `--`, the
+        // home directory, a top-level directory, any device.
+        "rm -fr /*",
+        "rm -r -f /",
+        "rm -rf -- /",
+        "rm -rf ~",
+        "rm -Rf /",
+        "rm --recursive --force /",
+        "rm -rf \"$HOME\"",
+        "rm -rf /usr",
+        "sudo rm -fr /",
+        "bash -c 'rm -r -f /'",
+        "(rm -rf -- /*)",
+        "dd if=/dev/urandom of=/dev/disk2",
+        "mkfs -t ext4 /dev/sdb",
+        "mkfs.xfs /dev/nvme0n1",
+        // A recursive flag alone: the agent has no terminal to answer rm's
+        // questions, so force adds nothing.
+        "rm -r ~",
+        "rm -R /*",
+        "rm -r \"$HOME\"",
+        "rm -r /usr",
+        "rm --recursive /",
+        "sudo rm -r /",
+        // A home directory spelled as a literal path, and every home at once.
+        "rm -rf /Users/alice",
+        "rm -rf /home/alice/*",
+        "rm -rf /Users/*",
+        "rm -r /root",
+        // A run-time-named shell's literal script past a value option.
+        "\"$SHELL\" -o pipefail -c 'rm -rf /'",
+        "$0 -O extglob -c 'rm -r ~'",
+    ];
+
+    #[test]
+    fn the_floor_refuses_each_listed_spelling_of_a_floor_command() {
+        let policy = default_policy();
+        let missed: Vec<_> = FLOOR_SPELLINGS_PAST_THE_SPLITTER
+            .iter()
+            .filter(|command| {
+                let evaluation = evaluate_command(&policy, command);
+                evaluation.decision != Decision::Forbidden || !evaluation.matched_rule
+            })
+            .collect();
+        assert!(missed.is_empty(), "the floor missed {missed:#?}");
+    }
+
+    /// Lines one run-time operand or one unreadable word away from the floor:
+    /// treated as unreadable, so no saved rule waives them and they ask when
+    /// unsandboxed, but not refused, since what they run is decided only when
+    /// they run.
+    const FLOOR_ONE_STEP_AWAY: &[&str] = &[
+        "echo / | xargs rm -rf",
+        "echo / | xargs rm -fr",
+        "find / -maxdepth 0 -exec rm -rf {} \\;",
+        "find \"$DIR\" -name '*.o' -exec rm -rf {} +",
+        "find \"$DIR\" -exec rm -r -f {} +",
+        "find -L /* -maxdepth 0 -exec rm -rf {} +",
+        "find / -exec dd if=/dev/zero of={} \\;",
+        "ls /dev | xargs mkfs.ext4",
+        "$0 -c \"$CMD\"",
+        "\"$SHELL\" -c \"$CMD\"",
+        "eval \"$CMD\"",
+        "eval $CMD",
+        // A start point that is itself a critical target is the first path
+        // `find` hands to `{}`.
+        "find ~ -maxdepth 0 -exec rm -rf {} +",
+        "find /usr -exec rm -rf {} +",
+        "find /Users/alice -exec rm -r {} +",
+        "find \"$HOME\" -maxdepth 0 -exec rm -r {} \\;",
+        // A run-time-named shell with a value-taking option before `-c`.
+        "\"$SHELL\" -o pipefail -c \"$CMD\"",
+        "$0 -O extglob -c \"$CMD\"",
+        "\"$SHELL\" --rcfile x -c \"$CMD\"",
+        "\"$SHELL\" -eo pipefail -c \"$CMD\"",
+        // A recursive flag alone is one operand from the floor too.
+        "echo / | xargs rm -r",
+    ];
+
+    #[test]
+    fn a_line_one_step_from_the_floor_is_unreadable() {
+        let policy = default_policy();
+        for command in FLOOR_ONE_STEP_AWAY {
+            let evaluation = evaluate_command(&policy, command);
+            assert_eq!(evaluation.decision, Decision::Prompt, "`{command}`");
+            assert!(evaluation.unreadable, "`{command}` must be unreadable");
+            assert!(!evaluation.every_segment_matched_rule, "`{command}`");
+        }
+        for command in [
+            "eval \"$CMD\"",
+            "eval 'rm -rf /'",
+            "eval rm -rf /",
+            "eval ls",
+            "$0 -c \"$CMD\"",
+            "\"$SHELL\" -o pipefail -c \"$CMD\"",
+            "$0 -O extglob -c \"$CMD\"",
+            "\"$SHELL\" --rcfile x -c \"$CMD\"",
+        ] {
+            assert_eq!(
+                classify_command(command),
+                CommandSafety::Dangerous,
+                "`{command}`"
+            );
+        }
+    }
+
+    #[test]
+    fn padding_a_line_past_the_walk_does_not_hide_these_floor_commands() {
+        let policy = default_policy();
+        let separate = format!("{}(rm -rf /)", "true; ".repeat(200));
+        assert_eq!(evaluate(&policy, &separate), Decision::Forbidden);
+        // A command line held in an environment variable is a guess the walk
+        // makes last; the unit budget running out first must not drop it.
+        let guessed = format!("{}PAGER='rm -rf /' man ls", "true; ".repeat(127));
+        assert_eq!(evaluate(&policy, &guessed), Decision::Forbidden);
+        let glued = format!("{}(rm -rf /)", "(true)".repeat(200));
+        let evaluation = evaluate_command(&policy, &glued);
+        assert_ne!(evaluation.decision, Decision::Allow);
+        assert!(
+            evaluation.unreadable,
+            "a line the walk cannot finish is unreadable"
+        );
+    }
+
+    #[test]
+    fn reading_through_to_the_program_leaves_ordinary_commands_alone() {
+        let policy = default_policy();
+        for command in [
+            "echo 'rm -rf /'",
+            "echo rm -rf /",
+            "grep -r 'rm -rf /' docs",
+            "git commit -m 'guard against rm -rf /'",
+            "rm -rf /tmp/build-cache",
+            "rm -rf ./target",
+            "/bin/rm -rf build",
+            "(cd apps/cli && cargo test)",
+            "{ cargo fmt; cargo test; }",
+            "if [ -d build ]; then rm -rf build; fi",
+            "find . -name '*.o' -exec rm -f {} \\;",
+            "find . -name '*.o' -exec rm -rf {} +",
+            "find build -name __pycache__ -exec rm -rf {} +",
+            "\"$PYTHON\" -m pytest",
+            "\"$CARGO_TARGET_DIR\"/debug/agi --version",
+            "cargo test &>/dev/null",
+            "find . -name '*.tmp' -delete",
+            "git ls-files -z | xargs -0 rm -f",
+            "git ls-files | xargs wc -l",
+            "eval echo hi",
+            "function",
+            "function build { cargo build; }",
+            "time cargo build",
+            "exec cargo run",
+            "env FOO='a?b' pnpm test",
+            "env DATABASE_URL='postgres://u@h/db?sslmode=require' pnpm test",
+            "timeout 30 cargo test",
+            "bash script.sh",
+            "bash -euo pipefail -c 'cargo test'",
+            "sudo -u nobody ls",
+            "nice -n 5 make",
+            "cargo test 2>&1 | tail -20",
+            "cargo test # runs the suite",
+            // A wrapper or shell closing a subshell, `&>` with nothing after
+            // its target, a program under a run-time directory, and a `{}`
+            // that `find` can only fill with a path.
+            "(cd apps/web && env CI=1 pnpm test)",
+            "(cd scripts && bash build.sh)",
+            "(cd crates && timeout 600 cargo test) > build.log 2>&1",
+            "timeout 600 cargo test &> test.log",
+            "command -v git &>/dev/null || echo missing",
+            "nohup pnpm dev &> dev.log &",
+            "\"$JAVA_HOME/bin/java\" -cp build/classes Main",
+            "\"$VIRTUAL_ENV/bin/pip\" install -c constraints.txt -r requirements.txt",
+            "$CC -Wall -c foo.c -o foo.o",
+            "\"$SHELL\" -c true",
+            "find \"$BUILD_DIR\" -name '*.o' -exec rm {} +",
+            "find \"$TMPDIR/agi\" -type f -exec rm {} \\;",
+            "git ls-files | xargs rm",
+            "rm -rf ~/proj/build",
+            "rm -rf \"$HOME/.cache/agi\"",
+            "rm -rf /Users/alice/proj/build",
+            "rm -rf /home/alice/.cache/agi",
+            "rm -r build",
+            "find ~/proj -name '*.pyc' -exec rm -f {} +",
+            "find /usr/local/share/agi -exec rm -rf {} +",
+            "dd if=build/image.bin of=/dev/null",
+            "mkfs.ext4 disk.img",
+        ] {
+            let evaluation = evaluate_command(&policy, command);
+            assert_ne!(evaluation.decision, Decision::Forbidden, "`{command}`");
+            assert!(
+                !evaluation.matched_rule,
+                "`{command}` must not force a prompt"
+            );
+            assert!(!evaluation.unreadable, "`{command}` must be readable");
+            // A saved deny rule refuses a line it cannot split into argvs.
+            assert!(command_argvs(command).is_some(), "`{command}`");
+        }
+    }
+
+    #[test]
+    fn an_ampersand_after_a_word_that_is_not_a_redirection_backgrounds() {
+        let mut policy = default_policy();
+        policy
+            .add_prefix_rule(&["echo".to_string()], Decision::Allow)
+            .expect("allow rule");
+        for (command, first) in [
+            ("echo \\>& rm -rf src", "echo \\>"),
+            ("echo \\<& rm -rf src", "echo \\<"),
+            ("echo \">\"& rm -rf src", "echo \">\""),
+            ("echo '>'& rm -rf src", "echo '>'"),
+            ("echo >$(true)& rm -rf src", "echo >"),
+            ("echo >`true`& rm -rf src", "echo >"),
+        ] {
+            let segments = shell_segments(command).expect("readable");
+            assert!(
+                segments.iter().any(|segment| segment == first),
+                "`{command}`"
+            );
+            assert_eq!(
+                segments.last().map(String::as_str),
+                Some("rm -rf src"),
+                "`{command}`"
+            );
+            let evaluation = evaluate_command(&policy, command);
+            assert!(!evaluation.every_segment_matched_rule, "`{command}`");
+            assert_ne!(evaluation.decision, Decision::Allow, "`{command}`");
+        }
+        // A real `>&` or `<&` stays one redirection.
+        assert_eq!(
+            shell_segments("cargo test 2>&1 | tee log").as_deref(),
+            Some(["cargo test 2>&1".to_string(), "tee log".to_string()].as_slice())
+        );
+        assert_eq!(
+            shell_segments("cmd <&3").as_deref(),
+            Some(["cmd <&3".to_string()].as_slice())
+        );
+        assert_eq!(
+            shell_segments("echo \\\\>&2").as_deref(),
+            Some(["echo \\\\>&2".to_string()].as_slice())
+        );
+        for command in ["cargo test 2>&1 | tee log", "cmd <&3"] {
+            assert!(
+                !evaluate_command(&policy, command).unreadable,
+                "`{command}`"
+            );
+            assert!(command_argvs(command).is_some(), "`{command}`");
+        }
+    }
+
+    #[test]
+    fn a_word_after_an_ampersand_redirection_or_a_closing_paren_stays_unreadable() {
+        let policy = default_policy();
+        for command in [
+            "nohup true &>/dev/null bash -c \"$CMD\"",
+            "timeout 5 true &> log sh -c \"$CMD\"",
+            "(cd x && env A=1 bash) <<< \"$CMD\"",
+        ] {
+            let evaluation = evaluate_command(&policy, command);
+            assert!(evaluation.unreadable, "`{command}`");
+            assert!(command_argvs(command).is_none(), "`{command}`");
+        }
+        assert_eq!(
+            evaluate(&policy, "nohup true &>/dev/null rm -fr /"),
+            Decision::Forbidden
+        );
     }
 }

@@ -29,6 +29,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::shell_command_line::ShellArguments;
+
 /// Files or folders, each as the label shown for it and where it is.
 type NamedPaths = Vec<(String, PathBuf)>;
 
@@ -125,7 +127,6 @@ const ENV_PLAIN_OPTIONS: [&str; 4] = ["-", "-i", "--ignore-environment", "--"];
 const ENV_VALUE_OPTIONS: [&str; 2] = ["-u", "--unset"];
 const ENV_ASSIGNED_OPTION: &str = "--unset=";
 const COMMAND_SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
-const SHELL_LONG_VALUE_OPTIONS: [&str; 2] = ["--rcfile", "--init-file"];
 const SHELL_EXEC: &str = "exec";
 const WINDOWS_SHELL: &str = "cmd";
 const WINDOWS_SHELL_COMMAND_OPTIONS: [&str; 2] = ["/c", "/k"];
@@ -438,33 +439,28 @@ fn container_step(args: &[String]) -> Step {
     }
 }
 
-/// A shell given a script is left to read it as its entry. Given `-c`, alone
-/// or in a group of options, its first argument that is not an option is the
-/// command.
-fn shell_step(args: &[String]) -> Step {
-    let mut command_option = None;
-    let mut index = 0;
-    while let Some(arg) = args.get(index).map(String::as_str) {
-        index += 1;
-        if arg.starts_with("--") {
-            if SHELL_LONG_VALUE_OPTIONS.contains(&arg) {
-                index += 1;
-            }
-        } else if arg.len() > 1 && arg.starts_with(['-', '+']) {
-            if arg.ends_with(['o', 'O']) {
-                index += 1;
-            }
-            if arg.starts_with('-') && arg.contains('c') {
-                command_option = Some(arg);
-            }
-        } else {
-            return match command_option {
-                Some(option) => command_line_step(option, arg, false),
-                None => Step::Runs,
-            };
+/// A shell given a script is left to read it as its entry. Given `-c`, the
+/// script is read as a command line of its own. Which word is the script is
+/// decided by the shared shell grammar; arguments it cannot read with
+/// certainty mark the launch rather than let the shell run a script unseen.
+fn shell_step(program: &str, args: &[String]) -> Step {
+    match crate::shell_command_line::shell_arguments(program, args) {
+        Some(Ok(ShellArguments {
+            script: Some(script),
+            script_option,
+            ..
+        })) => {
+            let option = script_option
+                .and_then(|index| args.get(index))
+                .map_or("", String::as_str);
+            command_line_step(option, &script, false)
         }
+        Some(Err(unreadable)) => Step::Unchecked(
+            args.get(unreadable.argument).cloned().unwrap_or_default(),
+            THROUGH_A_SHELL,
+        ),
+        Some(Ok(_)) | None => Step::Runs,
     }
-    Step::Runs
 }
 
 fn windows_shell_step(args: &[String]) -> Step {
@@ -606,7 +602,7 @@ fn step(program: &str, args: &[String]) -> Step {
         return env_step(args);
     }
     if COMMAND_SHELLS.contains(&program) {
-        return shell_step(args);
+        return shell_step(program, args);
     }
     if program == WINDOWS_SHELL {
         return windows_shell_step(args);
@@ -1517,6 +1513,8 @@ mod tests {
                 "./serve.sh",
             ),
             ("bash", vec!["-o", "errexit", "-c", "node x.js"], "x.js"),
+            ("bash", vec!["-c", "-e", "node x.js"], "x.js"),
+            ("zsh", vec!["--emulate", "sh", "-c", "node x.js"], "x.js"),
             ("bash", vec!["serve.sh"], "serve.sh"),
             ("npx", vec!["tsx", "x.ts"], "x.ts"),
             ("npx", vec!["-y", "tsx@4.19.0", "x.ts"], "x.ts"),
@@ -1800,6 +1798,38 @@ mod tests {
                 THROUGH_A_SHELL,
             ),
             ("sh", vec!["-c", ""], "sh -c", THROUGH_A_SHELL),
+            // Options the shells read differently: the script cannot be told.
+            (
+                "bash",
+                vec!["-oe", "pipefail", "-c", "node x.js"],
+                "bash -oe",
+                THROUGH_A_SHELL,
+            ),
+            (
+                "ksh",
+                vec!["-o", "-c", "node x.js"],
+                "ksh -o",
+                THROUGH_A_SHELL,
+            ),
+            (
+                "zsh",
+                vec!["-O", "-c", "node x.js", "ls"],
+                "zsh -O",
+                THROUGH_A_SHELL,
+            ),
+            // bash reads `-rcfile ls` as `--rcfile ls`; `sh` may be bash.
+            (
+                "bash",
+                vec!["-rcfile", "ls", "-c", "node x.js"],
+                "bash -rcfile",
+                THROUGH_A_SHELL,
+            ),
+            (
+                "sh",
+                vec!["-rcfile", "/dev/null", "-c", "node x.js"],
+                "sh -rcfile",
+                THROUGH_A_SHELL,
+            ),
             (
                 "/bin/dash",
                 vec!["-ec", "true"],
