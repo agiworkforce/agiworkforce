@@ -550,6 +550,17 @@ describe('validateEmailPseudonymPepper · boot check', () => {
     expect(result.warnings).toEqual([expect.stringContaining('EMAIL_HASH_PEPPER is not set')]);
   });
 
+  it('refuses a compiled runtime that declares nothing, and only warns on a declared preview', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(validateEmailPseudonymPepper().valid).toBe(false);
+
+    vi.stubEnv('AGI_DEPLOY_ENV', 'preview');
+    const preview = validateEmailPseudonymPepper();
+    expect(preview.valid).toBe(true);
+    expect(preview.warnings).toEqual([expect.stringContaining('EMAIL_HASH_PEPPER is not set')]);
+    vi.unstubAllEnvs();
+  });
+
   it('is silent once the pepper is set', () => {
     process.env['VERCEL_ENV'] = 'production';
     process.env['EMAIL_HASH_PEPPER'] = 'a'.repeat(64);
@@ -755,12 +766,21 @@ describe('OAuth callback isolation and the config key registry', () => {
 
   it('warns when a key allowed only in a deployed environment is set locally', () => {
     vi.stubEnv('NODE_ENV', 'development');
-    process.env['AGI_DEPLOY_ENV'] = 'development';
-    process.env['VERCEL_ENV'] = 'production';
+    process.env['VERCEL_ENV'] = 'development';
 
     expect(validateConfigKeyRegistry().warnings).toEqual(
       expect.arrayContaining([expect.stringContaining('VERCEL_ENV')]),
     );
+  });
+
+  it('validates a pulled production file as production, since it cannot be ruled out', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    process.env['AGI_DEPLOY_ENV'] = 'development';
+    process.env['VERCEL_ENV'] = 'production';
+    delete process.env['VERCEL_REGION'];
+
+    const { warnings } = validateConfigKeyRegistry();
+    expect(warnings.some((warning) => warning.startsWith('VERCEL_ENV is set in a'))).toBe(false);
   });
 
   it('registers no secret under a name the bundler ships to the browser', () => {
