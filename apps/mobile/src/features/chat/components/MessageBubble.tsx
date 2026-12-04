@@ -1961,9 +1961,18 @@ export const MessageBubble = memo(function MessageBubble({
     streamingLabel ??
     researchStatusLabel ??
     (!isStreamingRow && liveRun === 'unknown' ? RUN_STATUS_UNAVAILABLE : undefined);
+  // As on the web, a run that has only its start placeholder is still waiting
+  // for its first word: the progress line speaks for it, not a timeline row.
+  const waitingOnPlaceholder =
+    isStreamingRow &&
+    !research &&
+    canonicalActivity?.status === 'running' &&
+    isPlaceholderOnlyActivity(canonicalActivity) &&
+    !/\S/.test(displayContent);
   const showStatusLine =
     isStreamingRow &&
     (!canonicalActivity ||
+      waitingOnPlaceholder ||
       (researchStatusLabel !== undefined && canonicalActivity.status !== 'running'));
   const finishReason = isAssistant ? message.metadata?.finishReason : undefined;
   const stoppedByUser = !isStreamingRow && isStoppedFinishReason(finishReason);
@@ -2187,7 +2196,9 @@ export const MessageBubble = memo(function MessageBubble({
     : null;
 
   const shownActivity =
-    canonicalActivity && !(stoppedByUser && isPlaceholderOnlyActivity(canonicalActivity))
+    canonicalActivity &&
+    !waitingOnPlaceholder &&
+    !(stoppedByUser && isPlaceholderOnlyActivity(canonicalActivity))
       ? canonicalActivity
       : undefined;
   const reasoningInActivity = Boolean(
@@ -2215,6 +2226,7 @@ export const MessageBubble = memo(function MessageBubble({
   const imageWidth = Math.min(width - 80, 320);
   const createdAtParsed = Date.parse(message.createdAt);
   const createdAtMs = Number.isFinite(createdAtParsed) ? createdAtParsed : undefined;
+  const waitingSinceMs = canonicalActivity?.startedAtMs ?? createdAtMs;
   const imageAttachments = sentAttachments.filter((attachment) =>
     attachment.mimeType.startsWith('image/'),
   );
@@ -2526,10 +2538,9 @@ export const MessageBubble = memo(function MessageBubble({
               !codeExecuting &&
               !codeExecutionResult ? (
               <StreamingIndicator
-                label={
-                  turnStatusLabel ??
-                  (hasReasoning || research || message.toolCalls?.length ? undefined : 'Preparing')
-                }
+                label={turnStatusLabel}
+                waiting={!(hasReasoning || research || message.toolCalls?.length)}
+                {...(waitingSinceMs !== undefined ? { waitingSinceMs } : {})}
               />
             ) : null}
 

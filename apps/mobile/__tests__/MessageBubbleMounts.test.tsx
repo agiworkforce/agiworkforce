@@ -205,7 +205,11 @@ jest.mock('@/src/features/chat/components/PerformanceChip', () => ({
 }));
 
 import { EXPLICIT_ARTIFACT_MARKER_FOR } from '@agiworkforce/artifacts';
-import { applyAgentActivityEvent, type AgentActivityState } from '@agiworkforce/client-runtime';
+import {
+  applyAgentActivityEvent,
+  startAgentActivityLocally,
+  type AgentActivityState,
+} from '@agiworkforce/client-runtime';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import {
   AGENT_EVENT_SCHEMA_VERSION,
@@ -1273,6 +1277,41 @@ describe('what MessageBubble passes for a turn in progress and its media', () =>
     render(<MessageBubble message={answer({ content: '', metadata: { research } })} />);
     expect(mockResearchRunCard).toHaveBeenCalled();
     expect(mockResearchRunCard.mock.calls.at(-1)?.[0]).toMatchObject({ messageId: 'answer-7' });
+  });
+
+  it('says the shared waiting word, never Preparing, while a turn has produced nothing', () => {
+    render(<MessageBubble message={answer({ content: '', isStreaming: true })} />);
+
+    const props = mockStreamingIndicator.mock.calls.at(-1)?.[0];
+    expect(props).toMatchObject({
+      waiting: true,
+      waitingSinceMs: Date.parse('2026-11-14T10:00:00.000Z'),
+    });
+    expect(props?.label).toBeUndefined();
+  });
+
+  it('lets the waiting line speak for a run that only has its start placeholder, as the web does', () => {
+    const placeholderOnly = startAgentActivityLocally({
+      sessionId: 'session-1',
+      turnId: 'turn-1',
+      startedAtMs: 1_000,
+      summary: 'Preparing',
+    });
+    render(
+      <MessageBubble
+        message={answer({
+          content: '',
+          isStreaming: true,
+          metadata: { agentActivity: placeholderOnly },
+        })}
+      />,
+    );
+
+    expect(mockActivity).not.toHaveBeenCalled();
+    expect(mockStreamingIndicator.mock.calls.at(-1)?.[0]).toMatchObject({
+      waiting: true,
+      waitingSinceMs: 1_000,
+    });
   });
 
   it('keeps the research phase alive beside a finished activity row', () => {

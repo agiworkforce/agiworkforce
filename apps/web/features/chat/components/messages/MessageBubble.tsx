@@ -321,6 +321,7 @@ import { answerFormatCardType } from '@agiworkforce/unified-chat/message-format'
 import { MessageFormatCard } from '../cards/MessageFormatCard';
 import { MediaGenerationPlaceholder } from './MediaGenerationPlaceholder';
 import { EditableMessage } from './EditableMessage';
+import { WAITING_ACTIVITY_LABEL } from '@agiworkforce/unified-chat/thinking-duration';
 import { MessageMailSendScope } from '../../hooks/useMailSendCapability';
 import {
   countEditableAssistantFences,
@@ -3000,7 +3001,7 @@ const MessageBubbleComponent = function MessageBubble({
             >
               <span className="chat-activity-shimmer">
                 <WaitingActivityLabel
-                  label="Thinking"
+                  label={WAITING_ACTIVITY_LABEL}
                   startedAtMs={canonicalActivity?.startedAtMs ?? waitingStartedAtMs}
                 />
               </span>
@@ -3239,7 +3240,10 @@ const MessageBubbleComponent = function MessageBubble({
               !media ? (
                 <p className="not-prose m-0 py-0.5 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground">
                   <span className="chat-activity-shimmer">
-                    <WaitingActivityLabel label="Thinking" startedAtMs={waitingStartedAtMs} />
+                    <WaitingActivityLabel
+                      label={WAITING_ACTIVITY_LABEL}
+                      startedAtMs={waitingStartedAtMs}
+                    />
                   </span>
                 </p>
               ) : producedNoVisibleOutput ? (
