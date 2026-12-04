@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, Modal, StyleSheet, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import BottomSheet, {
@@ -16,6 +16,11 @@ import { useThemeColors, sheetRadius } from '@/src/ui/theme';
 import { dialogPadding, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumnInset, contentColumnWidth } from '@/src/shared/layout/contentColumn';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import {
+  FORM_SHEET_ORIENTATIONS,
+  useFormSheet,
+  useSheetPresentation,
+} from '@/src/shared/layout/sheetPresentation';
 import { LIVE_VOICES } from '@agiworkforce/types/live-voices';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useAuthStore } from '@/src/features/auth/store';
@@ -140,18 +145,27 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { contentWidth } = useResponsiveLayout();
-  const [pageWidth, setPageWidth] = useState(() => contentColumnWidth('reading', contentWidth));
+  const presentation = useSheetPresentation();
+  const [pageWidth, setPageWidth] = useState(() =>
+    presentation.kind === 'form' ? presentation.width : contentColumnWidth('reading', contentWidth),
+  );
   const sheetRef = useRef<BottomSheet>(null);
   const sheetHandleRef = useRef<BottomSheet>(null);
   const closeSheet = useCallback(() => sheetHandleRef.current?.close(), []);
   useHardwareBackDismiss(visible, closeSheet);
   const sheet = useSystemScreenSheet({
-    forwardedRef: sheetHandleRef,
+    forwardedRef: presentation.kind === 'form' ? null : sheetHandleRef,
     sheetRef,
     closeSheet,
     onUnmount: ignoreUnmount,
   });
-  const launchSystemScreen = sheet.launch;
+  const formSheet = useFormSheet({
+    enabled: presentation.kind === 'form',
+    ref: sheetRef,
+    forwardedRef: sheetHandleRef,
+    onClose: onDismiss,
+  });
+  const launchSystemScreen = presentation.kind === 'form' ? formSheet.closeThen : sheet.launch;
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
@@ -258,6 +272,170 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
 
   const active = choices[index];
 
+  const content = (
+    <>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: dialogPadding,
+          paddingTop: 8,
+        }}
+      >
+        <View style={{ width: 36 }} />
+        <Text
+          style={{ color: colors.textPrimary, fontSize: typeScale.headline, fontWeight: '600' }}
+          accessibilityRole="header"
+        >
+          Choose your voice
+        </Text>
+        <PressableBox
+          onPress={closeSheet}
+          accessibilityRole="button"
+          accessibilityLabel="Close voice picker"
+          hitSlop={12}
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.surfaceHover,
+          }}
+        >
+          <X size={20} color={colors.textSecondary} />
+        </PressableBox>
+      </View>
+
+      <View testID="voice-picker-pager" style={{ paddingTop: 24 }} onLayout={handlePagerLayout}>
+        {pageWidth > 0 ? (
+          <FlatList
+            ref={listRef}
+            data={choices}
+            keyExtractor={(choice) => choice.id}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            initialScrollIndex={initialIndex}
+            getItemLayout={(_, i) => ({ length: pageWidth, offset: pageWidth * i, index: i })}
+            onMomentumScrollEnd={handleMomentumEnd}
+            accessibilityLabel="Voices"
+            accessibilityValue={{ text: voicePositionLabel(index, choices.length) }}
+            renderItem={({ item }) => (
+              <View style={{ width: pageWidth, alignItems: 'center', justifyContent: 'center' }}>
+                <Orb />
+                <Text
+                  style={{
+                    color: colors.textPrimary,
+                    fontSize: typeScale.title1,
+                    fontWeight: '700',
+                    marginTop: 28,
+                  }}
+                >
+                  {item.name}
+                </Text>
+                <Text
+                  style={{ color: colors.textMuted, fontSize: typeScale.headline, marginTop: 6 }}
+                >
+                  {item.description}
+                </Text>
+                {live ? <VoiceSampleButton voiceId={item.id} voiceName={item.name} /> : null}
+              </View>
+            )}
+          />
+        ) : null}
+      </View>
+
+      <View
+        style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginVertical: 24 }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {choices.map((choice, i) => (
+          <View
+            key={choice.id}
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: 4,
+              backgroundColor: i === index ? colors.textPrimary : colors.border,
+            }}
+          />
+        ))}
+      </View>
+
+      <View style={{ paddingHorizontal: 28 }}>
+        <PressableBox
+          onPress={handleStart}
+          accessibilityRole="button"
+          accessibilityLabel={active ? `Start voice with ${active.name}` : 'Start voice'}
+          style={{ flexShrink: 0 }}
+        >
+          <View
+            style={{
+              backgroundColor: colors.textPrimary,
+              borderRadius: 999,
+              paddingVertical: 17,
+              alignItems: 'center',
+            }}
+          >
+            <Text
+              style={{
+                color: colors.surfaceBase,
+                fontSize: typeScale.headline,
+                fontWeight: '600',
+                textAlign: 'center',
+              }}
+            >
+              Start Voice
+            </Text>
+          </View>
+        </PressableBox>
+      </View>
+    </>
+  );
+
+  if (presentation.kind === 'form') {
+    return (
+      <Modal
+        visible={formSheet.visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        supportedOrientations={FORM_SHEET_ORIENTATIONS}
+        onRequestClose={closeSheet}
+        onDismiss={formSheet.onDismiss}
+      >
+        <View style={[styles.formOverlay, { padding: presentation.margin }]}>
+          <PressableBox
+            testID="voice-picker-scrim"
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+            onPress={closeSheet}
+            accessibilityLabel="Close voice picker"
+            accessibilityRole="button"
+            accessible={false}
+          />
+          <View
+            testID="voice-picker-sheet"
+            accessibilityViewIsModal
+            style={{
+              width: presentation.width,
+              maxHeight: presentation.maxHeight,
+              borderRadius: presentation.borderRadius,
+              overflow: 'hidden',
+              paddingTop: 16,
+              paddingBottom: 24,
+              backgroundColor: colors.surfaceElevated,
+            }}
+          >
+            {content}
+          </View>
+        </View>
+      </Modal>
+    );
+  }
+
   if (!opened || !sheet.mounted) return null;
 
   return (
@@ -280,126 +458,12 @@ export function VoicePickerSheet({ visible, onStart, onDismiss }: VoicePickerShe
       handleIndicatorStyle={{ backgroundColor: colors.textMuted, width: 36, height: 5 }}
     >
       <BottomSheetView testID="voice-picker-sheet" style={{ paddingBottom: insets.bottom + 20 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingHorizontal: dialogPadding,
-            paddingTop: 8,
-          }}
-        >
-          <View style={{ width: 36 }} />
-          <Text
-            style={{ color: colors.textPrimary, fontSize: typeScale.headline, fontWeight: '600' }}
-            accessibilityRole="header"
-          >
-            Choose your voice
-          </Text>
-          <PressableBox
-            onPress={closeSheet}
-            accessibilityRole="button"
-            accessibilityLabel="Close voice picker"
-            hitSlop={12}
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.surfaceHover,
-            }}
-          >
-            <X size={20} color={colors.textSecondary} />
-          </PressableBox>
-        </View>
-
-        <View testID="voice-picker-pager" style={{ paddingTop: 24 }} onLayout={handlePagerLayout}>
-          {pageWidth > 0 ? (
-            <FlatList
-              ref={listRef}
-              data={choices}
-              keyExtractor={(choice) => choice.id}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              initialScrollIndex={initialIndex}
-              getItemLayout={(_, i) => ({ length: pageWidth, offset: pageWidth * i, index: i })}
-              onMomentumScrollEnd={handleMomentumEnd}
-              accessibilityLabel="Voices"
-              accessibilityValue={{ text: voicePositionLabel(index, choices.length) }}
-              renderItem={({ item }) => (
-                <View style={{ width: pageWidth, alignItems: 'center', justifyContent: 'center' }}>
-                  <Orb />
-                  <Text
-                    style={{
-                      color: colors.textPrimary,
-                      fontSize: typeScale.title1,
-                      fontWeight: '700',
-                      marginTop: 28,
-                    }}
-                  >
-                    {item.name}
-                  </Text>
-                  <Text
-                    style={{ color: colors.textMuted, fontSize: typeScale.headline, marginTop: 6 }}
-                  >
-                    {item.description}
-                  </Text>
-                  {live ? <VoiceSampleButton voiceId={item.id} voiceName={item.name} /> : null}
-                </View>
-              )}
-            />
-          ) : null}
-        </View>
-
-        <View
-          style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginVertical: 24 }}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {choices.map((choice, i) => (
-            <View
-              key={choice.id}
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: 4,
-                backgroundColor: i === index ? colors.textPrimary : colors.border,
-              }}
-            />
-          ))}
-        </View>
-
-        <View style={{ paddingHorizontal: 28 }}>
-          <PressableBox
-            onPress={handleStart}
-            accessibilityRole="button"
-            accessibilityLabel={active ? `Start voice with ${active.name}` : 'Start voice'}
-            style={{ flexShrink: 0 }}
-          >
-            <View
-              style={{
-                backgroundColor: colors.textPrimary,
-                borderRadius: 999,
-                paddingVertical: 17,
-                alignItems: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.surfaceBase,
-                  fontSize: typeScale.headline,
-                  fontWeight: '600',
-                  textAlign: 'center',
-                }}
-              >
-                Start Voice
-              </Text>
-            </View>
-          </PressableBox>
-        </View>
+        {content}
       </BottomSheetView>
     </BottomSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  formOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+});

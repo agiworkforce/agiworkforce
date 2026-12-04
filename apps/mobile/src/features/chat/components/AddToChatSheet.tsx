@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Modal, View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import BottomSheet, { BottomSheetBackdrop, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useRouter } from 'expo-router';
@@ -88,6 +88,11 @@ import { useTheme, useThemeColors, sheetRadius } from '@/src/ui/theme';
 import { radii, typeScale } from '@/src/ui/theme/tokens';
 import { contentColumnInset } from '@/src/shared/layout/contentColumn';
 import { useResponsiveLayout } from '@/src/shared/hooks/useResponsiveLayout';
+import {
+  FORM_SHEET_ORIENTATIONS,
+  useFormSheet,
+  useSheetPresentation,
+} from '@/src/shared/layout/sheetPresentation';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { executionModeForConversation } from '@/src/features/chat/utils/conversationMode';
 import { recentMobileFiles } from '@/src/features/search/mobileGlobalSearch';
@@ -480,13 +485,26 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
     setIsOpen(false);
     handleSheetClosed();
   }, [handleSheetClosed, sheetPresence]);
-  const sheet = useSystemScreenSheet({
+  const [clipboardImage, setClipboardImage] = useState(false);
+  const presentation = useSheetPresentation();
+  const formSheet = useFormSheet({
+    enabled: presentation.kind === 'form',
+    ref: sheetRef,
     forwardedRef: ref,
+    onOpen: () => {
+      sheetPresence.onChange(0);
+      setIsOpen(true);
+      if (onPasteImage) void clipboardHasImage().then(setClipboardImage);
+    },
+    onClose: handleSheetUnmount,
+  });
+  const sheet = useSystemScreenSheet({
+    forwardedRef: presentation.kind === 'form' ? null : ref,
     sheetRef,
     closeSheet,
     onUnmount: handleSheetUnmount,
   });
-  const launchSystemScreen = sheet.launch;
+  const launchSystemScreen = presentation.kind === 'form' ? formSheet.closeThen : sheet.launch;
 
   const handleCamera = useCallback(() => {
     haptic();
@@ -498,7 +516,6 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
     launchSystemScreen(onPhotos);
   }, [haptic, launchSystemScreen, onPhotos]);
 
-  const [clipboardImage, setClipboardImage] = useState(false);
   useEffect(() => {
     if (!onPasteImage) return;
     let cancelled = false;
@@ -612,6 +629,753 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
 
   const cardBg = themeColors.neutralSurface;
   const dividerColor = themeColors.borderLight;
+  const isFormSheet = presentation.kind === 'form';
+  const SheetScrollView = isFormSheet ? ScrollView : BottomSheetScrollView;
+  const content = (
+    <SheetScrollView
+      testID="add-to-chat-sheet"
+      style={isFormSheet ? { flexGrow: 0 } : undefined}
+      stickyHeaderIndices={[0]}
+      contentContainerStyle={{ paddingBottom: 40 }}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* A sticky header's own style is moved onto the scroll view's wrapper,
+            so the row layout has to sit on an inner view to survive. */}
+      <View style={{ backgroundColor: themeColors.surfaceElevated }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: 20,
+            paddingBottom: 16,
+          }}
+        >
+          <View style={{ width: 28 }} />
+          <Text
+            style={{
+              fontSize: typeScale.callout,
+              fontWeight: '600',
+              color: themeColors.textPrimary,
+            }}
+          >
+            Add to Chat
+          </Text>
+          <PressableBox
+            onPress={closeSheet}
+            testID="add-to-chat-close"
+            accessible
+            style={{ padding: 4 }}
+            accessibilityLabel="Close Add to Chat"
+            accessibilityRole="button"
+            hitSlop={8}
+          >
+            <X size={20} color={themeColors.textMuted} />
+          </PressableBox>
+        </View>
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: 12,
+          paddingHorizontal: 20,
+          paddingBottom: 20,
+        }}
+      >
+        {cameraAllowed ? (
+          <AttachmentCard
+            icon={<Camera size={22} color={themeColors.teal} />}
+            label="Camera"
+            onPress={handleCamera}
+            bg={cardBg}
+            textColor={themeColors.textPrimary}
+          />
+        ) : null}
+        <AttachmentCard
+          icon={<ImageIcon size={22} color={themeColors.teal} />}
+          label="Photos"
+          onPress={handlePhotos}
+          bg={cardBg}
+          textColor={themeColors.textPrimary}
+        />
+        {onPasteImage && clipboardImage ? (
+          <AttachmentCard
+            icon={<ClipboardPaste size={22} color={themeColors.teal} />}
+            label="Paste image"
+            onPress={handlePasteImage}
+            bg={cardBg}
+            textColor={themeColors.textPrimary}
+          />
+        ) : null}
+        {appMode === 'cloud' ? (
+          <AttachmentCard
+            icon={<FileText size={22} color={themeColors.teal} />}
+            label="File"
+            onPress={handleFile}
+            bg={cardBg}
+            textColor={themeColors.textPrimary}
+          />
+        ) : null}
+      </View>
+
+      <Text
+        style={{
+          paddingHorizontal: 20,
+          marginTop: -8,
+          paddingBottom: 16,
+          fontSize: typeScale.caption,
+          lineHeight: 17,
+          color: themeColors.textMuted,
+        }}
+      >
+        {appMode !== 'cloud'
+          ? LOCAL_ATTACH_NOTE
+          : isTemporaryChat
+            ? TEMPORARY_ATTACH_RETENTION_NOTE
+            : CLOUD_ATTACH_RETENTION_NOTE}
+      </Text>
+
+      {libraryPicks.length > 0 ||
+      (appMode === 'cloud' &&
+        (cloudLibrary.status === 'loading' || cloudLibrary.status === 'error')) ? (
+        <View style={{ paddingBottom: 20 }}>
+          <Text
+            style={{
+              paddingHorizontal: 20,
+              paddingBottom: 9,
+              fontSize: typeScale.caption,
+              fontWeight: '600',
+              color: themeColors.textMuted,
+            }}
+          >
+            Attach from Library
+          </Text>
+          {appMode === 'cloud' && cloudLibrary.status === 'loading' ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingHorizontal: 20,
+              }}
+              accessibilityLiveRegion="polite"
+            >
+              <LoadingIndicator size="small" />
+              <Text style={{ fontSize: typeScale.footnote, color: themeColors.textMuted }}>
+                Loading your Library
+              </Text>
+            </View>
+          ) : appMode === 'cloud' && cloudLibrary.status === 'error' ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingHorizontal: 20,
+              }}
+            >
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: typeScale.footnote,
+                  color: themeColors.textSecondary,
+                }}
+              >
+                Your Library could not load.
+              </Text>
+              <PressableBox
+                onPress={loadCloudLibrary}
+                accessibilityRole="button"
+                accessibilityLabel="Try loading your Library again"
+                style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+              >
+                <Text
+                  style={{
+                    fontSize: typeScale.footnote,
+                    fontWeight: '600',
+                    color: themeColors.teal,
+                  }}
+                >
+                  Try again
+                </Text>
+              </PressableBox>
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              contentInsetAdjustmentBehavior="automatic"
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}
+            >
+              {libraryPicks.map((pick) =>
+                pick.isImage ? (
+                  <PressableBox
+                    key={pick.id}
+                    testID={`add-to-chat-library-image-${pick.id}`}
+                    onPress={() =>
+                      handleAttachFromLibrary(
+                        pick,
+                        cloudLibrary.status === 'ready' ? cloudLibrary.request : undefined,
+                      )
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Attach ${pick.fileName} from Library`}
+                    style={{
+                      width: LIBRARY_PICK_HEIGHT,
+                      height: LIBRARY_PICK_HEIGHT,
+                      borderRadius: 14,
+                      overflow: 'hidden',
+                      backgroundColor: cardBg,
+                      borderWidth: 1,
+                      borderColor: dividerColor,
+                    }}
+                  >
+                    <LibraryPickPicture pick={pick} />
+                  </PressableBox>
+                ) : (
+                  <PressableBox
+                    key={pick.id}
+                    onPress={() =>
+                      handleAttachFromLibrary(
+                        pick,
+                        cloudLibrary.status === 'ready' ? cloudLibrary.request : undefined,
+                      )
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Attach ${pick.fileName} from Library`}
+                    style={{
+                      width: 176,
+                      minHeight: LIBRARY_PICK_HEIGHT,
+                      padding: 12,
+                      borderRadius: 14,
+                      backgroundColor: cardBg,
+                      borderWidth: 1,
+                      borderColor: dividerColor,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: 11,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: themeColors.accentSurface,
+                      }}
+                    >
+                      <FileText size={18} color={themeColors.teal} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text
+                        numberOfLines={2}
+                        style={{
+                          color: themeColors.textPrimary,
+                          fontSize: typeScale.footnote,
+                          fontWeight: '600',
+                        }}
+                      >
+                        {pick.fileName}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: themeColors.textMuted,
+                          fontSize: typeScale.caption,
+                          marginTop: 3,
+                        }}
+                      >
+                        {pick.subtitle}
+                      </Text>
+                    </View>
+                  </PressableBox>
+                ),
+              )}
+            </ScrollView>
+          )}
+        </View>
+      ) : null}
+
+      <View style={{ paddingHorizontal: 20, gap: 16 }}>
+        {/* Section 2: Create, output kind.
+            Image and video are MODES, not flags: picking one switches the
+            selected model to the registry's media model for that slot (founder
+            2026-08-06), replacing the old boolean toggles that sat on top of a
+            text model the send path never actually used. AGI Work moved out of
+            this sheet to the drawer in the same pass, it is a session-wide
+            stance, not a per-message attachment. */}
+        <SheetGroup>
+          {showImageOption ? (
+            <MediaModeRow
+              icon={
+                <Paintbrush
+                  size={18}
+                  color={mediaMode === 'image' ? themeColors.teal : themeColors.textMuted}
+                />
+              }
+              label="Create image"
+              hint="Switches this chat to image generation"
+              active={mediaMode === 'image'}
+              onPress={handleSelectImageMode}
+              textColor={themeColors.textPrimary}
+              activeColor={themeColors.teal}
+            />
+          ) : null}
+          {showVideoOption ? (
+            <MediaModeRow
+              icon={
+                <Film
+                  size={18}
+                  color={mediaMode === 'video' ? themeColors.teal : themeColors.textMuted}
+                />
+              }
+              label="Create video"
+              hint="Switches this chat to video generation"
+              active={mediaMode === 'video'}
+              onPress={handleSelectVideoMode}
+              textColor={themeColors.textPrimary}
+              activeColor={themeColors.teal}
+            />
+          ) : null}
+          {/* Model catalog for the ACTIVE kind. Picking Image or Video is
+                  only half the decision, the catalog carries several models
+                  per kind at very different prices, so the choice belongs to
+                  the user. */}
+          {mediaMode !== 'text' ? (
+            <View style={{ paddingTop: 4, paddingBottom: 2 }}>
+              <Text
+                style={{
+                  fontSize: typeScale.caption,
+                  fontWeight: '600',
+                  color: themeColors.textMuted,
+                  paddingHorizontal: 4,
+                  marginBottom: 2,
+                }}
+              >
+                {mediaMode === 'video' ? 'Video model' : 'Image model'}
+              </Text>
+              {listMediaModels(mediaMode).map((candidateId) => (
+                <MediaModelRow
+                  key={candidateId}
+                  modelId={candidateId}
+                  selected={candidateId === (mediaMode === 'video' ? videoModelId : imageModelId)}
+                  onPress={() => {
+                    haptic();
+                    setMediaModel(mediaMode, candidateId);
+                  }}
+                  textColor={themeColors.textPrimary}
+                  mutedColor={themeColors.textMuted}
+                  activeColor={themeColors.teal}
+                />
+              ))}
+
+              {mediaMode === 'image' ? (
+                <Text
+                  testID="image-reference-hint"
+                  style={{
+                    fontSize: typeScale.caption,
+                    color: themeColors.textMuted,
+                    paddingHorizontal: 4,
+                    marginTop: 6,
+                  }}
+                >
+                  {imageModelSupportsReference
+                    ? 'Attach up to 4 photos. The first is edited; the rest guide it.'
+                    : 'This model uses text only. Pick an editing model to edit a photo.'}
+                </Text>
+              ) : null}
+
+              {/* Image output shape. Same treatment as video: the managed
+                      image route has always accepted and validated
+                      `aspect_ratio`, but no surface offered one, so every
+                      generated image took the route's legacy square default. */}
+              {mediaMode === 'image' && imageAspectOptions.length > 1 ? (
+                <>
+                  <Text
+                    style={{
+                      fontSize: typeScale.caption,
+                      fontWeight: '600',
+                      color: themeColors.textMuted,
+                      paddingHorizontal: 4,
+                      marginTop: 10,
+                      marginBottom: 2,
+                    }}
+                  >
+                    Aspect ratio
+                  </Text>
+                  {imageAspectOptions.map((option) => (
+                    <MediaOptionRow
+                      key={option.id}
+                      label={option.label}
+                      selected={option.id === effectiveImageAspectRatio}
+                      onPress={() => {
+                        haptic();
+                        setImageAspectRatio(option.id);
+                      }}
+                      textColor={themeColors.textPrimary}
+                      mutedColor={themeColors.textMuted}
+                      activeColor={themeColors.teal}
+                    />
+                  ))}
+                </>
+              ) : null}
+
+              {mediaMode === 'image' && imageModelSupportsReference ? (
+                <MediaOptionRow
+                  label="Transparent background"
+                  hint="Return the image without a background"
+                  selected={imageTransparentBackground}
+                  onPress={() => {
+                    haptic();
+                    setImageTransparentBackground(!imageTransparentBackground);
+                  }}
+                  textColor={themeColors.textPrimary}
+                  mutedColor={themeColors.textMuted}
+                  activeColor={themeColors.teal}
+                />
+              ) : null}
+
+              {/* Video output shape. Options come from the shared model
+                      catalog, so a model without a published 4k tuple never
+                      offers 4k here, and quality is scoped BY aspect because
+                      the two are not independent, a resolution can exist in
+                      landscape and not in portrait. */}
+              {mediaMode === 'video' && videoAspectOptions.length > 1 ? (
+                <>
+                  <Text
+                    style={{
+                      fontSize: typeScale.caption,
+                      fontWeight: '600',
+                      color: themeColors.textMuted,
+                      paddingHorizontal: 4,
+                      marginTop: 10,
+                      marginBottom: 2,
+                    }}
+                  >
+                    Aspect ratio
+                  </Text>
+                  {videoAspectOptions.map((option) => (
+                    <MediaOptionRow
+                      key={option.id}
+                      label={option.label}
+                      selected={option.id === effectiveVideoAspectRatio}
+                      onPress={() => {
+                        haptic();
+                        setVideoAspectRatio(option.id);
+                      }}
+                      textColor={themeColors.textPrimary}
+                      mutedColor={themeColors.textMuted}
+                      activeColor={themeColors.teal}
+                    />
+                  ))}
+                </>
+              ) : null}
+
+              {mediaMode === 'video' && videoQualityOptions.length > 1 ? (
+                <>
+                  <Text
+                    style={{
+                      fontSize: typeScale.caption,
+                      fontWeight: '600',
+                      color: themeColors.textMuted,
+                      paddingHorizontal: 4,
+                      marginTop: 10,
+                      marginBottom: 2,
+                    }}
+                  >
+                    Quality
+                  </Text>
+                  {videoQualityOptions.map((option) => (
+                    <MediaOptionRow
+                      key={option.id}
+                      label={option.label}
+                      hint={
+                        option.durationSecs ? `${option.durationSecs.join('/')}s only` : undefined
+                      }
+                      selected={option.id === effectiveVideoResolution}
+                      onPress={() => {
+                        haptic();
+                        setVideoResolution(option.id);
+                      }}
+                      textColor={themeColors.textPrimary}
+                      mutedColor={themeColors.textMuted}
+                      activeColor={themeColors.teal}
+                    />
+                  ))}
+                </>
+              ) : null}
+
+              {mediaMode === 'video' && videoDurationOptions.length > 1 ? (
+                <>
+                  <Text
+                    style={{
+                      fontSize: typeScale.caption,
+                      fontWeight: '600',
+                      color: themeColors.textMuted,
+                      paddingHorizontal: 4,
+                      marginTop: 10,
+                      marginBottom: 2,
+                    }}
+                  >
+                    Length
+                  </Text>
+                  {videoDurationOptions.map((secs) => (
+                    <MediaOptionRow
+                      key={secs}
+                      label={`${secs} seconds`}
+                      selected={secs === videoOutputSelection.durationSecs}
+                      onPress={() => {
+                        haptic();
+                        setVideoDurationSecs(secs);
+                      }}
+                      textColor={themeColors.textPrimary}
+                      mutedColor={themeColors.textMuted}
+                      activeColor={themeColors.teal}
+                    />
+                  ))}
+                </>
+              ) : null}
+
+              {mediaMode === 'video' && videoEstimate ? (
+                <Text
+                  testID="video-cost-estimate"
+                  accessibilityRole="text"
+                  style={{
+                    fontSize: typeScale.caption,
+                    color: themeColors.textMuted,
+                    paddingHorizontal: 4,
+                    marginTop: 8,
+                  }}
+                >
+                  {nextRequestInCredits
+                    ? `About ${formatCredits(videoEstimate.credits, {
+                        maximumFractionDigits: videoEstimate.credits < 10 ? 1 : 0,
+                      })} for a ${videoEstimate.durationSecs}-second clip; a failed video costs nothing.`
+                    : `A ${videoEstimate.durationSecs}-second clip counts toward your usage; a failed video costs nothing.`}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {mediaMode !== 'text' ? (
+            <PressableBox
+              onPress={handleBackToText}
+              accessibilityRole="button"
+              accessibilityLabel="Back to text chat"
+              style={{ paddingVertical: 10, paddingHorizontal: 4 }}
+            >
+              <Text style={{ fontSize: typeScale.footnote, color: themeColors.teal }}>
+                Back to text chat
+              </Text>
+            </PressableBox>
+          ) : null}
+          {showOutputSection ? (
+            <View>
+              <ConfigLink
+                icon={<FilePlus size={18} color={themeColors.textMuted} />}
+                label="Create file"
+                value={outputFormat ? CHAT_OUTPUT_FORMAT_LABEL[outputFormat] : undefined}
+                expanded={expanded === 'file'}
+                textColor={themeColors.textPrimary}
+                mutedColor={themeColors.textMuted}
+                onPress={() => toggleExpanded('file')}
+              />
+              {expanded === 'file' ? (
+                <View style={{ paddingLeft: NESTED_ROW_INDENT, paddingBottom: 4 }}>
+                  {CHAT_OUTPUT_FORMATS.map((format) => {
+                    const FormatIcon = OUTPUT_FORMAT_ICON[format];
+                    const selected = outputFormat === format;
+                    return (
+                      <MediaOptionRow
+                        key={format}
+                        icon={
+                          <FormatIcon
+                            size={18}
+                            color={selected ? themeColors.teal : themeColors.textMuted}
+                          />
+                        }
+                        label={CHAT_OUTPUT_FORMAT_LABEL[format]}
+                        selected={selected}
+                        onPress={() => {
+                          haptic();
+                          setOutputFormat(selected ? null : format);
+                        }}
+                        textColor={themeColors.textPrimary}
+                        mutedColor={themeColors.textMuted}
+                        activeColor={themeColors.teal}
+                      />
+                    );
+                  })}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {showWebSearchToggle ? (
+            <CapabilityRow
+              icon={<Globe size={18} color={themeColors.textMuted} />}
+              label="Web search"
+              enabled={features.webSearch}
+              onToggle={(value) => setFeature('webSearch', value)}
+              textColor={themeColors.textPrimary}
+              mutedColor={themeColors.textMuted}
+            />
+          ) : null}
+          {showResearchToggle ? (
+            <CapabilityRow
+              icon={<Telescope size={18} color={themeColors.textMuted} />}
+              label="Deep research"
+              enabled={features.research}
+              onToggle={handleResearchToggle}
+              textColor={themeColors.textPrimary}
+              mutedColor={themeColors.textMuted}
+            />
+          ) : null}
+          {showRunCodeToggle ? (
+            <CapabilityRow
+              icon={<Terminal size={18} color={themeColors.textMuted} />}
+              label="Run code"
+              enabled={runCodeOn}
+              onToggle={(value) => {
+                haptic();
+                setRunCode(sourcesKey, value);
+              }}
+              textColor={themeColors.textPrimary}
+              mutedColor={themeColors.textMuted}
+            />
+          ) : null}
+          {appMode === 'cloud' ? (
+            <ConfigLink
+              icon={<BookOpen size={18} color={themeColors.textMuted} />}
+              label="Study and learn"
+              textColor={themeColors.textPrimary}
+              mutedColor={themeColors.textMuted}
+              onPress={handleStudy}
+            />
+          ) : null}
+        </SheetGroup>
+
+        <SheetGroup>
+          {/* Project assignment for the current chat -- both modes. The picker
+              itself is ProjectSelectorBar's modal, opened by the host screen;
+              it reads the local or cloud project store per active mode. */}
+          <ConfigLink
+            icon={<FolderPlus size={18} color={themeColors.textMuted} />}
+            label="Project"
+            value={activeProject?.name ?? 'Choose'}
+            textColor={themeColors.textPrimary}
+            mutedColor={themeColors.textMuted}
+            pending={handoff === 'project'}
+            onPress={handleOpenProjectPicker}
+          />
+          {showConnectors ? (
+            <View>
+              <ConfigLink
+                icon={<Link size={18} color={themeColors.textMuted} />}
+                label="Connectors"
+                value={
+                  chatConnectors.length === 0
+                    ? undefined
+                    : enabledConnectorCount === 0
+                      ? 'Off'
+                      : `${enabledConnectorCount} on`
+                }
+                expanded={chatConnectors.length > 0 ? expanded === 'connectors' : undefined}
+                textColor={themeColors.textPrimary}
+                mutedColor={themeColors.textMuted}
+                onPress={
+                  chatConnectors.length > 0 ? () => toggleExpanded('connectors') : handleConnectors
+                }
+              />
+              {expanded === 'connectors' && chatConnectors.length > 0 ? (
+                <View style={{ paddingLeft: NESTED_ROW_INDENT, paddingBottom: 4 }}>
+                  {chatConnectors.map((connector) => (
+                    <CapabilityRow
+                      key={connector.connectorId}
+                      icon={<Link size={18} color={themeColors.textMuted} />}
+                      label={connector.label}
+                      enabled={!(disabledConnectorIds ?? []).includes(connector.connectorId)}
+                      onToggle={() => toggleChatConnector(sourcesKey, connector.connectorId)}
+                      textColor={themeColors.textPrimary}
+                      mutedColor={themeColors.textMuted}
+                    />
+                  ))}
+                  <ConfigLink
+                    icon={<Settings size={18} color={themeColors.textMuted} />}
+                    label="Manage connectors"
+                    textColor={themeColors.textPrimary}
+                    mutedColor={themeColors.textMuted}
+                    onPress={handleConnectors}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {appMode === 'cloud' && FEATURES.skills && onOpenSkills ? (
+            <ConfigLink
+              icon={<Sparkles size={18} color={themeColors.textMuted} />}
+              label="Skills"
+              value={selectedSkillName ?? 'Choose'}
+              textColor={themeColors.textPrimary}
+              mutedColor={themeColors.textMuted}
+              onPress={handleOpenSkills}
+            />
+          ) : null}
+          <ConfigLink
+            icon={<Palette size={18} color={themeColors.textMuted} />}
+            label="Choose style"
+            value={chatStyle.charAt(0).toUpperCase() + chatStyle.slice(1)}
+            textColor={themeColors.textPrimary}
+            mutedColor={themeColors.textMuted}
+            pending={handoff === 'style'}
+            onPress={handleOpenStyleSelector}
+          />
+        </SheetGroup>
+      </View>
+    </SheetScrollView>
+  );
+
+  if (presentation.kind === 'form') {
+    return (
+      <Modal
+        visible={formSheet.visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        supportedOrientations={FORM_SHEET_ORIENTATIONS}
+        onRequestClose={closeSheet}
+        onDismiss={formSheet.onDismiss}
+      >
+        <View style={[styles.formOverlay, { padding: presentation.margin }]}>
+          <PressableBox
+            testID="add-to-chat-scrim"
+            style={[StyleSheet.absoluteFill, { backgroundColor: themeColors.scrim }]}
+            onPress={closeSheet}
+            accessibilityLabel="Close Add to Chat"
+            accessibilityRole="button"
+            accessible={false}
+          />
+          <View
+            testID="add-to-chat-form-sheet"
+            accessibilityViewIsModal
+            style={{
+              width: presentation.width,
+              maxHeight: presentation.maxHeight,
+              borderRadius: presentation.borderRadius,
+              overflow: 'hidden',
+              paddingTop: 16,
+              backgroundColor: themeColors.surfaceElevated,
+            }}
+          >
+            {content}
+          </View>
+        </View>
+      </Modal>
+    );
+  }
+
   if (!sheet.mounted) return null;
   return (
     <BottomSheet
@@ -645,710 +1409,7 @@ export const AddToChatSheet = forwardRef<BottomSheet, AddToChatSheetProps>(funct
       }}
       handleIndicatorStyle={{ backgroundColor: themeColors.textMuted }}
     >
-      <BottomSheetScrollView
-        testID="add-to-chat-sheet"
-        stickyHeaderIndices={[0]}
-        contentContainerStyle={{ paddingBottom: 40 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* A sticky header's own style is moved onto the scroll view's wrapper,
-            so the row layout has to sit on an inner view to survive. */}
-        <View style={{ backgroundColor: themeColors.surfaceElevated }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingHorizontal: 20,
-              paddingBottom: 16,
-            }}
-          >
-            <View style={{ width: 28 }} />
-            <Text
-              style={{
-                fontSize: typeScale.callout,
-                fontWeight: '600',
-                color: themeColors.textPrimary,
-              }}
-            >
-              Add to Chat
-            </Text>
-            <PressableBox
-              onPress={closeSheet}
-              testID="add-to-chat-close"
-              accessible
-              style={{ padding: 4 }}
-              accessibilityLabel="Close Add to Chat"
-              accessibilityRole="button"
-              hitSlop={8}
-            >
-              <X size={20} color={themeColors.textMuted} />
-            </PressableBox>
-          </View>
-        </View>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: 12,
-            paddingHorizontal: 20,
-            paddingBottom: 20,
-          }}
-        >
-          {cameraAllowed ? (
-            <AttachmentCard
-              icon={<Camera size={22} color={themeColors.teal} />}
-              label="Camera"
-              onPress={handleCamera}
-              bg={cardBg}
-              textColor={themeColors.textPrimary}
-            />
-          ) : null}
-          <AttachmentCard
-            icon={<ImageIcon size={22} color={themeColors.teal} />}
-            label="Photos"
-            onPress={handlePhotos}
-            bg={cardBg}
-            textColor={themeColors.textPrimary}
-          />
-          {onPasteImage && clipboardImage ? (
-            <AttachmentCard
-              icon={<ClipboardPaste size={22} color={themeColors.teal} />}
-              label="Paste image"
-              onPress={handlePasteImage}
-              bg={cardBg}
-              textColor={themeColors.textPrimary}
-            />
-          ) : null}
-          {appMode === 'cloud' ? (
-            <AttachmentCard
-              icon={<FileText size={22} color={themeColors.teal} />}
-              label="File"
-              onPress={handleFile}
-              bg={cardBg}
-              textColor={themeColors.textPrimary}
-            />
-          ) : null}
-        </View>
-
-        <Text
-          style={{
-            paddingHorizontal: 20,
-            marginTop: -8,
-            paddingBottom: 16,
-            fontSize: typeScale.caption,
-            lineHeight: 17,
-            color: themeColors.textMuted,
-          }}
-        >
-          {appMode !== 'cloud'
-            ? LOCAL_ATTACH_NOTE
-            : isTemporaryChat
-              ? TEMPORARY_ATTACH_RETENTION_NOTE
-              : CLOUD_ATTACH_RETENTION_NOTE}
-        </Text>
-
-        {libraryPicks.length > 0 ||
-        (appMode === 'cloud' &&
-          (cloudLibrary.status === 'loading' || cloudLibrary.status === 'error')) ? (
-          <View style={{ paddingBottom: 20 }}>
-            <Text
-              style={{
-                paddingHorizontal: 20,
-                paddingBottom: 9,
-                fontSize: typeScale.caption,
-                fontWeight: '600',
-                color: themeColors.textMuted,
-              }}
-            >
-              Attach from Library
-            </Text>
-            {appMode === 'cloud' && cloudLibrary.status === 'loading' ? (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  paddingHorizontal: 20,
-                }}
-                accessibilityLiveRegion="polite"
-              >
-                <LoadingIndicator size="small" />
-                <Text style={{ fontSize: typeScale.footnote, color: themeColors.textMuted }}>
-                  Loading your Library
-                </Text>
-              </View>
-            ) : appMode === 'cloud' && cloudLibrary.status === 'error' ? (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 8,
-                  paddingHorizontal: 20,
-                }}
-              >
-                <Text
-                  style={{
-                    flex: 1,
-                    fontSize: typeScale.footnote,
-                    color: themeColors.textSecondary,
-                  }}
-                >
-                  Your Library could not load.
-                </Text>
-                <PressableBox
-                  onPress={loadCloudLibrary}
-                  accessibilityRole="button"
-                  accessibilityLabel="Try loading your Library again"
-                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
-                >
-                  <Text
-                    style={{
-                      fontSize: typeScale.footnote,
-                      fontWeight: '600',
-                      color: themeColors.teal,
-                    }}
-                  >
-                    Try again
-                  </Text>
-                </PressableBox>
-              </View>
-            ) : (
-              <ScrollView
-                horizontal
-                contentInsetAdjustmentBehavior="automatic"
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}
-              >
-                {libraryPicks.map((pick) =>
-                  pick.isImage ? (
-                    <PressableBox
-                      key={pick.id}
-                      testID={`add-to-chat-library-image-${pick.id}`}
-                      onPress={() =>
-                        handleAttachFromLibrary(
-                          pick,
-                          cloudLibrary.status === 'ready' ? cloudLibrary.request : undefined,
-                        )
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel={`Attach ${pick.fileName} from Library`}
-                      style={{
-                        width: LIBRARY_PICK_HEIGHT,
-                        height: LIBRARY_PICK_HEIGHT,
-                        borderRadius: 14,
-                        overflow: 'hidden',
-                        backgroundColor: cardBg,
-                        borderWidth: 1,
-                        borderColor: dividerColor,
-                      }}
-                    >
-                      <LibraryPickPicture pick={pick} />
-                    </PressableBox>
-                  ) : (
-                    <PressableBox
-                      key={pick.id}
-                      onPress={() =>
-                        handleAttachFromLibrary(
-                          pick,
-                          cloudLibrary.status === 'ready' ? cloudLibrary.request : undefined,
-                        )
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel={`Attach ${pick.fileName} from Library`}
-                      style={{
-                        width: 176,
-                        minHeight: LIBRARY_PICK_HEIGHT,
-                        padding: 12,
-                        borderRadius: 14,
-                        backgroundColor: cardBg,
-                        borderWidth: 1,
-                        borderColor: dividerColor,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 10,
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 11,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: themeColors.accentSurface,
-                        }}
-                      >
-                        <FileText size={18} color={themeColors.teal} />
-                      </View>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text
-                          numberOfLines={2}
-                          style={{
-                            color: themeColors.textPrimary,
-                            fontSize: typeScale.footnote,
-                            fontWeight: '600',
-                          }}
-                        >
-                          {pick.fileName}
-                        </Text>
-                        <Text
-                          numberOfLines={1}
-                          style={{
-                            color: themeColors.textMuted,
-                            fontSize: typeScale.caption,
-                            marginTop: 3,
-                          }}
-                        >
-                          {pick.subtitle}
-                        </Text>
-                      </View>
-                    </PressableBox>
-                  ),
-                )}
-              </ScrollView>
-            )}
-          </View>
-        ) : null}
-
-        <View style={{ paddingHorizontal: 20, gap: 16 }}>
-          {/* Section 2: Create, output kind.
-            Image and video are MODES, not flags: picking one switches the
-            selected model to the registry's media model for that slot (founder
-            2026-08-06), replacing the old boolean toggles that sat on top of a
-            text model the send path never actually used. AGI Work moved out of
-            this sheet to the drawer in the same pass, it is a session-wide
-            stance, not a per-message attachment. */}
-          <SheetGroup>
-            {showImageOption ? (
-              <MediaModeRow
-                icon={
-                  <Paintbrush
-                    size={18}
-                    color={mediaMode === 'image' ? themeColors.teal : themeColors.textMuted}
-                  />
-                }
-                label="Create image"
-                hint="Switches this chat to image generation"
-                active={mediaMode === 'image'}
-                onPress={handleSelectImageMode}
-                textColor={themeColors.textPrimary}
-                activeColor={themeColors.teal}
-              />
-            ) : null}
-            {showVideoOption ? (
-              <MediaModeRow
-                icon={
-                  <Film
-                    size={18}
-                    color={mediaMode === 'video' ? themeColors.teal : themeColors.textMuted}
-                  />
-                }
-                label="Create video"
-                hint="Switches this chat to video generation"
-                active={mediaMode === 'video'}
-                onPress={handleSelectVideoMode}
-                textColor={themeColors.textPrimary}
-                activeColor={themeColors.teal}
-              />
-            ) : null}
-            {/* Model catalog for the ACTIVE kind. Picking Image or Video is
-                  only half the decision, the catalog carries several models
-                  per kind at very different prices, so the choice belongs to
-                  the user. */}
-            {mediaMode !== 'text' ? (
-              <View style={{ paddingTop: 4, paddingBottom: 2 }}>
-                <Text
-                  style={{
-                    fontSize: typeScale.caption,
-                    fontWeight: '600',
-                    color: themeColors.textMuted,
-                    paddingHorizontal: 4,
-                    marginBottom: 2,
-                  }}
-                >
-                  {mediaMode === 'video' ? 'Video model' : 'Image model'}
-                </Text>
-                {listMediaModels(mediaMode).map((candidateId) => (
-                  <MediaModelRow
-                    key={candidateId}
-                    modelId={candidateId}
-                    selected={candidateId === (mediaMode === 'video' ? videoModelId : imageModelId)}
-                    onPress={() => {
-                      haptic();
-                      setMediaModel(mediaMode, candidateId);
-                    }}
-                    textColor={themeColors.textPrimary}
-                    mutedColor={themeColors.textMuted}
-                    activeColor={themeColors.teal}
-                  />
-                ))}
-
-                {mediaMode === 'image' ? (
-                  <Text
-                    testID="image-reference-hint"
-                    style={{
-                      fontSize: typeScale.caption,
-                      color: themeColors.textMuted,
-                      paddingHorizontal: 4,
-                      marginTop: 6,
-                    }}
-                  >
-                    {imageModelSupportsReference
-                      ? 'Attach up to 4 photos. The first is edited; the rest guide it.'
-                      : 'This model uses text only. Pick an editing model to edit a photo.'}
-                  </Text>
-                ) : null}
-
-                {/* Image output shape. Same treatment as video: the managed
-                      image route has always accepted and validated
-                      `aspect_ratio`, but no surface offered one, so every
-                      generated image took the route's legacy square default. */}
-                {mediaMode === 'image' && imageAspectOptions.length > 1 ? (
-                  <>
-                    <Text
-                      style={{
-                        fontSize: typeScale.caption,
-                        fontWeight: '600',
-                        color: themeColors.textMuted,
-                        paddingHorizontal: 4,
-                        marginTop: 10,
-                        marginBottom: 2,
-                      }}
-                    >
-                      Aspect ratio
-                    </Text>
-                    {imageAspectOptions.map((option) => (
-                      <MediaOptionRow
-                        key={option.id}
-                        label={option.label}
-                        selected={option.id === effectiveImageAspectRatio}
-                        onPress={() => {
-                          haptic();
-                          setImageAspectRatio(option.id);
-                        }}
-                        textColor={themeColors.textPrimary}
-                        mutedColor={themeColors.textMuted}
-                        activeColor={themeColors.teal}
-                      />
-                    ))}
-                  </>
-                ) : null}
-
-                {mediaMode === 'image' && imageModelSupportsReference ? (
-                  <MediaOptionRow
-                    label="Transparent background"
-                    hint="Return the image without a background"
-                    selected={imageTransparentBackground}
-                    onPress={() => {
-                      haptic();
-                      setImageTransparentBackground(!imageTransparentBackground);
-                    }}
-                    textColor={themeColors.textPrimary}
-                    mutedColor={themeColors.textMuted}
-                    activeColor={themeColors.teal}
-                  />
-                ) : null}
-
-                {/* Video output shape. Options come from the shared model
-                      catalog, so a model without a published 4k tuple never
-                      offers 4k here, and quality is scoped BY aspect because
-                      the two are not independent, a resolution can exist in
-                      landscape and not in portrait. */}
-                {mediaMode === 'video' && videoAspectOptions.length > 1 ? (
-                  <>
-                    <Text
-                      style={{
-                        fontSize: typeScale.caption,
-                        fontWeight: '600',
-                        color: themeColors.textMuted,
-                        paddingHorizontal: 4,
-                        marginTop: 10,
-                        marginBottom: 2,
-                      }}
-                    >
-                      Aspect ratio
-                    </Text>
-                    {videoAspectOptions.map((option) => (
-                      <MediaOptionRow
-                        key={option.id}
-                        label={option.label}
-                        selected={option.id === effectiveVideoAspectRatio}
-                        onPress={() => {
-                          haptic();
-                          setVideoAspectRatio(option.id);
-                        }}
-                        textColor={themeColors.textPrimary}
-                        mutedColor={themeColors.textMuted}
-                        activeColor={themeColors.teal}
-                      />
-                    ))}
-                  </>
-                ) : null}
-
-                {mediaMode === 'video' && videoQualityOptions.length > 1 ? (
-                  <>
-                    <Text
-                      style={{
-                        fontSize: typeScale.caption,
-                        fontWeight: '600',
-                        color: themeColors.textMuted,
-                        paddingHorizontal: 4,
-                        marginTop: 10,
-                        marginBottom: 2,
-                      }}
-                    >
-                      Quality
-                    </Text>
-                    {videoQualityOptions.map((option) => (
-                      <MediaOptionRow
-                        key={option.id}
-                        label={option.label}
-                        hint={
-                          option.durationSecs ? `${option.durationSecs.join('/')}s only` : undefined
-                        }
-                        selected={option.id === effectiveVideoResolution}
-                        onPress={() => {
-                          haptic();
-                          setVideoResolution(option.id);
-                        }}
-                        textColor={themeColors.textPrimary}
-                        mutedColor={themeColors.textMuted}
-                        activeColor={themeColors.teal}
-                      />
-                    ))}
-                  </>
-                ) : null}
-
-                {mediaMode === 'video' && videoDurationOptions.length > 1 ? (
-                  <>
-                    <Text
-                      style={{
-                        fontSize: typeScale.caption,
-                        fontWeight: '600',
-                        color: themeColors.textMuted,
-                        paddingHorizontal: 4,
-                        marginTop: 10,
-                        marginBottom: 2,
-                      }}
-                    >
-                      Length
-                    </Text>
-                    {videoDurationOptions.map((secs) => (
-                      <MediaOptionRow
-                        key={secs}
-                        label={`${secs} seconds`}
-                        selected={secs === videoOutputSelection.durationSecs}
-                        onPress={() => {
-                          haptic();
-                          setVideoDurationSecs(secs);
-                        }}
-                        textColor={themeColors.textPrimary}
-                        mutedColor={themeColors.textMuted}
-                        activeColor={themeColors.teal}
-                      />
-                    ))}
-                  </>
-                ) : null}
-
-                {mediaMode === 'video' && videoEstimate ? (
-                  <Text
-                    testID="video-cost-estimate"
-                    accessibilityRole="text"
-                    style={{
-                      fontSize: typeScale.caption,
-                      color: themeColors.textMuted,
-                      paddingHorizontal: 4,
-                      marginTop: 8,
-                    }}
-                  >
-                    {nextRequestInCredits
-                      ? `About ${formatCredits(videoEstimate.credits, {
-                          maximumFractionDigits: videoEstimate.credits < 10 ? 1 : 0,
-                        })} for a ${videoEstimate.durationSecs}-second clip; a failed video costs nothing.`
-                      : `A ${videoEstimate.durationSecs}-second clip counts toward your usage; a failed video costs nothing.`}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
-
-            {mediaMode !== 'text' ? (
-              <PressableBox
-                onPress={handleBackToText}
-                accessibilityRole="button"
-                accessibilityLabel="Back to text chat"
-                style={{ paddingVertical: 10, paddingHorizontal: 4 }}
-              >
-                <Text style={{ fontSize: typeScale.footnote, color: themeColors.teal }}>
-                  Back to text chat
-                </Text>
-              </PressableBox>
-            ) : null}
-            {showOutputSection ? (
-              <View>
-                <ConfigLink
-                  icon={<FilePlus size={18} color={themeColors.textMuted} />}
-                  label="Create file"
-                  value={outputFormat ? CHAT_OUTPUT_FORMAT_LABEL[outputFormat] : undefined}
-                  expanded={expanded === 'file'}
-                  textColor={themeColors.textPrimary}
-                  mutedColor={themeColors.textMuted}
-                  onPress={() => toggleExpanded('file')}
-                />
-                {expanded === 'file' ? (
-                  <View style={{ paddingLeft: NESTED_ROW_INDENT, paddingBottom: 4 }}>
-                    {CHAT_OUTPUT_FORMATS.map((format) => {
-                      const FormatIcon = OUTPUT_FORMAT_ICON[format];
-                      const selected = outputFormat === format;
-                      return (
-                        <MediaOptionRow
-                          key={format}
-                          icon={
-                            <FormatIcon
-                              size={18}
-                              color={selected ? themeColors.teal : themeColors.textMuted}
-                            />
-                          }
-                          label={CHAT_OUTPUT_FORMAT_LABEL[format]}
-                          selected={selected}
-                          onPress={() => {
-                            haptic();
-                            setOutputFormat(selected ? null : format);
-                          }}
-                          textColor={themeColors.textPrimary}
-                          mutedColor={themeColors.textMuted}
-                          activeColor={themeColors.teal}
-                        />
-                      );
-                    })}
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-            {showWebSearchToggle ? (
-              <CapabilityRow
-                icon={<Globe size={18} color={themeColors.textMuted} />}
-                label="Web search"
-                enabled={features.webSearch}
-                onToggle={(value) => setFeature('webSearch', value)}
-                textColor={themeColors.textPrimary}
-                mutedColor={themeColors.textMuted}
-              />
-            ) : null}
-            {showResearchToggle ? (
-              <CapabilityRow
-                icon={<Telescope size={18} color={themeColors.textMuted} />}
-                label="Deep research"
-                enabled={features.research}
-                onToggle={handleResearchToggle}
-                textColor={themeColors.textPrimary}
-                mutedColor={themeColors.textMuted}
-              />
-            ) : null}
-            {showRunCodeToggle ? (
-              <CapabilityRow
-                icon={<Terminal size={18} color={themeColors.textMuted} />}
-                label="Run code"
-                enabled={runCodeOn}
-                onToggle={(value) => {
-                  haptic();
-                  setRunCode(sourcesKey, value);
-                }}
-                textColor={themeColors.textPrimary}
-                mutedColor={themeColors.textMuted}
-              />
-            ) : null}
-            {appMode === 'cloud' ? (
-              <ConfigLink
-                icon={<BookOpen size={18} color={themeColors.textMuted} />}
-                label="Study and learn"
-                textColor={themeColors.textPrimary}
-                mutedColor={themeColors.textMuted}
-                onPress={handleStudy}
-              />
-            ) : null}
-          </SheetGroup>
-
-          <SheetGroup>
-            {/* Project assignment for the current chat -- both modes. The picker
-              itself is ProjectSelectorBar's modal, opened by the host screen;
-              it reads the local or cloud project store per active mode. */}
-            <ConfigLink
-              icon={<FolderPlus size={18} color={themeColors.textMuted} />}
-              label="Project"
-              value={activeProject?.name ?? 'Choose'}
-              textColor={themeColors.textPrimary}
-              mutedColor={themeColors.textMuted}
-              pending={handoff === 'project'}
-              onPress={handleOpenProjectPicker}
-            />
-            {showConnectors ? (
-              <View>
-                <ConfigLink
-                  icon={<Link size={18} color={themeColors.textMuted} />}
-                  label="Connectors"
-                  value={
-                    chatConnectors.length === 0
-                      ? undefined
-                      : enabledConnectorCount === 0
-                        ? 'Off'
-                        : `${enabledConnectorCount} on`
-                  }
-                  expanded={chatConnectors.length > 0 ? expanded === 'connectors' : undefined}
-                  textColor={themeColors.textPrimary}
-                  mutedColor={themeColors.textMuted}
-                  onPress={
-                    chatConnectors.length > 0
-                      ? () => toggleExpanded('connectors')
-                      : handleConnectors
-                  }
-                />
-                {expanded === 'connectors' && chatConnectors.length > 0 ? (
-                  <View style={{ paddingLeft: NESTED_ROW_INDENT, paddingBottom: 4 }}>
-                    {chatConnectors.map((connector) => (
-                      <CapabilityRow
-                        key={connector.connectorId}
-                        icon={<Link size={18} color={themeColors.textMuted} />}
-                        label={connector.label}
-                        enabled={!(disabledConnectorIds ?? []).includes(connector.connectorId)}
-                        onToggle={() => toggleChatConnector(sourcesKey, connector.connectorId)}
-                        textColor={themeColors.textPrimary}
-                        mutedColor={themeColors.textMuted}
-                      />
-                    ))}
-                    <ConfigLink
-                      icon={<Settings size={18} color={themeColors.textMuted} />}
-                      label="Manage connectors"
-                      textColor={themeColors.textPrimary}
-                      mutedColor={themeColors.textMuted}
-                      onPress={handleConnectors}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-            {appMode === 'cloud' && FEATURES.skills && onOpenSkills ? (
-              <ConfigLink
-                icon={<Sparkles size={18} color={themeColors.textMuted} />}
-                label="Skills"
-                value={selectedSkillName ?? 'Choose'}
-                textColor={themeColors.textPrimary}
-                mutedColor={themeColors.textMuted}
-                onPress={handleOpenSkills}
-              />
-            ) : null}
-            <ConfigLink
-              icon={<Palette size={18} color={themeColors.textMuted} />}
-              label="Choose style"
-              value={chatStyle.charAt(0).toUpperCase() + chatStyle.slice(1)}
-              textColor={themeColors.textPrimary}
-              mutedColor={themeColors.textMuted}
-              pending={handoff === 'style'}
-              onPress={handleOpenStyleSelector}
-            />
-          </SheetGroup>
-        </View>
-      </BottomSheetScrollView>
+      {content}
     </BottomSheet>
   );
 });
@@ -1795,3 +1856,7 @@ function MediaOptionRow({
     </PressableBox>
   );
 }
+
+const styles = StyleSheet.create({
+  formOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+});

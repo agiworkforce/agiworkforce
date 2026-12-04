@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Dimensions, Modal, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 let mockWindowWidth = 750;
@@ -211,6 +211,11 @@ import {
 } from '../test-utils/modelFixtures';
 import { FEATURES } from '../lib/v1FeatureFlags';
 import type BottomSheet from '@gorhom/bottom-sheet';
+import {
+  FORM_SHEET_MAX_HEIGHT_FRACTION,
+  FORM_SHEET_MAX_WIDTH,
+} from '../src/shared/layout/sheetPresentation';
+import { sheetRadius } from '../src/ui/theme/tokens';
 
 const SEARCH_CAPABLE_MODEL_ID = requireMobileCloudModel(
   (model) => getModelMetadataById(model.id)?.capabilities.search === true,
@@ -278,23 +283,156 @@ function renderSheet(overrides = {}) {
 }
 
 describe('AddToChatSheet', () => {
-  describe('beside the permanent sidebar', () => {
+  describe('on a phone and on an iPad', () => {
+    const realDimensionsGet = Dimensions.get.bind(Dimensions);
+    const originalOS = Platform.OS;
+
+    let screenSpy: jest.SpyInstance | null = null;
+
+    function setScreen(width: number, height: number) {
+      screenSpy = jest
+        .spyOn(Dimensions, 'get')
+        .mockImplementation((dim) =>
+          dim === 'screen' ? { width, height, scale: 2, fontScale: 1 } : realDimensionsGet(dim),
+        );
+    }
+
+    function openFormSheet(overrides = {}) {
+      const hostRef: { current: BottomSheet | null } = { current: null };
+      const view = render(
+        <AddToChatSheet {...defaultProps} {...overrides} ref={hostRef as never} />,
+      );
+      act(() => hostRef.current?.snapToIndex(0));
+      return { view, hostRef };
+    }
+
     afterEach(() => {
       mockWindowWidth = 750;
+      screenSpy?.mockRestore();
+      screenSpy = null;
+      Object.defineProperty(Platform, 'OS', { get: () => originalOS, configurable: true });
     });
 
     it.each([
-      [402, 0],
-      [820, 50],
-      [1032, 16],
-      [1376, 188],
-    ])('insets the sheet to the reading column of a %d point window', (windowWidth, inset) => {
-      mockWindowWidth = windowWidth;
-      const view = renderSheet();
+      [402, 874, 0],
+      [852, 393, 66],
+    ])(
+      'keeps the bottom sheet in the reading column of a %d point phone window',
+      (width, height, inset) => {
+        setScreen(width, height);
+        mockWindowWidth = width;
+        const view = renderSheet();
 
-      expect(StyleSheet.flatten(view.getByTestId('bottom-sheet').props.style)).toEqual({
-        marginHorizontal: inset,
-      });
+        expect(StyleSheet.flatten(view.getByTestId('bottom-sheet').props.style)).toEqual({
+          marginHorizontal: inset,
+        });
+        expect(view.queryByTestId('add-to-chat-form-sheet')).toBeNull();
+      },
+    );
+
+    it.each([820, 1032, 1376])(
+      'opens as a centred form sheet over the whole %d point iPad window',
+      (width) => {
+        setScreen(1376, 1032);
+        mockWindowWidth = width;
+        const { view } = openFormSheet();
+
+        expect(view.queryByTestId('bottom-sheet')).toBeNull();
+        expect(view.UNSAFE_getByType(Modal).props.visible).toBe(true);
+        expect(view.getByTestId('add-to-chat-scrim', { includeHiddenElements: true })).toBeTruthy();
+        expect(
+          StyleSheet.flatten(view.getByTestId('add-to-chat-form-sheet').props.style),
+        ).toMatchObject({
+          width: FORM_SHEET_MAX_WIDTH,
+          maxHeight: Math.round(1334 * FORM_SHEET_MAX_HEIGHT_FRACTION),
+          borderRadius: sheetRadius,
+        });
+        expect(view.getByTestId('add-to-chat-form-sheet').props.accessibilityViewIsModal).toBe(
+          true,
+        );
+      },
+    );
+
+    it('closes the form sheet from its close button and from the dimmed window', () => {
+      setScreen(1376, 1032);
+      mockWindowWidth = 1376;
+      const { view, hostRef } = openFormSheet();
+
+      fireEvent.press(view.getByTestId('add-to-chat-close'));
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(false);
+
+      act(() => hostRef.current?.snapToIndex(0));
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(true);
+
+      fireEvent.press(view.getByTestId('add-to-chat-scrim', { includeHiddenElements: true }));
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(false);
+    });
+
+    it('on an iPad, opens the camera only after the form sheet has been dismissed', () => {
+      Object.defineProperty(Platform, 'OS', { get: () => 'ios', configurable: true });
+      setScreen(1376, 1032);
+      mockWindowWidth = 1376;
+      const onCamera = jest.fn();
+      const { view } = openFormSheet({ onCamera });
+
+      fireEvent.press(view.getByText('Camera'));
+
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(false);
+      expect(onCamera).not.toHaveBeenCalled();
+
+      act(() => view.UNSAFE_getByType(Modal).props.onDismiss());
+      expect(onCamera).toHaveBeenCalledTimes(1);
+    });
+
+    function renderResizable() {
+      const hostRef: { current: BottomSheet | null } = { current: null };
+      const element = () => <AddToChatSheet {...defaultProps} ref={hostRef as never} />;
+      const view = render(element());
+      return { view, hostRef, rerender: () => view.rerender(element()) };
+    }
+
+    it('gives Back and the screen back when the window widens to a card under an open bottom sheet', () => {
+      const { BackHandler } = require('react-native');
+      const remove = jest.fn();
+      const add = jest
+        .spyOn(BackHandler, 'addEventListener')
+        .mockImplementation(() => ({ remove }));
+      setScreen(1376, 1032);
+      mockWindowWidth = 744;
+      const { view, hostRef, rerender } = renderResizable();
+      fireEvent(view.getByTestId('bottom-sheet'), 'change', 0);
+      expect(add).toHaveBeenCalledTimes(1);
+
+      mockWindowWidth = 1032;
+      rerender();
+
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(false);
+      act(() => hostRef.current?.snapToIndex(0));
+      expect(view.UNSAFE_getByType(Modal).props.visible).toBe(true);
+      add.mockRestore();
+    });
+
+    it('on Android, opens the card after a picker launched from the bottom sheet and the window widened', () => {
+      Object.defineProperty(Platform, 'OS', { get: () => 'android', configurable: true });
+      jest.useFakeTimers();
+      try {
+        setScreen(1376, 1032);
+        mockWindowWidth = 744;
+        const { view, hostRef, rerender } = renderResizable();
+        fireEvent(view.getByTestId('bottom-sheet'), 'change', 0);
+        fireEvent.press(view.getByText('Camera'));
+        act(() => jest.runOnlyPendingTimers());
+        expect(defaultProps.onCamera).toHaveBeenCalled();
+
+        mockWindowWidth = 1032;
+        rerender();
+        act(() => hostRef.current?.snapToIndex(0));
+
+        expect(view.UNSAFE_getByType(Modal).props.visible).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 
